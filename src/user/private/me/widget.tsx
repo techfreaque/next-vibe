@@ -454,53 +454,55 @@ function ChatPrefsSection(): JSX.Element {
     (settings?.autopilotEnabled ?? false);
 
   return (
-    <HubSection
-      title={t("widget.chatPrefs.title")}
-      subtitle={t("widget.chatPrefs.sectionHint")}
-    >
-      <HubControlRow
-        icon={<Search className="h-4 w-4" />}
-        title={t("widget.chatPrefs.searchProvider")}
-        subtitle={t("widget.chatPrefs.searchProviderHint")}
-        control={
-          <Select
-            value={settings?.searchProvider ?? SearchProvider.AUTO}
-            onValueChange={handleSearchProvider}
-          >
-            <SelectTrigger className="h-8 w-36 text-sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SearchProviderOptions.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {tSearch(opt.label)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        }
-      />
-      {!user.isPublic && (
-        <HubRow
-          icon={<Sparkles className="h-4 w-4" />}
-          title={t("widget.chatPrefs.automation")}
-          subtitle={t("widget.chatPrefs.automationHint")}
-          badge={
-            <StatusPill
-              status={
-                automationOn
-                  ? t("widget.chatPrefs.on")
-                  : t("widget.chatPrefs.off")
-              }
-              variant={automationOn ? "success" : "warning"}
-            />
+    <Div id="chat" className="scroll-mt-20">
+      <HubSection
+        title={t("widget.chatPrefs.title")}
+        subtitle={t("widget.chatPrefs.sectionHint")}
+      >
+        <HubControlRow
+          icon={<Search className="h-4 w-4" />}
+          title={t("widget.chatPrefs.searchProvider")}
+          subtitle={t("widget.chatPrefs.searchProviderHint")}
+          control={
+            <Select
+              value={settings?.searchProvider ?? SearchProvider.AUTO}
+              onValueChange={handleSearchProvider}
+            >
+              <SelectTrigger className="h-8 w-36 text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SearchProviderOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {tSearch(opt.label)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           }
-          onClick={(): void => {
-            navigate(chatSettingsDef.GET, {});
-          }}
         />
-      )}
-    </HubSection>
+        {!user.isPublic && (
+          <HubRow
+            icon={<Sparkles className="h-4 w-4" />}
+            title={t("widget.chatPrefs.automation")}
+            subtitle={t("widget.chatPrefs.automationHint")}
+            badge={
+              <StatusPill
+                status={
+                  automationOn
+                    ? t("widget.chatPrefs.on")
+                    : t("widget.chatPrefs.off")
+                }
+                variant={automationOn ? "success" : "warning"}
+              />
+            }
+            onClick={(): void => {
+              navigate(chatSettingsDef.GET, {});
+            }}
+          />
+        )}
+      </HubSection>
+    </Div>
   );
 }
 
@@ -1386,7 +1388,7 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
 
       {/* ── SKILLS + PREFERENCES (web/native surfaces only) ── */}
       {(mySkills.length > 0 || showVisualSettings) && (
-        <Div className="grid gap-5 @2xl:grid-cols-2">
+        <Div className="flex flex-col gap-7">
           {mySkills.length > 0 && (
             <HubSection
               title={t("widget.skills.title")}
