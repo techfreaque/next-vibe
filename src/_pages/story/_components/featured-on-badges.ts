@@ -214,4 +214,13 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     href: "https://launched.tools/tools/unbottled-ai",
     rel: "noopener",
   },
+  {
+    // DevToolLab free listing (submitted 2026-11-28) needs a visible link to
+    // devtoollab.com/ai-tools; their official snippet's href.
+    kind: "text",
+    slug: "devtoollab",
+    name: "DevToolLab",
+    href: "https://devtoollab.com/ai-tools",
+    rel: "noopener",
+  },
 ];
