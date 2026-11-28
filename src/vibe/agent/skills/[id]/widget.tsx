@@ -983,14 +983,13 @@ export function SkillViewContainer({
           {!isLoading && variantsToRender.length > 0 && (
             <Div className="flex flex-col gap-2">
               {/* Header row: variants label + add-all + delete + edit */}
-              <Div className="@container flex items-center justify-between">
+              <Div className="@container flex flex-wrap items-center gap-x-2 gap-y-1">
                 {variantsToRender.length > 1 && (
-                  <Div className="text-sm font-semibold opacity-60">
+                  <Div className="shrink-0 whitespace-nowrap text-sm font-semibold opacity-60">
                     {t("get.variants.title")}
                   </Div>
                 )}
-                <Div className="flex-1" />
-                <Div className="flex items-center gap-1">
+                <Div className="ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1">
                   {!allFavorited && (
                     <TooltipProvider>
                       <Tooltip>
@@ -1037,12 +1036,12 @@ export function SkillViewContainer({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-7 p-0 @sm:px-2 @sm:gap-1 text-xs text-muted-foreground hover:text-foreground"
+                      className="h-7 px-1.5 @xl:px-2 @xl:gap-1 text-xs text-muted-foreground hover:text-foreground"
                       onClick={handleExport}
                       title={tExport("get.title")}
                     >
                       <Download className="h-3 w-3" />
-                      <Span className="hidden @sm:inline">
+                      <Span className="hidden @xl:inline">
                         {tExport("get.titleShort")}
                       </Span>
                     </Button>
@@ -1052,11 +1051,11 @@ export function SkillViewContainer({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-7 p-0 @sm:px-2 @sm:gap-1 text-xs text-destructive hover:bg-destructive/10"
+                      className="h-7 px-1.5 @xl:px-2 @xl:gap-1 text-xs text-destructive hover:bg-destructive/10"
                       onClick={handleDelete}
                     >
                       <Trash2 className="h-3 w-3" />
-                      <Span className="hidden @sm:inline">
+                      <Span className="hidden @xl:inline">
                         {t("get.delete")}
                       </Span>
                     </Button>
@@ -1066,11 +1065,11 @@ export function SkillViewContainer({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-7 p-0 @sm:px-2 @sm:gap-1 text-xs text-muted-foreground hover:text-foreground"
+                      className="h-7 px-1.5 @xl:px-2 @xl:gap-1 text-xs text-muted-foreground hover:text-foreground"
                       onClick={handleOpenEdit}
                     >
                       <Pencil className="h-3 w-3" />
-                      <Span className="hidden @sm:inline">{t("get.edit")}</Span>
+                      <Span className="hidden @xl:inline">{t("get.edit")}</Span>
                     </Button>
                   ) : skillId ? (
                     <EditSkillButton
@@ -1080,6 +1079,8 @@ export function SkillViewContainer({
                       isOwner={false}
                       variant="ghost"
                       size="sm"
+                      className="h-7 px-1.5 @xl:px-2"
+                      labelClassName="hidden @xl:inline"
                     />
                   ) : null}
                   {!isDefault && skillId && (
@@ -1087,11 +1088,11 @@ export function SkillViewContainer({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-7 p-0 @sm:px-2 @sm:gap-1 text-xs text-muted-foreground hover:text-foreground"
+                      className="h-7 px-1.5 @xl:px-2 @xl:gap-1 text-xs text-muted-foreground hover:text-foreground"
                       onClick={handleVote}
                     >
                       <ThumbsUp className="h-3 w-3" />
-                      <Span className="hidden @sm:inline">{t("get.vote")}</Span>
+                      <Span className="hidden @xl:inline">{t("get.vote")}</Span>
                     </Button>
                   )}
                   {!isDefault && skillId && (
@@ -1099,11 +1100,11 @@ export function SkillViewContainer({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-7 p-0 @sm:px-2 @sm:gap-1 text-xs text-muted-foreground hover:text-destructive"
+                      className="h-7 px-1.5 @xl:px-2 @xl:gap-1 text-xs text-muted-foreground hover:text-destructive"
                       onClick={handleReport}
                     >
                       <AlertTriangle className="h-3 w-3" />
-                      <Span className="hidden @sm:inline">
+                      <Span className="hidden @xl:inline">
                         {t("get.report")}
                       </Span>
                     </Button>
@@ -1365,25 +1366,28 @@ function VariantCard({
                 )}
                 <Span className="truncate">{resolved.chat.name}</Span>
               </Span>
+              {/* Each separator dot travels with the item after it, so a wrap never strands a dot alone on a line */}
               {provider && (
-                <>
+                <Span className="inline-flex min-w-0 items-center gap-1.5">
                   <Span
                     aria-hidden
                     className="h-1 w-1 shrink-0 rounded-full bg-current opacity-40"
                   />
                   <Span className="truncate">{provider.name}</Span>
-                </>
+                </Span>
               )}
-              <Span
-                aria-hidden
-                className="h-1 w-1 shrink-0 rounded-full bg-current opacity-40"
-              />
-              <ModelCreditDisplay
-                modelId={resolved.chat.id}
-                variant="text"
-                className="text-xs text-muted-foreground"
-                locale={locale}
-              />
+              <Span className="inline-flex min-w-0 items-center gap-1.5">
+                <Span
+                  aria-hidden
+                  className="h-1 w-1 shrink-0 rounded-full bg-current opacity-40"
+                />
+                <ModelCreditDisplay
+                  modelId={resolved.chat.id}
+                  variant="text"
+                  className="text-xs text-muted-foreground"
+                  locale={locale}
+                />
+              </Span>
             </Div>
           )}
           {/* Line 3+: what this variant is for, one strength, one weakness */}
@@ -2088,6 +2092,7 @@ function EditSkillButton({
   className = "",
   size = "sm",
   iconOnly = false,
+  labelClassName,
 }: {
   skillId: string;
   navigation: ReturnType<typeof useWidgetNavigation>;
@@ -2097,6 +2102,8 @@ function EditSkillButton({
   className?: string;
   size?: "sm" | "lg" | "default" | "icon";
   iconOnly?: boolean;
+  /** Lets a caller hide the label responsively (icon stays visible). */
+  labelClassName?: string;
 }): React.JSX.Element {
   const [isLoading, setIsLoading] = useState(false);
 
@@ -2125,6 +2132,7 @@ function EditSkillButton({
       size={iconOnly ? "icon" : size}
       onClick={handleClick}
       disabled={isLoading}
+      title={t(isOwner ? "get.edit" : "get.copyAndCustomize")}
       className={cn(
         !iconOnly && "gap-1.5",
         size === "sm" && !iconOnly && "h-8 text-xs",
@@ -2137,7 +2145,11 @@ function EditSkillButton({
       ) : (
         <Pencil className={iconSize} />
       )}
-      {!iconOnly && t(isOwner ? "get.edit" : "get.copyAndCustomize")}
+      {!iconOnly && (
+        <Span className={labelClassName}>
+          {t(isOwner ? "get.edit" : "get.copyAndCustomize")}
+        </Span>
+      )}
     </Button>
   );
 }
