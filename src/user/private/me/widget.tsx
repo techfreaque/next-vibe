@@ -114,7 +114,7 @@ import {
   ProfileBio,
   ProfileSocialPills,
 } from "@/_pages/creator/[userId]/_shared/profile-content";
-import apiKeysDef from "@/api-keys/definition";
+import { API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import creditsDef from "@/credits/definition";
 import configDef from "@/lead-magnet/config/definition";
 import { NewsletterSubscribeInline } from "@/newsletter/_components/newsletter-subscribe-inline";
@@ -1568,7 +1568,7 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
               ),
             })}
             onClick={(): void => {
-              navigate(apiKeysDef.GET, {});
+              router.push(`/${locale}/${API_KEYS_PAGE_PATH}`);
             }}
           />
           <HubRow
