@@ -31,8 +31,8 @@ export function useSearchParams(): URLSearchParams {
  * CLI: push/replace are no-ops — no browser URL to manage.
  */
 export function useSilentHistory(): {
-  pushState: (url: string) => void;
-  replaceState: (url: string) => void;
+  pushState: (url: string, navState?: string) => void;
+  replaceState: (url: string, navState?: string) => void;
 } {
   return {
     pushState: noop,

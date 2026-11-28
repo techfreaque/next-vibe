@@ -70,6 +70,17 @@ export function silentReplaceState(url: string): void {
   void url;
 }
 
+/** history.state key holding the widget navigation stack (JSON string). */
+export const HISTORY_NAV_STATE_KEY = "__vibeNav";
+
+export function getHistoryNavState(): string | null {
+  return null;
+}
+
+export function historyGo(delta: number): void {
+  void delta;
+}
+
 export function historyBack(): void {
   // no-op in terminal
 }

@@ -84,6 +84,7 @@ export function CortexPageClient({
         ) : (
           <Div className="rounded-xl border bg-card overflow-hidden shadow-sm">
             <EndpointsPage
+              urlNavigation
               logger={logger}
               endpoint={cortexListDefinitions}
               locale={locale}

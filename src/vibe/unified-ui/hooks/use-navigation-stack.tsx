@@ -5,7 +5,12 @@ import { createStore, type StoreApi, useStore } from "zustand";
 
 import type { NavigationStackEntry } from "../../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
+import { platform as envPlatform } from "../../core/env-client";
 import type { WidgetData } from "../../core/utils/json";
+import {
+  NavigationUrlSync,
+  type NavigationUrlSyncOptions,
+} from "./navigation-url-sync";
 
 /** Preload the lazyWidget for an endpoint before pushing it onto the stack. */
 export async function preloadEndpointWidget(
@@ -60,7 +65,7 @@ export interface NavigationOptions<TEndpoint extends CreateApiEndpointAny> {
 /**
  * Navigation stack store interface
  */
-interface NavigationStackStore {
+export interface NavigationStackStore {
   /**
    * Current navigation stack
    */
@@ -98,12 +103,35 @@ interface NavigationStackStore {
 }
 
 /**
+ * Browser history bridge for a navigation stack (web only, set by
+ * NavigationUrlSync). Without it the stack is purely in-memory (CLI, MCP,
+ * native, embedded stacks).
+ */
+export interface NavigationHistorySync {
+  /** Open the endpoint's real page instead of stacking it. True = handled. */
+  openPage: (entry: NavigationStackEntry) => boolean;
+  /** A new entry was pushed: add a browser history entry. */
+  pushed: (stack: NavigationStackEntry[]) => void;
+  /** The top entry was replaced: rewrite the current history entry. */
+  replaced: (stack: NavigationStackEntry[]) => void;
+  /** `count` entries were popped: go back in browser history. */
+  popped: (count: number, stack: NavigationStackEntry[]) => void;
+}
+
+/** Mutable holder so the sync can attach after the store is created. */
+export interface NavigationHistorySyncRef {
+  current: NavigationHistorySync | null;
+}
+
+/**
  * Create a new navigation stack store instance
  * Each context provider will have its own isolated store
  */
 
-function createNavigationStackStore(): StoreApi<NavigationStackStore> {
-  return createStore<NavigationStackStore>((set) => ({
+function createNavigationStackStore(
+  syncRef: NavigationHistorySyncRef,
+): StoreApi<NavigationStackStore> {
+  return createStore<NavigationStackStore>((set, get) => ({
     stack: [],
     isPushPending: false,
 
@@ -140,14 +168,17 @@ function createNavigationStackStore(): StoreApi<NavigationStackStore> {
         modalPosition,
       };
 
+      if (syncRef.current?.openPage(entry as NavigationStackEntry)) {
+        return;
+      }
+
       // Preload the widget before showing the new view so the old view stays
       // visible until the new one is fully ready (no flash / blank frame).
       set({ isPushPending: true });
       void preloadEndpointWidget(endpoint).then(() => {
-        set((state) => ({
-          stack: [...state.stack, entry as NavigationStackEntry],
-          isPushPending: false,
-        }));
+        const stack = [...get().stack, entry as NavigationStackEntry];
+        set({ stack, isPushPending: false });
+        syncRef.current?.pushed(stack);
         return undefined;
       });
     },
@@ -187,34 +218,29 @@ function createNavigationStackStore(): StoreApi<NavigationStackStore> {
 
       set({ isPushPending: true });
       void preloadEndpointWidget(endpoint).then(() => {
-        set((state) => {
-          if (state.stack.length === 0) {
-            return {
-              stack: [entry as NavigationStackEntry],
-              isPushPending: false,
-            };
-          }
-          return {
-            stack: [...state.stack.slice(0, -1), entry as NavigationStackEntry],
-            isPushPending: false,
-          };
-        });
+        const current = get().stack;
+        const stack = [...current.slice(0, -1), entry as NavigationStackEntry];
+        set({ stack, isPushPending: false });
+        if (current.length === 0) {
+          syncRef.current?.pushed(stack);
+        } else {
+          syncRef.current?.replaced(stack);
+        }
         return undefined;
       });
     },
 
     pop: (count = 1): void => {
-      set((state) => {
-        if (state.stack.length === 0) {
-          // eslint-disable-next-line no-console
-          console.warn("Navigation: Cannot pop - stack is empty");
-          return state;
-        }
-        const newLength = Math.max(0, state.stack.length - count);
-        return {
-          stack: state.stack.slice(0, newLength),
-        };
-      });
+      const current = get().stack;
+      if (current.length === 0) {
+        // eslint-disable-next-line no-console
+        console.warn("Navigation: Cannot pop - stack is empty");
+        return;
+      }
+      const popped = Math.min(count, current.length);
+      const stack = current.slice(0, current.length - popped);
+      set({ stack });
+      syncRef.current?.popped(popped, stack);
     },
   }));
 }
@@ -237,13 +263,27 @@ const NavigationStackContext =
  */
 export function NavigationStackProvider({
   children,
+  urlSync,
 }: {
   children: ReactNode;
+  /**
+   * Sync this stack with the page URL + browser history (web pages only).
+   * Ignored when nested inside another navigation stack.
+   */
+  urlSync?: NavigationUrlSyncOptions;
 }): React.JSX.Element {
-  const [store] = useState(createNavigationStackStore);
+  const parent = useContext(NavigationStackContext);
+  const [syncRef] = useState<NavigationHistorySyncRef>(() => ({
+    current: null,
+  }));
+  const [store] = useState(() => createNavigationStackStore(syncRef));
+  const syncEnabled = !!urlSync && !parent && !envPlatform.isReactNative;
 
   return (
     <NavigationStackContext.Provider value={store}>
+      {syncEnabled && urlSync && (
+        <NavigationUrlSync store={store} syncRef={syncRef} {...urlSync} />
+      )}
       {children}
     </NavigationStackContext.Provider>
   );

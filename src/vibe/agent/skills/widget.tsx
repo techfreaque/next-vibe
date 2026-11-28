@@ -45,8 +45,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "next-vibe/ui/components/tooltip";
+import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import { usePathname } from "next-vibe/ui/hooks/use-pathname";
 import { useTouchDevice } from "next-vibe/ui/hooks/use-touch-device";
+import { getCurrentSearch } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
@@ -122,6 +124,19 @@ export function SkillsListContainer({
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
   const searchQuery = form.watch("query") ?? "";
   const sourceFilter = form.watch("sourceFilter") ?? "";
+  const silentHistory = useSilentHistory();
+  // Skills page: keep the active tab in the URL (?sourceFilter=my) so refresh,
+  // Back and shared links land on the same tab. Built-in is the default.
+  const syncSourceFilterToUrl = (value: string): void => {
+    const search = new URLSearchParams(getCurrentSearch());
+    if (value === SkillSourceFilter.BUILT_IN) {
+      search.delete("sourceFilter");
+    } else {
+      search.set("sourceFilter", value.split(".").pop() ?? value);
+    }
+    const query = search.toString();
+    silentHistory.replaceState(`${pathname}${query ? `?${query}` : ""}`);
+  };
 
   // Read active favorite from settings so activate state reflects correctly
   const { settings } = useChatSettings(user, logger);
@@ -471,13 +486,16 @@ export function SkillsListContainer({
                     type="button"
                     variant="ghost"
                     size="unset"
-                    onClick={() =>
+                    onClick={() => {
                       form.setValue("sourceFilter", filter.value, {
                         shouldValidate: true,
                         shouldDirty: true,
                         shouldTouch: true,
-                      })
-                    }
+                      });
+                      if (isFullPage) {
+                        syncSourceFilterToUrl(filter.value);
+                      }
+                    }}
                     className={cn(
                       "h-8 rounded-md px-3 text-xs font-medium",
                       isActive

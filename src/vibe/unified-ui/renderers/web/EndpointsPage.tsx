@@ -22,6 +22,7 @@ import {
 import { P } from "next-vibe/ui/components/typography";
 import { type ReactElement, useMemo, useState } from "react";
 
+import { endpointToUrlSegment } from "../../../core/core-utils/path";
 import type { NavigationStackEntry } from "../../../core/definition/endpoint";
 import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
@@ -29,7 +30,11 @@ import type { ErrorResponseType } from "../../../core/route/response.schema";
 import type { WidgetData } from "../../../core/utils/json";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger } from "../../../logger/types";
-import { isCliPlatform, type Platform } from "../../../platforms/platforms";
+import {
+  isAgentPlatform,
+  isCliPlatform,
+  type Platform,
+} from "../../../platforms/platforms";
 import { useObserveAdminRecordCompany } from "../../_shared/admin-record-company";
 import { cn } from "../../_shared/cn";
 import { PickerProvider } from "../../_shared/picker-context";
@@ -106,6 +111,14 @@ interface EndpointsPagePropsBase<
   _disableNavigationStack?: boolean;
   /** Force which endpoint method to render when multiple are present (e.g., both GET and PATCH) */
   forceMethod?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  /**
+   * Web pages: sync the widget navigation stack with the URL and browser
+   * history (`?view=<alias>&...`), so Back/Forward, refresh and deep links
+   * work for inline views, and plain pushes to endpoints that have their own
+   * page open that page. Only for the page's main EndpointsPage, never for
+   * embedded or modal ones. Ignored on CLI/MCP/native and when nested.
+   */
+  urlNavigation?: boolean;
   /** Optional finalNavigation overrides (e.g., to override pop behavior in modals) */
   navigationOverride?: Partial<ReturnType<typeof useNavigationStack>>;
   /**
@@ -905,8 +918,27 @@ export function EndpointsPage<
   },
 >(props: EndpointsPageProps<T>): React.JSX.Element {
   const internalProps = props as EndpointsPagePropsInternal<T>;
+  const { urlNavigation, endpoint, forceMethod, locale, platform } =
+    internalProps;
+  const baseEndpoint =
+    (forceMethod ? endpoint[forceMethod] : undefined) ??
+    endpoint.GET ??
+    endpoint.POST ??
+    endpoint.PUT ??
+    endpoint.PATCH ??
+    endpoint.DELETE;
+  const urlSync = useMemo(
+    () =>
+      urlNavigation &&
+      baseEndpoint &&
+      !isCliPlatform(platform) &&
+      !isAgentPlatform(platform)
+        ? { owner: endpointToUrlSegment(baseEndpoint), locale }
+        : undefined,
+    [urlNavigation, baseEndpoint, platform, locale],
+  );
   return (
-    <NavigationStackProvider>
+    <NavigationStackProvider urlSync={urlSync}>
       <EndpointsPageInternal {...internalProps} />
     </NavigationStackProvider>
   );

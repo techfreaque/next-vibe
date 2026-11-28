@@ -85,7 +85,7 @@ function unwrapNavigationField(
   return schema;
 }
 
-function navigationField(
+export function navigationField(
   schema: z.core.$ZodType | undefined,
   key: string,
 ): z.core.$ZodType | undefined {

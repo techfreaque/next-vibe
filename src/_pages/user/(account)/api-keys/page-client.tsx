@@ -105,6 +105,7 @@ export function ApiKeysPageClient({
       <Div className="mx-auto flex max-w-3xl flex-col gap-2 py-6 sm:py-10">
         <H1 className="sr-only">{t("title")}</H1>
         <EndpointsPage
+          urlNavigation
           logger={logger}
           endpoint={apiKeysEndpoints}
           forceMethod="GET"

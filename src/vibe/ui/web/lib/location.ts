@@ -62,6 +62,21 @@ export function silentReplaceState(url: string): void {
   window.history.replaceState(null, "", url);
 }
 
+/** history.state key holding the widget navigation stack (JSON string). */
+export const HISTORY_NAV_STATE_KEY = "__vibeNav";
+
+/** The widget navigation state stored on the current history entry. */
+export function getHistoryNavState(): string | null {
+  const state: Record<string, string | number | null> | null =
+    window.history.state;
+  const value = state?.[HISTORY_NAV_STATE_KEY];
+  return typeof value === "string" ? value : null;
+}
+
+export function historyGo(delta: number): void {
+  window.history.go(delta);
+}
+
 export function historyBack(): void {
   window.history.back();
 }

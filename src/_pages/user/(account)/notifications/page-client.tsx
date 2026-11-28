@@ -85,6 +85,7 @@ export function NotificationsPageClient({
           </P>
         </Div>
         <EndpointsPage
+          urlNavigation
           logger={logger}
           endpoint={notificationsListDefinition}
           user={user}

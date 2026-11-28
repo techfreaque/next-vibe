@@ -54,6 +54,7 @@ export function RemotePageClient({
   return (
     <Container className="max-w-6xl px-0 py-4 sm:px-2 sm:py-8 lg:px-2">
       <EndpointsPage
+        urlNavigation
         logger={logger}
         endpoint={remoteConnectionListDefinition}
         user={user}

@@ -7,6 +7,7 @@ import { scopedTranslation as chatSettingsScopedTranslation } from "next-vibe/ag
 import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import skillsDef from "next-vibe/agent/skills/definition";
+import { SkillSourceFilter } from "next-vibe/agent/skills/enum";
 import { SkillOwnershipType } from "next-vibe/agent/skills/enum";
 import {
   SearchProvider,
@@ -75,7 +76,7 @@ import { useThemeToggle } from "next-vibe/ui/components/theme-provider";
 import { H2, H3, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { usePathname, useRouter } from "next-vibe/ui/hooks/use-navigation";
+import { usePathname } from "next-vibe/ui/hooks/use-navigation";
 import { assignUrl } from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
@@ -92,6 +93,7 @@ import {
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { getEndpointPageHref } from "next-vibe/unified-ui/hooks/navigation-url-state";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
@@ -149,20 +151,19 @@ function HubRow({
   subtitle,
   badge,
   onClick,
+  href,
 }: {
   icon: ReactNode;
   title: string;
   subtitle?: string;
   badge?: ReactNode;
-  onClick: () => void;
+  /** Opens an inline view (widget navigation). */
+  onClick?: () => void;
+  /** Opens a real page: a link, so middle-click / new tab work. */
+  href?: string;
 }): JSX.Element {
-  return (
-    <Button
-      type="button"
-      variant="ghost"
-      onClick={onClick}
-      className="group flex h-auto min-h-14 w-full items-center justify-start gap-3.5 rounded-none px-4 py-3 text-left transition-colors hover:bg-muted/50"
-    >
+  const content = (
+    <>
       <Span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted/70 text-muted-foreground transition-colors group-hover:bg-muted group-hover:text-foreground">
         {icon}
       </Span>
@@ -178,6 +179,25 @@ function HubRow({
       </Div>
       {badge && <Div className="shrink-0">{badge}</Div>}
       <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/40 transition-transform group-hover:translate-x-0.5 group-hover:text-muted-foreground" />
+    </>
+  );
+  const className =
+    "group flex h-auto min-h-14 w-full items-center justify-start gap-3.5 rounded-none px-4 py-3 text-left transition-colors hover:bg-muted/50";
+  if (href) {
+    return (
+      <Link href={href} className={className}>
+        {content}
+      </Link>
+    );
+  }
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      onClick={onClick}
+      className={className}
+    >
+      {content}
     </Button>
   );
 }
@@ -1011,7 +1031,6 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
   );
 
   const { push: navigate, pop, canGoBack } = useWidgetNavigation();
-  const router = useRouter();
   const platform = useWidgetPlatform();
   const showVisualSettings = isVisualPlatform(platform);
 
@@ -1486,8 +1505,17 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                 subtitle={t("widget.skills.hubSubtitle", {
                   count: mySkills.length,
                 })}
+                href={
+                  getEndpointPageHref(
+                    skillsDef.GET,
+                    { data: { sourceFilter: SkillSourceFilter.MY } },
+                    locale,
+                  ) ?? undefined
+                }
                 onClick={(): void => {
-                  navigate(skillsDef.GET, {});
+                  navigate(skillsDef.GET, {
+                    data: { sourceFilter: SkillSourceFilter.MY },
+                  });
                 }}
               />
             </HubSection>
@@ -1542,13 +1570,11 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                 </Badge>
               )
             }
-            onClick={(): void => {
-              router.push(
-                subscription
-                  ? `/${locale}/subscription/overview`
-                  : `/${locale}/subscription/buy`,
-              );
-            }}
+            href={
+              subscription
+                ? `/${locale}/subscription/overview`
+                : `/${locale}/subscription/buy`
+            }
           />
           <HubRow
             icon={<Zap className={iconClass} />}
@@ -1560,12 +1586,13 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                   ? t("widget.loadState.creditsFailed")
                   : t("widget.loadState.loading")
             }
+            href={
+              !credits && creditsError
+                ? undefined
+                : `/${locale}/subscription/overview`
+            }
             onClick={(): void => {
-              if (!credits && creditsError) {
-                void refetchCredits();
-                return;
-              }
-              router.push(`/${locale}/subscription/overview`);
+              void refetchCredits();
             }}
           />
           <HubRow
@@ -1653,9 +1680,7 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
                 availability,
               ),
             })}
-            onClick={(): void => {
-              router.push(`/${locale}/${API_KEYS_PAGE_PATH}`);
-            }}
+            href={`/${locale}/${API_KEYS_PAGE_PATH}`}
           />
           <HubRow
             icon={<Download className={iconClass} />}
@@ -1708,9 +1733,7 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
           icon={<TrendingUp className={iconClass} />}
           title={t("widget.sections.referral")}
           subtitle={t("widget.sections.referralHint")}
-          onClick={(): void => {
-            router.push(`/${locale}/user/referral`);
-          }}
+          href={`/${locale}/user/referral`}
         />
       </HubSection>
 

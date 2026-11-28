@@ -63,6 +63,7 @@ export function BuyPageClient({
     <Container className="min-h-[calc(100dvh-4rem)] max-w-6xl px-0 py-4 sm:px-2 sm:py-8 lg:px-2">
       <InitialCreditBalanceContext.Provider value={initialCredits ?? undefined}>
         <EndpointsPage
+          urlNavigation
           logger={logger}
           endpoint={subscriptionCreateDefinition}
           user={user}

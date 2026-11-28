@@ -82,6 +82,7 @@ export function SettingsPageClient({
           </P>
         </Div>
         <EndpointsPage
+          urlNavigation
           logger={logger}
           endpoint={meDefinition}
           forceMethod="POST"

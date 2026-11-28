@@ -88,7 +88,10 @@ export function SkillsPageClient({
         </P>
         {directory}
 
-        <H2 className="mb-1 border-none p-0 text-xl font-semibold tracking-tight">
+        <H2
+          id="manage-skills"
+          className="mb-1 scroll-mt-20 border-none p-0 text-xl font-semibold tracking-tight"
+        >
           {t("manage.title")}
         </H2>
         <P className="mt-0 mb-4 text-sm text-muted-foreground">

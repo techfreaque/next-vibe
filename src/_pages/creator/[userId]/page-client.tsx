@@ -28,6 +28,7 @@ export function CreatorProfilePage({
   const logger = useLogger();
   return (
     <EndpointsPage
+      urlNavigation
       logger={logger}
       endpoint={creatorEndpoints}
       locale={locale}
