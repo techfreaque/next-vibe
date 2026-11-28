@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     goToApp: "App öffnen",
     unbottledHome: "Geschichten",
     subscription: "Abonnement",
-    referral: "Empfehlungsprogramm",
+    referral: "Verdienen",
     apiKeys: "API-Schlüssel",
   },
   newsletter: {
