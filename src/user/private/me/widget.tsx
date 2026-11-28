@@ -1,7 +1,9 @@
 "use client";
 
+import { turnStepLimitSchema } from "next-vibe/agent/chat/settings/constants";
 import chatSettingsDef from "next-vibe/agent/chat/settings/definition";
 import { useChatSettings } from "next-vibe/agent/chat/settings/hooks";
+import { scopedTranslation as chatSettingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
 import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import skillsDef from "next-vibe/agent/skills/definition";
@@ -27,6 +29,7 @@ import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { Form } from "next-vibe/ui/components/form/form";
 import { AlertTriangle } from "next-vibe/ui/components/icons/AlertTriangle";
+import { Bot } from "next-vibe/ui/components/icons/Bot";
 import { Brain } from "next-vibe/ui/components/icons/Brain";
 import { Building } from "next-vibe/ui/components/icons/Building";
 import { Camera } from "next-vibe/ui/components/icons/Camera";
@@ -256,11 +259,11 @@ function HubControlRow({
   control: ReactNode;
 }): JSX.Element {
   return (
-    <Div className="flex min-h-14 w-full items-center justify-start gap-3.5 px-4 py-3 text-left">
+    <Div className="flex min-h-14 w-full flex-wrap items-center justify-start gap-x-3.5 gap-y-2 px-4 py-3 text-left">
       <Span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-muted/70 text-muted-foreground">
         {icon}
       </Span>
-      <Div className="min-w-0 flex-1">
+      <Div className="min-w-[10rem] flex-1">
         <Span className="block truncate text-sm font-medium text-foreground">
           {title}
         </Span>
@@ -270,7 +273,7 @@ function HubControlRow({
           </Span>
         )}
       </Div>
-      <Div className="shrink-0">{control}</Div>
+      <Div className="ml-auto max-sm:pl-[3.1rem]">{control}</Div>
     </Div>
   );
 }
@@ -430,14 +433,26 @@ function AppearanceSection(): JSX.Element {
  * full background-automation panel. Both read/write through useChatSettings — the
  * same DB-backed endpoint the in-chat settings use — so the two stay in sync.
  */
+const CODING_AGENT_OPTIONS = [
+  { value: "claude-code", label: "post.codingAgent.options.claudeCode" },
+  { value: "open-code", label: "post.codingAgent.options.openCode" },
+  { value: "next-vibe-coder", label: "post.codingAgent.options.nextVibeCoder" },
+] as const;
+
 function ChatPrefsSection(): JSX.Element {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof meDefinition.POST>();
   const { t: tSearch } = searchScopedTranslation.scopedT(locale);
+  const { t: tChat } = chatSettingsScopedTranslation.scopedT(locale);
   const { push: navigate } = useWidgetNavigation();
   const { settings, updateSettings } = useChatSettings(user, logger);
+  const [stepLimitDraft, setStepLimitDraft] = useState<string | null>(null);
+  const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
+  const stepLimit = turnStepLimitSchema.safeParse(
+    Number(stepLimitDraft ?? settings?.turnStepLimit),
+  );
 
   const handleSearchProvider = useCallback(
     (value: string): void => {
@@ -468,7 +483,7 @@ function ChatPrefsSection(): JSX.Element {
               value={settings?.searchProvider ?? SearchProvider.AUTO}
               onValueChange={handleSearchProvider}
             >
-              <SelectTrigger className="h-8 w-36 text-sm">
+              <SelectTrigger className="h-8 min-w-48 text-sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -481,6 +496,73 @@ function ChatPrefsSection(): JSX.Element {
             </Select>
           }
         />
+        {!user.isPublic && settings && (
+          <HubControlRow
+            icon={<Bot className="h-4 w-4" />}
+            title={tChat("post.turnStepLimit.label")}
+            subtitle={tChat("post.turnStepLimit.description")}
+            control={
+              <Div className="flex items-center gap-2">
+                <Input
+                  type="text"
+                  keyboardType="numeric"
+                  value={stepLimitDraft ?? settings.turnStepLimit.toString()}
+                  aria-label={tChat("post.turnStepLimit.label")}
+                  aria-invalid={!stepLimit.success}
+                  className="h-8 w-20 text-sm"
+                  onChangeText={setStepLimitDraft}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={
+                    !stepLimit.success ||
+                    stepLimit.data === settings.turnStepLimit
+                  }
+                  onClick={(): void => {
+                    if (stepLimit.success) {
+                      setStepLimitDraft(null);
+                      void updateSettings({ turnStepLimit: stepLimit.data });
+                    }
+                  }}
+                >
+                  {tChat("post.turnStepLimit.save")}
+                </Button>
+              </Div>
+            }
+          />
+        )}
+        {isAdmin && settings && (
+          <HubControlRow
+            icon={<Monitor className="h-4 w-4" />}
+            title={tChat("post.codingAgent.label")}
+            subtitle={tChat("post.codingAgent.description")}
+            control={
+              <Select
+                value={settings.codingAgent ?? "claude-code"}
+                onValueChange={(value): void => {
+                  const opt = CODING_AGENT_OPTIONS.find(
+                    (o) => o.value === value,
+                  );
+                  if (opt) {
+                    void updateSettings({ codingAgent: opt.value });
+                  }
+                }}
+              >
+                <SelectTrigger className="h-8 min-w-48 text-sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {CODING_AGENT_OPTIONS.map((opt) => (
+                    <SelectItem key={opt.value} value={opt.value}>
+                      {tChat(opt.label)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            }
+          />
+        )}
         {!user.isPublic && (
           <HubRow
             icon={<Sparkles className="h-4 w-4" />}
@@ -497,7 +579,9 @@ function ChatPrefsSection(): JSX.Element {
               />
             }
             onClick={(): void => {
-              navigate(chatSettingsDef.GET, {});
+              navigate(chatSettingsDef.GET, {
+                data: { section: "automation" },
+              });
             }}
           />
         )}

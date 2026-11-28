@@ -25,6 +25,12 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
+    automationTitle: "Automatizácia na pozadí",
+    fields: {
+      section: {
+        label: "Sekcia",
+      },
+    },
     title: "Nastavenia",
     titleShort: "Nastavenia četu",
     description: "Načítaj nastavenia a predvoľby četu používateľa",

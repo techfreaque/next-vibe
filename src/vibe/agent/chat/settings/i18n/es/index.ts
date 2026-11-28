@@ -25,6 +25,12 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
+    automationTitle: "Automatización en segundo plano",
+    fields: {
+      section: {
+        label: "Sección",
+      },
+    },
     title: "Configuración",
     titleShort: "Configuración del chat",
     description: "Consulta la configuración y las preferencias del chat.",

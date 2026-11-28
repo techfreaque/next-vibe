@@ -1,5 +1,9 @@
 "use client";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type {
+  Countries,
+  CountryLanguage,
+  Languages,
+} from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -9,7 +13,13 @@ import { Span } from "next-vibe/ui/components/span";
 import { Ul } from "next-vibe/ui/components/ul";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
-import { startTransition, useEffect, useState } from "react";
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 
 import { scopedTranslation } from "./i18n";
 import { getLocaleModel, type RegionEntry } from "./model";
@@ -37,6 +47,50 @@ export function LocalePickerPanel({
   const { t } = scopedTranslation.scopedT(locale);
   const model = getLocaleModel(locale);
   const { choose } = useLocaleChoice(locale, user);
+  // Picks stay local: the switch (one navigation, a reload only when the
+  // language changes) happens once, as soon as both language and region were
+  // chosen, or when the picker closes with whatever was changed.
+  const [pendingLanguage, setPendingLanguage] = useState(model.language);
+  const [pendingCountry, setPendingCountry] = useState(model.country);
+  const touched = useRef({ language: false, country: false });
+  const latest = useRef({ language: pendingLanguage, country: pendingCountry });
+  const applied = useRef(false);
+  const apply = useCallback((): void => {
+    if (applied.current) {
+      return;
+    }
+    const { language, country } = latest.current;
+    if (language === model.language && country === model.country) {
+      return;
+    }
+    applied.current = true;
+    choose(language, country);
+  }, [choose, model.language, model.country]);
+  const applyRef = useRef(apply);
+  useEffect(() => {
+    applyRef.current = apply;
+  }, [apply]);
+  // Closing the picker (unmount) applies a half-finished choice.
+  useEffect(() => {
+    const ref = applyRef;
+    return (): void => {
+      ref.current();
+    };
+  }, []);
+  const pick = (
+    language: Languages,
+    country: Countries,
+    kind: "language" | "country",
+  ): void => {
+    touched.current[kind] = true;
+    latest.current = { language, country };
+    setPendingLanguage(language);
+    setPendingCountry(country);
+    if (touched.current.language && touched.current.country) {
+      apply();
+      onDone();
+    }
+  };
   const [query, setQuery] = useState("");
   // The full region list is ~200 rows. Rendering it in the tap that opens the
   // picker kept the sheet from painting (INP ~190 ms on a mid-range phone):
@@ -45,9 +99,11 @@ export function LocalePickerPanel({
   useEffect(() => {
     startTransition(() => setShowRest(true));
   }, []);
-  const { currentRegion } = model;
+  const currentRegion =
+    model.regions.find((region) => region.code === pendingCountry) ??
+    model.currentRegion;
 
-  const featuredList = model.featuredFor(model.language);
+  const featuredList = model.featuredFor(pendingLanguage);
   const featured = featuredList.some(
     (region) => region.code === currentRegion.code,
   )
@@ -67,11 +123,7 @@ export function LocalePickerPanel({
         aria-current={isCurrent ? "true" : undefined}
         aria-label={`${region.name}, ${t("pricesIn", { currency: region.currency })}`}
         onClick={() => {
-          if (isCurrent) {
-            return;
-          }
-          onDone();
-          choose(model.language, region.code);
+          pick(pendingLanguage, region.code, "country");
         }}
         className={cn(
           "flex h-10 w-full min-w-0 items-center gap-2.5 rounded-md px-3 text-left text-sm hover:bg-muted",
@@ -104,7 +156,7 @@ export function LocalePickerPanel({
             className="grid list-none grid-cols-3 gap-1.5 @[34rem]:grid-cols-1 @[34rem]:gap-0.5"
           >
             {model.languages.map((entry) => {
-              const active = entry.code === model.language;
+              const active = entry.code === pendingLanguage;
               return (
                 <Li key={entry.code} className="flex">
                   <Button
@@ -113,11 +165,7 @@ export function LocalePickerPanel({
                     aria-current={active ? "true" : undefined}
                     title={entry.localName}
                     onClick={() => {
-                      if (active) {
-                        return;
-                      }
-                      onDone();
-                      choose(entry.code, model.country);
+                      pick(entry.code, pendingCountry, "language");
                     }}
                     className={cn(
                       "relative flex h-9 w-full items-center justify-center rounded-md px-2 text-sm hover:bg-muted @[34rem]:justify-start @[34rem]:border-transparent @[34rem]:bg-transparent @[34rem]:px-3",

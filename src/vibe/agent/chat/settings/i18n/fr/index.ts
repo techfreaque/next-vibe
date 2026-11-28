@@ -25,6 +25,12 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
+    automationTitle: "Automatisation en arrière-plan",
+    fields: {
+      section: {
+        label: "Section",
+      },
+    },
     title: "Paramètres",
     titleShort: "Paramètres du chat",
     description:

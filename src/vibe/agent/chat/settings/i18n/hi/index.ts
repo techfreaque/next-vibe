@@ -25,6 +25,12 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
+    automationTitle: "बैकग्राउंड ऑटोमेशन",
+    fields: {
+      section: {
+        label: "अनुभाग",
+      },
+    },
     title: "सेटिंग्स",
     titleShort: "चैट सेटिंग्स",
     description: "यूज़र की चैट सेटिंग्स और पसंद पाएँ",

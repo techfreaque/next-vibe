@@ -64,10 +64,18 @@ const { GET } = createEndpoint({
   fields: customWidgetObject({
     render: ChatSettingsWidget,
     noFormElement: true,
-    usage: { response: true } as const,
+    usage: { request: "data", response: true } as const,
     children: {
       backButton: backButton(scopedTranslation, {
         usage: { response: true },
+      }),
+      section: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.fields.section.label" as const,
+        hidden: true,
+        columns: 12,
+        schema: z.enum(["automation"]).optional(),
       }),
       selectedModel: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
@@ -272,6 +280,9 @@ const { GET } = createEndpoint({
   },
 
   examples: {
+    requests: {
+      get: {},
+    },
     responses: {
       get: {
         selectedModel: ChatModelId.CLAUDE_SONNET_5_5,

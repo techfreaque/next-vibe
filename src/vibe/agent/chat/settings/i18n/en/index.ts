@@ -24,6 +24,12 @@ export const translations = {
     },
   },
   get: {
+    automationTitle: "Background automation",
+    fields: {
+      section: {
+        label: "Section",
+      },
+    },
     title: "Settings",
     titleShort: "Chat Settings",
     description: "Retrieve user's chat settings and preferences",

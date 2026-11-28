@@ -64,6 +64,7 @@ import { useRouter } from "next-vibe/ui/hooks/use-navigation";
 import { AdminRecordContext } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
+  useWidgetForm,
   useWidgetLocale,
   useWidgetLogger,
   useWidgetPlatform,
@@ -1210,6 +1211,8 @@ export function ChatSettingsWidget({
   const { t: tSearch } = searchScopedTranslation.scopedT(locale);
 
   const admin = useContext(AdminRecordContext);
+  const form = useWidgetForm<typeof definition.GET>();
+  const automationOnly = form?.watch("section") === "automation";
   const { settings, isLoading, updateSettings } = useChatSettings(user, logger);
   const { favorites } = useChatFavorites(logger, {
     activeFavoriteId: settings?.activeFavoriteId ?? null,
@@ -1394,14 +1397,18 @@ export function ChatSettingsWidget({
       <Div className="flex items-center gap-3 pb-1">
         <NavigateButtonWidget field={children.backButton} />
         <Settings className="h-5 w-5 text-primary" />
-        <Span className="text-lg font-bold">{t("post.container.title")}</Span>
+        <Span className="text-lg font-bold">
+          {automationOnly
+            ? t("get.automationTitle")
+            : t("post.container.title")}
+        </Span>
         {isSaving && (
           <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground ml-auto" />
         )}
       </Div>
       {saveError && <ErrorNote message={saveError} />}
 
-      {!user.isPublic && (
+      {!automationOnly && !user.isPublic && (
         <SettingsSection
           icon={<Bot className="h-4 w-4 text-primary" />}
           title={t("post.turnStepLimit.label")}
@@ -1439,38 +1446,40 @@ export function ChatSettingsWidget({
       )}
 
       {/* Search Provider */}
-      <SettingsSection
-        icon={<Globe className="h-4 w-4 text-primary" />}
-        title={t("post.searchProvider.label")}
-        description={t("post.searchProvider.description")}
-      >
-        <SettingsRow label={t("post.searchProvider.label")}>
-          <Select
-            value={settings.searchProvider ?? SearchProvider.AUTO}
-            onValueChange={(value) =>
-              void handleUpdate({
-                searchProvider: value as NonNullable<
-                  ChatSettingsUpdateRequestOutput["searchProvider"]
-                >,
-              })
-            }
-          >
-            <SelectTrigger className="w-full h-8 text-sm">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SearchProviderOptions.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {tSearch(opt.label)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </SettingsRow>
-      </SettingsSection>
+      {!automationOnly && (
+        <SettingsSection
+          icon={<Globe className="h-4 w-4 text-primary" />}
+          title={t("post.searchProvider.label")}
+          description={t("post.searchProvider.description")}
+        >
+          <SettingsRow label={t("post.searchProvider.label")}>
+            <Select
+              value={settings.searchProvider ?? SearchProvider.AUTO}
+              onValueChange={(value) =>
+                void handleUpdate({
+                  searchProvider: value as NonNullable<
+                    ChatSettingsUpdateRequestOutput["searchProvider"]
+                  >,
+                })
+              }
+            >
+              <SelectTrigger className="w-full h-8 text-sm">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {SearchProviderOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {tSearch(opt.label)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </SettingsRow>
+        </SettingsSection>
+      )}
 
       {/* Admin-only: Coding Agent */}
-      {isAdmin && (
+      {!automationOnly && isAdmin && (
         <SettingsSection
           icon={<Monitor className="h-4 w-4 text-primary" />}
           title={t("post.codingAgent.label")}
@@ -1553,7 +1562,7 @@ export function ChatSettingsWidget({
       )}
 
       {/* AI Heartbeat (Mama) - admin only */}
-      {isAdmin && (
+      {!automationOnly && isAdmin && (
         <PulseSectionMama
           enabled={settings.mamaEnabled ?? false}
           schedule={settings.mamaSchedule ?? MAMA_DEFAULT_SCHEDULE}
