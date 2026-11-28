@@ -49,7 +49,8 @@ async function readBalance(
   source:
     | typeof FinanceSource.MODELSLAB
     | typeof FinanceSource.EDEN_AI
-    | typeof FinanceSource.KAGI,
+    | typeof FinanceSource.KAGI
+    | typeof FinanceSource.OPEN_UNCENSORED,
   http: FinanceHttp,
   apiKey: string,
 ): Promise<ProviderResult> {
@@ -236,5 +237,57 @@ describe("Kagi balance", () => {
   it("alerts below its USD floor", () => {
     expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.KAGI)).toBe(true);
     expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.BRAVE)).toBe(true);
+  });
+});
+
+describe("OpenUncensored balance", () => {
+  it("reads credits_cents and the auto top-up rule from the dashboard API", async () => {
+    // Shape captured from the live endpoint 2026-11-28 (key redacted).
+    const { http, calls } = fakeHttp(200, {
+      credits_cents: 1653,
+      hint: "d987",
+      autopay: { threshold_cents: 1000, amount_cents: 1000, failed_at: null },
+      routing: "default",
+    });
+    const result = await readBalance(FinanceSource.OPEN_UNCENSORED, http, "ou-key");
+    expect(result).toMatchObject({
+      status: "ok",
+      balanceUsd: 16.53,
+      unit: "usd",
+    });
+    expect(result.status === "ok" ? result.note : "").toContain("auto top-up on");
+    expect(calls[0]).toMatchObject({
+      method: "POST",
+      url: "https://openuncensored.com/api/credits/balance",
+      body: { key: "ou-key" },
+    });
+  });
+
+  it("flags a failed or missing auto top-up in the note", async () => {
+    const failed = await readBalance(
+      FinanceSource.OPEN_UNCENSORED,
+      fakeHttp(200, {
+        credits_cents: 300,
+        autopay: { threshold_cents: 1000, amount_cents: 1000, failed_at: "2026-11-28T10:00:00Z" },
+      }).http,
+      "k",
+    );
+    expect(failed.status === "ok" ? failed.note : "").toContain("FAILED");
+    const off = await readBalance(
+      FinanceSource.OPEN_UNCENSORED,
+      fakeHttp(200, { credits_cents: 300, autopay: null }).http,
+      "k",
+    );
+    expect(off.status === "ok" ? off.note : "").toContain("OFF");
+  });
+
+  it("fails on bad shape and HTTP errors; $5 USD floor", async () => {
+    expect(
+      await readBalance(FinanceSource.OPEN_UNCENSORED, fakeHttp(200, {}).http, "k"),
+    ).toMatchObject({ status: "failed" });
+    expect(
+      await readBalance(FinanceSource.OPEN_UNCENSORED, fakeHttp(401, {}).http, "k"),
+    ).toMatchObject({ status: "failed", reason: "HTTP 401" });
+    expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.OPEN_UNCENSORED)).toBe(true);
   });
 });

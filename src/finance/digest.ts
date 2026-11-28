@@ -51,6 +51,7 @@ const LABELS: Readonly<Record<string, string>> = {
   [FinanceSource.YEP]: "Yep",
   [FinanceSource.BRAVE]: "Brave Search",
   [FinanceSource.KAGI]: "Kagi",
+  [FinanceSource.OPEN_UNCENSORED]: "OpenUncensored",
 };
 
 function num(row: DigestRow | undefined, key: string): number | null {

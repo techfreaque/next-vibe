@@ -217,6 +217,7 @@ export const translations: typeof enTranslations = {
       yep: "Yep",
       brave: "Brave Search",
       kagi: "Kagi",
+      openUncensored: "OpenUncensored",
     },
     provider: {
       all: "Všetci poskytovatelia",
@@ -270,6 +271,7 @@ export const translations: typeof enTranslations = {
       yepLowBalanceUsd: "Minimálny zostatok Yep (USD)",
       braveLowBalanceUsd: "Minimálny zostatok Brave Search (USD)",
       kagiLowBalanceUsd: "Minimálny zostatok Kagi (USD)",
+      openUncensoredLowBalanceUsd: "Minimálny zostatok OpenUncensored (USD)",
       veniceAutoTopUpGraceHours:
         "Lehota na automatické dobitie Venice (hodiny)",
       marginFloorPct: "Minimálna marža (%)",

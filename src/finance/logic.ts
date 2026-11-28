@@ -55,6 +55,7 @@ export interface Thresholds {
   yepLowBalanceUsd: number;
   braveLowBalanceUsd: number;
   kagiLowBalanceUsd: number;
+  openUncensoredLowBalanceUsd: number;
 }
 
 export const DEFAULT_THRESHOLDS: Thresholds = {
@@ -95,6 +96,7 @@ export const THRESHOLD_FIELD: Readonly<
   [ThresholdKey.YEP_LOW_BALANCE_USD]: "yepLowBalanceUsd",
   [ThresholdKey.BRAVE_LOW_BALANCE_USD]: "braveLowBalanceUsd",
   [ThresholdKey.KAGI_LOW_BALANCE_USD]: "kagiLowBalanceUsd",
+  [ThresholdKey.OPEN_UNCENSORED_LOW_BALANCE_USD]: "openUncensoredLowBalanceUsd",
 };
 
 export interface ThresholdOverride {
@@ -439,6 +441,7 @@ export const CREDIT_BALANCE_THRESHOLDS: Partial<
   [FinanceSource.YEP]: "yepLowBalanceUsd",
   [FinanceSource.BRAVE]: "braveLowBalanceUsd",
   [FinanceSource.KAGI]: "kagiLowBalanceUsd",
+  [FinanceSource.OPEN_UNCENSORED]: "openUncensoredLowBalanceUsd",
 };
 
 /** Providers whose CREDIT_BALANCE_THRESHOLDS floor is in USD, not credits. */
@@ -450,6 +453,7 @@ export const USD_BALANCE_FLOOR_SOURCES: ReadonlySet<typeof FinanceSourceValue> =
     FinanceSource.YEP,
     FinanceSource.BRAVE,
     FinanceSource.KAGI,
+    FinanceSource.OPEN_UNCENSORED,
   ]);
 
 export function detectCreditLowBalance(input: {

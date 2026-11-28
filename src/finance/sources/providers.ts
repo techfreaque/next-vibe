@@ -677,6 +677,65 @@ const kagi: ProviderAdapter = {
   },
 };
 
+/**
+ * OpenUncensored: the prepaid API key is the account (no password), and the
+ * website's own credits page reads its balance with POST /api/credits/balance
+ * {key}. That call also returns the auto top-up rule, so a failed top-up shows
+ * in the note. Verified live 2026-11-28; no usage history is exposed, spend is
+ * the balance drop between hourly readings (a top-up hour counts as zero).
+ * Auto top-up is active on our account (threshold $10), so a balance under the
+ * $5 floor means the top-up failed.
+ */
+const openUncensoredSchema = z.object({
+  credits_cents: numeric,
+  autopay: z
+    .object({
+      threshold_cents: numeric,
+      amount_cents: numeric,
+      failed_at: z.union([z.string(), z.number()]).nullish(),
+    })
+    .nullish(),
+});
+
+const openUncensored: ProviderAdapter = {
+  source: FinanceSource.OPEN_UNCENSORED,
+  label: "OpenUncensored",
+  endpoint: "https://openuncensored.com/api/credits/balance",
+  noEndpointReason: null,
+  spendBasis: "provider-api",
+  apiProviders: [ApiProvider.OPENUNCENSORED],
+  async fetchBalance(http, apiKey) {
+    const res = await http({
+      url: "https://openuncensored.com/api/credits/balance",
+      method: "POST",
+      headers: {},
+      body: { key: apiKey },
+    });
+    if (res.status !== 200) {
+      return httpFailure(res.status);
+    }
+    const parsed = openUncensoredSchema.safeParse(res.json);
+    if (!parsed.success || Number.isNaN(parsed.data.credits_cents)) {
+      return unexpectedShape("OpenUncensored");
+    }
+    const usd = parsed.data.credits_cents / 100;
+    const autopay = parsed.data.autopay;
+    const note = !autopay
+      ? "auto top-up is OFF"
+      : autopay.failed_at
+        ? `auto top-up last charge FAILED (${autopay.failed_at})`
+        : `auto top-up on: $${(autopay.amount_cents / 100).toFixed(2)} below $${(autopay.threshold_cents / 100).toFixed(2)}`;
+    return {
+      status: "ok",
+      balanceUsd: usd,
+      balanceNative: usd,
+      unit: "usd",
+      cumulativeUsageUsd: null,
+      note,
+    };
+  },
+};
+
 export const PROVIDER_ADAPTERS: readonly ProviderAdapter[] = [
   openRouter,
   nanoGpt,
@@ -690,6 +749,7 @@ export const PROVIDER_ADAPTERS: readonly ProviderAdapter[] = [
   yep,
   brave,
   kagi,
+  openUncensored,
 ];
 
 export function providerLabel(source: typeof FinanceSourceValue): string {

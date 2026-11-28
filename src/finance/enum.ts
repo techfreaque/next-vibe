@@ -26,6 +26,7 @@ export const {
   YEP: "enums.source.yep",
   BRAVE: "enums.source.brave",
   KAGI: "enums.source.kagi",
+  OPEN_UNCENSORED: "enums.source.openUncensored",
 });
 
 export const FinanceSourceDB = [
@@ -43,6 +44,7 @@ export const FinanceSourceDB = [
   FinanceSource.YEP,
   FinanceSource.BRAVE,
   FinanceSource.KAGI,
+  FinanceSource.OPEN_UNCENSORED,
 ] as const;
 
 export const RevenueSources = [
@@ -63,6 +65,7 @@ export const ProviderSources = [
   FinanceSource.YEP,
   FinanceSource.BRAVE,
   FinanceSource.KAGI,
+  FinanceSource.OPEN_UNCENSORED,
 ] as const;
 
 /** Provider filter for per-provider series: one provider or all. */
@@ -84,6 +87,7 @@ export const {
   YEP: "enums.source.yep",
   BRAVE: "enums.source.brave",
   KAGI: "enums.source.kagi",
+  OPEN_UNCENSORED: "enums.source.openUncensored",
 });
 
 /** What one raw revenue row is. */
@@ -207,6 +211,8 @@ export const {
   YEP_LOW_BALANCE_USD: "enums.threshold.yepLowBalanceUsd",
   BRAVE_LOW_BALANCE_USD: "enums.threshold.braveLowBalanceUsd",
   KAGI_LOW_BALANCE_USD: "enums.threshold.kagiLowBalanceUsd",
+  OPEN_UNCENSORED_LOW_BALANCE_USD:
+    "enums.threshold.openUncensoredLowBalanceUsd",
 });
 
 export const ThresholdKeyDB = [
@@ -237,6 +243,7 @@ export const ThresholdKeyDB = [
   ThresholdKey.YEP_LOW_BALANCE_USD,
   ThresholdKey.BRAVE_LOW_BALANCE_USD,
   ThresholdKey.KAGI_LOW_BALANCE_USD,
+  ThresholdKey.OPEN_UNCENSORED_LOW_BALANCE_USD,
 ] as const;
 
 /** Which part of an ingest to run. */

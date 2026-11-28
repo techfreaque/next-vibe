@@ -100,6 +100,7 @@ const USD_BALANCE_FILTERS: readonly (typeof ProviderFilterValue)[] = [
   ProviderFilter.YEP,
   ProviderFilter.BRAVE,
   ProviderFilter.KAGI,
+  ProviderFilter.OPEN_UNCENSORED,
 ];
 
 const filterKey = (filter: typeof ProviderFilterValue): string =>

@@ -211,6 +211,7 @@ export const translations: typeof enTranslations = {
       yep: "Yep",
       brave: "Brave Search",
       kagi: "Kagi",
+      openUncensored: "OpenUncensored",
     },
     provider: {
       all: "Wszyscy dostawcy",
@@ -263,6 +264,7 @@ export const translations: typeof enTranslations = {
       yepLowBalanceUsd: "Próg salda Yep (USD)",
       braveLowBalanceUsd: "Próg salda Brave Search (USD)",
       kagiLowBalanceUsd: "Próg salda Kagi (USD)",
+      openUncensoredLowBalanceUsd: "Próg salda OpenUncensored (USD)",
       veniceAutoTopUpGraceHours:
         "Venice czas oczekiwania na automatyczne doładowanie (godziny)",
       marginFloorPct: "Dolna granica marży (%)",

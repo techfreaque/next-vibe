@@ -209,6 +209,7 @@ export const translations = {
       yep: "Yep",
       brave: "Brave Search",
       kagi: "Kagi",
+      openUncensored: "OpenUncensored",
     },
     provider: {
       all: "All providers",
@@ -257,6 +258,7 @@ export const translations = {
       yepLowBalanceUsd: "Yep balance floor (USD)",
       braveLowBalanceUsd: "Brave Search balance floor (USD)",
       kagiLowBalanceUsd: "Kagi balance floor (USD)",
+      openUncensoredLowBalanceUsd: "OpenUncensored balance floor (USD)",
       veniceAutoTopUpGraceHours: "Venice auto top-up grace period (hours)",
       marginFloorPct: "Margin floor (%)",
       drainMultiplier: "Drain multiplier (x trailing average)",

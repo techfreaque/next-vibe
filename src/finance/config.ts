@@ -119,5 +119,6 @@ export const FINANCE_CONFIG = {
     yepLowBalanceUsd: 5,
     braveLowBalanceUsd: 5,
     kagiLowBalanceUsd: 2,
+    openUncensoredLowBalanceUsd: 5,
   },
 } as const;

@@ -216,6 +216,7 @@ export const translations: typeof enTranslations = {
       yep: "Yep",
       brave: "Brave Search",
       kagi: "Kagi",
+      openUncensored: "OpenUncensored",
     },
     provider: {
       all: "Alle Anbieter",
@@ -268,6 +269,7 @@ export const translations: typeof enTranslations = {
       yepLowBalanceUsd: "Yep-Guthabenuntergrenze (USD)",
       braveLowBalanceUsd: "Brave Search-Guthabenuntergrenze (USD)",
       kagiLowBalanceUsd: "Kagi-Guthabenuntergrenze (USD)",
+      openUncensoredLowBalanceUsd: "OpenUncensored-Guthabenuntergrenze (USD)",
       veniceAutoTopUpGraceHours:
         "Venice Wartezeit für automatische Aufladung (Stunden)",
       marginFloorPct: "Margenuntergrenze (%)",

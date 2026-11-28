@@ -201,6 +201,7 @@ export const translations: typeof enTranslations = {
       yep: "Yep",
       brave: "Brave Search",
       kagi: "Kagi",
+      openUncensored: "OpenUncensored",
     },
     provider: {
       all: "सभी प्रोवाइडर",
@@ -248,6 +249,7 @@ export const translations: typeof enTranslations = {
       yepLowBalanceUsd: "Yep बैलेंस सीमा (USD)",
       braveLowBalanceUsd: "Brave Search बैलेंस सीमा (USD)",
       kagiLowBalanceUsd: "Kagi बैलेंस सीमा (USD)",
+      openUncensoredLowBalanceUsd: "OpenUncensored बैलेंस सीमा (USD)",
       veniceAutoTopUpGraceHours: "Venice ऑटो टॉप-अप ग्रेस पीरियड (घंटे)",
       marginFloorPct: "मार्जिन सीमा (%)",
       drainMultiplier: "ड्रेन मल्टीप्लायर (पिछले औसत का गुना)",

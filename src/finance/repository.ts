@@ -223,6 +223,8 @@ export const defaultFinanceDeps: FinanceDeps = {
         return nonEmpty(agentEnv.BRAVE_SEARCH_API_KEY);
       case FinanceSource.KAGI:
         return nonEmpty(agentEnv.KAGI_API_KEY);
+      case FinanceSource.OPEN_UNCENSORED:
+        return nonEmpty(agentEnv.OPENUNCENSORED_API_KEY);
       default:
         return undefined;
     }
