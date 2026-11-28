@@ -25165,6 +25165,7 @@ export const endpointsMeta: EndpointMeta[] = [
     tags: ["Nastavenia"],
     defaultWebPinned: ["enums.userRole.customer", "enums.userRole.admin"],
     examples: {
+      inputs: { get: {} },
       responses: {
         get: {
           selectedModel: "claude-sonnet-5.5",

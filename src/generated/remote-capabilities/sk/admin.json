@@ -404215,6 +404215,7 @@
     "fields": {
       "noFormElement": true,
       "usage": {
+        "request": "data",
         "response": true
       },
       "children": {
@@ -404228,6 +404229,36 @@
           "variant": "outline",
           "prefillFromGet": false,
           "renderInModal": false
+        },
+        "section": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Sekcia",
+          "hidden": true,
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "automation": "automation"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "automation": "automation"
+                },
+                "options": ["automation"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
         },
         "selectedModel": {
           "type": "text",
