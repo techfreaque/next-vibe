@@ -107,7 +107,7 @@ export function MobileMenuClient({
       <Button
         variant="ghost"
         size="icon"
-        className="md:hidden"
+        className="size-9 md:hidden"
         onClick={toggleMenu}
         aria-label={navLabel("toggleMenu")}
       >

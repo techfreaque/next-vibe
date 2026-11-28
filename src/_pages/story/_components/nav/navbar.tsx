@@ -46,7 +46,7 @@ export function Navbar({
         )}
       >
         {/* Logo */}
-        <Div className="flex items-center gap-2 shrink-0">
+        <Div className="flex items-center gap-2 shrink-0 max-[339px]:[&_a>span]:hidden">
           <Logo locale={locale} pathName="/story" />
         </Div>
 
@@ -60,7 +60,7 @@ export function Navbar({
         </Nav>
 
         {/* Right side controls */}
-        <Div className="flex items-center gap-2 shrink-0">
+        <Div className="flex items-center gap-1 sm:gap-2 shrink-0">
           {/* Theme toggle only visible on desktop */}
           <Div className="hidden md:block">
             <ThemeToggle locale={locale} />
