@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     modelNotFound:
       "Le modèle '{{model}}' n'existe pas ou ne vous est pas accessible. Listez vos modèles avec GET /v1/models.",
     paidRequired:
-      "L'API nécessite un compte payant : n'importe quelle formule, dès {{subPrice}} par mois. Choisissez-la sur {{url}}.",
+      "L'API se débloque avec n'importe quel achat, dès {{subPrice}} par mois, ou avec des crédits offerts par notre équipe. Débloquez-la sur {{url}}.",
     toolsUnsupportedByModel:
       "Ce modèle ne prend pas en charge les appels d'outils. Choisissez un modèle compatible ou retirez 'tools'.",
     badToolArguments:

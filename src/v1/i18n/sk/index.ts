@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
     modelNotFound:
       "Model '{{model}}' neexistuje alebo k nemu nemáš prístup. Dostupné modely zobrazíš cez GET /v1/models.",
     paidRequired:
-      "Prístup k API odomkne platený plán od {{subPrice}} mesačne alebo nákup kreditov. Možnosti nájdeš na {{url}}.",
+      "API odomkne akýkoľvek nákup od {{subPrice}} mesačne alebo kredity pridelené naším tímom. Odomkni ho na {{url}}.",
     toolsUnsupportedByModel:
       "Tento model nepodporuje volanie nástrojov. Zvoľ model s touto podporou alebo odstráň 'tools'.",
     badToolArguments:

@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
       limit:
         "Du hast bereits {{max}} aktive Schlüssel. Widerrufe zuerst einen.",
       paidRequired:
-        "API-Schlüssel brauchen ein bezahltes Konto: einen beliebigen Tarif, ab {{subPrice}} im Monat. Hol ihn dir unter {{url}}.",
+        "API-Schlüssel werden mit jedem Kauf freigeschaltet, ab {{subPrice}} im Monat, oder mit Credits, die unser Team vergibt. Freischalten unter {{url}}.",
     },
   },
 

@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     errors: {
       limit: "Ya tienes las teclas activas {{max}}. Revoque uno primero.",
       paidRequired:
-        "Las teclas API necesitan una cuenta pagada: cualquier plan, desde {{subPrice}} al mes. Añadir uno en {{url}}.",
+        "Las claves de API se desbloquean con cualquier compra, desde {{subPrice}} al mes, o con créditos que concede nuestro equipo. Desbloquéalas en {{url}}.",
     },
   },
 

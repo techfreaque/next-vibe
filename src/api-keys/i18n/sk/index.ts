@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
       limit:
         "Už máš maximálny počet aktívnych kľúčov ({{max}}). Najprv zruš platnosť jedného z nich.",
       paidRequired:
-        "Kľúče API vyžadujú účet s ľubovoľným plateným plánom od {{subPrice}} mesačne. Plán si aktivuj na {{url}}.",
+        "Kľúče API odomkne akýkoľvek nákup od {{subPrice}} mesačne alebo kredity pridelené naším tímom. Odomkni ich na {{url}}.",
     },
   },
 

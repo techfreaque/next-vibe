@@ -147,7 +147,7 @@ async function completionsCall(
 /** The 402 paid_plan_required message names the fix: any plan, its entry price, absolute buy URL. */
 function expectPaidGuidance(message: string): void {
   const { subPrice } = getApiAccessPrices(defaultLocale);
-  expect(message).toContain(`any plan, from ${subPrice} a month`);
+  expect(message).toContain(`any purchase, from ${subPrice} a month`);
   expect(message).toContain(`http://localhost/${defaultLocale}/${API_UNLOCK_PATH}`);
 }
 
@@ -566,7 +566,7 @@ describe("OpenAI-compatible API", () => {
       expect(res.success).toBe(false);
       if (!res.success) {
         const { subPrice } = getApiAccessPrices(defaultLocale);
-        expect(res.message).toContain(`any plan, from ${subPrice} a month`);
+        expect(res.message).toContain(`any purchase, from ${subPrice} a month`);
         expect(res.message).toContain(`/${defaultLocale}/${API_UNLOCK_PATH}`);
       }
     });

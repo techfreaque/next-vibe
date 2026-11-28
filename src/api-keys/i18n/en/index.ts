@@ -137,7 +137,7 @@ export const translations = {
     errors: {
       limit: "You already have {{max}} active keys. Revoke one first.",
       paidRequired:
-        "API keys need a paid account: any plan, from {{subPrice}} a month. Add one at {{url}}.",
+        "API keys unlock with any purchase, from {{subPrice}} a month, or with credits granted by our team. Unlock them at {{url}}.",
     },
   },
 

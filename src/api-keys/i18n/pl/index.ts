@@ -141,7 +141,7 @@ export const translations: typeof enTranslations = {
     errors: {
       limit: "Masz już {{max}} aktywnych kluczy. Najpierw unieważnij jeden.",
       paidRequired:
-        "Klucze API wymagają płatnego konta: dowolnego planu, od {{subPrice}} miesięcznie. Wybierzesz go na {{url}}.",
+        "Klucze API odblokowuje dowolny zakup, od {{subPrice}} miesięcznie, albo kredyty przyznane przez nasz zespół. Odblokuj je na {{url}}.",
     },
   },
 

@@ -20,7 +20,7 @@ export const translations = {
     modelNotFound:
       "The model '{{model}}' does not exist or is not available to you. List your models with GET /v1/models.",
     paidRequired:
-      "The API needs a paid account: any plan, from {{subPrice}} a month. Add one at {{url}}.",
+      "The API unlocks with any purchase, from {{subPrice}} a month, or with credits granted by our team. Unlock it at {{url}}.",
     toolsUnsupportedByModel:
       "This model does not support tool calling. Pick a model with tool support or remove 'tools'.",
     badToolArguments:

@@ -142,7 +142,7 @@ export const translations: typeof enTranslations = {
     errors: {
       limit: "Vous avez déjà {{max}} clés actives. Révoquez-en une d'abord.",
       paidRequired:
-        "Les clés API nécessitent un compte payant : n'importe quelle formule, dès {{subPrice}} par mois. Choisissez-la sur {{url}}.",
+        "Les clés API se débloquent avec n'importe quel achat, dès {{subPrice}} par mois, ou avec des crédits offerts par notre équipe. Débloquez-les sur {{url}}.",
     },
   },
 

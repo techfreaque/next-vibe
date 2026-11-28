@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     modelNotFound:
       "मॉडल '{{model}}' मौजूद नहीं है या आपके लिए उपलब्ध नहीं है। अपने मॉडल GET /v1/models से देखें।",
     paidRequired:
-      "API के लिए पेड अकाउंट चाहिए: कोई भी प्लान, {{subPrice}} महीने से। {{url}} पर जोड़ें।",
+      "API किसी भी खरीदारी से खुलता है, {{subPrice}} महीने से, या हमारी टीम के दिए क्रेडिट से। {{url}} पर खोलें।",
     toolsUnsupportedByModel:
       "ये मॉडल टूल कॉलिंग सपोर्ट नहीं करता। टूल सपोर्ट वाला मॉडल चुनें या 'tools' हटा दें।",
     badToolArguments: "टूल कॉल '{{name}}' के आर्गुमेंट वैध JSON नहीं हैं।",
