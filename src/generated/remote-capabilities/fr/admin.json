@@ -111042,6 +111042,10 @@
             {
               "value": "enums.source.kagi",
               "label": "enums.source.kagi"
+            },
+            {
+              "value": "enums.source.openUncensored",
+              "label": "enums.source.openUncensored"
             }
           ],
           "schema": {
@@ -111063,7 +111067,8 @@
                     "MOJEEK": "enums.source.mojeek",
                     "YEP": "enums.source.yep",
                     "BRAVE": "enums.source.brave",
-                    "KAGI": "enums.source.kagi"
+                    "KAGI": "enums.source.kagi",
+                    "OPEN_UNCENSORED": "enums.source.openUncensored"
                   }
                 },
                 "type": "enum",
@@ -111080,7 +111085,8 @@
                   "MOJEEK": "enums.source.mojeek",
                   "YEP": "enums.source.yep",
                   "BRAVE": "enums.source.brave",
-                  "KAGI": "enums.source.kagi"
+                  "KAGI": "enums.source.kagi",
+                  "OPEN_UNCENSORED": "enums.source.openUncensored"
                 },
                 "options": [
                   "enums.provider.all",
@@ -111095,7 +111101,8 @@
                   "enums.source.mojeek",
                   "enums.source.yep",
                   "enums.source.brave",
-                  "enums.source.kagi"
+                  "enums.source.kagi",
+                  "enums.source.openUncensored"
                 ]
               }
             },
@@ -112060,7 +112067,8 @@
                           "enums.source.mojeek": "enums.source.mojeek",
                           "enums.source.yep": "enums.source.yep",
                           "enums.source.brave": "enums.source.brave",
-                          "enums.source.kagi": "enums.source.kagi"
+                          "enums.source.kagi": "enums.source.kagi",
+                          "enums.source.openUncensored": "enums.source.openUncensored"
                         }
                       },
                       "type": "enum",
@@ -112078,7 +112086,8 @@
                         "enums.source.mojeek": "enums.source.mojeek",
                         "enums.source.yep": "enums.source.yep",
                         "enums.source.brave": "enums.source.brave",
-                        "enums.source.kagi": "enums.source.kagi"
+                        "enums.source.kagi": "enums.source.kagi",
+                        "enums.source.openUncensored": "enums.source.openUncensored"
                       },
                       "options": [
                         "enums.source.stripe",
@@ -112094,7 +112103,8 @@
                         "enums.source.mojeek",
                         "enums.source.yep",
                         "enums.source.brave",
-                        "enums.source.kagi"
+                        "enums.source.kagi",
+                        "enums.source.openUncensored"
                       ]
                     },
                     "kind": {
@@ -112214,7 +112224,8 @@
                         "enums.source.mojeek": "enums.source.mojeek",
                         "enums.source.yep": "enums.source.yep",
                         "enums.source.brave": "enums.source.brave",
-                        "enums.source.kagi": "enums.source.kagi"
+                        "enums.source.kagi": "enums.source.kagi",
+                        "enums.source.openUncensored": "enums.source.openUncensored"
                       }
                     },
                     "type": "enum",
@@ -112232,7 +112243,8 @@
                       "enums.source.mojeek": "enums.source.mojeek",
                       "enums.source.yep": "enums.source.yep",
                       "enums.source.brave": "enums.source.brave",
-                      "enums.source.kagi": "enums.source.kagi"
+                      "enums.source.kagi": "enums.source.kagi",
+                      "enums.source.openUncensored": "enums.source.openUncensored"
                     },
                     "options": [
                       "enums.source.stripe",
@@ -112248,7 +112260,8 @@
                       "enums.source.mojeek",
                       "enums.source.yep",
                       "enums.source.brave",
-                      "enums.source.kagi"
+                      "enums.source.kagi",
+                      "enums.source.openUncensored"
                     ]
                   },
                   "kind": {
@@ -114606,7 +114619,8 @@
                           "enums.source.mojeek": "enums.source.mojeek",
                           "enums.source.yep": "enums.source.yep",
                           "enums.source.brave": "enums.source.brave",
-                          "enums.source.kagi": "enums.source.kagi"
+                          "enums.source.kagi": "enums.source.kagi",
+                          "enums.source.openUncensored": "enums.source.openUncensored"
                         }
                       },
                       "type": "enum",
@@ -114624,7 +114638,8 @@
                         "enums.source.mojeek": "enums.source.mojeek",
                         "enums.source.yep": "enums.source.yep",
                         "enums.source.brave": "enums.source.brave",
-                        "enums.source.kagi": "enums.source.kagi"
+                        "enums.source.kagi": "enums.source.kagi",
+                        "enums.source.openUncensored": "enums.source.openUncensored"
                       },
                       "options": [
                         "enums.source.stripe",
@@ -114640,7 +114655,8 @@
                         "enums.source.mojeek",
                         "enums.source.yep",
                         "enums.source.brave",
-                        "enums.source.kagi"
+                        "enums.source.kagi",
+                        "enums.source.openUncensored"
                       ]
                     },
                     "status": {
@@ -114819,7 +114835,8 @@
                         "enums.source.mojeek": "enums.source.mojeek",
                         "enums.source.yep": "enums.source.yep",
                         "enums.source.brave": "enums.source.brave",
-                        "enums.source.kagi": "enums.source.kagi"
+                        "enums.source.kagi": "enums.source.kagi",
+                        "enums.source.openUncensored": "enums.source.openUncensored"
                       }
                     },
                     "type": "enum",
@@ -114837,7 +114854,8 @@
                       "enums.source.mojeek": "enums.source.mojeek",
                       "enums.source.yep": "enums.source.yep",
                       "enums.source.brave": "enums.source.brave",
-                      "enums.source.kagi": "enums.source.kagi"
+                      "enums.source.kagi": "enums.source.kagi",
+                      "enums.source.openUncensored": "enums.source.openUncensored"
                     },
                     "options": [
                       "enums.source.stripe",
@@ -114853,7 +114871,8 @@
                       "enums.source.mojeek",
                       "enums.source.yep",
                       "enums.source.brave",
-                      "enums.source.kagi"
+                      "enums.source.kagi",
+                      "enums.source.openUncensored"
                     ]
                   },
                   "status": {
@@ -115501,7 +115520,8 @@
                           "enums.threshold.mojeekLowBalanceUsd": "enums.threshold.mojeekLowBalanceUsd",
                           "enums.threshold.yepLowBalanceUsd": "enums.threshold.yepLowBalanceUsd",
                           "enums.threshold.braveLowBalanceUsd": "enums.threshold.braveLowBalanceUsd",
-                          "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd"
+                          "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd",
+                          "enums.threshold.openUncensoredLowBalanceUsd": "enums.threshold.openUncensoredLowBalanceUsd"
                         }
                       },
                       "type": "enum",
@@ -115532,7 +115552,8 @@
                         "enums.threshold.mojeekLowBalanceUsd": "enums.threshold.mojeekLowBalanceUsd",
                         "enums.threshold.yepLowBalanceUsd": "enums.threshold.yepLowBalanceUsd",
                         "enums.threshold.braveLowBalanceUsd": "enums.threshold.braveLowBalanceUsd",
-                        "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd"
+                        "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd",
+                        "enums.threshold.openUncensoredLowBalanceUsd": "enums.threshold.openUncensoredLowBalanceUsd"
                       },
                       "options": [
                         "enums.threshold.marginFloorPct",
@@ -115561,7 +115582,8 @@
                         "enums.threshold.mojeekLowBalanceUsd",
                         "enums.threshold.yepLowBalanceUsd",
                         "enums.threshold.braveLowBalanceUsd",
-                        "enums.threshold.kagiLowBalanceUsd"
+                        "enums.threshold.kagiLowBalanceUsd",
+                        "enums.threshold.openUncensoredLowBalanceUsd"
                       ]
                     },
                     "value": {
@@ -115638,7 +115660,8 @@
                         "enums.threshold.mojeekLowBalanceUsd": "enums.threshold.mojeekLowBalanceUsd",
                         "enums.threshold.yepLowBalanceUsd": "enums.threshold.yepLowBalanceUsd",
                         "enums.threshold.braveLowBalanceUsd": "enums.threshold.braveLowBalanceUsd",
-                        "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd"
+                        "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd",
+                        "enums.threshold.openUncensoredLowBalanceUsd": "enums.threshold.openUncensoredLowBalanceUsd"
                       }
                     },
                     "type": "enum",
@@ -115669,7 +115692,8 @@
                       "enums.threshold.mojeekLowBalanceUsd": "enums.threshold.mojeekLowBalanceUsd",
                       "enums.threshold.yepLowBalanceUsd": "enums.threshold.yepLowBalanceUsd",
                       "enums.threshold.braveLowBalanceUsd": "enums.threshold.braveLowBalanceUsd",
-                      "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd"
+                      "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd",
+                      "enums.threshold.openUncensoredLowBalanceUsd": "enums.threshold.openUncensoredLowBalanceUsd"
                     },
                     "options": [
                       "enums.threshold.marginFloorPct",
@@ -115698,7 +115722,8 @@
                       "enums.threshold.mojeekLowBalanceUsd",
                       "enums.threshold.yepLowBalanceUsd",
                       "enums.threshold.braveLowBalanceUsd",
-                      "enums.threshold.kagiLowBalanceUsd"
+                      "enums.threshold.kagiLowBalanceUsd",
+                      "enums.threshold.openUncensoredLowBalanceUsd"
                     ]
                   },
                   "value": {
@@ -115872,7 +115897,8 @@
                                 "enums.source.mojeek": "enums.source.mojeek",
                                 "enums.source.yep": "enums.source.yep",
                                 "enums.source.brave": "enums.source.brave",
-                                "enums.source.kagi": "enums.source.kagi"
+                                "enums.source.kagi": "enums.source.kagi",
+                                "enums.source.openUncensored": "enums.source.openUncensored"
                               }
                             },
                             "type": "enum",
@@ -115888,7 +115914,8 @@
                               "enums.source.mojeek": "enums.source.mojeek",
                               "enums.source.yep": "enums.source.yep",
                               "enums.source.brave": "enums.source.brave",
-                              "enums.source.kagi": "enums.source.kagi"
+                              "enums.source.kagi": "enums.source.kagi",
+                              "enums.source.openUncensored": "enums.source.openUncensored"
                             },
                             "options": [
                               "enums.source.openrouter",
@@ -115902,7 +115929,8 @@
                               "enums.source.mojeek",
                               "enums.source.yep",
                               "enums.source.brave",
-                              "enums.source.kagi"
+                              "enums.source.kagi",
+                              "enums.source.openUncensored"
                             ]
                           },
                           "counterUsd": {
@@ -116066,7 +116094,8 @@
                               "enums.source.mojeek": "enums.source.mojeek",
                               "enums.source.yep": "enums.source.yep",
                               "enums.source.brave": "enums.source.brave",
-                              "enums.source.kagi": "enums.source.kagi"
+                              "enums.source.kagi": "enums.source.kagi",
+                              "enums.source.openUncensored": "enums.source.openUncensored"
                             }
                           },
                           "type": "enum",
@@ -116082,7 +116111,8 @@
                             "enums.source.mojeek": "enums.source.mojeek",
                             "enums.source.yep": "enums.source.yep",
                             "enums.source.brave": "enums.source.brave",
-                            "enums.source.kagi": "enums.source.kagi"
+                            "enums.source.kagi": "enums.source.kagi",
+                            "enums.source.openUncensored": "enums.source.openUncensored"
                           },
                           "options": [
                             "enums.source.openrouter",
@@ -116096,7 +116126,8 @@
                             "enums.source.mojeek",
                             "enums.source.yep",
                             "enums.source.brave",
-                            "enums.source.kagi"
+                            "enums.source.kagi",
+                            "enums.source.openUncensored"
                           ]
                         },
                         "counterUsd": {
@@ -116442,7 +116473,8 @@
                           "enums.source.mojeek": "enums.source.mojeek",
                           "enums.source.yep": "enums.source.yep",
                           "enums.source.brave": "enums.source.brave",
-                          "enums.source.kagi": "enums.source.kagi"
+                          "enums.source.kagi": "enums.source.kagi",
+                          "enums.source.openUncensored": "enums.source.openUncensored"
                         }
                       },
                       "type": "enum",
@@ -116458,7 +116490,8 @@
                         "enums.source.mojeek": "enums.source.mojeek",
                         "enums.source.yep": "enums.source.yep",
                         "enums.source.brave": "enums.source.brave",
-                        "enums.source.kagi": "enums.source.kagi"
+                        "enums.source.kagi": "enums.source.kagi",
+                        "enums.source.openUncensored": "enums.source.openUncensored"
                       },
                       "options": [
                         "enums.source.openrouter",
@@ -116472,7 +116505,8 @@
                         "enums.source.mojeek",
                         "enums.source.yep",
                         "enums.source.brave",
-                        "enums.source.kagi"
+                        "enums.source.kagi",
+                        "enums.source.openUncensored"
                       ]
                     },
                     "vendorName": {
@@ -116621,7 +116655,8 @@
                         "enums.source.mojeek": "enums.source.mojeek",
                         "enums.source.yep": "enums.source.yep",
                         "enums.source.brave": "enums.source.brave",
-                        "enums.source.kagi": "enums.source.kagi"
+                        "enums.source.kagi": "enums.source.kagi",
+                        "enums.source.openUncensored": "enums.source.openUncensored"
                       }
                     },
                     "type": "enum",
@@ -116637,7 +116672,8 @@
                       "enums.source.mojeek": "enums.source.mojeek",
                       "enums.source.yep": "enums.source.yep",
                       "enums.source.brave": "enums.source.brave",
-                      "enums.source.kagi": "enums.source.kagi"
+                      "enums.source.kagi": "enums.source.kagi",
+                      "enums.source.openUncensored": "enums.source.openUncensored"
                     },
                     "options": [
                       "enums.source.openrouter",
@@ -116651,7 +116687,8 @@
                       "enums.source.mojeek",
                       "enums.source.yep",
                       "enums.source.brave",
-                      "enums.source.kagi"
+                      "enums.source.kagi",
+                      "enums.source.openUncensored"
                     ]
                   },
                   "vendorName": {
@@ -117382,6 +117419,10 @@
             {
               "value": "enums.source.kagi",
               "label": "enums.source.kagi"
+            },
+            {
+              "value": "enums.source.openUncensored",
+              "label": "enums.source.openUncensored"
             }
           ],
           "schema": {
@@ -117402,7 +117443,8 @@
                     "enums.source.mojeek": "enums.source.mojeek",
                     "enums.source.yep": "enums.source.yep",
                     "enums.source.brave": "enums.source.brave",
-                    "enums.source.kagi": "enums.source.kagi"
+                    "enums.source.kagi": "enums.source.kagi",
+                    "enums.source.openUncensored": "enums.source.openUncensored"
                   }
                 },
                 "type": "enum",
@@ -117418,7 +117460,8 @@
                   "enums.source.mojeek": "enums.source.mojeek",
                   "enums.source.yep": "enums.source.yep",
                   "enums.source.brave": "enums.source.brave",
-                  "enums.source.kagi": "enums.source.kagi"
+                  "enums.source.kagi": "enums.source.kagi",
+                  "enums.source.openUncensored": "enums.source.openUncensored"
                 },
                 "options": [
                   "enums.source.openrouter",
@@ -117432,7 +117475,8 @@
                   "enums.source.mojeek",
                   "enums.source.yep",
                   "enums.source.brave",
-                  "enums.source.kagi"
+                  "enums.source.kagi",
+                  "enums.source.openUncensored"
                 ]
               }
             },
@@ -118040,6 +118084,10 @@
             {
               "value": "enums.threshold.kagiLowBalanceUsd",
               "label": "enums.threshold.kagiLowBalanceUsd"
+            },
+            {
+              "value": "enums.threshold.openUncensoredLowBalanceUsd",
+              "label": "enums.threshold.openUncensoredLowBalanceUsd"
             }
           ],
           "columns": 6,
@@ -118073,7 +118121,8 @@
                 "enums.threshold.mojeekLowBalanceUsd": "enums.threshold.mojeekLowBalanceUsd",
                 "enums.threshold.yepLowBalanceUsd": "enums.threshold.yepLowBalanceUsd",
                 "enums.threshold.braveLowBalanceUsd": "enums.threshold.braveLowBalanceUsd",
-                "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd"
+                "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd",
+                "enums.threshold.openUncensoredLowBalanceUsd": "enums.threshold.openUncensoredLowBalanceUsd"
               }
             },
             "type": "enum",
@@ -118104,7 +118153,8 @@
               "enums.threshold.mojeekLowBalanceUsd": "enums.threshold.mojeekLowBalanceUsd",
               "enums.threshold.yepLowBalanceUsd": "enums.threshold.yepLowBalanceUsd",
               "enums.threshold.braveLowBalanceUsd": "enums.threshold.braveLowBalanceUsd",
-              "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd"
+              "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd",
+              "enums.threshold.openUncensoredLowBalanceUsd": "enums.threshold.openUncensoredLowBalanceUsd"
             },
             "options": [
               "enums.threshold.marginFloorPct",
@@ -118133,7 +118183,8 @@
               "enums.threshold.mojeekLowBalanceUsd",
               "enums.threshold.yepLowBalanceUsd",
               "enums.threshold.braveLowBalanceUsd",
-              "enums.threshold.kagiLowBalanceUsd"
+              "enums.threshold.kagiLowBalanceUsd",
+              "enums.threshold.openUncensoredLowBalanceUsd"
             ]
           },
           "usage": {
@@ -118240,7 +118291,8 @@
                 "enums.threshold.mojeekLowBalanceUsd": "enums.threshold.mojeekLowBalanceUsd",
                 "enums.threshold.yepLowBalanceUsd": "enums.threshold.yepLowBalanceUsd",
                 "enums.threshold.braveLowBalanceUsd": "enums.threshold.braveLowBalanceUsd",
-                "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd"
+                "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd",
+                "enums.threshold.openUncensoredLowBalanceUsd": "enums.threshold.openUncensoredLowBalanceUsd"
               }
             },
             "type": "enum",
@@ -118271,7 +118323,8 @@
               "enums.threshold.mojeekLowBalanceUsd": "enums.threshold.mojeekLowBalanceUsd",
               "enums.threshold.yepLowBalanceUsd": "enums.threshold.yepLowBalanceUsd",
               "enums.threshold.braveLowBalanceUsd": "enums.threshold.braveLowBalanceUsd",
-              "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd"
+              "enums.threshold.kagiLowBalanceUsd": "enums.threshold.kagiLowBalanceUsd",
+              "enums.threshold.openUncensoredLowBalanceUsd": "enums.threshold.openUncensoredLowBalanceUsd"
             },
             "options": [
               "enums.threshold.marginFloorPct",
@@ -118300,7 +118353,8 @@
               "enums.threshold.mojeekLowBalanceUsd",
               "enums.threshold.yepLowBalanceUsd",
               "enums.threshold.braveLowBalanceUsd",
-              "enums.threshold.kagiLowBalanceUsd"
+              "enums.threshold.kagiLowBalanceUsd",
+              "enums.threshold.openUncensoredLowBalanceUsd"
             ]
           },
           "usage": {
@@ -674711,6 +674765,150 @@
           "label": "FreedomGPT dashboard password (see FREEDOMGPT_EMAIL).",
           "description": "FreedomGPT dashboard password (see FREEDOMGPT_EMAIL).",
           "placeholder": "your-freedomgpt-password",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "MOJEEK_BALANCE_GBP": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Mojeek has no balance API. Prepaid balance in GBP as of MOJEEK_BALANCE_AS_OF; the monitor subtracts our own ledger spend since then and alerts below the low-balance floor. Update both after every top-up.",
+          "description": "Mojeek has no balance API. Prepaid balance in GBP as of MOJEEK_BALANCE_AS_OF; the monitor subtracts our own ledger spend since then and alerts below the low-balance floor. Update both after every top-up.",
+          "placeholder": "20",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "MOJEEK_BALANCE_AS_OF": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ISO timestamp the MOJEEK_BALANCE_GBP figure was read from the Mojeek dashboard.",
+          "description": "ISO timestamp the MOJEEK_BALANCE_GBP figure was read from the Mojeek dashboard.",
+          "placeholder": "2026-11-28T00:00:00Z",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "YEP_BALANCE_USD": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Yep has no balance API. Prepaid balance in USD as of YEP_BALANCE_AS_OF; the monitor subtracts our own ledger spend since then and alerts below the low-balance floor. Update both after every top-up.",
+          "description": "Yep has no balance API. Prepaid balance in USD as of YEP_BALANCE_AS_OF; the monitor subtracts our own ledger spend since then and alerts below the low-balance floor. Update both after every top-up.",
+          "placeholder": "15",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "BRAVE_BALANCE_USD": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Brave Search has no balance API (rate-limit headers carry no credits). Prepaid balance in USD as of BRAVE_BALANCE_AS_OF; the monitor subtracts our own ledger spend since then and alerts below the low-balance floor. Update both after every top-up.",
+          "description": "Brave Search has no balance API (rate-limit headers carry no credits). Prepaid balance in USD as of BRAVE_BALANCE_AS_OF; the monitor subtracts our own ledger spend since then and alerts below the low-balance floor. Update both after every top-up.",
+          "placeholder": "20",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "BRAVE_BALANCE_AS_OF": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ISO timestamp the BRAVE_BALANCE_USD figure was read from the Brave API dashboard.",
+          "description": "ISO timestamp the BRAVE_BALANCE_USD figure was read from the Brave API dashboard.",
+          "placeholder": "2026-11-28T00:00:00Z",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "YEP_BALANCE_AS_OF": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ISO timestamp the YEP_BALANCE_USD figure was read from the Yep dashboard.",
+          "description": "ISO timestamp the YEP_BALANCE_USD figure was read from the Yep dashboard.",
+          "placeholder": "2026-11-28T00:00:00Z",
           "columns": 12,
           "schema": {
             "def": {
