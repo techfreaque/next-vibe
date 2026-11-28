@@ -6,15 +6,22 @@
  * the de + pl objects into the same client chunk, so every visitor downloaded
  * all three languages.
  *
- * In the browser the page language is fixed by the URL (`/de-DE/...`; a
- * language switch is a full navigation, see `TranslationProvider`), so this
- * loader rewrites each lazy require into a top-level-awaited dynamic import
- * that only runs for the page's language:
+ * In the browser this loader rewrites each lazy require into a
+ * top-level-awaited dynamic import that only runs for the page's language,
+ * and registers every dictionary in `globalThis.__vibeI18nRegistry` so a
+ * client-side language switch (`client-language-switch.ts`) can load the new
+ * language for every evaluated scope before the UI re-renders:
  *
- *   const __vibeI18n_0 = __vibeI18nLang === "de"
- *     ? (await import("./de")).translations : undefined;
+ *   const __vibeI18n_0 = { language: "de", value: __vibeI18nLang === "de"
+ *     ? (await import("./de")).translations : undefined,
+ *     load: () => import("./de") };
+ *   __vibeI18nScope.push(__vibeI18n_0);
  *   ...
- *   de: () => __vibeI18n_0 ?? {},
+ *   de: () => __vibeI18n_0.value ?? {},
+ *
+ * The page language is `globalThis.__vibeI18nActiveLang` once a client switch
+ * set it (chunks evaluated after the switch load the new language), else the
+ * URL's locale segment (`/de-DE/...`).
  *
  * Top-level await keeps `t()` synchronous: importers wait for the chunk before
  * they render, on hydration and on lazily loaded routes alike. A missing
@@ -31,7 +38,7 @@ const LAZY_LOCALE_PATTERN =
   /\(\)\s*=>\s*require\((["'])([^"'`]+\/(de|pl|fr|it|es|sk|hi))\1\)\.translations/g;
 
 const LANGUAGE_EXPRESSION =
-  'typeof location === "undefined" ? undefined : (location.pathname.split("/")[1] || "").split("-")[0].toLowerCase()';
+  'typeof globalThis.__vibeI18nActiveLang === "string" ? globalThis.__vibeI18nActiveLang : typeof location === "undefined" ? undefined : (location.pathname.split("/")[1] || "").split("-")[0].toLowerCase()';
 
 /**
  * @param {string} source
@@ -47,16 +54,19 @@ function transformClientLocaleSource(source) {
     LAZY_LOCALE_PATTERN,
     (...[, , specifier, language]) => {
       const name = `__vibeI18n_${counter++}`;
+      const lang = JSON.stringify(language);
+      const spec = JSON.stringify(specifier);
       declarations.push(
-        `const ${name} = __vibeI18nLang === ${JSON.stringify(language)} ? (await import(${JSON.stringify(specifier)})).translations : undefined;`,
+        `const ${name} = { language: ${lang}, value: __vibeI18nLang === ${lang} ? (await import(${spec})).translations : undefined, load: () => import(${spec}) };`,
+        `__vibeI18nScope.push(${name});`,
       );
-      return `() => ${name} ?? {}`;
+      return `() => ${name}.value ?? {}`;
     },
   );
   if (declarations.length === 0) {
     return source;
   }
-  return `const __vibeI18nLang = ${LANGUAGE_EXPRESSION};\n${declarations.join("\n")}\n${rewritten}`;
+  return `const __vibeI18nLang = ${LANGUAGE_EXPRESSION};\nconst __vibeI18nScope = (globalThis.__vibeI18nRegistry ??= []);\n${declarations.join("\n")}\n${rewritten}`;
 }
 
 /** Apply the browser locale loader to Vite scope IDs, including HMR queries. */

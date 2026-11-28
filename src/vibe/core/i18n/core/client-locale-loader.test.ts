@@ -31,19 +31,29 @@ describe("client-locale-loader", () => {
 
     expect(out).not.toContain("require(");
     expect(out).toContain(
-      'const __vibeI18n_0 = __vibeI18nLang === "de" ? (await import("./de")).translations : undefined;',
+      'const __vibeI18n_0 = { language: "de", value: __vibeI18nLang === "de" ? (await import("./de")).translations : undefined, load: () => import("./de") };',
     );
     expect(out).toContain(
-      'const __vibeI18n_1 = __vibeI18nLang === "pl" ? (await import("next-vibe/ui/i18n/pl")).translations : undefined;',
+      'const __vibeI18n_1 = { language: "pl", value: __vibeI18nLang === "pl" ? (await import("next-vibe/ui/i18n/pl")).translations : undefined, load: () => import("next-vibe/ui/i18n/pl") };',
     );
     expect(out).toContain('await import("./it")');
     expect(out).toContain('await import("./es")');
-    expect(out).toContain("de: () => __vibeI18n_0 ?? {},");
-    expect(out).toContain("pl: () => __vibeI18n_1 ?? {},");
+    expect(out).toContain("de: () => __vibeI18n_0.value ?? {},");
+    expect(out).toContain("pl: () => __vibeI18n_1.value ?? {},");
     expect(out).toContain(
-      'const __vibeI18n_2 = __vibeI18nLang === "fr" ? (await import("./fr")).translations : undefined;',
+      'const __vibeI18n_2 = { language: "fr", value: __vibeI18nLang === "fr" ? (await import("./fr")).translations : undefined, load: () => import("./fr") };',
     );
-    expect(out).toContain("fr: () => __vibeI18n_2 ?? {},");
+    expect(out).toContain("fr: () => __vibeI18n_2.value ?? {},");
+    // Every dictionary is registered for a later client-side language switch
+    expect(out).toContain(
+      "const __vibeI18nScope = (globalThis.__vibeI18nRegistry ??= []);",
+    );
+    expect(out).toContain("__vibeI18nScope.push(__vibeI18n_0);");
+    expect(out).toContain("__vibeI18nScope.push(__vibeI18n_2);");
+    // A client switch overrides the URL language for chunks evaluated later
+    expect(out).toContain(
+      'typeof globalThis.__vibeI18nActiveLang === "string" ? globalThis.__vibeI18nActiveLang',
+    );
   });
 
   it("leaves files without the lazy pattern untouched", () => {
@@ -63,7 +73,7 @@ describe("client-locale-loader", () => {
     expect(out).not.toContain("require(");
     for (const language of ["de", "pl", "fr", "it", "es", "sk"]) {
       expect(out).toContain(
-        `__vibeI18nLang === "${language}" ? (await import("./${language}")).translations : undefined`,
+        `value: __vibeI18nLang === "${language}" ? (await import("./${language}")).translations : undefined, load: () => import("./${language}")`,
       );
     }
     expect(transformViteClientLocaleSource(source, `${id}?t=123`)).toBe(out);

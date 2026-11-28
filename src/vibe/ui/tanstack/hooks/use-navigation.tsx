@@ -14,8 +14,14 @@ import { useLayoutEffect, useMemo, useRef } from "react";
  * Get the router instance
  * Compatible with Next.js useRouter (subset of functionality)
  */
+/** Next.js-compatible navigation options. */
+interface NavigateOptions {
+  /** false keeps the scroll position (Next.js `scroll: false`). */
+  scroll?: boolean;
+}
+
 export function useRouter(): {
-  push: (url: string) => void;
+  push: (url: string, options?: NavigateOptions) => void;
   replace: (url: string) => void;
   back: () => void;
   refresh: () => Promise<void>;
@@ -27,8 +33,8 @@ export function useRouter(): {
     // Next.js router.refresh(): re-run the current route's loaders (server
     // fns read the CURRENT cookies) and re-render with the fresh data.
     refresh: (): Promise<void> => router.invalidate(),
-    push: (url: string): void => {
-      void navigate({ href: url });
+    push: (url: string, options?: NavigateOptions): void => {
+      void navigate({ href: url, resetScroll: options?.scroll !== false });
     },
     replace: (url: string): void => {
       void navigate({ href: url, replace: true });

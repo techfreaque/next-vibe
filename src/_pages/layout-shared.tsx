@@ -14,6 +14,7 @@ import {
 } from "next-vibe/ui/components/theme-provider";
 import { Toaster } from "next-vibe/ui/components/toaster";
 import { LoggerProvider } from "next-vibe/ui/hooks/logger-provider";
+import { LocaleQueryRefresh } from "next-vibe/unified-ui/hooks/locale-query-refresh";
 import { QueryProvider } from "next-vibe/unified-ui/hooks/query-provider";
 import type { JSX, ReactNode } from "react";
 
@@ -44,6 +45,7 @@ export function RootProviders({
           enableSystem={true}
         >
           <TranslationProvider currentLocale={locale}>
+            <LocaleQueryRefresh />
             <RootAgentAvailability availability={availability}>
               <ErrorBoundary locale={locale}>{children}</ErrorBoundary>
               <LeadTrackingProvider />

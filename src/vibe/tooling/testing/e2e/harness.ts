@@ -107,7 +107,11 @@ export interface E2EFixtures {
    * Navigate until `ready` resolves, reloading through dev-server HMR windows —
    * what `open()` does, for hand-built pages driven via `page`.
    */
-  gotoReady: (path: string, ready: () => Promise<void>) => Promise<void>;
+  gotoReady: (
+    path: string,
+    ready: () => Promise<void>,
+    locale?: CountryLanguage,
+  ) => Promise<void>;
   /** Authenticate this test's context as `user` (real DB session + cookie). */
   loginAs: (user: JwtPrivatePayloadType) => Promise<void>;
   /** Unique, recognisable address for data created by this test. */
@@ -342,10 +346,11 @@ export function useE2E(
           const gotoUntilReady = async (
             path: string,
             ready: () => Promise<void>,
+            locale: CountryLanguage = E2E_LOCALE,
           ): Promise<void> => {
             for (let attempt = 0; ; attempt++) {
               const reload = devReload();
-              await goto(path);
+              await goto(path, locale);
               const outcome = await Promise.race([
                 ready().then(() => "ready" as const),
                 reload,

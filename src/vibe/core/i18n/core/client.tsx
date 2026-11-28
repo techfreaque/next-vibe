@@ -6,7 +6,7 @@ import { useRouter } from "next-vibe/ui/hooks/use-navigation";
 import { usePathname } from "next-vibe/ui/hooks/use-pathname";
 import { setCookie } from "next-vibe/ui/lib/cookies";
 import { setDocumentLang } from "next-vibe/ui/lib/css-vars";
-import { assignUrl } from "next-vibe/ui/lib/location";
+import { assignUrl, getCurrentSearch } from "next-vibe/ui/lib/location";
 import { storage } from "next-vibe/ui/lib/storage";
 import {
   createContext,
@@ -14,6 +14,7 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useState,
   useSyncExternalStore,
 } from "react";
 import { z } from "zod";
@@ -21,6 +22,11 @@ import { z } from "zod";
 import { LOCALE_COOKIE_NAME } from "@/env/constants";
 
 import { languageConfig } from "..";
+import {
+  isClientLanguageLoaded,
+  loadClientLanguage,
+  setActiveClientLanguage,
+} from "./client-language-switch";
 import type { CountryInfo, CountryLanguage, Languages } from "./config";
 import {
   availableCountries,
@@ -31,6 +37,8 @@ import {
 } from "./config";
 import {
   getLanguageAndCountryFromLocale,
+  getLanguageFromLocale,
+  htmlLang,
   languageForCountry,
 } from "./language-utils";
 
@@ -109,7 +117,42 @@ export function TranslationProvider({
   // The root loader can be reused during navigation. Prefer the active route.
   const routeLocale =
     routeLocaleSchema.safeParse(pathname?.split("/")[1]).data ?? currentLocale;
-  const { language, country } = getLanguageAndCountryFromLocale(routeLocale);
+  const routeLanguage = getLanguageFromLocale(routeLocale);
+  // Browser bundles hold only the languages loaded so far. A route in another
+  // language (back/forward, a link to /de-DE/...) keeps the last complete
+  // locale on screen until its dictionaries arrive, so nothing flashes English.
+  const routeReady = isClientLanguageLoaded(routeLanguage);
+  const [readyLocale, setReadyLocale] = useState<CountryLanguage>(routeLocale);
+  const shownLocale = routeReady ? routeLocale : readyLocale;
+  const { language, country } = getLanguageAndCountryFromLocale(shownLocale);
+
+  useEffect(() => {
+    if (routeReady) {
+      setActiveClientLanguage(routeLanguage);
+      return undefined;
+    }
+    const run = { live: true };
+    const settle = async (): Promise<void> => {
+      const ok = await loadClientLanguage(routeLanguage);
+      if (!run.live) {
+        return;
+      }
+      if (!ok) {
+        // A dictionary chunk failed: let the server render the page instead.
+        logger.warn("Language chunks failed to load, reloading the page", {
+          language: routeLanguage,
+        });
+        assignUrl(`${pathname ?? ""}${getCurrentSearch()}`);
+        return;
+      }
+      setActiveClientLanguage(routeLanguage);
+      setReadyLocale(routeLocale);
+    };
+    void settle();
+    return (): void => {
+      run.live = false;
+    };
+  }, [routeReady, routeLanguage, routeLocale, pathname, logger]);
 
   // Find the current country info
   const currentCountry =
@@ -117,25 +160,39 @@ export function TranslationProvider({
     availableCountries.find((c) => c.code === Countries.GLOBAL) ||
     globalCountryInfo;
 
-  // Swap the locale segment of the current path. Browser bundles only load
-  // the page language's translations (client-locale-loader), so a language
-  // change is a full navigation; a country-only change stays client-side.
-  const navigateToLocale = (newLocale: string): void => {
+  // Swap the locale segment of the current path, client-side. A language
+  // change first loads the new language's dictionaries for every evaluated
+  // scope (client-language-switch), so the re-render after the push is fully
+  // translated; only a failed chunk falls back to a full navigation.
+  const navigateToLocale = (newLocale: CountryLanguage): void => {
     if (!pathname) {
       return;
     }
     const pathSegments = pathname.split("/");
     if (pathSegments.length > 1 && pathSegments[1]) {
       const currentLocaleInPath = pathSegments[1];
-      const newPath = pathname.replace(
+      const newPath = `${pathname.replace(
         `/${currentLocaleInPath}`,
         `/${newLocale}`,
-      ) as Route<RouteType>;
-      if (newLocale.split("-")[0] !== language) {
-        assignUrl(newPath);
+      )}${getCurrentSearch()}` as Route<RouteType>;
+      const newLanguage = getLanguageFromLocale(newLocale);
+      if (newLanguage === language) {
+        router.push(newPath, { scroll: false });
         return;
       }
-      router.push(newPath);
+      const switchLanguage = async (): Promise<void> => {
+        const ok = await loadClientLanguage(newLanguage);
+        if (!ok) {
+          logger.warn("Language chunks failed to load, switching by reload", {
+            language: newLanguage,
+          });
+          assignUrl(newPath);
+          return;
+        }
+        setActiveClientLanguage(newLanguage);
+        router.push(newPath, { scroll: false });
+      };
+      void switchLanguage();
     }
   };
 
@@ -145,7 +202,7 @@ export function TranslationProvider({
       return;
     }
 
-    const newLocale = `${lang}-${country}`;
+    const newLocale: CountryLanguage = `${lang}-${country}`;
 
     // Save to storage
     await storage.setItem(LOCALE_COOKIE_NAME, newLocale, logger);
@@ -161,7 +218,7 @@ export function TranslationProvider({
       return;
     }
 
-    const newLocale = `${language}-${newCountry}`;
+    const newLocale: CountryLanguage = `${language}-${newCountry}`;
 
     // Save to storage
     await storage.setItem(LOCALE_COOKIE_NAME, newLocale, logger);
@@ -181,7 +238,7 @@ export function TranslationProvider({
     }
 
     const countryInfo = languageConfig.countryInfo[newCountry];
-    const newLocale = `${languageForCountry(countryInfo, preferredLanguage)}-${newCountry}`;
+    const newLocale: CountryLanguage = `${languageForCountry(countryInfo, preferredLanguage)}-${newCountry}`;
 
     // Save to storage (single write, no intermediate states)
     await storage.setItem(LOCALE_COOKIE_NAME, newLocale, logger);
@@ -202,8 +259,8 @@ export function TranslationProvider({
   };
 
   useEffect(() => {
-    setDocumentLang(routeLocale, "ltr");
-  }, [routeLocale]);
+    setDocumentLang(htmlLang(shownLocale), "ltr");
+  }, [shownLocale]);
 
   // Seed the saved preference when there isn't one.
   useEffect(() => {

@@ -1,4 +1,5 @@
 "use client";
+import { preloadClientLanguage } from "next-vibe/core/i18n/core/client-language-switch";
 import type {
   Countries,
   CountryLanguage,
@@ -47,9 +48,10 @@ export function LocalePickerPanel({
   const { t } = scopedTranslation.scopedT(locale);
   const model = getLocaleModel(locale);
   const { choose } = useLocaleChoice(locale, user);
-  // Picks stay local: the switch (one navigation, a reload only when the
-  // language changes) happens once, as soon as both language and region were
-  // chosen, or when the picker closes with whatever was changed.
+  // Picks stay local: the switch (one client-side navigation, the UI
+  // re-renders in the new language without a reload) happens once, as soon as
+  // both language and region were chosen, or when the picker closes with
+  // whatever was changed. Hovering or picking a language warms its chunks.
   const [pendingLanguage, setPendingLanguage] = useState(model.language);
   const [pendingCountry, setPendingCountry] = useState(model.country);
   const touched = useRef({ language: false, country: false });
@@ -84,6 +86,7 @@ export function LocalePickerPanel({
   ): void => {
     touched.current[kind] = true;
     latest.current = { language, country };
+    preloadClientLanguage(language);
     setPendingLanguage(language);
     setPendingCountry(country);
     if (touched.current.language && touched.current.country) {
@@ -164,6 +167,9 @@ export function LocalePickerPanel({
                     size="unset"
                     aria-current={active ? "true" : undefined}
                     title={entry.localName}
+                    onMouseEnter={() => {
+                      preloadClientLanguage(entry.code);
+                    }}
                     onClick={() => {
                       pick(entry.code, pendingCountry, "language");
                     }}

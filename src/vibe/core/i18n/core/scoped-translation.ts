@@ -107,7 +107,12 @@ export function createScopedTranslation<
     // A scope without this language (e.g. no `fr` yet) resolves to an empty
     // object so `t()` falls back to English instead of crashing.
     const resolved = (raw ?? {}) as Record<string, NestedValue>;
-    resolvedCache.set(language, resolved);
+    // In the browser a language that is not loaded yet resolves to `{}` until a
+    // client-side switch loads it (client-language-switch.ts): never cache the
+    // empty placeholder, or the scope would stay English after the switch.
+    if (Object.keys(resolved).length > 0) {
+      resolvedCache.set(language, resolved);
+    }
     return resolved;
   }
 
