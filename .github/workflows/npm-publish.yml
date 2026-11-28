@@ -1,63 +1,45 @@
-name: Release to npm + Deploy
+name: Release vibe check to npm
+
+# Publishes @next-vibe/checker (the standalone `vibe-check` CLI) to npm.
+# Nothing here builds images or deploys servers: prod deploys run locally via
+# `vibe image-push`.
+#
+# Triggered by pushing a release tag (`v<version>` or `checker-v<version>`,
+# both created by `vibe release`), or manually from the Actions tab. A manual
+# run is a dry run unless `publish` is checked.
 
 on:
   push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
-  create:
     tags:
-      - "*"
+      - "v[0-9]*"
+      - "checker-v[0-9]*"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish to npm (unchecked = build, smoke test and npm publish --dry-run only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # One group for both tag kinds: `v*` and `checker-v*` for the same version
+  # run one after the other; the second sees the version on npm and skips.
+  group: npm-release-checker
+  cancel-in-progress: false
 
 jobs:
-  # Run checks on PRs and non-tag pushes
-  check:
-    if: "!startsWith(github.ref, 'refs/tags/')"
+  release-checker:
     runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: latest
-
-      - name: Cache dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            **/node_modules
-            ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-bun-
-
-      - name: Setup environment
-        run: cp .env.example .env
-
-      - name: Install dependencies
-        run: bun install
-
-      - name: Build package (dry run)
-        run: bun src/vibe/platforms/cli/vibe-runtime.ts build --run-prod-database=false
-
-      - name: Run checks (lint, typecheck, tests)
-        run: bun src/vibe/platforms/cli/vibe-runtime.ts check
-
-  # Publish to npm + deploy to VPS on tag creation
-  # Triggered by: vibe pub (locally) → creates tag → pushes → this runs
-  publish-and-deploy:
-    if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     permissions:
       contents: read
-      id-token: write
-      packages: write
+      id-token: write # npm provenance
+
+    env:
+      PACKAGE_DIR: .dist/checker
 
     steps:
       - name: Checkout code
@@ -66,58 +48,78 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: latest
+          bun-version: 1.3.14
 
-      - name: Set up Node.js (for npm publish with provenance)
+      - name: Set up Node.js (npm publish with provenance)
         uses: actions/setup-node@v4
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org/
 
-      - name: Cache dependencies
-        uses: actions/cache@v4
-        with:
-          path: |
-            **/node_modules
-            ~/.bun/install/cache
-          key: ${{ runner.os }}-bun-${{ hashFiles('**/bun.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-bun-
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Setup environment
         run: cp .env.example .env
 
-      - name: Install dependencies
-        run: bun install
+      - name: Build @next-vibe/checker
+        run: bun src/vibe/platforms/cli/vibe-runtime.ts builder --configPath=src/vibe/tooling/check/build.config.ts
 
-      # Build + push the prod Docker image to GHCR BEFORE deploying - the VPS only
-      # pulls it (see scripts/install-docker.sh). Keeps the 16GB VPS from OOM-ing
-      # on the webpack build (~7.5GB peak) alongside the still-running app + postgres.
-      # NOTE: standard GitHub-hosted runners have ~7GB RAM, right at the edge of that
-      # peak - if this step OOMs, run `vibe image-push` from a bigger machine instead
-      # (a larger GitHub runner, or Max's dev machine with `docker login ghcr.io` done).
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Read package version
+        id: pkg
+        run: |
+          name=$(node -p "require('./$PACKAGE_DIR/package.json').name")
+          version=$(node -p "require('./$PACKAGE_DIR/package.json').version")
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Built $name@$version" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Log in to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Tag matches package version
+        if: github.event_name == 'push'
+        env:
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          tag_version="${TAG#checker-}"
+          tag_version="${tag_version#v}"
+          if [[ "$tag_version" != "$VERSION" ]]; then
+            echo "::error::Tag $TAG does not match package version $VERSION"
+            exit 1
+          fi
 
-      - name: Build & push app image
-        run: bun src/vibe/platforms/cli/vibe-runtime.ts image-push
+      # Install the packed tarball into an empty project and run the binary,
+      # so a package that only works inside this repo never gets published.
+      - name: Smoke test the packed package
+        run: |
+          smoke="$RUNNER_TEMP/checker-smoke"
+          mkdir -p "$smoke"
+          tarball=$(cd "$PACKAGE_DIR" && npm pack --pack-destination "$smoke" --silent | tail -1)
+          cd "$smoke"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund "./$tarball"
+          npx --no-install vibe-check --help
 
-      # Release tool in CI mode: checks, builds, publishes to npm,
-      # then postPublish hook SSHs into VPS and deploys via install-docker.sh
-      - name: Release + Deploy
-        run: bun src/vibe/platforms/cli/vibe-runtime.ts release --ci --skip-git-tag --skip-git-push
+      - name: Skip when this version is already on npm
+        id: published
+        env:
+          NAME: ${{ steps.pkg.outputs.name }}
+          VERSION: ${{ steps.pkg.outputs.version }}
+        run: |
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "$NAME@$VERSION is already on npm, nothing to publish" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: npm publish (dry run)
+        if: steps.published.outputs.already != 'true' && !(github.event_name == 'push' || inputs.publish)
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: npm publish --access public --dry-run
+
+      - name: npm publish
+        if: steps.published.outputs.already != 'true' && (github.event_name == 'push' || inputs.publish)
+        working-directory: ${{ env.PACKAGE_DIR }}
+        run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          # Deploy: passed to postPublish hook in release.config.ts
-          VPS_HOST: ${{ secrets.VPS_HOST }}
-          VPS_USER: ${{ secrets.VPS_USER }}
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
-          VPS_APP_DIR: ${{ secrets.VPS_APP_DIR }}

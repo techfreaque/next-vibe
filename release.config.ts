@@ -11,13 +11,9 @@
  *   Dry run:        vibe release --dry-run
  *   Prerelease:     vibe release --versionIncrement prerelease --prereleaseId alpha
  *
- * Deployment:
- *   After a successful release on main, the postPublish hook deploys to the VPS
- *   via SSH. Required GitHub Actions secrets:
- *     - VPS_HOST:     Server IP or hostname
- *     - VPS_USER:     SSH username (e.g. "root" or a deploy user)
- *     - VPS_SSH_KEY:  Private SSH key for passwordless login
- *     - VPS_APP_DIR:  App directory on VPS (e.g. "/root/next-vibe")
+ * Releasing never deploys. The pushed tag triggers
+ * .github/workflows/npm-publish.yml, which only publishes @next-vibe/checker
+ * to npm. Prod deploys run separately via `vibe image-push`.
  */
 
 import type { ReleaseConfig } from "./src/vibe/tooling/release/definition";
@@ -106,25 +102,9 @@ const releaseConfig: ReleaseConfig = {
         foldersToZip: [],
       },
 
-      // Deploy to VPS after successful publish (CI only)
-      // SSHs into the VPS and runs the existing install-docker.sh deploy script.
-      // Required GitHub Actions secrets: VPS_HOST, VPS_USER, VPS_SSH_KEY, VPS_APP_DIR
-      // Skips gracefully when not in CI (local `vibe pub` won't have the env vars).
       hooks: {
         preTypecheck: {
           command: "vibe gen",
-        },
-        postPublish: {
-          command:
-            // Guard: skip deploy when VPS_HOST is not set (local release)
-            'if [ -z "$VPS_HOST" ]; then echo "No VPS_HOST set - skipping deploy (local mode)"; exit 0; fi && ' +
-            // Write SSH key to temp file, SSH in, run the deploy script, clean up key
-            'KEY=$(mktemp) && echo "$VPS_SSH_KEY" > "$KEY" && chmod 600 "$KEY" && ' +
-            'ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -i "$KEY" ' +
-            '"$VPS_USER@$VPS_HOST" "cd $VPS_APP_DIR && bash scripts/install-docker.sh" ; ' +
-            'EXIT=$? ; rm -f "$KEY" ; exit $EXIT',
-          timeout: 600000, // 10 minutes
-          continueOnError: false,
         },
       },
     },

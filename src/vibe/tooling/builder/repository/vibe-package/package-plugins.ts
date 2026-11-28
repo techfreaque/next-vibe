@@ -22,8 +22,10 @@ import type { PackageManifest } from "./types";
 // ============================================================================
 
 /**
- * Redirects @/generated/{endpoint,alias-map,route-handlers}
- * to the scoped files written by the preBuild step.
+ * Redirects the full generated registries
+ * (@/generated/endpoints/{endpoint,alias-map}[-dev] and
+ * @/generated/routes/handlers[-dev]) to the scoped files written by the
+ * preBuild step, so only the manifest's endpoints get bundled.
  */
 function createScopedGeneratedPlugin(generatedDir: string): BunPlugin {
   return {
@@ -31,12 +33,15 @@ function createScopedGeneratedPlugin(generatedDir: string): BunPlugin {
     name: "scoped-generated-redirect",
     setup(build) {
       build.onResolve(
-        { filter: /\/system\/generated\/(endpoint|alias-map|route-handlers)$/ },
+        {
+          filter:
+            /\/generated\/(endpoints\/(endpoint|alias-map)(-dev)?|routes\/handlers(-dev)?)$/,
+        },
         (args) => {
           let file: string;
-          if (args.path.endsWith("alias-map")) {
+          if (/\/alias-map(-dev)?$/.test(args.path)) {
             file = "alias-map.ts";
-          } else if (args.path.endsWith("route-handlers")) {
+          } else if (/\/handlers(-dev)?$/.test(args.path)) {
             file = "route-handlers.ts";
           } else {
             file = "endpoint.ts";
@@ -78,8 +83,7 @@ function createScopedEndpointsMetaPlugin(
     setup(build) {
       build.onResolve(
         {
-          filter:
-            /\/system\/generated\/endpoints-meta\/(en|de|pl|fr|it|es|sk|hi)$/,
+          filter: /\/generated\/endpoints\/meta\/(en|de|pl|fr|it|es|sk|hi)$/,
         },
         () => ({
           // eslint-disable-next-line i18next/no-literal-string

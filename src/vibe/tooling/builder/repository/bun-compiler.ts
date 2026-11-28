@@ -5,7 +5,7 @@
 
 /// <reference types="bun-types" />
 
-import { existsSync, mkdirSync, renameSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import { dirname, parse, resolve } from "node:path";
 
 import type { ResponseType } from "../../../core/route/response.schema";
@@ -176,18 +176,24 @@ class BunCompiler implements IBunCompiler {
           ? "external"
           : (profileSettings.sourcemap as "external" | "inline" | "none"));
 
-    // When output filename differs from input filename, build to outdir first
-    // then rename. Bun's `outfile` and `naming.entry` with a plain filename
-    // both trigger "Multiple files share the same output path" errors.
+    // When output filename differs from input filename, name the entry after
+    // the output via `naming.entry` with an `[ext]` placeholder (a plain
+    // filename without a placeholder triggers "Multiple files share the same
+    // output path"). Never build to `<input>.js` and rename afterwards: files
+    // compile in parallel, so two entries both named `index.ts` in the same
+    // outDir would overwrite each other's `index.js` before the rename.
     const inputBaseName = parse(entrypointPath).name;
     const outputBaseName = parse(fileConfig.output).name;
     const needsRename = !bunOptions?.naming && outputBaseName !== inputBaseName;
+    const naming =
+      bunOptions?.naming ??
+      (needsRename ? { entry: `${outputBaseName}.[ext]` } : undefined);
 
     // Build with Bun
     const result = await Bun.build({
       entrypoints: [entrypointPath],
       outdir: outDir,
-      naming: bunOptions?.naming,
+      naming,
       target: bunOptions?.target || "bun",
       minify: bunOptions?.minify ?? profileSettings.minify,
       sourcemap,
@@ -218,20 +224,6 @@ class BunCompiler implements IBunCompiler {
           : t("messages.bundleFailedUnknown"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
-    }
-
-    // Rename output file if the desired output name differs from input base name.
-    // Bun always names the output after the entrypoint - rename to the desired name.
-    if (needsRename) {
-      const builtPath = resolve(outDir, `${inputBaseName}.js`);
-      if (existsSync(builtPath) && builtPath !== outfilePath) {
-        renameSync(builtPath, outfilePath);
-      }
-      const builtMapPath = resolve(outDir, `${inputBaseName}.js.map`);
-      const outMapPath = `${outfilePath}.map`;
-      if (existsSync(builtMapPath) && builtMapPath !== outMapPath) {
-        renameSync(builtMapPath, outMapPath);
-      }
     }
 
     // Get file size and check thresholds

@@ -120,15 +120,15 @@ const config: BuildConfig = {
       output: ".dist/checker/system/tooling/check/config/types.ts",
     },
     {
-      input: "src/vibe/tooling/check/oxlint/types.ts",
+      input: "src/vibe/tooling/check/repository/oxlint/types.ts",
       output: ".dist/checker/system/tooling/check/oxlint/types.ts",
     },
     {
-      input: "src/vibe/tooling/check/vibe-check/definition.ts",
+      input: "src/vibe/tooling/check/definition.ts",
       output: ".dist/checker/src/vibe-check/definition.ts",
     },
     {
-      input: "src/vibe/tooling/check/vibe-check/repository.ts",
+      input: "src/vibe/tooling/check/repository/repository.ts",
       output: ".dist/checker/src/vibe-check/repository.ts",
     },
     {
@@ -145,7 +145,8 @@ const config: BuildConfig = {
     outputDir: ".dist/checker",
     name: manifest.name,
     description: manifest.description,
-    bin: { [manifest.bin ?? "vibe-check"]: "./bin/vibe-check.js" },
+    // No "./" prefix: npm 12 drops bin entries that start with "./" on publish.
+    bin: { [manifest.bin ?? "vibe-check"]: "bin/vibe-check.js" },
     files: [
       "bin/",
       "generated/",

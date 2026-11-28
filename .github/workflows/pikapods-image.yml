@@ -1,9 +1,14 @@
 name: Publish self-hosted pod image
 
+# Manual only: this publishes a container image, so it no longer runs on
+# release tags. Start it from the Actions tab with the stable tag to build.
 on:
-  push:
-    tags:
-      - "v[0-9]+.[0-9]+.[0-9]+"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Stable release tag to build and publish (vX.Y.Z)"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -23,13 +28,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
+          ref: refs/tags/${{ inputs.tag }}
           fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
       - name: Select the release image
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ inputs.tag }}
         run: |
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/next-vibe-pod:$RELEASE_TAG" >> "$GITHUB_ENV"
