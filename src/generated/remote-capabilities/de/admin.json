@@ -674897,6 +674897,54 @@
           },
           "schemaType": "primitive"
         },
+        "BRAVE_DASHBOARD_EMAIL": {
+          "type": "form_field",
+          "fieldType": "email",
+          "label": "Brave Search API dashboard login. With the password, the finance monitor signs in hourly (captcha solved in code, the emailed code is read from the Thea mailbox) and reads real month-to-date spend. Brave's code mail must reach THEA_MAIL_ADDRESS.",
+          "description": "Brave Search API dashboard login. With the password, the finance monitor signs in hourly (captcha solved in code, the emailed code is read from the Thea mailbox) and reads real month-to-date spend. Brave's code mail must reach THEA_MAIL_ADDRESS.",
+          "placeholder": "you@example.com",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "BRAVE_DASHBOARD_PASSWORD": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Brave Search API dashboard password (see BRAVE_DASHBOARD_EMAIL).",
+          "description": "Brave Search API dashboard password (see BRAVE_DASHBOARD_EMAIL).",
+          "placeholder": "your-brave-dashboard-password",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "YEP_BALANCE_AS_OF": {
           "type": "form_field",
           "fieldType": "text",
