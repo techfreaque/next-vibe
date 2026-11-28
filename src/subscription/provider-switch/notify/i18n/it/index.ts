@@ -132,21 +132,32 @@ export const translations: typeof enTranslations = {
     subjectNoDate:
       "Troppa libertà per il nostro gestore carte. Sposta il tuo piano per tenerlo",
     previewText:
-      "Un clic e il tuo piano resta. Stesso prezzo, crediti al sicuro.",
+      "Nessuna fretta, non perdi nulla. Carta o crypto, con un clic.",
     headline: "Troppa libertà per le loro regole. Quella giusta per te.",
     greeting: "Ciao {{privateName}},",
     intro:
-      "Il nostro gestore dei pagamenti con carta ha deciso che un'AI che risponde liberamente non rientra nelle sue regole, quindi i pagamenti con carta del tuo piano {{planName}} si sono fermati. Con un clic lo sposti sul nostro nuovo sistema di pagamento entro il {{deadline}}, altrimenti il piano termina il {{deadline}} e i tuoi crediti restano.",
+      "Il nostro gestore dei pagamenti con carta ha deciso che un'AI che risponde liberamente non rientra nelle sue regole, quindi i pagamenti con carta si sono fermati. Il tuo piano {{planName}} è attivo fino al {{deadline}}. Nessuna fretta: spostalo quando vuoi prima di quella data.",
     introPastDue:
-      "Il nostro gestore dei pagamenti con carta ha deciso che un'AI che risponde liberamente non rientra nelle sue regole, quindi l'ultimo rinnovo del tuo piano {{planName}} non è andato a buon fine. Con un clic sposti subito il piano sul nostro nuovo sistema di pagamento, e i tuoi crediti restano in ogni caso.",
+      "Il nostro gestore dei pagamenti con carta ha deciso che un'AI che risponde liberamente non rientra nelle sue regole, quindi l'ultimo rinnovo del tuo piano {{planName}} non è andato a buon fine. Sposta il piano ora per tenerlo.",
     introNoDate:
-      "Il nostro gestore dei pagamenti con carta ha deciso che un'AI che risponde liberamente non rientra nelle sue regole, quindi i pagamenti con carta del tuo piano {{planName}} si sono fermati. Con un clic lo sposti sul nostro nuovo sistema di pagamento, altrimenti il piano termina alla fine del periodo già pagato e i tuoi crediti restano.",
+      "Il nostro gestore dei pagamenti con carta ha deciso che un'AI che risponde liberamente non rientra nelle sue regole, quindi i pagamenti con carta del tuo piano {{planName}} si sono fermati. Nessuna fretta: spostalo prima che finisca il periodo già pagato.",
+    carry:
+      "Spostare addebita subito un mese intero, anche se hai appena pagato. Non perdi nulla: quel mese si aggiunge dopo la fine di quello attuale, quindi il tuo piano dura fino al {{newEnd}}.",
+    carryYear:
+      "Spostare addebita subito un anno intero, anche se hai appena pagato. Non perdi nulla: quell'anno si aggiunge dopo la fine di quello attuale, quindi il tuo piano dura fino al {{newEnd}}.",
+    carryNoDate:
+      "Spostare addebita subito un mese intero, anche se hai appena pagato. Non perdi nulla: quel mese si aggiunge dopo la fine di quello attuale.",
+    carryNoDateYear:
+      "Spostare addebita subito un anno intero, anche se hai appena pagato. Non perdi nulla: quell'anno si aggiunge dopo la fine di quello attuale.",
+    carryPastDue:
+      "Spostare addebita subito un mese, e il tuo piano dura un mese intero da quel giorno.",
+    carryPastDueYear:
+      "Spostare addebita subito un anno, e il tuo piano dura un anno intero da quel giorno.",
     cta: "Sposta il mio piano",
+    methods: "Carta o crypto: scegli al passo successivo.",
     reassurance:
-      "Stesso piano, stesso prezzo, e i giorni già pagati restano tuoi. Nessun doppio addebito. Ogni credito resta sul tuo account.",
+      "Stesso piano, stesso prezzo. Il vecchio piano con carta non ti addebita più nulla, e ogni credito resta tuo.",
     stance: "Cambiamo gestore prima di censurare anche una sola risposta.",
-    crypto: "Preferisci pagare in crypto? Si può fare anche così.",
-    cryptoCta: "Paga in crypto",
     help: "Domande? Rispondi a questa mail. Ogni risposta la legge una persona.",
     signoff: "Grazie di essere dalla nostra parte,\nIl team di {{appName}}",
   },

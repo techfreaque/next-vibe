@@ -133,22 +133,33 @@ export const translations: typeof enTranslations = {
     subjectNoDate:
       "Trop libre pour notre prestataire de cartes. Transférez votre forfait pour le garder",
     previewText:
-      "Un clic et votre forfait continue. Même prix, crédits intacts.",
+      "Pas de précipitation, rien de perdu. Carte ou crypto, en un clic.",
     headline: "Trop libre pour leurs règles. Parfait pour vous.",
     greeting: "Bonjour {{privateName}},",
     intro:
-      "Notre prestataire de paiement par carte a décidé qu'une IA qui répond librement ne rentre pas dans ses règles, donc les paiements par carte de votre forfait {{planName}} sont arrêtés. Un clic le transfère vers notre nouvelle page de paiement avant le {{deadline}}, sinon le forfait prend fin le {{deadline}} et vos crédits restent sur votre compte.",
+      "Notre prestataire de paiement par carte a décidé qu'une IA qui répond librement ne rentre pas dans ses règles, donc les paiements par carte sont arrêtés. Votre forfait {{planName}} est actif jusqu'au {{deadline}}. Pas de précipitation : transférez-le quand vous voulez avant cette date.",
     introPastDue:
-      "Notre prestataire de paiement par carte a décidé qu'une IA qui répond librement ne rentre pas dans ses règles, donc le dernier renouvellement de votre forfait {{planName}} n'est pas passé. Un clic le transfère dès maintenant vers notre nouvelle page de paiement, et vos crédits restent quoi qu'il arrive.",
+      "Notre prestataire de paiement par carte a décidé qu'une IA qui répond librement ne rentre pas dans ses règles, donc le dernier renouvellement de votre forfait {{planName}} n'est pas passé. Transférez votre forfait maintenant pour le garder.",
     introNoDate:
-      "Notre prestataire de paiement par carte a décidé qu'une IA qui répond librement ne rentre pas dans ses règles, donc les paiements par carte de votre forfait {{planName}} sont arrêtés. Un clic le transfère vers notre nouvelle page de paiement, sinon le forfait prend fin à l'issue de votre période payée et vos crédits restent sur votre compte.",
+      "Notre prestataire de paiement par carte a décidé qu'une IA qui répond librement ne rentre pas dans ses règles, donc les paiements par carte de votre forfait {{planName}} sont arrêtés. Pas de précipitation : transférez-le avant la fin de votre période payée.",
+    carry:
+      "Le transfert facture maintenant un mois complet, même si vous venez de payer. Vous ne perdez rien : ce mois s'ajoute à la fin du mois en cours, votre forfait est donc actif jusqu'au {{newEnd}}.",
+    carryYear:
+      "Le transfert facture maintenant une année complète, même si vous venez de payer. Vous ne perdez rien : cette année s'ajoute à la fin de l'année en cours, votre forfait est donc actif jusqu'au {{newEnd}}.",
+    carryNoDate:
+      "Le transfert facture maintenant un mois complet, même si vous venez de payer. Vous ne perdez rien : ce mois s'ajoute à la fin du mois en cours.",
+    carryNoDateYear:
+      "Le transfert facture maintenant une année complète, même si vous venez de payer. Vous ne perdez rien : cette année s'ajoute à la fin de l'année en cours.",
+    carryPastDue:
+      "Le transfert facture maintenant un mois, et votre forfait est actif un mois complet à partir de ce jour.",
+    carryPastDueYear:
+      "Le transfert facture maintenant une année, et votre forfait est actif une année complète à partir de ce jour.",
     cta: "Transférer mon forfait",
+    methods: "Carte ou crypto : vous choisissez à l'étape suivante.",
     reassurance:
-      "Même forfait, même prix, et vos jours payés sont conservés. Jamais de double prélèvement. Chaque crédit reste à vous.",
+      "Même forfait, même prix. Votre ancien forfait par carte ne prélèvera plus rien, et chaque crédit reste à vous.",
     stance:
       "Nous changerons de prestataire plutôt que de censurer une seule réponse.",
-    crypto: "Vous préférez payer en crypto ? C'est possible aussi.",
-    cryptoCta: "Payer en crypto",
     help: "Une question ? Répondez simplement à ce mail. Un humain lit chaque réponse.",
     signoff: "Merci d'être à nos côtés,\nL'équipe {{appName}}",
   },

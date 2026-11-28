@@ -130,23 +130,33 @@ export const translations: typeof enTranslations = {
       "Príliš veľa slobody pre nášho kartového spracovateľa. Presuň plán hneď",
     subjectNoDate:
       "Príliš veľa slobody pre nášho kartového spracovateľa. Presuň plán a nechaj si ho",
-    previewText:
-      "Jeden klik a plán ti zostane. Rovnaká cena, kredity v bezpečí.",
+    previewText: "Bez náhlenia, nič nestrácaš. Karta alebo krypto, jeden klik.",
     headline: "Pre ich pravidlá príliš slobodné. Pre teba akurát.",
     greeting: "Ahoj {{privateName}},",
     intro:
-      "Náš spracovateľ kartových platieb rozhodol, že AI, ktorá odpovedá slobodne, nezapadá do jeho pravidiel, a tak sa platby kartou za tvoj plán {{planName}} zastavili. Jedným klikom ho presunieš na našu novú platobnú bránu do {{deadline}}, inak plán skončí {{deadline}} a tvoje kredity zostanú.",
+      "Náš spracovateľ kartových platieb rozhodol, že AI, ktorá odpovedá slobodne, nezapadá do jeho pravidiel, a tak sa platby kartou zastavili. Tvoj plán {{planName}} beží do {{deadline}}. Bez náhlenia: presuň ho kedykoľvek pred týmto dátumom.",
     introPastDue:
-      "Náš spracovateľ kartových platieb rozhodol, že AI, ktorá odpovedá slobodne, nezapadá do jeho pravidiel, a tak posledné obnovenie tvojho plánu {{planName}} neprešlo. Jedným klikom presunieš plán na našu novú platobnú bránu hneď teraz a tvoje kredity zostanú v každom prípade.",
+      "Náš spracovateľ kartových platieb rozhodol, že AI, ktorá odpovedá slobodne, nezapadá do jeho pravidiel, a tak posledné obnovenie tvojho plánu {{planName}} neprešlo. Presuň plán hneď, nech ti zostane.",
     introNoDate:
-      "Náš spracovateľ kartových platieb rozhodol, že AI, ktorá odpovedá slobodne, nezapadá do jeho pravidiel, a tak sa platby kartou za tvoj plán {{planName}} zastavili. Jedným klikom ho presunieš na našu novú platobnú bránu, inak plán skončí po uplynutí zaplateného obdobia a tvoje kredity zostanú.",
+      "Náš spracovateľ kartových platieb rozhodol, že AI, ktorá odpovedá slobodne, nezapadá do jeho pravidiel, a tak sa platby kartou za tvoj plán {{planName}} zastavili. Bez náhlenia: presuň ho pred koncom zaplateného obdobia.",
+    carry:
+      "Presun si hneď strhne celý mesiac, aj keď si zaplatil len nedávno. Nič nestrácaš: ten mesiac sa pripočíta po skončení aktuálneho, takže tvoj plán beží do {{newEnd}}.",
+    carryYear:
+      "Presun si hneď strhne celý rok, aj keď si zaplatil len nedávno. Nič nestrácaš: ten rok sa pripočíta po skončení aktuálneho, takže tvoj plán beží do {{newEnd}}.",
+    carryNoDate:
+      "Presun si hneď strhne celý mesiac, aj keď si zaplatil len nedávno. Nič nestrácaš: ten mesiac sa pripočíta po skončení aktuálneho.",
+    carryNoDateYear:
+      "Presun si hneď strhne celý rok, aj keď si zaplatil len nedávno. Nič nestrácaš: ten rok sa pripočíta po skončení aktuálneho.",
+    carryPastDue:
+      "Presun si hneď strhne mesiac a tvoj plán potom beží celý mesiac od toho dňa.",
+    carryPastDueYear:
+      "Presun si hneď strhne rok a tvoj plán potom beží celý rok od toho dňa.",
     cta: "Presunúť môj plán",
+    methods: "Karta alebo krypto: vyberieš si v ďalšom kroku.",
     reassurance:
-      "Rovnaký plán, rovnaká cena a zaplatené dni sa prenesú. Nikdy nezaplatíš dvakrát. Každý kredit zostáva tvoj.",
+      "Rovnaký plán, rovnaká cena. Starý kartový plán ti už nič nestrhne a každý kredit zostáva tvoj.",
     stance:
       "Skôr vymeníme spracovateľa platieb, než by sme cenzurovali jedinú odpoveď.",
-    crypto: "Radšej platíš kryptom? Aj to ide.",
-    cryptoCta: "Zaplatiť kryptom",
     help: "Otázky? Stačí odpísať na tento mail. Každú odpoveď číta človek.",
     signoff: "Vďaka, že stojíš pri nás,\nTím {{appName}}",
   },

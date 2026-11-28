@@ -133,22 +133,33 @@ export const translations: typeof enTranslations = {
     subjectNoDate:
       "Zu frei für unseren Kartenanbieter. Zieh deinen Plan um und behalte ihn",
     previewText:
-      "Ein Klick sichert deinen Plan. Gleicher Preis, Credits bleiben.",
+      "Kein Stress, nichts geht verloren. Karte oder Krypto, ein Klick.",
     headline: "Zu frei für deren Regeln. Genau richtig für dich.",
     greeting: "Hallo {{privateName}},",
     intro:
-      "Unser Kartenzahlungsanbieter hat entschieden, dass eine KI mit freien Antworten nicht in seine Regeln passt, deshalb laufen Kartenzahlungen für deinen {{planName}}-Plan nicht mehr. Ein Klick zieht ihn bis zum {{deadline}} auf unseren neuen Checkout um, sonst endet der Plan am {{deadline}} und deine Credits bleiben.",
+      "Unser Kartenzahlungsanbieter hat entschieden, dass eine KI mit freien Antworten nicht in seine Regeln passt, deshalb laufen keine Kartenzahlungen mehr. Dein {{planName}}-Plan läuft bis zum {{deadline}}. Kein Stress: Zieh ihn jederzeit vorher um.",
     introPastDue:
-      "Unser Kartenzahlungsanbieter hat entschieden, dass eine KI mit freien Antworten nicht in seine Regeln passt, deshalb ist deine letzte {{planName}}-Verlängerung nicht durchgegangen. Ein Klick zieht deinen Plan sofort auf unseren neuen Checkout um, und deine Credits bleiben so oder so.",
+      "Unser Kartenzahlungsanbieter hat entschieden, dass eine KI mit freien Antworten nicht in seine Regeln passt, deshalb ist deine letzte {{planName}}-Verlängerung nicht durchgegangen. Zieh deinen Plan jetzt um, damit er bleibt.",
     introNoDate:
-      "Unser Kartenzahlungsanbieter hat entschieden, dass eine KI mit freien Antworten nicht in seine Regeln passt, deshalb laufen Kartenzahlungen für deinen {{planName}}-Plan nicht mehr. Ein Klick zieht ihn auf unseren neuen Checkout um, sonst endet der Plan mit Ablauf deines bezahlten Zeitraums und deine Credits bleiben.",
+      "Unser Kartenzahlungsanbieter hat entschieden, dass eine KI mit freien Antworten nicht in seine Regeln passt, deshalb laufen Kartenzahlungen für deinen {{planName}}-Plan nicht mehr. Kein Stress: Zieh ihn jederzeit um, bevor dein bezahlter Zeitraum endet.",
+    carry:
+      "Beim Umziehen wird jetzt ein voller Monat berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Der Monat kommt nach deinem aktuellen dazu, dein Plan läuft bis zum {{newEnd}}.",
+    carryYear:
+      "Beim Umziehen wird jetzt ein volles Jahr berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Das Jahr kommt nach deinem aktuellen dazu, dein Plan läuft bis zum {{newEnd}}.",
+    carryNoDate:
+      "Beim Umziehen wird jetzt ein voller Monat berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Der Monat kommt nach deinem aktuellen dazu.",
+    carryNoDateYear:
+      "Beim Umziehen wird jetzt ein volles Jahr berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Das Jahr kommt nach deinem aktuellen dazu.",
+    carryPastDue:
+      "Beim Umziehen wird jetzt ein Monat berechnet, und ab diesem Tag läuft dein Plan einen vollen Monat.",
+    carryPastDueYear:
+      "Beim Umziehen wird jetzt ein Jahr berechnet, und ab diesem Tag läuft dein Plan ein volles Jahr.",
     cta: "Plan umziehen",
+    methods: "Karte oder Krypto: Du wählst im nächsten Schritt.",
     reassurance:
-      "Gleicher Plan, gleicher Preis, bezahlte Tage wandern mit. Keine Doppelabbuchung. Jeder Credit bleibt deiner.",
+      "Gleicher Plan, gleicher Preis. Dein alter Kartenplan bucht nie wieder ab, und jeder Credit bleibt deiner.",
     stance:
       "Eher wechseln wir den Zahlungsanbieter, als auch nur eine Antwort zu zensieren.",
-    crypto: "Lieber mit Krypto zahlen? Geht auch.",
-    cryptoCta: "Mit Krypto bezahlen",
     help: "Fragen? Antworte einfach auf diese Mail. Ein Mensch liest jede einzelne.",
     signoff: "Danke, dass du hinter uns stehst,\nDein {{appName}}-Team",
   },

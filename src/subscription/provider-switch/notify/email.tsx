@@ -1,13 +1,14 @@
 /**
  * Plan Move Notice Email
  * One-time mail to card subscribers once the new payment provider is live:
- * what happened, what to do by when and what happens otherwise, then the
- * button, reassurance, crypto as an inline alternative link, reply for help.
+ * what happened and the deadline (no rush until then), what moving costs
+ * (one full period now, added after the current one, new end date), then the
+ * button (card or crypto at the next step), reassurance, reply for help.
+ * Same wording as the switch card on /subscription/overview.
  * Sent only by the subscription-provider-switch-notify run.
  */
 
 import { Button } from "@react-email/button";
-import { Link } from "@react-email/link";
 import { Section } from "@react-email/section";
 import { Text as Span } from "@react-email/text";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -31,9 +32,11 @@ const planMoveNoticePropsSchema = z.object({
   planName: z.string(),
   /** Already formatted in the recipient's locale. */
   deadline: z.string(),
+  /** Plan end after moving (deadline + one period), recipient's locale. */
+  newEnd: z.string(),
+  yearly: z.boolean(),
   pastDue: z.boolean(),
   switchUrl: z.string(),
-  cryptoUrl: z.string(),
 });
 
 export type PlanMoveNoticeProps = z.infer<typeof planMoveNoticePropsSchema>;
@@ -54,6 +57,25 @@ export function planMoveNoticeIntroKey(
     return "email.introPastDue";
   }
   return props.deadline ? "email.intro" : "email.introNoDate";
+}
+
+/** What moving costs: one full period now, added after the current one. */
+export function planMoveNoticeCarryKey(
+  props: Pick<PlanMoveNoticeProps, "pastDue" | "newEnd" | "yearly">,
+):
+  | "email.carry"
+  | "email.carryYear"
+  | "email.carryNoDate"
+  | "email.carryNoDateYear"
+  | "email.carryPastDue"
+  | "email.carryPastDueYear" {
+  if (props.pastDue) {
+    return props.yearly ? "email.carryPastDueYear" : "email.carryPastDue";
+  }
+  if (!props.newEnd) {
+    return props.yearly ? "email.carryNoDateYear" : "email.carryNoDate";
+  }
+  return props.yearly ? "email.carryYear" : "email.carry";
 }
 
 export function planMoveNoticeSubjectKey(
@@ -84,6 +106,7 @@ function PlanMoveNoticeEmail({
     privateName: props.privateName,
     planName: props.planName,
     deadline: props.deadline,
+    newEnd: props.newEnd,
   };
 
   return (
@@ -99,7 +122,9 @@ function PlanMoveNoticeEmail({
         {t(planMoveNoticeIntroKey(props), params)}
       </Span>
 
-      <Section style={{ margin: "4px 0 24px 0" }}>
+      <Span style={text}>{t(planMoveNoticeCarryKey(props), params)}</Span>
+
+      <Section style={{ margin: "4px 0 8px 0" }}>
         <Button
           href={props.switchUrl}
           style={{
@@ -114,18 +139,13 @@ function PlanMoveNoticeEmail({
           {t("email.cta")}
         </Button>
       </Section>
+      <Span style={{ ...text, fontSize: "14px", color: "#6b7280" }}>
+        {t("email.methods")}
+      </Span>
 
       <Span style={text}>{t("email.reassurance")}</Span>
-      <Span style={text}>{t("email.stance")}</Span>
-
-      <Span style={text}>
-        {t("email.crypto")}{" "}
-        <Link
-          href={props.cryptoUrl}
-          style={{ color: "#2563eb", fontWeight: "600" }}
-        >
-          {t("email.cryptoCta")}
-        </Link>
+      <Span style={{ ...text, fontWeight: "700", color: "#111827" }}>
+        {t("email.stance")}
       </Span>
 
       <Span style={text}>{t("email.help")}</Span>
@@ -183,9 +203,10 @@ export const planMoveNoticeEmailTemplate: EmailTemplateDefinition<
     privateName: "Max",
     planName: "Plus",
     deadline: "15.12.2026",
+    newEnd: "14.01.2027",
+    yearly: false,
     pastDue: false,
     switchUrl: "https://unbottled.ai/en-GLOBAL/subscription/overview#move-plan",
-    cryptoUrl: "https://unbottled.ai/en-GLOBAL/subscription/buy",
   },
   // Never sent from an endpoint hook: the notify run renders and sends it.
   render: () =>

@@ -553,10 +553,11 @@ export const templateMetadataMap: Record<
       privateName: "Max",
       planName: "Plus",
       deadline: "15.12.2026",
+      newEnd: "14.01.2027",
+      yearly: false,
       pastDue: false,
       switchUrl:
         "https://unbottled.ai/en-GLOBAL/subscription/overview#move-plan",
-      cryptoUrl: "https://unbottled.ai/en-GLOBAL/subscription/buy",
     },
   },
   "subscription-success": {

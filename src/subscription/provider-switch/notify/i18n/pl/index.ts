@@ -130,22 +130,33 @@ export const translations: typeof enTranslations = {
     subjectNoDate:
       "Za dużo wolności dla operatora kart. Przenieś plan i zachowaj go",
     previewText:
-      "Jedno kliknięcie i plan zostaje. Ta sama cena, kredyty bezpieczne.",
+      "Bez pośpiechu, nic nie tracisz. Karta albo krypto, jedno kliknięcie.",
     headline: "Za dużo wolności na ich zasady. W sam raz dla Ciebie.",
     greeting: "Cześć {{privateName}},",
     intro:
-      "Nasz operator płatności kartą uznał, że AI, która odpowiada swobodnie, nie pasuje do jego zasad, więc płatności kartą za Twój plan {{planName}} zostały wstrzymane. Jednym kliknięciem przeniesiesz go do nowego systemu płatności przed {{deadline}}, inaczej plan wygaśnie {{deadline}}, ale Twoje kredyty zostaną.",
+      "Nasz operator płatności kartą uznał, że AI, która odpowiada swobodnie, nie pasuje do jego zasad, więc płatności kartą zostały wstrzymane. Twój plan {{planName}} działa do {{deadline}}. Bez pośpiechu: przenieś go w dowolnym momencie przed tą datą.",
     introPastDue:
-      "Nasz operator płatności kartą uznał, że AI, która odpowiada swobodnie, nie pasuje do jego zasad, więc ostatnie odnowienie Twojego planu {{planName}} nie przeszło. Jednym kliknięciem przeniesiesz plan do nowego systemu płatności od razu, a Twoje kredyty zostają w każdym przypadku.",
+      "Nasz operator płatności kartą uznał, że AI, która odpowiada swobodnie, nie pasuje do jego zasad, więc ostatnie odnowienie Twojego planu {{planName}} nie przeszło. Przenieś plan teraz, żeby go zachować.",
     introNoDate:
-      "Nasz operator płatności kartą uznał, że AI, która odpowiada swobodnie, nie pasuje do jego zasad, więc płatności kartą za Twój plan {{planName}} zostały wstrzymane. Jednym kliknięciem przeniesiesz go do nowego systemu płatności, inaczej plan wygaśnie po zakończeniu opłaconego okresu, ale Twoje kredyty zostaną.",
+      "Nasz operator płatności kartą uznał, że AI, która odpowiada swobodnie, nie pasuje do jego zasad, więc płatności kartą za Twój plan {{planName}} zostały wstrzymane. Bez pośpiechu: przenieś go przed końcem opłaconego okresu.",
+    carry:
+      "Przeniesienie pobiera teraz pełny miesiąc, nawet jeśli zapłaciłeś dopiero co. Nic nie tracisz: ten miesiąc dochodzi po zakończeniu obecnego, więc Twój plan działa do {{newEnd}}.",
+    carryYear:
+      "Przeniesienie pobiera teraz pełny rok, nawet jeśli zapłaciłeś dopiero co. Nic nie tracisz: ten rok dochodzi po zakończeniu obecnego, więc Twój plan działa do {{newEnd}}.",
+    carryNoDate:
+      "Przeniesienie pobiera teraz pełny miesiąc, nawet jeśli zapłaciłeś dopiero co. Nic nie tracisz: ten miesiąc dochodzi po zakończeniu obecnego.",
+    carryNoDateYear:
+      "Przeniesienie pobiera teraz pełny rok, nawet jeśli zapłaciłeś dopiero co. Nic nie tracisz: ten rok dochodzi po zakończeniu obecnego.",
+    carryPastDue:
+      "Przeniesienie pobiera teraz opłatę za miesiąc, a Twój plan działa pełny miesiąc od tego dnia.",
+    carryPastDueYear:
+      "Przeniesienie pobiera teraz opłatę za rok, a Twój plan działa pełny rok od tego dnia.",
     cta: "Przenieś mój plan",
+    methods: "Karta albo krypto: wybierasz w następnym kroku.",
     reassurance:
-      "Ten sam plan, ta sama cena, opłacone dni przechodzą z Tobą. Nigdy nie zapłacisz dwa razy. Każdy kredyt zostaje Twój.",
+      "Ten sam plan, ta sama cena. Stary plan kartowy już nic nie pobierze, a każdy kredyt zostaje Twój.",
     stance:
       "Prędzej zmienimy operatora płatności, niż ocenzurujemy choć jedną odpowiedź.",
-    crypto: "Wolisz zapłacić krypto? To też działa.",
-    cryptoCta: "Zapłać krypto",
     help: "Masz pytania? Po prostu odpisz na tego maila. Każdą wiadomość czyta człowiek.",
     signoff: "Dzięki, że jesteś z nami,\nZespół {{appName}}",
   },

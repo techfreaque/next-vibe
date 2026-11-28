@@ -124,21 +124,32 @@ export const translations = {
     subject: "Too free for our card processor. Move your plan by {{deadline}}",
     subjectPastDue: "Too free for our card processor. Move your plan now",
     subjectNoDate: "Too free for our card processor. Move your plan to keep it",
-    previewText: "One click keeps your plan. Same price, credits safe.",
+    previewText: "No rush, nothing lost. Card or crypto, one click.",
     headline: "Too free for their rules. Exactly right for you.",
     greeting: "Hi {{privateName}},",
     intro:
-      "Our card processor decided an AI that answers freely doesn't fit their rules, so card payments for your {{planName}} plan stopped. One click moves it to our new checkout before {{deadline}}, or the plan ends on {{deadline}} and your credits stay.",
+      "Our card processor decided an AI that answers freely doesn't fit their rules, so card payments stopped. Your {{planName}} plan runs until {{deadline}}. No rush: move it any time before then.",
     introPastDue:
-      "Our card processor decided an AI that answers freely doesn't fit their rules, so your last {{planName}} renewal didn't go through. One click moves your plan to our new checkout right now, and your credits stay no matter what.",
+      "Our card processor decided an AI that answers freely doesn't fit their rules, so your last {{planName}} renewal didn't go through. Move your plan now to keep it.",
     introNoDate:
-      "Our card processor decided an AI that answers freely doesn't fit their rules, so card payments for your {{planName}} plan stopped. One click moves it to our new checkout, or the plan ends when your paid period runs out and your credits stay.",
+      "Our card processor decided an AI that answers freely doesn't fit their rules, so card payments for your {{planName}} plan stopped. No rush: move it any time before your paid period ends.",
+    carry:
+      "Moving charges one full month now, even if you just paid. Nothing is lost: that month is added after your current one ends, so your plan runs until {{newEnd}}.",
+    carryYear:
+      "Moving charges one full year now, even if you just paid. Nothing is lost: that year is added after your current one ends, so your plan runs until {{newEnd}}.",
+    carryNoDate:
+      "Moving charges one full month now, even if you just paid. Nothing is lost: that month is added after your current one ends.",
+    carryNoDateYear:
+      "Moving charges one full year now, even if you just paid. Nothing is lost: that year is added after your current one ends.",
+    carryPastDue:
+      "Moving charges one month now, and your plan runs a full month from that day.",
+    carryPastDueYear:
+      "Moving charges one year now, and your plan runs a full year from that day.",
     cta: "Move my plan",
+    methods: "Card or crypto: you pick at the next step.",
     reassurance:
-      "Same plan, same price, and your paid days carry over. Never charged twice. Every credit stays yours.",
+      "Same plan, same price. Your old card plan never bills you again, and every credit stays yours.",
     stance: "We'll swap processors before we censor a single answer.",
-    crypto: "Rather pay in crypto? That works too.",
-    cryptoCta: "Pay with crypto",
     help: "Questions? Reply to this mail. A human reads every one.",
     signoff: "Thanks for standing with us,\nThe {{appName}} team",
   },

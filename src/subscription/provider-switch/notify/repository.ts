@@ -55,7 +55,11 @@ import { scopedTranslation as subscriptionScopedTranslation } from "../../i18n";
 import { PROVIDER_SWITCH_ANCHOR } from "../anchor";
 import { subscriptionSwitchNotices } from "../db";
 import { SwitchNoticeStatus } from "../enum";
-import { resolveSwitchDeadline, SWITCHABLE_STATUSES } from "../rules";
+import {
+  intervalMs,
+  resolveSwitchDeadline,
+  SWITCHABLE_STATUSES,
+} from "../rules";
 import { getActiveSwitchTarget } from "../targets";
 import type {
   PlanMoveNoticePostRequestOutput,
@@ -87,20 +91,35 @@ interface NoticeRecipient {
 export function buildNoticeProps(
   recipient: Pick<
     NoticeRecipient,
-    "privateName" | "locale" | "status" | "planId" | "deadline"
+    | "privateName"
+    | "locale"
+    | "status"
+    | "planId"
+    | "billingInterval"
+    | "deadline"
   >,
   appUrl: string,
 ): PlanMoveNoticeProps {
   const { t } = subscriptionScopedTranslation.scopedT(recipient.locale);
+  const pastDue = recipient.status === SubscriptionStatus.PAST_DUE;
+  // Same period the switch card shows: billing on the new provider begins
+  // when the paid time ends, the first new period runs one interval past it.
+  const newEnd =
+    recipient.deadline && !pastDue
+      ? new Date(
+          recipient.deadline.getTime() + intervalMs(recipient.billingInterval),
+        )
+      : null;
   return {
     privateName: recipient.privateName,
     planName: t(recipient.planId),
     deadline: recipient.deadline
       ? formatSimpleDate(recipient.deadline, recipient.locale)
       : "",
-    pastDue: recipient.status === SubscriptionStatus.PAST_DUE,
+    newEnd: newEnd ? formatSimpleDate(newEnd, recipient.locale) : "",
+    yearly: recipient.billingInterval === BillingInterval.YEARLY,
+    pastDue,
     switchUrl: `${appUrl}/${recipient.locale}/subscription/overview#${PROVIDER_SWITCH_ANCHOR}`,
-    cryptoUrl: `${appUrl}/${recipient.locale}/subscription/buy`,
   };
 }
 
@@ -250,7 +269,6 @@ export class PlanMoveNoticeRepository {
             : {
                 ...planMoveNoticeEmailTemplate.exampleProps,
                 switchUrl: `${appUrl}/${previewLocale}/subscription/overview#${PROVIDER_SWITCH_ANCHOR}`,
-                cryptoUrl: `${appUrl}/${previewLocale}/subscription/buy`,
               },
           previewLocale,
           sample?.email ?? "preview@example.com",
@@ -407,6 +425,7 @@ export class PlanMoveNoticeRepository {
         locale,
         status: sample?.status ?? SubscriptionStatus.ACTIVE,
         planId: sample?.planId ?? SubscriptionPlan.PLUS,
+        billingInterval: sample?.billingInterval ?? BillingInterval.MONTHLY,
         deadline: sample?.deadline ?? new Date(Date.now() + 30 * DAY_MS),
       },
       appUrl,

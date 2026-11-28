@@ -131,21 +131,32 @@ export const translations: typeof enTranslations = {
       "Demasiado libre para nuestro procesador de tarjetas. Mueve tu plan ya",
     subjectNoDate:
       "Demasiado libre para nuestro procesador de tarjetas. Mueve tu plan para conservarlo",
-    previewText: "Un clic y conservas tu plan. Mismo precio, créditos a salvo.",
+    previewText: "Sin prisa y sin perder nada. Tarjeta o cripto, con un clic.",
     headline: "Demasiado libre para sus reglas. Justo lo que tú quieres.",
     greeting: "Hola, {{privateName}}:",
     intro:
-      "Nuestro procesador de tarjetas decidió que una IA que responde libremente no encaja en sus reglas, así que los pagos con tarjeta de tu plan {{planName}} se han detenido. Con un clic lo pasas a nuestro nuevo sistema de pago antes del {{deadline}}, o el plan termina el {{deadline}} y tus créditos se quedan contigo.",
+      "Nuestro procesador de tarjetas decidió que una IA que responde libremente no encaja en sus reglas, así que los pagos con tarjeta se han detenido. Tu plan {{planName}} dura hasta el {{deadline}}. Sin prisa: muévelo cuando quieras antes de esa fecha.",
     introPastDue:
-      "Nuestro procesador de tarjetas decidió que una IA que responde libremente no encaja en sus reglas, así que la última renovación de tu plan {{planName}} no se pudo cobrar. Con un clic pasas tu plan a nuestro nuevo sistema de pago ahora mismo, y tus créditos se quedan pase lo que pase.",
+      "Nuestro procesador de tarjetas decidió que una IA que responde libremente no encaja en sus reglas, así que la última renovación de tu plan {{planName}} no se pudo cobrar. Mueve tu plan ahora para conservarlo.",
     introNoDate:
-      "Nuestro procesador de tarjetas decidió que una IA que responde libremente no encaja en sus reglas, así que los pagos con tarjeta de tu plan {{planName}} se han detenido. Con un clic lo pasas a nuestro nuevo sistema de pago, o el plan termina cuando acabe tu periodo pagado y tus créditos se quedan contigo.",
+      "Nuestro procesador de tarjetas decidió que una IA que responde libremente no encaja en sus reglas, así que los pagos con tarjeta de tu plan {{planName}} se han detenido. Sin prisa: muévelo antes de que termine tu periodo pagado.",
+    carry:
+      "Al moverlo se cobra ahora un mes completo, aunque hayas pagado hace nada. No pierdes nada: ese mes se suma cuando termine el actual, así que tu plan dura hasta el {{newEnd}}.",
+    carryYear:
+      "Al moverlo se cobra ahora un año completo, aunque hayas pagado hace nada. No pierdes nada: ese año se suma cuando termine el actual, así que tu plan dura hasta el {{newEnd}}.",
+    carryNoDate:
+      "Al moverlo se cobra ahora un mes completo, aunque hayas pagado hace nada. No pierdes nada: ese mes se suma cuando termine el actual.",
+    carryNoDateYear:
+      "Al moverlo se cobra ahora un año completo, aunque hayas pagado hace nada. No pierdes nada: ese año se suma cuando termine el actual.",
+    carryPastDue:
+      "Al moverlo se cobra ahora un mes, y tu plan dura un mes completo desde ese día.",
+    carryPastDueYear:
+      "Al moverlo se cobra ahora un año, y tu plan dura un año completo desde ese día.",
     cta: "Mover mi plan",
+    methods: "Tarjeta o cripto: eliges en el siguiente paso.",
     reassurance:
-      "Mismo plan, mismo precio, y los días pagados se mantienen. Nunca te cobramos dos veces. Cada crédito sigue siendo tuyo.",
+      "Mismo plan, mismo precio. Tu antiguo plan con tarjeta no te vuelve a cobrar, y cada crédito sigue siendo tuyo.",
     stance: "Antes cambiamos de procesador que censurar una sola respuesta.",
-    crypto: "¿Prefieres pagar con cripto? También puedes.",
-    cryptoCta: "Pagar con cripto",
     help: "¿Dudas? Responde a este correo. Cada respuesta la lee una persona.",
     signoff: "Gracias por estar de nuestro lado,\nEl equipo de {{appName}}",
   },
