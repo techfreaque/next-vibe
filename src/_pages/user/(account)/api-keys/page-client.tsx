@@ -14,9 +14,14 @@ import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H1, P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
 
+import {
+  SITE_CONTAINER,
+  SITE_WIDGET_CONTAINER,
+} from "@/_pages/story/constants";
 import { API_DOCS_PATH, API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import apiKeysEndpoints from "@/api-keys/definition";
 
@@ -46,7 +51,7 @@ export function ApiKeysPageClient({
   if (!isAuthenticated) {
     const callbackUrl = encodeURIComponent(`/${locale}/${API_KEYS_PAGE_PATH}`);
     return (
-      <Div className="bg-background px-4 py-16 sm:py-24">
+      <Div className={cn(SITE_CONTAINER, "bg-background py-16 sm:py-24")}>
         <Div className="mx-auto flex max-w-md flex-col items-center gap-6 rounded-xl border bg-card p-6 text-center shadow-sm sm:p-8">
           <Span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Key className="h-5 w-5" />
@@ -102,7 +107,12 @@ export function ApiKeysPageClient({
   return (
     <Div className="bg-background">
       {/* The widget brings its own header, intro, docs link and 16px gutter. */}
-      <Div className="mx-auto flex max-w-3xl flex-col gap-2 py-6 sm:py-10">
+      <Div
+        className={cn(
+          SITE_WIDGET_CONTAINER,
+          "flex flex-col gap-2 py-6 sm:py-10",
+        )}
+      >
         <H1 className="sr-only">{t("title")}</H1>
         <EndpointsPage
           urlNavigation

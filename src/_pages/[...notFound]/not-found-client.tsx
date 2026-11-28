@@ -10,7 +10,10 @@ import { Home } from "next-vibe/ui/components/icons/Home";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H1, H2, P } from "next-vibe/ui/components/typography";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
+
+import { SITE_CONTAINER } from "@/_pages/story/constants";
 
 import { scopedTranslation as pageT } from "./i18n";
 
@@ -21,9 +24,9 @@ export function NotFoundBackButton({
 }): JSX.Element {
   const { t } = pageT.scopedT(locale);
   return (
-    <Div className="min-h-screen bg-primary/5 bg-linear-to-b from-primary/5 to-background flex flex-col items-center justify-center px-4 py-12">
-      <Div className="w-full max-w-3xl">
-        <Card className="border-none shadow-xl bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm">
+    <Div className="min-h-screen bg-primary/5 bg-linear-to-b from-primary/5 to-background flex flex-col justify-center py-12">
+      <Div className={cn(SITE_CONTAINER, "flex justify-center")}>
+        <Card className="w-full max-w-3xl border-none shadow-xl bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm">
           <CardContent className="p-0 overflow-hidden">
             <Div className="grid md:grid-cols-2">
               {/* Left side - Illustration */}

@@ -12,9 +12,14 @@ import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H1, P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
 
+import {
+  SITE_CONTAINER,
+  SITE_WIDGET_CONTAINER,
+} from "@/_pages/story/constants";
 import notificationsListDefinition from "@/notifications/list/definition";
 
 import { scopedTranslation as pageT } from "./i18n";
@@ -37,7 +42,7 @@ export function NotificationsPageClient({
 
   if (!isAuthenticated) {
     return (
-      <Div className="bg-background px-4 py-16 sm:py-24">
+      <Div className={cn(SITE_CONTAINER, "bg-background py-16 sm:py-24")}>
         <Div className="mx-auto flex max-w-sm flex-col items-center gap-5 rounded-xl border bg-card p-6 text-center shadow-sm sm:p-8">
           <Span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <Bell className="h-5 w-5" />
@@ -75,7 +80,12 @@ export function NotificationsPageClient({
   return (
     <Div className="bg-background">
       {/* Widgets bring their own 16px gutter (WidgetShell p-4) — the header matches it */}
-      <Div className="mx-auto flex max-w-3xl flex-col gap-2 py-8 sm:py-12">
+      <Div
+        className={cn(
+          SITE_WIDGET_CONTAINER,
+          "flex flex-col gap-2 py-8 sm:py-12",
+        )}
+      >
         <Div className="flex flex-col gap-1 px-4">
           <H1 className="m-0 text-2xl font-semibold tracking-tight sm:text-3xl lg:text-3xl">
             {t("title")}

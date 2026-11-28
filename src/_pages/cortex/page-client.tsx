@@ -13,8 +13,11 @@ import { UserPlus } from "next-vibe/ui/components/icons/UserPlus";
 import { Link } from "next-vibe/ui/components/link";
 import { H1, H3, P } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
 import type { JSX } from "react";
+
+import { SITE_CONTAINER } from "@/_pages/story/constants";
 
 import { scopedTranslation } from "./i18n";
 
@@ -34,7 +37,7 @@ export function CortexPageClient({
 
   return (
     <Div className="bg-background min-h-screen">
-      <Div className="container max-w-3xl mx-auto py-8 px-4">
+      <Div className={cn(SITE_CONTAINER, "py-8")}>
         <Link
           href={`/${locale}/threads/private/new`}
           className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground mb-8 gap-1"

@@ -29,10 +29,13 @@ import { Image } from "next-vibe/ui/components/image";
 import { ExternalLink } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { H1 } from "next-vibe/ui/components/typography";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
+
+import { SITE_CONTAINER } from "@/_pages/story/constants";
 
 export const DEFAULT_ACCENT = "#8b5cf6";
 
@@ -102,7 +105,7 @@ export function ProfileHero({
     .slice(0, 2);
 
   return (
-    <Div className="mx-auto w-full max-w-3xl px-4 pt-4 sm:px-6 sm:pt-6">
+    <Div className={cn(SITE_CONTAINER, "pt-4 sm:pt-6")}>
       {/* Banner: header image, or a quiet accent wash */}
       <Div className="relative h-32 overflow-hidden rounded-xl border bg-primary/10 sm:h-44">
         {headerImage ? (

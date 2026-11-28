@@ -5,9 +5,11 @@ import { Div } from "next-vibe/ui/components/div";
 import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
 import { Link } from "next-vibe/ui/components/link";
 import { Main } from "next-vibe/ui/components/main";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
 import { Logo } from "@/_pages/_components/logo";
+import { SITE_CONTAINER } from "@/_pages/story/constants";
 import { scopedTranslation } from "@/_pages/user/(auth)/i18n";
 
 /**
@@ -30,7 +32,7 @@ export function AuthShell({
 
   return (
     <Main className="flex min-h-screen flex-col bg-background">
-      <Div className="flex h-14 items-center px-4 sm:px-6">
+      <Div className={cn(SITE_CONTAINER, "flex h-14 items-center")}>
         <Link
           href={`/${locale}/threads`}
           className="-ml-2 inline-flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-medium text-muted-foreground no-underline transition-colors hover:text-foreground"
@@ -40,7 +42,12 @@ export function AuthShell({
         </Link>
       </Div>
 
-      <Div className="flex flex-1 flex-col items-center px-4 pb-10 pt-2 sm:pt-8">
+      <Div
+        className={cn(
+          SITE_CONTAINER,
+          "flex flex-1 flex-col items-center pb-10 pt-2 sm:pt-8",
+        )}
+      >
         <Div className="mb-6 flex justify-center sm:mb-8">
           <Logo locale={locale} size="h-9" />
         </Div>

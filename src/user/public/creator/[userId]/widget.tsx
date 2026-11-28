@@ -13,6 +13,7 @@ import { Nav } from "next-vibe/ui/components/nav";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, P } from "next-vibe/ui/components/typography";
 import { useTouchDevice } from "next-vibe/ui/hooks/use-touch-device";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetLocale,
   useWidgetLogger,
@@ -29,6 +30,7 @@ import {
   ProfileHero,
   ProfileSocialPills,
 } from "@/_pages/creator/[userId]/_shared/profile-content";
+import { SITE_CONTAINER } from "@/_pages/story/constants";
 import { LeadCaptureForm } from "@/lead-magnet/capture/widget";
 
 import type { GET } from "./definition";
@@ -130,14 +132,16 @@ export function CreatorProfileWidget(): JSX.Element {
     <Div style={{ fontFamily: "inherit", ...accentStyle }}>
       <Div className="min-h-screen bg-background text-foreground">
         {/* ── NAV ── */}
-        <Nav className="sticky top-0 z-50 flex h-14 items-center border-b bg-background/85 px-4 backdrop-blur sm:px-6">
-          <Link
-            href={`/${locale}`}
-            className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground no-underline transition-colors hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            {data.appName}
-          </Link>
+        <Nav className="sticky top-0 z-50 border-b bg-background/85 backdrop-blur">
+          <Div className={cn(SITE_CONTAINER, "flex h-14 items-center")}>
+            <Link
+              href={`/${locale}`}
+              className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-muted-foreground no-underline transition-colors hover:text-foreground"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              {data.appName}
+            </Link>
+          </Div>
         </Nav>
 
         {/* ── HERO ── */}
@@ -148,7 +152,7 @@ export function CreatorProfileWidget(): JSX.Element {
         />
 
         {/* ── SKILLS + EXTRAS ── */}
-        <Div className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 pb-20 pt-8 sm:px-6">
+        <Div className={cn(SITE_CONTAINER, "flex flex-col gap-8 pb-20 pt-8")}>
           {skills.length > 0 && (
             <CollapsibleSkillSection
               skills={skills}
