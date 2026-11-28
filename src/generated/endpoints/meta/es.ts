@@ -29125,7 +29125,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Buscar en la Web",
     titleShort: "Web Search",
     description:
-      "Busque Internet para información actual, noticias, hechos o eventos recientes. Automáticamente viaja a su proveedor de búsqueda preferido.",
+      "Busca en internet información actual, noticias, hechos o eventos recientes. Las pistas sobre los buscadores están en el parámetro provider; sin indicarlo se usa Auto, que pasa al siguiente buscador si uno falla. En preguntas polémicas o con carga política pon diverse en true para combinar dos índices independientes (Brave y Mojeek).",
     icon: "search",
     category: "ai",
     subCategory: "Search",

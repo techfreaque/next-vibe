@@ -207,6 +207,8 @@ export const translations = {
       edenAi: "Eden AI",
       mojeek: "Mojeek",
       yep: "Yep",
+      brave: "Brave Search",
+      kagi: "Kagi",
     },
     provider: {
       all: "All providers",
@@ -253,6 +255,8 @@ export const translations = {
       edenAiLowBalanceUsd: "Eden AI balance floor (USD)",
       mojeekLowBalanceUsd: "Mojeek balance floor (USD)",
       yepLowBalanceUsd: "Yep balance floor (USD)",
+      braveLowBalanceUsd: "Brave Search balance floor (USD)",
+      kagiLowBalanceUsd: "Kagi balance floor (USD)",
       veniceAutoTopUpGraceHours: "Venice auto top-up grace period (hours)",
       marginFloorPct: "Margin floor (%)",
       drainMultiplier: "Drain multiplier (x trailing average)",

@@ -417,6 +417,8 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
     }
 
     // 4. Check and deduct credits if endpoint has credit cost
+    let chargeMessageId: string | undefined;
+    let chargeFeature: string | undefined;
     if (endpoint.credits && endpoint.credits > 0) {
       const { CreditRepository } = await import("@/credits/repository");
       const hasSufficient = await CreditRepository.hasSufficientCredits(
@@ -460,6 +462,10 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         resolveToolChargeAttribution(feature, chargeRequest.data),
       );
 
+      chargeMessageId = deductResult.success
+        ? deductResult.data.messageId
+        : undefined;
+      chargeFeature = feature;
       if (!deductResult.success) {
         logger.error("Failed to deduct credits for endpoint", {
           routePath: `${endpoint.path.join("/")}/${endpoint.method}`,
@@ -558,6 +564,17 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
 
     if (!responseValidation.success) {
       return responseValidation;
+    }
+
+    if (chargeMessageId && chargeFeature) {
+      const { reattributeSearchChargeFromResponse } =
+        await import("@/credits/tool-charge-attribution");
+      await reattributeSearchChargeFromResponse(
+        chargeFeature,
+        chargeMessageId,
+        responseValidation.data,
+        logger,
+      );
     }
 
     await runAfterHandlerMessaging<T>(

@@ -74745,7 +74745,7 @@
     "toolName": "web-search",
     "title": "Im Web suchen",
     "titleShort": "Websuche",
-    "description": "Durchsucht das Internet nach aktuellen Informationen, Nachrichten, Fakten oder Ereignissen. Leitet automatisch an deinen bevorzugten Suchanbieter weiter.",
+    "description": "Durchsucht das Internet nach aktuellen Informationen, Nachrichten, Fakten oder Ereignissen. Hinweise zu den Suchmaschinen stehen am Parameter provider; ohne Angabe wählt Auto und weicht bei Ausfall auf die nächste aus. Bei umstrittenen oder politisch aufgeladenen Fragen diverse auf true setzen, dann werden zwei unabhängige Indizes (Brave und Mojeek) zusammengeführt.",
     "fields": {
       "usage": {
         "request": "data",
@@ -74779,7 +74779,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Suchanbieter",
-          "description": "Welche Suchmaschine genutzt wird. Auto wählt deinen Standard oder den günstigsten verfügbaren.",
+          "description": "Suchmaschine. Ohne Angabe gilt Auto, außer die Frage verlangt eine bestimmte. Brave: breit und aktuell, stark bei Nachrichten, aktuellen Ereignissen und Mainstream-Quellen. Mojeek: komplett unabhängiger britischer Index, keine Personalisierung, weniger SEO-Müll, gut für Nischen- und Gegenstimmen. Yep: großer unabhängiger Ahrefs-Crawl, stark bei bestimmten Seiten, Produkten und Long-Tail. Kagi: eine zusammengefasste Schnellantwort. Die in den Einstellungen gespeicherte Suchmaschine des Nutzers hat Vorrang vor deiner Wahl.",
           "options": [
             {
               "value": "enums.provider.AUTO",
@@ -74841,11 +74841,40 @@
           },
           "schemaType": "primitive"
         },
+        "diverse": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Vielfältige Quellen",
+          "description": "Fragt zwei unabhängige Indizes parallel ab (Brave und Mojeek, Yep als Ersatz), führt die Treffer zusammen und entfernt Doppelte. Für umstrittene oder politisch aufgeladene Fragen. Kostet eine Suche pro Suchmaschine.",
+          "columns": 2,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "maxResults": {
           "type": "form_field",
           "fieldType": "number",
           "label": "Max. Ergebnisse",
-          "description": "Anzahl der Ergebnisse (1-10). Nur Brave.",
+          "description": "Anzahl der Ergebnisse (1-10). Nicht bei Kagi.",
           "columns": 3,
           "schema": {
             "def": {
@@ -74906,7 +74935,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Aktualität",
-          "description": "Ergebnisse nach Aktualität filtern. Nur Brave.",
+          "description": "Ergebnisse nach Aktualität filtern. Nicht bei Kagi.",
           "options": [
             {
               "value": "past_day",

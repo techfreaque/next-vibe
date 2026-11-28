@@ -53,6 +53,8 @@ export interface Thresholds {
   edenAiLowBalanceUsd: number;
   mojeekLowBalanceUsd: number;
   yepLowBalanceUsd: number;
+  braveLowBalanceUsd: number;
+  kagiLowBalanceUsd: number;
 }
 
 export const DEFAULT_THRESHOLDS: Thresholds = {
@@ -91,6 +93,8 @@ export const THRESHOLD_FIELD: Readonly<
   [ThresholdKey.EDEN_AI_LOW_BALANCE_USD]: "edenAiLowBalanceUsd",
   [ThresholdKey.MOJEEK_LOW_BALANCE_USD]: "mojeekLowBalanceUsd",
   [ThresholdKey.YEP_LOW_BALANCE_USD]: "yepLowBalanceUsd",
+  [ThresholdKey.BRAVE_LOW_BALANCE_USD]: "braveLowBalanceUsd",
+  [ThresholdKey.KAGI_LOW_BALANCE_USD]: "kagiLowBalanceUsd",
 };
 
 export interface ThresholdOverride {
@@ -433,6 +437,8 @@ export const CREDIT_BALANCE_THRESHOLDS: Partial<
   [FinanceSource.EDEN_AI]: "edenAiLowBalanceUsd",
   [FinanceSource.MOJEEK]: "mojeekLowBalanceUsd",
   [FinanceSource.YEP]: "yepLowBalanceUsd",
+  [FinanceSource.BRAVE]: "braveLowBalanceUsd",
+  [FinanceSource.KAGI]: "kagiLowBalanceUsd",
 };
 
 /** Providers whose CREDIT_BALANCE_THRESHOLDS floor is in USD, not credits. */
@@ -442,6 +448,8 @@ export const USD_BALANCE_FLOOR_SOURCES: ReadonlySet<typeof FinanceSourceValue> =
     FinanceSource.EDEN_AI,
     FinanceSource.MOJEEK,
     FinanceSource.YEP,
+    FinanceSource.BRAVE,
+    FinanceSource.KAGI,
   ]);
 
 export function detectCreditLowBalance(input: {

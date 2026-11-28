@@ -150,6 +150,15 @@ const { GET } = createEndpoint({
         schema: z.enum(SearchProviderDB).optional(),
       }),
 
+      diverse: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "get.fields.diverse.title" as const,
+        description: "get.fields.diverse.description" as const,
+        columns: 2,
+        schema: z.boolean().optional().default(false),
+      }),
+
       maxResults: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,

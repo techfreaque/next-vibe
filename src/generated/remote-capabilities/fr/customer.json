@@ -288986,7 +288986,7 @@
     "toolName": "web-search",
     "title": "Rechercher sur le web",
     "titleShort": "Recherche web",
-    "description": "Cherche sur internet des informations à jour, des actualités, des faits ou des événements récents. Passe automatiquement par votre fournisseur de recherche préféré.",
+    "description": "Cherche sur internet des informations à jour, des actualités, des faits ou des événements récents. Les indications sur les moteurs sont dans le paramètre provider ; sans choix, Auto bascule sur le moteur suivant en cas de panne. Pour les questions controversées ou politiquement chargées, mets diverse à true afin de fusionner deux index indépendants (Brave et Mojeek).",
     "fields": {
       "usage": {
         "request": "data",
@@ -289020,7 +289020,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Fournisseur de recherche",
-          "description": "Moteur de recherche à utiliser. Auto choisit votre fournisseur par défaut ou le moins cher disponible.",
+          "description": "Moteur de recherche. Laisse vide pour Auto, sauf si la question appelle un moteur précis. Brave : large et frais, idéal pour l'actualité et les médias grand public. Mojeek : index britannique entièrement indépendant, sans personnalisation, moins de spam SEO, utile pour les sources de niche ou à contre-courant. Yep : grand crawl indépendant d'Ahrefs, fort sur des sites précis, des produits et la longue traîne. Kagi : une réponse rapide déjà résumée. Le moteur enregistré par l'utilisateur dans ses réglages l'emporte toujours sur ton choix.",
           "options": [
             {
               "value": "enums.provider.AUTO",
@@ -289082,11 +289082,40 @@
           },
           "schemaType": "primitive"
         },
+        "diverse": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Sources diversifiées",
+          "description": "Interroge deux index indépendants en parallèle (Brave et Mojeek, Yep en secours), fusionne les résultats et retire les doublons. Pour les questions controversées ou politiquement chargées. Coûte une recherche par moteur.",
+          "columns": 2,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "maxResults": {
           "type": "form_field",
           "fieldType": "number",
           "label": "Résultats max",
-          "description": "Nombre de résultats à renvoyer (1 à 10). Brave uniquement.",
+          "description": "Nombre de résultats à renvoyer (1 à 10). Pas pour Kagi.",
           "columns": 3,
           "schema": {
             "def": {
@@ -289147,7 +289176,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Fraîcheur",
-          "description": "Filtrer les résultats selon leur ancienneté. Brave uniquement.",
+          "description": "Filtrer les résultats selon leur ancienneté. Pas pour Kagi.",
           "options": [
             {
               "value": "past_day",

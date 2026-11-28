@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Websuche",
     dynamicTitle: "Suche: {{query}}",
     description:
-      "Durchsucht das Internet nach aktuellen Informationen, Nachrichten, Fakten oder Ereignissen. Leitet automatisch an deinen bevorzugten Suchanbieter weiter.",
+      "Durchsucht das Internet nach aktuellen Informationen, Nachrichten, Fakten oder Ereignissen. Hinweise zu den Suchmaschinen stehen am Parameter provider; ohne Angabe wählt Auto und weicht bei Ausfall auf die nächste aus. Bei umstrittenen oder politisch aufgeladenen Fragen diverse auf true setzen, dann werden zwei unabhängige Indizes (Brave und Mojeek) zusammengeführt.",
     form: {
       title: "Websuche",
       description: "Durchsuche das Web mit deinem bevorzugten Anbieter",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       provider: {
         title: "Suchanbieter",
         description:
-          "Welche Suchmaschine genutzt wird. Auto wählt deinen Standard oder den günstigsten verfügbaren.",
+          "Suchmaschine. Ohne Angabe gilt Auto, außer die Frage verlangt eine bestimmte. Brave: breit und aktuell, stark bei Nachrichten, aktuellen Ereignissen und Mainstream-Quellen. Mojeek: komplett unabhängiger britischer Index, keine Personalisierung, weniger SEO-Müll, gut für Nischen- und Gegenstimmen. Yep: großer unabhängiger Ahrefs-Crawl, stark bei bestimmten Seiten, Produkten und Long-Tail. Kagi: eine zusammengefasste Schnellantwort. Die in den Einstellungen gespeicherte Suchmaschine des Nutzers hat Vorrang vor deiner Wahl.",
         options: {
           auto: "Automatisch (empfohlen)",
           brave: "Brave-Suche",
@@ -47,9 +47,14 @@ export const translations: typeof enTranslations = {
           kagi: "Kagi FastGPT",
         },
       },
+      diverse: {
+        title: "Vielfältige Quellen",
+        description:
+          "Fragt zwei unabhängige Indizes parallel ab (Brave und Mojeek, Yep als Ersatz), führt die Treffer zusammen und entfernt Doppelte. Für umstrittene oder politisch aufgeladene Fragen. Kostet eine Suche pro Suchmaschine.",
+      },
       maxResults: {
         title: "Max. Ergebnisse",
-        description: "Anzahl der Ergebnisse (1-10). Nur Brave.",
+        description: "Anzahl der Ergebnisse (1-10). Nicht bei Kagi.",
       },
       includeNews: {
         title: "Nachrichten einbeziehen",
@@ -58,7 +63,7 @@ export const translations: typeof enTranslations = {
       },
       freshness: {
         title: "Aktualität",
-        description: "Ergebnisse nach Aktualität filtern. Nur Brave.",
+        description: "Ergebnisse nach Aktualität filtern. Nicht bei Kagi.",
         options: {
           day: "Letzter Tag",
           week: "Letzte Woche",

@@ -41,7 +41,7 @@ export const webFragment: SystemPromptFragment = {
     lines.push(`## Web
 
 You can search the web and read URLs:
-- \`${WEB_SEARCH_ALIAS}\` - search query → results (auto-selects user's preferred engine)
+- \`${WEB_SEARCH_ALIAS}\` - search query → results (engine hints and diverse mode are on the tool's parameters)
 - \`${FETCH_URL_SHORT_ALIAS}\` - any URL → markdown content`);
 
     if (hasBrowser) {

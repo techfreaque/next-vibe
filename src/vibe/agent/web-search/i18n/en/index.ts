@@ -14,7 +14,7 @@ export const translations = {
     titleShort: "Web Search",
     dynamicTitle: "Search: {{query}}",
     description:
-      "Search the internet for current information, news, facts, or recent events. Automatically routes to your preferred search provider.",
+      "Search the internet for current information, news, facts, or recent events. Engine hints are on the provider parameter; leave it unset for Auto, which fails over across engines. For controversial or politically loaded questions set diverse to true to merge two independent indexes (Brave and Mojeek).",
     form: {
       title: "Web Search",
       description: "Search the web with your preferred provider",
@@ -36,7 +36,7 @@ export const translations = {
       provider: {
         title: "Search Provider",
         description:
-          "Which search engine to use. Auto picks your default or the cheapest available.",
+          "Search engine. Leave unset for Auto unless the question calls for one. Brave: broad and fresh, best for news, current events and mainstream coverage. Mojeek: fully independent UK index, no personalization, less SEO spam, good for niche or contrarian sources. Yep: large independent Ahrefs crawl, strong recall for specific sites, products and long-tail topics. Kagi: one summarized quick answer. The user's saved engine in settings overrides your pick.",
         options: {
           auto: "Auto (recommended)",
           brave: "Brave Search",
@@ -45,9 +45,14 @@ export const translations = {
           kagi: "Kagi FastGPT",
         },
       },
+      diverse: {
+        title: "Diverse sources",
+        description:
+          "Query two independent indexes in parallel (Brave and Mojeek, Yep as fallback), merge and dedupe the results. Use for controversial or politically loaded questions. Costs one search per engine.",
+      },
       maxResults: {
         title: "Max Results",
-        description: "Number of results to return (1-10). Brave only.",
+        description: "Number of results to return (1-10). Not for Kagi.",
       },
       includeNews: {
         title: "Include News",
@@ -55,7 +60,7 @@ export const translations = {
       },
       freshness: {
         title: "Freshness",
-        description: "Filter results by how recent they are. Brave only.",
+        description: "Filter results by how recent they are. Not for Kagi.",
         options: {
           day: "Past Day",
           week: "Past Week",

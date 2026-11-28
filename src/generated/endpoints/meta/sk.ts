@@ -29080,7 +29080,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Hľadať na webe",
     titleShort: "Hľadanie na webe",
     description:
-      "Vyhľadá aktuálne informácie, správy, fakty alebo nedávne udalosti. Automaticky použije tvojho preferovaného poskytovateľa.",
+      "Vyhľadá aktuálne informácie, správy, fakty alebo nedávne udalosti. Tipy k vyhľadávačom sú pri parametri provider; bez výberu funguje Auto, ktoré pri výpadku prejde na ďalší vyhľadávač. Pri sporných alebo politicky nabitých otázkach nastav diverse na true a zlúčia sa dva nezávislé indexy (Brave a Mojeek).",
     icon: "search",
     category: "ai",
     subCategory: "Search",

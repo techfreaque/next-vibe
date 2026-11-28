@@ -63,6 +63,19 @@ export function tariffLiteral(tiers: readonly TokenTariff[]): string {
   return `[\n${entries.join("\n")}\n        ]`;
 }
 
+/**
+ * Upstream price of a billable tool (web search). `usdPerRequest` is the
+ * provider's own price per request before our markup. The repository patches
+ * the base-cost constant `constName` in products/repository-client.ts so tool
+ * credit costs follow the provider.
+ */
+export interface ToolPriceUpdate {
+  /** Stable ledger id (TOOL_COST_PROVIDERS[...].modelId) */
+  toolId: string;
+  usdPerRequest: number;
+  source: string;
+}
+
 export interface PriceFailure {
   modelId: string;
   provider: ApiProvider;
@@ -137,6 +150,8 @@ export interface ProviderPriceResult {
   updates: PriceUpdate[];
   modalityUpdates?: ModalityUpdate[];
   settingsUpdates?: SettingsUpdate[];
+  /** Upstream prices of billable tools (web search) */
+  toolPriceUpdates?: ToolPriceUpdate[];
   /** Operations to add/remove provider entries in model definitions */
   providerEntryOps?: ProviderEntryOperation[];
   failures: PriceFailure[];

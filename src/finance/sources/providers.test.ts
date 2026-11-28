@@ -46,7 +46,10 @@ function fakeHttp(
 
 /** Run one adapter's balance read; a missing adapter fails the test. */
 async function readBalance(
-  source: typeof FinanceSource.MODELSLAB | typeof FinanceSource.EDEN_AI,
+  source:
+    | typeof FinanceSource.MODELSLAB
+    | typeof FinanceSource.EDEN_AI
+    | typeof FinanceSource.KAGI,
   http: FinanceHttp,
   apiKey: string,
 ): Promise<ProviderResult> {
@@ -199,5 +202,39 @@ describe("Mojeek / Yep ledger-tracked balance", () => {
     // Unconfigured env in tests: registered adapters skip, never fail.
     expect((await read(FinanceSource.MOJEEK, ledger)).status).toBe("skipped");
     expect((await read(FinanceSource.YEP, ledger)).status).toBe("skipped");
+  });
+});
+
+describe("Kagi balance", () => {
+  it("reads meta.api_balance from an unbilled FastGPT call", async () => {
+    const { http, calls } = fakeHttp(200, {
+      meta: { id: "x", node: "us-central1", ms: 277, api_balance: 4.025 },
+      error: [{ code: 1, msg: "Invalid Input", ref: null }],
+    });
+    const result = await readBalance(FinanceSource.KAGI, http, "kagi-key");
+    expect(result).toMatchObject({
+      status: "ok",
+      balanceUsd: 4.025,
+      unit: "usd",
+    });
+    expect(calls[0]).toMatchObject({
+      method: "POST",
+      url: "https://kagi.com/api/v0/fastgpt",
+      headers: { Authorization: "Bot kagi-key" },
+    });
+  });
+
+  it("fails on an unexpected shape and on HTTP errors", async () => {
+    expect(
+      await readBalance(FinanceSource.KAGI, fakeHttp(200, {}).http, "k"),
+    ).toMatchObject({ status: "failed" });
+    expect(
+      await readBalance(FinanceSource.KAGI, fakeHttp(401, {}).http, "k"),
+    ).toMatchObject({ status: "failed", reason: "HTTP 401" });
+  });
+
+  it("alerts below its USD floor", () => {
+    expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.KAGI)).toBe(true);
+    expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.BRAVE)).toBe(true);
   });
 });

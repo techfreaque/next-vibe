@@ -20,6 +20,9 @@ import fetchUrlDefinitions from "next-vibe/agent/fetch-url-content/definition";
 import { IMAGE_GEN_ALIAS } from "next-vibe/agent/image-generation/constants";
 import { ImageGenModelId } from "next-vibe/agent/image-generation/models";
 import { ApiProvider } from "next-vibe/agent/models/models";
+import { WEB_SEARCH_ALIAS } from "next-vibe/agent/web-search/constants";
+import webSearchDefinitions from "next-vibe/agent/web-search/definition";
+import { SearchProvider } from "next-vibe/agent/web-search/enum";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -204,6 +207,56 @@ it("records the service on a generic tool charge", async () => {
       modelId: TOOL_COST_PROVIDERS.SCRAPPEY.modelId,
       metadata: { apiProvider: TOOL_COST_PROVIDERS.SCRAPPEY.apiProvider },
     });
+  } finally {
+    await deleteTestUser(user.id);
+  }
+});
+
+it("unified web search failover is attributed to the provider that served it", async () => {
+  const created = await createTestUser(`search-attrib-${stamp}@example.com`);
+  expect(created.success).toBe(true);
+  if (!created.success) {
+    return;
+  }
+  const { user } = created.data;
+  try {
+    const pack = await CreditRepository.addUserCredits(
+      user.id,
+      5,
+      "permanent",
+      logger,
+      creditsT,
+    );
+    expect(pack.success).toBe(true);
+    const endpoint = webSearchDefinitions.GET;
+    const handler = createGenericHandler<CreateApiEndpointAny>({
+      endpoint,
+      handler: () =>
+        success({
+          ...endpoint.examples.responses.default,
+          usedProvider: SearchProvider.YEP,
+        }),
+    });
+    const result = await handler({
+      data: { query: "attribution", provider: SearchProvider.AUTO },
+      urlPathParams: { locale: defaultLocale },
+      user,
+      locale: defaultLocale,
+      logger,
+      platform: Platform.CLI,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    });
+    expect(result).toMatchObject({ success: true });
+
+    const rows = await usageRows(user.id);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row).toMatchObject({
+        feature: WEB_SEARCH_ALIAS,
+        modelId: TOOL_COST_PROVIDERS.YEP.modelId,
+        metadata: { apiProvider: TOOL_COST_PROVIDERS.YEP.apiProvider },
+      });
+    }
   } finally {
     await deleteTestUser(user.id);
   }

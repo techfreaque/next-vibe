@@ -29129,7 +29129,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Ricerca sul Web",
     titleShort: "Ricerca web",
     description:
-      "Cerca su internet per informazioni, notizie, fatti o eventi recenti. Si indirizza automaticamente al tuo provider di ricerca preferito.",
+      "Cerca su internet informazioni aggiornate, notizie, fatti o eventi recenti. I suggerimenti sui motori sono nel parametro provider; se non lo imposti si usa Auto, che passa al motore successivo in caso di errore. Per domande controverse o politicamente cariche imposta diverse su true per unire due indici indipendenti (Brave e Mojeek).",
     icon: "search",
     category: "ai",
     subCategory: "Search",

@@ -215,6 +215,8 @@ export const translations: typeof enTranslations = {
       edenAi: "Eden AI",
       mojeek: "Mojeek",
       yep: "Yep",
+      brave: "Brave Search",
+      kagi: "Kagi",
     },
     provider: {
       all: "Všetci poskytovatelia",
@@ -266,6 +268,8 @@ export const translations: typeof enTranslations = {
       edenAiLowBalanceUsd: "Minimálny zostatok Eden AI (USD)",
       mojeekLowBalanceUsd: "Minimálny zostatok Mojeek (USD)",
       yepLowBalanceUsd: "Minimálny zostatok Yep (USD)",
+      braveLowBalanceUsd: "Minimálny zostatok Brave Search (USD)",
+      kagiLowBalanceUsd: "Minimálny zostatok Kagi (USD)",
       veniceAutoTopUpGraceHours:
         "Lehota na automatické dobitie Venice (hodiny)",
       marginFloorPct: "Minimálna marža (%)",

@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Hľadanie na webe",
     dynamicTitle: "Hľadať: {{query}}",
     description:
-      "Vyhľadá aktuálne informácie, správy, fakty alebo nedávne udalosti. Automaticky použije tvojho preferovaného poskytovateľa.",
+      "Vyhľadá aktuálne informácie, správy, fakty alebo nedávne udalosti. Tipy k vyhľadávačom sú pri parametri provider; bez výberu funguje Auto, ktoré pri výpadku prejde na ďalší vyhľadávač. Pri sporných alebo politicky nabitých otázkach nastav diverse na true a zlúčia sa dva nezávislé indexy (Brave a Mojeek).",
     form: {
       title: "Hľadanie na webe",
       description: "Vyhľadávať na webe cez preferovaného poskytovateľa",
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
       provider: {
         title: "Poskytovateľ vyhľadávania",
         description:
-          "Vyber vyhľadávač. Automatický režim zvolí predvoleného alebo najlacnejšieho dostupného poskytovateľa.",
+          "Vyhľadávač. Bez výberu platí Auto, ak otázka nevyžaduje konkrétny. Brave: široký a aktuálny, najlepší na správy, aktuálne dianie a hlavný prúd. Mojeek: úplne nezávislý britský index, bez personalizácie, menej SEO spamu, vhodný na nišové a nekonformné zdroje. Yep: veľký nezávislý crawl od Ahrefs, silný pri konkrétnych weboch, produktoch a dlhom chvoste. Kagi: jedna zhrnutá rýchla odpoveď. Vyhľadávač uložený používateľom v nastaveniach má vždy prednosť pred tvojím výberom.",
         options: {
           auto: "Automatické (odporúčané)",
           brave: "Brave Search",
@@ -46,9 +46,14 @@ export const translations: typeof enTranslations = {
           kagi: "Kagi FastGPT",
         },
       },
+      diverse: {
+        title: "Rôznorodé zdroje",
+        description:
+          "Opýta sa paralelne dvoch nezávislých indexov (Brave a Mojeek, Yep ako záloha), zlúči výsledky a odstráni duplicity. Na sporné alebo politicky nabité otázky. Stojí jedno vyhľadávanie na vyhľadávač.",
+      },
       maxResults: {
         title: "Najviac výsledkov",
-        description: "Počet výsledkov (1 až 10). Iba pre Brave.",
+        description: "Počet výsledkov (1 až 10). Nie pre Kagi.",
       },
       includeNews: {
         title: "Zahrnúť správy",
@@ -56,8 +61,7 @@ export const translations: typeof enTranslations = {
       },
       freshness: {
         title: "Obdobie",
-        description:
-          "Filtrovať výsledky podľa času zverejnenia. Iba pre Brave.",
+        description: "Filtrovať výsledky podľa času zverejnenia. Nie pre Kagi.",
         options: {
           day: "Posledný deň",
           week: "Posledný týždeň",

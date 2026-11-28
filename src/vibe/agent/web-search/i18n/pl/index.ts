@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Szukaj w sieci",
     dynamicTitle: "Szukaj: {{query}}",
     description:
-      "Przeszukuje internet w poszukiwaniu aktualnych informacji, wiadomości, faktów lub wydarzeń. Automatycznie kieruje do preferowanego dostawcy wyszukiwania.",
+      "Przeszukuje internet w poszukiwaniu aktualnych informacji, wiadomości, faktów lub wydarzeń. Wskazówki o wyszukiwarkach są przy parametrze provider; bez wyboru działa Auto, które przełącza się na kolejną wyszukiwarkę przy awarii. Przy kontrowersyjnych lub politycznie naładowanych pytaniach ustaw diverse na true, by połączyć dwa niezależne indeksy (Brave i Mojeek).",
     form: {
       title: "Wyszukiwanie w sieci",
       description: "Szukaj w sieci za pomocą preferowanego dostawcy",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       provider: {
         title: "Dostawca wyszukiwania",
         description:
-          "Która wyszukiwarka zostanie użyta. Auto wybiera domyślną lub najtańszą dostępną.",
+          "Wyszukiwarka. Bez wyboru działa Auto, chyba że pytanie wymaga konkretnej. Brave: szeroki i świeży indeks, najlepszy do newsów, bieżących wydarzeń i głównego nurtu. Mojeek: w pełni niezależny brytyjski indeks, bez personalizacji, mniej spamu SEO, dobry do niszowych i niepopularnych źródeł. Yep: duży niezależny crawl Ahrefs, mocny w konkretnych stronach, produktach i długim ogonie. Kagi: jedna streszczona szybka odpowiedź. Wyszukiwarka zapisana w ustawieniach użytkownika zawsze ma pierwszeństwo przed Twoim wyborem.",
         options: {
           auto: "Automatycznie (zalecane)",
           brave: "Brave Search",
@@ -47,9 +47,14 @@ export const translations: typeof enTranslations = {
           kagi: "Kagi FastGPT",
         },
       },
+      diverse: {
+        title: "Różnorodne źródła",
+        description:
+          "Pyta równolegle dwa niezależne indeksy (Brave i Mojeek, Yep jako zapas), łączy wyniki i usuwa duplikaty. Do kontrowersyjnych lub politycznie naładowanych pytań. Kosztuje jedno wyszukiwanie na wyszukiwarkę.",
+      },
       maxResults: {
         title: "Maks. wyniki",
-        description: "Liczba wyników do zwrócenia (1-10). Tylko Brave.",
+        description: "Liczba wyników do zwrócenia (1-10). Nie dla Kagi.",
       },
       includeNews: {
         title: "Uwzględnij wiadomości",
@@ -58,7 +63,7 @@ export const translations: typeof enTranslations = {
       },
       freshness: {
         title: "Świeżość",
-        description: "Filtruj wyniki według aktualności. Tylko Brave.",
+        description: "Filtruj wyniki według aktualności. Nie dla Kagi.",
         options: {
           day: "Ostatni dzień",
           week: "Ostatni tydzień",

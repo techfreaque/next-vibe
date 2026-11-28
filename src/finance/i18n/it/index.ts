@@ -215,6 +215,8 @@ export const translations: typeof enTranslations = {
       edenAi: "Eden AI",
       mojeek: "Mojeek",
       yep: "Yep",
+      brave: "Brave Search",
+      kagi: "Kagi",
     },
     provider: {
       all: "Tutti i fornitori",
@@ -264,6 +266,8 @@ export const translations: typeof enTranslations = {
       edenAiLowBalanceUsd: "Soglia saldo Eden AI (USD)",
       mojeekLowBalanceUsd: "Soglia saldo Mojeek (USD)",
       yepLowBalanceUsd: "Soglia saldo Yep (USD)",
+      braveLowBalanceUsd: "Soglia saldo Brave Search (USD)",
+      kagiLowBalanceUsd: "Soglia saldo Kagi (USD)",
       veniceAutoTopUpGraceHours: "Venice auto top-up periodo di grazia (ore)",
       marginFloorPct: "Piano marginale (%)",
       drainMultiplier: "Moltiplicatore drenante (x media di trailing)",

@@ -29037,7 +29037,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Search the Web",
     titleShort: "Web Search",
     description:
-      "Search the internet for current information, news, facts, or recent events. Automatically routes to your preferred search provider.",
+      "Search the internet for current information, news, facts, or recent events. Engine hints are on the provider parameter; leave it unset for Auto, which fails over across engines. For controversial or politically loaded questions set diverse to true to merge two independent indexes (Brave and Mojeek).",
     icon: "search",
     category: "ai",
     subCategory: "Search",

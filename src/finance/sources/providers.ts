@@ -627,6 +627,56 @@ const yep = createPrepaidSearchAdapter({
     configOf(financeEnv.YEP_BALANCE_USD, financeEnv.YEP_BALANCE_AS_OF),
 });
 
+const brave = createPrepaidSearchAdapter({
+  source: FinanceSource.BRAVE,
+  label: "Brave Search",
+  apiProvider: "brave",
+  dashboardUrl: "https://api-dashboard.search.brave.com/",
+  toUsd: 1,
+  envNames: { balance: "BRAVE_BALANCE_USD", asOf: "BRAVE_BALANCE_AS_OF" },
+  readConfig: () =>
+    configOf(financeEnv.BRAVE_BALANCE_USD, financeEnv.BRAVE_BALANCE_AS_OF),
+});
+
+/**
+ * Kagi reports the remaining API balance in USD in the `meta.api_balance` of
+ * every API response (verified live 2026-11-28). A FastGPT call with an input
+ * Kagi rejects ("Invalid Input") still returns the meta and is not billed, so
+ * the balance read costs nothing. Spend is the balance drop between readings.
+ */
+const kagiSchema = z.object({ meta: z.object({ api_balance: numeric }) });
+
+const kagi: ProviderAdapter = {
+  source: FinanceSource.KAGI,
+  label: "Kagi",
+  endpoint: "https://kagi.com/api/v0/fastgpt",
+  noEndpointReason: null,
+  spendBasis: "provider-api",
+  apiProviders: ["kagi"],
+  async fetchBalance(http, apiKey) {
+    const res = await http({
+      url: "https://kagi.com/api/v0/fastgpt",
+      method: "POST",
+      headers: { Authorization: `Bot ${apiKey}` },
+      body: { query: "test", web_search: false },
+    });
+    if (res.status !== 200) {
+      return httpFailure(res.status);
+    }
+    const parsed = kagiSchema.safeParse(res.json);
+    if (!parsed.success || Number.isNaN(parsed.data.meta.api_balance)) {
+      return unexpectedShape("Kagi");
+    }
+    return {
+      status: "ok",
+      balanceUsd: parsed.data.meta.api_balance,
+      balanceNative: parsed.data.meta.api_balance,
+      unit: "usd",
+      cumulativeUsageUsd: null,
+    };
+  },
+};
+
 export const PROVIDER_ADAPTERS: readonly ProviderAdapter[] = [
   openRouter,
   nanoGpt,
@@ -638,6 +688,8 @@ export const PROVIDER_ADAPTERS: readonly ProviderAdapter[] = [
   edenAi,
   mojeek,
   yep,
+  brave,
+  kagi,
 ];
 
 export function providerLabel(source: typeof FinanceSourceValue): string {

@@ -14,7 +14,15 @@ import { WebSearchRepository } from "./repository";
 export const { GET, tools } = endpointsHandler({
   endpoint: webSearchDefinition,
   [Methods.GET]: {
-    handler: ({ data, user, logger, t, locale, toolExecutionContext }) =>
+    handler: ({
+      data,
+      user,
+      logger,
+      t,
+      locale,
+      toolExecutionContext,
+      platform,
+    }) =>
       WebSearchRepository.search(
         data,
         user,
@@ -22,6 +30,7 @@ export const { GET, tools } = endpointsHandler({
         t,
         locale,
         toolExecutionContext,
+        platform,
       ),
   },
 });

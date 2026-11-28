@@ -12,17 +12,30 @@ import {
   ErrorResponseTypes,
   fail,
   type ResponseType,
+  success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { isAgentPlatform, type Platform } from "next-vibe/platforms/platforms";
+
+import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { CreditRepository } from "@/credits/repository";
+import { FEATURE_COSTS } from "@/products/repository-client";
 
 import { chatSettings } from "../chat/settings/db";
+import { WEB_SEARCH_ALIAS } from "./constants";
 import type { WebSearchGetRequestOutput } from "./definition";
+import { mergeDiverseResults, selectSearchEngine } from "./engine-selection";
 import { SearchProvider, type SearchProviderValue } from "./enum";
 import type { WebSearchT } from "./i18n";
-import { resolveSearchProviderChain, type WebSearchResponse } from "./provider";
+import {
+  resolveSearchProviderChain,
+  SEARCH_PROVIDER_REGISTRY,
+  type SearchProviderConfig,
+  type WebSearchResponse,
+} from "./provider";
 
 /**
  * Unified Web Search Repository
@@ -69,6 +82,7 @@ export class WebSearchRepository {
     t: WebSearchT,
     locale: CountryLanguage,
     toolExecutionContext: ToolExecutionContext,
+    platform?: Platform,
   ): Promise<ResponseType<WebSearchResponse>> {
     // Validate query
     if (
@@ -91,18 +105,21 @@ export class WebSearchRepository {
       });
     }
 
-    // Resolve provider: explicit request > user preference > AUTO priority list
-    const explicitProvider = data.provider ?? null;
-
-    const userPreference = explicitProvider
-      ? null
-      : await this.getUserSearchProvider(user, logger);
-
-    const preferredProvider = explicitProvider ?? userPreference ?? null;
+    // Engine choice: an AI pick is a hint, the user's saved engine wins over it;
+    // a human's explicit form choice wins over the saved one.
+    const saved = await this.getUserSearchProvider(user, logger);
+    const selection = selectSearchEngine({
+      requested: data.provider ?? null,
+      saved,
+      diverse: data.diverse === true,
+      agent: platform !== undefined && isAgentPlatform(platform),
+    });
+    const explicitProvider = selection.provider;
+    const preferredProvider = explicitProvider;
     let chain = resolveSearchProviderChain(preferredProvider);
 
     // A saved preference whose key is missing falls back to AUTO
-    if (chain.length === 0 && !explicitProvider && preferredProvider) {
+    if (chain.length === 0 && saved && preferredProvider === saved) {
       chain = resolveSearchProviderChain(SearchProvider.AUTO);
     }
 
@@ -127,6 +144,20 @@ export class WebSearchRepository {
       includeNews: data.includeNews,
       freshness: data.freshness,
     };
+
+    if (selection.diverse) {
+      const diverse = await this.searchDiverse(
+        data,
+        options,
+        user,
+        logger,
+        locale,
+        toolExecutionContext,
+      );
+      if (diverse) {
+        return diverse;
+      }
+    }
 
     // Failover: on error or empty results continue with the next provider
     // (explicit providers have a chain of one, so no failover there).
@@ -160,6 +191,7 @@ export class WebSearchRepository {
         });
         continue;
       }
+      await this.settleCharge(user, [result.data.usedProvider], logger, locale);
       return result;
     }
 
@@ -171,4 +203,121 @@ export class WebSearchRepository {
       })
     );
   }
+
+  /**
+   * Two independent indexes in parallel (Brave + Mojeek, Yep as stand-in),
+   * merged, deduped by URL and interleaved. Returns null when fewer than two
+   * independent engines are configured (the normal chain then runs).
+   */
+  private static async searchDiverse(
+    data: WebSearchGetRequestOutput,
+    options: {
+      maxResults: number | undefined;
+      includeNews: boolean | undefined;
+      freshness: WebSearchGetRequestOutput["freshness"];
+    },
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    toolExecutionContext: ToolExecutionContext,
+  ): Promise<ResponseType<WebSearchResponse> | null> {
+    const independent = resolveSearchProviderChain(SearchProvider.AUTO).filter(
+      (p) => p.id !== SearchProvider.KAGI,
+    );
+    if (independent.length < 2) {
+      return null;
+    }
+    const run = (config: SearchProviderConfig): Promise<DiverseRun> =>
+      config
+        .search(data.query, options, logger, locale, user, toolExecutionContext)
+        .then((response) => ({ config, response }));
+
+    const runs: DiverseRun[] = await Promise.all(
+      independent.slice(0, 2).map(run),
+    );
+    // A failed or empty engine is replaced by the next independent one.
+    for (const spare of independent.slice(2)) {
+      const failedIndex = runs.findIndex(
+        ({ response }) =>
+          !response.success || response.data.results.length === 0,
+      );
+      if (failedIndex < 0) {
+        break;
+      }
+      runs[failedIndex] = await run(spare);
+    }
+    const served = runs.flatMap((r) =>
+      r.response.success && r.response.data.results.length > 0
+        ? [{ config: r.config, data: r.response.data }]
+        : [],
+    );
+    if (served.length === 0) {
+      return null;
+    }
+    const merged = mergeDiverseResults(
+      served.map((s) => s.data.results),
+      (data.maxResults ?? 5) * served.length,
+    );
+    await this.settleCharge(
+      user,
+      served.map((s) => s.config.id),
+      logger,
+      locale,
+    );
+    return success({
+      usedProvider: served[0].config.id,
+      output: `Diverse mode: merged results from ${served.map((s) => s.config.creditAttribution.label).join(" and ")}.`,
+      results: merged,
+    });
+  }
+
+  /**
+   * The endpoint pre-charges one Brave-priced search. The first served engine
+   * keeps that row (re-stamped to it after the handler); pay the difference
+   * when it costs more, and every additional engine in full, attributed to the
+   * engine that actually ran. Best effort: a refusal here never fails a search
+   * that already returned results.
+   */
+  private static async settleCharge(
+    user: JwtPayloadType,
+    served: readonly SearchProviderValue[],
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<void> {
+    const tCredits = creditsScopedTranslation.scopedT(locale).t;
+    for (const [index, providerId] of served.entries()) {
+      const config = SEARCH_PROVIDER_REGISTRY[providerId];
+      if (!config) {
+        continue;
+      }
+      const owed =
+        index === 0
+          ? Math.max(0, config.creditCost - FEATURE_COSTS.BRAVE_SEARCH)
+          : config.creditCost;
+      if (owed <= 0) {
+        continue;
+      }
+      const result = await CreditRepository.deductCreditsForFeature(
+        user,
+        Math.round(owed * 100) / 100,
+        WEB_SEARCH_ALIAS,
+        logger,
+        tCredits,
+        locale,
+        config.creditAttribution,
+      );
+      if (!result.success) {
+        logger.warn("Web search settlement charge refused", {
+          provider: providerId,
+          owed,
+          errorKey: result.errorType.errorKey,
+        });
+      }
+    }
+  }
+}
+
+interface DiverseRun {
+  config: SearchProviderConfig;
+  response: ResponseType<WebSearchResponse>;
 }

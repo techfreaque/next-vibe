@@ -24,6 +24,8 @@ export const {
   EDEN_AI: "enums.source.edenAi",
   MOJEEK: "enums.source.mojeek",
   YEP: "enums.source.yep",
+  BRAVE: "enums.source.brave",
+  KAGI: "enums.source.kagi",
 });
 
 export const FinanceSourceDB = [
@@ -39,6 +41,8 @@ export const FinanceSourceDB = [
   FinanceSource.EDEN_AI,
   FinanceSource.MOJEEK,
   FinanceSource.YEP,
+  FinanceSource.BRAVE,
+  FinanceSource.KAGI,
 ] as const;
 
 export const RevenueSources = [
@@ -57,6 +61,8 @@ export const ProviderSources = [
   FinanceSource.EDEN_AI,
   FinanceSource.MOJEEK,
   FinanceSource.YEP,
+  FinanceSource.BRAVE,
+  FinanceSource.KAGI,
 ] as const;
 
 /** Provider filter for per-provider series: one provider or all. */
@@ -76,6 +82,8 @@ export const {
   EDEN_AI: "enums.source.edenAi",
   MOJEEK: "enums.source.mojeek",
   YEP: "enums.source.yep",
+  BRAVE: "enums.source.brave",
+  KAGI: "enums.source.kagi",
 });
 
 /** What one raw revenue row is. */
@@ -197,6 +205,8 @@ export const {
   EDEN_AI_LOW_BALANCE_USD: "enums.threshold.edenAiLowBalanceUsd",
   MOJEEK_LOW_BALANCE_USD: "enums.threshold.mojeekLowBalanceUsd",
   YEP_LOW_BALANCE_USD: "enums.threshold.yepLowBalanceUsd",
+  BRAVE_LOW_BALANCE_USD: "enums.threshold.braveLowBalanceUsd",
+  KAGI_LOW_BALANCE_USD: "enums.threshold.kagiLowBalanceUsd",
 });
 
 export const ThresholdKeyDB = [
@@ -225,6 +235,8 @@ export const ThresholdKeyDB = [
   ThresholdKey.EDEN_AI_LOW_BALANCE_USD,
   ThresholdKey.MOJEEK_LOW_BALANCE_USD,
   ThresholdKey.YEP_LOW_BALANCE_USD,
+  ThresholdKey.BRAVE_LOW_BALANCE_USD,
+  ThresholdKey.KAGI_LOW_BALANCE_USD,
 ] as const;
 
 /** Which part of an ingest to run. */

@@ -29153,7 +29153,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Rechercher sur le web",
     titleShort: "Recherche web",
     description:
-      "Cherche sur internet des informations à jour, des actualités, des faits ou des événements récents. Passe automatiquement par votre fournisseur de recherche préféré.",
+      "Cherche sur internet des informations à jour, des actualités, des faits ou des événements récents. Les indications sur les moteurs sont dans le paramètre provider ; sans choix, Auto bascule sur le moteur suivant en cas de panne. Pour les questions controversées ou politiquement chargées, mets diverse à true afin de fusionner deux index indépendants (Brave et Mojeek).",
     icon: "search",
     category: "ai",
     subCategory: "Search",

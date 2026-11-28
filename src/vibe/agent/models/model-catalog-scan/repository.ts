@@ -43,6 +43,8 @@ import { OpenRouterVideoPriceFetcher } from "../model-prices/providers/openroute
 import { ReplicatePriceFetcher } from "../model-prices/providers/replicate";
 import { UncensoredAiPriceFetcher } from "../model-prices/providers/uncensored-ai";
 import { VenicePriceFetcher } from "../model-prices/providers/venice-ai";
+import { WebSearchToolPriceFetcher } from "../model-prices/providers/web-search-tools";
+import { toolPriceCatalogChanges } from "../model-prices/tool-prices";
 import {
   FIRST_SCAN_LOOKBACK_DAYS,
   HISTORY_LIMIT,
@@ -103,6 +105,7 @@ function createPriceFetchers(): PriceFetcher[] {
     new GabAiPriceFetcher(),
     new VenicePriceFetcher(),
     new NanoGptPriceFetcher(),
+    new WebSearchToolPriceFetcher(),
   ];
 }
 
@@ -296,10 +299,15 @@ export class ModelCatalogScanRepository {
       const report: CatalogReport = {
         newSince: since.toISOString(),
         newModels: findNewModels(listings, refs, since),
-        priceChanges: findPriceChanges(
-          priceResults.flatMap((r) => r.updates),
-          refs,
-        ),
+        priceChanges: [
+          ...findPriceChanges(
+            priceResults.flatMap((r) => r.updates),
+            refs,
+          ),
+          ...toolPriceCatalogChanges(
+            priceResults.flatMap((r) => r.toolPriceUpdates ?? []),
+          ),
+        ],
         missingUpstream: findMissingUpstream(listings, refs),
         deprecations: findDeprecations(listings, refs),
         observedCostGaps: findObservedCostGaps(costSamples, refs),

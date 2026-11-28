@@ -117,5 +117,7 @@ export const FINANCE_CONFIG = {
     // Prepaid search wallets with no balance API: balance is tracked from our ledger.
     mojeekLowBalanceUsd: 5,
     yepLowBalanceUsd: 5,
+    braveLowBalanceUsd: 5,
+    kagiLowBalanceUsd: 2,
   },
 } as const;

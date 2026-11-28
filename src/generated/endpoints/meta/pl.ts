@@ -29036,7 +29036,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Wyszukaj w sieci",
     titleShort: "Szukaj w sieci",
     description:
-      "Przeszukuje internet w poszukiwaniu aktualnych informacji, wiadomości, faktów lub wydarzeń. Automatycznie kieruje do preferowanego dostawcy wyszukiwania.",
+      "Przeszukuje internet w poszukiwaniu aktualnych informacji, wiadomości, faktów lub wydarzeń. Wskazówki o wyszukiwarkach są przy parametrze provider; bez wyboru działa Auto, które przełącza się na kolejną wyszukiwarkę przy awarii. Przy kontrowersyjnych lub politycznie naładowanych pytaniach ustaw diverse na true, by połączyć dwa niezależne indeksy (Brave i Mojeek).",
     icon: "search",
     category: "ai",
     subCategory: "Search",

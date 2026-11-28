@@ -83,6 +83,20 @@ export const {
       "Yep has no balance API. Prepaid balance in USD as of YEP_BALANCE_AS_OF; the monitor subtracts our own ledger spend since then and alerts below the low-balance floor. Update both after every top-up.",
     commented: true,
   },
+  BRAVE_BALANCE_USD: {
+    schema: z.coerce.number().min(0).optional(),
+    example: "20",
+    comment:
+      "Brave Search has no balance API (rate-limit headers carry no credits). Prepaid balance in USD as of BRAVE_BALANCE_AS_OF; the monitor subtracts our own ledger spend since then and alerts below the low-balance floor. Update both after every top-up.",
+    commented: true,
+  },
+  BRAVE_BALANCE_AS_OF: {
+    schema: z.string().datetime().optional(),
+    example: "2026-11-28T00:00:00Z",
+    comment:
+      "ISO timestamp the BRAVE_BALANCE_USD figure was read from the Brave API dashboard.",
+    commented: true,
+  },
   YEP_BALANCE_AS_OF: {
     schema: z.string().datetime().optional(),
     example: "2026-11-28T00:00:00Z",

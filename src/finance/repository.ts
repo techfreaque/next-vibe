@@ -219,6 +219,10 @@ export const defaultFinanceDeps: FinanceDeps = {
         return nonEmpty(agentEnv.MOJEEK_API_KEY);
       case FinanceSource.YEP:
         return nonEmpty(agentEnv.YEP_API_KEY);
+      case FinanceSource.BRAVE:
+        return nonEmpty(agentEnv.BRAVE_SEARCH_API_KEY);
+      case FinanceSource.KAGI:
+        return nonEmpty(agentEnv.KAGI_API_KEY);
       default:
         return undefined;
     }

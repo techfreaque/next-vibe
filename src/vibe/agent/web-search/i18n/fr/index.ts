@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Recherche web",
     dynamicTitle: "Recherche : {{query}}",
     description:
-      "Cherche sur internet des informations à jour, des actualités, des faits ou des événements récents. Passe automatiquement par votre fournisseur de recherche préféré.",
+      "Cherche sur internet des informations à jour, des actualités, des faits ou des événements récents. Les indications sur les moteurs sont dans le paramètre provider ; sans choix, Auto bascule sur le moteur suivant en cas de panne. Pour les questions controversées ou politiquement chargées, mets diverse à true afin de fusionner deux index indépendants (Brave et Mojeek).",
     form: {
       title: "Recherche web",
       description: "Cherchez sur le web avec votre fournisseur préféré",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       provider: {
         title: "Fournisseur de recherche",
         description:
-          "Moteur de recherche à utiliser. Auto choisit votre fournisseur par défaut ou le moins cher disponible.",
+          "Moteur de recherche. Laisse vide pour Auto, sauf si la question appelle un moteur précis. Brave : large et frais, idéal pour l'actualité et les médias grand public. Mojeek : index britannique entièrement indépendant, sans personnalisation, moins de spam SEO, utile pour les sources de niche ou à contre-courant. Yep : grand crawl indépendant d'Ahrefs, fort sur des sites précis, des produits et la longue traîne. Kagi : une réponse rapide déjà résumée. Le moteur enregistré par l'utilisateur dans ses réglages l'emporte toujours sur ton choix.",
         options: {
           auto: "Auto (recommandé)",
           brave: "Brave Search",
@@ -47,10 +47,14 @@ export const translations: typeof enTranslations = {
           kagi: "Kagi FastGPT",
         },
       },
+      diverse: {
+        title: "Sources diversifiées",
+        description:
+          "Interroge deux index indépendants en parallèle (Brave et Mojeek, Yep en secours), fusionne les résultats et retire les doublons. Pour les questions controversées ou politiquement chargées. Coûte une recherche par moteur.",
+      },
       maxResults: {
         title: "Résultats max",
-        description:
-          "Nombre de résultats à renvoyer (1 à 10). Brave uniquement.",
+        description: "Nombre de résultats à renvoyer (1 à 10). Pas pour Kagi.",
       },
       includeNews: {
         title: "Inclure l'actualité",
@@ -60,7 +64,7 @@ export const translations: typeof enTranslations = {
       freshness: {
         title: "Fraîcheur",
         description:
-          "Filtrer les résultats selon leur ancienneté. Brave uniquement.",
+          "Filtrer les résultats selon leur ancienneté. Pas pour Kagi.",
         options: {
           day: "Dernières 24 heures",
           week: "Semaine dernière",

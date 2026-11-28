@@ -98,6 +98,8 @@ const USD_BALANCE_FILTERS: readonly (typeof ProviderFilterValue)[] = [
   ProviderFilter.EDEN_AI,
   ProviderFilter.MOJEEK,
   ProviderFilter.YEP,
+  ProviderFilter.BRAVE,
+  ProviderFilter.KAGI,
 ];
 
 const filterKey = (filter: typeof ProviderFilterValue): string =>

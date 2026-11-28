@@ -74745,7 +74745,7 @@
     "toolName": "web-search",
     "title": "Buscar en la Web",
     "titleShort": "Web Search",
-    "description": "Busque Internet para información actual, noticias, hechos o eventos recientes. Automáticamente viaja a su proveedor de búsqueda preferido.",
+    "description": "Busca en internet información actual, noticias, hechos o eventos recientes. Las pistas sobre los buscadores están en el parámetro provider; sin indicarlo se usa Auto, que pasa al siguiente buscador si uno falla. En preguntas polémicas o con carga política pon diverse en true para combinar dos índices independientes (Brave y Mojeek).",
     "fields": {
       "usage": {
         "request": "data",
@@ -74779,7 +74779,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Proveedor de búsqueda",
-          "description": "Que motor de búsqueda para usar. Auto elige su predeterminado o el más barato disponible.",
+          "description": "Buscador. Si no lo indicas se usa Auto, salvo que la pregunta pida uno concreto. Brave: amplio y actual, ideal para noticias, actualidad y medios generalistas. Mojeek: índice británico totalmente independiente, sin personalización, menos spam SEO, bueno para fuentes de nicho o a contracorriente. Yep: gran rastreo independiente de Ahrefs, fuerte con sitios concretos, productos y temas de cola larga. Kagi: una respuesta rápida ya resumida. El buscador guardado por el usuario en los ajustes siempre manda sobre tu elección.",
           "options": [
             {
               "value": "enums.provider.AUTO",
@@ -74841,11 +74841,40 @@
           },
           "schemaType": "primitive"
         },
+        "diverse": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Fuentes diversas",
+          "description": "Consulta en paralelo dos índices independientes (Brave y Mojeek, Yep de reserva), une los resultados y elimina duplicados. Para preguntas polémicas o con carga política. Cuesta una búsqueda por buscador.",
+          "columns": 2,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "maxResults": {
           "type": "form_field",
           "fieldType": "number",
           "label": "Resultados máximos",
-          "description": "Número de resultados a la vuelta (1-10). Brave sólo.",
+          "description": "Número de resultados a la vuelta (1-10). No en Kagi.",
           "columns": 3,
           "schema": {
             "def": {
@@ -74906,7 +74935,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Frescura",
-          "description": "Filtrar resultados por lo recientes que son. Brave sólo.",
+          "description": "Filtrar resultados por lo recientes que son. No en Kagi.",
           "options": [
             {
               "value": "past_day",

@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleShort: "Ricerca web",
     dynamicTitle: "Ricerca: {{query}}",
     description:
-      "Cerca su internet per informazioni, notizie, fatti o eventi recenti. Si indirizza automaticamente al tuo provider di ricerca preferito.",
+      "Cerca su internet informazioni aggiornate, notizie, fatti o eventi recenti. I suggerimenti sui motori sono nel parametro provider; se non lo imposti si usa Auto, che passa al motore successivo in caso di errore. Per domande controverse o politicamente cariche imposta diverse su true per unire due indici indipendenti (Brave e Mojeek).",
     form: {
       title: "Ricerca web",
       description: "Cerca sul web con il tuo fornitore preferito",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       provider: {
         title: "Fornitore di ricerca",
         description:
-          "Quale motore di ricerca da usare. Auto sceglie il vostro default o il più economico disponibile.",
+          "Motore di ricerca. Lascia vuoto per Auto, a meno che la domanda richieda un motore preciso. Brave: ampio e aggiornato, ottimo per notizie, attualità e fonti mainstream. Mojeek: indice britannico del tutto indipendente, senza personalizzazione, meno spam SEO, utile per fonti di nicchia o controcorrente. Yep: grande crawl indipendente di Ahrefs, forte su siti specifici, prodotti e coda lunga. Kagi: una risposta rapida già riassunta. Il motore salvato dall'utente nelle impostazioni ha sempre la precedenza sulla tua scelta.",
         options: {
           auto: "Auto (consigliato)",
           brave: "Ricerca di Brave",
@@ -47,9 +47,14 @@ export const translations: typeof enTranslations = {
           kagi: "Kagi FastGPT",
         },
       },
+      diverse: {
+        title: "Fonti diverse",
+        description:
+          "Interroga in parallelo due indici indipendenti (Brave e Mojeek, Yep come riserva), unisce i risultati e toglie i doppioni. Per domande controverse o politicamente cariche. Costa una ricerca per motore.",
+      },
       maxResults: {
         title: "Max risultati",
-        description: "Numero di risultati da restituire (1-10). Brave solo.",
+        description: "Numero di risultati da restituire (1-10). Non per Kagi.",
       },
       includeNews: {
         title: "Includi le notizie",
@@ -58,7 +63,8 @@ export const translations: typeof enTranslations = {
       },
       freshness: {
         title: "Freschezza",
-        description: "Filtra i risultati di quanto siano recenti. Brave solo.",
+        description:
+          "Filtra i risultati di quanto siano recenti. Non per Kagi.",
         options: {
           day: "Giorno passato",
           week: "Rassegna",

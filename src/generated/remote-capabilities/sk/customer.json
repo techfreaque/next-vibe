@@ -288986,7 +288986,7 @@
     "toolName": "web-search",
     "title": "Hľadať na webe",
     "titleShort": "Hľadanie na webe",
-    "description": "Vyhľadá aktuálne informácie, správy, fakty alebo nedávne udalosti. Automaticky použije tvojho preferovaného poskytovateľa.",
+    "description": "Vyhľadá aktuálne informácie, správy, fakty alebo nedávne udalosti. Tipy k vyhľadávačom sú pri parametri provider; bez výberu funguje Auto, ktoré pri výpadku prejde na ďalší vyhľadávač. Pri sporných alebo politicky nabitých otázkach nastav diverse na true a zlúčia sa dva nezávislé indexy (Brave a Mojeek).",
     "fields": {
       "usage": {
         "request": "data",
@@ -289020,7 +289020,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Poskytovateľ vyhľadávania",
-          "description": "Vyber vyhľadávač. Automatický režim zvolí predvoleného alebo najlacnejšieho dostupného poskytovateľa.",
+          "description": "Vyhľadávač. Bez výberu platí Auto, ak otázka nevyžaduje konkrétny. Brave: široký a aktuálny, najlepší na správy, aktuálne dianie a hlavný prúd. Mojeek: úplne nezávislý britský index, bez personalizácie, menej SEO spamu, vhodný na nišové a nekonformné zdroje. Yep: veľký nezávislý crawl od Ahrefs, silný pri konkrétnych weboch, produktoch a dlhom chvoste. Kagi: jedna zhrnutá rýchla odpoveď. Vyhľadávač uložený používateľom v nastaveniach má vždy prednosť pred tvojím výberom.",
           "options": [
             {
               "value": "enums.provider.AUTO",
@@ -289082,11 +289082,40 @@
           },
           "schemaType": "primitive"
         },
+        "diverse": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Rôznorodé zdroje",
+          "description": "Opýta sa paralelne dvoch nezávislých indexov (Brave a Mojeek, Yep ako záloha), zlúči výsledky a odstráni duplicity. Na sporné alebo politicky nabité otázky. Stojí jedno vyhľadávanie na vyhľadávač.",
+          "columns": 2,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "boolean"
+                    },
+                    "type": "boolean"
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "maxResults": {
           "type": "form_field",
           "fieldType": "number",
           "label": "Najviac výsledkov",
-          "description": "Počet výsledkov (1 až 10). Iba pre Brave.",
+          "description": "Počet výsledkov (1 až 10). Nie pre Kagi.",
           "columns": 3,
           "schema": {
             "def": {
@@ -289147,7 +289176,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Obdobie",
-          "description": "Filtrovať výsledky podľa času zverejnenia. Iba pre Brave.",
+          "description": "Filtrovať výsledky podľa času zverejnenia. Nie pre Kagi.",
           "options": [
             {
               "value": "past_day",

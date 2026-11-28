@@ -67,6 +67,7 @@ import { ReplicatePriceFetcher } from "./providers/replicate";
 import { UnbottledPriceFetcher } from "./providers/unbottled";
 import { UncensoredAiPriceFetcher } from "./providers/uncensored-ai";
 import { VenicePriceFetcher } from "./providers/venice-ai";
+import { WebSearchToolPriceFetcher } from "./providers/web-search-tools";
 import {
   findField,
   formatTsLiteral,
@@ -74,6 +75,11 @@ import {
   literalsEqual,
   patchRelayBlock,
 } from "./source-patch";
+import {
+  applyToolPriceChanges,
+  planToolPriceChanges,
+  type ToolPriceChange,
+} from "./tool-prices";
 
 export type { PriceFetcher, ProviderPriceResult };
 
@@ -98,6 +104,7 @@ const BASE_FETCHERS: PriceFetcher[] = [
   new VenicePriceFetcher(),
   new NanoGptPriceFetcher(),
   new OpenUncensoredPriceFetcher(),
+  new WebSearchToolPriceFetcher(),
 ];
 
 /** Unbottled fetcher - web-only, instantiated per call with platform */
@@ -1520,6 +1527,29 @@ export class ModelPricesRepository {
         );
       }
 
+      // Web search tool prices live as base-cost constants in products/.
+      const toolPricesPath = join(getSrcDir(), "products/repository-client.ts");
+      const toolPricesOriginal = readFileSync(toolPricesPath, "utf-8");
+      const plannedToolChanges = planToolPriceChanges(
+        providerResults.flatMap((r) => r.toolPriceUpdates ?? []),
+      );
+      const toolPatch = applyToolPriceChanges(
+        toolPricesOriginal,
+        plannedToolChanges,
+        today(),
+      );
+      const suspectToolChanges: ToolPriceChange[] = plannedToolChanges.filter(
+        (c) => c.suspect,
+      );
+      for (const change of suspectToolChanges) {
+        allFailures.push({
+          modelId: change.toolId,
+          provider: ApiProvider.UNBOTTLED,
+          reason: `[suspect] ${change.toolId} credit cost ${change.oldCredits} -> ${change.newCredits} (${change.changePercent}%) from ${change.source}: fetcher likely broken, not applied`,
+        });
+      }
+      updatedCount += toolPatch.applied.length;
+
       const changedFiles = Object.entries(roleFilePaths).filter(
         ([role]) => roleFileContents[role] !== originalContents[role],
       );
@@ -1532,14 +1562,27 @@ export class ModelPricesRepository {
           ),
         )
         .join("\n");
+      const toolDiff =
+        toolPatch.content === toolPricesOriginal
+          ? ""
+          : createPatch(
+              "src/products/repository-client.ts",
+              toolPricesOriginal,
+              toolPatch.content,
+            );
+      const fullDiff = [diff, toolDiff].filter(Boolean).join("\n");
 
       if (writeSource) {
+        if (toolDiff) {
+          writeFileSync(toolPricesPath, toolPatch.content, "utf-8");
+        }
         for (const [role, path] of changedFiles) {
           writeFileSync(join(agentDir, path), roleFileContents[role], "utf-8");
         }
       }
 
-      const fileUpdated = writeSource && changedFiles.length > 0;
+      const fileUpdated =
+        writeSource && (changedFiles.length > 0 || toolDiff !== "");
       logger.info("Model price comparison completed", {
         providers: providerResults.length,
         proposedChanges: updatedCount,
@@ -1555,7 +1598,7 @@ export class ModelPricesRepository {
           modelsUpdated: updatedCount,
           fileUpdated,
         },
-        diff,
+        diff: fullDiff,
         providerResults: providerResults.map((r) => ({
           provider: r.provider,
           modelsFound: r.modelsFound,

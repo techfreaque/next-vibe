@@ -199,6 +199,8 @@ export const translations: typeof enTranslations = {
       edenAi: "Eden AI",
       mojeek: "Mojeek",
       yep: "Yep",
+      brave: "Brave Search",
+      kagi: "Kagi",
     },
     provider: {
       all: "सभी प्रोवाइडर",
@@ -244,6 +246,8 @@ export const translations: typeof enTranslations = {
       edenAiLowBalanceUsd: "Eden AI बैलेंस सीमा (USD)",
       mojeekLowBalanceUsd: "Mojeek बैलेंस सीमा (USD)",
       yepLowBalanceUsd: "Yep बैलेंस सीमा (USD)",
+      braveLowBalanceUsd: "Brave Search बैलेंस सीमा (USD)",
+      kagiLowBalanceUsd: "Kagi बैलेंस सीमा (USD)",
       veniceAutoTopUpGraceHours: "Venice ऑटो टॉप-अप ग्रेस पीरियड (घंटे)",
       marginFloorPct: "मार्जिन सीमा (%)",
       drainMultiplier: "ड्रेन मल्टीप्लायर (पिछले औसत का गुना)",
