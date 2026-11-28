@@ -174,6 +174,16 @@ export const translations: typeof enTranslations = {
           data: "La consulta que escribe la IA. Sin datos de la cuenta.",
           location: "EE. UU.",
         },
+        mojeekSearch: {
+          purpose: "Búsqueda web cuando la IA busca en internet.",
+          data: "La consulta que escribe la IA. Sin datos de la cuenta.",
+          location: "Reino Unido",
+        },
+        yepSearch: {
+          purpose: "Búsqueda web cuando la IA busca en internet.",
+          data: "La consulta que escribe la IA. Sin datos de la cuenta.",
+          location: "Singapur",
+        },
         kagi: {
           purpose:
             "Búsqueda web y respuestas web breves cuando la IA busca en internet.",

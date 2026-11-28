@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
     provider: {
       AUTO: "Automaticky",
       BRAVE: "Brave",
+      MOJEEK: "Mojeek",
+      YEP: "Yep",
       KAGI: "Kagi",
     },
   },
@@ -131,7 +133,7 @@ export const translations: typeof enTranslations = {
     searchProvider: {
       label: "Vyhľadávač",
       description:
-        "Vyber vyhľadávač na webe. Pri automatickom výbere sa použije Brave, ak je nastavený, inak Kagi.",
+        "Vyber vyhľadávač na webe. Auto skúsi Brave, potom Mojeek, Yep a Kagi a použije prvý nastavený vyhľadávač, ktorý vráti výsledky.",
     },
     codingAgent: {
       label: "Programovací agent",

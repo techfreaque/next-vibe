@@ -169,6 +169,16 @@ export const translations: typeof enTranslations = {
           data: "AI का लिखा सर्च क्वेरी। खाते का कोई डेटा नहीं।",
           location: "USA",
         },
+        mojeekSearch: {
+          purpose: "वेब सर्च, जब AI इंटरनेट पर खोजता है।",
+          data: "AI का लिखा सर्च क्वेरी। खाते का कोई डेटा नहीं।",
+          location: "यूनाइटेड किंगडम",
+        },
+        yepSearch: {
+          purpose: "वेब सर्च, जब AI इंटरनेट पर खोजता है।",
+          data: "AI का लिखा सर्च क्वेरी। खाते का कोई डेटा नहीं।",
+          location: "सिंगापुर",
+        },
         kagi: {
           purpose: "वेब सर्च और छोटे वेब जवाब, जब AI इंटरनेट पर खोजता है।",
           data: "AI का लिखा सर्च क्वेरी। खाते का कोई डेटा नहीं।",

@@ -22,7 +22,7 @@ import { chatSettings } from "../chat/settings/db";
 import type { WebSearchGetRequestOutput } from "./definition";
 import { SearchProvider, type SearchProviderValue } from "./enum";
 import type { WebSearchT } from "./i18n";
-import { resolveSearchProvider, type WebSearchResponse } from "./provider";
+import { resolveSearchProviderChain, type WebSearchResponse } from "./provider";
 
 /**
  * Unified Web Search Repository
@@ -91,7 +91,7 @@ export class WebSearchRepository {
       });
     }
 
-    // Resolve provider: explicit request > user preference > Brave default
+    // Resolve provider: explicit request > user preference > AUTO priority list
     const explicitProvider = data.provider ?? null;
 
     const userPreference = explicitProvider
@@ -99,9 +99,14 @@ export class WebSearchRepository {
       : await this.getUserSearchProvider(user, logger);
 
     const preferredProvider = explicitProvider ?? userPreference ?? null;
-    const providerConfig = resolveSearchProvider(preferredProvider);
+    let chain = resolveSearchProviderChain(preferredProvider);
 
-    if (!providerConfig) {
+    // A saved preference whose key is missing falls back to AUTO
+    if (chain.length === 0 && !explicitProvider && preferredProvider) {
+      chain = resolveSearchProviderChain(SearchProvider.AUTO);
+    }
+
+    if (chain.length === 0) {
       if (explicitProvider && explicitProvider !== SearchProvider.AUTO) {
         return fail({
           message: t("get.errors.providerUnavailable.title"),
@@ -117,24 +122,53 @@ export class WebSearchRepository {
       });
     }
 
-    logger.info("Web search dispatching", {
-      provider: providerConfig.id,
-      query: data.query.slice(0, 50),
-    });
+    const options = {
+      maxResults: data.maxResults,
+      includeNews: data.includeNews,
+      freshness: data.freshness,
+    };
 
-    const result = await providerConfig.search(
-      data.query,
-      {
-        maxResults: data.maxResults,
-        includeNews: data.includeNews,
-        freshness: data.freshness,
-      },
-      logger,
-      locale,
-      user,
-      toolExecutionContext,
+    // Failover: on error or empty results continue with the next provider
+    // (explicit providers have a chain of one, so no failover there).
+    let lastResult: ResponseType<WebSearchResponse> | null = null;
+    for (const providerConfig of chain) {
+      logger.info("Web search dispatching", {
+        provider: providerConfig.id,
+        query: data.query.slice(0, 50),
+      });
+
+      const result = await providerConfig.search(
+        data.query,
+        options,
+        logger,
+        locale,
+        user,
+        toolExecutionContext,
+      );
+
+      if (result.success && result.data.results.length === 0) {
+        lastResult = result;
+        logger.warn("Web search provider returned no results, trying next", {
+          provider: providerConfig.id,
+        });
+        continue;
+      }
+      if (!result.success) {
+        lastResult = result;
+        logger.warn("Web search provider failed, trying next", {
+          provider: providerConfig.id,
+        });
+        continue;
+      }
+      return result;
+    }
+
+    return (
+      lastResult ??
+      fail({
+        message: t("get.errors.searchFailed.title"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      })
     );
-
-    return result;
   }
 }

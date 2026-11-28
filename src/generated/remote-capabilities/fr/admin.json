@@ -404848,6 +404848,8 @@
                   "entries": {
                     "enums.provider.AUTO": "enums.provider.AUTO",
                     "enums.provider.BRAVE": "enums.provider.BRAVE",
+                    "enums.provider.MOJEEK": "enums.provider.MOJEEK",
+                    "enums.provider.YEP": "enums.provider.YEP",
                     "enums.provider.KAGI": "enums.provider.KAGI"
                   }
                 },
@@ -404855,11 +404857,15 @@
                 "enum": {
                   "enums.provider.AUTO": "enums.provider.AUTO",
                   "enums.provider.BRAVE": "enums.provider.BRAVE",
+                  "enums.provider.MOJEEK": "enums.provider.MOJEEK",
+                  "enums.provider.YEP": "enums.provider.YEP",
                   "enums.provider.KAGI": "enums.provider.KAGI"
                 },
                 "options": [
                   "enums.provider.AUTO",
                   "enums.provider.BRAVE",
+                  "enums.provider.MOJEEK",
+                  "enums.provider.YEP",
                   "enums.provider.KAGI"
                 ]
               }
@@ -406656,7 +406662,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Moteur de recherche",
-          "description": "Votre moteur de recherche web préféré. Auto utilise Brave s'il est configuré, sinon Kagi.",
+          "description": "Votre moteur de recherche web préféré. Auto essaie Brave, puis Mojeek, Yep et Kagi, et prend le premier moteur configuré qui renvoie des résultats.",
           "columns": 6,
           "options": [
             {
@@ -406666,6 +406672,14 @@
             {
               "value": "enums.provider.BRAVE",
               "label": "enums.provider.BRAVE"
+            },
+            {
+              "value": "enums.provider.MOJEEK",
+              "label": "enums.provider.MOJEEK"
+            },
+            {
+              "value": "enums.provider.YEP",
+              "label": "enums.provider.YEP"
             },
             {
               "value": "enums.provider.KAGI",
@@ -406684,6 +406698,8 @@
                       "entries": {
                         "enums.provider.AUTO": "enums.provider.AUTO",
                         "enums.provider.BRAVE": "enums.provider.BRAVE",
+                        "enums.provider.MOJEEK": "enums.provider.MOJEEK",
+                        "enums.provider.YEP": "enums.provider.YEP",
                         "enums.provider.KAGI": "enums.provider.KAGI"
                       }
                     },
@@ -406691,11 +406707,15 @@
                     "enum": {
                       "enums.provider.AUTO": "enums.provider.AUTO",
                       "enums.provider.BRAVE": "enums.provider.BRAVE",
+                      "enums.provider.MOJEEK": "enums.provider.MOJEEK",
+                      "enums.provider.YEP": "enums.provider.YEP",
                       "enums.provider.KAGI": "enums.provider.KAGI"
                     },
                     "options": [
                       "enums.provider.AUTO",
                       "enums.provider.BRAVE",
+                      "enums.provider.MOJEEK",
+                      "enums.provider.YEP",
                       "enums.provider.KAGI"
                     ]
                   }
@@ -664548,8 +664568,20 @@
           "description": "Moteur de recherche à utiliser. Auto choisit votre fournisseur par défaut ou le moins cher disponible.",
           "options": [
             {
+              "value": "enums.provider.AUTO",
+              "label": "get.fields.provider.options.auto"
+            },
+            {
               "value": "enums.provider.BRAVE",
               "label": "get.fields.provider.options.brave"
+            },
+            {
+              "value": "enums.provider.MOJEEK",
+              "label": "get.fields.provider.options.mojeek"
+            },
+            {
+              "value": "enums.provider.YEP",
+              "label": "get.fields.provider.options.yep"
             },
             {
               "value": "enums.provider.KAGI",
@@ -664559,36 +664591,36 @@
           "columns": 4,
           "schema": {
             "def": {
-              "type": "default",
+              "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "enum",
-                      "entries": {
-                        "enums.provider.AUTO": "enums.provider.AUTO",
-                        "enums.provider.BRAVE": "enums.provider.BRAVE",
-                        "enums.provider.KAGI": "enums.provider.KAGI"
-                      }
-                    },
-                    "type": "enum",
-                    "enum": {
-                      "enums.provider.AUTO": "enums.provider.AUTO",
-                      "enums.provider.BRAVE": "enums.provider.BRAVE",
-                      "enums.provider.KAGI": "enums.provider.KAGI"
-                    },
-                    "options": [
-                      "enums.provider.AUTO",
-                      "enums.provider.BRAVE",
-                      "enums.provider.KAGI"
-                    ]
+                  "type": "enum",
+                  "entries": {
+                    "enums.provider.AUTO": "enums.provider.AUTO",
+                    "enums.provider.BRAVE": "enums.provider.BRAVE",
+                    "enums.provider.MOJEEK": "enums.provider.MOJEEK",
+                    "enums.provider.YEP": "enums.provider.YEP",
+                    "enums.provider.KAGI": "enums.provider.KAGI"
                   }
                 },
-                "type": "optional"
+                "type": "enum",
+                "enum": {
+                  "enums.provider.AUTO": "enums.provider.AUTO",
+                  "enums.provider.BRAVE": "enums.provider.BRAVE",
+                  "enums.provider.MOJEEK": "enums.provider.MOJEEK",
+                  "enums.provider.YEP": "enums.provider.YEP",
+                  "enums.provider.KAGI": "enums.provider.KAGI"
+                },
+                "options": [
+                  "enums.provider.AUTO",
+                  "enums.provider.BRAVE",
+                  "enums.provider.MOJEEK",
+                  "enums.provider.YEP",
+                  "enums.provider.KAGI"
+                ]
               }
             },
-            "type": "default"
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -664731,6 +664763,8 @@
               "entries": {
                 "enums.provider.AUTO": "enums.provider.AUTO",
                 "enums.provider.BRAVE": "enums.provider.BRAVE",
+                "enums.provider.MOJEEK": "enums.provider.MOJEEK",
+                "enums.provider.YEP": "enums.provider.YEP",
                 "enums.provider.KAGI": "enums.provider.KAGI"
               }
             },
@@ -664738,11 +664772,15 @@
             "enum": {
               "enums.provider.AUTO": "enums.provider.AUTO",
               "enums.provider.BRAVE": "enums.provider.BRAVE",
+              "enums.provider.MOJEEK": "enums.provider.MOJEEK",
+              "enums.provider.YEP": "enums.provider.YEP",
               "enums.provider.KAGI": "enums.provider.KAGI"
             },
             "options": [
               "enums.provider.AUTO",
               "enums.provider.BRAVE",
+              "enums.provider.MOJEEK",
+              "enums.provider.YEP",
               "enums.provider.KAGI"
             ]
           },
@@ -665036,6 +665074,502 @@
     "tags": ["Recherche", "Web", "IA"],
     "aliases": ["kagi-search"],
     "credits": 1.95
+  },
+  {
+    "toolName": "mojeek-search",
+    "title": "Rechercher sur le web",
+    "titleShort": "Mojeek Search",
+    "description": "Cherche sur internet des informations à jour, des actualités, des faits ou des événements récents. À utiliser quand vous avez besoin d'informations récentes ou de vérifier des faits.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "query": {
+          "type": "search_bar",
+          "fieldName": "query",
+          "label": "Requête",
+          "description": "Requête claire et précise. Utilisez des mots-clés plutôt que des questions.",
+          "placeholder": "Saisissez votre recherche...",
+          "submitText": "get.submitButton.label",
+          "submitLoadingText": "get.submitButton.loadingText",
+          "submitIcon": "search",
+          "size": "xl",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "maxResults": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Résultats max",
+          "description": "Nombre de résultats à renvoyer (1 à 10)",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": [{}, {}]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "freshness": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Fraîcheur",
+          "description": "Filtrer les résultats selon leur ancienneté",
+          "options": [
+            {
+              "value": "past_day",
+              "label": "get.fields.freshness.options.day"
+            },
+            {
+              "value": "past_week",
+              "label": "get.fields.freshness.options.week"
+            },
+            {
+              "value": "past_month",
+              "label": "get.fields.freshness.options.month"
+            },
+            {
+              "value": "past_year",
+              "label": "get.fields.freshness.options.year"
+            }
+          ],
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "past_day": "past_day",
+                    "past_week": "past_week",
+                    "past_month": "past_month",
+                    "past_year": "past_year"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "past_day": "past_day",
+                  "past_week": "past_week",
+                  "past_month": "past_month",
+                  "past_year": "past_year"
+                },
+                "options": ["past_day", "past_week", "past_month", "past_year"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Retour",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "results": {
+          "type": "container",
+          "layoutType": "stacked",
+          "child": {
+            "type": "container",
+            "linkable": true,
+            "layoutType": "grid",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "title": {
+                "type": "text",
+                "label": "Résultats",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "url": {
+                "type": "link",
+                "href": "/{url}",
+                "text": "get.response.results.item.url",
+                "external": true,
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "snippet": {
+                "type": "text",
+                "label": "Extrait",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "age": {
+                "type": "text",
+                "label": "Ancienneté",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "source": {
+                "type": "text",
+                "label": "Source",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Recherche", "Web", "Internet"],
+    "aliases": ["mojeek-search"],
+    "credits": 0.52
+  },
+  {
+    "toolName": "yep-search",
+    "title": "Rechercher sur le web",
+    "titleShort": "Yep Search",
+    "description": "Cherche sur internet des informations à jour, des actualités, des faits ou des événements récents. À utiliser quand vous avez besoin d'informations récentes ou de vérifier des faits.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "query": {
+          "type": "search_bar",
+          "fieldName": "query",
+          "label": "Requête",
+          "description": "Requête claire et précise. Utilisez des mots-clés plutôt que des questions.",
+          "placeholder": "Saisissez votre recherche...",
+          "submitText": "get.submitButton.label",
+          "submitLoadingText": "get.submitButton.loadingText",
+          "submitIcon": "search",
+          "size": "xl",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "maxResults": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Résultats max",
+          "description": "Nombre de résultats à renvoyer (1 à 10)",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": [{}, {}]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "optional"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "freshness": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Fraîcheur",
+          "description": "Filtrer les résultats selon leur ancienneté",
+          "options": [
+            {
+              "value": "past_day",
+              "label": "get.fields.freshness.options.day"
+            },
+            {
+              "value": "past_week",
+              "label": "get.fields.freshness.options.week"
+            },
+            {
+              "value": "past_month",
+              "label": "get.fields.freshness.options.month"
+            },
+            {
+              "value": "past_year",
+              "label": "get.fields.freshness.options.year"
+            }
+          ],
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "past_day": "past_day",
+                    "past_week": "past_week",
+                    "past_month": "past_month",
+                    "past_year": "past_year"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "past_day": "past_day",
+                  "past_week": "past_week",
+                  "past_month": "past_month",
+                  "past_year": "past_year"
+                },
+                "options": ["past_day", "past_week", "past_month", "past_year"]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "label": "Retour",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "results": {
+          "type": "container",
+          "layoutType": "stacked",
+          "child": {
+            "type": "container",
+            "linkable": true,
+            "layoutType": "grid",
+            "columns": 12,
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "title": {
+                "type": "text",
+                "label": "Résultats",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "url": {
+                "type": "link",
+                "href": "/{url}",
+                "text": "get.response.results.item.url",
+                "external": true,
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "snippet": {
+                "type": "text",
+                "label": "Extrait",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "age": {
+                "type": "text",
+                "label": "Ancienneté",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "source": {
+                "type": "text",
+                "label": "Source",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Recherche", "Web", "Internet"],
+    "aliases": ["yep-search"],
+    "credits": 0.52
   },
   {
     "toolName": "db-health",

@@ -110,6 +110,8 @@ export const translations = {
         features: {
           title: "Features",
           braveSearchLabel: "Brave Search (per search)",
+          mojeekSearchLabel: "Mojeek Search (per search)",
+          yepSearchLabel: "Yep Search (per search)",
           kagiSearchLabel: "Kagi Search (per search)",
           fetchUrlLabel: "Get Website as Text (per fetch)",
           costFormat: "{{value}} {{unit}}",

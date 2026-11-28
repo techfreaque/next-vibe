@@ -12,6 +12,8 @@ export function mockV1Providers(
     claudeCode: false,
     voice: false,
     braveSearch: false,
+    mojeekSearch: false,
+    yepSearch: false,
     kagiSearch: false,
     anySearch: false,
     uncensoredAI: false,

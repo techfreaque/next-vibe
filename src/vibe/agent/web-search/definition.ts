@@ -1,6 +1,6 @@
 /**
  * Unified Web Search Endpoint Definition
- * Routes to user's preferred search provider (Brave, Kagi, or auto-detect)
+ * Routes to user's preferred search provider (Brave, Mojeek, Yep, Kagi, or auto with failover)
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -35,7 +35,7 @@ const WebSearchResultsContainer = lazyWidget(() =>
 );
 
 /**
- * Freshness options for search results (Brave only)
+ * Freshness options for search results (Brave, Mojeek and Yep)
  */
 const FRESHNESS_OPTIONS = [
   "past_day",
@@ -125,8 +125,20 @@ const { GET } = createEndpoint({
         description: "get.fields.provider.description" as const,
         options: [
           {
+            value: SearchProvider.AUTO,
+            label: "get.fields.provider.options.auto" as const,
+          },
+          {
             value: SearchProvider.BRAVE,
             label: "get.fields.provider.options.brave" as const,
+          },
+          {
+            value: SearchProvider.MOJEEK,
+            label: "get.fields.provider.options.mojeek" as const,
+          },
+          {
+            value: SearchProvider.YEP,
+            label: "get.fields.provider.options.yep" as const,
           },
           {
             value: SearchProvider.KAGI,
@@ -134,10 +146,8 @@ const { GET } = createEndpoint({
           },
         ],
         columns: 4,
-        schema: z
-          .enum(SearchProviderDB)
-          .optional()
-          .default(SearchProvider.BRAVE),
+        // No default: unset means "your saved preference, else AUTO"
+        schema: z.enum(SearchProviderDB).optional(),
       }),
 
       maxResults: requestField(scopedTranslation, {

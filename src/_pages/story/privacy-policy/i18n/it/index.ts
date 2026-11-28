@@ -173,6 +173,16 @@ export const translations: typeof enTranslations = {
           data: "La query di ricerca scritta dall'IA. Nessun dato dell'account.",
           location: "USA",
         },
+        mojeekSearch: {
+          purpose: "Ricerca web quando l'IA cerca su internet.",
+          data: "La query di ricerca scritta dall'IA. Nessun dato dell'account.",
+          location: "Regno Unito",
+        },
+        yepSearch: {
+          purpose: "Ricerca web quando l'IA cerca su internet.",
+          data: "La query di ricerca scritta dall'IA. Nessun dato dell'account.",
+          location: "Singapore",
+        },
         kagi: {
           purpose:
             "Ricerca web e brevi risposte dal web quando l'IA cerca su internet.",

@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
     provider: {
       AUTO: "ऑटो (सुझाया गया)",
       BRAVE: "Brave Search",
+      MOJEEK: "Mojeek",
+      YEP: "Yep",
       KAGI: "Kagi FastGPT",
     },
   },
@@ -39,6 +41,8 @@ export const translations: typeof enTranslations = {
         options: {
           auto: "ऑटो (सुझाया गया)",
           brave: "Brave Search",
+          mojeek: "Mojeek",
+          yep: "Yep",
           kagi: "Kagi FastGPT",
         },
       },
@@ -89,9 +93,13 @@ export const translations: typeof enTranslations = {
       switchTo: "बदलें",
       separatorDot: "·",
       via: "{{provider}} से",
-      braveBanner: "आपका AI Kagi से सर्च करता है",
-      kagiBanner: "आपका AI Brave से सर्च करता है",
+      braveBanner: "आपका AI किसी दूसरे सर्च इंजन से खोज रहा है",
+      kagiBanner: "आपका AI किसी दूसरे सर्च इंजन से खोज रहा है",
       useBrave: "Brave इस्तेमाल करें",
+      mojeekBanner: "आपका AI किसी दूसरे सर्च इंजन से खोज रहा है",
+      yepBanner: "आपका AI किसी दूसरे सर्च इंजन से खोज रहा है",
+      useMojeek: "Mojeek इस्तेमाल करें",
+      useYep: "Yep इस्तेमाल करें",
       useKagi: "Kagi इस्तेमाल करें",
     },
     errors: {
@@ -110,7 +118,7 @@ export const translations: typeof enTranslations = {
       },
       noProviderAdmin: {
         title:
-          "कोई सर्च प्रोवाइडर सेट नहीं है। अपनी .env फ़ाइल में BRAVE_SEARCH_API_KEY या KAGI_API_KEY जोड़ें।",
+          "कोई सर्च प्रोवाइडर सेट नहीं है। अपनी .env फ़ाइल में BRAVE_SEARCH_API_KEY, MOJEEK_API_KEY, YEP_API_KEY या KAGI_API_KEY जोड़ें।",
         description:
           "Brave Search: https://api.search.brave.com/app/keys | Kagi: https://kagi.com/settings?p=api",
       },

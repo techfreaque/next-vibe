@@ -91,6 +91,14 @@ export function CreditsOverview({
       value: FEATURE_COSTS.BRAVE_SEARCH,
     },
     {
+      label: tSub("subscription.overview.costs.features.mojeekSearchLabel"),
+      value: FEATURE_COSTS.MOJEEK_SEARCH,
+    },
+    {
+      label: tSub("subscription.overview.costs.features.yepSearchLabel"),
+      value: FEATURE_COSTS.YEP_SEARCH,
+    },
+    {
       label: tSub("subscription.overview.costs.features.kagiSearchLabel"),
       value: FEATURE_COSTS.KAGI_SEARCH,
     },

@@ -20,6 +20,8 @@ export const translations = {
     provider: {
       AUTO: "Auto",
       BRAVE: "Brave",
+      MOJEEK: "Mojeek",
+      YEP: "Yep",
       KAGI: "Kagi",
     },
   },
@@ -131,7 +133,7 @@ export const translations = {
     searchProvider: {
       label: "Search Provider",
       description:
-        "Your preferred web search engine. Auto uses Brave if configured, falls back to Kagi.",
+        "Your preferred web search engine. Auto tries Brave, then Mojeek, Yep and Kagi, using the first one that is configured and returns results.",
     },
     codingAgent: {
       label: "Coding Agent",

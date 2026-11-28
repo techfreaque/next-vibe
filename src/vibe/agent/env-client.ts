@@ -49,6 +49,22 @@ export const {
     value: process.env.NEXT_PUBLIC_AGENT_BRAVE_SEARCH,
     example: false,
   },
+  NEXT_PUBLIC_AGENT_MOJEEK_SEARCH: {
+    schema: z
+      .string()
+      .optional()
+      .transform((v) => v === "true"),
+    value: process.env.NEXT_PUBLIC_AGENT_MOJEEK_SEARCH,
+    example: false,
+  },
+  NEXT_PUBLIC_AGENT_YEP_SEARCH: {
+    schema: z
+      .string()
+      .optional()
+      .transform((v) => v === "true"),
+    value: process.env.NEXT_PUBLIC_AGENT_YEP_SEARCH,
+    example: false,
+  },
   NEXT_PUBLIC_AGENT_KAGI_SEARCH: {
     schema: z
       .string()

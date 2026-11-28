@@ -172,6 +172,16 @@ export const translations = {
           data: "The search query the AI writes. No account data.",
           location: "USA",
         },
+        mojeekSearch: {
+          purpose: "Web search when the AI searches the internet.",
+          data: "The search query the AI writes. No account data.",
+          location: "UK",
+        },
+        yepSearch: {
+          purpose: "Web search when the AI searches the internet.",
+          data: "The search query the AI writes. No account data.",
+          location: "Singapore",
+        },
         kagi: {
           purpose:
             "Web search and short web answers when the AI searches the internet.",

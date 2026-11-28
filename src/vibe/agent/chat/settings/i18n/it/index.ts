@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
     provider: {
       AUTO: "Automatico",
       BRAVE: "Brave",
+      MOJEEK: "Mojeek",
+      YEP: "Yep",
       KAGI: "Kagi",
     },
   },
@@ -132,7 +134,7 @@ export const translations: typeof enTranslations = {
     searchProvider: {
       label: "Motore di ricerca",
       description:
-        "Scegli il tuo motore di ricerca preferito. La modalità automatica usa Brave se configurato e Kagi negli altri casi.",
+        "Scegli il tuo motore di ricerca preferito. La modalità automatica prova Brave, poi Mojeek, Yep e Kagi, e usa il primo configurato che restituisce risultati.",
     },
     codingAgent: {
       label: "Agente di programmazione",

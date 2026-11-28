@@ -22,6 +22,8 @@ export interface Processor {
     | "modelslab"
     | "edenAi"
     | "braveSearch"
+    | "mojeekSearch"
+    | "yepSearch"
     | "kagi"
     | "scrappey";
   /** Company / brand name, not translated. */
@@ -128,6 +130,16 @@ export const PROCESSOR_GROUPS: readonly ProcessorGroup[] = [
         id: "braveSearch",
         name: "Brave Search API (Brave Software, Inc.)",
         privacyUrl: "https://search.brave.com/help/privacy-policy",
+      },
+      {
+        id: "mojeekSearch",
+        name: "Mojeek Limited",
+        privacyUrl: "https://www.mojeek.com/about/privacy/",
+      },
+      {
+        id: "yepSearch",
+        name: "Yep (Ahrefs Pte. Ltd.)",
+        privacyUrl: "https://yep.com/privacy",
       },
       {
         id: "kagi",

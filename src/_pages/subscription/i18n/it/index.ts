@@ -112,6 +112,8 @@ export const translations: typeof enTranslations = {
         features: {
           title: "Funzionalità",
           braveSearchLabel: "Brave Search (per ricerca)",
+          mojeekSearchLabel: "Mojeek Search (per ricerca)",
+          yepSearchLabel: "Yep Search (per ricerca)",
           kagiSearchLabel: "Kagi Search (per ricerca)",
           fetchUrlLabel: "Ottieni il testo di una pagina web (per richiesta)",
           costFormat: "{{value}} {{unit}}",

@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
     provider: {
       AUTO: "Automatické (odporúčané)",
       BRAVE: "Brave Search",
+      MOJEEK: "Mojeek",
+      YEP: "Yep",
       KAGI: "Kagi FastGPT",
     },
   },
@@ -39,6 +41,8 @@ export const translations: typeof enTranslations = {
         options: {
           auto: "Automatické (odporúčané)",
           brave: "Brave Search",
+          mojeek: "Mojeek",
+          yep: "Yep",
           kagi: "Kagi FastGPT",
         },
       },
@@ -90,9 +94,13 @@ export const translations: typeof enTranslations = {
       switchTo: "Prepnúť na",
       separatorDot: "·",
       via: "prostredníctvom {{provider}}",
-      braveBanner: "Tvoja AI vyhľadáva cez Kagi",
-      kagiBanner: "Tvoja AI vyhľadáva cez Brave",
+      braveBanner: "Tvoja AI vyhľadáva cez iný vyhľadávač",
+      kagiBanner: "Tvoja AI vyhľadáva cez iný vyhľadávač",
       useBrave: "Použiť Brave",
+      mojeekBanner: "Tvoja AI vyhľadáva cez iný vyhľadávač",
+      yepBanner: "Tvoja AI vyhľadáva cez iný vyhľadávač",
+      useMojeek: "Použiť Mojeek",
+      useYep: "Použiť Yep",
       useKagi: "Použiť Kagi",
     },
     errors: {
@@ -112,7 +120,7 @@ export const translations: typeof enTranslations = {
       },
       noProviderAdmin: {
         title:
-          "Chýba poskytovateľ vyhľadávania. Do súboru .env pridaj BRAVE_SEARCH_API_KEY alebo KAGI_API_KEY.",
+          "Chýba poskytovateľ vyhľadávania. Do súboru .env pridaj BRAVE_SEARCH_API_KEY, MOJEEK_API_KEY, YEP_API_KEY alebo KAGI_API_KEY.",
         description:
           "Brave Search (https://api.search.brave.com/app/keys) a Kagi (https://kagi.com/settings?p=api)",
       },

@@ -21,6 +21,8 @@ export const translations: typeof enTranslations = {
     provider: {
       AUTO: "ऑटो",
       BRAVE: "Brave",
+      MOJEEK: "Mojeek",
+      YEP: "Yep",
       KAGI: "Kagi",
     },
   },
@@ -131,7 +133,7 @@ export const translations: typeof enTranslations = {
     searchProvider: {
       label: "सर्च प्रोवाइडर",
       description:
-        "आपका पसंदीदा वेब सर्च इंजन। ऑटो में Brave कॉन्फ़िगर हो तो वही चलता है, वरना Kagi।",
+        "आपका पसंदीदा वेब सर्च इंजन। ऑटो पहले Brave, फिर Mojeek, Yep और Kagi आज़माता है और पहला कॉन्फ़िगर किया हुआ इंजन चुनता है जो नतीजे देता है।",
     },
     codingAgent: {
       label: "कोडिंग एजेंट",

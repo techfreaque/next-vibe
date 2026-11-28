@@ -174,6 +174,16 @@ export const translations: typeof enTranslations = {
           data: "Vyhľadávací dopyt, ktorý napíše AI. Žiadne údaje účtu.",
           location: "USA",
         },
+        mojeekSearch: {
+          purpose: "Vyhľadávanie na webe, keď AI hľadá na internete.",
+          data: "Vyhľadávací dopyt, ktorý napíše AI. Žiadne údaje účtu.",
+          location: "Spojené kráľovstvo",
+        },
+        yepSearch: {
+          purpose: "Vyhľadávanie na webe, keď AI hľadá na internete.",
+          data: "Vyhľadávací dopyt, ktorý napíše AI. Žiadne údaje účtu.",
+          location: "Singapur",
+        },
         kagi: {
           purpose:
             "Vyhľadávanie na webe a krátke odpovede z webu, keď AI hľadá na internete.",

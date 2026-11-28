@@ -4,6 +4,8 @@ export const translations = {
     provider: {
       AUTO: "Auto (recommended)",
       BRAVE: "Brave Search",
+      MOJEEK: "Mojeek",
+      YEP: "Yep",
       KAGI: "Kagi FastGPT",
     },
   },
@@ -38,6 +40,8 @@ export const translations = {
         options: {
           auto: "Auto (recommended)",
           brave: "Brave Search",
+          mojeek: "Mojeek",
+          yep: "Yep",
           kagi: "Kagi FastGPT",
         },
       },
@@ -88,9 +92,13 @@ export const translations = {
       switchTo: "Switch to",
       separatorDot: "·",
       via: "via {{provider}}",
-      braveBanner: "Your AI searches with Kagi",
-      kagiBanner: "Your AI searches with Brave",
+      braveBanner: "Your AI searches with another engine",
+      kagiBanner: "Your AI searches with another engine",
       useBrave: "Use Brave",
+      mojeekBanner: "Your AI searches with another engine",
+      yepBanner: "Your AI searches with another engine",
+      useMojeek: "Use Mojeek",
+      useYep: "Use Yep",
       useKagi: "Use Kagi",
     },
     errors: {
@@ -109,7 +117,7 @@ export const translations = {
       },
       noProviderAdmin: {
         title:
-          "No search provider configured. Add BRAVE_SEARCH_API_KEY or KAGI_API_KEY to your .env file.",
+          "No search provider configured. Add BRAVE_SEARCH_API_KEY, MOJEEK_API_KEY, YEP_API_KEY or KAGI_API_KEY to your .env file.",
         description:
           "Brave Search: https://api.search.brave.com/app/keys — Kagi: https://kagi.com/settings?p=api",
       },

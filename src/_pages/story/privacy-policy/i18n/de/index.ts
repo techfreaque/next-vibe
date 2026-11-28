@@ -174,6 +174,16 @@ export const translations: typeof enTranslations = {
           data: "Die Suchanfrage, die die KI formuliert. Keine Kontodaten.",
           location: "USA",
         },
+        mojeekSearch: {
+          purpose: "Websuche, wenn die KI im Internet sucht.",
+          data: "Die Suchanfrage, die die KI formuliert. Keine Kontodaten.",
+          location: "Vereinigtes Königreich",
+        },
+        yepSearch: {
+          purpose: "Websuche, wenn die KI im Internet sucht.",
+          data: "Die Suchanfrage, die die KI formuliert. Keine Kontodaten.",
+          location: "Singapur",
+        },
         kagi: {
           purpose:
             "Websuche und kurze Webantworten, wenn die KI im Internet sucht.",

@@ -49,13 +49,21 @@ interface CustomWidgetProps {
 }
 
 type Provider = WebSearchGetRequestOutput["provider"];
-type ProviderTabKey = typeof SearchProvider.BRAVE | typeof SearchProvider.KAGI;
+type ProviderTabKey =
+  | typeof SearchProvider.AUTO
+  | typeof SearchProvider.BRAVE
+  | typeof SearchProvider.MOJEEK
+  | typeof SearchProvider.YEP
+  | typeof SearchProvider.KAGI;
 
 const PROVIDER_TABS: Array<{
   value: NonNullable<Provider>;
   label: ProviderTabKey;
 }> = [
+  { value: SearchProvider.AUTO, label: SearchProvider.AUTO },
   { value: SearchProvider.BRAVE, label: SearchProvider.BRAVE },
+  { value: SearchProvider.MOJEEK, label: SearchProvider.MOJEEK },
+  { value: SearchProvider.YEP, label: SearchProvider.YEP },
   { value: SearchProvider.KAGI, label: SearchProvider.KAGI },
 ];
 
@@ -108,34 +116,32 @@ function DefaultProviderControl(): JSX.Element | null {
     return null;
   }
 
-  const currentDefault = settings.searchProvider ?? SearchProvider.BRAVE;
-  const otherProvider =
-    currentDefault === SearchProvider.BRAVE
-      ? SearchProvider.KAGI
-      : SearchProvider.BRAVE;
-  const otherLabelKey: ProviderTabKey = otherProvider;
+  const currentDefault = settings.searchProvider ?? SearchProvider.AUTO;
   const currentLabelKey: ProviderTabKey =
-    currentDefault === SearchProvider.KAGI
-      ? SearchProvider.KAGI
-      : SearchProvider.BRAVE;
+    PROVIDER_TABS.find((tab) => tab.value === currentDefault)?.label ??
+    SearchProvider.AUTO;
+  const others = PROVIDER_TABS.filter((tab) => tab.value !== currentDefault);
 
   return (
-    <Div className="flex items-center gap-2 text-xs text-muted-foreground">
+    <Div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
       <Star className="h-3 w-3 shrink-0" />
       <Span>
         {widgetT("get.widget.aiDefaultLabel")} {widgetT(currentLabelKey)}
       </Span>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="h-6 px-2 text-xs"
-        onClick={(): void => {
-          void updateSettings({ searchProvider: otherProvider });
-        }}
-      >
-        {widgetT("get.widget.switchTo")} {widgetT(otherLabelKey)}
-      </Button>
+      {others.map((other) => (
+        <Button
+          key={other.value}
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-6 px-2 text-xs"
+          onClick={(): void => {
+            void updateSettings({ searchProvider: other.value });
+          }}
+        >
+          {widgetT("get.widget.switchTo")} {widgetT(other.label)}
+        </Button>
+      ))}
     </Div>
   );
 }
@@ -221,7 +227,7 @@ export function WebSearchResultsContainer({
   const results = value?.results ?? [];
   const hasResults = results.length > 0 || !!value?.output;
 
-  const currentProvider = form?.watch("provider") ?? SearchProvider.BRAVE;
+  const currentProvider = form?.watch("provider") ?? SearchProvider.AUTO;
 
   const handleProviderChange = (p: Provider): void => {
     form?.setValue("provider", p);
@@ -236,7 +242,8 @@ export function WebSearchResultsContainer({
       })
     : undefined;
 
-  const isBraveOptions = currentProvider === SearchProvider.BRAVE;
+  // maxResults / news / freshness apply to every provider except Kagi
+  const isBraveOptions = currentProvider !== SearchProvider.KAGI;
 
   // ── Start page (no results yet) ─────────────────────────────────────────────
   if (!hasResults) {
@@ -269,7 +276,7 @@ export function WebSearchResultsContainer({
             <DefaultProviderControl />
           </Div>
 
-          {/* Brave-only options */}
+          {/* Options (not shown for Kagi) */}
           {isBraveOptions ? (
             <Div className="grid grid-cols-3 gap-3 pt-1">
               <NumberFieldWidget

@@ -176,6 +176,16 @@ export const translations: typeof enTranslations = {
           data: "La requête de recherche rédigée par l'IA. Aucune donnée de compte.",
           location: "États-Unis",
         },
+        mojeekSearch: {
+          purpose: "Recherche web quand l'IA cherche sur internet.",
+          data: "La requête de recherche rédigée par l'IA. Aucune donnée de compte.",
+          location: "Royaume-Uni",
+        },
+        yepSearch: {
+          purpose: "Recherche web quand l'IA cherche sur internet.",
+          data: "La requête de recherche rédigée par l'IA. Aucune donnée de compte.",
+          location: "Singapour",
+        },
         kagi: {
           purpose:
             "Recherche web et réponses web courtes quand l'IA cherche sur internet.",

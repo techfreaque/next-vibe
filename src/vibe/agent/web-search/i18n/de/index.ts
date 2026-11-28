@@ -6,6 +6,8 @@ export const translations: typeof enTranslations = {
     provider: {
       AUTO: "Automatisch (empfohlen)",
       BRAVE: "Brave Search",
+      MOJEEK: "Mojeek",
+      YEP: "Yep",
       KAGI: "Kagi FastGPT",
     },
   },
@@ -40,6 +42,8 @@ export const translations: typeof enTranslations = {
         options: {
           auto: "Automatisch (empfohlen)",
           brave: "Brave-Suche",
+          mojeek: "Mojeek",
+          yep: "Yep",
           kagi: "Kagi FastGPT",
         },
       },
@@ -91,9 +95,13 @@ export const translations: typeof enTranslations = {
       switchTo: "Wechseln zu",
       separatorDot: "·",
       via: "über {{provider}}",
-      braveBanner: "Deine KI sucht gerade mit Kagi",
-      kagiBanner: "Deine KI sucht gerade mit Brave",
+      braveBanner: "Deine KI sucht gerade mit einer anderen Suchmaschine",
+      kagiBanner: "Deine KI sucht gerade mit einer anderen Suchmaschine",
       useBrave: "Brave nutzen",
+      mojeekBanner: "Deine KI sucht gerade mit einer anderen Suchmaschine",
+      yepBanner: "Deine KI sucht gerade mit einer anderen Suchmaschine",
+      useMojeek: "Mojeek nutzen",
+      useYep: "Yep nutzen",
       useKagi: "Kagi nutzen",
     },
     errors: {
@@ -112,7 +120,7 @@ export const translations: typeof enTranslations = {
       },
       noProviderAdmin: {
         title:
-          "Kein Suchanbieter konfiguriert. Füge BRAVE_SEARCH_API_KEY oder KAGI_API_KEY in deine .env-Datei ein.",
+          "Kein Suchanbieter konfiguriert. Füge BRAVE_SEARCH_API_KEY, MOJEEK_API_KEY, YEP_API_KEY oder KAGI_API_KEY in deine .env-Datei ein.",
         description:
           "Brave Search: https://api.search.brave.com/app/keys — Kagi: https://kagi.com/settings?p=api",
       },

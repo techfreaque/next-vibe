@@ -116,6 +116,92 @@ const braveProvider: SearchProviderConfig = {
 };
 
 /**
+ * Mojeek Search adapter
+ */
+const mojeekProvider: SearchProviderConfig = {
+  id: SearchProvider.MOJEEK,
+  creditAttribution: TOOL_COST_PROVIDERS.MOJEEK,
+  isAvailable: (): boolean => agentPublicFlags.NEXT_PUBLIC_AGENT_MOJEEK_SEARCH,
+  creditCost: FEATURE_COSTS.MOJEEK_SEARCH,
+  search: async (
+    query,
+    options,
+    logger,
+    locale,
+    user,
+    toolExecutionContext,
+  ) => {
+    const { MojeekSearchRepository } = await import("./mojeek/repository");
+    const { scopedTranslation } = await import("./mojeek/i18n");
+    const { t } = scopedTranslation.scopedT(locale);
+
+    const result = await MojeekSearchRepository.search(
+      query,
+      {
+        maxResults: options.maxResults,
+        freshness: options.freshness,
+      },
+      logger,
+      t,
+      user,
+      toolExecutionContext,
+    );
+
+    if (!result.success) {
+      return result;
+    }
+
+    return success({
+      usedProvider: SearchProvider.MOJEEK,
+      results: result.data.results,
+    });
+  },
+};
+
+/**
+ * Yep Search adapter
+ */
+const yepProvider: SearchProviderConfig = {
+  id: SearchProvider.YEP,
+  creditAttribution: TOOL_COST_PROVIDERS.YEP,
+  isAvailable: (): boolean => agentPublicFlags.NEXT_PUBLIC_AGENT_YEP_SEARCH,
+  creditCost: FEATURE_COSTS.YEP_SEARCH,
+  search: async (
+    query,
+    options,
+    logger,
+    locale,
+    user,
+    toolExecutionContext,
+  ) => {
+    const { YepSearchRepository } = await import("./yep/repository");
+    const { scopedTranslation } = await import("./yep/i18n");
+    const { t } = scopedTranslation.scopedT(locale);
+
+    const result = await YepSearchRepository.search(
+      query,
+      {
+        maxResults: options.maxResults,
+        freshness: options.freshness,
+      },
+      logger,
+      t,
+      user,
+      toolExecutionContext,
+    );
+
+    if (!result.success) {
+      return result;
+    }
+
+    return success({
+      usedProvider: SearchProvider.YEP,
+      results: result.data.results,
+    });
+  },
+};
+
+/**
  * Kagi FastGPT adapter
  */
 const kagiProvider: SearchProviderConfig = {
@@ -168,28 +254,43 @@ export const SEARCH_PROVIDER_REGISTRY: Partial<
   Record<SearchProviderValue, SearchProviderConfig>
 > = {
   [SearchProvider.BRAVE]: braveProvider,
+  [SearchProvider.MOJEEK]: mojeekProvider,
+  [SearchProvider.YEP]: yepProvider,
   [SearchProvider.KAGI]: kagiProvider,
 };
 
 /**
+ * AUTO priority list: independent indexes first (Brave, Mojeek, Yep), Kagi
+ * last. Providers without a configured key are skipped.
+ */
+const AUTO_PROVIDER_PRIORITY: readonly SearchProviderConfig[] = [
+  braveProvider,
+  mojeekProvider,
+  yepProvider,
+  kagiProvider,
+];
+
+/**
+ * Ordered failover chain for a provider choice.
+ * - AUTO or unset: every available provider in priority order.
+ * - Explicit provider: only that provider (empty when its key is missing).
+ */
+export function resolveSearchProviderChain(
+  explicit?: SearchProviderValue | null,
+): SearchProviderConfig[] {
+  if (!explicit || explicit === SearchProvider.AUTO) {
+    return AUTO_PROVIDER_PRIORITY.filter((p) => p.isAvailable());
+  }
+  const provider = SEARCH_PROVIDER_REGISTRY[explicit];
+  return provider?.isAvailable() ? [provider] : [];
+}
+
+/**
  * Resolve which provider to use given an explicit choice or auto-detect.
- * Returns the provider config or null if none available.
+ * Returns the first provider of the chain or null if none available.
  */
 export function resolveSearchProvider(
   explicit?: SearchProviderValue | null,
 ): SearchProviderConfig | null {
-  // Auto or unset: prefer Brave (cheaper), fall back to Kagi
-  if (!explicit || explicit === SearchProvider.AUTO) {
-    if (braveProvider.isAvailable()) {
-      return braveProvider;
-    }
-    if (kagiProvider.isAvailable()) {
-      return kagiProvider;
-    }
-    return null;
-  }
-
-  // Explicit provider choice
-  const provider = SEARCH_PROVIDER_REGISTRY[explicit];
-  return provider?.isAvailable() ? provider : null;
+  return resolveSearchProviderChain(explicit)[0] ?? null;
 }

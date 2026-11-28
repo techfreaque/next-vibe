@@ -69,6 +69,36 @@ export const BRAVE_SEARCH_COST_PER_REQUEST =
   Math.round(BRAVE_SEARCH_COST_CALCULATED * 100) / 100;
 
 /**
+ * Mojeek Search Pricing
+ * Base: GBP 3.00/1,000 requests (Business plan) = about $4.00/1,000
+ * With the standard markup applied per request, like Brave.
+ *
+ * NOTE: Rounded to 2 decimal places to avoid floating point display issues
+ */
+const MOJEEK_SEARCH_BASE_COST_PER_1000_USD = 4.0;
+const MOJEEK_SEARCH_COST_CALCULATED =
+  (MOJEEK_SEARCH_BASE_COST_PER_1000_USD * (1 + STANDARD_MARKUP_PERCENTAGE)) /
+  1000 /
+  CREDIT_VALUE_USD;
+export const MOJEEK_SEARCH_COST_PER_REQUEST =
+  Math.round(MOJEEK_SEARCH_COST_CALCULATED * 100) / 100;
+
+/**
+ * Yep (Ahrefs) Search Pricing
+ * Base: $4.00/1,000 requests (Balanced ranking)
+ * With the standard markup applied per request, like Brave.
+ *
+ * NOTE: Rounded to 2 decimal places to avoid floating point display issues
+ */
+const YEP_SEARCH_BASE_COST_PER_1000_USD = 4.0;
+const YEP_SEARCH_COST_CALCULATED =
+  (YEP_SEARCH_BASE_COST_PER_1000_USD * (1 + STANDARD_MARKUP_PERCENTAGE)) /
+  1000 /
+  CREDIT_VALUE_USD;
+export const YEP_SEARCH_COST_PER_REQUEST =
+  Math.round(YEP_SEARCH_COST_CALCULATED * 100) / 100;
+
+/**
  * Scrappey (URL Fetcher) Pricing
  * Base: $10.00/10,000 requests
  * With 30% markup: $13.00/10,000 requests
@@ -111,6 +141,16 @@ export const FEATURE_COSTS = {
    * Based on $5/1000 requests + 30% markup
    */
   BRAVE_SEARCH: BRAVE_SEARCH_COST_PER_REQUEST,
+
+  /**
+   * Mojeek Search: based on about $4/1000 requests + standard markup
+   */
+  MOJEEK_SEARCH: MOJEEK_SEARCH_COST_PER_REQUEST,
+
+  /**
+   * Yep Search: based on $4/1000 requests (Balanced) + standard markup
+   */
+  YEP_SEARCH: YEP_SEARCH_COST_PER_REQUEST,
 
   /**
    * Kagi Search: 1.95 credits per search

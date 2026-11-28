@@ -173,6 +173,16 @@ export const translations: typeof enTranslations = {
           data: "Zapytanie, które formułuje AI. Bez danych konta.",
           location: "USA",
         },
+        mojeekSearch: {
+          purpose: "Wyszukiwanie w sieci, gdy AI szuka w internecie.",
+          data: "Zapytanie, które formułuje AI. Bez danych konta.",
+          location: "Wielka Brytania",
+        },
+        yepSearch: {
+          purpose: "Wyszukiwanie w sieci, gdy AI szuka w internecie.",
+          data: "Zapytanie, które formułuje AI. Bez danych konta.",
+          location: "Singapur",
+        },
         kagi: {
           purpose:
             "Wyszukiwanie w sieci i krótkie odpowiedzi z sieci, gdy AI szuka w internecie.",

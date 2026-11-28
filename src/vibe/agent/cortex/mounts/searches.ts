@@ -63,6 +63,8 @@ const SEARCH_TOOL_NAMES = [
   "web-search",
   "brave-search",
   "kagi-search",
+  "mojeek-search",
+  "yep-search",
   "agent_brave-search_GET",
   "v1_core_agent_brave-search_GET",
 ] as const;

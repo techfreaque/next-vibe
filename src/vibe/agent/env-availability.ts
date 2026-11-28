@@ -8,6 +8,8 @@ export interface AgentEnvAvailability {
   claudeCode: boolean;
   voice: boolean;
   braveSearch: boolean;
+  mojeekSearch: boolean;
+  yepSearch: boolean;
   kagiSearch: boolean;
   anySearch: boolean;
   uncensoredAI: boolean;
@@ -43,6 +45,8 @@ export interface AgentEnvAvailability {
 // provider flags to read as false regardless of which keys are configured.
 const envAvailability: AgentEnvAvailability = (() => {
   const braveSearch = agentPublicFlags.NEXT_PUBLIC_AGENT_BRAVE_SEARCH;
+  const mojeekSearch = agentPublicFlags.NEXT_PUBLIC_AGENT_MOJEEK_SEARCH;
+  const yepSearch = agentPublicFlags.NEXT_PUBLIC_AGENT_YEP_SEARCH;
   const kagiSearch = agentPublicFlags.NEXT_PUBLIC_AGENT_KAGI_SEARCH;
 
   return {
@@ -50,8 +54,10 @@ const envAvailability: AgentEnvAvailability = (() => {
     claudeCode: agentPublicFlags.NEXT_PUBLIC_AGENT_CLAUDE_CODE,
     voice: agentPublicFlags.NEXT_PUBLIC_AGENT_VOICE,
     braveSearch,
+    mojeekSearch,
+    yepSearch,
     kagiSearch,
-    anySearch: braveSearch || kagiSearch,
+    anySearch: braveSearch || mojeekSearch || yepSearch || kagiSearch,
     uncensoredAI: agentPublicFlags.NEXT_PUBLIC_AGENT_UNCENSORED_AI,
     freedomGPT: agentPublicFlags.NEXT_PUBLIC_AGENT_FREEDOM_GPT,
     gabAI: agentPublicFlags.NEXT_PUBLIC_AGENT_GAB_AI,
@@ -96,6 +102,16 @@ export const PROVIDER_SETUP_INSTRUCTIONS = {
     envKey: "BRAVE_SEARCH_API_KEY",
     url: "https://api.search.brave.com/app/keys",
     label: "Brave Search",
+  },
+  mojeekSearch: {
+    envKey: "MOJEEK_API_KEY",
+    url: "https://www.mojeek.com/services/search/web-search-api/",
+    label: "Mojeek",
+  },
+  yepSearch: {
+    envKey: "YEP_API_KEY",
+    url: "https://platform.yep.com",
+    label: "Yep",
   },
   kagiSearch: {
     envKey: "KAGI_API_KEY",

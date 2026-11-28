@@ -142,6 +142,20 @@ const baseFields = {
       "Brave Search API key - get yours at https://api.search.brave.com/app/keys",
     commented: true,
   },
+  MOJEEK_API_KEY: {
+    schema: z.string().optional(),
+    example: "your-mojeek-api-key",
+    comment:
+      "Mojeek Search API key (independent index, safe search off) - get yours at https://www.mojeek.com/services/search/web-search-api/",
+    commented: true,
+  },
+  YEP_API_KEY: {
+    schema: z.string().optional(),
+    example: "your-yep-api-key",
+    comment:
+      "Yep (Ahrefs) Search API key (independent index) - get yours at https://platform.yep.com",
+    commented: true,
+  },
   KAGI_API_KEY: {
     schema: z.string().optional(),
     example: "your-kagi-api-key",
@@ -331,6 +345,8 @@ export const agentPublicFlags = {
   NEXT_PUBLIC_AGENT_CLAUDE_CODE: agentEnv.CLAUDE_CODE_ENABLED,
   NEXT_PUBLIC_AGENT_VOICE: Boolean(agentEnv.EDEN_AI_API_KEY),
   NEXT_PUBLIC_AGENT_BRAVE_SEARCH: Boolean(agentEnv.BRAVE_SEARCH_API_KEY),
+  NEXT_PUBLIC_AGENT_MOJEEK_SEARCH: Boolean(agentEnv.MOJEEK_API_KEY),
+  NEXT_PUBLIC_AGENT_YEP_SEARCH: Boolean(agentEnv.YEP_API_KEY),
   NEXT_PUBLIC_AGENT_KAGI_SEARCH: Boolean(agentEnv.KAGI_API_KEY),
   NEXT_PUBLIC_AGENT_UNCENSORED_AI: Boolean(agentEnv.UNCENSORED_AI_API_KEY),
   NEXT_PUBLIC_AGENT_FREEDOM_GPT: Boolean(agentEnv.FREEDOMGPT_API_KEY),

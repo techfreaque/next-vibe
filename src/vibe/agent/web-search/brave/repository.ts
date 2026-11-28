@@ -111,6 +111,8 @@ export class BraveSearchRepository {
     }
 
     const config: BraveSearchConfig = {
+      // Uncensored platform: no adult-content filtering on search
+      safesearch: "off",
       maxResults: options.maxResults,
       includeNews: options.includeNews,
       freshness: options.freshness,
@@ -180,7 +182,7 @@ export class BraveSearchRepository {
     const params = new URLSearchParams({
       q: query,
       count: String(config.maxResults ?? this.DEFAULT_MAX_RESULTS),
-      safesearch: config.safesearch ?? "moderate",
+      safesearch: config.safesearch ?? "off",
     });
 
     if (config.freshness) {

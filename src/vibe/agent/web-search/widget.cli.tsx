@@ -15,6 +15,8 @@ import { SearchProvider } from "./enum";
 /** Map enum i18n keys to display names for CLI/MCP */
 const PROVIDER_DISPLAY: Record<string, string> = {
   [SearchProvider.BRAVE]: "Brave Search",
+  [SearchProvider.MOJEEK]: "Mojeek",
+  [SearchProvider.YEP]: "Yep",
   [SearchProvider.KAGI]: "Kagi FastGPT",
 };
 
