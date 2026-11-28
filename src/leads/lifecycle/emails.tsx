@@ -363,7 +363,7 @@ function buildCopy(
         preview: t("emails.outOfCredits.preview", p),
         intro: t("emails.outOfCredits.intro", p),
         items: [],
-        body: "",
+        body: t("emails.outOfCredits.body", p),
         cta: { text: t("emails.outOfCredits.cta", p), path: PATH.account },
         secondaryCta: ctx.marketingOk
           ? { text: t("emails.outOfCredits.plansLink", p), path: PATH.buy }

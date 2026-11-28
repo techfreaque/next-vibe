@@ -22,6 +22,8 @@ const LOCALES: CountryLanguage[] = [
   "es-ES",
   "fr-FR",
   "it-IT",
+  "sk-SK",
+  "hi-IN",
 ];
 const USER_TEMPLATES = [
   LifecycleTemplate.FIRST_CHAT_PROMPTS,
@@ -111,7 +113,7 @@ describe("lifecycle user-journey copy", () => {
       counts,
       contexts.many,
     );
-    expect(copy.subject).toBe("5 new models since your last visit");
+    expect(copy.subject).toBe("5 new models landed while you were gone");
     expect(copy.items.map((i) => i.title)).toEqual([
       "Model A",
       "Model B",
@@ -130,14 +132,14 @@ describe("lifecycle user-journey copy", () => {
         newModels: contexts.many.newModels.slice(0, 4),
       },
     );
-    expect(four.subject).toBe("4 nowe modele od Twojej ostatniej wizyty");
+    expect(four.subject).toBe("4 nowe modele na Twój powrót");
     const five = getLifecycleCopy(
       LifecycleTemplate.WHATS_NEW,
       "pl-PL",
       counts,
       contexts.many,
     );
-    expect(five.subject).toBe("5 nowych modeli od Twojej ostatniej wizyty");
+    expect(five.subject).toBe("5 nowych modeli na Twój powrót");
   });
 
   it("out of credits is informational: credits page, plans link only with consent", () => {

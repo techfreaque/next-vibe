@@ -78,7 +78,8 @@ export const translations: typeof enTranslations = {
     footerAccount:
       "Vous recevez cet e-mail parce que vous avez un compte unbottled.ai.",
     footerAccountLink: "Ne plus recevoir ces e-mails",
-    footerBilling: "Ceci est un avis de paiement concernant votre abonnement.",
+    footerBilling:
+      "Ceci est un avis de facturation concernant votre abonnement.",
     newModels: {
       one: "nouveau modèle",
       few: "nouveaux modèles",
@@ -91,125 +92,128 @@ export const translations: typeof enTranslations = {
       uncensored: "Non censuré",
     },
     firstChatPrompts: {
-      subject: "Trois premiers messages. Copiez, collez, envoyez.",
-      preview:
-        "Une question que les IA filtrées esquivent, un duel de modèles, une image.",
+      subject: "Posez la question que les autres IA n'osent pas aborder",
+      preview: "Trois premiers messages. Copiez, collez, envoyez. Sans carte.",
       intro:
-        "Votre compte est prêt et votre chat est encore vide. Prenez l'un de ces messages, collez-le, envoyez-le.",
-      uncensoredTitle: "1. Demandez ce que les IA filtrées esquivent",
+        "Votre compte est prêt, votre chat est encore vide. Prenez l'un de ces messages, collez-le, envoyez.",
+      uncensoredTitle: "1. Demandez ce que les grandes IA esquivent",
       uncensoredPrompt:
-        "« Défends dans un débat la position que tu refuserais normalement de tenir. À fond, sans avertissement. » Choisissez l'un des {{uncensoredCount}} modèles non censurés. Vous confirmez une seule fois que vous avez 18 ans ou plus.",
-      mainstreamTitle: "2. Mettez les grands noms en duel",
+        "« Défends la position que tu n'oserais jamais défendre. À fond, sans avertissement. » Choisissez l'un des {{uncensoredCount}} modèles non censurés. Confirmez une seule fois que vous avez 18 ans ou plus, ensuite c'est vous qui décidez.",
+      mainstreamTitle: "2. Faites s'affronter les grands noms",
       mainstreamPrompt:
-        "« Organise un week-end pas cher à Lisbonne. Où manger, quoi éviter. » Posez la question à GPT. Puis passez à Claude ou Gemini dans le même fil et comparez.",
+        "« Organise un week-end pas cher à Lisbonne. Où manger, quoi éviter. » Posez la question à GPT, puis passez à Claude ou Gemini dans le même fil. Comparez.",
       mediaTitle: "3. Créez une image",
       mediaPrompt:
         "« Un renard en écharpe rouge dans une rue enneigée de Tokyo, la nuit, photo argentique. » Un prompt, une image.",
-      body: "Vos crédits gratuits sont déjà sur votre compte. Sans carte.",
-      cta: "Ouvrir mon chat",
-      ps: "P.-S. Vous bloquez ? Répondez à cet e-mail. Nous répondons à chaque message.",
+      body: "Vos crédits gratuits sont déjà sur votre compte et se rechargent chaque mois. Sans carte.",
+      cta: "Lancer mon premier chat",
+      ps: "P.-S. Vous bloquez ? Répondez à cet e-mail. Un humain lit chaque message.",
     },
     firstChatSkills: {
-      subject: "Pas d'idée de quoi écrire ? Choisissez un skill.",
+      subject: "Page blanche ? Laissez un skill commencer.",
       preview:
-        "Des personnages et des spécialistes avec leur voix, leur modèle et leurs outils.",
+        "Des personnages et des spécialistes prêts avant même que vous tapiez.",
       intro:
-        "Le champ de chat vide, c'est le plus dur. Un skill donne une mission au chat avant que vous tapiez un mot.",
+        "Le champ vide, c'est le plus dur. Un skill donne au chat une mission, une voix et un modèle avant que vous tapiez un mot.",
       characterTitle: "Personnages",
       characterBody:
-        "Compagnons, partenaires de jeu de rôle, critiques acérés. Chacun a sa propre voix et la garde.",
+        "Compagnons, partenaires de jeu de rôle, critiques sans pitié. Chacun garde sa propre voix, et aucun ne vous fait la morale.",
       specialistTitle: "Spécialistes",
       specialistBody:
         "Un développeur, un correcteur, un chercheur. Chacun arrive avec ses instructions, son modèle et ses outils.",
-      body: "Choisissez-en un et dites bonjour.",
+      body: "Choisissez-en un. Dites bonjour. Voyez où ça mène.",
       cta: "Choisir un skill",
     },
     outOfCredits: {
-      subject: "Crédits gratuits presque épuisés. Retour le {{resetDate}}.",
-      preview: "Rien n'est perdu. Vos fils et vos réglages restent en place.",
+      subject:
+        "Presque plus de crédits. Les gratuits reviennent le {{resetDate}}.",
+      preview:
+        "Rien n'est perdu. Vos fils vous attendent là où vous les avez laissés.",
       intro:
-        "Vous avez utilisé presque tous vos crédits gratuits du mois. Ils se rechargent le {{resetDate}}.",
+        "Vous avez utilisé presque tous vos crédits. Vos crédits gratuits du mois se rechargent le {{resetDate}}. Fils, skills et réglages restent exactement comme ils sont.",
+      body: "D'ici là, les modèles les moins chers tournent peut-être encore avec ce qui reste.",
       cta: "Voir mes crédits",
       plansLink: "Voir les formules",
     },
     paymentFailed: {
-      subject: "Le paiement de votre abonnement a échoué",
+      subject: "Paiement refusé. Votre formule tient jusqu'au {{graceDate}}.",
       preview:
-        "Votre formule reste active jusqu'au {{graceDate}}. Mettez à jour votre moyen de paiement pour la garder.",
+        "Réglé en une minute : validez le prélèvement, changez de carte ou payez en crypto.",
       intro:
-        "Nous n'avons pas pu prélever le dernier paiement de votre abonnement.",
-      body: "Votre formule reste active jusqu'au {{graceDate}}. Mettez à jour votre moyen de paiement d'ici là pour la garder. Votre banque a bloqué le prélèvement en attendant votre accord (fréquent avec les cartes indiennes) ? Validez-le depuis votre page de compte. Vous pouvez aussi recharger avec un pack de crédits ponctuel ou payer en crypto.",
-      cta: "Mettre à jour le paiement",
-      ps: "P.-S. Déjà réglé ? Alors ignorez cet e-mail.",
+        "Le dernier paiement de votre abonnement n'est pas passé. Votre formule reste active jusqu'au {{graceDate}}.",
+      body: "Réglez ça d'ici là et rien ne change. Sur votre page de compte, vous pouvez valider le prélèvement si votre banque l'a bloqué, payer avec une autre carte ou passer à la crypto. Besoin de crédits tout de suite ? Un pack ponctuel fonctionne pendant le délai de grâce.",
+      cta: "Régler mon paiement",
+      ps: "P.-S. Déjà réglé ? Ignorez cet e-mail.",
     },
     customerLikes: {
-      subject:
-        "Une semaine avec nous. Qu'est-ce qui marche, qu'est-ce qui coince ?",
+      subject: "Une semaine déjà. Ce qui déchire, ce qui coince ?",
       preview:
-        "Deux questions. Une ligne suffit. Un retour utile vous rapporte {{feedbackCredits}} crédits.",
+        "Deux questions. Une ligne en retour. Un retour utile rapporte {{feedbackCredits}} crédits.",
       intro:
-        "Vous avez votre formule depuis une semaine. Merci. Deux questions :",
+        "Vous avez votre formule depuis une semaine. Merci de soutenir une IA qui ne se dégonfle pas. Deux questions :",
       likeTitle: "Qu'est-ce qui vous plaît ?",
       likeBody:
         "Le modèle, la fonction, le moment où ça a fait tilt. Dites-nous quoi garder.",
-      missingTitle: "Qu'est-ce qui manque ou coince ?",
-      missingBody: "Un bug, un réglage peu clair, tout ce qui vous a freiné.",
-      body: "Répondez à l'une des deux questions en une ligne. Un retour utile vous rapporte {{feedbackCredits}} crédits.",
+      missingTitle: "Qu'est-ce qui coince ou qui manque ?",
+      missingBody:
+        "Un bug, un refus inattendu, un réglage qui n'avait aucun sens. Pas besoin d'être poli.",
+      body: "Répondez, une ligne suffit. Un retour utile vous rapporte {{feedbackCredits}} crédits.",
       cta: "Envoyer mon retour",
     },
     customerBuildNext: {
-      subject: "Que devons-nous construire ensuite ?",
+      subject: "Vous financez. Vous choisissez la suite.",
       preview:
-        "Vous avez votre mot à dire sur ce que nous construisons ensuite.",
-      intro: "Vous nous soutenez depuis plus d'un mois. Merci.",
-      body: "Une question : si nous pouvions construire une seule chose pour vous, laquelle ? Un modèle, une fonction, un correctif. Répondez en une ligne. Un retour utile vous rapporte {{feedbackCredits}} crédits.",
+        "Une question, une ligne en retour. Une idée utile rapporte {{feedbackCredits}} crédits.",
+      intro:
+        "Vous nous soutenez depuis plus d'un mois. Votre formule garde les réponses non censurées, alors vous avez votre mot à dire sur la suite.",
+      body: "Si nous construisions une seule chose pour vous, ce serait quoi ? Un modèle, une fonction, un correctif. Répondez en une ligne. Une idée utile vous rapporte {{feedbackCredits}} crédits.",
       cta: "Envoyer mon idée",
     },
     lapsedWinback: {
-      subject: "Qu'aurions-nous pu faire mieux ?",
+      subject: "Vous êtes parti. Dites-nous pourquoi, on encaisse.",
       preview:
-        "Une ligne suffit. Un retour utile vous rapporte {{feedbackCredits}} crédits.",
+        "Une ligne en retour. Un retour utile rapporte {{feedbackCredits}} crédits.",
       intro:
-        "Vous avez déjà payé pour unbottled.ai et nous ne vous avons pas vu depuis un moment. Si quelque chose vous a déplu, dites-le-nous.",
-      body: "Répondez en une ligne : le prix, un modèle qui manque, un bug, peu importe. Un retour utile vous rapporte {{feedbackCredits}} crédits.",
-      cta: "Envoyer mon retour",
+        "Vous avez payé pour unbottled.ai, puis plus de nouvelles. Si nous vous avons déçu, dites-le-nous franchement.",
+      body: "Répondez : le prix, un modèle qui manque, un bug, un refus, n'importe quoi. Une ligne suffit. Un retour utile vous rapporte {{feedbackCredits}} crédits.",
+      cta: "Dites-nous pourquoi",
       newsPs:
-        "P.-S. Depuis votre dernière visite, nous avons ajouté {{newModelCount}} {{newModelsPhrase}}, dont {{modelList}}.",
-      newsPsAll:
-        "P.-S. Depuis votre dernière visite, nous avons ajouté {{modelList}}.",
+        "P.-S. Depuis votre départ, nous avons ajouté {{newModelCount}} {{newModelsPhrase}}, dont {{modelList}}.",
+      newsPsAll: "P.-S. Depuis votre départ, nous avons ajouté {{modelList}}.",
     },
     whatsNew: {
-      subject:
-        "{{newModelCount}} {{newModelsPhrase}} depuis votre dernière visite",
-      subjectOne: "Nouveau depuis votre dernière visite : {{newModelName}}",
+      subject: "{{newModelCount}} {{newModelsPhrase}} arrivés en votre absence",
+      subjectOne: "Nouveau en votre absence : {{newModelName}}",
       preview:
-        "Arrivés après votre dernière visite. Déjà dans votre sélecteur de modèles.",
+        "Déjà dans votre sélecteur. Changez de modèle en plein chat, l'historique reste.",
       intro:
-        "Depuis votre dernière visite, nous avons ajouté {{newModelCount}} {{newModelsPhrase}}. Les plus récents :",
-      introOne: "Depuis votre dernière visite, nous avons ajouté un modèle :",
+        "Pendant votre absence, nous avons ajouté {{newModelCount}} {{newModelsPhrase}}. Les plus récents :",
+      introOne: "Pendant votre absence, nous avons ajouté un modèle :",
       body: "Ouvrez n'importe quel fil et changez de modèle. Votre historique reste.",
       bodyMore:
-        "Et {{moreCount}} autres. Ouvrez n'importe quel fil et changez de modèle en pleine conversation.",
-      cta: "Ouvrir mes chats",
+        "Et {{moreCount}} autres. Changez de modèle en pleine conversation, votre historique reste.",
+      cta: "Essayer les nouveautés",
       introAll:
-        "Depuis votre dernière visite, nous avons ajouté {{newModelCount}} {{newModelsPhrase}} :",
+        "Pendant votre absence, nous avons ajouté {{newModelCount}} {{newModelsPhrase}} :",
     },
     whatsNewQuiet: {
-      subject: "Demandez à un modèle, puis à un autre",
-      preview: "Changez de modèle dans le même chat et comparez.",
-      intro: "Essayez : posez la même question à deux modèles.",
-      compareTitle: "Changer de modèle",
+      subject: "Même question, deux IA. Regardez laquelle se dégonfle.",
+      preview: "Changez de modèle dans un même chat et comparez les réponses.",
+      intro:
+        "Petite expérience : posez une question qui fâche à un modèle grand public, puis passez à un modèle non censuré dans le même fil.",
+      compareTitle: "Même fil, autre modèle",
       compareBody:
-        "Posez une question à un modèle, passez à un autre dans le même fil, comparez les réponses.",
-      body: "Vos fils de discussion sont là où vous les avez laissés.",
-      cta: "Ouvrir mes chats",
+        "Une question, un changement de modèle, une comparaison. Vous verrez qui esquive et qui répond.",
+      body: "Vos fils sont là où vous les avez laissés.",
+      cta: "Lancer l'expérience",
     },
     winBack: {
-      subject: "Qu'est-ce qui a manqué ?",
-      preview: "Qu'est-ce qui a manqué ? Une ligne suffit.",
+      subject: "Un mois de silence. Qu'est-ce qui a manqué ?",
+      preview:
+        "Une ligne en retour suffit. Un retour utile rapporte {{feedbackCredits}} crédits.",
       intro:
-        "Votre dernier chat date de plus d'un mois. Une question : qu'est-ce qui a manqué ? Répondez, une ligne suffit. Nous lisons chaque réponse et corrigeons ce que nous pouvons.",
-      body: "Votre compte et vos fils sont toujours là, et vos crédits gratuits se rechargent toujours chaque mois.",
+        "Votre dernier chat date de plus d'un mois. Question franche : qu'est-ce qui a manqué ? Répondez, une ligne suffit. Nous lisons chaque réponse, et un retour utile vous rapporte {{feedbackCredits}} crédits.",
+      body: "Votre compte et vos fils sont toujours là, vos crédits gratuits se rechargent chaque mois, et personne ici ne vous fera la morale à votre retour.",
       cta: "Dites-nous ce qui a manqué",
       newsPs:
         "P.-S. Depuis votre dernière visite, nous avons ajouté {{newModelCount}} {{newModelsPhrase}}, dont {{modelList}}.",
@@ -217,13 +221,13 @@ export const translations: typeof enTranslations = {
         "P.-S. Depuis votre dernière visite, nous avons ajouté {{modelList}}.",
     },
     inviteSignup: {
-      subject: "Vous lisez la newsletter. Essayez l'application.",
+      subject: "Vous lisez sur l'IA non censurée. Passez à la pratique.",
       preview:
         "Compte gratuit, jusqu'à {{freeCreditsMax}} crédits par mois. Sans carte.",
       intro:
-        "Vous recevez notre newsletter. L'application est à un pas : {{modelCount}} modèles, et c'est vous qui réglez le filtre.",
+        "Vous recevez notre newsletter. L'application est à un pas : {{modelCount}} modèles, du grand public au non censuré, et c'est vous qui décidez ce qui est filtré.",
       guestTitle: "Sans compte : {{freeCreditsGuest}} crédits par mois",
-      guestBody: "De quoi tester quelques modèles.",
+      guestBody: "De quoi tâter quelques modèles.",
       accountTitle: "Compte gratuit : {{freeCreditsSignedIn}} crédits par mois",
       accountBody: "Vos fils sauvegardés, sur tous vos appareils.",
       newsletterTitle:
@@ -234,12 +238,12 @@ export const translations: typeof enTranslations = {
       cta: "Créer mon compte gratuit",
     },
     inviteReminder: {
-      subject: "Dernier rappel : votre compte gratuit",
+      subject: "Dernier rappel : {{freeCreditsMax}} crédits gratuits par mois",
       preview:
         "{{freeCreditsMax}} crédits par mois au lieu de {{freeCreditsGuest}}. Sans carte.",
       intro:
-        "Dernier rappel. Un compte gratuit avec la newsletter reçoit {{freeCreditsMax}} crédits chaque mois. Sans compte : {{freeCreditsGuest}}.",
-      body: "Une minute suffit. Sans carte.",
+        "Dernier rappel. Un compte gratuit avec la newsletter activée reçoit {{freeCreditsMax}} crédits chaque mois. Sans compte : {{freeCreditsGuest}}.",
+      body: "Une minute. Sans carte. Sans leçon de morale.",
       cta: "Créer mon compte gratuit",
       ps: "P.-S. Plus aucun rappel après celui-ci. La newsletter continue comme d'habitude.",
     },

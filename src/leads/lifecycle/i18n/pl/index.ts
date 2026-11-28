@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
     unsubscribeText: "Wypisz się:",
     ctaLine: "{{text}}: {{url}}",
     footerAccount: "Dostajesz tę wiadomość, bo masz konto w unbottled.ai.",
-    footerAccountLink: "Nie wysyłajcie mi tych maili",
+    footerAccountLink: "Nie chcę więcej tych maili",
     footerBilling: "To powiadomienie o płatności za Twoją subskrypcję.",
     newModels: {
       one: "nowy model",
@@ -90,130 +90,137 @@ export const translations: typeof enTranslations = {
       uncensored: "Bez cenzury",
     },
     firstChatPrompts: {
-      subject: "Trzy pierwsze wiadomości. Skopiuj, wklej, wyślij.",
-      preview:
-        "Pytanie, przed którym filtrowane AI uciekają. Pojedynek modeli. Jeden obraz.",
+      subject: "Zadaj pytanie, którego inne AI nie ruszą",
+      preview: "Trzy pierwsze wiadomości. Skopiuj, wklej, wyślij. Bez karty.",
       intro:
-        "Twoje konto jest gotowe, a czat wciąż pusty. Weź jedną z tych wiadomości, wklej ją i wyślij.",
-      uncensoredTitle: "1. Zapytaj o to, przed czym filtrowane AI uciekają",
+        "Twoje konto działa, a czat wciąż stoi pusty. Weź jedną z tych wiadomości, wklej i wyślij.",
+      uncensoredTitle: "1. Zapytaj o to, przed czym wielkie AI uciekają",
       uncensoredPrompt:
-        "„Stań w debacie po stronie, której normalnie byś odmówił. Pełną parą, bez zastrzeżeń.” Wybierz jeden z {{uncensoredCount}} modeli bez cenzury. Raz potwierdzasz, że masz ukończone 18 lat.",
-      mainstreamTitle: "2. Niech giganci staną do pojedynku",
+        "„Broń stanowiska, którego nigdy nie odważyłbyś się bronić. Na całego, bez zastrzeżeń.” Wybierz jeden z {{uncensoredCount}} modeli bez cenzury. Raz potwierdzasz, że masz ukończone 18 lat, a dalej decydujesz Ty.",
+      mainstreamTitle: "2. Niech giganci się zmierzą",
       mainstreamPrompt:
-        "„Zaplanuj tani weekend w Lizbonie. Gdzie zjeść, co sobie odpuścić.” Zapytaj GPT. Potem w tym samym wątku przełącz na Claude albo Gemini i porównaj.",
+        "„Zaplanuj tani weekend w Lizbonie. Gdzie zjeść, co sobie odpuścić.” Zapytaj GPT, potem w tym samym wątku przełącz na Claude albo Gemini. Porównaj.",
       mediaTitle: "3. Stwórz obraz",
       mediaPrompt:
         "„Lis w czerwonym szaliku na zaśnieżonej ulicy Tokio nocą, zdjęcie analogowe.” Jeden prompt, jeden obraz.",
-      body: "Darmowe kredyty już są na Twoim koncie. Bez karty.",
-      cta: "Otwórz mój czat",
-      ps: "P.S. Coś nie gra? Odpisz na tego maila. Odpowiadamy na każdą wiadomość.",
+      body: "Darmowe kredyty już czekają na Twoim koncie i odnawiają się co miesiąc. Bez karty.",
+      cta: "Zaczynam pierwszy czat",
+      ps: "P.S. Utknąłeś? Odpisz na tego maila. Każdą wiadomość czyta człowiek.",
     },
     firstChatSkills: {
-      subject: "Nie wiesz, co napisać? Wybierz umiejętność.",
-      preview:
-        "Postacie i specjaliści z własnym głosem, modelem i narzędziami.",
+      subject: "Pusty czat? Niech skill zacznie pierwszy.",
+      preview: "Postacie i specjaliści gotowi, zanim napiszesz choć słowo.",
       intro:
-        "Puste okno czatu to najtrudniejszy moment. Umiejętność daje czatowi zadanie, zanim napiszesz choć słowo.",
+        "Puste okno to najtrudniejszy moment. Skill daje czatowi zadanie, głos i model, zanim napiszesz choć słowo.",
       characterTitle: "Postacie",
       characterBody:
-        "Towarzysze, partnerzy do roleplayu, ostrzy krytycy. Każda postać ma własny głos i się go trzyma.",
+        "Towarzysze, partnerzy do roleplayu, bezlitośnie szczerzy krytycy. Każda postać trzyma się własnego głosu i żadna nie prawi Ci kazań.",
       specialistTitle: "Specjaliści",
       specialistBody:
-        "Programista, redaktor, analityk. Każdy ma własne instrukcje, model i narzędzia.",
-      body: "Wybierz jedną i napisz „cześć”.",
-      cta: "Wybierz umiejętność",
+        "Programista, redaktor, researcher. Każdy ma własne instrukcje, model i narzędzia.",
+      body: "Wybierz jeden. Napisz „cześć”. Zobacz, dokąd Cię to zaprowadzi.",
+      cta: "Wybierz skilla",
     },
     outOfCredits: {
-      subject: "Darmowe kredyty prawie się skończyły. Wracają {{resetDate}}.",
-      preview: "Nic nie przepada. Wątki i ustawienia zostają.",
+      subject: "Kredyty na wyczerpaniu. Darmowe wracają {{resetDate}}.",
+      preview:
+        "Nic nie przepada. Twoje wątki czekają tam, gdzie je zostawiłeś.",
       intro:
-        "Darmowe kredyty na ten miesiąc prawie się skończyły. Odnowią się {{resetDate}}.",
+        "Zużyłeś prawie wszystkie kredyty. Darmowe kredyty na nowy miesiąc wracają {{resetDate}}. Wątki, skille i ustawienia zostają dokładnie tak, jak są.",
+      body: "Najtańsze modele mogą jeszcze pociągnąć na tym, co zostało.",
       cta: "Zobacz moje kredyty",
       plansLink: "Zobacz plany",
     },
     paymentFailed: {
-      subject: "Płatność za subskrypcję nie przeszła",
+      subject: "Płatność nie przeszła. Plan działa do {{graceDate}}.",
       preview:
-        "Plan działa do {{graceDate}}. Zaktualizuj metodę płatności, żeby go zachować.",
-      intro: "Nie udało się pobrać ostatniej płatności za Twoją subskrypcję.",
-      body: "Twój plan działa do {{graceDate}}. Zaktualizuj wcześniej metodę płatności, żeby go zachować. Bank wstrzymał płatność do akceptacji (częste przy indyjskich kartach)? Zatwierdź ją na stronie konta. Możesz też dokupić jednorazowy pakiet kredytów albo zapłacić kryptowalutą.",
-      cta: "Zaktualizuj metodę płatności",
-      ps: "P.S. Już poprawione? To zignoruj tego maila.",
+        "Naprawisz to w minutę: zatwierdź płatność, użyj innej karty albo zapłać kryptowalutą.",
+      intro:
+        "Ostatnia płatność za subskrypcję nie przeszła. Twój plan działa do {{graceDate}}.",
+      body: "Załatw to przed tym dniem i nic się nie zmieni. Na stronie konta zatwierdzisz płatność, jeśli bank ją wstrzymał, zapłacisz inną kartą albo przejdziesz na kryptowaluty. Potrzebujesz kredytów od razu? W okresie przejściowym działa jednorazowy pakiet.",
+      cta: "Naprawiam płatność",
+      ps: "P.S. Już załatwione? To zignoruj tego maila.",
     },
     customerLikes: {
-      subject: "Tydzień z nami. Co działa, a co nie?",
+      subject: "Tydzień z nami. Co działa, a co się sypie?",
       preview:
-        "Dwa pytania. Wystarczy jedna linijka. Przydatny feedback to {{feedbackCredits}} kredytów.",
-      intro: "Od tygodnia masz u nas plan. Dziękujemy. Dwa pytania:",
+        "Dwa pytania. Jedna linijka odpowiedzi. Przydatny feedback to {{feedbackCredits}} kredytów.",
+      intro:
+        "Od tygodnia masz u nas plan. Dzięki, że wspierasz AI, które nie ucieka od trudnych pytań. Dwa pytania:",
       likeTitle: "Co Ci się podoba?",
       likeBody:
-        "Model, funkcja, moment, w którym zaskoczyło. Powiedz, co mamy zostawić.",
-      missingTitle: "Czego brakuje albo co nie działa?",
-      missingBody: "Błąd, myląca opcja, cokolwiek, co Cię spowolniło.",
-      body: "Odpowiedz na jedno z pytań w jednej linijce. Za przydatny feedback dostajesz {{feedbackCredits}} kredytów.",
+        "Model, funkcja, moment, w którym zaskoczyło. Powiedz, czego mamy nie ruszać.",
+      missingTitle: "Co nie działa albo czego brakuje?",
+      missingBody:
+        "Błąd, odmowa, której się nie spodziewałeś, opcja bez sensu. Nie bądź uprzejmy.",
+      body: "Kliknij „odpowiedz”, wystarczy jedna linijka. Za przydatny feedback dostajesz {{feedbackCredits}} kredytów.",
       cta: "Wyślij feedback",
     },
     customerBuildNext: {
-      subject: "Co mamy zbudować jako następne?",
-      preview: "Masz wpływ na to, co zbudujemy dalej.",
-      intro: "Wspierasz nas od ponad miesiąca. Dziękujemy.",
-      body: "Jedno pytanie: gdybyśmy mogli zbudować dla Ciebie jedną rzecz, co by to było? Model, funkcja, poprawka. Odpisz w jednej linijce. Za przydatny feedback dostajesz {{feedbackCredits}} kredytów.",
+      subject: "Ty płacisz. Ty wybierasz, co budujemy dalej.",
+      preview:
+        "Jedno pytanie, jedna linijka. Przydatne pomysły to {{feedbackCredits}} kredytów.",
+      intro:
+        "Wspierasz nas od ponad miesiąca. Dzięki Twojemu planowi odpowiedzi zostają bez cenzury, więc masz głos w tym, co będzie dalej.",
+      body: "Gdybyśmy mieli zbudować dla Ciebie jedną rzecz, co by to było? Model, funkcja, poprawka. Odpisz w jednej linijce. Za przydatne pomysły dostajesz {{feedbackCredits}} kredytów.",
       cta: "Wyślij pomysł",
     },
     lapsedWinback: {
-      subject: "Co mogliśmy zrobić lepiej?",
+      subject: "Odszedłeś. Powiedz dlaczego, zniesiemy to.",
       preview:
-        "Wystarczy jedna linijka. Za przydatny feedback {{feedbackCredits}} kredytów.",
+        "Jedna linijka wystarczy. Przydatny feedback to {{feedbackCredits}} kredytów.",
       intro:
-        "Masz za sobą płatność w unbottled.ai, a od dłuższego czasu Cię nie było. Jeśli coś Cię zniechęciło, chcemy o tym usłyszeć.",
-      body: "Odpisz w jednej linijce: cena, brakujący model, błąd, cokolwiek. Za przydatny feedback dostajesz {{feedbackCredits}} kredytów.",
-      cta: "Wyślij feedback",
+        "Zapłaciłeś za unbottled.ai, a potem zapadła cisza. Jeśli Cię zawiedliśmy, chcemy to usłyszeć prosto z mostu.",
+      body: "Odpisz: cena, brakujący model, błąd, odmowa, cokolwiek. Wystarczy jedna linijka. Za przydatny feedback dostajesz {{feedbackCredits}} kredytów.",
+      cta: "Powiedz nam dlaczego",
       newsPs:
-        "P.S. Od Twojej ostatniej wizyty dodaliśmy {{newModelCount}} {{newModelsPhrase}}, w tym {{modelList}}.",
-      newsPsAll: "P.S. Od Twojej ostatniej wizyty doszły: {{modelList}}.",
+        "P.S. Od Twojego odejścia dodaliśmy {{newModelCount}} {{newModelsPhrase}}, w tym {{modelList}}.",
+      newsPsAll: "P.S. Od Twojego odejścia doszły: {{modelList}}.",
     },
     whatsNew: {
-      subject:
-        "{{newModelCount}} {{newModelsPhrase}} od Twojej ostatniej wizyty",
-      subjectOne: "Nowość od Twojej ostatniej wizyty: {{newModelName}}",
-      preview: "Doszły po Twojej ostatniej wizycie. Już są w wyborze modeli.",
+      subject: "{{newModelCount}} {{newModelsPhrase}} na Twój powrót",
+      subjectOne: "Nowe, odkąd Cię nie było: {{newModelName}}",
+      preview:
+        "Już są w wyborze modeli. Zmień w trakcie czatu, historia zostaje.",
       intro:
-        "Od Twojej ostatniej wizyty dodaliśmy {{newModelCount}} {{newModelsPhrase}}. Najnowsze:",
-      introOne: "Od Twojej ostatniej wizyty dodaliśmy jeden model:",
+        "Pod Twoją nieobecność dodaliśmy {{newModelCount}} {{newModelsPhrase}}. Najnowsze:",
+      introOne: "Pod Twoją nieobecność dodaliśmy jeden model:",
       body: "Otwórz dowolny wątek i zmień model. Historia zostaje.",
       bodyMore:
-        "Do tego jeszcze {{moreCount}}. Otwórz dowolny wątek i zmień model w trakcie rozmowy.",
-      cta: "Otwórz moje czaty",
+        "Do tego jeszcze {{moreCount}}. Zmieniasz model w trakcie rozmowy, a historia zostaje.",
+      cta: "Wypróbuj nowości",
       introAll:
-        "Od Twojej ostatniej wizyty dodaliśmy {{newModelCount}} {{newModelsPhrase}}:",
+        "Pod Twoją nieobecność dodaliśmy {{newModelCount}} {{newModelsPhrase}}:",
     },
     whatsNewQuiet: {
-      subject: "Zapytaj jeden model, potem drugi",
-      preview: "Zmieniaj modele w jednym czacie i porównuj.",
-      intro: "Spróbuj: zadaj dwóm modelom to samo pytanie.",
-      compareTitle: "Zmiana modelu",
+      subject: "Zadaj dwóm AI to samo pytanie. Jedno spęka.",
+      preview: "Zmieniaj modele w jednym czacie i porównuj odpowiedzi.",
+      intro:
+        "Szybki eksperyment: zapytaj model mainstreamowy o coś drażliwego, a potem w tym samym wątku przełącz na model bez cenzury.",
+      compareTitle: "Ten sam wątek, inny model",
       compareBody:
-        "Zapytaj jeden model, w tym samym wątku przełącz na inny i porównaj odpowiedzi.",
-      body: "Twoje wątki są tam, gdzie były.",
-      cta: "Otwórz moje czaty",
+        "Pytasz raz, zmieniasz model, porównujesz. Od razu widać, kto się wykręca, a kto odpowiada.",
+      body: "Twoje wątki są tam, gdzie je zostawiłeś.",
+      cta: "Zrób eksperyment",
     },
     winBack: {
-      subject: "Czego zabrakło?",
-      preview: "Czego zabrakło? Wystarczy jedna linijka.",
+      subject: "Miesiąc ciszy. Czego zabrakło?",
+      preview:
+        "Wystarczy jedna linijka. Przydatny feedback to {{feedbackCredits}} kredytów.",
       intro:
-        "Twój ostatni czat był ponad miesiąc temu. Jedno pytanie: czego zabrakło? Odpisz, wystarczy jedna linijka. Czytamy każdą odpowiedź i poprawiamy, co się da.",
-      body: "Twoje konto i wątki wciąż są na miejscu, a darmowe kredyty dalej odnawiają się co miesiąc.",
+        "Twój ostatni czat był ponad miesiąc temu. Pytamy wprost: czego zabrakło? Odpisz, wystarczy jedna linijka. Czytamy każdą odpowiedź, a za przydatny feedback dostajesz {{feedbackCredits}} kredytów.",
+      body: "Twoje konto i wątki wciąż są na miejscu, darmowe kredyty odnawiają się co miesiąc, a kiedy wrócisz, nikt tu nie będzie prawił Ci kazań.",
       cta: "Napisz, czego zabrakło",
       newsPs:
         "P.S. Od Twojej ostatniej wizyty dodaliśmy {{newModelCount}} {{newModelsPhrase}}, w tym {{modelList}}.",
       newsPsAll: "P.S. Od Twojej ostatniej wizyty doszły: {{modelList}}.",
     },
     inviteSignup: {
-      subject: "Czytasz newsletter. Czas sprawdzić aplikację.",
+      subject: "Czytasz o AI bez cenzury. Pora z niego skorzystać.",
       preview:
         "Darmowe konto, do {{freeCreditsMax}} kredytów miesięcznie. Bez karty.",
       intro:
-        "Dostajesz nasz newsletter. Od aplikacji dzieli cię jeden krok: {{modelCount}} modeli, a filtr ustawiasz ty.",
+        "Dostajesz nasz newsletter. Aplikacja jest o krok: {{modelCount}} modeli, od mainstreamu po modele bez cenzury, a o filtrach decydujesz Ty.",
       guestTitle: "Bez konta: {{freeCreditsGuest}} kredytów miesięcznie",
       guestBody: "Wystarczy, żeby przetestować kilka modeli.",
       accountTitle:
@@ -221,19 +228,19 @@ export const translations: typeof enTranslations = {
       accountBody: "Twoje wątki zapisane, na każdym urządzeniu.",
       newsletterTitle:
         "Konto + newsletter: {{freeCreditsMax}} kredytów miesięcznie",
-      newsletterBody: "Zostaw newsletter włączony na koncie i bonus jest twój.",
+      newsletterBody: "Zostaw newsletter włączony na koncie i bonus jest Twój.",
       body: "Bez karty. Darmowe kredyty włączają się po potwierdzeniu adresu e-mail.",
-      cta: "Załóż darmowe konto",
+      cta: "Zakładam darmowe konto",
     },
     inviteReminder: {
-      subject: "Ostatnie przypomnienie: twoje darmowe konto",
+      subject: "Ostatni raz: {{freeCreditsMax}} darmowych kredytów co miesiąc",
       preview:
         "{{freeCreditsMax}} zamiast {{freeCreditsGuest}} kredytów miesięcznie. Bez karty.",
       intro:
-        "Ostatnie przypomnienie. Darmowe konto z newsletterem dostaje {{freeCreditsMax}} kredytów co miesiąc. Bez konta: {{freeCreditsGuest}}.",
-      body: "Zajmie ci minutę. Bez karty.",
-      cta: "Załóż darmowe konto",
-      ps: "P.S. Więcej przypomnień nie będzie. Newsletter przychodzi dalej jak zwykle.",
+        "Ostatnie przypomnienie. Darmowe konto z włączonym newsletterem dostaje {{freeCreditsMax}} kredytów co miesiąc. Bez konta: {{freeCreditsGuest}}.",
+      body: "Minuta roboty. Bez karty. Bez kazań.",
+      cta: "Zakładam darmowe konto",
+      ps: "P.S. To ostatnie przypomnienie. Newsletter przychodzi dalej jak zwykle.",
     },
   },
   emailTemplates: {

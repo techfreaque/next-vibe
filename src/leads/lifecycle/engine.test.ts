@@ -590,7 +590,7 @@ describe("lifecycle engine", () => {
     expect(sent[0].unsubscribeUrl).toBeNull();
     expect(sent[0].text).toContain("billing notice");
     expect(sent[0].html).not.toContain("/newsletter/unsubscribe");
-    expect(sent[0].subject).toContain("didn't go through");
+    expect(sent[0].subject).toContain("payment bounced");
     // Retries of the same failed invoice: nothing new.
     const again = await sendPaymentFailedNotices({
       now: NOW,
