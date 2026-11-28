@@ -114,5 +114,8 @@ export const FINANCE_CONFIG = {
     // Prepaid USD wallets without auto top-up: alert below this balance.
     modelsLabLowBalanceUsd: 5,
     edenAiLowBalanceUsd: 5,
+    // Prepaid search wallets with no balance API: balance is tracked from our ledger.
+    mojeekLowBalanceUsd: 5,
+    yepLowBalanceUsd: 5,
   },
 } as const;

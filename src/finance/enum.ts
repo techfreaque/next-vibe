@@ -22,6 +22,8 @@ export const {
   FREEDOM_GPT: "enums.source.freedomGpt",
   MODELSLAB: "enums.source.modelsLab",
   EDEN_AI: "enums.source.edenAi",
+  MOJEEK: "enums.source.mojeek",
+  YEP: "enums.source.yep",
 });
 
 export const FinanceSourceDB = [
@@ -35,6 +37,8 @@ export const FinanceSourceDB = [
   FinanceSource.FREEDOM_GPT,
   FinanceSource.MODELSLAB,
   FinanceSource.EDEN_AI,
+  FinanceSource.MOJEEK,
+  FinanceSource.YEP,
 ] as const;
 
 export const RevenueSources = [
@@ -51,6 +55,8 @@ export const ProviderSources = [
   FinanceSource.FREEDOM_GPT,
   FinanceSource.MODELSLAB,
   FinanceSource.EDEN_AI,
+  FinanceSource.MOJEEK,
+  FinanceSource.YEP,
 ] as const;
 
 /** Provider filter for per-provider series: one provider or all. */
@@ -68,6 +74,8 @@ export const {
   FREEDOM_GPT: "enums.source.freedomGpt",
   MODELSLAB: "enums.source.modelsLab",
   EDEN_AI: "enums.source.edenAi",
+  MOJEEK: "enums.source.mojeek",
+  YEP: "enums.source.yep",
 });
 
 /** What one raw revenue row is. */
@@ -187,6 +195,8 @@ export const {
   VENICE_AUTO_TOP_UP_GRACE_HOURS: "enums.threshold.veniceAutoTopUpGraceHours",
   MODELSLAB_LOW_BALANCE_USD: "enums.threshold.modelsLabLowBalanceUsd",
   EDEN_AI_LOW_BALANCE_USD: "enums.threshold.edenAiLowBalanceUsd",
+  MOJEEK_LOW_BALANCE_USD: "enums.threshold.mojeekLowBalanceUsd",
+  YEP_LOW_BALANCE_USD: "enums.threshold.yepLowBalanceUsd",
 });
 
 export const ThresholdKeyDB = [
@@ -213,6 +223,8 @@ export const ThresholdKeyDB = [
   ThresholdKey.VENICE_AUTO_TOP_UP_GRACE_HOURS,
   ThresholdKey.MODELSLAB_LOW_BALANCE_USD,
   ThresholdKey.EDEN_AI_LOW_BALANCE_USD,
+  ThresholdKey.MOJEEK_LOW_BALANCE_USD,
+  ThresholdKey.YEP_LOW_BALANCE_USD,
 ] as const;
 
 /** Which part of an ingest to run. */

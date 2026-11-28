@@ -197,6 +197,8 @@ export const translations: typeof enTranslations = {
       freedomGpt: "FreedomGPT",
       modelsLab: "ModelsLab",
       edenAi: "Eden AI",
+      mojeek: "Mojeek",
+      yep: "Yep",
     },
     provider: {
       all: "सभी प्रोवाइडर",
@@ -240,6 +242,8 @@ export const translations: typeof enTranslations = {
       veniceAutoTopUpFloorUsd: "Venice ऑटो टॉप-अप अलर्ट सीमा (USD)",
       modelsLabLowBalanceUsd: "ModelsLab बैलेंस सीमा (USD)",
       edenAiLowBalanceUsd: "Eden AI बैलेंस सीमा (USD)",
+      mojeekLowBalanceUsd: "Mojeek बैलेंस सीमा (USD)",
+      yepLowBalanceUsd: "Yep बैलेंस सीमा (USD)",
       veniceAutoTopUpGraceHours: "Venice ऑटो टॉप-अप ग्रेस पीरियड (घंटे)",
       marginFloorPct: "मार्जिन सीमा (%)",
       drainMultiplier: "ड्रेन मल्टीप्लायर (पिछले औसत का गुना)",

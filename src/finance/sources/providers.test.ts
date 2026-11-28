@@ -7,7 +7,13 @@ import { describe, expect, it } from "vitest";
 import { FinanceSource } from "../enum";
 import { detectCreditLowBalance, USD_BALANCE_FLOOR_SOURCES } from "../logic";
 import type { FinanceHttp, HttpRequest, JsonValue } from "./http";
-import { PROVIDER_ADAPTERS, type UsageLedgerPort } from "./providers";
+import {
+  createPrepaidSearchAdapter,
+  GBP_TO_USD,
+  PROVIDER_ADAPTERS,
+  prepaidBalanceUsd,
+  type UsageLedgerPort,
+} from "./providers";
 import type { ProviderResult } from "./types";
 
 const ledger: UsageLedgerPort = {
@@ -104,5 +110,94 @@ describe("USD low-balance floor", () => {
       unit: "usd",
     });
     expect(alert?.message).toContain("$2.00 remaining, below $2.50");
+  });
+});
+
+describe("Mojeek / Yep ledger-tracked balance", () => {
+  const asOf = new Date("2026-11-28T00:00:00Z");
+  const spending = (upstreamCostUsd: number): UsageLedgerPort => ({
+    ...ledger,
+    usageBreakdown: (apiProviders) => {
+      spendQueries.push([...apiProviders]);
+      return Promise.resolve({
+        calls: 100,
+        billedCredits: 0,
+        upstreamCostUsd,
+        packCredits: 0,
+        freeCredits: 0,
+        walletCount: 0,
+        topWallets: [],
+      });
+    },
+  });
+  const spendQueries: string[][] = [];
+
+  async function read(
+    source: typeof FinanceSource.MOJEEK | typeof FinanceSource.YEP,
+    usageLedger: UsageLedgerPort,
+  ): Promise<ProviderResult> {
+    const found = PROVIDER_ADAPTERS.find((a) => a.source === source);
+    expect(found).toBeDefined();
+    return found
+      ? await found.fetchBalance(fakeHttp(200, {}).http, "k", usageLedger)
+      : { status: "failed", reason: "no adapter" };
+  }
+
+  it("converts a GBP balance to USD and subtracts ledger spend", () => {
+    expect(
+      prepaidBalanceUsd({ balance: 10, toUsd: GBP_TO_USD, spendUsd: 3.3 }),
+    ).toBe(10);
+    expect(prepaidBalanceUsd({ balance: 4, toUsd: 1, spendUsd: 0.4 })).toBe(
+      3.6,
+    );
+  });
+
+  it("builds an adapter that reads config and queries its own provider id", async () => {
+    const adapter = createPrepaidSearchAdapter({
+      source: FinanceSource.MOJEEK,
+      label: "Mojeek",
+      apiProvider: "mojeek",
+      dashboardUrl: "https://example.test",
+      toUsd: GBP_TO_USD,
+      envNames: { balance: "B", asOf: "A" },
+      readConfig: () => ({ balance: 5, asOf }),
+      now: () => new Date("2026-11-29T00:00:00Z"),
+    });
+    const result = await adapter.fetchBalance(
+      fakeHttp(200, {}).http,
+      "k",
+      spending(1.5),
+    );
+    expect(result).toMatchObject({ status: "ok", balanceUsd: 5.15, unit: "usd" });
+    expect(spendQueries.at(-1)).toEqual(["mojeek"]);
+  });
+
+  it("skips with the env names when nothing is configured", async () => {
+    const adapter = createPrepaidSearchAdapter({
+      source: FinanceSource.YEP,
+      label: "Yep",
+      apiProvider: "yep",
+      dashboardUrl: "https://example.test",
+      toUsd: 1,
+      envNames: { balance: "YEP_BALANCE_USD", asOf: "YEP_BALANCE_AS_OF" },
+      readConfig: () => ({ balance: null, asOf: null }),
+    });
+    const result = await adapter.fetchBalance(
+      fakeHttp(200, {}).http,
+      "k",
+      ledger,
+    );
+    expect(result.status).toBe("skipped");
+    expect(result.status === "skipped" ? result.reason : "").toContain(
+      "YEP_BALANCE_USD",
+    );
+  });
+
+  it("registers both adapters with the $5 USD floor", async () => {
+    expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.MOJEEK)).toBe(true);
+    expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.YEP)).toBe(true);
+    // Unconfigured env in tests: registered adapters skip, never fail.
+    expect((await read(FinanceSource.MOJEEK, ledger)).status).toBe("skipped");
+    expect((await read(FinanceSource.YEP, ledger)).status).toBe("skipped");
   });
 });

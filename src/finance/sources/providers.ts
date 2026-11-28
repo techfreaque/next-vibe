@@ -31,6 +31,7 @@ import { ApiProvider } from "@/vibe/agent/models/models";
 
 import { FINANCE_CONFIG } from "../config";
 import { FinanceSource, type FinanceSourceValue } from "../enum";
+import { financeEnv } from "../env";
 import type { LedgerUsageBreakdown, SpendBasis } from "../logic";
 import {
   freedomDashboard,
@@ -49,7 +50,7 @@ export interface UsageLedgerPort {
   ): Promise<number>;
   /** Who / what was billed by these APIs in [from, to). */
   usageBreakdown(
-    apiProviders: readonly ApiProvider[],
+    apiProviders: readonly string[],
     from: Date,
     to: Date,
   ): Promise<LedgerUsageBreakdown>;
@@ -71,7 +72,7 @@ export interface ProviderAdapter {
     to: Date,
   ): Promise<number | null>;
   /** Ledger provider IDs billed by the monitored account. */
-  apiProviders: readonly ApiProvider[];
+  apiProviders: readonly string[];
   fetchBalance(
     http: FinanceHttp,
     apiKey: string,
@@ -520,6 +521,112 @@ const freedomGpt = usageLedgerAdapter({
   dashboard: freedomDashboard,
 });
 
+/**
+ * Prepaid search wallets without a balance API (Mojeek, Yep: the docs list no
+ * balance endpoint and search responses carry no credit fields; Yep's headers
+ * are request-rate buckets only). The closest reliable signal: the balance read
+ * from the provider dashboard at a known time (env) minus our own usage-ledger
+ * spend since then. The ledger spend is the raw upstream cost of every billed
+ * call stamped with the provider, so it tracks real spend within rounding.
+ */
+export interface PrepaidSearchConfig {
+  /** Dashboard balance in the wallet's own currency, null = not configured. */
+  balance: number | null;
+  asOf: Date | null;
+}
+
+/** Mojeek bills in GBP; a fixed rate is enough for a $5 floor (about 1.33). */
+export const GBP_TO_USD = 1.33;
+
+export function prepaidBalanceUsd(input: {
+  balance: number;
+  /** USD per 1 unit of the wallet currency */
+  toUsd: number;
+  spendUsd: number;
+}): number {
+  return Math.round((input.balance * input.toUsd - input.spendUsd) * 100) / 100;
+}
+
+export function createPrepaidSearchAdapter(input: {
+  source: typeof FinanceSourceValue;
+  label: string;
+  apiProvider: string;
+  /** Dashboard page the balance is read from by hand (informational). */
+  dashboardUrl: string;
+  toUsd: number;
+  envNames: { balance: string; asOf: string };
+  readConfig: () => PrepaidSearchConfig;
+  now?: () => Date;
+}): ProviderAdapter {
+  return {
+    source: input.source,
+    label: input.label,
+    endpoint: input.dashboardUrl,
+    noEndpointReason: `${input.label} has no balance API; balance tracked from the usage ledger`,
+    spendBasis: "usage-ledger",
+    apiProviders: [input.apiProvider],
+    // oxlint-disable-next-line no-unused-vars -- adapter signature
+    async fetchBalance(_http, _apiKey, ledger) {
+      const config = input.readConfig();
+      if (config.balance === null || config.asOf === null) {
+        return {
+          status: "skipped",
+          reason: `set ${input.envNames.balance} and ${input.envNames.asOf} to monitor the ${input.label} balance`,
+        };
+      }
+      const now = input.now ? input.now() : new Date();
+      const usage = await ledger.usageBreakdown(
+        [input.apiProvider],
+        config.asOf,
+        now,
+      );
+      const usd = prepaidBalanceUsd({
+        balance: config.balance,
+        toUsd: input.toUsd,
+        spendUsd: usage.upstreamCostUsd,
+      });
+      return {
+        status: "ok",
+        balanceUsd: usd,
+        balanceNative: usd,
+        unit: "usd",
+        cumulativeUsageUsd: null,
+        note: `${config.balance} on ${config.asOf.toISOString()} minus $${usage.upstreamCostUsd.toFixed(2)} ledger spend over ${usage.calls} calls`,
+      };
+    },
+  };
+}
+
+const configOf = (
+  balance: number | undefined,
+  asOf: string | undefined,
+): PrepaidSearchConfig => ({
+  balance: balance ?? null,
+  asOf: asOf ? new Date(asOf) : null,
+});
+
+const mojeek = createPrepaidSearchAdapter({
+  source: FinanceSource.MOJEEK,
+  label: "Mojeek",
+  apiProvider: "mojeek",
+  dashboardUrl: "https://www.mojeek.com/account/",
+  toUsd: GBP_TO_USD,
+  envNames: { balance: "MOJEEK_BALANCE_GBP", asOf: "MOJEEK_BALANCE_AS_OF" },
+  readConfig: () =>
+    configOf(financeEnv.MOJEEK_BALANCE_GBP, financeEnv.MOJEEK_BALANCE_AS_OF),
+});
+
+const yep = createPrepaidSearchAdapter({
+  source: FinanceSource.YEP,
+  label: "Yep",
+  apiProvider: "yep",
+  dashboardUrl: "https://platform.yep.com/usage/",
+  toUsd: 1,
+  envNames: { balance: "YEP_BALANCE_USD", asOf: "YEP_BALANCE_AS_OF" },
+  readConfig: () =>
+    configOf(financeEnv.YEP_BALANCE_USD, financeEnv.YEP_BALANCE_AS_OF),
+});
+
 export const PROVIDER_ADAPTERS: readonly ProviderAdapter[] = [
   openRouter,
   nanoGpt,
@@ -529,6 +636,8 @@ export const PROVIDER_ADAPTERS: readonly ProviderAdapter[] = [
   freedomGpt,
   modelsLab,
   edenAi,
+  mojeek,
+  yep,
 ];
 
 export function providerLabel(source: typeof FinanceSourceValue): string {

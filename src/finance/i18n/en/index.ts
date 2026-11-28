@@ -205,6 +205,8 @@ export const translations = {
       freedomGpt: "FreedomGPT",
       modelsLab: "ModelsLab",
       edenAi: "Eden AI",
+      mojeek: "Mojeek",
+      yep: "Yep",
     },
     provider: {
       all: "All providers",
@@ -249,6 +251,8 @@ export const translations = {
       veniceAutoTopUpFloorUsd: "Venice auto top-up alert floor (USD)",
       modelsLabLowBalanceUsd: "ModelsLab balance floor (USD)",
       edenAiLowBalanceUsd: "Eden AI balance floor (USD)",
+      mojeekLowBalanceUsd: "Mojeek balance floor (USD)",
+      yepLowBalanceUsd: "Yep balance floor (USD)",
       veniceAutoTopUpGraceHours: "Venice auto top-up grace period (hours)",
       marginFloorPct: "Margin floor (%)",
       drainMultiplier: "Drain multiplier (x trailing average)",

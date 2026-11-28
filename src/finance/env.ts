@@ -62,6 +62,34 @@ export const {
     commented: true,
     sensitive: true,
   },
+  MOJEEK_BALANCE_GBP: {
+    schema: z.coerce.number().min(0).optional(),
+    example: "20",
+    comment:
+      "Mojeek has no balance API. Prepaid balance in GBP as of MOJEEK_BALANCE_AS_OF; the monitor subtracts our own ledger spend since then and alerts below the low-balance floor. Update both after every top-up.",
+    commented: true,
+  },
+  MOJEEK_BALANCE_AS_OF: {
+    schema: z.string().datetime().optional(),
+    example: "2026-11-28T00:00:00Z",
+    comment:
+      "ISO timestamp the MOJEEK_BALANCE_GBP figure was read from the Mojeek dashboard.",
+    commented: true,
+  },
+  YEP_BALANCE_USD: {
+    schema: z.coerce.number().min(0).optional(),
+    example: "15",
+    comment:
+      "Yep has no balance API. Prepaid balance in USD as of YEP_BALANCE_AS_OF; the monitor subtracts our own ledger spend since then and alerts below the low-balance floor. Update both after every top-up.",
+    commented: true,
+  },
+  YEP_BALANCE_AS_OF: {
+    schema: z.string().datetime().optional(),
+    example: "2026-11-28T00:00:00Z",
+    comment:
+      "ISO timestamp the YEP_BALANCE_USD figure was read from the Yep dashboard.",
+    commented: true,
+  },
 });
 
 /**

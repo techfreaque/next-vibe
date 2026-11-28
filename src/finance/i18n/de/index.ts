@@ -212,6 +212,8 @@ export const translations: typeof enTranslations = {
       freedomGpt: "FreedomGPT",
       modelsLab: "ModelsLab",
       edenAi: "Eden AI",
+      mojeek: "Mojeek",
+      yep: "Yep",
     },
     provider: {
       all: "Alle Anbieter",
@@ -260,6 +262,8 @@ export const translations: typeof enTranslations = {
         "Venice Alarmschwelle bei automatischer Aufladung (USD)",
       modelsLabLowBalanceUsd: "ModelsLab-Guthabenuntergrenze (USD)",
       edenAiLowBalanceUsd: "Eden-AI-Guthabenuntergrenze (USD)",
+      mojeekLowBalanceUsd: "Mojeek-Guthabenuntergrenze (USD)",
+      yepLowBalanceUsd: "Yep-Guthabenuntergrenze (USD)",
       veniceAutoTopUpGraceHours:
         "Venice Wartezeit für automatische Aufladung (Stunden)",
       marginFloorPct: "Margenuntergrenze (%)",

@@ -102,7 +102,7 @@ export function resolveModelProvider(modelId: string | null): string {
 
 /** Model IDs to use when an older usage row has no provider stamp. */
 export function legacyModelIdsForProviders(
-  providers: readonly ApiProvider[],
+  providers: readonly string[],
 ): string[] {
   const matches: ReadonlySet<string> = new Set(providers);
   return [...MODEL_PROVIDER_INDEX]

@@ -213,6 +213,8 @@ export const translations: typeof enTranslations = {
       freedomGpt: "FreedomGPT",
       modelsLab: "ModelsLab",
       edenAi: "Eden AI",
+      mojeek: "Mojeek",
+      yep: "Yep",
     },
     provider: {
       all: "Tutti i fornitori",
@@ -260,6 +262,8 @@ export const translations: typeof enTranslations = {
       veniceAutoTopUpFloorUsd: "Venice auto piano di allarme superiore (USD)",
       modelsLabLowBalanceUsd: "Soglia saldo ModelsLab (USD)",
       edenAiLowBalanceUsd: "Soglia saldo Eden AI (USD)",
+      mojeekLowBalanceUsd: "Soglia saldo Mojeek (USD)",
+      yepLowBalanceUsd: "Soglia saldo Yep (USD)",
       veniceAutoTopUpGraceHours: "Venice auto top-up periodo di grazia (ore)",
       marginFloorPct: "Piano marginale (%)",
       drainMultiplier: "Moltiplicatore drenante (x media di trailing)",

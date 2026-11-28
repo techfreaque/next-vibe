@@ -207,6 +207,8 @@ export const translations: typeof enTranslations = {
       freedomGpt: "FreedomGPT",
       modelsLab: "ModelsLab",
       edenAi: "Eden AI",
+      mojeek: "Mojeek",
+      yep: "Yep",
     },
     provider: {
       all: "Wszyscy dostawcy",
@@ -255,6 +257,8 @@ export const translations: typeof enTranslations = {
         "Venice próg alarmu dla automatycznego doładowania (USD)",
       modelsLabLowBalanceUsd: "Próg salda ModelsLab (USD)",
       edenAiLowBalanceUsd: "Próg salda Eden AI (USD)",
+      mojeekLowBalanceUsd: "Próg salda Mojeek (USD)",
+      yepLowBalanceUsd: "Próg salda Yep (USD)",
       veniceAutoTopUpGraceHours:
         "Venice czas oczekiwania na automatyczne doładowanie (godziny)",
       marginFloorPct: "Dolna granica marży (%)",

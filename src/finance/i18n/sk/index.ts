@@ -213,6 +213,8 @@ export const translations: typeof enTranslations = {
       freedomGpt: "FreedomGPT",
       modelsLab: "ModelsLab",
       edenAi: "Eden AI",
+      mojeek: "Mojeek",
+      yep: "Yep",
     },
     provider: {
       all: "Všetci poskytovatelia",
@@ -262,6 +264,8 @@ export const translations: typeof enTranslations = {
         "Prah upozornenia na automatické dobitie Venice (USD)",
       modelsLabLowBalanceUsd: "Minimálny zostatok ModelsLab (USD)",
       edenAiLowBalanceUsd: "Minimálny zostatok Eden AI (USD)",
+      mojeekLowBalanceUsd: "Minimálny zostatok Mojeek (USD)",
+      yepLowBalanceUsd: "Minimálny zostatok Yep (USD)",
       veniceAutoTopUpGraceHours:
         "Lehota na automatické dobitie Venice (hodiny)",
       marginFloorPct: "Minimálna marža (%)",

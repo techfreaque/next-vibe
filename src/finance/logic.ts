@@ -51,6 +51,8 @@ export interface Thresholds {
   veniceAutoTopUpGraceHours: number;
   modelsLabLowBalanceUsd: number;
   edenAiLowBalanceUsd: number;
+  mojeekLowBalanceUsd: number;
+  yepLowBalanceUsd: number;
 }
 
 export const DEFAULT_THRESHOLDS: Thresholds = {
@@ -87,6 +89,8 @@ export const THRESHOLD_FIELD: Readonly<
   [ThresholdKey.VENICE_AUTO_TOP_UP_GRACE_HOURS]: "veniceAutoTopUpGraceHours",
   [ThresholdKey.MODELSLAB_LOW_BALANCE_USD]: "modelsLabLowBalanceUsd",
   [ThresholdKey.EDEN_AI_LOW_BALANCE_USD]: "edenAiLowBalanceUsd",
+  [ThresholdKey.MOJEEK_LOW_BALANCE_USD]: "mojeekLowBalanceUsd",
+  [ThresholdKey.YEP_LOW_BALANCE_USD]: "yepLowBalanceUsd",
 };
 
 export interface ThresholdOverride {
@@ -427,11 +431,18 @@ export const CREDIT_BALANCE_THRESHOLDS: Partial<
   // USD wallets without auto top-up: same floor logic, the unit is dollars.
   [FinanceSource.MODELSLAB]: "modelsLabLowBalanceUsd",
   [FinanceSource.EDEN_AI]: "edenAiLowBalanceUsd",
+  [FinanceSource.MOJEEK]: "mojeekLowBalanceUsd",
+  [FinanceSource.YEP]: "yepLowBalanceUsd",
 };
 
 /** Providers whose CREDIT_BALANCE_THRESHOLDS floor is in USD, not credits. */
 export const USD_BALANCE_FLOOR_SOURCES: ReadonlySet<typeof FinanceSourceValue> =
-  new Set([FinanceSource.MODELSLAB, FinanceSource.EDEN_AI]);
+  new Set([
+    FinanceSource.MODELSLAB,
+    FinanceSource.EDEN_AI,
+    FinanceSource.MOJEEK,
+    FinanceSource.YEP,
+  ]);
 
 export function detectCreditLowBalance(input: {
   provider: typeof FinanceSourceValue;

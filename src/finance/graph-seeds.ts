@@ -96,6 +96,8 @@ const USD_BALANCE_FILTERS: readonly (typeof ProviderFilterValue)[] = [
   ProviderFilter.UNCENSORED_AI,
   ProviderFilter.MODELSLAB,
   ProviderFilter.EDEN_AI,
+  ProviderFilter.MOJEEK,
+  ProviderFilter.YEP,
 ];
 
 const filterKey = (filter: typeof ProviderFilterValue): string =>

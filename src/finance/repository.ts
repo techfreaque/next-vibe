@@ -215,6 +215,10 @@ export const defaultFinanceDeps: FinanceDeps = {
         return nonEmpty(agentEnv.MODELSLAB_API_KEY);
       case FinanceSource.EDEN_AI:
         return nonEmpty(agentEnv.EDEN_AI_API_KEY);
+      case FinanceSource.MOJEEK:
+        return nonEmpty(agentEnv.MOJEEK_API_KEY);
+      case FinanceSource.YEP:
+        return nonEmpty(agentEnv.YEP_API_KEY);
       default:
         return undefined;
     }

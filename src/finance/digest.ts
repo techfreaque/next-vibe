@@ -47,6 +47,8 @@ const LABELS: Readonly<Record<string, string>> = {
   [FinanceSource.FREEDOM_GPT]: "FreedomGPT",
   [FinanceSource.MODELSLAB]: "ModelsLab",
   [FinanceSource.EDEN_AI]: "Eden AI",
+  [FinanceSource.MOJEEK]: "Mojeek",
+  [FinanceSource.YEP]: "Yep",
 };
 
 function num(row: DigestRow | undefined, key: string): number | null {
