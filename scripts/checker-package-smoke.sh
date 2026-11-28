@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+package_dir=$(cd "${1:-"$repo_dir/.dist/checker"}" && pwd)
+cache_dir="$HOME/.cache/checker-smoke"
+mkdir -p "$cache_dir"
+smoke_dir=$(mktemp -d "$cache_dir/next-vibe-checker-smoke.XXXXXXXX")
+
+archive_smoke_dir() {
+  mkdir -p "$repo_dir/.tmp/todelete"
+  mv "$smoke_dir" "$repo_dir/.tmp/todelete/"
+}
+trap archive_smoke_dir EXIT
+
+unset NODE_PATH NODE_OPTIONS PROJECT_ROOT
+export PACKAGE_MANAGER=npm
+
+pack_dir="$smoke_dir"
+if [[ -n "${CHECKER_TARBALL_DIR:-}" ]]; then
+  mkdir -p "$CHECKER_TARBALL_DIR"
+  pack_dir=$(cd "$CHECKER_TARBALL_DIR" && pwd)
+fi
+pack_report="$smoke_dir/npm-pack.json"
+(cd "$package_dir" && npm pack --json --pack-destination "$pack_dir") > "$pack_report"
+tarball=$(node - "$pack_report" <<'NODE'
+const fs = require("node:fs");
+const report = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const pack = Array.isArray(report) ? report[0] : report["@next-vibe/checker"];
+if (!pack) {
+  process.stderr.write("The npm pack report did not include @next-vibe/checker\n");
+  process.exit(1);
+}
+if (pack.unpackedSize >= 20_000_000 || pack.files.some(({ path }) => path.endsWith(".map"))) {
+  process.stderr.write(`Unexpected package contents (${pack.unpackedSize} bytes unpacked)\n`);
+  process.exit(1);
+}
+process.stderr.write(`Packed ${pack.size} bytes, unpacked ${pack.unpackedSize} bytes\n`);
+process.stdout.write(pack.filename);
+NODE
+)
+
+cd "$smoke_dir"
+npm init -y >/dev/null
+npm pkg set type=module
+npm install --ignore-scripts --no-audit --no-fund "$pack_dir/$tarball"
+npx --no-install vibe-check --help | tee help.log
+grep -q 'Usage: vibe-check' help.log
+grep -q 'Check files or directories' help.log
+
+node --input-type=commonjs <<'NODE'
+const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
+const input = [
+  { id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "checker-smoke", version: "1" } } },
+  { method: "notifications/initialized" },
+  { id: 2, method: "tools/list" },
+].map((message) => JSON.stringify({ jsonrpc: "2.0", ...message })).join("\n");
+const server = spawnSync(process.execPath, ["node_modules/@next-vibe/checker/bin/vibe-check.js", "mcp"], {
+  input: `${input}\n`, encoding: "utf8", timeout: 10_000,
+});
+assert.equal(server.status, 0, server.stderr || server.error?.message);
+const messages = server.stdout.trim().split("\n").map((line) => JSON.parse(line));
+const tools = messages.find(({ id }) => id === 2)?.result?.tools.map(({ name }) => name).sort();
+assert.deepEqual(tools, ["check", "config", "tool-help"]);
+process.stdout.write(`MCP tools: ${tools.join(", ")}\n`);
+NODE
+
+# Use the same tooling versions as this repository without exposing its
+# node_modules or app dependencies to the installed checker.
+tool_specs=$(node - "$repo_dir/package.json" <<'NODE'
+const { dependencies, devDependencies } = require(process.argv[2]);
+for (const name of ["oxlint", "oxfmt", "@typescript/native-preview", "typescript", "eslint-plugin-simple-import-sort"]) {
+  process.stdout.write(`${name}@${devDependencies[name] ?? dependencies[name]}\n`);
+}
+NODE
+)
+tools=()
+while IFS= read -r spec; do
+  tools+=("$spec")
+done <<< "$tool_specs"
+npm install --ignore-scripts --no-audit --no-fund "${tools[@]}"
+npx --no-install vibe-check config --no-interactive --no-create-mcp-config --no-update-vscode-settings
+test -f check.config.ts
+test ! -e .mcp.json
+test "$(node -p 'require("./package.json").scripts.check')" = vibe-check
+
+mkdir src
+printf '%s\n' '{"compilerOptions":{"strict":true,"noEmit":true},"include":["src"]}' > tsconfig.json
+printf '%s\n' 'export const greeting = "hello";' > src/sample.ts
+npx --no-install vibe-check src/sample.ts | tee check.log
+grep -q '^0 issues in 0 files$' check.log
+
+printf '%s\n' 'export const greeting: string = 7;' > src/sample.ts
+if npx --no-install vibe-check src/sample.ts > diagnostics.log; then
+  printf '%s\n' 'The checker accepted a TypeScript type error.' >&2
+  exit 1
+fi
+cat diagnostics.log
+grep -q 'TS2322' diagnostics.log

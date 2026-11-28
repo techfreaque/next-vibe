@@ -57,6 +57,8 @@ const manifest: PackageManifest = {
 
   platforms: ["cli", "mcp"],
 
+  headless: true,
+
   bin: "vibe-check",
 
   publish: {

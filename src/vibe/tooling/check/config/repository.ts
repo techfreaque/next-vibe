@@ -145,8 +145,17 @@ export class ConfigRepositoryImpl {
    * reports "0 issues", so a bad path reads as a clean lint.
    */
   private static localPluginPath(baseName: string): string {
+    const moduleDir = dirname(fileURLToPath(import.meta.url));
+    const bundledPlugin = resolve(
+      moduleDir,
+      "../oxlint-plugins",
+      `${baseName}.js`,
+    );
+    if (existsSync(bundledPlugin)) {
+      return bundledPlugin;
+    }
     return resolve(
-      dirname(fileURLToPath(import.meta.url)),
+      moduleDir,
       "..",
       "repository",
       "oxlint",
@@ -682,6 +691,7 @@ export default checkConfig.eslint?.buildFlatConfig?.(
 
   static async createDefaultCheckConfig(
     logger: EndpointLogger,
+    createMcpConfig = true,
   ): Promise<ResponseType<CreateDefaultCheckConfigResult>> {
     // Always create in the current project, never at a config found further
     // up: that one belongs to an enclosing workspace and must not be replaced.
@@ -734,34 +744,22 @@ export default checkConfig.eslint?.buildFlatConfig?.(
         flag: "wx",
       });
 
-      // Also create .mcp.json
-      const mcpResult = await ConfigRepositoryImpl.createDefaultMcpConfig(
-        logger,
-        ".mcp.json",
-      );
-      if (!mcpResult.success) {
-        logger.warn("Failed to create .mcp.json", {
-          error: mcpResult.message,
-        });
-      }
-      const mcpCursorResult = await ConfigRepositoryImpl.createDefaultMcpConfig(
-        logger,
-        ".cursor/mcp.json",
-      );
-      if (!mcpCursorResult.success) {
-        logger.warn("Failed to create .cursor/mcp.json", {
-          error: mcpCursorResult.message,
-        });
-      }
-
-      const mcpVscodeResult = await ConfigRepositoryImpl.createDefaultMcpConfig(
-        logger,
-        ".vscode/mcp.json",
-      );
-      if (!mcpVscodeResult.success) {
-        logger.warn("Failed to create .vscode/mcp.json", {
-          error: mcpVscodeResult.message,
-        });
+      if (createMcpConfig) {
+        for (const path of [
+          ".mcp.json",
+          ".cursor/mcp.json",
+          ".vscode/mcp.json",
+        ]) {
+          const mcpResult = await ConfigRepositoryImpl.createDefaultMcpConfig(
+            logger,
+            path,
+          );
+          if (!mcpResult.success) {
+            logger.warn(`Failed to create ${path}`, {
+              error: mcpResult.message,
+            });
+          }
+        }
       }
 
       return success({ configPath });
@@ -1090,6 +1088,7 @@ export class ConfigCreateRepository {
     data: ConfigCreateRequestOutput,
     logger: EndpointLogger,
     platform: Platform,
+    standalone = false,
   ): Promise<ResponseType<ConfigCreateResponseOutput>> {
     logger.debug("[Config Create] Repository received data", {
       data,
@@ -1105,8 +1104,10 @@ export class ConfigCreateRepository {
         });
       }
 
-      const configResult =
-        await ConfigRepositoryImpl.createDefaultCheckConfig(logger);
+      const configResult = await ConfigRepositoryImpl.createDefaultCheckConfig(
+        logger,
+        !standalone,
+      );
 
       if (!configResult.success) {
         return failInline({
@@ -1220,11 +1221,12 @@ export class ConfigCreateRepository {
         if (existsSync(pkgPath)) {
           try {
             const packageJson = JSON.parse(readFileSync(pkgPath, "utf-8"));
+            const checkCommand = standalone ? "vibe-check" : "v c";
             packageJson.scripts = {
               ...packageJson.scripts,
-              check: "v c",
-              lint: "v c",
-              typecheck: "v c",
+              check: checkCommand,
+              lint: checkCommand,
+              typecheck: checkCommand,
             };
             writeFileSync(pkgPath, `${JSON.stringify(packageJson, null, 2)}\n`);
             packageJsonPath = pkgPath;

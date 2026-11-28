@@ -4,15 +4,17 @@ name: Release vibe check to npm
 # Nothing here builds images or deploys servers: prod deploys run locally via
 # `vibe image-push`.
 #
-# Triggered by pushing a release tag (`v<version>` or `checker-v<version>`,
-# both created by `vibe release`), or manually from the Actions tab. A manual
-# run is a dry run unless `publish` is checked.
+# Main pushes and pull requests verify the package. Release tags and manual
+# runs with `publish` checked can publish the verified tarball.
 
 on:
   push:
+    branches: [main]
     tags:
       - "v[0-9]*"
       - "checker-v[0-9]*"
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       publish:
@@ -23,20 +25,14 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  # One group for both tag kinds: `v*` and `checker-v*` for the same version
-  # run one after the other; the second sees the version on npm and skips.
-  group: npm-release-checker
-  cancel-in-progress: false
-
 jobs:
-  release-checker:
+  check:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
-    permissions:
-      contents: read
-      id-token: write # npm provenance
+    outputs:
+      name: ${{ steps.pkg.outputs.name }}
+      version: ${{ steps.pkg.outputs.version }}
 
     env:
       PACKAGE_DIR: .dist/checker
@@ -50,11 +46,10 @@ jobs:
         with:
           bun-version: 1.3.14
 
-      - name: Set up Node.js (npm publish with provenance)
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          registry-url: https://registry.npmjs.org/
 
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
@@ -63,7 +58,7 @@ jobs:
         run: cp .env.example .env
 
       - name: Build @next-vibe/checker
-        run: bun src/vibe/platforms/cli/vibe-runtime.ts builder --configPath=src/vibe/tooling/check/build.config.ts
+        run: bun src/vibe/platforms/cli/vibe-runtime.ts builder --configPath=src/vibe/tooling/check/build.config.ts --output=json
 
       - name: Read package version
         id: pkg
@@ -75,7 +70,7 @@ jobs:
           echo "Built $name@$version" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Tag matches package version
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         env:
           TAG: ${{ github.ref_name }}
           VERSION: ${{ steps.pkg.outputs.version }}
@@ -87,23 +82,51 @@ jobs:
             exit 1
           fi
 
-      # Install the packed tarball into an empty project and run the binary,
-      # so a package that only works inside this repo never gets published.
       - name: Smoke test the packed package
-        run: |
-          smoke="$RUNNER_TEMP/checker-smoke"
-          mkdir -p "$smoke"
-          tarball=$(cd "$PACKAGE_DIR" && npm pack --pack-destination "$smoke" --silent | tail -1)
-          cd "$smoke"
-          npm init -y >/dev/null
-          npm install --no-audit --no-fund "./$tarball"
-          npx --no-install vibe-check --help
+        env:
+          CHECKER_PACKAGE_DIR: ${{ env.PACKAGE_DIR }}
+          CHECKER_TARBALL_DIR: ${{ runner.temp }}/checker-package
+        run: bun test --bail --isolate src/vibe/tooling/check/package.test.ts
+
+      - name: npm publish (dry run)
+        if: github.event_name == 'workflow_dispatch' && !inputs.publish
+        run: npm publish "$RUNNER_TEMP"/checker-package/*.tgz --access public --dry-run
+
+      - name: Upload verified tarball
+        if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        uses: actions/upload-artifact@v4
+        with:
+          name: checker-package
+          path: ${{ runner.temp }}/checker-package/*.tgz
+          if-no-files-found: error
+
+  release-checker:
+    needs: check
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')) || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # Both tag kinds can target the same version. Check npm inside the queue.
+    concurrency:
+      group: npm-release-checker
+      cancel-in-progress: false
+
+    permissions:
+      contents: read
+      id-token: write # npm provenance
+
+    steps:
+      - name: Set up Node.js (npm publish with provenance)
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org/
 
       - name: Skip when this version is already on npm
         id: published
         env:
-          NAME: ${{ steps.pkg.outputs.name }}
-          VERSION: ${{ steps.pkg.outputs.version }}
+          NAME: ${{ needs.check.outputs.name }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
             echo "already=true" >> "$GITHUB_OUTPUT"
@@ -112,14 +135,15 @@ jobs:
             echo "already=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: npm publish (dry run)
-        if: steps.published.outputs.already != 'true' && !(github.event_name == 'push' || inputs.publish)
-        working-directory: ${{ env.PACKAGE_DIR }}
-        run: npm publish --access public --dry-run
+      - name: Download verified tarball
+        if: steps.published.outputs.already != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: checker-package
+          path: checker-package
 
       - name: npm publish
-        if: steps.published.outputs.already != 'true' && (github.event_name == 'push' || inputs.publish)
-        working-directory: ${{ env.PACKAGE_DIR }}
-        run: npm publish --access public --provenance
+        if: steps.published.outputs.already != 'true'
+        run: npm publish checker-package/*.tgz --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

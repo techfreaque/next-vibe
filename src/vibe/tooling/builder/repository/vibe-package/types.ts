@@ -87,6 +87,9 @@ export interface PackageManifest {
    */
   platforms?: PackagePlatform[];
 
+  /** The package renders output itself and does not mount widgets or publish app events. */
+  headless?: boolean;
+
   /**
    * CLI binary name installed by npm.
    * Defaults to the last segment of `name` with @ scope stripped.

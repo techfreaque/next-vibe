@@ -6,7 +6,8 @@
  *
  *  - scopedGeneratedPlugin     - redirects generated imports to scoped files
  *  - scopedEndpointsMetaPlugin - stubs endpoints-meta to only the manifest tools
- *  - widgetStubPlugin          - replaces widget.tsx with CLI overrides or no-ops
+ *  - createWidgetStubPlugin    - replaces widget.tsx with CLI overrides or no-ops
+ *  - headlessPackagePlugin    - removes lazy widget and event delivery code
  *  - nativeStubPlugin          - stubs native-binary modules (ssh2, playwright, …)
  */
 
@@ -138,49 +139,52 @@ function extractNamedExports(filePath: string): string[] {
 
 /**
  * At Bun.build time, replaces widget.tsx files:
- *  - If a sibling widget.cli.tsx exists → re-export from it
+ *  - If the package uses CLI widgets and a sibling widget.cli.tsx exists → re-export from it
  *  - Otherwise → no-op stub (prevents React deps from bundling into CLI binary)
  */
-const widgetStubPlugin: BunPlugin = {
-  // eslint-disable-next-line i18next/no-literal-string
-  name: "widget-stub",
-  setup(build) {
-    build.onLoad({ filter: /\/widget\.tsx$/ }, ({ path }) => {
-      const dir = dirname(path);
+function createWidgetStubPlugin(headless: boolean): BunPlugin {
+  const cliExtensions = headless ? [] : [".cli.ts", ".cli.tsx"];
+  return {
+    // eslint-disable-next-line i18next/no-literal-string
+    name: "widget-stub",
+    setup(build) {
+      build.onLoad({ filter: /\/widget\.tsx$/ }, ({ path }) => {
+        const dir = dirname(path);
 
-      for (const ext of [".cli.ts", ".cli.tsx"]) {
-        const candidate = resolve(dir, `widget${ext}`);
-        if (existsSync(candidate)) {
-          return {
-            // eslint-disable-next-line i18next/no-literal-string
-            contents: `export * from "${candidate}";`,
-            // eslint-disable-next-line i18next/no-literal-string
-            loader: "ts",
-          };
+        for (const ext of cliExtensions) {
+          const candidate = resolve(dir, `widget${ext}`);
+          if (existsSync(candidate)) {
+            return {
+              // eslint-disable-next-line i18next/no-literal-string
+              contents: `export * from "${candidate}";`,
+              // eslint-disable-next-line i18next/no-literal-string
+              loader: "ts",
+            };
+          }
         }
-      }
 
-      return {
-        contents: [
-          // eslint-disable-next-line i18next/no-literal-string
-          "const noop = () => null;",
-          // eslint-disable-next-line i18next/no-literal-string
-          "const handler = { get: (_t, prop) => prop === 'cliWidget' ? false : noop };",
-          // eslint-disable-next-line i18next/no-literal-string
-          "const stub = new Proxy(noop, handler);",
-          // eslint-disable-next-line i18next/no-literal-string
-          "export default stub;",
-          ...extractNamedExports(path).map(
+        return {
+          contents: [
             // eslint-disable-next-line i18next/no-literal-string
-            (name) => `export const ${name} = stub;`,
-          ),
-        ].join("\n"),
-        // eslint-disable-next-line i18next/no-literal-string
-        loader: "ts",
-      };
-    });
-  },
-};
+            "const noop = () => null;",
+            // eslint-disable-next-line i18next/no-literal-string
+            "const handler = { get: (_t, prop) => prop === 'cliWidget' ? false : noop };",
+            // eslint-disable-next-line i18next/no-literal-string
+            "const stub = new Proxy(noop, handler);",
+            // eslint-disable-next-line i18next/no-literal-string
+            "export default stub;",
+            ...extractNamedExports(path).map(
+              // eslint-disable-next-line i18next/no-literal-string
+              (name) => `export const ${name} = stub;`,
+            ),
+          ].join("\n"),
+          // eslint-disable-next-line i18next/no-literal-string
+          loader: "ts",
+        };
+      });
+    },
+  };
+}
 
 // ============================================================================
 // Native-module stub
@@ -219,6 +223,40 @@ const nativeStubPlugin: BunPlugin = {
   },
 };
 
+/**
+ * Keep endpoint schemas and repositories in packages that render their own
+ * output. These packages neither mount React widgets nor publish app events.
+ */
+const headlessPackagePlugin: BunPlugin = {
+  // eslint-disable-next-line i18next/no-literal-string
+  name: "headless-package",
+  setup(build) {
+    const stubs = {
+      "lazy-widget": "export const lazyWidget = () => () => null;",
+      emitter: `export const createEndpointEmitter = () => () => ({
+        delivered: false, relayed: false, dropped: true,
+      });`,
+    };
+    const namespace = "headless-package";
+    build.onResolve(
+      {
+        filter: /\/(unified-ui\/_shared\/lazy-widget|realtime\/core\/emitter)$/,
+      },
+      ({ path }) => ({ path: path.split("/").at(-1) ?? path, namespace }),
+    );
+    build.onLoad({ filter: /.*/, namespace }, ({ path }) => ({
+      contents: path === "lazy-widget" ? stubs["lazy-widget"] : stubs.emitter,
+      loader: "js",
+    }));
+
+    // Node-target builds otherwise pick the UMD entry, whose factory hides
+    // relative require calls from the bundler.
+    build.onResolve({ filter: /^jsonc-parser$/ }, () => ({
+      path: Bun.resolveSync("jsonc-parser/lib/esm/main.js", import.meta.dir),
+    }));
+  },
+};
+
 // ============================================================================
 // Convenience factory
 // ============================================================================
@@ -234,7 +272,8 @@ export function createPackagePlugins(
   return [
     createScopedGeneratedPlugin(generatedDir),
     createScopedEndpointsMetaPlugin(manifest, generatedDir),
-    widgetStubPlugin,
+    createWidgetStubPlugin(manifest.headless ?? false),
+    ...(manifest.headless ? [headlessPackagePlugin] : []),
     nativeStubPlugin,
   ];
 }

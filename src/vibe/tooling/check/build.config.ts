@@ -12,9 +12,6 @@
  *   vibe builder --configPath="src/vibe/tooling/check/build.config.ts"
  */
 
-import { resolve } from "node:path";
-
-import { createCliWidgetPlugin } from "../../platforms/cli/runtime/cli-widget-plugin-factory";
 import type { BuildConfig } from "../builder/definition";
 import {
   BunBuildTypeEnum,
@@ -32,21 +29,12 @@ const config: BuildConfig = {
   filesToCompile: [
     // ── Main binary ──────────────────────────────────────────────────────────
     {
-      input: "src/vibe/platforms/cli/package-runtime.ts",
+      input: "src/vibe/tooling/check/package-cli.ts",
       output: ".dist/checker/bin/vibe-check.js",
       type: BunBuildTypeEnum.EXECUTABLE,
       bunOptions: {
         target: BunTargetEnum.NODE,
-        sourcemap: SourcemapModeEnum.EXTERNAL,
-        banner: "#!/usr/bin/env node",
-        // Apply web/components → cli/components redirects at bundle time (replaces runtime plugin import)
-        plugins: [
-          createCliWidgetPlugin(
-            // build.config.ts lives in src/vibe/tooling/check/
-            // 5 levels up → src/   (packages/next-vibe-ui lives under src/)
-            resolve(import.meta.dir, "../../../../../"),
-          ),
-        ],
+        sourcemap: SourcemapModeEnum.NONE,
       },
     },
 
@@ -121,7 +109,7 @@ const config: BuildConfig = {
     },
     {
       input: "src/vibe/tooling/check/repository/oxlint/types.ts",
-      output: ".dist/checker/system/tooling/check/oxlint/types.ts",
+      output: ".dist/checker/system/tooling/check/repository/oxlint/types.ts",
     },
     {
       input: "src/vibe/tooling/check/definition.ts",
@@ -148,7 +136,7 @@ const config: BuildConfig = {
     // No "./" prefix: npm 12 drops bin entries that start with "./" on publish.
     bin: { [manifest.bin ?? "vibe-check"]: "bin/vibe-check.js" },
     files: [
-      "bin/",
+      "bin/vibe-check.js",
       "generated/",
       "oxlint-plugins/",
       "system/",
@@ -158,10 +146,11 @@ const config: BuildConfig = {
       "LICENSE",
     ],
     exports: {
+      "./tooling/check/config/types": "./system/tooling/check/config/types.ts",
       "./system/tooling/check/config/types":
         "./system/tooling/check/config/types.ts",
       "./system/tooling/check/oxlint/types":
-        "./system/tooling/check/oxlint/types.ts",
+        "./system/tooling/check/repository/oxlint/types.ts",
       "./oxlint-plugins/*": "./oxlint-plugins/*",
     },
     keywords: manifest.publish?.keywords,
@@ -170,7 +159,7 @@ const config: BuildConfig = {
     peerDependencies: {
       oxlint: ">=1.0.0",
       oxfmt: ">=0.40.0",
-      "@typescript/native-preview": ">=7.0.0",
+      "@typescript/native-preview": ">=7.0.0-dev.0",
       eslint: ">=9.0.0",
       typescript: ">=5.0.0",
       "eslint-plugin-react-compiler": ">=19.0.0",

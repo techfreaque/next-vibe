@@ -33,6 +33,8 @@ tsgo uses incremental builds (`tsbuildinfo`) - warm runs on unchanged files are 
 
 ## Install
 
+The npm executable uses Node.js 22.18 or newer.
+
 ```sh
 bun add -D @next-vibe/checker oxlint oxfmt @typescript/native-preview typescript \
   eslint-plugin-simple-import-sort
@@ -111,7 +113,7 @@ vibe-check help           # List all commands
 Run `vibe-check config` to scaffold `check.config.ts` with an interactive wizard.
 
 ```ts
-import type { CheckConfig } from "@next-vibe/checker/system/check/config/types";
+import type { CheckConfig } from "@next-vibe/checker/tooling/check/config/types";
 
 const config = (): CheckConfig => ({
   vibeCheck: {
@@ -260,6 +262,8 @@ Package manager: [bun / npm / pnpm]
 ## Source
 
 Built from the [next-vibe](https://github.com/techfreaque/next-vibe) open-source monorepo.
+
+Run `bash scripts/checker-package-smoke.sh` from the monorepo root to verify an existing `.dist/checker` package in a clean npm project. Pass a directory argument to check a different package output.
 
 - [Source code](https://github.com/techfreaque/next-vibe/tree/main/src/app/api/%5Blocale%5D/system/check)
 - [Issues](https://github.com/techfreaque/next-vibe/issues)
