@@ -25,6 +25,8 @@ interface FeaturedOnImageBadge extends FeaturedOnBase {
   /** Optional dark-theme variant */
   imgDark?: string;
   alt: string;
+  /** Skip the dimmed idle opacity (a directory's verifier treats it as hidden) */
+  fullOpacity?: boolean;
   /** Intrinsic size, used for the aspect ratio so the row never shifts */
   width: number;
   height: number;
@@ -215,12 +217,18 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     rel: "noopener",
   },
   {
-    // DevToolLab free listing (submitted 2026-11-28) needs a visible link to
-    // devtoollab.com/ai-tools; their official snippet's href.
-    kind: "text",
+    // DevToolLab free listing (submitted 2026-11-28): their verifier flagged
+    // the text link as "hidden" (our badge links are rendered at 75% opacity),
+    // so this one is their official image badge at full opacity.
+    kind: "image",
     slug: "devtoollab",
     name: "DevToolLab",
     href: "https://devtoollab.com/ai-tools",
     rel: "noopener",
+    img: "/images/badges/devtoollab.svg",
+    alt: "Featured on DevToolLab",
+    width: 180,
+    height: 56,
+    fullOpacity: true,
   },
 ];

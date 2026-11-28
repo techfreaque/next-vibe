@@ -81,7 +81,11 @@ function FeaturedOnItem({ badge }: { badge: FeaturedOnBadge }): JSX.Element {
       rel={badge.rel}
       target="_blank"
       title={badge.name}
-      className={linkClass}
+      className={
+        badge.fullOpacity
+          ? "inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          : linkClass
+      }
     >
       <Image
         src={badge.img}
