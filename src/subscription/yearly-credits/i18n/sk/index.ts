@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
   },
   task: {
     description: "Pripisuje ročným plánom ich mesačné kredity",
+    periodStartDescription:
+      "Spúšťa presunuté plány načas: kredity prídu, keď začne prenesené obdobie",
   },
   backfill: {
     title: "Ročné plány: doplniť kredity za vynechané mesiace",

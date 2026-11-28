@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
   },
   task: {
     description: "Accorde aux formules annuelles leurs crédits mensuels",
+    periodStartDescription:
+      "Lance à l'heure les forfaits transférés : leurs crédits arrivent au début de la période reportée",
   },
   backfill: {
     title: "Formules annuelles : rattraper les mois manqués",

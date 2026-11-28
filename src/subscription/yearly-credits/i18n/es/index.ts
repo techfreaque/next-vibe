@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
   },
   task: {
     description: "Asigna los créditos mensuales a los planes anuales",
+    periodStartDescription:
+      "Arranca a tiempo los planes trasladados: sus créditos llegan cuando empieza el periodo trasladado",
   },
   backfill: {
     title: "Planes anuales: Meses perdidos de relleno",

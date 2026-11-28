@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
   },
   task: {
     description: "Przyznaje planom rocznym ich miesięczne kredyty",
+    periodStartDescription:
+      "Uruchamia przeniesione plany na czas: kredyty trafiają na konto, gdy zaczyna się przeniesiony okres",
   },
   backfill: {
     title: "Plany roczne: uzupełnij pominięte miesiące",

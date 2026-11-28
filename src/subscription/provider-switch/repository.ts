@@ -14,7 +14,7 @@
 
 import "server-only";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, lte } from "drizzle-orm";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
@@ -31,6 +31,8 @@ import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import type { CreditsT } from "../../credits/i18n";
+import { CreditRepository } from "../../credits/repository";
 import { PaymentProvider, type PaymentProviderValue } from "../../payment/enum";
 import { getPaymentProvider } from "../../payment/providers";
 import {
@@ -40,11 +42,15 @@ import {
 import { getCryptoMinimumUsd } from "../../payment/providers/nowpayments/min-amounts";
 import { StripeProvider } from "../../payment/providers/stripe/repository";
 import {
+  getTierCredits,
   getTierProductForPlan,
+  ProductIds,
   productsRepository,
 } from "../../products/repository-client";
 import { type Subscription, subscriptions } from "../db";
 import { BillingInterval, SubscriptionStatus } from "../enum";
+import { subscriptionRenewalSessionKey } from "../renewal-key";
+import { periodGrantExpiry } from "../yearly-credits/slots";
 import { subscriptionProviderSwitches } from "./db";
 import type {
   ProviderSwitchGetResponseOutput,
@@ -59,6 +65,7 @@ import {
 } from "./enum";
 import type { SubscriptionProviderSwitchT } from "./i18n";
 import {
+  isDeferredPeriodGrant,
   resolveBillingStartAt,
   resolveOldPlanCancelMode,
   resolveSwitchDeadline,
@@ -435,6 +442,7 @@ export class ProviderSwitchRepository {
         newPeriodStart: subscriptionProviderSwitches.newPeriodStart,
         newPeriodEnd: subscriptionProviderSwitches.newPeriodEnd,
         billingStartAt: subscriptionProviderSwitches.billingStartAt,
+        completedAt: subscriptionProviderSwitches.completedAt,
       })
       .from(subscriptionProviderSwitches)
       .where(eq(subscriptionProviderSwitches.id, switchId))
@@ -442,13 +450,21 @@ export class ProviderSwitchRepository {
     if (!row?.newPeriodStart || !row.newPeriodEnd) {
       return null;
     }
+    const deferredStart =
+      carryOver === SwitchCarryOver.DEFERRED_START &&
+      row.newPeriodEnd.getTime() === row.billingStartAt.getTime();
+    // Paid period that starts later: the period-start task grants it.
+    const grantAtPeriodStart =
+      row.completedAt !== null &&
+      isDeferredPeriodGrant({
+        carryOver,
+        periodStart: row.newPeriodStart,
+        completedAt: row.completedAt,
+      });
     return {
       periodStart: row.newPeriodStart,
       periodEnd: row.newPeriodEnd,
-      grantCreditsNow: !(
-        carryOver === SwitchCarryOver.DEFERRED_START &&
-        row.newPeriodEnd.getTime() === row.billingStartAt.getTime()
-      ),
+      grantCreditsNow: !deferredStart && !grantAtPeriodStart,
       cancelOld: false,
     };
   }
@@ -537,5 +553,115 @@ export class ProviderSwitchRepository {
       )
       .limit(1);
     return Boolean(row);
+  }
+  /**
+   * Period-start grant for paid switches (EXTEND_FIRST_PERIOD): the switch
+   * checkout paid for the period that starts when the old paid period ends,
+   * so its credits are granted when it starts, not at checkout. Runs with
+   * the subscription period-start task. Idempotent on the canonical period
+   * key (new subscription + period end), the same key the checkout and the
+   * renewal webhooks use, so nothing double-grants.
+   */
+  static async grantDuePeriodStarts(
+    logger: EndpointLogger,
+    t: CreditsT,
+    now: Date = new Date(),
+  ): Promise<{ scanned: number; granted: number; credits: number }> {
+    const rows = await db
+      .select({
+        switchId: subscriptionProviderSwitches.id,
+        userId: subscriptionProviderSwitches.userId,
+        carryOver: subscriptionProviderSwitches.carryOver,
+        toSubscriptionId: subscriptionProviderSwitches.toSubscriptionId,
+        newPeriodStart: subscriptionProviderSwitches.newPeriodStart,
+        newPeriodEnd: subscriptionProviderSwitches.newPeriodEnd,
+        completedAt: subscriptionProviderSwitches.completedAt,
+        planId: subscriptions.planId,
+        billingInterval: subscriptions.billingInterval,
+        subscriptionStatus: subscriptions.status,
+        currentSubscriptionId: subscriptions.providerSubscriptionId,
+      })
+      .from(subscriptionProviderSwitches)
+      .innerJoin(
+        subscriptions,
+        eq(subscriptions.userId, subscriptionProviderSwitches.userId),
+      )
+      .where(
+        and(
+          eq(
+            subscriptionProviderSwitches.carryOver,
+            SwitchCarryOver.EXTEND_FIRST_PERIOD,
+          ),
+          inArray(subscriptionProviderSwitches.status, [
+            SwitchStatus.COMPLETED,
+            SwitchStatus.CANCEL_FAILED,
+          ]),
+          isNotNull(subscriptionProviderSwitches.toSubscriptionId),
+          lte(subscriptionProviderSwitches.newPeriodStart, now),
+          gt(subscriptionProviderSwitches.newPeriodEnd, now),
+        ),
+      );
+    let granted = 0;
+    let credits = 0;
+    for (const row of rows) {
+      const { toSubscriptionId, newPeriodStart, newPeriodEnd, completedAt } =
+        row;
+      if (
+        !toSubscriptionId ||
+        !newPeriodStart ||
+        !newPeriodEnd ||
+        !completedAt ||
+        !isDeferredPeriodGrant({
+          carryOver: row.carryOver,
+          periodStart: newPeriodStart,
+          completedAt,
+        })
+      ) {
+        continue;
+      }
+      // Refunded or ended before the period started: nothing to grant.
+      if (
+        row.currentSubscriptionId === toSubscriptionId &&
+        row.subscriptionStatus === SubscriptionStatus.CANCELED
+      ) {
+        continue;
+      }
+      const tierCredits = getTierCredits(
+        getTierProductForPlan(row.planId) ?? ProductIds.SUBSCRIPTION,
+      );
+      const grant = await CreditRepository.addUserCredits(
+        row.userId,
+        tierCredits,
+        "subscription",
+        logger,
+        t,
+        periodGrantExpiry(
+          row.billingInterval === BillingInterval.YEARLY,
+          newPeriodStart,
+          newPeriodEnd,
+        ),
+        subscriptionRenewalSessionKey(toSubscriptionId, newPeriodEnd.getTime()),
+      );
+      if (!grant.success) {
+        logger.error("Provider switch period-start grant failed", {
+          switchId: row.switchId,
+          userId: row.userId,
+          error: grant.message,
+        });
+        continue;
+      }
+      if (grant.data.granted) {
+        granted++;
+        credits += tierCredits;
+        logger.info("Provider switch period started: credits granted", {
+          switchId: row.switchId,
+          userId: row.userId,
+          credits: tierCredits,
+          periodStart: newPeriodStart.toISOString(),
+          periodEnd: newPeriodEnd.toISOString(),
+        });
+      }
+    }
+    return { scanned: rows.length, granted, credits };
   }
 }

@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
   },
   task: {
     description: "Schreibt Jahresplänen ihre monatlichen Credits gut",
+    periodStartDescription:
+      "Startet umgezogene Pläne pünktlich: Credits kommen, sobald der übertragene Zeitraum beginnt",
   },
   backfill: {
     title: "Jahrespläne: Verpasste Monate nachtragen",

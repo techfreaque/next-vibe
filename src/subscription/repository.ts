@@ -1458,8 +1458,10 @@ export class SubscriptionRepository {
         if (switched.cancelOld) {
           await switchRepository.stopOldPlan(switchId, logger);
         }
-        // Deferred start: nothing was charged; the old plan's credits cover
-        // the paid time and the first paid renewal grants the next ones.
+        // Paid time carried over: the old plan's credits cover it. The new
+        // period's credits come when it starts (EXTEND_FIRST_PERIOD: the
+        // switch period-start task; DEFERRED_START: the first paid renewal),
+        // never at checkout. Same plan continuing: no welcome mail.
         if (!switched.grantCreditsNow) {
           return;
         }
@@ -1550,6 +1552,12 @@ export class SubscriptionRepository {
         expiresAt: expiresAt?.toISOString(),
         checkoutSessionId,
       });
+
+      // A provider switch continues the same plan: no referral signup
+      // bonus, no "subscription active" welcome mail.
+      if (switched) {
+        return;
+      }
 
       // Referral code bonus: one-time credits for the first paid plan.
       const { ReferralRepository } = await import("../referral/repository");
@@ -2072,12 +2080,17 @@ export class SubscriptionRepository {
       const end = state.current_period_end
         ? new Date(state.current_period_end * 1000)
         : null;
-      // Periods only move forward; the paid renewal grants the credits.
+      // Periods only move forward; the paid renewal grants the credits. A
+      // switched plan's period starts at the carried-over end while Whop
+      // reports it from the checkout: same end, earlier start, keep ours.
       const periodMoves =
         start &&
         end &&
         (!subscription.currentPeriodEnd ||
-          end.getTime() >= subscription.currentPeriodEnd.getTime());
+          end.getTime() > subscription.currentPeriodEnd.getTime() ||
+          (end.getTime() === subscription.currentPeriodEnd.getTime() &&
+            (!subscription.currentPeriodStart ||
+              start.getTime() >= subscription.currentPeriodStart.getTime())));
       const cancelAtPeriodEnd =
         state.cancel_at_period_end ?? subscription.cancelAtPeriodEnd;
       const now = new Date();

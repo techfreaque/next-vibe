@@ -23,6 +23,8 @@ export const translations = {
   },
   task: {
     description: "Grants yearly plans their monthly credits",
+    periodStartDescription:
+      "Starts moved plans on time: grants their credits when the carried-over period begins",
   },
   backfill: {
     title: "Yearly plans: backfill missed months",

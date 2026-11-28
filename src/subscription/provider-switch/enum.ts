@@ -8,8 +8,9 @@ import { scopedTranslation } from "./i18n";
 
 /**
  * How the paid time left on the old plan carries over to the new provider.
- * - EXTEND_FIRST_PERIOD: the new provider charges now; its first period runs
- *   until the old period end plus one interval (NOWPayments one-off invoices).
+ * - EXTEND_FIRST_PERIOD: the new provider charges now for the period that
+ *   starts at the old period end (Whop, NOWPayments one-off invoices); its
+ *   credits are granted when that period starts, not at checkout.
  * - DEFERRED_START: the new provider starts billing at the old period end
  *   (trial or billing anchor); no charge and no credit grant at checkout.
  */

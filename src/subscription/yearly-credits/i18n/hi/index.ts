@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
   },
   task: {
     description: "सालाना प्लान को उनके मासिक क्रेडिट देता है",
+    periodStartDescription:
+      "शिफ़्ट किए गए प्लान समय पर शुरू करता है: आगे बढ़ाई गई अवधि शुरू होते ही क्रेडिट मिलते हैं",
   },
   backfill: {
     title: "सालाना प्लान: छूटे महीनों की भरपाई",

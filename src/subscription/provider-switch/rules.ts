@@ -5,9 +5,12 @@
  * and never loses paid time or credits.
  * - Billing on the new provider begins when the old paid period ends
  *   (`billingStartAt`). Past due: nothing is paid, so it begins now.
- * - EXTEND_FIRST_PERIOD providers charge at checkout; the first new period
- *   then runs from now until billingStartAt + one interval, and the new
- *   period's credits are granted at once (they expire with that period).
+ * - EXTEND_FIRST_PERIOD providers charge at checkout for the period that
+ *   starts at billingStartAt (billingStartAt .. billingStartAt + interval).
+ *   Its credits are granted when that period starts (the switch period-start
+ *   grant task), never at checkout: until then the old period's credits
+ *   cover the paid time. Nothing paid ahead (past due): the period starts
+ *   now and its credits are granted at checkout.
  * - DEFERRED_START providers start billing at billingStartAt themselves; the
  *   row stays active until then on the old paid time and no credits are
  *   granted at checkout (the first paid renewal grants them).
@@ -92,7 +95,11 @@ export function resolveOldPlanCancelMode(
 export interface SwitchedPeriod {
   periodStart: Date;
   periodEnd: Date;
-  /** Grant the new period's credits at checkout. */
+  /**
+   * Grant the new period's credits at checkout. False when the paid period
+   * starts later: EXTEND_FIRST_PERIOD grants at periodStart (period-start
+   * task), DEFERRED_START at the first paid renewal.
+   */
   grantCreditsNow: boolean;
 }
 
@@ -113,8 +120,23 @@ export function resolveSwitchedPeriod(params: {
   }
   const anchor = startsLater ? billingStartAt : now;
   return {
-    periodStart: now,
+    periodStart: anchor,
     periodEnd: new Date(anchor.getTime() + intervalMs(billingInterval)),
-    grantCreditsNow: true,
+    grantCreditsNow: !startsLater,
   };
+}
+
+/**
+ * True when a completed EXTEND_FIRST_PERIOD switch still owes its first
+ * period's credits at that period's start (granted by the period-start task).
+ */
+export function isDeferredPeriodGrant(params: {
+  carryOver: string;
+  periodStart: Date;
+  completedAt: Date;
+}): boolean {
+  return (
+    params.carryOver === SwitchCarryOver.EXTEND_FIRST_PERIOD &&
+    params.periodStart.getTime() > params.completedAt.getTime()
+  );
 }

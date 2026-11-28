@@ -4,6 +4,7 @@ import { BillingInterval, SubscriptionStatus } from "../enum";
 import { OldPlanCancelMode, SwitchCarryOver } from "./enum";
 import {
   intervalMs,
+  isDeferredPeriodGrant,
   resolveBillingStartAt,
   resolveOldPlanCancelMode,
   resolveSwitchDeadline,
@@ -102,11 +103,37 @@ describe("resolveSwitchedPeriod", () => {
       billingInterval: BillingInterval.MONTHLY,
       now,
     });
-    expect(period.periodStart).toEqual(now);
+    // The paid period starts when the old one ends; its credits come then.
+    expect(period.periodStart).toEqual(periodEnd);
     expect(period.periodEnd.getTime()).toBe(
       periodEnd.getTime() + intervalMs(BillingInterval.MONTHLY),
     );
+    expect(period.grantCreditsNow).toBe(false);
+    expect(
+      isDeferredPeriodGrant({
+        carryOver: SwitchCarryOver.EXTEND_FIRST_PERIOD,
+        periodStart: period.periodStart,
+        completedAt: now,
+      }),
+    ).toBe(true);
+  });
+
+  it("starts and grants now when nothing was paid ahead (past due)", () => {
+    const period = resolveSwitchedPeriod({
+      carryOver: SwitchCarryOver.EXTEND_FIRST_PERIOD,
+      billingStartAt: now,
+      billingInterval: BillingInterval.MONTHLY,
+      now,
+    });
+    expect(period.periodStart).toEqual(now);
     expect(period.grantCreditsNow).toBe(true);
+    expect(
+      isDeferredPeriodGrant({
+        carryOver: SwitchCarryOver.EXTEND_FIRST_PERIOD,
+        periodStart: period.periodStart,
+        completedAt: now,
+      }),
+    ).toBe(false);
   });
 
   it("defers billing and grants nothing at checkout", () => {

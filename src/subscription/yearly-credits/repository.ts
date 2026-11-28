@@ -4,7 +4,9 @@
  * - grantCurrentMonth (daily task): for every live yearly subscription, grant
  *   the current month's credits (months 2..12; month 1 comes with the yearly
  *   invoice), expiring when that month ends. Idempotent per subscription and
- *   month, so running it daily grants each month exactly once.
+ *   month, so running it daily grants each month exactly once. Also grants
+ *   switched plans their first period's credits when the carried-over period
+ *   starts (ProviderSwitchRepository.grantDuePeriodStarts, every 15 min).
  * - backfill (admin, dry run by default): months of the current yearly period
  *   that passed before this task existed, granted once as one pack expiring at
  *   the period end.
@@ -210,7 +212,19 @@ export class YearlyCreditsRepository {
           });
         }
       }
-      return success({ scanned: subs.length, granted, credits });
+      // Switched plans whose carried-over paid period starts now.
+      const { ProviderSwitchRepository } =
+        await import("../provider-switch/repository");
+      const switched = await ProviderSwitchRepository.grantDuePeriodStarts(
+        logger,
+        t,
+        now,
+      );
+      return success({
+        scanned: subs.length + switched.scanned,
+        granted: granted + switched.granted,
+        credits: credits + switched.credits,
+      });
     } catch (error) {
       logger.error("Yearly monthly credit task failed", parseError(error));
       return fail({

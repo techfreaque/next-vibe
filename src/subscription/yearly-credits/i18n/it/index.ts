@@ -25,6 +25,8 @@ export const translations: typeof enTranslations = {
   },
   task: {
     description: "Assegna i crediti mensili ai piani annuali",
+    periodStartDescription:
+      "Avvia in orario i piani trasferiti: i crediti arrivano quando inizia il periodo riportato",
   },
   backfill: {
     title: "Piani annuali: Backfill Mesi mancati",

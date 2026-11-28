@@ -1,6 +1,8 @@
 /**
- * Yearly Credits Cron Task
- * Daily: yearly plans get this month's credits (idempotent per month)
+ * Yearly Credits Cron Tasks (same idempotent handler)
+ * - Daily: yearly plans get this month's credits (idempotent per month)
+ * - Every 15 minutes: switched plans get their credits when the
+ *   carried-over period starts (idempotent per period)
  */
 import "server-only";
 
@@ -31,5 +33,22 @@ const yearlyCreditsTask = createCronTask(
   },
 );
 
-export const tasks: Task[] = [yearlyCreditsTask];
+const switchPeriodStartTask = createCronTask(
+  yearlyCreditsDefinition.POST,
+  tools.POST,
+  {
+    id: "subscription-switch-period-start-credits",
+    name: "post.title",
+    description: "task.periodStartDescription",
+    schedule: CRON_SCHEDULES.EVERY_15_MINUTES,
+    category: TaskCategory.MAINTENANCE,
+    enabled: true,
+    hidden: true,
+    priority: CronTaskPriority.HIGH,
+    timeout: TASK_TIMEOUTS.SHORT,
+    taskInput: undefined,
+  },
+);
+
+export const tasks: Task[] = [yearlyCreditsTask, switchPeriodStartTask];
 export default tasks;
