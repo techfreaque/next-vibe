@@ -55,7 +55,9 @@ export const translations: typeof enTranslations = {
     deadline:
       "Bez náhlenia: tvoj plán beží do {{date}}. Presuň ho kedykoľvek pred týmto dátumom.",
     carryExtend:
-      "Skorší presun nestojí nič navyše: už zaplatené dni sa prenesú (prvé nové obdobie trvá do {{date}}).",
+      "Presun si hneď strhne celý mesiac, aj keď si zaplatil len nedávno. Nič nestrácaš: ten mesiac sa pripočíta po skončení aktuálneho, takže tvoj plán beží do {{date}}.",
+    carryExtendYear:
+      "Presun si hneď strhne celý rok, aj keď si zaplatil len nedávno. Nič nestrácaš: ten rok sa pripočíta po skončení aktuálneho, takže tvoj plán beží do {{date}}.",
     carryDeferred:
       "Dnes sa nič nestrhne. Fakturácia u nového poskytovateľa začne {{date}}, keď skončí tvoj zaplatený čas.",
     pastDue:

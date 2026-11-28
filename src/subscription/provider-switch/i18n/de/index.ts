@@ -55,7 +55,9 @@ export const translations: typeof enTranslations = {
     deadline:
       "Kein Stress: Dein Plan läuft bis zum {{date}}. Zieh ihn jederzeit vorher um.",
     carryExtend:
-      "Früh umziehen kostet nichts extra: Bereits bezahlte Tage werden übernommen (der erste neue Zeitraum läuft bis zum {{date}}).",
+      "Beim Umziehen wird jetzt ein voller Monat berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Der Monat kommt nach deinem aktuellen dazu, dein Plan läuft bis zum {{date}}.",
+    carryExtendYear:
+      "Beim Umziehen wird jetzt ein volles Jahr berechnet, auch wenn du gerade erst bezahlt hast. Du verlierst nichts: Das Jahr kommt nach deinem aktuellen dazu, dein Plan läuft bis zum {{date}}.",
     carryDeferred:
       "Heute wird nichts abgebucht. Die Abrechnung beim neuen Anbieter beginnt am {{date}}, wenn deine bezahlte Zeit endet.",
     pastDue:

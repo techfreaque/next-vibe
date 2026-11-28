@@ -55,7 +55,9 @@ export const translations: typeof enTranslations = {
     deadline:
       "Bez pośpiechu: Twój plan działa do {{date}}. Przenieś go w dowolnym momencie przed tą datą.",
     carryExtend:
-      "Wcześniejsze przeniesienie nic nie kosztuje: opłacone dni przechodzą razem z Tobą (pierwszy nowy okres trwa do {{date}}).",
+      "Przeniesienie pobiera teraz pełny miesiąc, nawet jeśli zapłaciłeś dopiero co. Nic nie tracisz: ten miesiąc dochodzi po zakończeniu obecnego, więc Twój plan działa do {{date}}.",
+    carryExtendYear:
+      "Przeniesienie pobiera teraz pełny rok, nawet jeśli zapłaciłeś dopiero co. Nic nie tracisz: ten rok dochodzi po zakończeniu obecnego, więc Twój plan działa do {{date}}.",
     carryDeferred:
       "Dziś nic nie pobieramy. Rozliczanie u nowego operatora zaczyna się {{date}}, gdy kończy się opłacony czas.",
     pastDue:

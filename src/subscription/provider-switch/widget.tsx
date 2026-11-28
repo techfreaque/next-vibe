@@ -122,7 +122,12 @@ function ProviderSwitchCard(): JSX.Element {
           data.billingStartAt &&
           !data.pastDue
         ? t("widget.carryDeferred", { date: fmt(data.billingStartAt) })
-        : t("widget.carryExtend", { date: fmt(data.firstPeriodEnd) });
+        : t(
+            data.billingInterval === BillingInterval.YEARLY
+              ? "widget.carryExtendYear"
+              : "widget.carryExtend",
+            { date: fmt(data.firstPeriodEnd) },
+          );
 
   return (
     <Div

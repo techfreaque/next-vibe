@@ -53,7 +53,9 @@ export const translations = {
     deadline:
       "No rush: your plan runs until {{date}}. Move it any time before then.",
     carryExtend:
-      "Moving early costs nothing extra: the days you already paid for carry over (first new period runs until {{date}}).",
+      "Moving charges one full month now, even if you just paid. Nothing is lost: that month is added after your current one ends, so your plan runs until {{date}}.",
+    carryExtendYear:
+      "Moving charges one full year now, even if you just paid. Nothing is lost: that year is added after your current one ends, so your plan runs until {{date}}.",
     carryDeferred:
       "Nothing is charged today. Billing on the new provider starts on {{date}}, when your paid time ends.",
     pastDue:

@@ -55,7 +55,9 @@ export const translations: typeof enTranslations = {
     deadline:
       "Pas de précipitation : votre forfait est actif jusqu'au {{date}}. Transférez-le quand vous voulez avant cette date.",
     carryExtend:
-      "Transférer tôt ne coûte rien de plus : les jours déjà payés sont conservés (la première nouvelle période dure jusqu'au {{date}}).",
+      "Le transfert facture maintenant un mois complet, même si vous venez de payer. Vous ne perdez rien : ce mois s'ajoute à la fin du mois en cours, votre forfait est donc actif jusqu'au {{date}}.",
+    carryExtendYear:
+      "Le transfert facture maintenant une année complète, même si vous venez de payer. Vous ne perdez rien : cette année s'ajoute à la fin de l'année en cours, votre forfait est donc actif jusqu'au {{date}}.",
     carryDeferred:
       "Rien n'est prélevé aujourd'hui. La facturation chez le nouveau prestataire commence le {{date}}, à la fin de votre temps payé.",
     pastDue:
