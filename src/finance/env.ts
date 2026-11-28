@@ -97,6 +97,22 @@ export const {
       "ISO timestamp the BRAVE_BALANCE_USD figure was read from the Brave API dashboard.",
     commented: true,
   },
+  BRAVE_DASHBOARD_EMAIL: {
+    schema: z.string().trim().email().optional(),
+    example: "you@example.com",
+    comment:
+      "Brave Search API dashboard login. With the password, the finance monitor signs in hourly (captcha solved in code, the emailed code is read from the Thea mailbox) and reads real month-to-date spend. Brave's code mail must reach THEA_MAIL_ADDRESS.",
+    commented: true,
+    fieldType: "email",
+    sensitive: true,
+  },
+  BRAVE_DASHBOARD_PASSWORD: {
+    schema: z.string().min(1).optional(),
+    example: "your-brave-dashboard-password",
+    comment: "Brave Search API dashboard password (see BRAVE_DASHBOARD_EMAIL).",
+    commented: true,
+    sensitive: true,
+  },
   YEP_BALANCE_AS_OF: {
     schema: z.string().datetime().optional(),
     example: "2026-11-28T00:00:00Z",

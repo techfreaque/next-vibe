@@ -34,6 +34,13 @@ import { FinanceSource, type FinanceSourceValue } from "../enum";
 import { financeEnv } from "../env";
 import type { LedgerUsageBreakdown, SpendBasis } from "../logic";
 import {
+  type BraveCredentials,
+  type BraveDeps,
+  braveReadingToResult,
+  liveBraveDeps,
+  readBraveDashboard,
+} from "./brave-dashboard";
+import {
   freedomDashboard,
   type ProviderDashboard,
   uncensoredDashboard,
@@ -627,7 +634,7 @@ const yep = createPrepaidSearchAdapter({
     configOf(financeEnv.YEP_BALANCE_USD, financeEnv.YEP_BALANCE_AS_OF),
 });
 
-const brave = createPrepaidSearchAdapter({
+const bravePrepaid = createPrepaidSearchAdapter({
   source: FinanceSource.BRAVE,
   label: "Brave Search",
   apiProvider: "brave",
@@ -636,6 +643,53 @@ const brave = createPrepaidSearchAdapter({
   envNames: { balance: "BRAVE_BALANCE_USD", asOf: "BRAVE_BALANCE_AS_OF" },
   readConfig: () =>
     configOf(financeEnv.BRAVE_BALANCE_USD, financeEnv.BRAVE_BALANCE_AS_OF),
+});
+
+/**
+ * Brave has no balance API. With BRAVE_DASHBOARD_EMAIL/PASSWORD set, the
+ * reader signs in to the dashboard (proof-of-work captcha + emailed code,
+ * brave-dashboard.ts) and reads real month-to-date spend (and the prepaid
+ * balance when a prepaid plan exists). Without them it falls back to the
+ * BRAVE_BALANCE_USD snapshot minus ledger spend, and skips when that is unset.
+ */
+export function createBraveAdapter(input: {
+  credentials: () => BraveCredentials | null;
+  deps: () => BraveDeps | null;
+}): ProviderAdapter {
+  return {
+    ...bravePrepaid,
+    spendBasis: "provider-api",
+    noEndpointReason: null,
+    async fetchBalance(http, apiKey, ledger) {
+      const credentials = input.credentials();
+      if (!credentials) {
+        return await bravePrepaid.fetchBalance(http, apiKey, ledger);
+      }
+      const deps = input.deps();
+      if (!deps) {
+        return {
+          status: "skipped",
+          reason:
+            "Brave dashboard needs Thea's mailbox (THEA_MAIL_ADDRESS, THEA_MAIL_HOST, THEA_MAIL_PASSWORD) for the sign-in code",
+        };
+      }
+      const result = await readBraveDashboard(deps, credentials);
+      return result.status === "ok"
+        ? braveReadingToResult(result.reading)
+        : { status: "failed", reason: result.reason };
+    },
+  };
+}
+
+const brave = createBraveAdapter({
+  credentials: () =>
+    financeEnv.BRAVE_DASHBOARD_EMAIL && financeEnv.BRAVE_DASHBOARD_PASSWORD
+      ? {
+          email: financeEnv.BRAVE_DASHBOARD_EMAIL,
+          password: financeEnv.BRAVE_DASHBOARD_PASSWORD,
+        }
+      : null,
+  deps: liveBraveDeps,
 });
 
 /**

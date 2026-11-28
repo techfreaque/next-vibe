@@ -341,6 +341,53 @@ export function readInboxMessage(
   });
 }
 
+export interface TakenMail {
+  uid: number;
+  from: string;
+  subject: string;
+  date: Date;
+  bodyText: string;
+}
+
+/**
+ * Newest UNSEEN INBOX mail whose sender contains `fromIncludes` and which
+ * arrived at or after `notBefore`. The mail is flagged \Seen before it is
+ * returned, so a one-time code is consumed exactly once. Null when none match.
+ */
+export function takeNewestUnseenMail(
+  config: SystemMailboxConfig["imap"],
+  options: { fromIncludes: string; notBefore: Date },
+): Promise<TakenMail | null> {
+  return withImap(config, async (imap) => {
+    await openInbox(imap, false);
+    const uids = await searchUids(imap, ["UNSEEN"]);
+    const fetched = await fetchRaw(imap, uids.slice(-20));
+    const parsed = await Promise.all(fetched.map(parseFull));
+    const match = parsed
+      .filter(
+        (m) =>
+          m.from.toLowerCase().includes(options.fromIncludes.toLowerCase()) &&
+          new Date(m.date).getTime() >= options.notBefore.getTime(),
+      )
+      .toSorted((a, b) => b.uid - a.uid)[0];
+    if (!match) {
+      return null;
+    }
+    await new Promise<void>((resolve, reject) => {
+      imap.addFlags(match.uid, "\\Seen", (error) =>
+        error ? reject(error) : resolve(),
+      );
+    });
+    return {
+      uid: match.uid,
+      from: match.from,
+      subject: match.subject,
+      date: new Date(match.date),
+      bodyText: match.bodyText,
+    };
+  });
+}
+
 const DELIVERY_REPORT_CHECKED = "SignupDsnChecked";
 const DELIVERY_REPORT_LIMIT = 50;
 const DELIVERY_REPORT_MAX_BYTES = 512_000;
