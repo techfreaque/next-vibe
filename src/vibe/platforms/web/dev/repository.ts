@@ -49,8 +49,10 @@ import {
   LOCAL_BASE_PORT,
   writePidFile,
 } from "../pid";
+import type { WebProxyPorts } from "../proxy";
 import { patchPublicUrlPort } from "../public-url";
 import type { DevRequestOutput } from "./definition";
+import { preflightDevPorts } from "./port-preflight";
 import { acquireDevStartupLock } from "./startup-lock";
 
 /**
@@ -108,6 +110,14 @@ export class DevRepository {
       (isLocalDev ? LOCAL_BASE_PORT : undefined) ??
       DevRepository.portFromUrl(coreEnv.NEXT_PUBLIC_APP_URL) ??
       3000;
+    const tanstack = data.framework === ServerFramework.TANSTACK;
+    const { resolveWebProxyPorts } = await import("../proxy");
+    const proxyPorts = await resolveWebProxyPorts(port);
+    const requiredPorts = [proxyPorts.appPort];
+    if (!tanstack || !proxyPorts.disableProxy) {
+      requiredPorts.push(proxyPorts.wsPort);
+    }
+
     const pidFile = DevRepository.activePidFile;
     const startupLock = acquireDevStartupLock(pidFile);
     if (!startupLock.acquired) {
@@ -127,29 +137,16 @@ export class DevRepository {
       process.exit(1);
     }
 
+    let portError: string | undefined;
     try {
-      // Let the previous owner finish writing its log before clearing the file.
-      const previousInstanceWarnings: Parameters<EndpointLogger["warn"]>[] = [];
-      killPreviousInstance(
-        pidFile,
-        {
-          ...logger,
-          warn: (...args) => {
-            previousInstanceWarnings.push(args);
-          },
-        },
-        undefined,
-        false,
-        // Leave time for the predecessor to exit after its own shutdown timer.
-        DEV_VITE_SHUTDOWN_GRACE_MS + 1000,
+      // Check before replacing the tracked instance or touching the database.
+      portError = await preflightDevPorts(
+        [...new Set([port, ...requiredPorts])],
+        (message) => logger.vibe(message),
       );
-      truncateServerLog();
-      truncateClientLogs();
-      for (const args of previousInstanceWarnings) {
-        logger.warn(...args);
+      if (!portError) {
+        DevRepository.claimSession(pidFile, port, logger);
       }
-      // Publish the new owner before terminal setup or any other asynchronous work.
-      writePidFile(pidFile, logger, [], port);
     } finally {
       const error = startupLock.release();
       if (error) {
@@ -157,6 +154,10 @@ export class DevRepository {
           pidFile,
         });
       }
+    }
+    if (portError) {
+      logger.error(portError);
+      process.exit(1);
     }
     // Guaranteed last-resort offline hint - process.on("exit") always fires, even on crash.
     // Skip if we're being replaced: the new instance already owns (or deleted) the PID file.
@@ -340,10 +341,11 @@ export class DevRepository {
       // Database setup failed critically, start server anyway
       return await DevRepository.startNextJsAndWait(
         port,
+        proxyPorts,
         logger,
         earlyExitHandler,
         data.profile,
-        data.framework === ServerFramework.TANSTACK,
+        tanstack,
       );
     }
 
@@ -353,10 +355,11 @@ export class DevRepository {
     // Start Next.js (or Vite for TanStack) and keep process alive
     return await DevRepository.startNextJsAndWait(
       port,
+      proxyPorts,
       logger,
       earlyExitHandler,
       data.profile,
-      data.framework === ServerFramework.TANSTACK,
+      tanstack,
       shutdownController,
       () =>
         DevRepository.startTaskRunnerIfEnabled(
@@ -366,6 +369,35 @@ export class DevRepository {
           shutdownController.signal,
         ),
     );
+  }
+
+  private static claimSession(
+    pidFile: string,
+    port: number,
+    logger: EndpointLogger,
+  ): void {
+    // Let the previous owner finish writing its log before clearing the file.
+    const previousInstanceWarnings: Parameters<EndpointLogger["warn"]>[] = [];
+    killPreviousInstance(
+      pidFile,
+      {
+        ...logger,
+        warn: (...args) => {
+          previousInstanceWarnings.push(args);
+        },
+      },
+      undefined,
+      false,
+      // Leave time for the predecessor to exit after its own shutdown timer.
+      DEV_VITE_SHUTDOWN_GRACE_MS + 1000,
+    );
+    truncateServerLog();
+    truncateClientLogs();
+    for (const args of previousInstanceWarnings) {
+      logger.warn(...args);
+    }
+    // Publish the new owner before terminal setup or any other asynchronous work.
+    writePidFile(pidFile, logger, [], port);
   }
 
   /**
@@ -466,6 +498,7 @@ export class DevRepository {
    */
   private static async startNextJsAndWait(
     port: number,
+    { appPort: nextPort, wsPort, disableProxy }: WebProxyPorts,
     logger: EndpointLogger,
     earlyExitHandler?: () => void,
     profile = false,
@@ -488,19 +521,7 @@ export class DevRepository {
       }
     }
 
-    // Port layout and the Bun proxy itself live behind ../proxy — see that
-    // module for the two modes (proxy / VIBE_DISABLE_PROXY) this selects.
-    const { resolveWebProxyPorts, startWebProxy } = await import("../proxy");
-    const {
-      appPort: nextPort,
-      wsPort,
-      disableProxy,
-    } = await resolveWebProxyPorts(port);
-
-    // Kill stale processes on all used ports.
-    // TanStack mode: Vite runs on nextPort (internal), proxy on wsPort (public) - same offsets as Next.js.
-    DevRepository.killProcessOnPort(nextPort, logger);
-    DevRepository.killProcessOnPort(wsPort, logger);
+    const { startWebProxy } = await import("../proxy");
 
     // WS proxy handle - started immediately for Next.js mode, but deferred
     // until AFTER Vite is ready for TanStack mode (early requests to the proxy

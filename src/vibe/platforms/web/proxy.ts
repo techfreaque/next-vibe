@@ -29,6 +29,7 @@ import { join } from "node:path";
 import type { EndpointLogger } from "../../logger/types";
 import { realtimeEnv } from "../../realtime/server/env";
 import { serverSystemEnv } from "./env";
+import { NEXT_PORT_OFFSET } from "./pid";
 
 /**
  * Offset of the WebSocket sidecar in direct mode, where the app server already
@@ -53,16 +54,14 @@ export interface WebProxyPorts {
  * the public port directly and every `disableProxy` branch downstream folds to
  * the no-proxy side, which is exactly the shape those branches already had.
  */
-export async function resolveWebProxyPorts(
-  port: number,
-): Promise<WebProxyPorts> {
-  const { NEXT_PORT_OFFSET } = await import("../../realtime/server/server");
+export function resolveWebProxyPorts(port: number): Promise<WebProxyPorts> {
+  // Resolve the layout without loading realtime or its database dependencies.
   const disableProxy = serverSystemEnv.VIBE_DISABLE_PROXY;
-  return {
+  return Promise.resolve({
     appPort: disableProxy ? port : port + NEXT_PORT_OFFSET,
     wsPort: disableProxy ? port + WS_SIDECAR_OFFSET : port,
     disableProxy,
-  };
+  });
 }
 
 export interface WebProxyHandle {
