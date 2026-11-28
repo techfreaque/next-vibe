@@ -648,7 +648,7 @@ export function TanstackPage({
       </PageSection>
 
       <Div className="border-y border-border bg-muted/50">
-        <Div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-2 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
+        <Div className="mx-auto flex w-full max-w-6xl flex-col items-start gap-2 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <P className="text-base text-foreground">
             <Span className="font-semibold">{t("developers.title")}</Span>{" "}
             <Span className="text-muted-foreground">

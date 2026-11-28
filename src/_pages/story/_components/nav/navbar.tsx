@@ -3,11 +3,13 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { StandardUserType } from "next-vibe/identity/user/types";
 import { Div } from "next-vibe/ui/components/div";
 import { Nav } from "next-vibe/ui/components/nav";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { LocalePicker } from "../../../_components/locale-picker";
 import { Logo } from "../../../_components/logo";
 import { ThemeToggle } from "../../../_components/theme-toggle";
+import { SITE_CONTAINER } from "../../constants";
 import { AppEntryButton } from "./app-entry-button";
 import { AuthButtons } from "./auth-buttons";
 import { MobileMenuClient } from "./mobile-menu-client";
@@ -37,7 +39,12 @@ export function Navbar({
 }: NavbarProps): JSX.Element {
   return (
     <Div className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-background/70">
-      <Div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+      <Div
+        className={cn(
+          SITE_CONTAINER,
+          "flex h-16 items-center justify-between gap-2",
+        )}
+      >
         {/* Logo */}
         <Div className="flex items-center gap-2 shrink-0">
           <Logo locale={locale} pathName="/story" />

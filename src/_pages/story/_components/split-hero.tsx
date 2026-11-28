@@ -19,6 +19,7 @@ import { useState } from "react";
 
 import { configScopedTranslation } from "@/env/i18n";
 
+import { SITE_CONTAINER } from "../constants";
 import { scopedTranslation } from "./i18n";
 
 export type ActiveSide =
@@ -196,64 +197,66 @@ export function SplitHero({
   return (
     <Div className="relative flex flex-col">
       {/* Intro section */}
-      <Div className="w-full bg-[#080010] px-6 py-14 md:py-20">
-        <Div className="max-w-2xl mx-auto text-center">
-          {/* Badge */}
-          <Div className="inline-flex items-center gap-2 px-3 py-1 mb-8 rounded-full border border-white/10 bg-white/5 text-white/40 text-xs font-medium tracking-wide">
-            {t("home.splitHero.badge")}
-          </Div>
-
-          {/* Header */}
-          <Div className="mb-4">
-            <H1 className="text-2xl md:text-4xl font-black text-white tracking-tighter leading-tight">
-              {t("home.splitHero.header")}
-            </H1>
-          </Div>
-
-          {/* Subheader - 3 punchy values */}
-          <Div className="mb-10">
-            <P className="text-sm md:text-base text-white/50 font-medium">
-              {t("home.splitHero.subheader")}
-            </P>
-          </Div>
-
-          {/* 4 chips - color-coded to panels below */}
-          <Div className="mb-3">
-            <Div className="text-xs font-bold text-white/30 uppercase tracking-widest mb-4">
-              {t("home.splitHero.introGuide")}
+      <Div className="w-full bg-[#080010] py-14 md:py-20">
+        <Div className={SITE_CONTAINER}>
+          <Div className="max-w-2xl mx-auto text-center">
+            {/* Badge */}
+            <Div className="inline-flex items-center gap-2 px-3 py-1 mb-8 rounded-full border border-white/10 bg-white/5 text-white/40 text-xs font-medium tracking-wide">
+              {t("home.splitHero.badge")}
             </Div>
-            <Div className="flex flex-wrap justify-center gap-2">
-              {chips.map((chip) => (
-                <Div
-                  key={chip.side}
-                  onClick={() => {
-                    handleClick(chip.side);
-                    setTimeout(() => {
-                      getElementById("universe-content")?.scrollIntoView({
-                        behavior: "smooth",
-                        block: "start",
-                      });
-                    }, 100);
-                  }}
-                  className={`cursor-pointer px-4 py-1.5 rounded-full border text-xs font-semibold transition-all duration-200 hover:opacity-80 ${chip.color} ${chip.bg} ${chip.border}`}
-                >
-                  {t(chip.key as Parameters<typeof t>[0])}
-                </Div>
-              ))}
-            </Div>
-          </Div>
 
-          {/* Footer - small team + bug report */}
-          <Div className="mt-10">
-            <Span className="text-xs text-white/25">
-              {t("home.splitHero.introHelp")}{" "}
-            </Span>
-            <Link
-              href={`/${locale}/help`}
-              className="text-xs text-white/40 underline underline-offset-2 hover:text-white/60 transition-colors"
-            >
-              {t("home.splitHero.introHelpCta")}
-            </Link>
+            {/* Header */}
+            <Div className="mb-4">
+              <H1 className="text-2xl md:text-4xl font-black text-white tracking-tighter leading-tight">
+                {t("home.splitHero.header")}
+              </H1>
+            </Div>
+
+            {/* Subheader - 3 punchy values */}
+            <Div className="mb-10">
+              <P className="text-sm md:text-base text-white/50 font-medium">
+                {t("home.splitHero.subheader")}
+              </P>
+            </Div>
+
+            {/* 4 chips - color-coded to panels below */}
+            <Div className="mb-3">
+              <Div className="text-xs font-bold text-white/30 uppercase tracking-widest mb-4">
+                {t("home.splitHero.introGuide")}
+              </Div>
+              <Div className="flex flex-wrap justify-center gap-2">
+                {chips.map((chip) => (
+                  <Div
+                    key={chip.side}
+                    onClick={() => {
+                      handleClick(chip.side);
+                      setTimeout(() => {
+                        getElementById("universe-content")?.scrollIntoView({
+                          behavior: "smooth",
+                          block: "start",
+                        });
+                      }, 100);
+                    }}
+                    className={`cursor-pointer px-4 py-1.5 rounded-full border text-xs font-semibold transition-all duration-200 hover:opacity-80 ${chip.color} ${chip.bg} ${chip.border}`}
+                  >
+                    {t(chip.key as Parameters<typeof t>[0])}
+                  </Div>
+                ))}
+              </Div>
+            </Div>
+
+            {/* Footer - small team + bug report */}
+            <Div className="mt-10">
+              <Span className="text-xs text-white/25">
+                {t("home.splitHero.introHelp")}{" "}
+              </Span>
+              <Link
+                href={`/${locale}/help`}
+                className="text-xs text-white/40 underline underline-offset-2 hover:text-white/60 transition-colors"
+              >
+                {t("home.splitHero.introHelpCta")}
+              </Link>
+            </Div>
           </Div>
         </Div>
       </Div>

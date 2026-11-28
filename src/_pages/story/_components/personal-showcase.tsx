@@ -31,6 +31,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { ExecBackend } from "@/ssh/enum";
 
+import { SITE_CONTAINER } from "../constants";
 import { mkAssistantMsg, mkDemoToolMsg, mkUserMsg } from "./demo-messages";
 import { scopedTranslation } from "./i18n";
 import { MockChatProvider } from "./mock-chat-provider";
@@ -599,9 +600,7 @@ export function PersonalShowcase({
 
   return (
     <Div className="relative overflow-hidden">
-      <Div
-        className={`relative mx-auto w-full max-w-6xl px-4 sm:px-6 ${onStoryPage ? "lg:px-8" : ""}`}
-      >
+      <Div className={cn(SITE_CONTAINER, "relative")}>
         <PersonalBlock
           onStoryPage={onStoryPage}
           label={t("home.personal.theaAdmin.label")}

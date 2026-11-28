@@ -19,10 +19,11 @@ import type { IconComponent } from "next-vibe/ui/lib/helper";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
+import { READING_MEASURE, SITE_CONTAINER } from "../constants";
 import { BreadcrumbTrail, type BreadcrumbTrailItem } from "./breadcrumbs";
 
-/** Shared page container: 16px gutters on phones, max-w-6xl on desktop. */
-export const CONTAINER = "mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8";
+/** Shared page container: same width and gutters as the navbar and footer. */
+export const CONTAINER = SITE_CONTAINER;
 
 // ─── Eyebrow ────────────────────────────────────────────────────────────────
 
@@ -271,28 +272,35 @@ export function PageSection({
         className,
       )}
     >
-      <Div className={cn(CONTAINER, narrow && "max-w-3xl")}>
-        {hasHeader && (
-          <Div
-            className={cn(
-              "mb-10 max-w-2xl md:mb-12",
-              centeredHeader && "mx-auto text-center",
-            )}
-          >
-            {label !== undefined && <SectionLabel>{label}</SectionLabel>}
-            {title !== undefined && (
-              <H2 className="border-none pb-0 text-3xl font-semibold tracking-tight text-balance md:text-4xl">
-                {title}
-              </H2>
-            )}
-            {intro !== undefined && (
-              <P className="mt-4 text-base leading-relaxed text-pretty text-muted-foreground md:text-lg">
-                {intro}
-              </P>
-            )}
-          </Div>
-        )}
-        {children}
+      <Div className={CONTAINER}>
+        <Div
+          className={cn(
+            narrow && READING_MEASURE,
+            narrow && centeredHeader && "mx-auto",
+          )}
+        >
+          {hasHeader && (
+            <Div
+              className={cn(
+                "mb-10 max-w-2xl md:mb-12",
+                centeredHeader && "mx-auto text-center",
+              )}
+            >
+              {label !== undefined && <SectionLabel>{label}</SectionLabel>}
+              {title !== undefined && (
+                <H2 className="border-none pb-0 text-3xl font-semibold tracking-tight text-balance md:text-4xl">
+                  {title}
+                </H2>
+              )}
+              {intro !== undefined && (
+                <P className="mt-4 text-base leading-relaxed text-pretty text-muted-foreground md:text-lg">
+                  {intro}
+                </P>
+              )}
+            </Div>
+          )}
+          {children}
+        </Div>
       </Div>
     </Section>
   );

@@ -16,6 +16,7 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { Link } from "next-vibe/ui/components/link";
 import { Main } from "next-vibe/ui/components/main";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { contactClientRepository } from "@/contact/repository-client";
@@ -28,6 +29,7 @@ import {
 } from "../story/_shared/breadcrumbs";
 import { GuideCardGrid } from "../story/blog/guide-links";
 import type { BlogPostSlug } from "../story/blog/posts-meta";
+import { SITE_CONTAINER } from "../story/constants";
 import { scopedTranslation as pageT } from "./i18n";
 import HelpPageClient from "./page-client";
 
@@ -138,7 +140,12 @@ export function TanstackPage({
           ...buildBreadcrumbList(locale, crumbs),
         }}
       />
-      <Div className="container max-w-6xl mx-auto pt-8 px-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <Div
+        className={cn(
+          SITE_CONTAINER,
+          "flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-8",
+        )}
+      >
         <BreadcrumbTrail items={buildBreadcrumbTrail(locale, crumbs)} />
         <Link
           href={`/${locale}/threads/incognito/new`}

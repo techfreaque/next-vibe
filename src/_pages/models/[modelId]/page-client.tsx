@@ -136,7 +136,7 @@ function ChatModelPage({
       </PageHero>
 
       {facts.isLegacy && facts.successor !== null && (
-        <Div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6 lg:px-8">
+        <Div className="mx-auto w-full max-w-6xl px-4 pt-10 sm:px-6">
           <Callout icon={History} tone="warning">
             <P className="m-0">
               {t("model.legacyBanner", {

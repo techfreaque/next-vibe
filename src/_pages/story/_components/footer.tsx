@@ -26,6 +26,7 @@ import { Separator } from "next-vibe/ui/components/separator";
 import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
 import { Ul } from "next-vibe/ui/components/ul";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type React from "react";
 
 import { GITHUB_REPO_URL } from "@/env/constants";
@@ -35,6 +36,7 @@ import { NewsletterSubscribeInline } from "@/newsletter/_components/newsletter-s
 import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 
 import { Logo } from "../../_components/logo";
+import { SITE_CONTAINER } from "../constants";
 import { scopedTranslation as investTranslation } from "../invest/i18n";
 import { FeaturedOn } from "./featured-on";
 import { scopedTranslation } from "./i18n";
@@ -73,7 +75,7 @@ const Footer: React.FC<FooterProps> = ({
 
   return (
     <FooterContainer className="w-full border-t border-border bg-muted/40">
-      <Div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 md:py-16">
+      <Div className={cn(SITE_CONTAINER, "py-12 md:py-16")}>
         {/* Newsletter capture on every non-home story page. The whole card
             drops for confirmed subscribers; pending shows "check your inbox". */}
         {!hideNewsletter && (

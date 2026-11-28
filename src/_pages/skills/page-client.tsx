@@ -10,6 +10,7 @@ import { Zap } from "next-vibe/ui/components/icons/Zap";
 import { Link } from "next-vibe/ui/components/link";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { H1, H2, P } from "next-vibe/ui/components/typography";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 import { lazy, Suspense } from "react";
 
@@ -17,6 +18,7 @@ import {
   BreadcrumbTrail,
   type BreadcrumbTrailItem,
 } from "../story/_shared/breadcrumbs";
+import { SITE_CONTAINER } from "../story/constants";
 import { scopedTranslation } from "./i18n";
 
 // Lazy-load the skills content to avoid circular dependency TDZ in SSR.
@@ -67,7 +69,7 @@ export function SkillsPageClient({
 
   return (
     <Div className="bg-background">
-      <Div className="container max-w-4xl mx-auto py-6 px-4">
+      <Div className={cn(SITE_CONTAINER, "py-6")}>
         <Div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <BreadcrumbTrail items={breadcrumbs} />
           <Link

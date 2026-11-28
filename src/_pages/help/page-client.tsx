@@ -21,10 +21,12 @@ import { Section } from "next-vibe/ui/components/section";
 import { Span } from "next-vibe/ui/components/span";
 import { H1, H2, H3, P } from "next-vibe/ui/components/typography";
 import { openUrl } from "next-vibe/ui/lib/location";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { ContactFormSection } from "@/_pages/story/_components/contact-form-section";
+import { SITE_CONTAINER } from "@/_pages/story/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import { getPricingParams } from "@/products/repository-client";
 
@@ -160,7 +162,7 @@ export default function HelpPageClient({
   ];
 
   return (
-    <Div className="container max-w-6xl mx-auto py-8 px-4">
+    <Div className={cn(SITE_CONTAINER, "py-8")}>
       <Div className="text-center mb-12">
         <H1 className="text-4xl font-bold mb-4 bg-clip-text text-transparent bg-linear-to-br from-cyan-500 to-blue-600 text-center">
           {t("pages.help.title")}

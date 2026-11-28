@@ -102,8 +102,9 @@ export function LegalDocument({
           "grid gap-10 py-10 md:py-14 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16",
         )}
       >
-        {/* Desktop: sticky TOC */}
-        <Nav className="hidden lg:block print:hidden">
+        {/* Desktop: sticky TOC. -ml-2 lines the link text (px-2 hover pills)
+            up with the site container edge. */}
+        <Nav className="hidden lg:-ml-2 lg:block print:hidden">
           <Div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pb-6">
             <P className="mb-3 px-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
               {tocLabel}

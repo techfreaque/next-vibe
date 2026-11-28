@@ -25,6 +25,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { SubscriptionStatusAdminFilter } from "@/subscription/admin/enum";
 
+import { SITE_CONTAINER } from "../constants";
 import {
   mkAssistantMsg,
   mkDemoExecuteToolMsg,
@@ -425,9 +426,7 @@ export function NextVibeShowcase({
 
   return (
     <Div className="relative overflow-hidden">
-      <Div
-        className={`relative mx-auto w-full max-w-6xl px-4 sm:px-6 ${onStoryPage ? "lg:px-8" : ""}`}
-      >
+      <Div className={cn(SITE_CONTAINER, "relative")}>
         <NextVibeBlock
           onStoryPage={onStoryPage}
           label={t("home.nextvibe.frameworkAdmin.label")}

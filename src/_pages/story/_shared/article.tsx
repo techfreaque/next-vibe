@@ -29,6 +29,7 @@ import { RelatedGuides, RelatedModels } from "../blog/guide-links";
 import { getBlogPostCard } from "../blog/posts-cards";
 import { type BlogPostSlug, formatPostDate } from "../blog/posts-meta";
 import type { RelatedModelLink } from "../blog/related-models-data";
+import { SITE_CONTAINER } from "../constants";
 import {
   BreadcrumbTrail,
   type BreadcrumbTrailItem,
@@ -36,8 +37,11 @@ import {
 } from "./breadcrumbs";
 import { CtaRow } from "./marketing";
 
-/** Reading column: 16px gutters on phones, 3xl measure on desktop. */
-export const READING_COLUMN = "mx-auto w-full max-w-3xl px-4 sm:px-6";
+/**
+ * Reading column: the site container (aligned with navbar/footer) with a 3xl
+ * measure for its direct children, so text starts at the navbar's left edge.
+ */
+export const READING_COLUMN = cn(SITE_CONTAINER, "*:max-w-3xl");
 
 // ─── Header ─────────────────────────────────────────────────────────────────
 

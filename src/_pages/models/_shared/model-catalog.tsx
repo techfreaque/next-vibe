@@ -278,6 +278,12 @@ export interface ModelCatalogProps {
   emptyText?: string;
   /** Extra trailing tab (e.g. the pricing widget's Features tab) */
   extraTab?: { label: string; content: ReactNode };
+  /**
+   * No inner horizontal padding: the catalog sits directly in the page
+   * container (models index), so tabs and rows line up with the site edge.
+   * Default (inset) is for use inside a card.
+   */
+  flush?: boolean;
   className?: string;
 }
 
@@ -287,6 +293,7 @@ export function ModelCatalog({
   linkModels = false,
   emptyText,
   extraTab,
+  flush = false,
   className,
 }: ModelCatalogProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -305,7 +312,12 @@ export function ModelCatalog({
 
   return (
     <Div className={cn("flex flex-col", className)} data-catalog="rows">
-      <Div className="flex flex-col gap-3 border-b px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+      <Div
+        className={cn(
+          "flex flex-col gap-3 border-b py-2 sm:flex-row sm:items-center sm:justify-between",
+          !flush && "px-3",
+        )}
+      >
         <Div
           role="tablist"
           aria-label={t("catalog.typesLabel")}
@@ -349,7 +361,9 @@ export function ModelCatalog({
       </Div>
 
       {showModels && (
-        <Div className="flex flex-col gap-10 p-5 sm:p-6">
+        <Div
+          className={cn("flex flex-col gap-10", flush ? "py-6" : "p-5 sm:p-6")}
+        >
           {entries.length === 0 && emptyText !== undefined && (
             <P className="py-8 text-center text-muted-foreground">
               {emptyText}

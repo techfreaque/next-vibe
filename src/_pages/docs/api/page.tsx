@@ -53,6 +53,7 @@ import {
 import { Callout, Cta } from "../../story/_shared/marketing";
 import { GuideCardGrid } from "../../story/blog/guide-links";
 import type { BlogPostSlug } from "../../story/blog/posts-meta";
+import { SITE_CONTAINER } from "../../story/constants";
 import { type CodeTab, CodeTabs } from "./_components/code-tabs";
 import {
   autoCode,
@@ -1303,20 +1304,22 @@ export function TanstackPage({
 
       {/* ── Closing CTA ─────────────────────────────────────────── */}
       <Div className="border-t border-border bg-muted/40 py-16 text-center md:py-20">
-        <H2 className="mx-auto m-0 max-w-2xl border-0 px-4 text-3xl font-semibold tracking-tight text-balance md:text-4xl">
-          {t("cta.title")}
-        </H2>
-        <P className="mx-auto mt-4 max-w-xl px-4 text-base text-muted-foreground md:text-lg">
-          {t("cta.subtitle")}
-        </P>
-        <Div className="mt-8 flex flex-col items-center justify-center gap-3 px-4 sm:flex-row">
-          <Cta href={keysHref} label={t("cta.button")} />
-          <Cta
-            href={unlockHref}
-            label={t("cta.secondary")}
-            variant="secondary"
-            arrow={false}
-          />
+        <Div className={SITE_CONTAINER}>
+          <H2 className="mx-auto m-0 max-w-2xl border-0 text-3xl font-semibold tracking-tight text-balance md:text-4xl">
+            {t("cta.title")}
+          </H2>
+          <P className="mx-auto mt-4 max-w-xl text-base text-muted-foreground md:text-lg">
+            {t("cta.subtitle")}
+          </P>
+          <Div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Cta href={keysHref} label={t("cta.button")} />
+            <Cta
+              href={unlockHref}
+              label={t("cta.secondary")}
+              variant="secondary"
+              arrow={false}
+            />
+          </Div>
         </Div>
       </Div>
     </Div>

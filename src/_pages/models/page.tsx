@@ -8,6 +8,7 @@ import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import { Div } from "next-vibe/ui/components/div";
 import { JsonLd, type JsonLdNode } from "next-vibe/ui/components/json-ld";
 import { Link } from "next-vibe/ui/components/link";
 import type { JSX } from "react";
@@ -144,12 +145,14 @@ export function TanstackPage(data: ModelsIndexPageData): JSX.Element {
               className={`${CONTAINER} py-12 md:py-16`}
             />
             <ModelDirectory locale={data.locale} groups={data.directory} />
-            <Link
-              href={`/${data.locale}/models/compare`}
-              className="text-primary underline"
-            >
-              {t("compareHub.title")}
-            </Link>
+            <Div className={`${CONTAINER} pb-4`}>
+              <Link
+                href={`/${data.locale}/models/compare`}
+                className="text-primary underline"
+              >
+                {t("compareHub.title")}
+              </Link>
+            </Div>
             <CompareSection locale={data.locale} />
           </>
         }

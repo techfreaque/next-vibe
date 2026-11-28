@@ -121,6 +121,7 @@ export function ModelsIndexClient({
           locale={locale}
           entriesByType={entriesByType}
           linkModels
+          flush
           emptyText={t("index.noResults", { query: query.trim() })}
         />
       </Div>

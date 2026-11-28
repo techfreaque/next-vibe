@@ -4,11 +4,13 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
+import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 
 import { buildBreadcrumbList } from "../../_components/structured-data";
 import { buildBreadcrumbTrail } from "../../story/_shared/breadcrumbs";
 import { CardLink, PageHero } from "../../story/_shared/marketing";
+import { SITE_CONTAINER } from "../../story/constants";
 import {
   canonicalComparisonPath,
   FEATURED_COMPARISON_PAIRS,
@@ -91,7 +93,7 @@ export function TanstackPage({
         subtitle={t("compareHub.description")}
         breadcrumbs={buildBreadcrumbTrail(locale, crumbs)}
       />
-      <Div className="mx-auto flex w-full max-w-4xl flex-col px-4 pb-12">
+      <Div className={cn(SITE_CONTAINER, "flex flex-col pb-12")}>
         {links.map(({ path, a, b }) => (
           <CardLink
             key={path}
