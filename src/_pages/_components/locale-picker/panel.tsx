@@ -7,11 +7,13 @@ import type {
 } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { Button } from "next-vibe/ui/components/button";
-import { Div } from "next-vibe/ui/components/div";
+import { Div, type DivRefObject } from "next-vibe/ui/components/div";
 import { Check } from "next-vibe/ui/components/icons/Check";
 import { Li } from "next-vibe/ui/components/li";
 import { Span } from "next-vibe/ui/components/span";
 import { Ul } from "next-vibe/ui/components/ul";
+import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { getElementById } from "next-vibe/ui/lib/dom";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX } from "react";
 import {
@@ -25,14 +27,33 @@ import {
 import { scopedTranslation } from "./i18n";
 import { getLocaleModel, type RegionEntry } from "./model";
 import { CurrencyTag, SearchField, SectionLabel } from "./parts";
+import {
+  forgetPickerSnapshot,
+  type PickerSnapshot,
+  rememberPickerSnapshot,
+} from "./reopen";
 import { useLocaleChoice } from "./use-locale-choice";
 
 export interface PanelProps {
   locale: CountryLanguage;
   user: JwtPayloadType;
-  /** Called right before a choice navigates (closes the host surface). */
-  onDone: () => void;
+  /**
+   * Host close hook. Picks apply in place (no reload) and the picker stays
+   * open, so the panel itself never calls it; hosts keep it for their own
+   * close buttons.
+   */
+  onDone?: () => void;
+  /**
+   * Host id from `usePickerReopen`. Set when the host can reopen the picker
+   * after a remount (Next.js `[locale]` layout); omit for hosts that cannot.
+   */
+  hostId?: string;
+  /** Snapshot taken right before the switch that remounted this host. */
+  restore?: PickerSnapshot | null;
 }
+
+/** Rapid clicks within this window collapse into one switch (the last pick). */
+const APPLY_DEBOUNCE_MS = 250;
 
 /**
  * Language + region picker: two panes side by side, like a settings window.
@@ -43,58 +64,92 @@ export interface PanelProps {
 export function LocalePickerPanel({
   locale,
   user,
-  onDone,
+  hostId,
+  restore,
 }: PanelProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const logger = useLogger();
+  const listRef = useRef<DivRefObject>(null);
+  const lastFocusId = useRef<string | null>(restore?.focusId ?? null);
+  const queryRef = useRef(restore?.query ?? "");
   const model = getLocaleModel(locale);
   const { choose } = useLocaleChoice(locale, user);
-  // Picks stay local: the switch (one client-side navigation, the UI
-  // re-renders in the new language without a reload) happens once, as soon as
-  // both language and region were chosen, or when the picker closes with
-  // whatever was changed. Hovering or picking a language warms its chunks.
+  // Every pick applies in place right away: the language switch is a
+  // client-side navigation (no reload), so the open picker re-renders in the
+  // picked language and stays open. Rapid clicks are debounced so only the
+  // last pick navigates. Hovering or picking a language warms its chunks.
   const [pendingLanguage, setPendingLanguage] = useState(model.language);
   const [pendingCountry, setPendingCountry] = useState(model.country);
-  const touched = useRef({ language: false, country: false });
   const latest = useRef({ language: pendingLanguage, country: pendingCountry });
-  const applied = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const apply = useCallback((): void => {
-    if (applied.current) {
-      return;
-    }
+    timer.current = undefined;
     const { language, country } = latest.current;
-    if (language === model.language && country === model.country) {
-      return;
+    if (hostId) {
+      // The Next.js build remounts the layout on a locale change: let the
+      // host reopen the picker in place (see reopen.ts).
+      rememberPickerSnapshot(
+        {
+          host: hostId,
+          focusId: lastFocusId.current,
+          scrollTop: listRef.current?.scrollTop ?? 0,
+          query: queryRef.current,
+        },
+        logger,
+      );
     }
-    applied.current = true;
     choose(language, country);
-  }, [choose, model.language, model.country]);
+  }, [choose, hostId, logger]);
   const applyRef = useRef(apply);
   useEffect(() => {
     applyRef.current = apply;
   }, [apply]);
-  // Closing the picker (unmount) applies a half-finished choice.
+  // Closing the picker inside the debounce window still applies the pick,
+  // without asking the host to reopen it.
   useEffect(() => {
     const ref = applyRef;
+    const pendingTimer = timer;
+    const focus = lastFocusId;
     return (): void => {
-      ref.current();
+      if (pendingTimer.current !== undefined) {
+        clearTimeout(pendingTimer.current);
+        focus.current = null;
+        ref.current();
+        forgetPickerSnapshot(logger);
+      }
     };
-  }, []);
+  }, [logger]);
+  // Still mounted after the locale changed: no remount happened (TanStack),
+  // so the snapshot is not needed and must not reopen a later picker.
+  const mountedLocale = useRef(locale);
+  useEffect(() => {
+    if (mountedLocale.current !== locale) {
+      mountedLocale.current = locale;
+      forgetPickerSnapshot(logger);
+    }
+  }, [locale, logger]);
   const pick = (
     language: Languages,
     country: Countries,
-    kind: "language" | "country",
+    focusId: string,
   ): void => {
-    touched.current[kind] = true;
+    lastFocusId.current = focusId;
     latest.current = { language, country };
     preloadClientLanguage(language);
     setPendingLanguage(language);
     setPendingCountry(country);
-    if (touched.current.language && touched.current.country) {
-      apply();
-      onDone();
+    if (timer.current !== undefined) {
+      clearTimeout(timer.current);
     }
+    timer.current = setTimeout(() => {
+      applyRef.current();
+    }, APPLY_DEBOUNCE_MS);
   };
-  const [query, setQuery] = useState("");
+  const [query, setQueryState] = useState(restore?.query ?? "");
+  const setQuery = (value: string): void => {
+    queryRef.current = value;
+    setQueryState(value);
+  };
   // The full region list is ~200 rows. Rendering it in the tap that opens the
   // picker kept the sheet from painting (INP ~190 ms on a mid-range phone):
   // paint languages + featured regions first, the long tail in a transition.
@@ -102,6 +157,20 @@ export function LocalePickerPanel({
   useEffect(() => {
     startTransition(() => setShowRest(true));
   }, []);
+  // After a remount (reopen.ts): restore the region scroll and the focused
+  // pick once the full list has rendered.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!restore || restored.current || !showRest) {
+      return;
+    }
+    restored.current = true;
+    listRef.current?.scrollTo({ top: restore.scrollTop });
+    if (restore.focusId) {
+      getElementById(restore.focusId)?.focus();
+    }
+  }, [restore, showRest]);
+  const idPrefix = hostId ?? "locale-picker";
   const currentRegion =
     model.regions.find((region) => region.code === pendingCountry) ??
     model.currentRegion;
@@ -121,12 +190,17 @@ export function LocalePickerPanel({
     return (
       <Button
         key={region.code}
+        id={`${idPrefix}-region-${region.code}`}
         variant="ghost"
         size="unset"
         aria-current={isCurrent ? "true" : undefined}
         aria-label={`${region.name}, ${t("pricesIn", { currency: region.currency })}`}
         onClick={() => {
-          pick(pendingLanguage, region.code, "country");
+          pick(
+            pendingLanguage,
+            region.code,
+            `${idPrefix}-region-${region.code}`,
+          );
         }}
         className={cn(
           "flex h-10 w-full min-w-0 items-center gap-2.5 rounded-md px-3 text-left text-sm hover:bg-muted",
@@ -163,6 +237,7 @@ export function LocalePickerPanel({
               return (
                 <Li key={entry.code} className="flex">
                   <Button
+                    id={`${idPrefix}-lang-${entry.code}`}
                     variant="outline"
                     size="unset"
                     aria-current={active ? "true" : undefined}
@@ -171,7 +246,11 @@ export function LocalePickerPanel({
                       preloadClientLanguage(entry.code);
                     }}
                     onClick={() => {
-                      pick(entry.code, pendingCountry, "language");
+                      pick(
+                        entry.code,
+                        pendingCountry,
+                        `${idPrefix}-lang-${entry.code}`,
+                      );
                     }}
                     className={cn(
                       "relative flex h-9 w-full items-center justify-center rounded-md px-2 text-sm hover:bg-muted @[34rem]:justify-start @[34rem]:border-transparent @[34rem]:bg-transparent @[34rem]:px-3",
@@ -207,7 +286,10 @@ export function LocalePickerPanel({
               placeholder={t("searchRegions")}
             />
           </Div>
-          <Div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+          <Div
+            ref={listRef}
+            className="min-h-0 flex-1 overflow-y-auto px-2 pb-2"
+          >
             {query ? (
               matches.length === 0 ? (
                 <Div className="px-3 py-6 text-center text-sm text-muted-foreground">

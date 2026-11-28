@@ -22,6 +22,7 @@ import { useState } from "react";
 import { scopedTranslation } from "./i18n";
 import { getLocaleModel } from "./model";
 import { LocalePickerPanel } from "./panel";
+import { usePickerReopen } from "./reopen";
 import { PickerSurface } from "./shell";
 import { useIsPhone } from "./use-is-phone";
 
@@ -40,6 +41,7 @@ export function LocalePicker({ locale, user }: LocalePickerProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { currentLanguage, currentRegion } = getLocaleModel(locale);
   const [open, setOpen] = useState(false);
+  const { hostId, restore } = usePickerReopen("navbar", () => setOpen(true));
   const triggerLabel = t("trigger", {
     language: currentLanguage.nativeName,
     region: currentRegion.name,
@@ -69,6 +71,8 @@ export function LocalePicker({ locale, user }: LocalePickerProps): JSX.Element {
       <LocalePickerPanel
         locale={locale}
         user={user}
+        hostId={hostId}
+        restore={restore}
         onDone={() => setOpen(false)}
       />
     </PickerSurface>
@@ -78,6 +82,11 @@ export function LocalePicker({ locale, user }: LocalePickerProps): JSX.Element {
 interface LocalePickerDialogProps extends LocalePickerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /**
+   * Which dialog host reopens after a locale switch remounts the layout.
+   * Only needed when two dialog hosts are mounted on one page.
+   */
+  reopenKey?: string;
 }
 
 /** Settings rows and menus: modal on desktop, bottom sheet on phone. */
@@ -86,13 +95,19 @@ export function LocalePickerDialog({
   user,
   open,
   onOpenChange,
+  reopenKey = "dialog",
 }: LocalePickerDialogProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const isPhone = useIsPhone();
+  const { hostId, restore } = usePickerReopen(reopenKey, () =>
+    onOpenChange(true),
+  );
   const panel = (
     <LocalePickerPanel
       locale={locale}
       user={user}
+      hostId={hostId}
+      restore={restore}
       onDone={() => onOpenChange(false)}
     />
   );

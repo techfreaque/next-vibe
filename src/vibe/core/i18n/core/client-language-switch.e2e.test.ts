@@ -33,15 +33,25 @@ const MARKER_SET = "window.__vibeSwitchMarker = 'kept'; true";
 const MARKER_READ = "window.__vibeSwitchMarker === 'kept'";
 const HTML_LANG = "document.documentElement.lang";
 
-/** Inside an open picker: Deutsch, then Germany (applies the switch once). */
+/**
+ * Inside an open picker: Deutsch applies right away (the open picker turns
+ * German, URL moves to /de-<region>), then Deutschland (now listed under its
+ * German name) switches the region, still in place.
+ */
 async function pickGerman(page: Page): Promise<void> {
   await page
     .getByRole("button", { name: "Deutsch", exact: true })
     .filter({ visible: true })
     .first()
     .click();
+  // The picker stays open and is rendered in German now
   await page
-    .getByRole("button", { name: /^Germany,/ })
+    .getByPlaceholder(pickerDe("searchRegions"))
+    .filter({ visible: true })
+    .first()
+    .waitFor({ timeout: E2E_HYDRATION_TIMEOUT_MS });
+  await page
+    .getByRole("button", { name: /^Deutschland,/ })
     .filter({ visible: true })
     .first()
     .click();
@@ -168,9 +178,34 @@ describe("E2E: client-side language switch", () => {
       await page.evaluate<boolean>(MARKER_SET);
 
       await settings.click();
-      // Desktop: the locale row opens a submenu with the picker panel
-      await page.getByRole("menuitem", { name: /English/ }).first().hover();
-      await pickGerman(page);
+      // Desktop: the locale row opens a submenu with the picker panel. Drive
+      // it by keyboard: a pointer travelling over sibling menu rows closes a
+      // Radix submenu, which is pointer choreography, not the switch. The
+      // submenu also closes when its trigger row re-renders in the new
+      // language, so the region pick reopens it.
+      const openSubmenu = async (row: RegExp): Promise<void> => {
+        await page.getByRole("menuitem", { name: row }).first().focus();
+        await page.keyboard.press("ArrowRight");
+      };
+      await openSubmenu(/English/);
+      const deutsch = page
+        .getByRole("button", { name: "Deutsch", exact: true })
+        .filter({ visible: true })
+        .first();
+      await deutsch.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForURL(new RegExp(`/de-[A-Z]+${path}`), {
+        timeout: E2E_HYDRATION_TIMEOUT_MS,
+      });
+      const region = page
+        .getByRole("button", { name: /^Deutschland,/ })
+        .filter({ visible: true })
+        .first();
+      if (!(await region.isVisible())) {
+        await openSubmenu(/Deutsch/);
+      }
+      await region.focus();
+      await page.keyboard.press("Enter");
       await expectInPlaceSwitch(page, path);
 
       await page
