@@ -69,8 +69,8 @@ import { type Resolution, RESOLUTION_MS, type TimeSeries } from "./fields";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface DataSourceChartWidgetProps {
-  definition: { POST: CreateApiEndpointAny };
-  label: string;
+  definition?: { POST: CreateApiEndpointAny };
+  label?: string;
   currency?: string;
 }
 
@@ -448,10 +448,14 @@ function useSimpleChart(
 
 export function DataSourceChartWidget({
   definition,
-  label,
+  label: labelOverride,
   currency,
 }: DataSourceChartWidgetProps): React.JSX.Element {
-  const { locale } = useWidgetContext();
+  const { endpoint, locale, t: translateEndpoint } = useWidgetContext();
+  // The shared data-source adapter registers this component directly.
+  const sourceEndpoint = definition?.POST ?? endpoint;
+  const label =
+    labelOverride ?? translateEndpoint(endpoint.titleShort ?? endpoint.title);
   const t = vibeSenseT.scopedT(locale).t;
   const navigation = useWidgetNavigation();
   const admin = useContext(AdminRecordContext);
@@ -467,8 +471,8 @@ export function DataSourceChartWidget({
   const [range, setRange] = useState(() => buildRange(30));
   const rangeDays = (range.to.getTime() - range.from.getTime()) / 86_400_000;
   const filters = useMemo(
-    () => getSourceFilters(definition.POST.fields),
-    [definition],
+    () => getSourceFilters(sourceEndpoint.fields),
+    [sourceEndpoint],
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [lastValue, setLastValue] = useState<number | null>(null);
@@ -570,7 +574,7 @@ export function DataSourceChartWidget({
   }, [navigation]);
 
   const handleCreateGraph = useCallback((): void => {
-    const nodeId = definition.POST.path.join("_").replaceAll("-", "_");
+    const nodeId = sourceEndpoint.path.join("_").replaceAll("-", "_");
     const params: Record<string, string | number | boolean | null> = {};
     for (const name of Object.keys(filters)) {
       const value = form?.getValues(name);
@@ -586,7 +590,7 @@ export function DataSourceChartWidget({
     navigation.push(graphsDefinitions.POST, {
       data: {
         name: label,
-        slug: definition.POST.path
+        slug: sourceEndpoint.path
           .join("-")
           .toLowerCase()
           .replaceAll(/[^a-z0-9-]/g, "-")
@@ -594,7 +598,7 @@ export function DataSourceChartWidget({
         config: {
           nodes: {
             [nodeId]: {
-              endpointPath: definition.POST.path.join("/"),
+              endpointPath: sourceEndpoint.path.join("/"),
               method: "POST",
               ...(admin ? { resolution, params } : {}),
               pane: 0,
@@ -607,7 +611,7 @@ export function DataSourceChartWidget({
         },
       },
     });
-  }, [navigation, definition, label, admin, filters, form, resolution]);
+  }, [navigation, sourceEndpoint, label, admin, filters, form, resolution]);
 
   const hasData = points.length > 0;
   const failed = Boolean(admin && response?.success === false && !isLoading);

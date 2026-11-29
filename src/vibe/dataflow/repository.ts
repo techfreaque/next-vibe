@@ -212,11 +212,14 @@ export class VibeSenseRepository {
           eq(pipelineGraphs.ownerId, user.id!),
         ),
       ];
-      if (search) {
+      const searchTerm = search?.trim();
+      if (searchTerm) {
+        const pattern = `%${searchTerm.replace(/[\\%_]/g, "\\$&")}%`;
         conditions.push(
           or(
-            ilike(pipelineGraphs.name, `%${search}%`),
-            ilike(pipelineGraphs.slug, `%${search}%`),
+            ilike(pipelineGraphs.name, pattern),
+            ilike(pipelineGraphs.slug, pattern),
+            ilike(pipelineGraphs.description, pattern),
           )!,
         );
       }

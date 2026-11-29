@@ -31,10 +31,13 @@ import {
   useWidgetForm,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
 } from "../../unified-ui/_shared/use-widget-context";
+import { useDirectoryHistory } from "../../unified-ui/hooks/use-directory-history";
 import { GraphOwnerType, GraphResolution } from "../enum";
+import { VIBE_SENSE_GRAPHS_ALIAS } from "./constants";
 import type definition from "./definition";
 
 type GraphListResponseOutput = typeof definition.GET.types.ResponseOutput;
@@ -94,10 +97,7 @@ function GraphCard({
   const isAdmin = graph.ownerType === GraphOwnerType.ADMIN;
 
   return (
-    <Div
-      className="cursor-pointer text-left w-full block group"
-      onClick={onClick}
-    >
+    <Div className="text-start w-full">
       <Card
         className={cn(
           "overflow-hidden transition-all duration-200",
@@ -136,9 +136,14 @@ function GraphCard({
             <Div className="flex-1 min-w-0">
               {/* Name + active badge row */}
               <Div className="flex items-start justify-between gap-2 mb-1 min-w-0">
-                <P className="font-semibold text-sm leading-tight truncate min-w-0 flex-1 group-hover:text-primary transition-colors">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={onClick}
+                  className="h-auto min-w-0 justify-start whitespace-normal p-0 text-start font-semibold leading-tight [overflow-wrap:anywhere] hover:bg-transparent hover:text-primary hover:underline"
+                >
                   {graph.name}
-                </P>
+                </Button>
                 <Badge
                   variant={graph.isActive ? "default" : "secondary"}
                   className={cn(
@@ -174,7 +179,7 @@ function GraphCard({
                   <Span className="text-[11px] capitalize font-medium">
                     {graph.ownerType === GraphOwnerType.SYSTEM
                       ? "System"
-                      : graph.ownerType === GraphOwnerType.ADMIN
+                      : isAdmin
                         ? "Admin"
                         : "User"}
                   </Span>
@@ -182,28 +187,24 @@ function GraphCard({
                 <Div className="flex items-center gap-2 flex-shrink-0">
                   {!isSystem && (
                     <Button
+                      type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-5 w-5 p-0 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                      title={t("widget.archive")}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onArchive();
-                      }}
+                      className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                      aria-label={t("widget.archive")}
+                      onClick={onArchive}
                     >
                       <Archive className="h-3 w-3" />
                     </Button>
                   )}
                   {!isSystem && (
                     <Button
+                      type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-5 w-5 p-0 text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
-                      title={t("widget.delete")}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDelete();
-                      }}
+                      className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive"
+                      aria-label={t("widget.delete")}
+                      onClick={onDelete}
                     >
                       <Trash className="h-3 w-3" />
                     </Button>
@@ -288,11 +289,16 @@ export function GraphListContainer(): React.JSX.Element {
   const endpointMutations = useWidgetEndpointMutations();
   const form = useWidgetForm<typeof definition.GET>();
 
+  const saveDirectoryHistory = useDirectoryHistory(
+    VIBE_SENSE_GRAPHS_ALIAS,
+    form?.getValues,
+  );
   const search = form?.watch("search") ?? "";
 
   const data = useWidgetValue<typeof definition.GET>();
-  const isLoading = data === null || data === undefined;
-  const isError = data !== null && data !== undefined && !data.graphs;
+  const response = useWidgetResponse();
+  const isError = response?.success === false;
+  const isLoading = !isError && !data;
   const isLoadingFresh = endpointMutations?.read?.isLoadingFresh ?? false;
   const isFetching = endpointMutations?.read?.isFetching ?? false;
   const isRefreshing = isFetching;
@@ -317,18 +323,20 @@ export function GraphListContainer(): React.JSX.Element {
     (graph: GraphSummary): void => {
       void (async (): Promise<void> => {
         const dataDef = await import("./[id]/data/definition");
+        saveDirectoryHistory();
         navigation.push(dataDef.default.GET, {
           urlPathParams: { id: graph.id },
           data: { resolution: GraphResolution.ONE_DAY },
         });
       })();
     },
-    [navigation],
+    [navigation, saveDirectoryHistory],
   );
 
   const handleCreate = useCallback((): void => {
     void (async (): Promise<void> => {
       const editDef = await import("./[id]/edit/definition");
+      saveDirectoryHistory();
       navigation.push(editDef.default.PUT, {
         urlPathParams: { id: "new" },
         onSuccessCallback: () => {
@@ -336,7 +344,7 @@ export function GraphListContainer(): React.JSX.Element {
         },
       });
     })();
-  }, [navigation, endpointMutations]);
+  }, [navigation, endpointMutations, saveDirectoryHistory]);
 
   const handleArchive = useCallback(
     (graph: GraphSummary): void => {
@@ -394,7 +402,10 @@ export function GraphListContainer(): React.JSX.Element {
 
   if (isError) {
     return (
-      <Div className="flex flex-col items-center justify-center gap-4 py-16">
+      <Div
+        role="alert"
+        className="flex flex-col items-center justify-center gap-4 py-16"
+      >
         <Div className="w-14 h-14 rounded-2xl bg-destructive/10 flex items-center justify-center">
           <AlertCircle className="h-6 w-6 text-destructive" />
         </Div>
@@ -408,6 +419,7 @@ export function GraphListContainer(): React.JSX.Element {
           variant="outline"
           size="sm"
           onClick={handleRefresh}
+          disabled={isFetching}
           className="gap-1.5"
         >
           <RefreshCw className="h-3.5 w-3.5" />
@@ -436,7 +448,7 @@ export function GraphListContainer(): React.JSX.Element {
           variant="ghost"
           size="sm"
           onClick={handleRefresh}
-          title={t("widget.refresh")}
+          aria-label={t("widget.refresh")}
           className="h-8 w-8 p-0"
         >
           <RefreshCw
@@ -488,6 +500,7 @@ export function GraphListContainer(): React.JSX.Element {
       <Div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
         <Input
+          aria-label={t("widget.searchPlaceholder")}
           value={search}
           onChangeText={(v) => form?.setValue("search", v)}
           placeholder={t("widget.searchPlaceholder")}
@@ -495,9 +508,11 @@ export function GraphListContainer(): React.JSX.Element {
         />
         {search && (
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+            aria-label={t("widget.clearSearch")}
             onClick={() => form?.setValue("search", "")}
           >
             <X className="h-3.5 w-3.5" />

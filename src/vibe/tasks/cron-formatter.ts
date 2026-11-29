@@ -486,11 +486,12 @@ export function calculateNextExecutionTime(
   schedule: string,
   timezone = "UTC",
   logger: EndpointLogger,
+  currentDate = new Date(),
 ): Date | null {
   try {
     const interval = cronParser.parse(schedule, {
       tz: timezone,
-      currentDate: new Date(),
+      currentDate,
     });
     return interval.next().toDate();
   } catch (error) {
@@ -500,6 +501,34 @@ export function calculateNextExecutionTime(
     });
     return null;
   }
+}
+
+/**
+ * The schedule boundary the queue is waiting for. Pulse evaluates cron
+ * expressions in UTC and catches up when a boundary was missed.
+ */
+export function getCronQueueExecutionTime(
+  task: {
+    schedule: string;
+    runOnce: boolean;
+    lastExecutedAt: Date | null;
+    createdAt: Date;
+  },
+  now: Date,
+  logger: EndpointLogger,
+): Date | null {
+  if (task.schedule === "manual") {
+    return null;
+  }
+  const anchor = task.lastExecutedAt ?? (task.runOnce ? task.createdAt : null);
+  const scheduled = calculateNextExecutionTime(
+    task.schedule,
+    "UTC",
+    logger,
+    anchor ?? now,
+  );
+  // Pulse picks up never-run recurring jobs as soon as it sees them.
+  return scheduled && (anchor ? scheduled : now);
 }
 
 /**

@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, count, eq, ilike, inArray, isNull, or } from "drizzle-orm";
+import { and, eq, ilike, inArray, isNull, or } from "drizzle-orm";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { ResponseType } from "../../../core/route/response.schema";
@@ -20,7 +20,7 @@ import { db } from "../../../database";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import type { EndpointLogger } from "../../../logger/types";
-import { calculateNextExecutionTime } from "../../cron-formatter";
+import { getCronQueueExecutionTime } from "../../cron-formatter";
 import {
   CronTaskHiddenFilter,
   CronTaskPriority,
@@ -36,24 +36,17 @@ import type {
   CronQueueListResponseOutput,
   CronQueueTask,
 } from "./definition";
+import { queueFilterKey } from "./filter-key";
 import type { CronQueueT } from "./i18n";
 
 export class CronQueueRepository {
   /**
-   * Format a DB row into the queue response shape, computing nextExecutionAt.
+   * Format a DB row with its queue execution time.
    */
   private static formatQueueTask(
     task: typeof cronTasks.$inferSelect,
-    logger: EndpointLogger,
+    nextExecutionAt: Date | null,
   ): CronQueueTask {
-    const nextExecutionAt = task.enabled
-      ? (calculateNextExecutionTime(
-          task.schedule,
-          task.timezone ?? "UTC",
-          logger,
-        )?.toISOString() ?? null)
-      : null;
-
     return {
       id: task.id,
       shortId: task.shortId,
@@ -82,7 +75,7 @@ export class CronQueueRepository {
       lastExecutionStatus: task.lastExecutionStatus ?? null,
       lastExecutionError: null, // populated by caller from execution history
       lastExecutionDuration: task.lastExecutionDuration ?? null,
-      nextExecutionAt,
+      nextExecutionAt: nextExecutionAt?.toISOString() ?? null,
       executionCount: task.executionCount,
       successCount: task.successCount,
       errorCount: task.errorCount,
@@ -138,20 +131,21 @@ export class CronQueueRepository {
         conditions.push(inArray(cronTasks.category, data.category));
       }
 
-      const limit = data.limit ? parseInt(data.limit, 10) : 200;
-      const offset = data.offset ? parseInt(data.offset, 10) : 0;
+      const limit = Math.max(1, Number.parseInt(data.limit ?? "", 10) || 200);
+      const offset = Math.max(0, Number.parseInt(data.offset ?? "", 10) || 0);
 
       const whereClause =
         conditions.length > 0 ? and(...conditions) : undefined;
 
       // Server-side search filter
       const searchTerm = data.search?.trim();
-      const searchCondition = searchTerm
+      const searchPattern = searchTerm?.replace(/[\\%_]/g, "\\$&");
+      const searchCondition = searchPattern
         ? or(
-            ilike(cronTasks.displayName, `%${searchTerm}%`),
-            ilike(cronTasks.routeId, `%${searchTerm}%`),
-            ilike(cronTasks.description, `%${searchTerm}%`),
-            ilike(cronTasks.category, `%${searchTerm}%`),
+            ilike(cronTasks.displayName, `%${searchPattern}%`),
+            ilike(cronTasks.routeId, `%${searchPattern}%`),
+            ilike(cronTasks.description, `%${searchPattern}%`),
+            ilike(cronTasks.category, `%${searchPattern}%`),
           )
         : undefined;
 
@@ -160,55 +154,66 @@ export class CronQueueRepository {
           ? and(whereClause, searchCondition)
           : (searchCondition ?? whereClause);
 
-      // Count
-      const [countRow] = await db
-        .select({ total: count(cronTasks.id) })
+      // Pulse does not maintain the stored nextExecutionAt field. Read only the
+      // fields it uses for timing, then load complete rows for the selected page.
+      const schedules = await db
+        .select({
+          id: cronTasks.id,
+          schedule: cronTasks.schedule,
+          lastExecutedAt: cronTasks.lastExecutedAt,
+          runOnce: cronTasks.runOnce,
+          createdAt: cronTasks.createdAt,
+        })
         .from(cronTasks)
         .where(fullWhereClause);
-      const totalTasks = countRow?.total ?? 0;
 
-      // Fetch all enabled tasks - we sort in-memory by nextExecutionAt after computing it
-      // (nextExecutionAt is computed, not stored, so we can't ORDER BY in SQL)
-      const rows = await db
-        .select()
-        .from(cronTasks)
-        .where(fullWhereClause)
-        .limit(limit)
-        .offset(offset);
+      const now = new Date();
+      const page = schedules
+        .map((task) => ({
+          id: task.id,
+          nextExecutionAt: getCronQueueExecutionTime(task, now, logger),
+        }))
+        .toSorted((a, b) => {
+          const first =
+            a.nextExecutionAt?.getTime() ?? Number.POSITIVE_INFINITY;
+          const second =
+            b.nextExecutionAt?.getTime() ?? Number.POSITIVE_INFINITY;
+          return first === second ? a.id.localeCompare(b.id) : first - second;
+        })
+        .slice(offset, offset + limit);
 
-      // Batch-load last execution summaries
-      const summaries = await CronTasksRepository.fetchLastExecutionSummaries(
-        rows.map((r) => r.id),
-      );
+      const totalTasks = schedules.length;
+      const filterKey = queueFilterKey(data);
+      if (page.length === 0) {
+        return success({ tasks: [], totalTasks, filterKey });
+      }
 
-      // Format + compute nextExecutionAt for each
-      const formatted = await Promise.all(
-        rows.map(async (row) => {
-          const task = CronQueueRepository.formatQueueTask(row, logger);
-          task.lastExecutionError = summaries.get(row.id) ?? null;
-          return translateTaskFields(task, row.userId, locale);
+      const ids = page.map((task) => task.id);
+      const [rows, summaries] = await Promise.all([
+        db
+          .select()
+          .from(cronTasks)
+          .where(and(fullWhereClause, inArray(cronTasks.id, ids))),
+        CronTasksRepository.fetchLastExecutionSummaries(ids),
+      ]);
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      const tasks = await Promise.all(
+        page.flatMap(({ id, nextExecutionAt }) => {
+          const row = byId.get(id);
+          if (!row) {
+            return [];
+          }
+          const task = CronQueueRepository.formatQueueTask(
+            row,
+            nextExecutionAt,
+          );
+          task.lastExecutionError = summaries.get(id) ?? null;
+          return [translateTaskFields(task, row.userId, locale)];
         }),
       );
 
-      // Sort by nextExecutionAt ascending (tasks without a nextExecutionAt go last)
-      const sorted = [...formatted].toSorted((a, b) => {
-        if (!a.nextExecutionAt && !b.nextExecutionAt) {
-          return 0;
-        }
-        if (!a.nextExecutionAt) {
-          return 1;
-        }
-        if (!b.nextExecutionAt) {
-          return -1;
-        }
-        return (
-          new Date(a.nextExecutionAt).getTime() -
-          new Date(b.nextExecutionAt).getTime()
-        );
-      });
-
-      logger.vibe("🚀 Task queue retrieved", { count: sorted.length });
-      return success({ tasks: sorted, totalTasks });
+      logger.vibe("🚀 Task queue retrieved", { count: tasks.length });
+      return success({ tasks, totalTasks, filterKey });
     } catch (error) {
       const parsedError = parseError(error);
       logger.error("Failed to fetch task queue", parsedError);

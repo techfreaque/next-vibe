@@ -39,6 +39,7 @@ import {
 } from "../../enum";
 import { taskOwnerSchema } from "../db";
 import { CRON_QUEUE_ALIAS } from "./constants";
+import { queueFilterKey } from "./filter-key";
 import { scopedTranslation } from "./i18n";
 
 const CronQueueContainer = lazyWidget(() =>
@@ -336,6 +337,11 @@ const { GET } = createEndpoint({
         label: "get.response.totalTasks",
         schema: z.coerce.number(),
       }),
+      filterKey: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.fields.search.label",
+        schema: z.string().optional(),
+      }),
     },
   }),
 
@@ -411,6 +417,7 @@ const { GET } = createEndpoint({
       default: {
         tasks: [],
         totalTasks: 0,
+        filterKey: queueFilterKey({}),
       },
     },
   },

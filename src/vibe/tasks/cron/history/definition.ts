@@ -65,6 +65,9 @@ export const { GET } = createEndpoint({
     UserRole.ADMIN,
   ],
   tags: ["get.tags.tasks" as const],
+  options: {
+    formOptions: { autoSubmit: true, debounceMs: 300 },
+  },
 
   fields: customWidgetObject({
     render: CronHistoryContainer,

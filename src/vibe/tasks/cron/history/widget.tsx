@@ -31,6 +31,7 @@ import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { type JSX, useId, useState } from "react";
 
+import { dateSchema } from "../../../core/definition/common.schema";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { Platform } from "../../../platforms/platforms";
 import { useRelatedEntityNavigation } from "../../../unified-ui/_shared/related-entities";
@@ -45,11 +46,12 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "../../../unified-ui/_shared/use-widget-context";
+import { useDirectoryHistory } from "../../../unified-ui/hooks/use-directory-history";
 import { FormAlertWidget } from "../../../unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "../../../unified-ui/widgets/interactive/navigate-button/widget";
 import { CronTaskPriorityOptions, CronTaskStatus } from "../../enum";
 import { scopedTranslation as tasksScopedTranslation } from "../../i18n";
-import { CRON_HISTORY_PAGE_SIZE } from "./constants";
+import { CRON_HISTORY_ALIAS, CRON_HISTORY_PAGE_SIZE } from "./constants";
 import type endpoints from "./definition";
 import type { CronHistoryExecution } from "./definition";
 
@@ -109,6 +111,16 @@ function formatDuration(ms: number, locale: CountryLanguage): string {
     unit: "second",
     maximumFractionDigits: 2,
   }).format(ms / 1000);
+}
+
+function readHistoryDate(value: Date | undefined): Date | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  const parsed = dateSchema.safeParse(value);
+  return parsed.success && Number.isFinite(parsed.data.getTime())
+    ? parsed.data
+    : undefined;
 }
 
 function ExecutionCard({
@@ -259,6 +271,10 @@ export function CronHistoryContainer({
   const navigate = useRelatedEntityNavigation();
   const form = useWidgetForm<typeof endpoints.GET>();
   const data = useWidgetValue<typeof endpoints.GET>();
+  const saveDirectoryHistory = useDirectoryHistory(
+    CRON_HISTORY_ALIAS,
+    form.getValues,
+  );
   const [datePickerVersion, setDatePickerVersion] = useState(0);
 
   const taskId = form.watch("taskId") ?? "";
@@ -266,16 +282,15 @@ export function CronHistoryContainer({
   const taskScope = form.watch("taskScope");
   const status = form.watch("status") ?? "";
   const priority = form.watch("priority") ?? "";
-  const startDate = form.watch("startDate");
-  const endDate = form.watch("endDate");
+  const startDate = readHistoryDate(form.watch("startDate"));
+  const endDate = readHistoryDate(form.watch("endDate"));
   const offset = form.watch("offset") ?? 0;
   const pageSize = form.watch("limit") || CRON_HISTORY_PAGE_SIZE;
   const setOffset = (value: number): void =>
     form.setValue("offset", value, { shouldDirty: true });
   const hasError = response?.success === false;
   const isLoading = !hasError && (!data || read?.isLoading);
-  const hasFilters = !!(
-    taskId ||
+  const hasSecondaryFilters = !!(
     taskName ||
     taskScope ||
     status ||
@@ -283,6 +298,7 @@ export function CronHistoryContainer({
     startDate ||
     endDate
   );
+  const hasFilters = !!taskId || hasSecondaryFilters;
 
   const changeFilter = (
     key: "taskId" | "taskName" | "priority" | "status",
@@ -343,11 +359,12 @@ export function CronHistoryContainer({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() =>
+            onClick={() => {
+              saveDirectoryHistory();
               navigate(
                 async () => (await import("../tasks/definition")).default.GET,
-              )
-            }
+              );
+            }}
           >
             <Clock className="size-4" />
             {t("widget.header.tasks")}
@@ -356,11 +373,12 @@ export function CronHistoryContainer({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() =>
+            onClick={() => {
+              saveDirectoryHistory();
               navigate(
                 async () => (await import("../stats/definition")).default.GET,
-              )
-            }
+              );
+            }}
           >
             <BarChart3 className="size-4" />
             {t("widget.header.stats")}
@@ -369,12 +387,13 @@ export function CronHistoryContainer({
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() =>
+            onClick={() => {
+              saveDirectoryHistory();
               navigate(
                 async () =>
                   (await import("../../pulse/history/definition")).default.GET,
-              )
-            }
+              );
+            }}
           >
             <Activity className="size-4" />
             {t("widget.header.pulse")}
@@ -404,7 +423,7 @@ export function CronHistoryContainer({
       {taskId && (
         <Div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
           <DetailGrid columns={2}>
-            {data?.selectedTask && (
+            {data?.selectedTask?.id === taskId && (
               <DetailField
                 label={t("get.fields.taskName.label")}
                 value={data.selectedTask.name}
@@ -511,12 +530,7 @@ export function CronHistoryContainer({
                 )}
               </Button>
             ))}
-            {(taskName ||
-              taskScope ||
-              status ||
-              priority ||
-              startDate ||
-              endDate) && (
+            {hasSecondaryFilters && (
               <Button
                 type="button"
                 variant="ghost"
@@ -571,6 +585,20 @@ export function CronHistoryContainer({
                   ? t("widget.emptyFiltered")
                   : t("widget.emptyUnfiltered")
               }
+              action={
+                isInteractive && hasFilters
+                  ? {
+                      label: t(
+                        hasSecondaryFilters
+                          ? "widget.filter.clear"
+                          : "widget.filter.allTasks",
+                      ),
+                      onClick: hasSecondaryFilters
+                        ? clearFilters
+                        : () => changeFilter("taskId", ""),
+                    }
+                  : undefined
+              }
             />
           ) : (
             data.executions.map((execution) => (
@@ -581,7 +609,10 @@ export function CronHistoryContainer({
                   taskId
                     ? undefined
                     : () => {
-                        clearFilters();
+                        form.setValue("taskName", "", { shouldDirty: true });
+                        form.setValue("taskScope", undefined, {
+                          shouldDirty: true,
+                        });
                         changeFilter("taskId", execution.taskId);
                       }
                 }

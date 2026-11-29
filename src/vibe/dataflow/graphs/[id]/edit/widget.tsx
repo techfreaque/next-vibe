@@ -39,6 +39,7 @@ import {
   useEdgesState,
   useNodesState,
   useReactFlow,
+  useStoreApi,
 } from "@xyflow/react";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
@@ -1927,7 +1928,7 @@ const NodePalette = React.memo(function NodePalette({
   t: TFn;
 }): React.JSX.Element {
   return (
-    <Div className="w-60 border-r bg-muted/10 overflow-y-auto shrink-0 flex flex-col">
+    <Div className="h-full w-full overflow-y-auto bg-muted/10">
       {/* Search */}
       <Div className="px-2 pt-2 pb-1 relative">
         <Input
@@ -2027,7 +2028,7 @@ function CanvasEmptyHint({ t }: { t: TFn }): React.JSX.Element {
 
 function KeyboardHints({ t }: { t: TFn }): React.JSX.Element {
   return (
-    <Div className="absolute bottom-12 right-2 flex flex-col items-end gap-1 pointer-events-none z-10 select-none">
+    <Div className="pointer-events-none absolute bottom-12 right-2 z-10 hidden select-none flex-col items-end gap-1 @[56rem]:flex">
       {[t("widget.shortcutDelete"), t("widget.shortcutSave")].map((hint) => (
         <Div
           key={hint}
@@ -2239,6 +2240,7 @@ function EditFormInner({
   const onSubmit = useWidgetOnSubmit();
   const isSubmitting = useWidgetIsSubmitting() ?? false;
   const reactFlow = useReactFlow();
+  const flowStore = useStoreApi();
 
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -2246,6 +2248,9 @@ function EditFormInner({
   const [dirty, setDirty] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(true);
+  const [mobilePanel, setMobilePanel] = useState<
+    "palette" | "settings" | "inspector" | null
+  >(null);
   const [triggerType, setTriggerType] = useState<"manual" | "cron">("manual");
   const [cronSchedule, setCronSchedule] = useState("0 6 * * *");
   const [confirmBackOpen, setConfirmBackOpen] = useState(false);
@@ -2452,7 +2457,12 @@ function EditFormInner({
     : null;
 
   const showNodeInspector =
-    selectedNodeConfig !== null && selectedNodeId !== null;
+    selectedNodeConfig !== null &&
+    selectedNodeConfig !== undefined &&
+    selectedNodeId !== null;
+  const showMobileSidebar =
+    mobilePanel === "settings" ||
+    (mobilePanel === "inspector" && showNodeInspector);
 
   // Derive GraphEdge[] from current React Flow edges for the connections display
   const currentGraphEdges = useMemo<GraphEdge[]>(
@@ -2572,9 +2582,10 @@ function EditFormInner({
         pos = position;
       } else {
         const viewport = reactFlow.getViewport();
+        const { width, height } = flowStore.getState();
         pos = {
-          x: (-viewport.x + 400) / viewport.zoom,
-          y: (-viewport.y + 250) / viewport.zoom,
+          x: (width / 2 - viewport.x) / viewport.zoom - 80,
+          y: (height / 2 - viewport.y) / viewport.zoom - 30,
         };
       }
 
@@ -2597,11 +2608,12 @@ function EditFormInner({
       setSelectedNodeId(nodeId);
       setDirty(true);
     },
-    [reactFlow, setNodes, workingNodes, endpointInfoMap],
+    [reactFlow, flowStore, setNodes, workingNodes, endpointInfoMap],
   );
 
   const handlePaneClick = useCallback((): void => {
     setSelectedNodeId(null);
+    setMobilePanel(null);
   }, []);
 
   const handleNameChange = useCallback(
@@ -2660,6 +2672,14 @@ function EditFormInner({
     [],
   );
 
+  const addFromPalette = useCallback(
+    (alias: string): void => {
+      stableAddNode(alias);
+      setMobilePanel(null);
+    },
+    [stableAddNode],
+  );
+
   const onDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
@@ -2716,6 +2736,7 @@ function EditFormInner({
       });
       if (selectedNodeId === nodeId) {
         setSelectedNodeId(null);
+        setMobilePanel((panel) => (panel === "inspector" ? null : panel));
       }
       setDirty(true);
     },
@@ -2833,7 +2854,7 @@ function EditFormInner({
 
   if (isLoading) {
     return (
-      <Div className="flex flex-col h-[calc(100vh-12rem)] min-h-[500px] animate-pulse">
+      <Div className="@container flex h-[calc(100vh-12rem)] min-h-[500px] min-w-0 flex-col animate-pulse">
         {/* Toolbar skeleton */}
         <Div className="flex items-center gap-2 px-3 py-1.5 border-b bg-background shrink-0 h-11">
           <Div className="h-6 w-16 bg-muted rounded" />
@@ -2844,14 +2865,14 @@ function EditFormInner({
         </Div>
         {/* Three-panel skeleton */}
         <Div className="flex flex-1 min-h-0">
-          <Div className="w-60 border-r bg-muted/10 flex flex-col gap-2 p-2 shrink-0">
+          <Div className="hidden w-60 shrink-0 flex-col gap-2 border-r bg-muted/10 p-2 @[56rem]:flex">
             <Div className="h-6 bg-muted rounded" />
             {[0, 1, 2, 3, 4, 5].map((i) => (
               <Div key={i} className="h-7 bg-muted/60 rounded" />
             ))}
           </Div>
           <Div className="flex-1 bg-muted/5" />
-          <Div className="w-70 border-l flex flex-col gap-3 p-3 shrink-0">
+          <Div className="hidden w-70 shrink-0 flex-col gap-3 border-l p-3 @[56rem]:flex">
             {[0, 1, 2, 3].map((i) => (
               <Div key={i} className="h-12 bg-muted rounded" />
             ))}
@@ -2864,7 +2885,7 @@ function EditFormInner({
   const nodeCount = Object.keys(workingNodes).length;
 
   return (
-    <Div className="flex flex-col h-[calc(100vh-12rem)] min-h-[500px]">
+    <Div className="@container flex h-[calc(100vh-12rem)] min-h-[500px] min-w-0 flex-col">
       {/* Unsaved changes dialog */}
       <Dialog open={confirmBackOpen} onOpenChange={setConfirmBackOpen}>
         <DialogContent>
@@ -2886,7 +2907,7 @@ function EditFormInner({
       </Dialog>
 
       {/* Top Toolbar */}
-      <Div className="flex items-center gap-2 px-3 py-1.5 border-b bg-background shrink-0">
+      <Div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-b bg-background px-3 py-1.5">
         <Button
           variant="ghost"
           size="sm"
@@ -2900,8 +2921,9 @@ function EditFormInner({
           variant="ghost"
           size="sm"
           onClick={() => setPaletteOpen(!paletteOpen)}
-          className="h-7 w-7 p-0 shrink-0"
-          title={t("widget.palette.toggle")}
+          className="hidden h-7 w-7 shrink-0 p-0 @[56rem]:inline-flex"
+          aria-label={t("widget.palette.toggle")}
+          aria-expanded={paletteOpen}
         >
           {paletteOpen ? (
             <PanelLeftClose className="h-3.5 w-3.5" />
@@ -2909,7 +2931,52 @@ function EditFormInner({
             <PanelLeftOpen className="h-3.5 w-3.5" />
           )}
         </Button>
-        <Div className="flex-1" />
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            setMobilePanel(mobilePanel === "palette" ? null : "palette")
+          }
+          className="h-8 w-8 shrink-0 p-0 @[56rem]:hidden"
+          aria-label={t("widget.palette.toggle")}
+          aria-expanded={mobilePanel === "palette"}
+        >
+          {mobilePanel === "palette" ? (
+            <PanelLeftClose className="h-4 w-4" />
+          ) : (
+            <PanelLeftOpen className="h-4 w-4" />
+          )}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() =>
+            setMobilePanel(mobilePanel === "settings" ? null : "settings")
+          }
+          className="h-8 w-8 shrink-0 p-0 @[56rem]:hidden"
+          aria-label={t("widget.graphSettings")}
+          aria-expanded={mobilePanel === "settings"}
+        >
+          <Settings className="h-4 w-4" />
+        </Button>
+        {showNodeInspector && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() =>
+              setMobilePanel(mobilePanel === "inspector" ? null : "inspector")
+            }
+            className="h-8 w-8 shrink-0 p-0 @[56rem]:hidden"
+            aria-label={t("widget.inspector.title")}
+            aria-expanded={mobilePanel === "inspector"}
+          >
+            <Wrench className="h-4 w-4" />
+          </Button>
+        )}
+        <Div className="ml-auto" />
         {/* Version history navigation - only when chain exists */}
         {versionChain.length > 1 && (
           <>
@@ -2983,21 +3050,31 @@ function EditFormInner({
         </Button>
       </Div>
 
-      {/* Three-panel layout */}
-      <Div className="flex flex-1 min-h-0">
-        {/* Left Sidebar - Node Palette (240px) */}
-        {paletteOpen && (
+      <Div className="relative flex min-h-0 min-w-0 flex-1">
+        <Div
+          className={cn(
+            "absolute inset-0 z-20 shrink-0 overflow-hidden bg-background @[56rem]:static @[56rem]:w-60 @[56rem]:border-r",
+            mobilePanel === "palette" ? "flex" : "hidden",
+            paletteOpen ? "@[56rem]:flex" : "@[56rem]:hidden",
+          )}
+        >
           <NodePalette
             paletteSearch={paletteSearch}
             setPaletteSearch={setPaletteSearch}
             paletteGroups={paletteGroups}
-            onAddNode={stableAddNode}
+            onAddNode={addFromPalette}
             t={t}
           />
-        )}
+        </Div>
 
         {/* Center - React Flow Canvas */}
-        <Div className="flex-1 min-w-0 relative">
+        <Div
+          className={cn(
+            "relative min-w-0 flex-1",
+            (mobilePanel === "palette" || showMobileSidebar) &&
+              "invisible @[56rem]:visible",
+          )}
+        >
           {nodeCount === 0 && <CanvasEmptyHint t={t} />}
           <KeyboardHints t={t} />
           <ReactFlow
@@ -3018,35 +3095,54 @@ function EditFormInner({
           >
             <Background />
             <Controls />
-            <MiniMap />
+            <MiniMap className="hidden @[56rem]:block" />
           </ReactFlow>
         </Div>
 
         {/* Right Panel - Node Inspector or Graph Settings (280px) */}
-        <Card className="w-70 border-l border-t-0 border-b-0 border-r-0 rounded-none overflow-hidden shrink-0 flex flex-col">
-          {showNodeInspector ? (
-            <NodeInspector
-              nodeId={selectedNodeId}
-              nodeConfig={selectedNodeConfig}
-              category={
-                endpointInfoMap.get(selectedNodeConfig.endpointPath ?? "")
-                  ?.category ?? "other"
-              }
-              endpointInfo={
-                endpointInfoMap.get(selectedNodeConfig.endpointPath ?? "") ??
-                DEFAULT_INFO
-              }
-              edges={currentGraphEdges}
-              onUpdate={updateNodeConfig}
-              onDelete={deleteNode}
-              onClose={handlePaneClick}
-              onOpenEndpoint={handleOpenEndpoint}
-              onSelectNode={handleSelectNode}
-              t={t}
-              deleteConfirmNodeId={deleteConfirmNodeId}
-              setDeleteConfirmNodeId={setDeleteConfirmNodeId}
-            />
-          ) : (
+        <Card
+          className={cn(
+            "absolute inset-0 z-20 shrink-0 flex-col overflow-hidden rounded-none border-0 bg-background @[56rem]:static @[56rem]:flex @[56rem]:w-70 @[56rem]:border-l",
+            showMobileSidebar ? "flex" : "hidden",
+          )}
+        >
+          {showNodeInspector && (
+            <Div
+              className={cn(
+                "h-full min-h-0",
+                mobilePanel !== "inspector" && "hidden @[56rem]:block",
+              )}
+            >
+              <NodeInspector
+                nodeId={selectedNodeId}
+                nodeConfig={selectedNodeConfig}
+                category={
+                  endpointInfoMap.get(selectedNodeConfig.endpointPath ?? "")
+                    ?.category ?? "other"
+                }
+                endpointInfo={
+                  endpointInfoMap.get(selectedNodeConfig.endpointPath ?? "") ??
+                  DEFAULT_INFO
+                }
+                edges={currentGraphEdges}
+                onUpdate={updateNodeConfig}
+                onDelete={deleteNode}
+                onClose={handlePaneClick}
+                onOpenEndpoint={handleOpenEndpoint}
+                onSelectNode={handleSelectNode}
+                t={t}
+                deleteConfirmNodeId={deleteConfirmNodeId}
+                setDeleteConfirmNodeId={setDeleteConfirmNodeId}
+              />
+            </Div>
+          )}
+          <Div
+            className={cn(
+              "h-full min-h-0",
+              mobilePanel !== "settings" && "hidden",
+              showNodeInspector ? "@[56rem]:hidden" : "@[56rem]:block",
+            )}
+          >
             <GraphSettingsPanel
               name={name}
               slug={slug}
@@ -3061,7 +3157,7 @@ function EditFormInner({
               onCronScheduleChange={handleCronScheduleChange}
               t={t}
             />
-          )}
+          </Div>
         </Card>
       </Div>
     </Div>

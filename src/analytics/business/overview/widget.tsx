@@ -33,6 +33,7 @@ import {
   useWidgetNavigation,
   useWidgetOnSubmit,
   useWidgetPlatform,
+  useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
@@ -123,6 +124,7 @@ function ratio(numerator: number, denominator: number): number | null {
 
 export function BusinessOverviewWidget(): JSX.Element {
   const value = useWidgetValue<typeof definition.GET>();
+  const response = useWidgetResponse();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
   const locale = useWidgetLocale();
@@ -180,7 +182,14 @@ export function BusinessOverviewWidget(): JSX.Element {
         }}
         isLoading={isFetching}
       />
-      {!value ? (
+      {response?.success === false ? (
+        <Div role="alert">
+          <EmptyBlock
+            title={t("get.errors.server.title")}
+            message={t("get.errors.server.description")}
+          />
+        </Div>
+      ) : !value ? (
         <Div className="flex flex-col gap-4" aria-busy="true">
           <KpiGrid columns={4}>
             {SKELETON_TILES.map((key) => (

@@ -127,6 +127,7 @@ export const translations: typeof enTranslations = {
       script: "Script (admin)",
     },
     inspector: {
+      title: "Inspector del nodo",
       display: "Visualización",
       color: "Color",
       pane: "Pane",

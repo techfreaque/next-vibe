@@ -814,16 +814,16 @@ export function CronTaskDetailContainer({
     "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400";
 
   return (
-    <Div className="flex flex-col gap-0 pb-8">
+    <Div className="@container flex min-w-0 flex-col gap-0 pb-8">
       {/* ── Top action bar ── */}
-      <Div className="sticky top-0 z-10 flex min-w-0 flex-col gap-3 border-b bg-background p-4 md:flex-row md:flex-wrap md:items-center">
-        <Div className="flex min-w-0 items-center gap-2 md:flex-1">
+      <Div className="sticky top-0 z-10 flex min-w-0 flex-col gap-3 border-b bg-background p-4 @[48rem]:flex-row @[48rem]:flex-wrap @[48rem]:items-center">
+        <Div className="flex min-w-0 items-center gap-2 @[48rem]:flex-1">
           <NavigateButtonWidget field={children.backButton} />
           <Div className="min-w-0 flex-1">
-            <Div className="truncate text-lg font-bold leading-tight">
+            <Div className="text-lg font-bold leading-tight [overflow-wrap:anywhere]">
               {task.displayName}
             </Div>
-            <Div className="mt-px truncate font-mono text-xs text-muted-foreground">
+            <Div className="mt-px font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">
               {task.routeId}
             </Div>
           </Div>

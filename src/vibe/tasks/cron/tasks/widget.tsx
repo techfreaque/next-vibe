@@ -68,6 +68,7 @@ import {
 } from "../../../unified-ui/_shared/use-widget-context";
 import { useApiMutation } from "../../../unified-ui/hooks/use-api-mutation";
 import { useApiQuery } from "../../../unified-ui/hooks/use-api-query";
+import { useDirectoryHistory } from "../../../unified-ui/hooks/use-directory-history";
 import { FormAlertWidget } from "../../../unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "../../../unified-ui/widgets/interactive/navigate-button/widget";
 import { formatCronSchedule } from "../../cron-formatter";
@@ -87,7 +88,7 @@ import {
 } from "../../enum";
 import { scopedTranslation as tasksScopedTranslation } from "../../i18n";
 import bulkEndpoints from "../bulk/definition";
-import { CRON_LIST_PAGE_SIZE } from "./constants";
+import { CRON_LIST_ALIAS, CRON_LIST_PAGE_SIZE } from "./constants";
 import type endpoints from "./definition";
 import type { CronTaskListResponseOutput } from "./definition";
 import type { CronTasksTranslationKey } from "./i18n";
@@ -599,6 +600,10 @@ export function CronTasksContainer({ field }: WidgetProps): React.JSX.Element {
   const user = useWidgetUser();
   const { t: tTasks } = tasksScopedTranslation.scopedT(locale);
   const form = useWidgetForm<typeof endpoints.GET>();
+  const saveDirectoryHistory = useDirectoryHistory(
+    CRON_LIST_ALIAS,
+    form.getValues,
+  );
   const [filters, setFilters] = useState<RequestOutput>();
   const filterTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
     undefined,
@@ -906,56 +911,63 @@ export function CronTasksContainer({ field }: WidgetProps): React.JSX.Element {
   const handleNavigateStats = useCallback((): void => {
     void (async (): Promise<void> => {
       const m = await import("../stats/definition");
+      saveDirectoryHistory();
       navigate(m.default.GET, {});
     })();
-  }, [navigate]);
+  }, [navigate, saveDirectoryHistory]);
 
   const handleNavigateGraphs = useCallback((): void => {
     void (async (): Promise<void> => {
       const graphsDef = await import("../../../dataflow/graphs/definition");
+      saveDirectoryHistory();
       navigate(graphsDef.default.GET, {
         data: { search: "cron" },
       });
     })();
-  }, [navigate]);
+  }, [navigate, saveDirectoryHistory]);
 
   const handleNavigateHistory = useCallback((): void => {
     void (async (): Promise<void> => {
       const m = await import("../history/definition");
+      saveDirectoryHistory();
       navigate(m.default.GET, {});
     })();
-  }, [navigate]);
+  }, [navigate, saveDirectoryHistory]);
 
   const handleNavigateQueue = useCallback((): void => {
     void (async (): Promise<void> => {
       const m = await import("../queue/definition");
+      saveDirectoryHistory();
       navigate(m.default.GET, {});
     })();
-  }, [navigate]);
+  }, [navigate, saveDirectoryHistory]);
 
   const handleCreate = useCallback((): void => {
     void (async (): Promise<void> => {
       const m = await import("./definition");
+      saveDirectoryHistory();
       navigate(m.default.POST, {
         popNavigationOnSuccess: 1,
       });
     })();
-  }, [navigate]);
+  }, [navigate, saveDirectoryHistory]);
 
   const handleView = useCallback(
     (task: Task): void => {
       void (async (): Promise<void> => {
         const m = await import("../[id]/definition");
+        saveDirectoryHistory();
         navigate(m.default.GET, { urlPathParams: { id: task.id } });
       })();
     },
-    [navigate],
+    [navigate, saveDirectoryHistory],
   );
 
   const handleEdit = useCallback(
     (task: Task): void => {
       void (async (): Promise<void> => {
         const m = await import("../[id]/definition");
+        saveDirectoryHistory();
         navigate(m.default.PUT, {
           urlPathParams: { id: task.id },
           data: {
@@ -976,7 +988,7 @@ export function CronTasksContainer({ field }: WidgetProps): React.JSX.Element {
         });
       })();
     },
-    [navigate],
+    [navigate, saveDirectoryHistory],
   );
 
   const handleDelete = useCallback(
@@ -994,6 +1006,7 @@ export function CronTasksContainer({ field }: WidgetProps): React.JSX.Element {
   );
 
   const handleTaskHistory = (task: Task): void => {
+    saveDirectoryHistory();
     navigateRelated(
       async () => (await import("../history/definition")).default.GET,
       {

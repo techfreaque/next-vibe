@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { saveAdminReviewScreenshots } from "next-vibe/tooling/testing/e2e/admin-review-screenshots";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
@@ -98,12 +98,15 @@ describe("Scheduled task operator workflow", () => {
     const locale = "en-US";
     const admin = await resolveTestAdminUser();
     const id = `qa-queue-cap-${randomUUID().slice(0, 8)}`;
-    const name = `Sample queued database check ${id.slice(-8)}`;
+    const marker = `Sample queued database check ${id.slice(-8)}`;
+    const name = `${marker} %_ literal`;
+    const otherName = `${marker} wildcard lookalike`;
+    const otherId = `${id}-other`;
     const { t } = queueTranslation.scopedT(locale);
     cleanup(async () => {
-      await db.delete(cronTasks).where(eq(cronTasks.id, id));
+      await db.delete(cronTasks).where(inArray(cronTasks.id, [id, otherId]));
     });
-    await db.insert(cronTasks).values({
+    const selectedTask = {
       id,
       shortId: id,
       userId: admin.id,
@@ -114,14 +117,34 @@ describe("Scheduled task operator workflow", () => {
       enabled: true,
       category: TaskCategory.TEST,
       priority: CronTaskPriority.LOW,
-    });
+    };
+    await db.insert(cronTasks).values([
+      selectedTask,
+      {
+        ...selectedTask,
+        id: otherId,
+        shortId: otherId,
+        displayName: otherName,
+      },
+    ]);
     await authAtlas(fixture, admin);
-    await fixture.goto(`/tools/cron-queue?arg.search=${encodeURIComponent(name)}`, locale);
+    await fixture.goto(`/tools/cron-queue?arg.search=${encodeURIComponent(`${marker} %_`)}`, locale);
     const tool = page.locator("#admin-tool-cron-queue");
-    await tool.getByRole("checkbox", { name: t("widget.bulk.selectTask", { name }), exact: true }).check();
+    await tool
+      .getByRole("checkbox", {
+        name: t("widget.bulk.selectTask", { name }),
+        exact: true,
+      })
+      .check({ timeout: 60_000 });
+    expect(await tool.getByText(otherName, { exact: true }).count()).toBe(0);
+    await tool.getByRole("button", { name: t("widget.bulk.disable"), exact: true }).click();
+    const review = page.getByRole("alertdialog");
+    await review.getByText(name, { exact: true }).waitFor();
+    const [before] = await db.select({ enabled: cronTasks.enabled }).from(cronTasks).where(eq(cronTasks.id, id));
+    expect(before?.enabled).toBe(true);
     await saveAdminReviewScreenshots(page, "vibe_tasks_cron_bulk_POST", locale);
     const result = await capture(bulk.POST, () =>
-      tool.getByRole("button", { name: t("widget.bulk.disable"), exact: true }).click(),
+      review.getByRole("button", { name: t("widget.bulk.disable"), exact: true }).click(),
     );
     expect(result.requestBody).toMatchObject({ ids: [id], action: "disable" });
     expect(result.response.success && result.response.data.succeeded).toBe(1);
@@ -129,5 +152,7 @@ describe("Scheduled task operator workflow", () => {
     await tool.getByText(name, { exact: true }).waitFor({ state: "hidden" });
     const [stored] = await db.select({ enabled: cronTasks.enabled }).from(cronTasks).where(eq(cronTasks.id, id));
     expect(stored?.enabled).toBe(false);
+    const [other] = await db.select({ enabled: cronTasks.enabled }).from(cronTasks).where(eq(cronTasks.id, otherId));
+    expect(other?.enabled).toBe(true);
   });
 });

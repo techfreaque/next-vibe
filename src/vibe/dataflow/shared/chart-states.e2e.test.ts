@@ -18,12 +18,44 @@ import creditsPurchased from "@/credits/data-sources/credits-purchased/definitio
 import { CreditIssueKind } from "@/credits/data-sources/credits-purchased/enum";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
+import chatDownvotes from "@/vibe/agent/chat/data-sources/chat-downvotes-total/definition";
 import { scopedTranslation as helpTranslation } from "@/vibe/help-tool/i18n";
 import { GraphResolution } from "../enum";
 import { scopedTranslation } from "../i18n";
 
 describe("Admin data-source charts", () => {
   const e2e = useE2E("analytics/data-source-chart");
+  e2e.it(
+    "renders a shared chart directly from its registered endpoint",
+    async (fixtures) => {
+      const { page } = fixtures;
+      const locale = "en-US";
+      const { POST } = chatDownvotes;
+      const alias = POST.aliases?.[0] ?? "chat-downvotes-total";
+      const path = `/api/${locale}/${POST.path.join("/")}`;
+      const { t } = scopedTranslation.scopedT(locale);
+      const data = POST.responseSchema.parse(POST.examples.responses?.default);
+      await authAtlas(fixtures, await resolveTestAdminUser());
+      await page.route(
+        (url) => url.pathname === path,
+        (route) => route.fulfill({ json: { success: true, data } }),
+      );
+      const loaded = page.waitForResponse(
+        (reply) =>
+          new URL(reply.url()).pathname === path &&
+          reply.request().method() === "POST",
+      );
+      await fixtures.goto(`/tools/${alias}`, locale);
+      expect((await loaded).ok()).toBe(true);
+      await page
+        .getByRole("combobox", { name: t("dataSourceWidget.period") })
+        .waitFor();
+      await page
+        .getByText(t("dataSourceWidget.noData"), { exact: true })
+        .waitFor();
+    },
+    90000,
+  );
   e2e.it(
     "distinguishes a failed read from zero points and changes the period and grouping",
     async (fixtures) => {

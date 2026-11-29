@@ -13,7 +13,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "next-vibe/ui/components/alert-dialog";
 import { Button } from "next-vibe/ui/components/button";
 import { Checkbox } from "next-vibe/ui/components/checkbox";
@@ -63,6 +62,7 @@ import {
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
@@ -88,9 +88,11 @@ import { scopedTranslation as tasksScopedTranslation } from "../../i18n";
 import cronTaskIdDefinition from "../[id]/definition";
 import bulkEndpoints from "../bulk/definition";
 import cronHistoryDefinition from "../history/definition";
+import { scopedTranslation as historyTranslation } from "../history/i18n";
 import cronTasksDefinition from "../tasks/definition";
 import type endpoints from "./definition";
 import type { CronQueueListResponseOutput } from "./definition";
+import { queueFilterKey } from "./filter-key";
 
 type Task = CronQueueListResponseOutput["tasks"][number];
 
@@ -286,6 +288,7 @@ function QueueRow({
   task,
   position,
   selected,
+  selectionDisabled,
   onToggleSelect,
   onEdit,
   onHistory,
@@ -299,6 +302,7 @@ function QueueRow({
   task: Task;
   position: number;
   selected: boolean;
+  selectionDisabled: boolean;
   onToggleSelect: (id: string) => void;
   onEdit: (task: Task) => void;
   onHistory: (task: Task) => void;
@@ -328,6 +332,7 @@ function QueueRow({
       <Div className="col-start-1 row-start-1 mt-1 shrink-0">
         <Checkbox
           checked={selected}
+          disabled={selectionDisabled}
           onCheckedChange={() => onToggleSelect(task.id)}
           aria-label={t("widget.bulk.selectTask", { name: task.displayName })}
         />
@@ -495,30 +500,37 @@ function QueueRow({
 // ---------------------------------------------------------------------------
 
 function BulkToolbar({
-  selectedCount,
+  selectedTasks,
   totalCount,
   allSelected,
   isBulkLoading,
   onSelectAll,
   onClearSelection,
   onBulkEnable,
-  onBulkDisable,
-  onBulkRun,
-  onBulkDelete,
+  onReviewAction,
   t,
 }: {
-  selectedCount: number;
+  selectedTasks: Task[];
   totalCount: number;
   allSelected: boolean;
   isBulkLoading: boolean;
   onSelectAll: () => void;
   onClearSelection: () => void;
   onBulkEnable: () => void;
-  onBulkDisable: () => void;
-  onBulkRun: () => void;
-  onBulkDelete: () => void;
+  onReviewAction: (action: "disable" | "run" | "delete") => void;
   t: ReturnType<typeof useWidgetTranslation<typeof endpoints.GET>>;
 }): React.JSX.Element {
+  const [review, setReview] = useState<"disable" | "run" | "delete" | null>(
+    null,
+  );
+  const selectedCount = selectedTasks.length;
+  const reviewLabel = t(
+    review === "disable"
+      ? "widget.bulk.disable"
+      : review === "run"
+        ? "widget.bulk.runNow"
+        : "widget.bulk.delete",
+  );
   return (
     <Div className="flex items-center gap-2 px-4 py-2 border-b bg-primary/5 flex-wrap">
       {/* Checkbox + count */}
@@ -557,7 +569,7 @@ function BulkToolbar({
           variant="outline"
           size="sm"
           className="h-7 px-2.5 text-xs gap-1.5"
-          onClick={onBulkDisable}
+          onClick={() => setReview("disable")}
           disabled={isBulkLoading}
         >
           {t("widget.bulk.disable")}
@@ -567,46 +579,74 @@ function BulkToolbar({
           variant="outline"
           size="sm"
           className="h-7 px-2.5 text-xs gap-1.5 text-success hover:text-success/80 border-success/30 hover:border-success/50"
-          onClick={onBulkRun}
+          onClick={() => setReview("run")}
           disabled={isBulkLoading}
         >
           <Play className="h-3 w-3" />
           {t("widget.bulk.runNow")}
         </Button>
 
-        {/* Delete with AlertDialog confirmation */}
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-7 px-2.5 text-xs gap-1.5 text-destructive hover:text-destructive border-destructive/30 hover:border-destructive/50"
-              disabled={isBulkLoading}
-            >
-              <Trash2 className="h-3 w-3" />
-              {t("widget.bulk.delete")}
-            </Button>
-          </AlertDialogTrigger>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-7 px-2.5 text-xs gap-1.5 text-destructive hover:text-destructive border-destructive/30 hover:border-destructive/50"
+          disabled={isBulkLoading}
+          onClick={() => setReview("delete")}
+        >
+          <Trash2 className="h-3 w-3" />
+          {t("widget.bulk.delete")}
+        </Button>
+        <AlertDialog
+          open={review !== null}
+          onOpenChange={(open) => {
+            if (!open) {
+              setReview(null);
+            }
+          }}
+        >
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {t("widget.bulk.confirmDeleteTitle")}
+                {review === "delete"
+                  ? t("widget.bulk.confirmDeleteTitle")
+                  : reviewLabel}
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {t("widget.bulk.confirmDelete").replace(
-                  "{count}",
-                  String(selectedCount),
-                )}
+                {review === "delete"
+                  ? t("widget.bulk.confirmDelete").replace(
+                      "{count}",
+                      String(selectedCount),
+                    )
+                  : t("widget.bulk.selected").replace(
+                      "{count}",
+                      String(selectedCount),
+                    )}
               </AlertDialogDescription>
             </AlertDialogHeader>
+            <Div className="max-h-40 overflow-y-auto">
+              {selectedTasks.map((task) => (
+                <Div key={task.id} className="text-sm [overflow-wrap:anywhere]">
+                  {task.displayName}
+                </Div>
+              ))}
+            </Div>
             <AlertDialogFooter>
               <AlertDialogCancel>{t("widget.bulk.cancel")}</AlertDialogCancel>
               <AlertDialogAction
-                className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
-                onClick={onBulkDelete}
+                disabled={isBulkLoading}
+                className={
+                  review === "delete"
+                    ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    : undefined
+                }
+                onClick={() => {
+                  if (review) {
+                    onReviewAction(review);
+                  }
+                }}
               >
-                {t("widget.bulk.delete")}
+                {reviewLabel}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -646,9 +686,13 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
   const t = useWidgetTranslation<typeof endpoints.GET>();
   const locale = useWidgetLocale();
   const { t: tTasks } = tasksScopedTranslation.scopedT(locale);
+  const { t: tPagination } = historyTranslation.scopedT(locale);
   const form = useWidgetForm<typeof endpoints.GET>();
 
-  const isLoading = endpointMutations?.read?.isLoading;
+  const read = endpointMutations?.read;
+  const response = useWidgetResponse();
+  const hasError = response?.success === false;
+  const isLoading = !hasError && (!data || read?.isLoading);
   const isTouch = useTouchDevice();
   const logger = useWidgetLogger();
   const user = useWidgetUser();
@@ -658,12 +702,33 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
 
   // ── Bulk selection state ──────────────────────────────────────────────────
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const pageIds = useMemo(
+    () => JSON.stringify(tasks.map(({ id }) => id).toSorted()),
+    [tasks],
+  );
+  const [selectionPageIds, setSelectionPageIds] = useState(pageIds);
+  if (selectionPageIds !== pageIds) {
+    setSelectionPageIds(pageIds);
+    setSelectedIds(new Set());
+  }
 
   // ── Bulk mutation ─────────────────────────────────────────────────────────
   const bulkMutation = useApiMutation(bulkEndpoints.POST, logger, user);
 
   // ── Search from form state ────────────────────────────────────────────────
   const search = form.watch("search") ?? "";
+  const offset = Math.max(
+    0,
+    Number.parseInt(form.watch("offset") ?? "", 10) || 0,
+  );
+  const pageSize = Math.max(
+    1,
+    Number.parseInt(form.watch("limit") ?? "", 10) || 200,
+  );
+  const changePage = (nextOffset: number): void => {
+    setSelectedIds(new Set());
+    form.setValue("offset", String(nextOffset), { shouldDirty: true });
+  };
 
   // ── Patch form helper ─────────────────────────────────────────────────────
   const patchForm = useCallback(
@@ -673,6 +738,8 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
       if (!form) {
         return;
       }
+      setSelectedIds(new Set());
+      form.setValue("offset", "0", { shouldDirty: true });
       if (patch.priority !== undefined) {
         form.setValue("priority", patch.priority, {
           shouldValidate: true,
@@ -733,9 +800,32 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
   // ── Hidden filter ─────────────────────────────────────────────────────────
   const hiddenValue = form.watch("hidden");
   const activeHiddenFilter = hiddenValue ?? CronTaskHiddenFilter.ALL;
+  const canSelect =
+    !hasError &&
+    !isLoading &&
+    !read?.isFetching &&
+    data?.filterKey ===
+      queueFilterKey({
+        search,
+        offset,
+        limit: pageSize,
+        hidden: activeHiddenFilter,
+        priority: priorityValue,
+        category: categoryValue,
+      });
 
   // All filtering is server-side; tasks from server are already filtered
   const filteredTasks = tasks;
+  const selectedTasks = useMemo(
+    () => filteredTasks.filter((task) => selectedIds.has(task.id)),
+    [filteredTasks, selectedIds],
+  );
+  const hasFilters = Boolean(
+    search.trim() ||
+    priorityValue?.length ||
+    categoryValue?.length ||
+    activeHiddenFilter !== CronTaskHiddenFilter.ALL,
+  );
 
   // ── Derived selection state ───────────────────────────────────────────────
   const allFilteredSelected =
@@ -766,7 +856,10 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
   // ── Bulk action executor ──────────────────────────────────────────────────
   const executeBulkAction = useCallback(
     (action: "enable" | "disable" | "run" | "delete") => {
-      const ids = [...selectedIds];
+      if (!canSelect || bulkMutation.isPending || selectedTasks.length === 0) {
+        return;
+      }
+      const ids = selectedTasks.map((task) => task.id);
       void bulkMutation
         .mutateAsync({ requestData: { ids, action } })
         .then(async (result) => {
@@ -783,7 +876,8 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
         });
     },
     [
-      selectedIds,
+      canSelect,
+      selectedTasks,
       bulkMutation,
       handleClearSelection,
       logger,
@@ -793,8 +887,9 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
 
   // ── Navigation handlers ───────────────────────────────────────────────────
   const handleRefresh = useCallback((): void => {
-    endpointMutations?.read?.refetch?.();
-  }, [endpointMutations]);
+    handleClearSelection();
+    void endpointMutations?.read?.refetch?.();
+  }, [endpointMutations, handleClearSelection]);
 
   const handleNavigateTasks = useCallback((): void => {
     navigate(cronTasksDefinition.GET, {});
@@ -949,18 +1044,17 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
       </Div>
 
       {/* ── Bulk toolbar (shown when items are selected) ─────────────── */}
-      {selectedIds.size > 0 && (
+      {canSelect && selectedTasks.length > 0 && (
         <BulkToolbar
-          selectedCount={selectedIds.size}
+          key={JSON.stringify(selectedTasks.map((task) => task.id))}
+          selectedTasks={selectedTasks}
           totalCount={filteredTasks.length}
           allSelected={allFilteredSelected}
           isBulkLoading={bulkMutation.isPending}
           onSelectAll={handleSelectAll}
           onClearSelection={handleClearSelection}
           onBulkEnable={() => executeBulkAction("enable")}
-          onBulkDisable={() => executeBulkAction("disable")}
-          onBulkRun={() => executeBulkAction("run")}
-          onBulkDelete={() => executeBulkAction("delete")}
+          onReviewAction={executeBulkAction}
           t={t}
         />
       )}
@@ -988,6 +1082,7 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
         {/* Select-all checkbox */}
         <Checkbox
           checked={allFilteredSelected}
+          disabled={!canSelect}
           aria-label={t("widget.bulk.selectAll")}
           onCheckedChange={
             allFilteredSelected ? handleClearSelection : handleSelectAll
@@ -1002,13 +1097,15 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
           <Input
             type="text"
             value={search}
-            onChangeText={(val) =>
+            onChangeText={(val) => {
+              handleClearSelection();
+              form.setValue("offset", "0", { shouldDirty: true });
               form.setValue("search", val, {
                 shouldValidate: true,
                 shouldDirty: true,
                 shouldTouch: true,
-              })
-            }
+              });
+            }}
             placeholder={t("widget.search.placeholder")}
             aria-label={t("get.fields.search.label")}
             className="pl-8 h-8 text-sm"
@@ -1095,6 +1192,21 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
         </Select>
       </Div>
 
+      {hasError && (
+        <Div
+          role="alert"
+          className="flex flex-col items-center gap-3 px-4 py-10"
+        >
+          <ResultBanner
+            variant="danger"
+            title={t("get.errors.internal.title")}
+          />
+          <Button type="button" variant="outline" onClick={handleRefresh}>
+            {t("widget.header.refresh")}
+          </Button>
+        </Div>
+      )}
+
       {/* ── Loading ──────────────────────────────────────────────────── */}
       {isLoading && (
         <Div className="flex flex-col items-center justify-center gap-3 py-16">
@@ -1106,14 +1218,15 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
       )}
 
       {/* ── Queue list ───────────────────────────────────────────────── */}
-      {!isLoading && filteredTasks.length > 0 && (
+      {!hasError && !isLoading && filteredTasks.length > 0 && (
         <Div className="divide-y">
           {filteredTasks.map((task, index) => (
             <QueueRow
               key={task.id}
               task={task}
-              position={index + 1}
+              position={offset + index + 1}
               selected={selectedIds.has(task.id)}
+              selectionDisabled={!canSelect || bulkMutation.isPending}
               onToggleSelect={handleToggleSelect}
               onEdit={handleEdit}
               onHistory={handleTaskHistory}
@@ -1129,26 +1242,26 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
       )}
 
       {/* ── Empty state ──────────────────────────────────────────────── */}
-      {!isLoading && filteredTasks.length === 0 && (
+      {!hasError && !isLoading && filteredTasks.length === 0 && (
         <Div className="flex flex-col items-center justify-center gap-4 py-16 text-center px-4">
-          {tasks.length === 0 ? (
+          {!hasFilters ? (
             <Circle className="h-10 w-10 text-muted-foreground" />
           ) : (
             <XCircle className="h-10 w-10 text-muted-foreground" />
           )}
           <Div className="flex flex-col gap-1">
             <Span className="font-medium text-sm">
-              {tasks.length === 0
+              {!hasFilters
                 ? t("widget.empty.noTasks")
                 : t("widget.empty.noMatches")}
             </Span>
             <Span className="text-xs text-muted-foreground">
-              {tasks.length === 0
+              {!hasFilters
                 ? t("widget.empty.noTasksDesc")
                 : t("widget.empty.noMatchesDesc")}
             </Span>
           </Div>
-          {tasks.length > 0 && (
+          {hasFilters && (
             <Button
               type="button"
               variant="outline"
@@ -1159,6 +1272,37 @@ export function CronQueueContainer({ field }: WidgetProps): React.JSX.Element {
               {t("widget.empty.clearFilters")}
             </Button>
           )}
+        </Div>
+      )}
+      {!hasError && !isLoading && (offset > 0 || totalTasks > pageSize) && (
+        <Div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3">
+          <Span className="text-sm text-muted-foreground">
+            {tPagination("widget.pagination.info", {
+              page: Math.floor(offset / pageSize) + 1,
+              totalPages: Math.max(1, Math.ceil(totalTasks / pageSize)),
+              total: totalTasks,
+            })}
+          </Span>
+          <Div className="flex gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!canSelect || offset === 0}
+              onClick={() => changePage(Math.max(0, offset - pageSize))}
+            >
+              {tPagination("widget.pagination.prev")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!canSelect || offset + pageSize >= totalTasks}
+              onClick={() => changePage(offset + pageSize)}
+            >
+              {tPagination("widget.pagination.next")}
+            </Button>
+          </Div>
         </Div>
       )}
     </Div>

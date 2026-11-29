@@ -113,6 +113,7 @@ export const translations = {
       script: "Script (admin)",
     },
     inspector: {
+      title: "Node inspector",
       display: "Display",
       color: "Color",
       pane: "Pane",

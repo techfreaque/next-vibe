@@ -65,6 +65,7 @@ import { BooleanFieldWidget } from "../../../unified-ui/widgets/form-fields/bool
 import { TextFieldWidget } from "../../../unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "../../../unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "../../../unified-ui/widgets/interactive/submit-button/widget";
+import { matchingBulkReview } from "./bulk-review";
 import { ERROR_LOGS_PAGE_SIZE } from "./constants";
 import type endpoints from "./definition";
 import type {
@@ -600,7 +601,7 @@ export function ErrorLogsContainer(): JSX.Element {
   const [pendingFingerprint, setPendingFingerprint] = useState<string | null>(
     null,
   );
-  const [confirmBulk, setConfirmBulk] = useState(false);
+  const [bulkReview, setBulkReview] = useState<string[] | null>(null);
   const [filterDraft, setFilterDraft] = useState<SecondaryFilters | null>(null);
   /** Last resolve/reopen, for the confirmation line with Undo. */
   const [lastAction, setLastAction] = useState<{
@@ -630,9 +631,12 @@ export function ErrorLogsContainer(): JSX.Element {
   const offset = form.watch("offset") ?? 0;
   const hasError = response?.success === false;
   const isLoading = !hasError && !data;
+  const reviewedFingerprints = matchingBulkReview(bulkReview, data?.logs);
 
-  const setOffset = (value: number): void =>
+  const setOffset = (value: number): void => {
+    setBulkReview(null);
     form.setValue("offset", value, { shouldDirty: true });
+  };
   const setText = (
     key: "search" | "endpoint" | "errorType" | "fingerprint",
     value: string,
@@ -683,11 +687,12 @@ export function ErrorLogsContainer(): JSX.Element {
 
   const resolveShown = (fingerprints: string[]): void => {
     const submit = patchEndpoint.update?.submit;
-    setConfirmBulk(false);
+    setBulkReview(null);
     if (!submit || fingerprints.length === 0) {
       return;
     }
     const action = { fingerprints, label: null, resolved: true };
+    setFailedFingerprint(null);
     setLastAction({ ...action, settled: false });
     void submit({ fingerprints, resolved: true }).finally(() => {
       setLastAction({ ...action, settled: true });
@@ -705,6 +710,7 @@ export function ErrorLogsContainer(): JSX.Element {
       label: lastAction.label,
       resolved: !lastAction.resolved,
     };
+    setFailedFingerprint(null);
     setLastAction({ ...next, settled: false });
     void submit({
       fingerprints: next.fingerprints,
@@ -897,7 +903,10 @@ export function ErrorLogsContainer(): JSX.Element {
               form.setValue("to", patch.to, { shouldDirty: true });
             }
           }}
-          onRefresh={() => void read?.refetch()}
+          onRefresh={() => {
+            setBulkReview(null);
+            void read?.refetch();
+          }}
           isLoading={read?.isLoading}
           filters={chips}
           onClearFilters={hasFilters ? clearFilters : undefined}
@@ -973,6 +982,14 @@ export function ErrorLogsContainer(): JSX.Element {
       )}
 
       {!hasError && <FormAlertWidget field={{}} />}
+      {isInteractive &&
+        lastAction?.settled &&
+        lastPatch?.success === false &&
+        !failedFingerprint && (
+          <Div role="alert" className="text-sm text-destructive">
+            {t("widget.list.resolveFailed")}
+          </Div>
+        )}
       {hasError && (
         <EmptyBlock
           icon={<AlertTriangle className="size-7" />}
@@ -1184,18 +1201,22 @@ export function ErrorLogsContainer(): JSX.Element {
                       <Button
                         type="button"
                         size="sm"
-                        variant={confirmBulk ? "destructive" : "outline"}
+                        variant={
+                          reviewedFingerprints ? "destructive" : "outline"
+                        }
                         className="h-8 text-xs"
-                        disabled={patchEndpoint.update?.isSubmitting}
+                        disabled={
+                          patchEndpoint.update?.isSubmitting || read?.isFetching
+                        }
                         onClick={() =>
-                          confirmBulk
-                            ? resolveShown(data.logs.map((l) => l.fingerprint))
-                            : setConfirmBulk(true)
+                          reviewedFingerprints
+                            ? resolveShown(reviewedFingerprints)
+                            : setBulkReview(data.logs.map((l) => l.fingerprint))
                         }
                       >
-                        {confirmBulk
+                        {reviewedFingerprints
                           ? t("widget.list.bulkConfirm", {
-                              count: data.logs.length,
+                              count: reviewedFingerprints.length,
                             })
                           : t("widget.list.bulkResolveOf", {
                               shown: data.logs.length,
@@ -1203,6 +1224,16 @@ export function ErrorLogsContainer(): JSX.Element {
                             })}
                       </Button>
                     )}
+                  {reviewedFingerprints && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setBulkReview(null)}
+                    >
+                      {t("widget.list.dismiss")}
+                    </Button>
+                  )}
                   <Input
                     type="text"
                     name="search"

@@ -115,6 +115,7 @@ export const translations: typeof enTranslations = {
       script: "स्क्रिप्ट (एडमिन)",
     },
     inspector: {
+      title: "नोड निरीक्षक",
       display: "डिस्प्ले",
       color: "रंग",
       pane: "पेन",

@@ -131,6 +131,7 @@ export const translations: typeof enTranslations = {
       script: "Skript (Admin)",
     },
     inspector: {
+      title: "Knoteninspektor",
       display: "Anzeige",
       color: "Farbe",
       pane: "Bereich",
