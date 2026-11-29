@@ -221,6 +221,16 @@ describe("request id propagation", () => {
     }
   });
 
+  it("distinguishes overlapping same-origin pre-request failures from sequential retries", async () => {
+    const { describePreRequestFailure } = await import("./call-api");
+    const first = { reportedAt: 9_000, noRequestStart: true };
+    expect(describePreRequestFailure(true, 900, first)).toBe("overlapping-no-request-start");
+    expect(describePreRequestFailure(true, 9_000, first)).toBe("single-no-request-start");
+    expect(describePreRequestFailure(true, 900, undefined)).toBe("single-no-request-start");
+    expect(describePreRequestFailure(true, 900, { ...first, noRequestStart: false })).toBe("single-no-request-start");
+    expect(describePreRequestFailure(false, 900, first)).toBeUndefined();
+  });
+
   it("reports a proxy error envelope without handing a malformed error to callers", async () => {
     const { callApi } = await import("./call-api");
     const rows: LogRow[] = [];

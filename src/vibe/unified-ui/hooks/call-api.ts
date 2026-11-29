@@ -318,7 +318,7 @@ function browserOnline(): boolean {
 
 // Browser-local correlation for simultaneous failed requests on one page.
 let previousTransportFailure:
-  | { requestId: string; reportedAt: number }
+  | { requestId: string; reportedAt: number; noRequestStart: boolean }
   | undefined;
 
 /** Distinguish navigation during a call from a failure on the initiating page.
@@ -333,6 +333,20 @@ function requestProgress(diag: CallDiagnostics): Record<string, LoggerMetadata> 
   };
 }
 
+/** Only link failed fetches whose active intervals actually overlapped. */
+export function describePreRequestFailure(
+  noRequestStart: boolean,
+  fetchStartedAt: number | undefined,
+  previous: { reportedAt: number; noRequestStart: boolean } | undefined,
+): "single-no-request-start" | "overlapping-no-request-start" | undefined {
+  if (!noRequestStart) {
+    return undefined;
+  }
+  return previous?.noRequestStart && fetchStartedAt !== undefined && fetchStartedAt < previous.reportedAt
+    ? "overlapping-no-request-start"
+    : "single-no-request-start";
+}
+
 /** Context for a fetch that threw (no HTTP response at all). */
 function networkFailureContext(
   diag: CallDiagnostics,
@@ -341,8 +355,12 @@ function networkFailureContext(
   const reportedAt = Date.now();
   const previous = previousTransportFailure;
   const sincePrevious = previous ? reportedAt - previous.reportedAt : -1;
+  const nearby = typeof document !== "undefined" && sincePrevious >= 0 && sincePrevious <= 2000
+    ? previous : undefined;
+  const timing = resourceTiming(diag.fetchUrl, diag.fetchStartedAt);
+  const noRequestStart = timing.responseSource === "never-sent";
   if (typeof document !== "undefined") {
-    previousTransportFailure = { requestId: diag.requestId, reportedAt };
+    previousTransportFailure = { requestId: diag.requestId, reportedAt, noRequestStart };
   }
   const visibilityAtFailure = currentVisibility();
   const online = browserOnline();
@@ -352,15 +370,9 @@ function networkFailureContext(
     documentEdgeRequestId,
     requestDocumentEdgeTimingNode: documentEdgeTimingNode,
     requestStartedAtMs: diag.startedAt,
-    previousTransportFailureRequestId:
-      typeof document !== "undefined" &&
-      sincePrevious >= 0 &&
-      sincePrevious <= 2000
-        ? previous?.requestId
-        : undefined,
-    fetchTimingCandidate: {
-      ...resourceTiming(diag.fetchUrl, diag.fetchStartedAt),
-    },
+    previousTransportFailureRequestId: nearby?.requestId,
+    preRequestFailure: describePreRequestFailure(noRequestStart, diag.fetchStartedAt, nearby),
+    fetchTimingCandidate: { ...timing },
     visibilityAtStart: diag.visibilityAtStart ?? null,
     visibilityAtFailure,
     online,
