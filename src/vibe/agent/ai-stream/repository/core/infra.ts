@@ -29,6 +29,7 @@ import {
   isJsonRecord,
 } from "../../providers/openrouter/routing";
 import { createOpenUncensored } from "../../providers/openuncensored";
+import { createRefuseless } from "../../providers/refuseless";
 import { logProviderRequest } from "../../providers/shared/debug-file-logger";
 import type { ClientPromptCache } from "../../providers/shared/prompt-cache";
 import { withBufferedToolCalls } from "../../providers/shared/tool-call-delta-buffer";
@@ -56,6 +57,7 @@ export class ProviderFactory {
     | typeof createVeniceAI
     | typeof createNanoGPT
     | typeof createOpenUncensored
+    | typeof createRefuseless
     | typeof createClaudeCode
   > {
     const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
@@ -85,6 +87,9 @@ export class ProviderFactory {
           clientCache,
           modelOption,
         );
+
+      case ApiProvider.REFUSELESS:
+        return createRefuseless(logger, fetchImpl, clientCache);
 
       default: {
         // Custom fetch wrapper that normalizes request body for stable caching

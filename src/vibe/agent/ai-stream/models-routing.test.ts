@@ -43,6 +43,8 @@ const directOnly: AgentEnvAvailability = {
   claudeCode: false,
   voice: false,
   braveSearch: false,
+  mojeekSearch: false,
+  yepSearch: false,
   kagiSearch: false,
   anySearch: false,
   uncensoredAI: false,
@@ -70,9 +72,26 @@ const withOpenUncensored: AgentEnvAvailability = {
   openUncensored: true,
 };
 
+const withRefuseless: AgentEnvAvailability = {
+  ...directOnly,
+  refuseless: true,
+};
+
+const withOpenUncensoredAndRefuseless: AgentEnvAvailability = {
+  ...directOnly,
+  openUncensored: true,
+  refuseless: true,
+};
+
 const modelsWithOpenUncensored = Object.values(ChatModelId).filter((id) =>
   chatModelDefinitions[id]?.providers.some(
     (route) => route.apiProvider === ApiProvider.OPENUNCENSORED,
+  ),
+);
+
+const modelsWithRefuseless = Object.values(ChatModelId).filter((id) =>
+  chatModelDefinitions[id]?.providers.some(
+    (route) => route.apiProvider === ApiProvider.REFUSELESS,
   ),
 );
 
@@ -146,6 +165,53 @@ describe("cheapest route per model", () => {
       expect(chatModelOptionsIndex[id]?.apiProvider).not.toBe(
         ApiProvider.OPENUNCENSORED,
       );
+    }
+    for (const id of modelsWithRefuseless) {
+      expect(chatModelOptionsIndex[id]?.apiProvider).not.toBe(
+        ApiProvider.REFUSELESS,
+      );
+    }
+  });
+
+  it("has Refuseless routes and picks them automatically when configured and cheapest", () => {
+    expect(modelsWithRefuseless.length).toBeGreaterThan(0);
+    for (const id of modelsWithRefuseless) {
+      const expected = expectedRoute(id, withRefuseless);
+      const picked = getChatModelForUser(id, publicUser, withRefuseless);
+      expect(`${id} ${picked.apiProvider} ${picked.providerModel}`).toBe(
+        `${id} ${expected?.apiProvider ?? ""} ${expected?.providerModel ?? ""}`,
+      );
+      expect(picked.apiProvider).toBe(ApiProvider.REFUSELESS);
+    }
+  });
+
+  it("never routes to Refuseless without its key", () => {
+    for (const id of modelsWithRefuseless) {
+      const picked = getChatModelForUser(id, publicUser, directOnly);
+      expect(picked.apiProvider).not.toBe(ApiProvider.REFUSELESS);
+      expect(picked.providerModel).toBe(
+        expectedRoute(id, directOnly)?.providerModel ?? "",
+      );
+    }
+  });
+
+  it("with both OpenUncensored and Refuseless: cheaper wins GLM 5.3, direct Refuseless wins ties", () => {
+    expect(
+      getChatModelForUser(
+        ChatModelId.GLM_5_3_UNCENSORED,
+        publicUser,
+        withOpenUncensoredAndRefuseless,
+      ).apiProvider,
+    ).toBe(ApiProvider.OPENUNCENSORED);
+    for (const id of [
+      ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+      ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+      ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+    ]) {
+      expect(
+        getChatModelForUser(id, publicUser, withOpenUncensoredAndRefuseless)
+          .apiProvider,
+      ).toBe(ApiProvider.REFUSELESS);
     }
   });
 });

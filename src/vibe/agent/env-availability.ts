@@ -22,6 +22,11 @@ export interface AgentEnvAvailability {
    * availability objects (tests, fixtures) default to "not configured".
    */
   openUncensored?: boolean;
+  /**
+   * Refuseless (optional route provider). Optional so hand-built
+   * availability objects (tests, fixtures) default to "not configured".
+   */
+  refuseless?: boolean;
   scrappey: boolean;
   openAiImages: boolean;
   openAiStt: boolean;
@@ -64,6 +69,7 @@ const envAvailability: AgentEnvAvailability = (() => {
     veniceAI: agentPublicFlags.NEXT_PUBLIC_AGENT_VENICE_AI,
     nanoGPT: agentPublicFlags.NEXT_PUBLIC_AGENT_NANO_GPT,
     openUncensored: agentPublicFlags.NEXT_PUBLIC_AGENT_OPENUNCENSORED,
+    refuseless: agentPublicFlags.NEXT_PUBLIC_AGENT_REFUSELESS,
     scrappey: agentPublicFlags.NEXT_PUBLIC_AGENT_SCRAPPEY,
     openAiImages: agentPublicFlags.NEXT_PUBLIC_AGENT_OPEN_AI_IMAGES,
     openAiStt: agentPublicFlags.NEXT_PUBLIC_AGENT_OPEN_AI_STT,
@@ -147,6 +153,11 @@ export const PROVIDER_SETUP_INSTRUCTIONS = {
     envKey: "OPENUNCENSORED_API_KEY",
     url: "https://openuncensored.com/credits",
     label: "OpenUncensored",
+  },
+  refuseless: {
+    envKey: "REFUSELESS_API_KEY",
+    url: "https://refuseless.com",
+    label: "Refuseless",
   },
   scrappey: {
     envKey: "SCRAPPEY_API_KEY",

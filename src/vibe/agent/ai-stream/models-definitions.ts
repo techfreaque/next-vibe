@@ -601,6 +601,16 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.3, // updated: 2026-11-07 from venice-api
       },
       {
+        // Refuseless direct route ($1.00/$2.00 vs NanoGPT $1.25/$2.25); used when configured and cheapest.
+        id: ChatModelId.GLM_5_3_UNCENSORED,
+        apiProvider: ApiProvider.REFUSELESS,
+        providerModel: "glm-5.3-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1, // updated: 2026-11-29 from refuseless-api
+        outputTokenCost: 2, // updated: 2026-11-29 from refuseless-api
+        cacheReadTokenCost: 0.15, // updated: 2026-11-29 from refuseless-api
+      },
+      {
         // OpenUncensored (cheapest online tool host); used when configured and cheapest.
         id: ChatModelId.GLM_5_3_UNCENSORED,
         apiProvider: ApiProvider.OPENUNCENSORED,
@@ -663,6 +673,16 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 0.165, // updated: 2026-11-26 from venice-api
         outputTokenCost: 0.55, // updated: 2026-11-26 from venice-api
         cacheReadTokenCost: 0.033, // updated: 2026-11-26 from venice-api
+      },
+      {
+        // Refuseless direct route ($0.12/$0.50); listed before OpenUncensored so direct wins ties when both keys exist.
+        id: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+        apiProvider: ApiProvider.REFUSELESS,
+        providerModel: "glm-5.3-flash-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.12, // updated: 2026-11-29 from refuseless-api
+        outputTokenCost: 0.5, // updated: 2026-11-29 from refuseless-api
+        cacheReadTokenCost: 0.025, // updated: 2026-11-29 from refuseless-api
       },
       {
         // OpenUncensored (cheapest online tool host); used when configured and cheapest.
@@ -6573,6 +6593,16 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.125, // updated: 2026-11-07 from venice-api
       },
       {
+        // Refuseless direct route ($0.12/$0.45); listed before OpenUncensored so direct wins ties when both keys exist.
+        id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
+        apiProvider: ApiProvider.REFUSELESS,
+        providerModel: "deepseek-v4.1-flash-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.12, // updated: 2026-11-29 from refuseless-api
+        outputTokenCost: 0.45, // updated: 2026-11-29 from refuseless-api
+        cacheReadTokenCost: 0.025, // updated: 2026-11-29 from refuseless-api
+      },
+      {
         // OpenUncensored undated alias (cheapest online tool host); used when configured and cheapest.
         id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
         apiProvider: ApiProvider.OPENUNCENSORED,
@@ -6969,6 +6999,16 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         inputTokenCost: 4, // updated: 2026-11-16 from nano-gpt-api
         outputTokenCost: 15, // updated: 2026-11-16 from nano-gpt-api
         cacheReadTokenCost: 4, // updated: 2026-11-21 from nano-gpt-api (Lyber hosted tariff, no cache discount)
+      },
+      {
+        // Refuseless direct route ($1.50/$3.00 vs NanoGPT $4/$15); listed before OpenUncensored so direct wins ties when both keys exist.
+        id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+        apiProvider: ApiProvider.REFUSELESS,
+        providerModel: "kimi-k3.1-pro-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1.5, // updated: 2026-11-29 from refuseless-api
+        outputTokenCost: 3, // updated: 2026-11-29 from refuseless-api
+        cacheReadTokenCost: 0.15, // updated: 2026-11-29 from refuseless-api
       },
       {
         // OpenUncensored (Refuseless host, $1.50/$3.00 vs NanoGPT $4/$15); used when configured and cheapest.

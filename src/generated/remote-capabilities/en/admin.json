@@ -677541,6 +677541,30 @@
           },
           "schemaType": "primitive"
         },
+        "REFUSELESS_API_KEY": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Refuseless API key (optional) - direct route for abliterated models (GLM 5.3, GLM 5.3 Flash, DeepSeek V4.1 Flash, Kimi K3.1 Pro), used when it is the cheapest. Get yours at https://refuseless.com",
+          "description": "Refuseless API key (optional) - direct route for abliterated models (GLM 5.3, GLM 5.3 Flash, DeepSeek V4.1 Flash, Kimi K3.1 Pro), used when it is the cheapest. Get yours at https://refuseless.com",
+          "placeholder": "rf-your-refuseless-key",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "EDEN_AI_API_KEY": {
           "type": "form_field",
           "fieldType": "text",
@@ -679945,6 +679969,30 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "NEXT_PUBLIC_AGENT_OPENUNCENSORED",
+          "description": "",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "NEXT_PUBLIC_AGENT_REFUSELESS": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "NEXT_PUBLIC_AGENT_REFUSELESS",
           "description": "",
           "placeholder": "",
           "columns": 12,

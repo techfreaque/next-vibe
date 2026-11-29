@@ -72,6 +72,7 @@ type ChatProviderConfig = ModelDefinition["providers"][number];
  */
 const ROUTE_ONLY_PROVIDERS: ReadonlySet<ApiProvider> = new Set([
   ApiProvider.OPENUNCENSORED,
+  ApiProvider.REFUSELESS,
 ]);
 
 /**

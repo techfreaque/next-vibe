@@ -128,6 +128,14 @@ const baseFields = {
     commented: true,
     sensitive: true,
   },
+  REFUSELESS_API_KEY: {
+    schema: z.string().optional(),
+    example: "rf-your-refuseless-key",
+    comment:
+      "Refuseless API key (optional) - direct route for abliterated models (GLM 5.3, GLM 5.3 Flash, DeepSeek V4.1 Flash, Kimi K3.1 Pro), used when it is the cheapest. Get yours at https://refuseless.com",
+    commented: true,
+    sensitive: true,
+  },
   EDEN_AI_API_KEY: {
     schema: z.string().optional(),
     example: "your-eden-ai-key",
@@ -354,6 +362,7 @@ export const agentPublicFlags = {
   NEXT_PUBLIC_AGENT_VENICE_AI: Boolean(agentEnv.VENICE_AI_API_KEY),
   NEXT_PUBLIC_AGENT_NANO_GPT: Boolean(agentEnv.NANO_GPT_API_KEY),
   NEXT_PUBLIC_AGENT_OPENUNCENSORED: Boolean(agentEnv.OPENUNCENSORED_API_KEY),
+  NEXT_PUBLIC_AGENT_REFUSELESS: Boolean(agentEnv.REFUSELESS_API_KEY),
   NEXT_PUBLIC_AGENT_SCRAPPEY: Boolean(agentEnv.SCRAPPEY_API_KEY),
   NEXT_PUBLIC_AGENT_OPEN_AI_IMAGES: Boolean(agentEnv.OPENAI_API_KEY),
   NEXT_PUBLIC_AGENT_OPEN_AI_STT: Boolean(agentEnv.OPENAI_API_KEY),
