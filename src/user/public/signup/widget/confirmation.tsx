@@ -2,6 +2,7 @@
 
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { broadcastAuthChange } from "next-vibe/identity/auth/tab-sync";
+import { withLogContext } from "next-vibe/logger/with-log-context";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import {
@@ -104,7 +105,10 @@ export function SignupConfirmationStep({
           pathParams: undefined,
           user,
           locale,
-          logger,
+          logger: withLogContext(logger, {
+            signupStatusPoll: background && Boolean(data.pendingId) && !data.token,
+            signupStatusKnown: hasStatus.current,
+          }),
         });
         if (revision.current !== generation) {
           return;
@@ -284,8 +288,8 @@ export function SignupConfirmationStep({
           )
         ) : (
           pendingId &&
-          status &&
-          !status.redirectTo && (
+          !magicLink &&
+          !status?.redirectTo && (
             <>
               <Label htmlFor="signup-confirm-input">
                 {t(editing ? "confirmation.email" : "confirmation.code")}
@@ -330,48 +334,50 @@ export function SignupConfirmationStep({
                 disabled={
                   busy ||
                   (editing
-                    ? !address.trim() || address.trim() === status.address
+                    ? !address.trim() || address.trim() === status?.address
                     : code.length !== 6)
                 }
                 onClick={submit}
               >
                 {t(editing ? "confirmation.save" : "confirmation.confirm")}
               </Button>
-              <Div
-                ref={addressActionsRef}
-                className="flex flex-col items-center gap-1 border-t pt-3"
-              >
-                <Button
-                  type="button"
-                  variant={bounced && !editing ? "default" : "link"}
-                  disabled={busy}
-                  onClick={() => {
-                    setEditing(!editing);
-                    setAddress(status.address);
-                    setError("");
-                  }}
+              {status && (
+                <Div
+                  ref={addressActionsRef}
+                  className="flex flex-col items-center gap-1 border-t pt-3"
                 >
-                  {t(
-                    editing
-                      ? "confirmation.cancel"
-                      : bounced
-                        ? "confirmation.changeAddress"
-                        : "confirmation.change",
-                  )}
-                </Button>
-                {!editing && (
                   <Button
                     type="button"
-                    variant="ghost"
-                    disabled={busy || seconds > 0}
-                    onClick={() => void run({ pendingId, resend: true })}
+                    variant={bounced && !editing ? "default" : "link"}
+                    disabled={busy}
+                    onClick={() => {
+                      setEditing(!editing);
+                      setAddress(status.address);
+                      setError("");
+                    }}
                   >
-                    {seconds
-                      ? t("confirmation.countdown", { seconds })
-                      : t("confirmation.resend")}
+                    {t(
+                      editing
+                        ? "confirmation.cancel"
+                        : bounced
+                          ? "confirmation.changeAddress"
+                          : "confirmation.change",
+                    )}
                   </Button>
-                )}
-              </Div>
+                  {!editing && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={busy || seconds > 0}
+                      onClick={() => void run({ pendingId, resend: true })}
+                    >
+                      {seconds
+                        ? t("confirmation.countdown", { seconds })
+                        : t("confirmation.resend")}
+                    </Button>
+                  )}
+                </Div>
+              )}
             </>
           )
         )}

@@ -1,0 +1,38 @@
+import { beforeAll, expect, it, mock } from "bun:test";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
+import { renderToStaticMarkup } from "react-dom/server";
+
+let ConfirmationStep: typeof import("./confirmation").SignupConfirmationStep;
+
+beforeAll(async () => {
+  const context = {
+    ...(await import("next-vibe/unified-ui/_shared/use-widget-context")),
+  };
+  const locale = "en-US";
+  const logger = createEndpointLogger(false, locale);
+  mock.module("next-vibe/unified-ui/_shared/use-widget-context", () => ({
+    ...context,
+    useWidgetLocale: () => locale,
+    useWidgetLogger: () => logger,
+    useWidgetUser: () => ({ isPublic: true }),
+    useWidgetPlatform: () => Platform.NEXT_PAGE,
+  }));
+  ({ SignupConfirmationStep: ConfirmationStep } = await import("./confirmation"));
+});
+
+it("accepts code entry before a status poll answers and keeps address actions gated", () => {
+  const html = renderToStaticMarkup(
+    <ConfirmationStep pendingId={crypto.randomUUID()} magicLink={false} />,
+  );
+  expect(html.toLowerCase()).toContain('autocomplete="one-time-code"');
+  expect(html).not.toContain("Resend code");
+  expect(html).not.toContain("Wrong address?");
+});
+
+it("keeps the link confirmation flow separate from code entry", () => {
+  const html = renderToStaticMarkup(
+    <ConfirmationStep pendingId={crypto.randomUUID()} magicLink />,
+  );
+  expect(html).not.toContain("signup-confirm-input");
+});
