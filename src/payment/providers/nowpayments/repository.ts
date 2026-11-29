@@ -122,8 +122,8 @@ interface NOWPaymentsPaymentStatus {
 }
 
 interface NOWPaymentsIPNPayload {
-  payment_id: string;
-  invoice_id?: string;
+  payment_id: string | number;
+  invoice_id?: string | number;
   subscription_id?: number;
   subscription_plan_id?: number;
   payment_status:
@@ -510,9 +510,13 @@ export class NOWPaymentsProvider implements PaymentProvider {
 
       // Parse the webhook payload
       const payload: NOWPaymentsIPNPayload = JSON.parse(body);
+      const paymentId = payload.payment_id.toString();
+      const invoiceId = payload.invoice_id
+        ? payload.invoice_id.toString()
+        : undefined;
 
       logger.debug("NOWPayments webhook verified", {
-        paymentId: payload.payment_id,
+        paymentId,
         paymentStatus: payload.payment_status,
         orderId: payload.order_id,
         subscriptionId: payload.subscription_id,
@@ -531,12 +535,12 @@ export class NOWPaymentsProvider implements PaymentProvider {
 
       // Retrieve stored invoice metadata from database
       let storedMetadata: Record<string, string> = {};
-      if (payload.invoice_id) {
+      if (invoiceId) {
         try {
           const [invoice] = await db
             .select()
             .from(paymentInvoices)
-            .where(eq(paymentInvoices.providerInvoiceId, payload.invoice_id))
+            .where(eq(paymentInvoices.providerInvoiceId, invoiceId))
             .limit(1);
 
           if (invoice?.metadata && typeof invoice.metadata === "object") {
@@ -544,14 +548,14 @@ export class NOWPaymentsProvider implements PaymentProvider {
               Object.entries(invoice.metadata).map(([k, v]) => [k, String(v)]),
             );
             logger.debug("Retrieved stored invoice metadata", {
-              invoiceId: payload.invoice_id,
+              invoiceId,
               metadata: storedMetadata,
             });
           }
         } catch (dbError) {
           logger.error("Failed to retrieve invoice metadata", {
             error: parseError(dbError),
-            invoiceId: payload.invoice_id,
+            invoiceId,
           });
           // Continue without stored metadata
         }
@@ -564,7 +568,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
       const mergedMetadata = {
         userId: payload.order_id.split("_")[0], // Extract userId from order_id
         orderId: payload.order_id,
-        paymentId: payload.payment_id,
+        paymentId,
         subscriptionId: payload.subscription_id?.toString(),
         subscriptionPlanId: payload.subscription_plan_id?.toString(),
         type: paymentType,
@@ -576,10 +580,10 @@ export class NOWPaymentsProvider implements PaymentProvider {
         // One IPN per status change shares the same payment_id — key the
         // idempotency row on id+status, or a later "refunded" (or "finished"
         // after "waiting") would be skipped as already processed.
-        id: `${payload.payment_id}_${payload.payment_status}`,
+        id: `${paymentId}_${payload.payment_status}`,
         type: eventType,
         data: {
-          id: payload.invoice_id || payload.payment_id,
+          id: invoiceId ?? paymentId,
           metadata: mergedMetadata,
           customer: payload.order_id.split("_")[0],
           currency: payload.price_currency,

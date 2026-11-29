@@ -93,6 +93,16 @@ describe("splitFreeDebit", () => {
 });
 
 describe("packFundingType", () => {
+  it("attributes a legacy numeric payment ID to purchased credits", () => {
+    expect(
+      packFundingType({
+        type: CreditPackType.PERMANENT,
+        source: "permanent_purchase",
+        sessionId: 123456,
+      }),
+    ).toBe(CreditFundingType.PURCHASED);
+  });
+
   it("maps every pack source to its bucket", () => {
     expect(
       packFundingType({

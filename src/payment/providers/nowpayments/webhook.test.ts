@@ -1,0 +1,57 @@
+import { expect, it, mock } from "bun:test";
+import { createHmac } from "node:crypto";
+
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+const ipnSecret = "test-ipn-secret";
+void mock.module("../../env", () => ({
+  paymentEnv: {
+    NOWPAYMENTS_API_KEY: "test-api-key",
+    NOWPAYMENTS_API_URL: "https://example.test",
+    NOWPAYMENTS_IPN_SECRET: ipnSecret,
+  },
+}));
+void mock.module("next-vibe/database", () => ({
+  db: {
+    select: () => ({
+      from: () => ({ where: () => ({ limit: () => Promise.resolve([]) }) }),
+    }),
+  },
+}));
+
+const locale = "en-GLOBAL";
+const logger = createEndpointLogger(false, locale);
+
+it.each([
+  { invoiceId: 7654321, sessionId: "7654321" },
+  { invoiceId: undefined, sessionId: "1234567" },
+])("normalizes numeric NOWPayments session IDs ($sessionId)", async ({
+  invoiceId,
+  sessionId,
+}) => {
+  const { NOWPaymentsProvider } = await import("./repository");
+  const body = JSON.stringify({
+    payment_id: 1234567,
+    invoice_id: invoiceId,
+    payment_status: "finished",
+    order_id: "fixture_order",
+    price_currency: "usd",
+    price_amount: 5,
+  });
+  const signature = createHmac("sha512", ipnSecret).update(body).digest("hex");
+
+  const result = await new NOWPaymentsProvider().verifyWebhook(
+    body,
+    signature,
+    logger,
+    locale,
+  );
+
+  expect(result).toMatchObject({
+    success: true,
+    data: {
+      id: "1234567_finished",
+      data: { id: sessionId, metadata: { paymentId: "1234567" } },
+    },
+  });
+});

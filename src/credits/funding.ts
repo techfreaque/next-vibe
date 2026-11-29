@@ -75,10 +75,14 @@ const REFERRAL_SESSION_PREFIXES = ["referral-subscription-bonus:", "payout_"];
 export function packFundingType(pack: {
   type: CreditPackTypeValue;
   source: string | null;
-  sessionId?: string | null;
+  sessionId?: string | number | null;
 }): CreditFundingTypeDBValue {
-  const session = pack.sessionId ?? "";
-  if (REFERRAL_SESSION_PREFIXES.some((prefix) => session.startsWith(prefix))) {
+  const session = pack.sessionId;
+  // Legacy permanent packs can store a numeric payment ID in JSON metadata.
+  if (
+    typeof session === "string" &&
+    REFERRAL_SESSION_PREFIXES.some((prefix) => session.startsWith(prefix))
+  ) {
     return CreditFundingType.REFERRAL;
   }
   switch (pack.type) {
