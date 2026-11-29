@@ -91,6 +91,8 @@ export interface StaleRunCandidate {
   userId: string | null;
   leadId: string | null;
   rootFolderId: DefaultFolderId;
+  updatedAt?: Date;
+  streamingHeartbeatAt?: Date | null;
 }
 
 export type ReapOutcome = "reaped" | "lost" | "failed";
@@ -187,6 +189,10 @@ export class StaleRunReaperRepository {
           lost,
           failed,
           queuedStarted,
+          localThresholdMinutes: data.localThresholdMinutes,
+          remoteThresholdMinutes: data.remoteThresholdMinutes,
+          remoteCandidates: candidates.filter((c) => c.loopInstanceId !== null)
+            .length,
           threadIds: candidates.map((c) => c.id).join(","),
         });
       }
@@ -272,6 +278,8 @@ export class StaleRunReaperRepository {
         userId: chatThreads.userId,
         leadId: chatThreads.leadId,
         rootFolderId: chatThreads.rootFolderId,
+        updatedAt: chatThreads.updatedAt,
+        streamingHeartbeatAt: chatThreads.streamingHeartbeatAt,
       })
       .from(chatThreads)
       .where(StaleRunReaperRepository.stalePredicate(cutoffs))
@@ -506,6 +514,13 @@ export class StaleRunReaperRepository {
         loopInstanceId: candidate.loopInstanceId,
         finalState: cleared.state,
         interrupted: interruptionRow !== null,
+        streamFailureEvidence: {
+          lastThreadUpdateAt: candidate.updatedAt?.toISOString() ?? null,
+          lastHeartbeatAt:
+            candidate.streamingHeartbeatAt?.toISOString() ?? null,
+          localCutoff: cutoffs.local.toISOString(),
+          remoteCutoff: cutoffs.remote.toISOString(),
+        },
       });
 
       // 5. Messages queued behind the dead run start now.

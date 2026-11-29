@@ -94,6 +94,10 @@ async function describeParentMiss(
   threadRootFolderId: string | null;
   threadStreamingState: string | null;
   threadCreatedAt: string | null;
+  streamFailureEvidence: {
+    threadUpdatedAt: string | null;
+    threadRunActive: boolean;
+  };
   lastCommittedId: string | null;
   lastCommittedRole: string | null;
   lastCommittedAt: string | null;
@@ -114,6 +118,8 @@ async function describeParentMiss(
           rootFolderId: chatThreads.rootFolderId,
           streamingState: chatThreads.streamingState,
           createdAt: chatThreads.createdAt,
+          updatedAt: chatThreads.updatedAt,
+          streamingRunId: chatThreads.streamingRunId,
         })
         .from(chatThreads)
         .where(eq(chatThreads.id, threadId))
@@ -141,6 +147,10 @@ async function describeParentMiss(
     threadRootFolderId: thread?.rootFolderId ?? null,
     threadStreamingState: thread?.streamingState ?? null,
     threadCreatedAt: thread?.createdAt.toISOString() ?? null,
+    streamFailureEvidence: {
+      threadUpdatedAt: thread?.updatedAt.toISOString() ?? null,
+      threadRunActive: Boolean(thread?.streamingRunId),
+    },
     lastCommittedId: lastCommitted?.id ?? null,
     lastCommittedRole: lastCommitted?.role ?? null,
     lastCommittedAt: lastCommitted?.createdAt.toISOString() ?? null,

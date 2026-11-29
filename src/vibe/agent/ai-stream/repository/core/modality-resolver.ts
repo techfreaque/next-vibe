@@ -389,6 +389,8 @@ export async function resolveModelSkill(params: {
       // differently from a caller that sent nothing at all.
       hasFavoriteConfig: Boolean(favoriteConfig),
       favoriteConfigSkillId: favoriteConfig?.skillId,
+      hasFavoriteId: Boolean(favoriteId),
+      favoriteLookupAvailable: !user.isPublic,
       reason:
         skill || favoriteConfig
           ? "no servable model for the given skill/favorite"

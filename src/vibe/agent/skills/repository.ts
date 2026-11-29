@@ -43,7 +43,10 @@ import { leadMagnetConfigs } from "@/lead-magnet/db";
 import { referralCodes } from "@/referral/db";
 
 import { DEFAULT_CHAT_MODEL_SELECTION } from "../ai-stream/constants";
-import type { ChatModelSelection } from "../ai-stream/models";
+import {
+  chatModelOptionsIndex,
+  type ChatModelSelection,
+} from "../ai-stream/models";
 import {
   ensureUniqueSlug,
   generateSlug,
@@ -1073,6 +1076,8 @@ export class SkillsRepository {
               ? "slug"
               : "other",
           existsHidden: hidden?.ownershipType ?? null,
+          matchesKnownModelId: Object.hasOwn(chatModelOptionsIndex, skillId),
+          hasExplicitVariant: variantId !== undefined,
           isPublic: user.isPublic,
         });
         return fail({

@@ -346,6 +346,7 @@ export async function processNextQueuedMessage(
   // Start the AI stream for this dequeued message using its saved settings
   const { AiStreamRepository } = await import("../index");
   type AiStreamParams = Parameters<typeof AiStreamRepository.createAiStream>[0];
+  const queuedModel = queuedSettings?.model ?? DEFAULT_CHAT_MODEL_ID;
 
   const streamResult = await AiStreamRepository.createAiStream({
     data: {
@@ -357,7 +358,7 @@ export async function processNextQueuedMessage(
       parentMessageId: resolvedParentId,
       content: queuedMessage.content ?? "",
       role: ChatMessageRole.USER,
-      model: queuedSettings?.model ?? DEFAULT_CHAT_MODEL_ID,
+      model: queuedModel,
       skill: queuedSettings?.skill ?? "default",
       favoriteConfig: queuedSettings?.favoriteConfig ?? null,
       toolConfirmations: null,
@@ -390,6 +391,14 @@ export async function processNextQueuedMessage(
         messageId: queuedMessage.id,
         error: streamResult.message,
         errorCode,
+        errorKey: streamResult.errorType.errorKey,
+        streamFailureEvidence: {
+          threadId,
+          model: queuedModel,
+          queuedForMs: dequeueNow.getTime() - queuedMessage.createdAt.getTime(),
+          hasSavedSettings: queuedSettings !== undefined,
+          hasParent: resolvedParentId !== null,
+        },
       },
     );
     return false;
