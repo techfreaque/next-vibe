@@ -270,9 +270,11 @@ export function parseWsClientMessage(
     if (result.success) {
       return result.data;
     }
-    onInvalidKeys?.(result.error.issues.slice(0, 20).map((issue) =>
-      issue.path.length ? issue.path.join(".") : "frame",
-    ));
+    onInvalidKeys?.(
+      result.error.issues
+        .slice(0, 20)
+        .map((issue) => (issue.path.length ? issue.path.join(".") : "frame")),
+    );
   } catch {
     onInvalidKeys?.(["frame"]);
   }

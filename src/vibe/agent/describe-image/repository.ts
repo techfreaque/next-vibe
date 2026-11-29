@@ -156,7 +156,9 @@ export class DescribeImageRepository {
         mediaContext: {
           remoteHost: remoteUrl?.hostname,
           urlExt: remoteUrl
-            ? (/\.([a-z0-9]{2,6})$/i.exec(remoteUrl.pathname)?.[1]?.toLowerCase() ?? null)
+            ? (/\.([a-z0-9]{2,6})$/i
+                .exec(remoteUrl.pathname)?.[1]
+                ?.toLowerCase() ?? null)
             : undefined,
           mimeType,
         },

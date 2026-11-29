@@ -633,7 +633,10 @@ export async function parseRequestBody(
 
     // Parse the JSON body
     bodyStage = "decode-json";
-    const body = JSON.parse(bodyText, dropUnsafeJsonKeys(onUnsafeKey)) as Record<
+    const body = JSON.parse(
+      bodyText,
+      dropUnsafeJsonKeys(onUnsafeKey),
+    ) as Record<
       string,
       | string
       | number

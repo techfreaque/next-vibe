@@ -349,16 +349,16 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         !Array.isArray(requestData)
           ? Object.keys(requestData).filter(
               (key) =>
-                isAuthorityKey(key) &&
-                !Object.hasOwn(requestSchema.shape, key),
+                isAuthorityKey(key) && !Object.hasOwn(requestSchema.shape, key),
             )
           : [];
       if (unsafeKeys.size > 0 || authorityKeys.length > 0) {
         logSecurityRejection(logger, {
           endpoint: endpointPath,
-          reason: unsafeKeys.size > 0
-            ? "unsafe-request-key"
-            : "unexpected-authority-keys",
+          reason:
+            unsafeKeys.size > 0
+              ? "unsafe-request-key"
+              : "unexpected-authority-keys",
           keys: [...unsafeKeys, ...authorityKeys],
           ip: securityClientIp(request.headers),
         });

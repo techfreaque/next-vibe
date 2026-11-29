@@ -430,7 +430,9 @@ export async function processStreamingResponseWithToolCalls(
                   forwardedUpTo === chunkStart &&
                   visibleEnd === accumulatedContent.length
                 ) {
-                  const forwarded = normalized ? JSON.stringify(normalized) : jsonStr;
+                  const forwarded = normalized
+                    ? JSON.stringify(normalized)
+                    : jsonStr;
                   controller.enqueue(encoder.encode(`data: ${forwarded}\n\n`));
                 } else if (visibleEnd > forwardedUpTo) {
                   enqueueContent(

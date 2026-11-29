@@ -962,7 +962,9 @@ export function startWebSocketServer(
                 logSecurityRejection(logger, {
                   endpoint: "/ws",
                   reason: access.reason,
-                  keys: msg.descriptor ? ["channel", "descriptor"] : ["channel"],
+                  keys: msg.descriptor
+                    ? ["channel", "descriptor"]
+                    : ["channel"],
                   ip: ws.data.securityIp ?? null,
                   requestId: ws.data.requestId,
                 });

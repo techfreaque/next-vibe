@@ -17,7 +17,9 @@ export function securityClientIp(
     headers.get("x-real-ip")?.trim(),
     peerAddress,
   ];
-  return candidates.find((candidate) => candidate && isIP(candidate) !== 0) ?? null;
+  return (
+    candidates.find((candidate) => candidate && isIP(candidate) !== 0) ?? null
+  );
 }
 
 /** Log names of rejected inputs, never the submitted values. */
@@ -33,9 +35,11 @@ export function logSecurityRejection(
 ): void {
   const keys = [
     ...new Set(
-      detail.keys.slice(0, 20).map((key) =>
-        /^[a-z\d_.\[\]-]{1,96}$/i.test(key) ? key : "[invalid-key]",
-      ),
+      detail.keys
+        .slice(0, 20)
+        .map((key) =>
+          /^[a-z\d_.[\]-]{1,96}$/i.test(key) ? key : "[invalid-key]",
+        ),
     ),
   ];
   logger.warn(SECURITY_REJECTION_MESSAGE, {
@@ -43,10 +47,16 @@ export function logSecurityRejection(
   });
 }
 
-const httpRejectionContext = new WeakMap<EndpointLogger, { ip: string | null }>();
+const httpRejectionContext = new WeakMap<
+  EndpointLogger,
+  { ip: string | null }
+>();
 const loggedRejections = new WeakSet<ErrorResponseType>();
 
-export function setHttpSecurityContext(logger: EndpointLogger, headers: Headers): void {
+export function setHttpSecurityContext(
+  logger: EndpointLogger,
+  headers: Headers,
+): void {
   httpRejectionContext.set(logger, { ip: securityClientIp(headers) });
 }
 

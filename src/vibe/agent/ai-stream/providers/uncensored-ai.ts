@@ -57,7 +57,12 @@ function normalizeStreamRole(chunk: StreamingChunk): StreamingChunk | void {
   const choices = chunk.choices.map((choice) => {
     const { delta } = choice;
     const role = delta?.role;
-    if (role === undefined || role === null || role === "" || role === "assistant") {
+    if (
+      role === undefined ||
+      role === null ||
+      role === "" ||
+      role === "assistant"
+    ) {
       return choice;
     }
     changed = true;
