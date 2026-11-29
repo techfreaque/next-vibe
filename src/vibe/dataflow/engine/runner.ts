@@ -38,8 +38,8 @@ function inferLookback(node: GraphNodeConfig): number {
   if (!p) {
     return 0;
   }
-  // EMA uses "period", window-avg/min/max/sum uses "size"
-  const val = p["period"] ?? p["size"];
+  // EMA uses "period", window-avg/min/max/sum uses "size", drop uses "window"
+  const val = p["period"] ?? p["size"] ?? p["window"];
   if (typeof val === "number" && val > 0) {
     return val;
   }

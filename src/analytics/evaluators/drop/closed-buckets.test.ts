@@ -33,6 +33,25 @@ describe("onlyClosedBuckets", () => {
     expect(closed.at(-1)?.fired).toBe(true);
   });
 
+  it("still alerts at 06:00 when the last closed bucket had a real drop", () => {
+    const series = [
+      { timestamp: day("2026-11-23"), value: 100 },
+      { timestamp: day("2026-11-24"), value: 100 },
+      { timestamp: day("2026-11-25"), value: 100 },
+      { timestamp: day("2026-11-26"), value: 20 },
+      { timestamp: day("2026-11-27"), value: 10 },
+    ];
+    const raw = DropEvaluatorRepository.computeDrop(series, 3, 0.5, 1);
+    const scored = onlyClosedBuckets(
+      raw,
+      GraphResolution.ONE_DAY,
+      new Date("2026-11-27T06:00:00Z"),
+    );
+    expect(scored).toHaveLength(1);
+    expect(scored[0]?.timestamp).toEqual(day("2026-11-26"));
+    expect(scored[0]?.fired).toBe(true);
+  });
+
   it("uses the bucket length of the resolution", () => {
     const hour = { timestamp: new Date("2026-11-27T05:00:00Z") };
     expect(

@@ -93,8 +93,21 @@ export async function executeNode(
   const { requestedRange, graphId, readOnly } = ctx;
   const resolution =
     nodeConfig.resolution ?? ctx.graphResolution ?? GraphResolution.ONE_DAY;
+  const incomingEdges = ctx.graphEdges.filter((e) => e.to === nodeId);
+  const upstreamResolution = incomingEdges
+    .map((edge) => ctx.nodeResolutions.get(edge.from))
+    .find((r): r is Resolution => r !== undefined);
+  // Indicators and transformers do not resample; their output points keep the
+  // upstream bucket length. Only readOnly display coarsening changes it.
+  const seriesResolution = upstreamResolution ?? resolution;
+  const effectiveResolution =
+    readOnly &&
+    ctx.displayResolution &&
+    needsScaleUp(seriesResolution, ctx.displayResolution)
+      ? ctx.displayResolution
+      : seriesResolution;
 
-  ctx.nodeResolutions.set(nodeId, resolution);
+  ctx.nodeResolutions.set(nodeId, effectiveResolution);
 
   // Gated nodes (downstream of a signal): only run when signal fired
   if (isGatedByEvaluator(nodeId, ctx)) {
@@ -115,7 +128,10 @@ export async function executeNode(
   if (readOnly && nodeConfig.persist === "always") {
     const stored = await readDatapoints(nodeId, graphId, requestedRange);
     if (stored.length > 0) {
-      ctx.resolvedSeries.set(nodeId, maybeScaleUp(stored, resolution, ctx));
+      ctx.resolvedSeries.set(
+        nodeId,
+        maybeScaleUp(stored, seriesResolution, ctx),
+      );
       return;
     }
   }
@@ -129,7 +145,6 @@ export async function executeNode(
   };
 
   // Wire upstream series via edge handles (fromHandle → toHandle)
-  const incomingEdges = ctx.graphEdges.filter((e) => e.to === nodeId);
   for (const edge of incomingEdges) {
     const fromField = edge.fromHandle ?? "result";
     const toField = edge.toHandle ?? "source";
@@ -228,13 +243,9 @@ export async function executeNode(
     // drops / threshold misses. It is scored on the first run after it closes.
     // Signal timestamps are the scored series' bucket starts, so the bucket
     // length is the upstream series' resolution (falls back to this node's).
-    const scoredResolution =
-      incomingEdges
-        .map((edge) => ctx.nodeResolutions.get(edge.from))
-        .find((r): r is Resolution => r !== undefined) ?? resolution;
     const signals = onlyClosedBuckets(
       parsedSignals,
-      scoredResolution,
+      seriesResolution,
       new Date(),
     );
     if (!ctx.backtestRunId && !readOnly) {
@@ -252,7 +263,7 @@ export async function executeNode(
     // (indicators, transformers) see warm-up data even when requestedRange is
     // shorter than one resolution period (e.g. 6h cron with 1d resolution).
     // Trimming to requestedRange is only needed for display/UI, not pipeline use.
-    ctx.resolvedSeries.set(nodeId, maybeScaleUp(points, resolution, ctx));
+    ctx.resolvedSeries.set(nodeId, maybeScaleUp(points, seriesResolution, ctx));
   } else if (nodeConfig.outputField !== undefined) {
     // Scalar output - store single datapoint at range end
     const scalar = response[nodeConfig.outputField];
@@ -291,7 +302,7 @@ export async function executeNode(
     if (parsed.length > 0) {
       ctx.resolvedSeries.set(
         `${nodeId}:${fieldName}`,
-        maybeScaleUp(parsed, resolution, ctx),
+        maybeScaleUp(parsed, seriesResolution, ctx),
       );
     }
   }
