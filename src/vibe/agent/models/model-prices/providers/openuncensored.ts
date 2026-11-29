@@ -144,15 +144,27 @@ export async function fetchOpenUncensoredHostPrice(
   providerModel: string,
   hostName: string,
   fetchImpl: typeof globalThis.fetch,
-): Promise<PricedHost | undefined> {
+): Promise<
+  | { rates: PricedHost; status: "found" }
+  | {
+      rates: undefined;
+      status: "catalog-unavailable" | "host-unlisted" | "tariff-missing";
+    }
+> {
   const lookup = await fetchModelCatalog(providerModel, fetchImpl);
   if (!lookup.ok) {
-    return undefined;
+    return { rates: undefined, status: "catalog-unavailable" };
   }
   const host = lookup.model.providers?.find(
     (entry) => entry?.name.toLowerCase() === hostName.toLowerCase(),
   );
-  return host ? readHostPrice(host) : undefined;
+  if (!host) {
+    return { rates: undefined, status: "host-unlisted" };
+  }
+  const rates = readHostPrice(host);
+  return rates
+    ? { rates, status: "found" }
+    : { rates: undefined, status: "tariff-missing" };
 }
 
 async function fetchModel(providerModel: string): Promise<ModelLookup> {

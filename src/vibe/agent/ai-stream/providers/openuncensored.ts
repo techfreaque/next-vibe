@@ -51,6 +51,8 @@ type StreamResult = Awaited<
 type StreamPart =
   StreamResult["stream"] extends ReadableStream<infer Part> ? Part : never;
 
+type HostPriceLookup = Awaited<ReturnType<typeof fetchOpenUncensoredHostPrice>>;
+
 class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   constructor(
     modelId: string,
@@ -59,6 +61,37 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     private readonly fetchImpl: typeof globalThis.fetch,
   ) {
     super(modelId, config);
+  }
+
+  private async lookupHostPrice(
+    model: string,
+    host: string,
+  ): Promise<
+    HostPriceLookup & {
+      catalogModel: string;
+      responseModelLookup: HostPriceLookup["status"] | null;
+    }
+  > {
+    const lookup = await fetchOpenUncensoredHostPrice(
+      model,
+      host,
+      this.fetchImpl,
+    );
+    if (lookup.rates || model === this.modelId) {
+      return { ...lookup, catalogModel: model, responseModelLookup: null };
+    }
+    // Some responses identify the serving model by its upstream alias.
+    // The router can publish the same host's tariff under the requested ID.
+    const requested = await fetchOpenUncensoredHostPrice(
+      this.modelId,
+      host,
+      this.fetchImpl,
+    );
+    return {
+      ...requested,
+      catalogModel: this.modelId,
+      responseModelLookup: lookup.status,
+    };
   }
 
   override async doGenerate(options: CallOptions): Promise<GenerateResult> {
@@ -102,9 +135,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       inputTokens - cachedInputTokens,
       Math.max(0, cache.cacheWriteTokens),
     );
-    const rates = host
-      ? await fetchOpenUncensoredHostPrice(model, host, this.fetchImpl)
-      : undefined;
+    const lookup = host ? await this.lookupHostPrice(model, host) : undefined;
+    const rates = lookup?.rates;
     const usd = rates
       ? calculateTokenCostUsd(
           {
@@ -125,6 +157,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       cachedInputTokens,
       cacheWriteTokens,
       hostPriceFound: rates !== undefined,
+      hostPriceStatus: lookup?.status ?? "host-header-missing",
+      catalogModel: lookup?.catalogModel ?? null,
+      responseModelLookup: lookup?.responseModelLookup ?? null,
       cost,
     };
     if (cost !== null) {
@@ -156,9 +191,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     const headers = new Headers(result.response?.headers);
     const host = headers.get("x-ou-provider")?.trim() || null;
     const model = headers.get("x-ou-model")?.trim() || this.modelId;
-    const hostPrice = host
-      ? fetchOpenUncensoredHostPrice(model, host, this.fetchImpl)
-      : undefined;
+    const hostPrice = host ? this.lookupHostPrice(model, host) : undefined;
     const { logger } = this;
     let outputChars = 0;
 
@@ -203,7 +236,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               inputTokens - cachedInputTokens,
               Math.max(0, cache.cacheWriteTokens),
             );
-            const rates = await hostPrice;
+            const lookup = await hostPrice;
+            const rates = lookup?.rates;
             const usd = rates
               ? calculateTokenCostUsd(
                   {
@@ -226,13 +260,20 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               cacheWriteTokens,
               estimatedOutput,
               hostPriceFound: rates !== undefined,
+              hostPriceStatus: lookup?.status ?? "host-header-missing",
+              catalogModel: lookup?.catalogModel ?? null,
+              responseModelLookup: lookup?.responseModelLookup ?? null,
               cost,
             };
             if (estimatedOutput) {
               logger.warn("[OpenUncensored] Stream missing output usage", {
                 model,
                 host,
-                outputTokens,
+                inputTokens,
+                estimatedOutputTokens: outputTokens,
+                outputChars,
+                finishReason: part.finishReason.unified,
+                hostPriceStatus: usage.hostPriceStatus,
               });
             }
             if (cost !== null) {

@@ -71,6 +71,8 @@ export interface StepUpstreamCost {
   reportedUsage: JSONValue | null;
   /** Upstream fields the NanoGPT adapter saw without a billable cost. */
   nanoGptCostEvidence?: JSONValue;
+  /** Provider key carrying this usage, which may differ from the initial route. */
+  metadataProvider?: ApiProvider;
 }
 
 /** What a turn (or a set of finished steps) is charged. */
@@ -349,6 +351,9 @@ export function readStepUpstreamCost(
     costUsd: costs.length ? Math.max(...costs) : null,
     provider,
     reportedUsage,
+    ...(costs.length === 0 && costKey !== undefined
+      ? { metadataProvider: costKey }
+      : {}),
   };
 }
 
@@ -473,6 +478,22 @@ export class TokenAccumulator {
     if (!usesInvoice) {
       return credits;
     }
+    const usage = isJsonRecord(upstream.reportedUsage)
+      ? upstream.reportedUsage
+      : undefined;
+    const hostPriceStatus = usage?.hostPriceStatus;
+    const upstreamCostEvidence =
+      usage?.estimatedOutput === true
+        ? "output-usage-estimated"
+        : typeof hostPriceStatus === "string" && hostPriceStatus !== "found"
+          ? hostPriceStatus
+          : upstream.reportedUsage === null
+            ? "usage-missing"
+            : usage?.cost === null
+              ? "cost-null"
+              : usage && "cost" in usage
+                ? "cost-invalid"
+                : "cost-field-missing";
     logger.warn(
       "[AI Stream] Upstream cost missing for step - billing fallback price",
       {
@@ -480,19 +501,14 @@ export class TokenAccumulator {
         apiProvider: modelConfig.apiProvider,
         providerModel: modelConfig.providerModel,
         upstreamProvider: upstream.provider,
+        metadataProvider: upstream.metadataProvider,
         ...step,
         ...fallbackPricing,
         fallbackUsd,
         // What the provider DID report, so the next missing cost is diagnosable.
         reportedUsage: upstream.reportedUsage,
         nanoGptCostEvidence: upstream.nanoGptCostEvidence,
-        upstreamCostEvidence:
-          upstream.reportedUsage === null
-            ? "usage-missing"
-            : typeof upstream.reportedUsage === "object" &&
-                "cost" in upstream.reportedUsage
-              ? "cost-invalid"
-              : "cost-field-missing",
+        upstreamCostEvidence,
         // No tokens at all = the step failed upstream before any usage (its
         // error part is logged separately). Flat pricing may omit usage.
         emptyStep: step.inputTokens === 0 && step.outputTokens === 0,

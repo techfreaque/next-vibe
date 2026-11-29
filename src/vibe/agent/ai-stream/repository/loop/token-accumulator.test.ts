@@ -365,6 +365,7 @@ describe("readStepUpstreamCost", () => {
       readStepUpstreamCost({ openrouter: { usage: { promptTokens: 10 } } }),
     ).toEqual({
       costUsd: null,
+      metadataProvider: ApiProvider.OPENROUTER,
       provider: null,
       reportedUsage: { promptTokens: 10 },
     });

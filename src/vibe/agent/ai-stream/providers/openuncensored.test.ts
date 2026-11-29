@@ -264,7 +264,7 @@ describe("OpenUncensored chat model", () => {
     expect(charge.credits).toBeGreaterThan(0);
   });
 
-  it("non-streaming without ou.cost_usd: bills serving host from response headers", async () => {
+  it("finds the serving host's tariff under the requested model when the response uses an alias", async () => {
     const seen: SeenRequest[] = [];
     const provider = createOpenUncensored(
       logger,
@@ -287,12 +287,14 @@ describe("OpenUncensored chat model", () => {
               },
               {
                 headers: {
-                  "X-OU-Model": "deepseek-v4.1-flash-uncensored",
+                  "X-OU-Model": "serving-deepseek-alias",
                   "X-OU-Provider": "self-hosted-deepseek",
                 },
               },
             )
-          : Response.json({
+          : url.endsWith("/models/serving-deepseek-alias")
+            ? new Response(null, { status: 404 })
+            : Response.json({
               id: "deepseek-v4.1-flash-uncensored",
               providers: [
                 {
@@ -315,6 +317,11 @@ describe("OpenUncensored chat model", () => {
     const upstream = readStepUpstreamCost(result.providerMetadata);
     expect(upstream.provider).toBe("self-hosted-deepseek");
     expect(upstream.costUsd).toBeCloseTo((12 * 0.28 + 3 * 1.12) / 1_000_000, 12);
+    expect(upstream.reportedUsage).toMatchObject({
+      hostPriceStatus: "found",
+      catalogModel: "deepseek-v4.1-flash-uncensored",
+      responseModelLookup: "catalog-unavailable",
+    });
   });
 
   it("no reported cost: listed-price fallback (no cost metadata)", async () => {
@@ -341,6 +348,10 @@ describe("OpenUncensored chat model", () => {
       model: provider.chat("m"),
       prompt: "Hi",
     });
-    expect(readStepUpstreamCost(result.providerMetadata).costUsd).toBeNull();
+    expect(readStepUpstreamCost(result.providerMetadata)).toMatchObject({
+      costUsd: null,
+      metadataProvider: ApiProvider.OPENUNCENSORED,
+      reportedUsage: { hostPriceStatus: "host-header-missing" },
+    });
   });
 });
