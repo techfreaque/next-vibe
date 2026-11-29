@@ -334,6 +334,12 @@ export async function generateImageWithModelsLab(params: {
           logger.warn("[ModelsLab Image] Generation failed while polling", {
             providerModel,
             status: pollResult.status,
+            streamFailureEvidence: {
+              submittedJobId: submittedJobId ?? null,
+              reportedJobId: extractModelsLabJobId(pollResult.id) ?? null,
+              httpStatus: pollResponse.status,
+              elapsedMs: Math.round(performance.now() - startedAt),
+            },
             code: pollResult.code ?? null,
             message: pollResult.message ?? null,
             attempt: attempt + 1,

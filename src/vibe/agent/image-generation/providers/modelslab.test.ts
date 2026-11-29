@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -204,11 +204,24 @@ test("does not start an edit if the reference upload fails", async () => {
 });
 
 test("stops when a v6 job reports terminal failure", async () => {
+  using warning = spyOn(logger, "warn").mockImplementation(() => undefined);
   const { result, calls } = run("z-image-base", [
     mockResponse({ status: "processing", id: 123 }),
     mockResponse({ status: "failed" }),
   ]);
   expect((await result).success).toBe(false);
+  expect(warning).toHaveBeenCalledWith(
+    "[ModelsLab Image] Generation failed while polling",
+    expect.objectContaining({
+      attempt: 1,
+      streamFailureEvidence: {
+        submittedJobId: "123",
+        reportedJobId: null,
+        httpStatus: 200,
+        elapsedMs: expect.any(Number),
+      },
+    }),
+  );
   expect(calls[0]?.body).toMatchObject({ width: 1024, height: 1024 });
   expect(calls.map(({ url }) => url)).toEqual([
     `${API}/v6/images/text2img`,
