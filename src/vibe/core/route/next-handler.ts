@@ -235,18 +235,24 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         isContentLengthTooLarge(contentLength)
       ) {
         traceStage = "body-limit";
+        const declaredBodyBytes = Number(contentLength);
         logger.warn("Request body exceeds proxy limit", {
           endpoint: endpointPath,
           method: endpoint.method,
           contentLength,
           limit: MAX_REQUEST_BODY_BYTES,
-          contentType: request.headers.get("content-type") ?? "(none)",
+          excessBodyBytes: declaredBodyBytes - MAX_REQUEST_BODY_BYTES,
+          contentType:
+            request.headers.get("content-type")?.split(";", 1)[0]?.trim() ??
+            "(none)",
+          fetchSite: request.headers.get("sec-fetch-site"),
+          fetchMode: request.headers.get("sec-fetch-mode"),
         });
         const { t: sharedT } = sharedScopedTranslation.scopedT(locale);
         const response = wrapErrorResponse(
           fail({
             message: sharedT("errors.uploadTooLargeDetail", {
-              size: bytesToMegabytes(Number(contentLength)),
+              size: bytesToMegabytes(declaredBodyBytes),
               limit: MAX_UPLOAD_MEGABYTES,
             }),
             errorType: ErrorResponseTypes.INVALID_PAYLOAD_ERROR,
