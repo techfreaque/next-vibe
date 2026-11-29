@@ -17,7 +17,10 @@ import { Span } from "next-vibe/ui/components/span";
 import { H3, P } from "next-vibe/ui/components/typography";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import {
+  formatDocDate,
+  formatMoney,
+} from "next-vibe/unified-ui/_shared/format-money";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
 import {
   useWidgetEndpointMutations,
@@ -271,7 +274,9 @@ export function FinanceStatusWidget(): JSX.Element {
                     key={d.day}
                     className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-2 text-sm tabular-nums"
                   >
-                    <Span className="font-medium">{d.day}</Span>
+                    <Span className="font-medium">
+                      {formatDocDate(d.day, locale)}
+                    </Span>
                     <Span className="text-muted-foreground">
                       {money(d.earnedUsd)} - {money(d.providerCostUsd)}
                     </Span>
@@ -345,12 +350,15 @@ export function FinanceStatusWidget(): JSX.Element {
                       {s.source === FinanceSource.FREEDOM_GPT && s.snapshotAt
                         ? t("status.widget.providers.previousDaySpend", {
                             amount: `${pct.format(s.lastSpendNative)} ${s.unit ?? ""}`,
-                            day: dayKey(
-                              new Date(
-                                startOfUtcDay(
-                                  new Date(s.snapshotAt),
-                                ).getTime() - FINANCE_CONFIG.dayMs,
+                            day: formatDocDate(
+                              dayKey(
+                                new Date(
+                                  startOfUtcDay(
+                                    new Date(s.snapshotAt),
+                                  ).getTime() - FINANCE_CONFIG.dayMs,
+                                ),
                               ),
+                              locale,
                             ),
                           })
                         : t("status.widget.providers.lastNativeSpend", {

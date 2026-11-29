@@ -682,8 +682,14 @@ export class BillMailboxRepository {
   ): Promise<ResponseType<typeof definitions.GET.types.ResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
+      const actor = billMailboxEnv.THEA_MAIL_BILLS_ACTOR;
+      const canScanMailbox =
+        coreEnv.NODE_ENV === Environment.PRODUCTION &&
+        billMailboxEnv.THEA_MAIL_BILLS_ENABLED === "true" &&
+        Boolean(actor) &&
+        actor === userId;
       if (!companyId) {
-        return success({ reviews: [] });
+        return success({ canScanMailbox, reviews: [] });
       }
       const access = await getDocumentAccess(userId, { companyId });
       if (!access?.canManage) {
@@ -724,6 +730,7 @@ export class BillMailboxRepository {
         .orderBy(desc(billMailboxReview.createdAt))
         .limit(100);
       return success({
+        canScanMailbox,
         reviews: reviews.map(({ billMetadata, ...row }) => ({
           ...row,
           taxPending: Boolean(mailboxTaxPending(billMetadata)),

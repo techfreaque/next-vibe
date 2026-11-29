@@ -149,6 +149,7 @@ export const translations: typeof enTranslations = {
       "Vérifiez le compte bancaire, la devise et le montant de l’écriture.",
     alreadyMatched: "Cette ligne a déjà été rapprochée.",
     importAction: "Importer le relevé",
+    connectionsAction: "Banques connectées",
     listAction: "Afficher les lignes bancaires",
     back: "Retour",
     previous: "Précédente",

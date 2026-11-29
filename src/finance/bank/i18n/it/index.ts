@@ -149,6 +149,7 @@ export const translations: typeof enTranslations = {
       "Controlla il conto bancario, la valuta e l’importo della scrittura.",
     alreadyMatched: "Questa riga è già riconciliata.",
     importAction: "Importa estratto",
+    connectionsAction: "Banche collegate",
     listAction: "Mostra righe bancarie",
     back: "Indietro",
     previous: "Precedente",

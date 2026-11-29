@@ -34,6 +34,7 @@ export const translations: typeof enTranslations = {
   manual:
     "Introduce el número, la fecha, la moneda y los importes del archivo adjunto.",
   openBill: "Abrir factura",
+  createBill: "Registrar factura",
   back: "Volver",
   syncTitle: "Leer el buzón de facturas de proveedores",
   syncDescription:

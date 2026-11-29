@@ -146,6 +146,7 @@ export const translations = {
       "Check the bank account, currency and amount on the posted entry.",
     alreadyMatched: "This line is already matched.",
     importAction: "Import statement",
+    connectionsAction: "Connected banks",
     listAction: "Show bank lines",
     back: "Back",
     previous: "Previous",

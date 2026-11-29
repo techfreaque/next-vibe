@@ -34,6 +34,7 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetNavigation,
   useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
@@ -65,6 +66,7 @@ export function VatReturnWidget({
   const interactive = useWidgetIsInteractive();
   const locale = useWidgetLocale();
   const form = useWidgetForm<typeof definition.GET>();
+  const navigation = useWidgetNavigation();
   const read = useWidgetEndpointMutations()?.read;
   const response = useWidgetResponse();
   const companyId = form.watch("companyId");
@@ -186,20 +188,48 @@ export function VatReturnWidget({
             />
           )}
 
-          {prepared.warnings.map((warning) => (
-            <Div
-              key={warning.code}
-              className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3"
-            >
-              <AlertTriangle
-                className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
-                aria-hidden
-              />
-              <P className="text-sm">
-                {t(warning.code, { count: warning.count ?? 0 })}
-              </P>
-            </Div>
-          ))}
+          {prepared.warnings.map((warning) => {
+            const isCompanyConfigWarning =
+              warning.code === "warnings.noTaxId" ||
+              warning.code === "warnings.noVatId";
+            return (
+              <Div
+                key={warning.code}
+                className="flex flex-col gap-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3 @md:flex-row @md:items-center @md:justify-between"
+              >
+                <Div className="flex items-start gap-2">
+                  <AlertTriangle
+                    className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400"
+                    aria-hidden
+                  />
+                  <P className="text-sm">
+                    {t(warning.code, { count: warning.count ?? 0 })}
+                  </P>
+                </Div>
+                {interactive && isCompanyConfigWarning && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="self-start shrink-0 @md:self-center"
+                    onClick={() => {
+                      void import("@/companies/[companyId]/update/definition").then(
+                        ({ default: updateDef }) =>
+                          navigation.push(updateDef.PATCH, {
+                            urlPathParams: {
+                              companyId: prepared.returnCompanyId,
+                            },
+                            popNavigationOnSuccess: 1,
+                          }),
+                      );
+                    }}
+                  >
+                    {t("actions.openCompanySettings")}
+                  </Button>
+                )}
+              </Div>
+            );
+          })}
 
           <Div className="rounded-lg border bg-card">
             <Div className="flex flex-wrap items-center justify-between gap-2 border-b p-3">
@@ -207,6 +237,7 @@ export function VatReturnWidget({
                 {t(`formats.${formatKey}`)}
               </Span>
               <DocumentTextExportButton
+                variant={hasXmlExport ? "outline" : "default"}
                 filename={prepared.exportCsvFileName}
                 content={prepared.exportCsv}
                 mimeType="text/csv"

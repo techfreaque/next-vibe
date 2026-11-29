@@ -130,6 +130,7 @@ export const translations: typeof enTranslations = {
   actions: {
     downloadXml: "Pobierz XML",
     downloadCsv: "Pobierz CSV",
+    openCompanySettings: "Otwórz ustawienia firmy",
     showXml: "Pokaż XML",
     hideXml: "Ukryj XML",
     copy: "Kopiuj",

@@ -148,6 +148,7 @@ export const translations: typeof enTranslations = {
     noCandidatesHint: "Prüfen Sie Bankkonto, Währung und Betrag der Buchung.",
     alreadyMatched: "Diese Zeile ist bereits abgeglichen.",
     importAction: "Kontoauszug importieren",
+    connectionsAction: "Verbundene Banken",
     listAction: "Bankzeilen anzeigen",
     back: "Zurück",
     previous: "Vorherige",

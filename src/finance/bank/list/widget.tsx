@@ -69,6 +69,14 @@ export function BankListWidget(): JSX.Element {
       }),
     );
   };
+  const openConnections = (): void => {
+    void import("../../bank-connections/definition").then(
+      ({ default: routes }) =>
+        push(routes.GET, {
+          data: companyId ? { companyId } : undefined,
+        }),
+    );
+  };
   const openSettings = (): void => {
     void import("../settings/definition").then(({ default: routes }) =>
       push(routes.POST, {
@@ -212,19 +220,14 @@ export function BankListWidget(): JSX.Element {
         actions={
           interactive ? (
             <Div className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" onClick={openImport}>
-                {t("ui.importAction")}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={openConnections}
+              >
+                {t("ui.connectionsAction")}
               </Button>
-              {data?.canManage && accountId && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={openAutoMatch}
-                >
-                  {t("autoMatch.action")}
-                </Button>
-              )}
               {data?.canManage && (
                 <Button
                   type="button"
@@ -235,6 +238,19 @@ export function BankListWidget(): JSX.Element {
                   {t("adjustment.settings")}
                 </Button>
               )}
+              {data?.canManage && accountId && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={openAutoMatch}
+                >
+                  {t("autoMatch.action")}
+                </Button>
+              )}
+              <Button type="button" size="sm" onClick={openImport}>
+                {t("ui.importAction")}
+              </Button>
             </Div>
           ) : undefined
         }
@@ -274,7 +290,7 @@ export function BankListWidget(): JSX.Element {
       )}
       <FormAlertWidget field={{}} />
       {recon && (
-        <Div className="grid gap-3 @sm:grid-cols-2 @lg:grid-cols-4">
+        <Div className="grid gap-3 @sm:grid-cols-2 @xl:grid-cols-5">
           <MetricCard
             label={t("reconciliation.unmatchedLines")}
             value={recon.unmatchedLines}
@@ -294,6 +310,10 @@ export function BankListWidget(): JSX.Element {
           <MetricCard
             label={t("reconciliation.ledgerBalance")}
             value={formatMoney(recon.ledgerBalance, recon.currency, locale)}
+          />
+          <MetricCard
+            label={t("reconciliation.difference")}
+            value={formatMoney(recon.difference, recon.currency, locale)}
           />
         </Div>
       )}

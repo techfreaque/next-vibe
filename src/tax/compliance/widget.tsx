@@ -143,34 +143,68 @@ export function TaxComplianceWidget({
     fiscal: t("review.actions.fiscal"),
   };
 
-  const facts = checked
-    ? [
-        {
-          label: t("review.facts.vatReturn"),
-          value: checked.vatReturnAvailable
-            ? t("review.facts.yes")
-            : t("review.facts.no"),
-        },
-        {
-          label: t("review.facts.statements"),
-          value: checked.statementsAvailable
-            ? t("review.facts.yes")
-            : t("review.facts.no"),
-        },
-        {
-          label: t("review.facts.fiscal"),
-          value: checked.fiscalReceiptsRequired
-            ? t("review.facts.required")
-            : t("review.facts.notRequired"),
-        },
-        {
-          label: t("review.facts.eInvoicing"),
-          value: checked.eInvoicingFrom
-            ? formatDocDate(checked.eInvoicingFrom, locale)
-            : t("review.facts.notRequired"),
-        },
-      ]
-    : [];
+  const openVatReturn = (): void => {
+    const id = checked?.checkedCompanyId ?? companyId;
+    if (!id) {
+      return;
+    }
+    void import("../vat-return/definition").then(({ default: endpoints }) =>
+      navigation.push(endpoints.GET, { data: { companyId: id } }),
+    );
+  };
+
+  const openStatements = (): void => {
+    const id = checked?.checkedCompanyId ?? companyId;
+    if (!id) {
+      return;
+    }
+    void import("@/chart-of-accounts/reports/statutory-statements/definition").then(
+      ({ default: endpoints }) =>
+        navigation.push(endpoints.GET, { data: { companyId: id } }),
+    );
+  };
+
+  const facts: { label: string; value: string; onClick?: () => void }[] =
+    checked
+      ? [
+          {
+            label: t("review.facts.vatReturn"),
+            value: checked.vatReturnAvailable
+              ? t("review.facts.yes")
+              : t("review.facts.no"),
+            onClick:
+              interactive && checked.vatReturnAvailable
+                ? openVatReturn
+                : undefined,
+          },
+          {
+            label: t("review.facts.statements"),
+            value: checked.statementsAvailable
+              ? t("review.facts.yes")
+              : t("review.facts.no"),
+            onClick:
+              interactive && checked.statementsAvailable
+                ? openStatements
+                : undefined,
+          },
+          {
+            label: t("review.facts.fiscal"),
+            value: checked.fiscalReceiptsRequired
+              ? t("review.facts.required")
+              : t("review.facts.notRequired"),
+            onClick:
+              interactive && checked.fiscalReceiptsRequired
+                ? () => openFix("fiscal")
+                : undefined,
+          },
+          {
+            label: t("review.facts.eInvoicing"),
+            value: checked.eInvoicingFrom
+              ? formatDocDate(checked.eInvoicingFrom, locale)
+              : t("review.facts.notRequired"),
+          },
+        ]
+      : [];
 
   return (
     <WidgetShell layout="page">
@@ -273,11 +307,23 @@ export function TaxComplianceWidget({
             </Span>
             <Div className="mt-2 grid gap-2 @md:grid-cols-2">
               {facts.map((fact) => (
-                <Div key={fact.label} className="flex flex-col">
+                <Div key={fact.label} className="flex flex-col items-start">
                   <Span className="text-xs text-muted-foreground">
                     {fact.label}
                   </Span>
-                  <Span className="text-sm">{fact.value}</Span>
+                  {fact.onClick ? (
+                    <Button
+                      type="button"
+                      variant="link"
+                      size="sm"
+                      className="h-auto p-0 text-sm font-medium"
+                      onClick={fact.onClick}
+                    >
+                      {fact.value}
+                    </Button>
+                  ) : (
+                    <Span className="text-sm">{fact.value}</Span>
+                  )}
                 </Div>
               ))}
             </Div>

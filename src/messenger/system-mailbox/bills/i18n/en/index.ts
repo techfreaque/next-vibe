@@ -30,6 +30,7 @@ export const translations = {
   manual:
     "Enter the supplier document number, date, currency and totals from the attachment.",
   openBill: "Open bill",
+  createBill: "Record bill",
   back: "Back",
   syncTitle: "Read supplier mailbox",
   syncDescription:

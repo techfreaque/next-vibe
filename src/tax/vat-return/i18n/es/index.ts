@@ -127,6 +127,7 @@ export const translations: typeof enTranslations = {
   actions: {
     downloadXml: "Descargar XML",
     downloadCsv: "Descargar CSV",
+    openCompanySettings: "Abrir ajustes de empresa",
     showXml: "Mostrar XML",
     hideXml: "Ocultar XML",
     copy: "Copiar",

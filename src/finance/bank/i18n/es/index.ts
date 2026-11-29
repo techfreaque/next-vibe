@@ -149,6 +149,7 @@ export const translations: typeof enTranslations = {
       "Comprueba la cuenta bancaria, la moneda y el importe del asiento.",
     alreadyMatched: "Este movimiento ya está conciliado.",
     importAction: "Importar extracto",
+    connectionsAction: "Bancos conectados",
     listAction: "Mostrar movimientos bancarios",
     back: "Volver",
     previous: "Anterior",

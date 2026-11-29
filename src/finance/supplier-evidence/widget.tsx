@@ -37,6 +37,7 @@ import { type JSX, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 
 import { scopedTranslation as chartTranslation } from "@/chart-of-accounts/i18n";
+import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import bankBillDefinition from "@/payment/bill/[billId]/get/definition";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 
@@ -65,7 +66,8 @@ export function SupplierEvidenceListWidget({
   const { t: tPayment } = paymentTranslation.scopedT(locale);
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
-  const companyId = form.watch("companyId");
+  const toolCompanyId = useToolCompanyId();
+  const companyId = form.watch("companyId") ?? toolCompanyId;
   const { push } = useWidgetNavigation();
   const isInteractive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
@@ -95,10 +97,12 @@ export function SupplierEvidenceListWidget({
       />
       {interactive && (
         <Div className="flex flex-wrap items-end gap-3">
-          <EntityPickerFieldWidget
-            fieldName="companyId"
-            field={field.children.companyId}
-          />
+          {!toolCompanyId && (
+            <EntityPickerFieldWidget
+              fieldName="companyId"
+              field={field.children.companyId}
+            />
+          )}
           <ReportMonthControl
             month={form.watch("month") ?? data?.monthly?.month}
             label={t("suppliers.month")}
@@ -108,7 +112,11 @@ export function SupplierEvidenceListWidget({
             }}
           />
           <SubmitButtonWidget<typeof definition.GET>
-            field={{ text: "suppliers.run", loadingText: "suppliers.run" }}
+            field={{
+              text: "suppliers.run",
+              loadingText: "suppliers.run",
+              variant: "outline",
+            }}
           />
         </Div>
       )}

@@ -128,6 +128,7 @@ export const translations: typeof enTranslations = {
   actions: {
     downloadXml: "XML डाउनलोड करें",
     downloadCsv: "CSV डाउनलोड करें",
+    openCompanySettings: "कंपनी सेटिंग्स खोलें",
     showXml: "XML दिखाएँ",
     hideXml: "XML छिपाएँ",
     copy: "कॉपी करें",

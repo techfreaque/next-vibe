@@ -144,6 +144,7 @@ export const translations: typeof enTranslations = {
     noCandidatesHint: "Sprawdź konto bankowe, walutę i kwotę zapisu.",
     alreadyMatched: "Ta pozycja jest już dopasowana.",
     importAction: "Importuj wyciąg",
+    connectionsAction: "Połączone banki",
     listAction: "Pokaż pozycje bankowe",
     back: "Wstecz",
     previous: "Poprzednia",

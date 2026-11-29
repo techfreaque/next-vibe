@@ -29,6 +29,7 @@ import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/sub
 import { type JSX, useState } from "react";
 
 import { scopedTranslation as chartTranslation } from "@/chart-of-accounts/i18n";
+import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 
 import { costProviderLabel } from "../cost-providers";
 import {
@@ -54,6 +55,7 @@ export function MonthlyProfitWidget({
   const interactive = useWidgetIsInteractive() && !responseOnly;
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
+  const toolCompanyId = useToolCompanyId();
   const report = data?.report;
 
   const monthResult = evidenceMonth.safeParse(form.watch("month"));
@@ -85,10 +87,12 @@ export function MonthlyProfitWidget({
       />
       {interactive && (
         <Div className="flex flex-wrap items-end gap-3">
-          <EntityPickerFieldWidget
-            fieldName="companyId"
-            field={field.children.companyId}
-          />
+          {!toolCompanyId && (
+            <EntityPickerFieldWidget
+              fieldName="companyId"
+              field={field.children.companyId}
+            />
+          )}
           <ReportRangeControl
             from={selectedFrom}
             to={selectedTo}
@@ -110,7 +114,7 @@ export function MonthlyProfitWidget({
             }
           />
           <SubmitButtonWidget<typeof definition.GET>
-            field={{ text: "profit.run" }}
+            field={{ text: "profit.run", variant: "outline" }}
           />
         </Div>
       )}
@@ -337,32 +341,39 @@ function AccountRows({
           {t("profit.noAccounts")}
         </P>
       )}
-      {rows.map(({ id, code, name, subtype, amount }) => (
-        <Div
-          key={id}
-          className="flex flex-wrap items-center justify-between gap-2 border-t py-2"
-        >
-          <Div className="min-w-0">
-            <P className="text-sm break-words">
-              {code} {name}
+      {rows.map(({ id, code, name, subtype, amount }) => {
+        const subtypeLabel = tChart(subtype);
+        const showSubtype =
+          subtypeLabel.trim().toLowerCase() !== name.trim().toLowerCase();
+        return (
+          <Div
+            key={id}
+            className="flex flex-wrap items-center justify-between gap-2 border-t py-2"
+          >
+            <Div className="min-w-0">
+              <P className="text-sm break-words">
+                {code} {name}
+              </P>
+              {showSubtype && (
+                <P className="text-xs text-muted-foreground">{subtypeLabel}</P>
+              )}
+            </Div>
+            <P className="tabular-nums">
+              {formatMoney(amount, currency, locale)}
             </P>
-            <P className="text-xs text-muted-foreground">{tChart(subtype)}</P>
+            {interactive && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => drill(id)}
+              >
+                {t("profit.openLedger")}
+              </Button>
+            )}
           </Div>
-          <P className="tabular-nums">
-            {formatMoney(amount, currency, locale)}
-          </P>
-          {interactive && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => drill(id)}
-            >
-              {t("profit.openLedger")}
-            </Button>
-          )}
-        </Div>
-      ))}
+        );
+      })}
     </Div>
   );
 }

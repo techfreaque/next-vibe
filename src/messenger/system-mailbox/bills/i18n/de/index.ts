@@ -33,6 +33,7 @@ export const translations: typeof enTranslations = {
   approveTitle: "Beleg prüfen",
   manual: "Übernimm Belegnummer, Datum, Währung und Beträge aus dem Anhang.",
   openBill: "Rechnung öffnen",
+  createBill: "Eingangsrechnung erfassen",
   back: "Zurück",
   syncTitle: "Lieferantenpostfach lesen",
   syncDescription:

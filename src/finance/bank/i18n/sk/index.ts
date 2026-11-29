@@ -148,6 +148,7 @@ export const translations: typeof enTranslations = {
       "Skontrolujte bankový účet, menu a sumu zaúčtovaného zápisu.",
     alreadyMatched: "Tento riadok už je spárovaný.",
     importAction: "Importovať výpis",
+    connectionsAction: "Pripojené banky",
     listAction: "Zobraziť riadky bankového výpisu",
     back: "Späť",
     previous: "Späť",

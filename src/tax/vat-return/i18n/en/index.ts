@@ -126,6 +126,7 @@ export const translations = {
   actions: {
     downloadXml: "Download XML",
     downloadCsv: "Download CSV",
+    openCompanySettings: "Open company settings",
     showXml: "Show XML",
     hideXml: "Hide XML",
     copy: "Copy",

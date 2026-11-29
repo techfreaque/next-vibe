@@ -33,6 +33,7 @@ export const translations: typeof enTranslations = {
   approveTitle: "Controlla il documento",
   manual: "Inserisci numero, data, valuta e importi riportati nell’allegato.",
   openBill: "Apri fattura",
+  createBill: "Registra fattura",
   back: "Indietro",
   syncTitle: "Leggi la casella fatture fornitori",
   syncDescription:

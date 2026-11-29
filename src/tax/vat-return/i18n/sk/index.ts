@@ -128,6 +128,7 @@ export const translations: typeof enTranslations = {
   actions: {
     downloadXml: "Stiahnuť XML",
     downloadCsv: "Stiahnuť CSV",
+    openCompanySettings: "Otvoriť nastavenia firmy",
     showXml: "Zobraziť XML",
     hideXml: "Skryť XML",
     copy: "Kopírovať",

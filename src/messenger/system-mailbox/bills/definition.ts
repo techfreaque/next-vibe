@@ -69,6 +69,11 @@ const { GET } = createEndpoint({
         listEndpoint: async () =>
           (await import("@/companies/list/definition")).default.GET,
       }),
+      canScanMailbox: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "syncTitle",
+        schema: z.boolean().optional(),
+      }),
       reviews: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "title",

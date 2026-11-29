@@ -32,6 +32,7 @@ export const translations: typeof enTranslations = {
   approveTitle: "Skontrolovať doklad",
   manual: "Zadajte číslo, dátum, menu a sumy dokladu podľa prílohy.",
   openBill: "Otvoriť faktúru",
+  createBill: "Zaevidovať faktúru",
   back: "Späť",
   syncTitle: "Načítať faktúry z pošty",
   syncDescription:

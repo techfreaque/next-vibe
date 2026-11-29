@@ -138,6 +138,7 @@ export const translations: typeof enTranslations = {
     noCandidatesHint: "पोस्ट की गई एंट्री का बैंक अकाउंट, करेंसी और रकम जाँचें।",
     alreadyMatched: "यह लाइन पहले से मिलाई जा चुकी है।",
     importAction: "Import statement",
+    connectionsAction: "जुड़े बैंक",
     listAction: "बैंक लाइनें दिखाएँ",
     back: "वापस",
     previous: "पिछला",

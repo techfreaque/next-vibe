@@ -27,6 +27,7 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
+import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { evidenceCurrencies } from "@/finance/supplier-evidence/rules";
 
 import type definitions from "./definition";
@@ -40,11 +41,28 @@ export function ReviewList({
   const locale = useWidgetLocale();
   const data = useWidgetValue<typeof definitions.GET>();
   const form = useWidgetForm<typeof definitions.GET>();
-  const companyId = form?.watch("companyId");
+  const toolCompanyId = useToolCompanyId();
+  const companyId = form?.watch("companyId") ?? toolCompanyId;
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const showActions = interactive && !responseOnly;
   const { push } = useWidgetNavigation();
+
+  const openScan = (): void => {
+    void import("./sync/definition").then(({ default: sync }) =>
+      push(sync.POST, { data: { dryRun: true } }),
+    );
+  };
+
+  const openNewBill = (): void => {
+    void import("@/payment/bill/create/definition").then(({ default: bill }) =>
+      push(bill.POST, {
+        data: companyId ? { companyId } : undefined,
+      }),
+    );
+  };
+
+  const canScanMailbox = data?.canScanMailbox === true;
 
   return (
     <WidgetShell layout="page">
@@ -52,8 +70,27 @@ export function ReviewList({
         size="page"
         title={t("title")}
         subtitle={t("description")}
+        actions={
+          showActions ? (
+            <Div className="flex flex-wrap gap-2">
+              {canScanMailbox && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={openScan}
+                >
+                  {t("syncTitle")}
+                </Button>
+              )}
+              <Button type="button" size="sm" onClick={openNewBill}>
+                {t("createBill")}
+              </Button>
+            </Div>
+          ) : undefined
+        }
       />
-      {showActions && (
+      {showActions && !toolCompanyId && (
         <EntityPickerFieldWidget
           field={children.companyId}
           fieldName="companyId"
@@ -61,7 +98,29 @@ export function ReviewList({
       )}
       <FormAlertWidget field={{}} />
       {data?.reviews.length === 0 && (
-        <EmptyBlock title={t(companyId ? "empty" : "selectCompany")} />
+        <EmptyBlock
+          size="page"
+          className="rounded-lg border bg-card"
+          title={t(companyId ? "empty" : "selectCompany")}
+          message={companyId ? t("description") : undefined}
+          action={
+            showActions && companyId
+              ? {
+                  label: t("createBill"),
+                  onClick: openNewBill,
+                }
+              : undefined
+          }
+          secondaryAction={
+            showActions && companyId && canScanMailbox
+              ? {
+                  label: t("syncTitle"),
+                  onClick: openScan,
+                  variant: "outline",
+                }
+              : undefined
+          }
+        />
       )}
       {data?.reviews.map((row) => (
         <SectionGroup

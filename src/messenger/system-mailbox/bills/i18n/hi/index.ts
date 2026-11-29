@@ -30,6 +30,7 @@ export const translations: typeof enTranslations = {
   approveTitle: "रसीद की जाँच करें",
   manual: "अटैचमेंट से सप्लायर दस्तावेज़ का नंबर, तारीख़, मुद्रा और कुल राशि डालें।",
   openBill: "बिल खोलें",
+  createBill: "बिल दर्ज करें",
   back: "वापस",
   syncTitle: "सप्लायर मेलबॉक्स पढ़ें",
   syncDescription:

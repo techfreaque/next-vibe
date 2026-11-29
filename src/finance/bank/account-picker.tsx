@@ -4,14 +4,20 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { P } from "next-vibe/ui/components/typography";
 import {
+  useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
+  useWidgetUser,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { type JSX, useState } from "react";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { type JSX, useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
+import accountListDefinition from "@/chart-of-accounts/account/list/definition";
 import { AccountSubtype } from "@/chart-of-accounts/enum";
 
+import { resolveAutoBankAccountId } from "./account-picker-logic";
 import { scopedTranslation } from "./i18n";
 
 const accountSelection = z.object({
@@ -35,11 +41,94 @@ export function BankAccountPicker({
   onSelect(id: string): void;
 }): JSX.Element {
   const { push } = useWidgetNavigation();
-  const { t } = scopedTranslation.scopedT(useWidgetLocale());
-  const [picked, setPicked] = useState<{ id: string; name: string }>();
+  const locale = useWidgetLocale();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const interactive = useWidgetIsInteractive();
+  const { t } = scopedTranslation.scopedT(locale);
+  const [picked, setPicked] = useState<{
+    companyId: string;
+    id: string;
+    name: string;
+  }>();
   const [selectionRejected, setSelectionRejected] = useState(false);
+
+  // Track which company has already had an explicit pick or initial auto-select,
+  // so refetches never overwrite an operator's explicit bank account choice.
+  const userPickedForCompany = useRef<{ companyId: string; id: string } | null>(
+    null,
+  );
+  const autoSelectedForCompany = useRef<string | null>(null);
+  const onSelectRef = useRef(onSelect);
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  }, [onSelect]);
+
+  const bankAccountsQuery = useApiQuery({
+    endpoint: accountListDefinition.GET,
+    requestData: {
+      companyId,
+      postableOnly: true,
+      subtypes: [AccountSubtype.BANK],
+      page: 1,
+      pageSize: 50,
+    },
+    options: {
+      enabled: interactive && Boolean(companyId),
+      queryKey: `bank-account-picker:${companyId ?? ""}`,
+    },
+    logger,
+    user,
+  });
+  const bankAccounts = bankAccountsQuery.data?.accounts;
+
+  useEffect(() => {
+    if (
+      !companyId ||
+      bankAccountsQuery.isFetching ||
+      !bankAccounts ||
+      bankAccounts.length === 0
+    ) {
+      return;
+    }
+    const companyOwned = bankAccounts.filter(
+      (acct) => acct.companyId === companyId,
+    );
+    if (companyOwned.length === 0) {
+      return;
+    }
+    if (accountId) {
+      if (companyOwned.some((acct) => acct.id === accountId)) {
+        autoSelectedForCompany.current = companyId;
+      }
+      return;
+    }
+    const nextId = resolveAutoBankAccountId({
+      companyId,
+      accountId,
+      bankAccounts: companyOwned,
+      userPickedCompanyId: userPickedForCompany.current?.companyId,
+      autoSelectedCompanyId: autoSelectedForCompany.current,
+    });
+    if (nextId) {
+      autoSelectedForCompany.current = companyId;
+      onSelectRef.current(nextId);
+    }
+  }, [accountId, bankAccounts, bankAccountsQuery.isFetching, companyId]);
+
+  const resolvedFromQuery =
+    accountId && companyId && bankAccounts
+      ? bankAccounts.find(
+          (acct) => acct.id === accountId && acct.companyId === companyId,
+        )
+      : undefined;
   const label =
-    (picked?.id === accountId ? picked?.name : accountName) ??
+    (picked && picked.id === accountId && picked.companyId === companyId
+      ? picked.name
+      : accountName) ??
+    (resolvedFromQuery
+      ? `${resolvedFromQuery.code} · ${resolvedFromQuery.name}`
+      : undefined) ??
     t("fields.account");
 
   const open = (): void => {
@@ -69,7 +158,13 @@ export function BankAccountPicker({
             return;
           }
           setSelectionRejected(false);
+          userPickedForCompany.current = {
+            companyId,
+            id: parsed.data.id,
+          };
+          autoSelectedForCompany.current = companyId;
           setPicked({
+            companyId,
             id: parsed.data.id,
             name: `${parsed.data.code} · ${parsed.data.name}`,
           });
