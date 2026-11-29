@@ -39,6 +39,7 @@ export class CreditValidatorHandler {
       /** Spendable credits at validation time (free + paid) */
       balance: number;
       dailyLimitMessage?: TranslatedKeyType;
+      freeTierReservationId?: string;
     }>
   > {
     const { user, ipAddress, modelInfo, locale, logger, t } = params;
@@ -181,6 +182,7 @@ export class CreditValidatorHandler {
       data: {
         effectiveLeadId,
         modelCost,
+        freeTierReservationId: capGate.data?.reservationId,
         balance: Math.min(
           eligible.data,
           capGate.data?.remaining ?? eligible.data,

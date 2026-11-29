@@ -34,6 +34,7 @@ interface ModelCreditPhaseResult {
   /** Spendable credits at validation time (free + paid) */
   balance: number;
   dailyLimitMessage?: TranslatedKeyType;
+  freeTierReservationId?: string;
 }
 
 /**

@@ -44,6 +44,8 @@ const RESERVATION_LOCK_KEY = 7_311_026;
 const RESERVATION_TTL_MS = 5 * 60 * 1000;
 
 export interface PublicCapAllowance {
+  /** Identifies only the provisional free-tier reservation for this request. */
+  reservationId?: string;
   remaining: number;
   limitMessage: TranslatedKeyType;
 }
@@ -665,8 +667,10 @@ export class PublicCapRepository {
           };
         }
 
+        const reservationId = reservation ? crypto.randomUUID() : undefined;
         if (reservation) {
           await tx.insert(publicCapReservations).values({
+            id: reservationId,
             poolKey: reservation.poolKey,
             leadId: leadId ?? null,
             ipHash: ipHash ?? null,
@@ -683,6 +687,7 @@ export class PublicCapRepository {
         );
         return {
           ok: true as const,
+          reservationId,
           remaining:
             walletLeft === undefined
               ? capRemaining
@@ -708,6 +713,7 @@ export class PublicCapRepository {
         });
       }
       return success({
+        reservationId: outcome.reservationId,
         remaining: outcome.remaining,
         limitMessage: outcome.limitedByPool
           ? t("repository.capExceeded")
@@ -724,6 +730,23 @@ export class PublicCapRepository {
         message: t("repository.capUnavailable"),
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
       });
+    }
+  }
+
+  /** Setup ended before the model ran. A retry only deletes the same reservation. */
+  static async releaseUnusedReservation(
+    reservationId: string,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    try {
+      await db
+        .delete(publicCapReservations)
+        .where(eq(publicCapReservations.id, reservationId));
+    } catch (error) {
+      logger.error(
+        "[PublicCap] Failed to release unused setup reservation",
+        parseError(error),
+      );
     }
   }
 

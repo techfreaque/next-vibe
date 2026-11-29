@@ -23,6 +23,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
+import { PublicCapRepository } from "@/credits/public-cap/repository";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import {
@@ -559,7 +560,7 @@ async function withResolvableSkill(
   return { ...data, skill: NO_SKILL_ID };
 }
 
-export async function setupAiStream(params: {
+interface AiStreamSetupParams {
   data: AiStreamPostRequestOutput;
   locale: CountryLanguage;
   logger: EndpointLogger;
@@ -608,7 +609,35 @@ export async function setupAiStream(params: {
   /** Scheduled task running this stream: keys the spend ledger + budget guard. */
   cronTaskId?: string;
   resolvedRelayContext?: ResolvedRelayContext;
-}): Promise<ResponseType<StreamSetupResult>> {
+}
+
+export async function setupAiStream(
+  params: AiStreamSetupParams,
+): Promise<ResponseType<StreamSetupResult>> {
+  let unusedReservation: string | undefined;
+  try {
+    const result = await prepareAiStream(params, (id) => {
+      unusedReservation = id;
+    });
+    if (result.success && !result.data.skipAiTurn) {
+      // A model call will run. Its usage settlement owns this reservation.
+      unusedReservation = undefined;
+    }
+    return result;
+  } finally {
+    if (unusedReservation) {
+      await PublicCapRepository.releaseUnusedReservation(
+        unusedReservation,
+        params.logger,
+      );
+    }
+  }
+}
+
+async function prepareAiStream(
+  params: AiStreamSetupParams,
+  onFreeTierReservation: (id: string | undefined) => void,
+): Promise<ResponseType<StreamSetupResult>> {
   const {
     data: requestData,
     locale,
@@ -727,6 +756,7 @@ export async function setupAiStream(params: {
     balance: creditBalance,
     dailyLimitMessage,
   } = modelCreditResult.data;
+  onFreeTierReservation(modelCreditResult.data.freeTierReservationId);
 
   // Process operation and handle audio transcription
   const operationResult = await processOperation({
@@ -1319,12 +1349,18 @@ export async function setupAiStream(params: {
       outputCap.kind === "unaffordable"
         ? Math.max(outputCap.requiredCredits, inputGate.inputCredits)
         : inputGate.inputCredits;
-    logger.debug("[Setup] Input cost exceeds balance", {
-      model: modelConfig.id,
-      inputTokens: inputGate.inputTokens,
-      inputCredits: inputGate.inputCredits,
-      requiredCredits,
-      balance: creditBalance,
+    logger.warn("[Setup] Prepared prompt exceeds spendable credits", {
+      gate: inputGate.allowed ? "minimum-output" : "prompt-input",
+      refusalDetail: {
+        model: modelConfig.id,
+        inputTokens: inputGate.inputTokens,
+        inputCredits: inputGate.inputCredits,
+        requiredCredits,
+        balance: creditBalance,
+        dailyAllowanceLimited: dailyLimitMessage !== undefined,
+        hadFreeTierReservation:
+          modelCreditResult.data.freeTierReservationId !== undefined,
+      },
     });
     // A refused turn leaves nothing behind, like the flat check that runs
     // before any row is written: drop this request's user message and the
