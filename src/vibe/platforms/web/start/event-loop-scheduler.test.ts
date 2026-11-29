@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import {
   cpuPressureWindow,
   cpuThrottleWindow,
+  describeHostCpuSteal,
   describeSchedulerEvidence,
   hostCpuStealPercent,
   parseHostCpuSample,
@@ -30,6 +31,18 @@ describe("hostCpuStealPercent", () => {
     expect(hostCpuStealPercent(before, before)).toBeUndefined();
     expect(hostCpuStealPercent(before, { totalTicks: 1100, stealTicks: 99 })).toBeUndefined();
     expect(hostCpuStealPercent(before, { totalTicks: 1100, stealTicks: 201 })).toBeUndefined();
+  });
+});
+
+describe("describeHostCpuSteal", () => {
+  it("reports measured percentages for each qualifying interval", () => {
+    expect(describeHostCpuSteal(40, 67)).toBe(
+      "40% host CPU steal in the lag window, 67% host CPU steal across the stall",
+    );
+    expect(describeHostCpuSteal(30, 42)).toBe("30% host CPU steal in the lag window");
+    expect(describeHostCpuSteal(undefined, 50)).toBe("50% host CPU steal across the stall");
+    expect(describeHostCpuSteal(29, 49)).toBeUndefined();
+    expect(describeHostCpuSteal(undefined, undefined)).toBeUndefined();
   });
 });
 

@@ -49,6 +49,21 @@ export function hostCpuStealPercent(
     : undefined;
 }
 
+/** Summarize the /proc/stat intervals that crossed the lag attribution thresholds. */
+export function describeHostCpuSteal(
+  windowPct: number | undefined,
+  stallPct: number | undefined,
+): string | undefined {
+  const evidence: string[] = [];
+  if (windowPct !== undefined && windowPct >= 30) {
+    evidence.push(`${String(windowPct)}% host CPU steal in the lag window`);
+  }
+  if (stallPct !== undefined && stallPct >= 50) {
+    evidence.push(`${String(stallPct)}% host CPU steal across the stall`);
+  }
+  return evidence.length > 0 ? evidence.join(", ") : undefined;
+}
+
 interface ThreadSchedulerSample {
   cpuNs: number;
   runQueueNs: number;

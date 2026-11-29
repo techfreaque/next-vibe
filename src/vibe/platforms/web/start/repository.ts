@@ -95,6 +95,7 @@ import type {
 import {
   cpuPressureWindow,
   cpuThrottleWindow,
+  describeHostCpuSteal,
   describeSchedulerEvidence,
   hostCpuStealPercent,
   readCpuPressureSample,
@@ -200,13 +201,6 @@ const EL_LAG_WARN_MS = 100;
 const EL_LAG_HISTOGRAM_RESOLUTION_MS = 20;
 const EL_LAG_ERROR_MS = 500;
 const EL_LAG_CRITICAL_MS = 2000;
-/** Host CPU steal share of a lag window that attributes the lag to the host. */
-const EL_HOST_CPU_STEAL_PCT = 30;
-/**
- * Host steal across the stall itself (all 4 vCPUs) that attributes it to the
- * host: half of the box's CPU time went to other guests while the loop waited.
- */
-const EL_STALL_HOST_CPU_STEAL_PCT = 50;
 
 /**
  * Supervisor heap cap in MB. The supervisor only runs the watch loop — no app code.
@@ -1092,12 +1086,11 @@ export class ServerStartRepository {
           // their own message so the host-capacity problem is one row that
           // counts up instead of hiding among per-stack code stalls.
           const stallHostCpuStealPct = scheduler?.stallHostCpuStealPct;
-          const hostCpuStolen =
-            (windowHostCpuStealPct !== undefined &&
-              windowHostCpuStealPct >= EL_HOST_CPU_STEAL_PCT) ||
-            (stallHostCpuStealPct !== undefined &&
-              stallHostCpuStealPct >= EL_STALL_HOST_CPU_STEAL_PCT);
-          const lagSuffix = hostCpuStolen ? " while the host stole CPU" : "";
+          const hostCpuStealEvidence = describeHostCpuSteal(
+            windowHostCpuStealPct,
+            stallHostCpuStealPct,
+          );
+          const lagSuffix = hostCpuStealEvidence ? " while the host stole CPU" : "";
           // Shared context for every lag level: when, how big the heap was
           // (a full GC on a large heap is one candidate), what ran.
           const lagContext = {
@@ -1110,9 +1103,7 @@ export class ServerStartRepository {
             profilerCloses: stall
               ? PhaseProfiler.closesDuring(stall.startedAt, stall.endedAt)
               : undefined,
-            hostCpuStealEvidence: hostCpuStolen
-              ? "elevated-hypervisor-cpu-steal-in-lag-window"
-              : undefined,
+            hostCpuStealEvidence,
             heapMb,
             prevHeapMb,
             rssMb: Math.round(mem.rss / 1024 / 1024),
