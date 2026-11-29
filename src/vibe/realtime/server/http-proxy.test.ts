@@ -404,6 +404,7 @@ it("records a serving upstream's retry interval on a 503", async () => {
       status: 503,
       retryAfterSeconds: 5,
       leadFailurePhase: "provision",
+      upstreamFailureBoundary: "lead-middleware",
       previousUpstreamResponseAgeMs: expect.any(Number),
     }),
   );

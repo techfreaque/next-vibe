@@ -355,6 +355,11 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
         responseContentType?.includes("text/html")));
   if (status >= 500 || unexpectedApiNotFound || unexpectedSourceResponse) {
     const retryAfter = headers.get("retry-after");
+    const leadFailurePhase = readLeadFailureTimingHeader(
+      headers.get("server-timing"),
+    );
+    const upstreamRequestIdMatched =
+      headers.get(REQUEST_ID_HEADER_NAME) === requestId;
     logger.error("[Proxy] Upstream returned an HTTP failure", {
       requestId,
       path: sanitizeRoutePath(url.pathname),
@@ -367,8 +372,7 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
           : unexpectedApiNotFound
             ? "html-api-not-found"
             : "source-script-response",
-      upstreamRequestIdMatched:
-        headers.get(REQUEST_ID_HEADER_NAME) === requestId,
+      upstreamRequestIdMatched,
       upstreamRequestIdPresent: headers.has(REQUEST_ID_HEADER_NAME),
       requestKind: r.isApi
         ? "api"
@@ -380,9 +384,12 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
               ? "document"
               : "other",
       contentType: responseContentType,
-      leadFailurePhase: readLeadFailureTimingHeader(
-        headers.get("server-timing"),
-      ),
+      leadFailurePhase,
+      upstreamFailureBoundary: leadFailurePhase
+        ? "lead-middleware"
+        : upstreamRequestIdMatched
+          ? "correlated-upstream-response"
+          : "uncorrelated-upstream-response",
       elapsedMs: lastUpstreamOkAt - r.proxyStartMs,
       previousUpstreamResponseAgeMs:
         r.previousUpstreamResponseAt > 0
