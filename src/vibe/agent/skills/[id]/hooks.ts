@@ -37,6 +37,8 @@ export function useSkill(
           // match on initial render (no data yet) → hydration mismatch → blank flash.
           enabled:
             !!skillId &&
+            skillId !== "null" &&
+            skillId !== "undefined" &&
             ((initialData !== null && initialData !== undefined) ||
               typeof window !== "undefined"),
           refetchOnWindowFocus: false,

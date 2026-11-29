@@ -115,7 +115,12 @@ export function useNewsletterPromo(
     statusEndpoints,
     {
       read: {
-        queryOptions: { queryKey: OWN_NEWSLETTER_STATUS_QUERY_KEY },
+        queryOptions: {
+          queryKey: OWN_NEWSLETTER_STATUS_QUERY_KEY,
+          staleTime: 5 * 60 * 1000,
+          refetchOnWindowFocus: false,
+          refetchOnReconnect: false,
+        },
         initialState: {},
         initialData: seedStatus,
       },

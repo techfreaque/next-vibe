@@ -194,6 +194,24 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     }
   }
 
+  // When the outer envelope already names a non-wrapper target tool, strip a
+  // redundant `input.toolName` that matches the outer `toolName` (kimi-k3,
+  // prod 2026-11-29). Misplaced `callbackMode` stays rejected so the model
+  // receives the explicit top-level callbackMode validation hint.
+  const targetTool = out["toolName"];
+  const targetInput = out["input"];
+  if (
+    typeof targetTool === "string" &&
+    targetTool.length > 0 &&
+    targetTool !== EXECUTE_TOOL_ALIAS &&
+    !targetTool.endsWith(`__${EXECUTE_TOOL_ALIAS}`) &&
+    targetInput !== undefined &&
+    isRecord(targetInput) &&
+    targetInput["toolName"] === targetTool
+  ) {
+    out = { ...out, input: without(targetInput, "toolName") };
+  }
+
   const mode = out["callbackMode"];
   if (mode !== undefined && mode !== null && !isKnownCallbackMode(mode)) {
     // A real mode in the wrong case ("Detach", "ENDLOOP") keeps its meaning -

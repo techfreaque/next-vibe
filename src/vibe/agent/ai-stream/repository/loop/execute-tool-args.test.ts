@@ -184,6 +184,26 @@ describe("normalizeExecuteToolArgs", () => {
       nestedExecuteToolSiblingFields: true,
     });
   });
+
+  it("strips a redundant toolName inside input when it matches the outer toolName", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "cortex-list",
+        input: { path: "/notes", toolName: "cortex-list" },
+      }),
+    ).toEqual({
+      toolName: "cortex-list",
+      input: { path: "/notes" },
+    });
+  });
+
+  it("leaves conflicting toolName inside input for validation", () => {
+    const conflicting = {
+      toolName: "cortex-list",
+      input: { toolName: "other-tool" },
+    };
+    expect(normalizeExecuteToolArgs(conflicting)).toEqual(conflicting);
+  });
 });
 
 describe("describeExecuteToolValidationStage", () => {
