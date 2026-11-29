@@ -721,10 +721,13 @@ const { DELETE } = createEndpoint({
       allowedRoles: [UserRole.CUSTOMER, UserRole.ADMIN] as const,
       requestFields: ["rootFolderId"] as const,
       urlPathParamsFields: ["threadId"] as const,
-      onEvent: async ({ responseData, urlPathParams, logger }) => {
+      onEvent: async ({ requestData, urlPathParams, logger }) => {
         const threadId = urlPathParams.threadId;
+        const { useAIStreamStore } =
+          await import("../../../ai-stream/stream/hooks/store");
+        useAIStreamStore.getState().clearThread(threadId);
 
-        const rootFolderId = responseData.rootFolderId;
+        const rootFolderId = requestData.rootFolderId;
         const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
         const threadsGet = (await import("../definition")).default.GET;
         // The payload has no folderId, and the threads list is cached per

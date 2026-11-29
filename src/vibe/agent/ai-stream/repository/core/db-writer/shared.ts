@@ -175,6 +175,8 @@ export function noteThreadGoneWrite(
     reason,
     streamThreadId: streamThreadId ?? null,
     landedWritesThisStream: w.landedWrites,
+    runId: w.toolExecutionContext.streamRunId ?? null,
+    alreadyAborted: w.toolExecutionContext.abortSignal.aborted,
     droppedWrites: w.threadGoneWrites,
     lastAssistantMessageId: w.lastAssistantMessageId,
   };

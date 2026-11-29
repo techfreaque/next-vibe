@@ -365,6 +365,12 @@ export class ThreadByIdRepository {
         .delete(chatThreads)
         .where(eq(chatThreads.id, threadId))
         .returning();
+      if (!deletedThread) {
+        return fail({
+          message: t("delete.errors.notFound.detail", { threadId }),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
 
       logger.debug("Thread deleted successfully", { threadId });
 
@@ -373,29 +379,40 @@ export class ThreadByIdRepository {
       // deleted thread kept a stream looping tools for six minutes. Deliver a
       // cancel on the thread's control channel (reaches the stream in whatever
       // process runs it). Fire-and-forget: no live stream means no reactor.
-      if (existingThread.streamingState !== ThreadStreamingState.IDLE) {
+      if (deletedThread.streamingState !== ThreadStreamingState.IDLE) {
         // Confirmation record for the stream's "[MessageDbWriter] Thread row
         // missing" warnings: THIS was a real delete action (user or relayed),
         // not a wrong id / sync bug.
         logger.warn("[thread-delete] Thread deleted while streaming", {
           threadId,
           deletedBy: user.isPublic ? null : user.id,
-          ownerUserId: existingThread.userId,
-          streamingState: existingThread.streamingState,
+          ownerUserId: deletedThread.userId,
+          streamingState: deletedThread.streamingState,
+          runId: deletedThread.streamingRunId,
+          rootFolderId: deletedThread.rootFolderId,
           relayed,
         });
-        void (async (): Promise<void> => {
-          try {
-            const { StreamControl } =
-              await import("../../../ai-stream/repository/core/stream-control");
-            StreamControl.deliver(threadId, "cancel", user, logger);
-          } catch (cancelError) {
-            logger.warn("[thread-delete] stream cancel delivery failed", {
-              threadId,
-              error: parseError(cancelError).message,
-            });
-          }
-        })();
+        try {
+          const { deliverStreamCancel } =
+            await import("../../../ai-stream/cancel/cancel-signal");
+          deliverStreamCancel(threadId, user, logger);
+        } catch (cancelError) {
+          logger.warn("[thread-delete] stream cancel delivery failed", {
+            threadId,
+            error: parseError(cancelError).message,
+          });
+        }
+        // Active viewers may unsubscribe as soon as the thread disappears.
+        // Complete their cancel on the original channel before emitting deletion.
+        const { createMessagesEmitter } = await import("./messages/emitter");
+        createMessagesEmitter(
+          logger,
+          user,
+          { threadId, rootFolderId: deletedThread.rootFolderId },
+          { fanOut: false },
+        )("stream-finished", {
+          responseData: { streamingState: ThreadStreamingState.IDLE },
+        });
       }
 
       // Clean up materialized cortex index rows for this thread so search never

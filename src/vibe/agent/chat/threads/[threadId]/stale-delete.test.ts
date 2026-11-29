@@ -4,6 +4,7 @@ import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { useAIStreamStore } from "../../../ai-stream/stream/hooks/store";
 import { scopedTranslation } from "./i18n";
 import { handleThreadDeleteError } from "./stale-delete";
 
@@ -35,6 +36,40 @@ const row = {
   streamingState: null,
   isActive: false,
 };
+
+describe("thread-deleted delivery", () => {
+  it("clears a deleted thread's pending cancel when the wire event has only request data", async () => {
+    const store = useAIStreamStore.getState();
+    const otherThreadId = crypto.randomUUID();
+    store.setPending(row.threadId, true);
+    store.setAborting(row.threadId, true);
+    store.setAborting(otherThreadId, true);
+    try {
+      const handler = (await import("./definition")).default.DELETE.events?.[
+        "thread-deleted"
+      ]?.onEvent;
+      expect(handler).toBeDefined();
+      if (handler) {
+        // This event selects requestFields only. Reproduce the actual envelope
+        // supplied by the subscription dispatcher, including empty responseData.
+        await Reflect.apply(handler, undefined, [
+          {
+            urlPathParams: { threadId: row.threadId },
+            requestData: { rootFolderId: row.rootFolderId },
+            responseData: {},
+            logger: capturingLogger().logger,
+          },
+        ]);
+      }
+      expect(store.isPending(row.threadId)).toBe(false);
+      expect(store.isAborting(row.threadId)).toBe(false);
+      expect(store.isAborting(otherThreadId)).toBe(true);
+    } finally {
+      store.clearThread(row.threadId);
+      store.clearThread(otherThreadId);
+    }
+  });
+});
 
 describe("handleThreadDeleteError", () => {
   it("logs the stale row and reconciles the list on 404", async () => {
