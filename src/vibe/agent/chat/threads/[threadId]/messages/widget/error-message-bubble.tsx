@@ -92,6 +92,10 @@ export function ErrorMessageBubble({
   const setModelSelectorOpen = useModelSelectorState(
     (state) => state.setModelSelectorOpen,
   );
+  const failedUserMessageId = findParentUserMessageId(message, messages);
+  const followsPartial = followsPartialAnswer(message, messages);
+  const canRetry = retryMessage !== null && failedUserMessageId !== null;
+  const canContinue = continueAfterError !== null && followsPartial;
 
   // Report a freshly-rendered error bubble once - the user is looking at it.
   useEffect(() => {
@@ -152,13 +156,19 @@ export function ErrorMessageBubble({
         structuredErrorKey,
         streamErrorKey: message.metadata?.streamError?.key,
         streamErrorStatus: message.metadata?.streamError?.status,
-        followsPartialAnswer: followsPartialAnswer(message, messages),
+        followsPartialAnswer: followsPartial,
         presentedErrorCode:
           message.metadata?.streamError?.status ??
           structuredErrorCode ??
           message.errorCode,
         errorPayloadFormat: structuredErrorKey ? "structured" : "plain",
         localOnly: message.metadata?.isLocalOnly === true,
+        presentationContext: {
+          hasFailedUserMessage: failedUserMessageId !== null,
+          actor: user.isPublic ? "guest" : "account",
+          retriesAvailable: canRetry,
+          continuesAvailable: canContinue,
+        },
         ageMs,
         // A credit refusal bubble is one class per error key: the translated
         // amounts, model and thread go outside the fingerprint (2026-11-27:
@@ -171,13 +181,20 @@ export function ErrorMessageBubble({
         ...(isServerLoggedRefusal ? { refusalDetail: occurrence } : occurrence),
       },
     );
-  }, [isStepLimit, logger, message, messages, rootFolderId]);
+  }, [
+    canContinue,
+    canRetry,
+    failedUserMessageId,
+    followsPartial,
+    isStepLimit,
+    logger,
+    message,
+    rootFolderId,
+    user.isPublic,
+  ]);
 
   // The turn that failed: nearest user message up the parent chain. Retry
   // re-sends it through the same op as the user-message retry button.
-  const failedUserMessageId = findParentUserMessageId(message, messages);
-  const canRetry = retryMessage !== null && failedUserMessageId !== null;
-
   const handleRetry = (): void => {
     if (retryMessage && failedUserMessageId) {
       void retryMessage(failedUserMessageId, undefined);
@@ -186,9 +203,6 @@ export function ErrorMessageBubble({
 
   // The turn broke off after writing something (time limit, malformed tool
   // call, restart): Continue picks it up, Retry would start over.
-  const canContinue =
-    continueAfterError !== null && followsPartialAnswer(message, messages);
-
   const handleContinue = (): void => {
     if (continueAfterError) {
       void continueAfterError(message.id);

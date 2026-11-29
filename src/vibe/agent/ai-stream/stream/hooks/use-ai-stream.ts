@@ -391,6 +391,9 @@ export function useAIStream(): UseAIStreamReturn {
   const cancelStream = useCallback(
     async (threadId: string): Promise<void> => {
       logger.info("Cancel stream requested by user", { threadId });
+      const startState = useAIStreamStore.getState();
+      const pendingAtStart = startState.isPending(threadId);
+      const incognitoAtStart = startState.incognitoStreams.has(threadId);
 
       // Stop audio immediately
       getAudioQueue(logger).stop();
@@ -423,7 +426,8 @@ export function useAIStream(): UseAIStreamReturn {
         timedOut: false,
       };
       const safetyTimeout = setTimeout(() => {
-        if (useAIStreamStore.getState().isAborting(threadId)) {
+        const streamState = useAIStreamStore.getState();
+        if (streamState.isAborting(threadId)) {
           attempt.timedOut = true;
           logger.warn(
             "Cancel safety timeout fired - force-clearing aborting state",
@@ -437,7 +441,18 @@ export function useAIStream(): UseAIStreamReturn {
                   ? null
                   : attempt.requestStartedAt - cancelStartedAt,
               elapsedMs: Date.now() - cancelStartedAt,
-              isPending: useAIStreamStore.getState().isPending(threadId),
+              isPending: streamState.isPending(threadId),
+              cancelStreamContext: {
+                pendingAtStart,
+                incognitoAtStart,
+                incognitoAtTimeout: streamState.incognitoStreams.has(threadId),
+                deliveryStage:
+                  attempt.ackMs === null
+                    ? attempt.requestStartedAt === null
+                      ? "request-not-dispatched"
+                      : "awaiting-http-ack"
+                    : "awaiting-stream-finished",
+              },
               cancelRequestAcknowledged: attempt.ackMs !== null,
               online: isOnline(),
               visibilityState: getVisibilityState(),
