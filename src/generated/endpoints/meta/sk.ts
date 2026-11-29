@@ -28076,7 +28076,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Exportovať kartu postavy",
     titleShort: "Exportovať kartu",
     description:
-      "Exportuje zručnosť ako súbor JSON s kartou postavy vo formáte V2. Môžeš ju importovať do SillyTavern, RisuAI, Chub alebo inej aplikácie kompatibilnej s formátom Tavern. Môže slúžiť aj ako záloha. Podporuje tvoje vlastné zručnosti aj verejné komunitné a vstavané zručnosti. Karta uvádza autora a odkazuje na stránku zručnosti.",
+      "Exportuje zručnosť ako PNG obrázok karty postavy vo formáte V2 (so vloženými metadátami chara) a súbor JSON. Môžeš ju importovať do SillyTavern, RisuAI, Chub alebo inej aplikácie kompatibilnej s formátom Tavern. Môže slúžiť aj ako záloha. Podporuje tvoje vlastné zručnosti aj verejné komunitné a vstavané zručnosti. Karta uvádza autora a odkazuje na stránku zručnosti.",
     icon: "download",
     category: "ai",
     subCategory: "skillsManagement",
@@ -28088,6 +28088,9 @@ export const endpointsMeta: EndpointMeta[] = [
           name: "Storyteller",
           fileName: "storyteller.card.json",
           card: '{"spec":"chara_card_v2","spec_version":"2.0","data":{"name":"Storyteller"}}',
+          pngFileName: "storyteller.card.png",
+          pngBase64:
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         },
       },
     },

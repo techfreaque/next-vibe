@@ -7,7 +7,18 @@ import { crc32, deflateSync } from "node:zlib";
 
 import { describe, expect, it } from "bun:test";
 
-import { buildCharacterCard, cardFileName } from "../../[id]/export/card";
+import {
+  buildCharacterCard,
+  cardFileName,
+  cardPngFileName,
+} from "../../[id]/export/card";
+import {
+  CARD_PNG_HEIGHT,
+  CARD_PNG_WIDTH,
+  embedCharaChunk,
+  encodePngTextChunk,
+  renderCharacterCardPng,
+} from "../../[id]/export/png";
 import { SkillImportPlatform } from "../enum";
 import { buildSkillContent, importSourceKey } from "../parsers";
 import {
@@ -406,5 +417,244 @@ describe("export card", () => {
       "senorita-nandu.card.json",
     );
     expect(cardFileName("🔥🔥", "Il-Dottore_2")).toBe("il-dottore-2.card.json");
+    expect(cardPngFileName("Señorita Ñandú!", "x")).toBe(
+      "senorita-nandu.card.png",
+    );
+    expect(cardPngFileName("🔥🔥", "Il-Dottore_2")).toBe(
+      "il-dottore-2.card.png",
+    );
+  });
+
+  it("matches SillyTavern Character Card V2 JSON shape", () => {
+    const card = buildCharacterCard(source, `Skill page: ${source.skillUrl}`);
+    expect(card.spec).toBe("chara_card_v2");
+    expect(card.spec_version).toBe("2.0");
+    expect(typeof card.data.name).toBe("string");
+    expect(typeof card.data.description).toBe("string");
+    expect(typeof card.data.personality).toBe("string");
+    expect(typeof card.data.scenario).toBe("string");
+    expect(typeof card.data.first_mes).toBe("string");
+    expect(typeof card.data.mes_example).toBe("string");
+    expect(typeof card.data.creator_notes).toBe("string");
+    expect(typeof card.data.system_prompt).toBe("string");
+    expect(typeof card.data.post_history_instructions).toBe("string");
+    expect(Array.isArray(card.data.alternate_greetings)).toBe(true);
+    expect(Array.isArray(card.data.tags)).toBe(true);
+    expect(typeof card.data.creator).toBe("string");
+    expect(typeof card.data.character_version).toBe("string");
+    expect(typeof card.data.extensions).toBe("object");
+    expect(card.data.tags).toEqual(["Roleplay", "unbottled.ai"]);
+  });
+});
+
+/** Independent IEEE 802.3 CRC32 (verifies PNG chunks without zlib). */
+function independentCrc32(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) {
+      crc = (crc & 1) !== 0 ? (crc >>> 1) ^ 0xedb88320 : crc >>> 1;
+    }
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+/** Minimal independent PNG chunk reader for chunk validity assertions. */
+function readMinimalPngChunks(png: Buffer): {
+  width: number;
+  height: number;
+  chunks: Array<{ type: string; body: Buffer }>;
+  textChunks: Array<{ keyword: string; text: string }>;
+} {
+  const sig = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  expect(png.subarray(0, 8).equals(sig)).toBe(true);
+
+  const chunks: Array<{ type: string; body: Buffer }> = [];
+  const textChunks: Array<{ keyword: string; text: string }> = [];
+  let offset = 8;
+  while (offset < png.length) {
+    const length = png.readUInt32BE(offset);
+    const type = png.toString("latin1", offset + 4, offset + 8);
+    const body = png.subarray(offset + 8, offset + 8 + length);
+    const storedCrc = png.readUInt32BE(offset + 8 + length);
+    const computedCrc = independentCrc32(
+      png.subarray(offset + 4, offset + 8 + length),
+    );
+    expect(storedCrc).toBe(computedCrc);
+    chunks.push({ type, body });
+    if (type === "tEXt") {
+      const nul = body.indexOf(0);
+      expect(nul).toBeGreaterThan(0);
+      textChunks.push({
+        keyword: body.toString("latin1", 0, nul),
+        text: body.toString("latin1", nul + 1),
+      });
+    }
+    offset += 12 + length;
+  }
+  expect(offset).toBe(png.length);
+  expect(chunks[0]?.type).toBe("IHDR");
+  expect(chunks[chunks.length - 1]?.type).toBe("IEND");
+  const ihdr = chunks[0]?.body;
+  expect(ihdr?.length).toBe(13);
+  return {
+    width: ihdr?.readUInt32BE(0) ?? 0,
+    height: ihdr?.readUInt32BE(4) ?? 0,
+    chunks,
+    textChunks,
+  };
+}
+
+describe("export PNG character card", () => {
+  const source = {
+    name: "Seraphina & Friends <3",
+    tagline: "Forest guardian — heals weary travellers",
+    description: "Protects the glade with quiet resolve & dry humor.",
+    systemPrompt: "You are Seraphina. Stay in character.\nProtect the glade.",
+    categoryLabel: "Roleplay",
+    creatorName: "Tavern Community",
+    skillUrl: "https://unbottled.ai/en-GLOBAL/skill/seraphina",
+  };
+
+  it("writes valid CRC32 tEXt chunks and replaces existing card metadata", () => {
+    const basePng = pngWithText([
+      { keyword: "chara", text: b64('{"name":"Stale V2"}') },
+      { keyword: "ccv3", text: b64('{"name":"Stale V3"}') },
+      { keyword: "Comment", text: "keep-me" },
+    ]);
+    const cardJson = JSON.stringify(
+      buildCharacterCard(source, `Skill page: ${source.skillUrl}`),
+    );
+    const embedded = embedCharaChunk(basePng, cardJson);
+    expect(embedded).not.toBeNull();
+    if (!embedded) {
+      return;
+    }
+
+    const parsed = readMinimalPngChunks(embedded);
+    const charaEntries = parsed.textChunks.filter((c) => c.keyword === "chara");
+    expect(charaEntries).toHaveLength(1);
+    expect(parsed.textChunks.some((c) => c.keyword === "ccv3")).toBe(false);
+    expect(parsed.textChunks.some((c) => c.keyword === "Comment")).toBe(true);
+
+    const decodedJson = Buffer.from(
+      charaEntries[0]?.text ?? "",
+      "base64",
+    ).toString("utf8");
+    expect(JSON.parse(decodedJson)).toEqual(JSON.parse(cardJson));
+  });
+
+  it("rejects non-PNG inputs and invalid tEXt keywords without throwing", () => {
+    expect(embedCharaChunk(Buffer.from("not a png"), "{}")).toBeNull();
+    expect(encodePngTextChunk("", "abc")).toBeNull();
+    expect(encodePngTextChunk(" leading", "abc")).toBeNull();
+    expect(encodePngTextChunk("two  spaces", "abc")).toBeNull();
+    expect(encodePngTextChunk("bad\0key", "abc")).toBeNull();
+  });
+
+  it("renders a 400x600 PNG card and round-trips through our importer", async () => {
+    const card = buildCharacterCard(source, `Skill page: ${source.skillUrl}`);
+    const cardJson = JSON.stringify(card, null, 2);
+    const png = await renderCharacterCardPng(
+      {
+        name: source.name,
+        tagline: source.tagline,
+        description: source.description,
+        categoryLabel: source.categoryLabel,
+        creatorName: card.data.creator,
+        accentColor: "#8b5cf6",
+        avatarBytes: null,
+      },
+      cardJson,
+    );
+    expect(png).not.toBeNull();
+    if (!png) {
+      return;
+    }
+
+    // Minimal independent PNG reader & CRC32 validation
+    const inspected = readMinimalPngChunks(png);
+    expect(inspected.width).toBe(CARD_PNG_WIDTH);
+    expect(inspected.height).toBe(CARD_PNG_HEIGHT);
+    const charaChunk = inspected.textChunks.find((c) => c.keyword === "chara");
+    expect(charaChunk).toBeDefined();
+    expect(
+      JSON.parse(
+        Buffer.from(charaChunk?.text ?? "", "base64").toString("utf8"),
+      ),
+    ).toEqual(card);
+
+    // Round-trip through our own Character Card importer
+    const decoded = decodeCard(png.toString("base64"));
+    expect(decoded.ok).toBe(true);
+    if (!decoded.ok) {
+      return;
+    }
+    expect(decoded.card.format).toBe("png");
+    expect(decoded.card.data.name).toBe(source.name);
+    expect(decoded.card.data.description).toBe(source.systemPrompt);
+    expect(decoded.card.data.creator).toBe(source.creatorName);
+    expect(decoded.card.data.tags).toEqual(["Roleplay", "unbottled.ai"]);
+    expect(decoded.card.image).not.toBeNull();
+    if (decoded.card.image) {
+      const avatarPng = await validatePngAvatar(decoded.card.image);
+      expect(avatarPng).not.toBeNull();
+      expect(avatarPng && readCardPng(avatarPng)?.cards.size).toBe(0);
+    }
+
+    const character = cardToCharacter(decoded.card.data);
+    expect(character?.name).toBe(source.name);
+    expect(character?.description).toBe(source.systemPrompt);
+  });
+
+  it("composites a skill avatar onto the PNG card and falls back on corrupt avatar bytes", async () => {
+    const card = buildCharacterCard(source, null);
+    const cardJson = JSON.stringify(card);
+    const sampleAvatar = pngWithText([], {
+      width: 2,
+      height: 2,
+      raster: Buffer.from([
+        0, 255, 0, 128, 0, 128, 255, 0, 128, 0, 255, 255, 255, 0,
+      ]),
+    });
+
+    const withAvatar = await renderCharacterCardPng(
+      {
+        name: "Avatar Hero",
+        tagline: "With custom portrait",
+        description: "Desc",
+        categoryLabel: "Roleplay",
+        creatorName: "unbottled.ai",
+        accentColor: null,
+        avatarBytes: sampleAvatar,
+      },
+      cardJson,
+    );
+    expect(withAvatar).not.toBeNull();
+    if (withAvatar) {
+      const inspected = readMinimalPngChunks(withAvatar);
+      expect(inspected.width).toBe(CARD_PNG_WIDTH);
+      expect(inspected.height).toBe(CARD_PNG_HEIGHT);
+      const decoded = decodeCard(withAvatar.toString("base64"));
+      expect(decoded.ok && decoded.card.format).toBe("png");
+    }
+
+    const withCorruptAvatar = await renderCharacterCardPng(
+      {
+        name: "Fallback Hero",
+        tagline: null,
+        description: null,
+        categoryLabel: "Roleplay",
+        creatorName: "unbottled.ai",
+        accentColor: "not-a-color",
+        avatarBytes: Buffer.from("corrupt image bytes"),
+      },
+      cardJson,
+    );
+    expect(withCorruptAvatar).not.toBeNull();
+    if (withCorruptAvatar) {
+      const decoded = decodeCard(withCorruptAvatar.toString("base64"));
+      expect(decoded.ok && decoded.card.format).toBe("png");
+    }
   });
 });

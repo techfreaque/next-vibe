@@ -13,7 +13,14 @@ export const { GET, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ urlPathParams, user, logger, locale, t }) =>
-      SkillExportRepository.exportCard(urlPathParams, user, logger, locale, t),
+    handler: ({ urlPathParams, user, logger, locale, t, platform }) =>
+      SkillExportRepository.exportCard(
+        urlPathParams,
+        user,
+        logger,
+        locale,
+        t,
+        platform,
+      ),
   },
 });

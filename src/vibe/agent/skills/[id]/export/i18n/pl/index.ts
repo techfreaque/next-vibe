@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     title: "Eksportuj kartę postaci",
     titleShort: "Eksportuj kartę",
     description:
-      "Eksportuje skill jako kartę postaci V2 w formacie JSON. Zaimportujesz ją w SillyTavern, RisuAI, Chub i każdej aplikacji zgodnej z formatem Tavern albo zachowasz jako kopię zapasową. Działa dla Twoich skilli, publicznych skilli społeczności i publicznych skilli wbudowanych. Karta podaje autora i link do strony skilla.",
+      "Eksportuje skill jako kartę postaci V2 w formacie PNG (z osadzonymi metadanymi chara) oraz plik JSON. Zaimportujesz ją w SillyTavern, RisuAI, Chub i każdej aplikacji zgodnej z formatem Tavern albo zachowasz jako kopię zapasową. Działa dla Twoich skilli, publicznych skilli społeczności i publicznych skilli wbudowanych. Karta podaje autora i link do strony skilla.",
     dynamicTitle: "Eksport: {{name}}",
     id: {
       label: "Skill",
@@ -17,10 +17,13 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       intro:
-        "Twoja postać jako plik, który należy do Ciebie. Karta postaci V2, format importowany przez SillyTavern, RisuAI i Chub.",
+        "Twoja postać jako plik, który należy do Ciebie. Karta postaci V2 w PNG i JSON, gotowa do SillyTavern, RisuAI i Chub.",
       included:
         "W środku: imię, pełny prompt postaci, tagline, opis, autor i link tutaj.",
-      download: "Pobierz kartę",
+      pngHint:
+        "Karta PNG z osadzonymi danymi postaci V2. Wrzuć prosto do SillyTavern, RisuAI albo Chub.",
+      downloadPng: "Pobierz kartę PNG",
+      downloadJson: "Pobierz JSON",
       copy: "Kopiuj JSON",
       copied: "Skopiowano",
     },
@@ -29,8 +32,10 @@ export const translations: typeof enTranslations = {
     },
     response: {
       name: { content: "Nazwa" },
-      fileName: { content: "Nazwa pliku" },
+      fileName: { content: "Nazwa pliku JSON" },
       card: { content: "JSON karty" },
+      pngFileName: { content: "Nazwa pliku PNG" },
+      pngBase64: { content: "PNG karty (base64)" },
     },
     errors: {
       validation: {
@@ -74,7 +79,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Karta gotowa",
-      description: "Pobierz ją albo skopiuj JSON.",
+      description: "Pobierz kartę PNG, zapisz JSON albo go skopiuj.",
     },
   },
 };

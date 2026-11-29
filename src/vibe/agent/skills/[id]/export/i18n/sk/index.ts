@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     title: "Exportovať kartu postavy",
     titleShort: "Exportovať kartu",
     description:
-      "Exportuje zručnosť ako súbor JSON s kartou postavy vo formáte V2. Môžeš ju importovať do SillyTavern, RisuAI, Chub alebo inej aplikácie kompatibilnej s formátom Tavern. Môže slúžiť aj ako záloha. Podporuje tvoje vlastné zručnosti aj verejné komunitné a vstavané zručnosti. Karta uvádza autora a odkazuje na stránku zručnosti.",
+      "Exportuje zručnosť ako PNG obrázok karty postavy vo formáte V2 (so vloženými metadátami chara) a súbor JSON. Môžeš ju importovať do SillyTavern, RisuAI, Chub alebo inej aplikácie kompatibilnej s formátom Tavern. Môže slúžiť aj ako záloha. Podporuje tvoje vlastné zručnosti aj verejné komunitné a vstavané zručnosti. Karta uvádza autora a odkazuje na stránku zručnosti.",
     dynamicTitle: "Export: {{name}}",
     id: {
       label: "Zručnosť",
@@ -17,10 +17,13 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       intro:
-        "Stiahni si svoju postavu ako kartu vo formáte Character Card V2. Podporujú ho SillyTavern, RisuAI aj Chub.",
+        "Stiahni si svoju postavu ako kartu vo formáte Character Card V2 (PNG aj JSON). Podporujú ho SillyTavern, RisuAI aj Chub.",
       included:
         "Karta obsahuje meno, celé zadanie postavy, slogan, opis, autora a odkaz na túto stránku.",
-      download: "Stiahnuť kartu",
+      pngHint:
+        "PNG karta so vloženými dátami postavy V2. Stačí ju pretiahnuť do SillyTavern, RisuAI alebo Chub.",
+      downloadPng: "Stiahnuť PNG kartu",
+      downloadJson: "Stiahnuť JSON",
       copy: "Kopírovať JSON",
       copied: "Kopírované",
     },
@@ -29,8 +32,10 @@ export const translations: typeof enTranslations = {
     },
     response: {
       name: { content: "Názov" },
-      fileName: { content: "Názov súboru" },
+      fileName: { content: "Názov súboru JSON" },
       card: { content: "Karta vo formáte JSON" },
+      pngFileName: { content: "Názov súboru PNG" },
+      pngBase64: { content: "PNG karty (base64)" },
     },
     errors: {
       validation: {
@@ -72,7 +77,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Karta je pripravená",
-      description: "Stiahni si kartu alebo skopíruj JSON.",
+      description: "Stiahni si PNG kartu, ulož JSON alebo ho skopíruj.",
     },
   },
 };

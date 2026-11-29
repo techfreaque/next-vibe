@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     title: "Exportar tarjeta de personaje",
     titleShort: "Exportar tarjeta",
     description:
-      "Exporta una habilidad como tarjeta de personaje V2 en formato JSON. Impórtala en SillyTavern, RisuAI, Chub o cualquier app con formato Tavern, o guárdala como copia de seguridad. Funciona con tus propias habilidades, las habilidades públicas de la comunidad y las habilidades integradas públicas. La tarjeta da crédito al creador y enlaza a la página de la habilidad.",
+      "Exporta una habilidad como tarjeta de personaje V2 en imagen PNG (con metadatos chara incrustados) y archivo JSON. Impórtala en SillyTavern, RisuAI, Chub o cualquier app con formato Tavern, o guárdala como copia de seguridad. Funciona con tus propias habilidades, las habilidades públicas de la comunidad y las habilidades integradas públicas. La tarjeta da crédito al creador y enlaza a la página de la habilidad.",
     dynamicTitle: "Exportar: {{name}}",
     id: {
       label: "Habilidad",
@@ -17,10 +17,13 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       intro:
-        "Tu personaje, en un archivo que es tuyo. Tarjeta de personaje V2, el formato que importan SillyTavern, RisuAI y Chub.",
+        "Tu personaje, en un archivo que es tuyo. Tarjeta de personaje V2 en PNG y JSON, lista para SillyTavern, RisuAI y Chub.",
       included:
         "Incluye: nombre, prompt completo del personaje, eslogan, descripción, creador y un enlace a esta página.",
-      download: "Descargar tarjeta",
+      pngHint:
+        "Tarjeta PNG con datos de personaje V2 incrustados. Arrástrala directamente a SillyTavern, RisuAI o Chub.",
+      downloadPng: "Descargar tarjeta PNG",
+      downloadJson: "Descargar JSON",
       copy: "Copiar JSON",
       copied: "Copiado",
     },
@@ -29,8 +32,10 @@ export const translations: typeof enTranslations = {
     },
     response: {
       name: { content: "Nombre" },
-      fileName: { content: "Nombre del archivo" },
+      fileName: { content: "Nombre del archivo JSON" },
       card: { content: "JSON de la tarjeta" },
+      pngFileName: { content: "Nombre del archivo PNG" },
+      pngBase64: { content: "PNG de la tarjeta (base64)" },
     },
     errors: {
       validation: {
@@ -73,7 +78,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Tarjeta lista",
-      description: "Descárgala o copia el JSON.",
+      description: "Descarga la tarjeta PNG, guarda el JSON o cópialo.",
     },
   },
 };

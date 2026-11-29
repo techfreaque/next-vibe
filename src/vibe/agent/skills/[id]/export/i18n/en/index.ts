@@ -7,7 +7,7 @@ export const translations = {
     title: "Export character card",
     titleShort: "Export card",
     description:
-      "Export a skill as a Character Card V2 JSON file. Import it in SillyTavern, RisuAI, Chub or any Tavern-format app, or keep it as a backup. Works for your own skills, public community skills and public built-in skills. The card credits the creator and links back to the skill page.",
+      "Export a skill as a Character Card V2 PNG image (with embedded chara metadata) and JSON file. Import it in SillyTavern, RisuAI, Chub or any Tavern-format app, or keep it as a backup. Works for your own skills, public community skills and public built-in skills. The card credits the creator and links back to the skill page.",
     dynamicTitle: "Export: {{name}}",
     id: {
       label: "Skill",
@@ -15,10 +15,13 @@ export const translations = {
     },
     widget: {
       intro:
-        "Your character, as a file you own. Character Card V2, the format SillyTavern, RisuAI and Chub import.",
+        "Your character, as a file you own. Character Card V2 PNG and JSON, ready for SillyTavern, RisuAI and Chub.",
       included:
         "Inside: name, full character prompt, tagline, description, creator and a link back here.",
-      download: "Download card",
+      pngHint:
+        "PNG card with embedded V2 character data. Drop straight into SillyTavern, RisuAI or Chub.",
+      downloadPng: "Download PNG card",
+      downloadJson: "Download JSON",
       copy: "Copy JSON",
       copied: "Copied",
     },
@@ -27,8 +30,10 @@ export const translations = {
     },
     response: {
       name: { content: "Name" },
-      fileName: { content: "File name" },
+      fileName: { content: "JSON file name" },
       card: { content: "Card JSON" },
+      pngFileName: { content: "PNG file name" },
+      pngBase64: { content: "Card PNG (base64)" },
     },
     errors: {
       validation: {
@@ -70,7 +75,7 @@ export const translations = {
     },
     success: {
       title: "Card ready",
-      description: "Download it or copy the JSON.",
+      description: "Download the PNG card, save the JSON, or copy it.",
     },
   },
 };

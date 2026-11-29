@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     title: "कैरेक्टर कार्ड एक्सपोर्ट करें",
     titleShort: "कार्ड एक्सपोर्ट करें",
     description:
-      "किसी स्किल को Character Card V2 JSON फ़ाइल के रूप में एक्सपोर्ट करें। उसे SillyTavern, RisuAI, Chub या किसी भी Tavern-फ़ॉर्मैट ऐप में इंपोर्ट करें, या बैकअप की तरह रखें। आपकी अपनी स्किल, पब्लिक कम्युनिटी स्किल और पब्लिक बिल्ट-इन स्किल पर काम करता है। कार्ड में क्रिएटर को क्रेडिट मिलता है और स्किल पेज का लिंक रहता है।",
+      "किसी स्किल को Character Card V2 PNG इमेज (एम्बेडेड chara मेटाडेटा के साथ) और JSON फ़ाइल के रूप में एक्सपोर्ट करें। उसे SillyTavern, RisuAI, Chub या किसी भी Tavern-फ़ॉर्मैट ऐप में इंपोर्ट करें, या बैकअप की तरह रखें। आपकी अपनी स्किल, पब्लिक कम्युनिटी स्किल और पब्लिक बिल्ट-इन स्किल पर काम करता है। कार्ड में क्रिएटर को क्रेडिट मिलता है और स्किल पेज का लिंक रहता है।",
     dynamicTitle: "एक्सपोर्ट: {{name}}",
     id: {
       label: "स्किल",
@@ -17,10 +17,13 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       intro:
-        "आपका कैरेक्टर, एक ऐसी फ़ाइल में जो आपकी अपनी है। Character Card V2, यानी वह फ़ॉर्मैट जिसे SillyTavern, RisuAI और Chub इंपोर्ट करते हैं।",
+        "आपका कैरेक्टर, एक ऐसी फ़ाइल में जो आपकी अपनी है। Character Card V2 PNG और JSON, SillyTavern, RisuAI और Chub के लिए सीधे तैयार।",
       included:
         "अंदर: नाम, पूरा कैरेक्टर प्रॉम्प्ट, टैगलाइन, विवरण, क्रिएटर और यहाँ का लिंक।",
-      download: "कार्ड डाउनलोड करें",
+      pngHint:
+        "एम्बेडेड V2 कैरेक्टर डेटा वाला PNG कार्ड। सीधे SillyTavern, RisuAI या Chub में डालें।",
+      downloadPng: "PNG कार्ड डाउनलोड करें",
+      downloadJson: "JSON डाउनलोड करें",
       copy: "JSON कॉपी करें",
       copied: "कॉपी हो गया",
     },
@@ -29,8 +32,10 @@ export const translations: typeof enTranslations = {
     },
     response: {
       name: { content: "नाम" },
-      fileName: { content: "फ़ाइल का नाम" },
+      fileName: { content: "JSON फ़ाइल का नाम" },
       card: { content: "कार्ड JSON" },
+      pngFileName: { content: "PNG फ़ाइल का नाम" },
+      pngBase64: { content: "कार्ड PNG (base64)" },
     },
     errors: {
       validation: {
@@ -72,7 +77,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "कार्ड तैयार है",
-      description: "इसे डाउनलोड करें या JSON कॉपी करें।",
+      description: "PNG कार्ड डाउनलोड करें, JSON सेव करें या इसे कॉपी करें।",
     },
   },
 };

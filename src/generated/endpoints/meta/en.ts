@@ -28033,7 +28033,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Export character card",
     titleShort: "Export card",
     description:
-      "Export a skill as a Character Card V2 JSON file. Import it in SillyTavern, RisuAI, Chub or any Tavern-format app, or keep it as a backup. Works for your own skills, public community skills and public built-in skills. The card credits the creator and links back to the skill page.",
+      "Export a skill as a Character Card V2 PNG image (with embedded chara metadata) and JSON file. Import it in SillyTavern, RisuAI, Chub or any Tavern-format app, or keep it as a backup. Works for your own skills, public community skills and public built-in skills. The card credits the creator and links back to the skill page.",
     icon: "download",
     category: "ai",
     subCategory: "skillsManagement",
@@ -28045,6 +28045,9 @@ export const endpointsMeta: EndpointMeta[] = [
           name: "Storyteller",
           fileName: "storyteller.card.json",
           card: '{"spec":"chara_card_v2","spec_version":"2.0","data":{"name":"Storyteller"}}',
+          pngFileName: "storyteller.card.png",
+          pngBase64:
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         },
       },
     },

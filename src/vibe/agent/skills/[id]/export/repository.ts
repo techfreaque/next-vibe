@@ -1,6 +1,7 @@
 /**
  * Skill Export Repository
- * Builds a Character Card V2 file from any skill the caller can open.
+ * Builds a Character Card V2 PNG (embedded `chara` tEXt chunk) and JSON file
+ * from any skill the caller can open.
  */
 
 import "server-only";
@@ -16,15 +17,45 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
+import { isAgentPlatform } from "next-vibe/platforms/platforms";
 
 import { parseSkillId } from "../../../chat/slugify";
-import { NO_SKILL_ID } from "../../constants";
+import { getStorageAdapter } from "../../../chat/storage/index";
+import { parseStorageUrl } from "../../../chat/storage/url-utils";
+import { NO_SKILL_ID, SKILL_AVATAR_STORAGE_NAMESPACE } from "../../constants";
 import { SkillOwnershipType } from "../../enum";
 import { scopedTranslation as skillLabelsScopedTranslation } from "../../labels/i18n";
 import { SkillsRepository } from "../../repository";
-import { buildCharacterCard, cardFileName } from "./card";
+import { buildCharacterCard, cardFileName, cardPngFileName } from "./card";
 import type { SkillExportGetResponseOutput } from "./definition";
 import type { SkillExportT } from "./i18n";
+import { renderCharacterCardPng } from "./png";
+
+async function loadSkillAvatarBytes(
+  avatarUrl: string | null | undefined,
+  logger: EndpointLogger,
+): Promise<Buffer | null> {
+  if (!avatarUrl) {
+    return null;
+  }
+  const parsed = parseStorageUrl(avatarUrl);
+  if (!parsed || parsed.threadId !== SKILL_AVATAR_STORAGE_NAMESPACE) {
+    return null;
+  }
+  try {
+    const file = await getStorageAdapter().readFileBytes(
+      parsed.fileId,
+      parsed.threadId,
+    );
+    return file?.bytes ?? null;
+  } catch (error) {
+    logger.warn("Skill card export: could not read stored avatar", {
+      error: parseError(error).message,
+    });
+    return null;
+  }
+}
 
 export class SkillExportRepository {
   static async exportCard(
@@ -33,6 +64,7 @@ export class SkillExportRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     t: SkillExportT,
+    platform: Platform,
   ): Promise<ResponseType<SkillExportGetResponseOutput>> {
     const { skillId } = parseSkillId(urlPathParams.id);
     const isBuiltIn =
@@ -79,13 +111,14 @@ export class SkillExportRepository {
         ? `${baseUrl}/${locale}/skill/${encodeURIComponent(skillId)}`
         : null;
 
+      const categoryLabel = labelsT(skill.category);
       const card = buildCharacterCard(
         {
           name: skill.name,
           tagline: skill.tagline,
           description: skill.description,
           systemPrompt: skill.systemPrompt,
-          categoryLabel: labelsT(skill.category),
+          categoryLabel,
           creatorName:
             skill.importedFrom?.creatorName ??
             (skill.isPublic ? skill.creatorProfile?.publicName : null) ??
@@ -94,17 +127,52 @@ export class SkillExportRepository {
         },
         skillUrl ? t("get.card.skillPage", { url: skillUrl }) : null,
       );
+      const cardJson = JSON.stringify(card, null, 2);
+      // AI, MCP and cron callers get the card JSON only: an 88 KB base64 PNG
+      // in a tool result burns tokens and is useless to them. The web and CLI
+      // widgets still receive the full PNG for download.
+      const includePng = !isAgentPlatform(platform);
+      const avatarBytes = includePng
+        ? await loadSkillAvatarBytes(skill.importedFrom?.avatarUrl, logger)
+        : null;
+      const pngBytes = includePng
+        ? await renderCharacterCardPng(
+            {
+              name: skill.name,
+              tagline: skill.tagline,
+              description: skill.description,
+              categoryLabel,
+              creatorName: card.data.creator,
+              accentColor: skill.isPublic
+                ? (skill.creatorProfile?.creatorAccentColor ?? null)
+                : null,
+              avatarBytes,
+            },
+            cardJson,
+          )
+        : null;
+      if (includePng && !pngBytes) {
+        logger.error("Skill card PNG render returned null", { skillId });
+        return fail({
+          message: t("get.errors.server.description"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+      }
 
       logger.info("Skill exported as character card", {
         skillId,
         ownership: skill.skillOwnership,
+        pngBytes: pngBytes?.length ?? 0,
+        hasAvatar: avatarBytes !== null,
       });
 
       return success(
         {
           name: skill.name,
           fileName: cardFileName(skill.name, skillId),
-          card: JSON.stringify(card, null, 2),
+          card: cardJson,
+          pngFileName: cardPngFileName(skill.name, skillId),
+          pngBase64: pngBytes ? pngBytes.toString("base64") : "",
         },
         { headers: { "Cache-Control": "private, no-store" } },
       );

@@ -12,6 +12,7 @@ import type {
 } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 import { createTestSessionToken } from "next-vibe/tooling/testing/e2e/auth";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
@@ -22,12 +23,15 @@ import {
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import exportDefinition from "../../[id]/export/definition";
+import { scopedTranslation as exportScopedTranslation } from "../../[id]/export/i18n";
+import { SkillExportRepository } from "../../[id]/export/repository";
 import { GET } from "../../[id]/export/route";
 import { customSkills } from "../../db";
 import { SkillOwnershipType, SkillStatus } from "../../enum";
 import importDefinition from "./definition";
 import { SkillCardImportVisibility } from "./enum";
 import { scopedTranslation } from "./i18n";
+import { decodeCard } from "./parser";
 import { SkillCardImportRepository } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -122,6 +126,16 @@ describe("portable skill access", () => {
     expect(allowed.success).toBe(true);
     if (allowed.success) {
       expect(allowed.data.card).toContain("Card Artist");
+      expect(allowed.data.pngFileName).toMatch(/\.card\.png$/);
+      const decodedPng = decodeCard(allowed.data.pngBase64);
+      expect(decodedPng.ok).toBe(true);
+      if (decodedPng.ok) {
+        expect(decodedPng.card.format).toBe("png");
+        expect(decodedPng.card.data.creator).toBe("Card Artist");
+      }
+      const pngChunkText = decodedPng.ok
+        ? JSON.stringify(decodedPng.card.data)
+        : "";
       for (const secret of [
         user.id,
         user.leadId,
@@ -131,6 +145,7 @@ describe("portable skill access", () => {
         '"skillId"',
       ]) {
         expect(allowed.data.card).not.toContain(secret);
+        expect(pngChunkText).not.toContain(secret);
       }
     }
 
@@ -197,6 +212,54 @@ describe("portable skill access", () => {
       user: guest,
     });
     expect(publicCard.success).toBe(true);
+    if (publicCard.success) {
+      expect(publicCard.data.pngFileName).toBe("storyteller.card.png");
+      const decoded = decodeCard(publicCard.data.pngBase64);
+      expect(decoded.ok && decoded.card.format).toBe("png");
+      expect(decoded.ok && decoded.card.data.name).toBe("Storyteller");
+
+      // AI/MCP/cron callers get the card JSON only, never the PNG blob.
+      for (const agentPlatform of [Platform.AI, Platform.MCP, Platform.CRON]) {
+        const agentCard = await SkillExportRepository.exportCard(
+          { id: "storyteller" },
+          guest,
+          logger,
+          defaultLocale,
+          exportScopedTranslation.scopedT(defaultLocale).t,
+          agentPlatform,
+        );
+        expect(agentCard.success).toBe(true);
+        if (agentCard.success) {
+          expect(agentCard.data.pngBase64).toBe("");
+          expect(agentCard.data.card).toContain("chara_card_v2");
+          expect(agentCard.data.pngFileName).toBe("storyteller.card.png");
+        }
+      }
+
+      // Full round-trip: export PNG -> import PNG card -> skill created with avatar
+      const importer = await createTestUser(
+        `roundtrip-${randomUUID()}@example.invalid`,
+        "Roundtrip Tester",
+      );
+      expect(importer.success).toBe(true);
+      if (importer.success) {
+        disposableUsers.push(importer.data.user.id);
+        const reimported = await sendTestRequest({
+          endpoint: importDefinition.POST,
+          data: importDefinition.POST.requestSchema.parse({
+            card: publicCard.data.pngBase64,
+          }),
+          user: importer.data.user,
+          toolExecutionContext: context,
+        });
+        expect(reimported.success).toBe(true);
+        if (reimported.success) {
+          expect(reimported.data.name).toBe("Storyteller");
+          expect(reimported.data.importedFields).toContain("name");
+          expect(reimported.data.importedFields).toContain("description");
+        }
+      }
+    }
   });
 
   it("rejects guests and counts failed attempts by signed-in account before parsing", async () => {

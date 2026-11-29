@@ -72285,7 +72285,7 @@
     "toolName": "skill-export",
     "title": "Esporta scheda personaggio",
     "titleShort": "Esporta scheda",
-    "description": "Esporta una skill come scheda personaggio V2 in formato JSON. Importala in SillyTavern, RisuAI, Chub o qualsiasi app in formato Tavern, oppure tienila come backup. Funziona per le tue skill, le skill pubbliche della community e le skill integrate pubbliche. La scheda cita l'autore e rimanda alla pagina della skill.",
+    "description": "Esporta una skill come scheda personaggio V2 in formato immagine PNG (con metadati chara incorporati) e file JSON. Importala in SillyTavern, RisuAI, Chub o qualsiasi app in formato Tavern, oppure tienila come backup. Funziona per le tue skill, le skill pubbliche della community e le skill integrate pubbliche. La scheda cita l'autore e rimanda alla pagina della skill.",
     "fields": {
       "usage": {
         "request": "urlPathParams",
@@ -72325,7 +72325,7 @@
         },
         "fileName": {
           "type": "text",
-          "label": "Nome file",
+          "label": "Nome file JSON",
           "schema": {
             "def": {
               "type": "string"
@@ -72340,6 +72340,35 @@
         "card": {
           "type": "text",
           "label": "JSON della scheda",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pngFileName": {
+          "type": "text",
+          "label": "Nome file PNG",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pngBase64": {
+          "type": "text",
+          "label": "PNG della scheda (base64)",
+          "hidden": true,
           "schema": {
             "def": {
               "type": "string"

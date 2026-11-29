@@ -130809,7 +130809,7 @@
     "toolName": "skill-export",
     "title": "Export character card",
     "titleShort": "Export card",
-    "description": "Export a skill as a Character Card V2 JSON file. Import it in SillyTavern, RisuAI, Chub or any Tavern-format app, or keep it as a backup. Works for your own skills, public community skills and public built-in skills. The card credits the creator and links back to the skill page.",
+    "description": "Export a skill as a Character Card V2 PNG image (with embedded chara metadata) and JSON file. Import it in SillyTavern, RisuAI, Chub or any Tavern-format app, or keep it as a backup. Works for your own skills, public community skills and public built-in skills. The card credits the creator and links back to the skill page.",
     "fields": {
       "usage": {
         "request": "urlPathParams",
@@ -130849,7 +130849,7 @@
         },
         "fileName": {
           "type": "text",
-          "label": "File name",
+          "label": "JSON file name",
           "schema": {
             "def": {
               "type": "string"
@@ -130864,6 +130864,35 @@
         "card": {
           "type": "text",
           "label": "Card JSON",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pngFileName": {
+          "type": "text",
+          "label": "PNG file name",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pngBase64": {
+          "type": "text",
+          "label": "Card PNG (base64)",
+          "hidden": true,
           "schema": {
             "def": {
               "type": "string"

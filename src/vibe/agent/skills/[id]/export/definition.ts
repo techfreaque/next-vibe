@@ -2,9 +2,10 @@
  * Skill Export API Definition
  * GET /vibe/agent/skills/[id]/export
  *
- * Export a skill as a Character Card V2 JSON file that SillyTavern, RisuAI,
- * Chub and other Tavern-format apps import. Works for any skill the caller
- * can open: their own, public community skills, public built-in skills.
+ * Export a skill as a Character Card V2 PNG (with embedded `chara` tEXt chunk)
+ * and JSON file that SillyTavern, RisuAI, Chub and other Tavern-format apps
+ * import. Works for any skill the caller can open: their own, public community
+ * skills, public built-in skills.
  */
 
 import { createEndpoint } from "next-vibe/core/definition/create-i18n";
@@ -84,6 +85,17 @@ const { GET } = createEndpoint({
         label: "get.response.card.content" as const,
         schema: z.string(),
       }),
+      pngFileName: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.pngFileName.content" as const,
+        schema: z.string(),
+      }),
+      pngBase64: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.pngBase64.content" as const,
+        hidden: true,
+        schema: z.string(),
+      }),
     },
   }),
 
@@ -140,6 +152,9 @@ const { GET } = createEndpoint({
         name: "Storyteller",
         fileName: "storyteller.card.json",
         card: '{"spec":"chara_card_v2","spec_version":"2.0","data":{"name":"Storyteller"}}',
+        pngFileName: "storyteller.card.png",
+        pngBase64:
+          "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
       },
     },
   },

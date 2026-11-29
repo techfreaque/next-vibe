@@ -1,7 +1,8 @@
 /**
  * Custom Widget for Skill Export
- * Shows what the card contains, a download button and a copy button.
- * CLI: `downloadFile` writes the card to ~/Downloads.
+ * Shows the rendered PNG character card preview, PNG/JSON download buttons,
+ * JSON preview, and a copy button.
+ * CLI: `downloadBinaryFile` / `downloadFile` write the card to ~/Downloads.
  */
 
 "use client";
@@ -12,16 +13,18 @@ import { Check } from "next-vibe/ui/components/icons/Check";
 import { Copy } from "next-vibe/ui/components/icons/Copy";
 import { Download } from "next-vibe/ui/components/icons/Download";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
+import { Image as ImageIcon } from "next-vibe/ui/components/icons/Image";
+import { Image } from "next-vibe/ui/components/image";
 import { Pre } from "next-vibe/ui/components/pre";
 import { Span } from "next-vibe/ui/components/span";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
-import { downloadFile } from "next-vibe/ui/lib/download";
+import { downloadBinaryFile, downloadFile } from "next-vibe/ui/lib/download";
 import {
   useWidgetLogger,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { type JSX, useCallback, useState } from "react";
+import { type JSX, useCallback, useMemo, useState } from "react";
 
 import type definition from "./definition";
 
@@ -33,8 +36,27 @@ export function SkillExportContainer(): JSX.Element {
 
   const card = value?.card;
   const fileName = value?.fileName;
+  const pngFileName = value?.pngFileName;
+  const pngBase64 = value?.pngBase64;
 
-  const handleDownload = useCallback((): void => {
+  const pngPreviewSrc = useMemo(
+    () => (pngBase64 ? `data:image/png;base64,${pngBase64}` : null),
+    [pngBase64],
+  );
+
+  const handleDownloadPng = useCallback((): void => {
+    if (!pngBase64 || !pngFileName) {
+      return;
+    }
+    const binary = atob(pngBase64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    downloadBinaryFile(pngFileName, bytes, "image/png");
+  }, [pngBase64, pngFileName]);
+
+  const handleDownloadJson = useCallback((): void => {
     if (card && fileName) {
       downloadFile(fileName, card, "application/json");
     }
@@ -70,18 +92,39 @@ export function SkillExportContainer(): JSX.Element {
       </Div>
 
       <Div className="flex items-center gap-3 rounded-lg border bg-muted/30 p-3">
-        <Span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-background">
-          <FileText className="h-5 w-5 text-muted-foreground" />
-        </Span>
-        <Div className="flex min-w-0 flex-col gap-0.5">
+        {pngPreviewSrc ? (
+          <Image
+            src={pngPreviewSrc}
+            alt={value.name}
+            width={80}
+            height={120}
+            unoptimized
+            className="h-[120px] w-[80px] shrink-0 rounded-lg border object-cover shadow-sm"
+          />
+        ) : (
+          <Span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border bg-background">
+            <FileText className="h-5 w-5 text-muted-foreground" />
+          </Span>
+        )}
+        <Div className="flex min-w-0 flex-col gap-1">
           <Span className="truncate font-semibold">{value.name}</Span>
+          {pngFileName && (
+            <Span className="truncate font-mono text-xs text-muted-foreground">
+              {pngFileName}
+            </Span>
+          )}
           <Span className="truncate font-mono text-xs text-muted-foreground">
             {fileName}
           </Span>
+          {pngBase64 && (
+            <Span className="text-xs text-muted-foreground">
+              {t("get.widget.pngHint")}
+            </Span>
+          )}
         </Div>
       </Div>
 
-      <Pre className="max-h-56 overflow-auto rounded-lg border bg-muted/20 p-3 font-mono text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap break-words">
+      <Pre className="max-h-48 overflow-auto rounded-lg border bg-muted/20 p-3 font-mono text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap break-words">
         {card}
       </Pre>
 
@@ -94,10 +137,16 @@ export function SkillExportContainer(): JSX.Element {
           )}
           {copied ? t("get.widget.copied") : t("get.widget.copy")}
         </Button>
-        <Button type="button" onClick={handleDownload}>
+        <Button type="button" variant="outline" onClick={handleDownloadJson}>
           <Download className="mr-2 h-4 w-4" />
-          {t("get.widget.download")}
+          {t("get.widget.downloadJson")}
         </Button>
+        {pngBase64 && pngFileName && (
+          <Button type="button" onClick={handleDownloadPng}>
+            <ImageIcon className="mr-2 h-4 w-4" />
+            {t("get.widget.downloadPng")}
+          </Button>
+        )}
       </Div>
     </Div>
   );

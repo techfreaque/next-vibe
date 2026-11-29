@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     title: "Esporta scheda personaggio",
     titleShort: "Esporta scheda",
     description:
-      "Esporta una skill come scheda personaggio V2 in formato JSON. Importala in SillyTavern, RisuAI, Chub o qualsiasi app in formato Tavern, oppure tienila come backup. Funziona per le tue skill, le skill pubbliche della community e le skill integrate pubbliche. La scheda cita l'autore e rimanda alla pagina della skill.",
+      "Esporta una skill come scheda personaggio V2 in formato immagine PNG (con metadati chara incorporati) e file JSON. Importala in SillyTavern, RisuAI, Chub o qualsiasi app in formato Tavern, oppure tienila come backup. Funziona per le tue skill, le skill pubbliche della community e le skill integrate pubbliche. La scheda cita l'autore e rimanda alla pagina della skill.",
     dynamicTitle: "Esporta: {{name}}",
     id: {
       label: "Skill",
@@ -17,10 +17,13 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       intro:
-        "Il tuo personaggio, in un file che è tuo. Scheda personaggio V2, il formato che SillyTavern, RisuAI e Chub importano.",
+        "Il tuo personaggio, in un file che è tuo. Scheda personaggio V2 in PNG e JSON, pronta per SillyTavern, RisuAI e Chub.",
       included:
         "Contiene: nome, prompt completo del personaggio, tagline, descrizione, autore e un link a questa pagina.",
-      download: "Scarica scheda",
+      pngHint:
+        "Scheda PNG con dati personaggio V2 incorporati. Trascinala direttamente in SillyTavern, RisuAI o Chub.",
+      downloadPng: "Scarica scheda PNG",
+      downloadJson: "Scarica JSON",
       copy: "Copia JSON",
       copied: "Copiato",
     },
@@ -29,8 +32,10 @@ export const translations: typeof enTranslations = {
     },
     response: {
       name: { content: "Nome" },
-      fileName: { content: "Nome file" },
+      fileName: { content: "Nome file JSON" },
       card: { content: "JSON della scheda" },
+      pngFileName: { content: "Nome file PNG" },
+      pngBase64: { content: "PNG della scheda (base64)" },
     },
     errors: {
       validation: {
@@ -72,7 +77,7 @@ export const translations: typeof enTranslations = {
     },
     success: {
       title: "Scheda pronta",
-      description: "Scaricala o copia il JSON.",
+      description: "Scarica la scheda PNG, salva il JSON o copialo.",
     },
   },
 };

@@ -72285,7 +72285,7 @@
     "toolName": "skill-export",
     "title": "Exportovať kartu postavy",
     "titleShort": "Exportovať kartu",
-    "description": "Exportuje zručnosť ako súbor JSON s kartou postavy vo formáte V2. Môžeš ju importovať do SillyTavern, RisuAI, Chub alebo inej aplikácie kompatibilnej s formátom Tavern. Môže slúžiť aj ako záloha. Podporuje tvoje vlastné zručnosti aj verejné komunitné a vstavané zručnosti. Karta uvádza autora a odkazuje na stránku zručnosti.",
+    "description": "Exportuje zručnosť ako PNG obrázok karty postavy vo formáte V2 (so vloženými metadátami chara) a súbor JSON. Môžeš ju importovať do SillyTavern, RisuAI, Chub alebo inej aplikácie kompatibilnej s formátom Tavern. Môže slúžiť aj ako záloha. Podporuje tvoje vlastné zručnosti aj verejné komunitné a vstavané zručnosti. Karta uvádza autora a odkazuje na stránku zručnosti.",
     "fields": {
       "usage": {
         "request": "urlPathParams",
@@ -72325,7 +72325,7 @@
         },
         "fileName": {
           "type": "text",
-          "label": "Názov súboru",
+          "label": "Názov súboru JSON",
           "schema": {
             "def": {
               "type": "string"
@@ -72340,6 +72340,35 @@
         "card": {
           "type": "text",
           "label": "Karta vo formáte JSON",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pngFileName": {
+          "type": "text",
+          "label": "Názov súboru PNG",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "pngBase64": {
+          "type": "text",
+          "label": "PNG karty (base64)",
+          "hidden": true,
           "schema": {
             "def": {
               "type": "string"

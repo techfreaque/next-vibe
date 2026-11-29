@@ -28017,7 +28017,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "कैरेक्टर कार्ड एक्सपोर्ट करें",
     titleShort: "कार्ड एक्सपोर्ट करें",
     description:
-      "किसी स्किल को Character Card V2 JSON फ़ाइल के रूप में एक्सपोर्ट करें। उसे SillyTavern, RisuAI, Chub या किसी भी Tavern-फ़ॉर्मैट ऐप में इंपोर्ट करें, या बैकअप की तरह रखें। आपकी अपनी स्किल, पब्लिक कम्युनिटी स्किल और पब्लिक बिल्ट-इन स्किल पर काम करता है। कार्ड में क्रिएटर को क्रेडिट मिलता है और स्किल पेज का लिंक रहता है।",
+      "किसी स्किल को Character Card V2 PNG इमेज (एम्बेडेड chara मेटाडेटा के साथ) और JSON फ़ाइल के रूप में एक्सपोर्ट करें। उसे SillyTavern, RisuAI, Chub या किसी भी Tavern-फ़ॉर्मैट ऐप में इंपोर्ट करें, या बैकअप की तरह रखें। आपकी अपनी स्किल, पब्लिक कम्युनिटी स्किल और पब्लिक बिल्ट-इन स्किल पर काम करता है। कार्ड में क्रिएटर को क्रेडिट मिलता है और स्किल पेज का लिंक रहता है।",
     icon: "download",
     category: "ai",
     subCategory: "skillsManagement",
@@ -28029,6 +28029,9 @@ export const endpointsMeta: EndpointMeta[] = [
           name: "Storyteller",
           fileName: "storyteller.card.json",
           card: '{"spec":"chara_card_v2","spec_version":"2.0","data":{"name":"Storyteller"}}',
+          pngFileName: "storyteller.card.png",
+          pngBase64:
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
         },
       },
     },

@@ -84,17 +84,26 @@ export function buildCharacterCard(
   };
 }
 
-/** Safe, readable download name: "seraphina.card.json". */
-export function cardFileName(name: string, skillId: string): string {
-  const base =
+function cardFileBaseName(name: string, skillId: string): string {
+  return (
     name
       .normalize("NFKD")
-      .replaceAll(/[̀-ͯ]/g, "")
+      .replaceAll(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .replaceAll(/[^a-z0-9]+/g, "-")
       .replaceAll(/^-+|-+$/g, "")
       .slice(0, 60) ||
     skillId.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-") ||
-    "character";
-  return `${base}.card.json`;
+    "character"
+  );
+}
+
+/** Safe, readable download name: "seraphina.card.json". */
+export function cardFileName(name: string, skillId: string): string {
+  return `${cardFileBaseName(name, skillId)}.card.json`;
+}
+
+/** Safe, readable PNG download name: "seraphina.card.png". */
+export function cardPngFileName(name: string, skillId: string): string {
+  return `${cardFileBaseName(name, skillId)}.card.png`;
 }
