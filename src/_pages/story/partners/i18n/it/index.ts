@@ -144,6 +144,11 @@ export const translations: typeof enTranslations = {
         body: "Hanno creato la loro mascotte e un film di 50 secondi con i nostri modelli di immagini, video, voce e musica. Verdetto: ne vale la pena per chi crea contenuti.",
         link: "Leggi la recensione (in portoghese)",
       },
+      companaya: {
+        meta: "Recensioni app IA · novembre 2026",
+        body: "Hanno testato catalogo modelli, fascia senza censura, crediti gratis e costo mensile reale rispetto alle app di compagnia. Voto: 7,9/10, 5/5 per la scelta di modelli.",
+        link: "Leggi la recensione (in inglese)",
+      },
     },
   },
   faq: {

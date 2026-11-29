@@ -68,6 +68,11 @@ const PRESS_REVIEWS = [
     name: "Tudo Sobre IA",
     url: "https://tudosobreia.com.br/teste-unbottled-ai/",
   },
+  {
+    id: "companaya",
+    name: "Companaya",
+    url: "https://companaya.com/companion/unbottled-ai-review/",
+  },
 ] as const;
 
 const FAQ_IDS = [

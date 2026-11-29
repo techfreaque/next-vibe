@@ -142,6 +142,11 @@ export const translations: typeof enTranslations = {
         body: "Maskottchen und 50-Sekunden-Film mit unseren Bild-, Video-, Stimm- und Musikmodellen gebaut. Urteil: lohnt sich für Creator.",
         link: "Zum Test (auf Portugiesisch)",
       },
+      companaya: {
+        meta: "KI-Companion-Tests · November 2026",
+        body: "Hat Modellkatalog, unzensierte Modelle, Gratis-Guthaben und echte Monatskosten gegen klassische Companion-Apps getestet. Wertung: 7,9/10, 5/5 bei der Modellauswahl.",
+        link: "Zum Test (auf Englisch)",
+      },
     },
   },
   faq: {

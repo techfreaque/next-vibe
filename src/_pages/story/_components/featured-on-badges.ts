@@ -231,4 +231,13 @@ export const FEATURED_ON_BADGES: readonly FeaturedOnBadge[] = [
     height: 56,
     fullOpacity: true,
   },
+  {
+    // Companaya independent review (live 2026-11-26): requests a followed
+    // "Trusted Review Partner" backlink on our site; no official image badge.
+    kind: "text",
+    slug: "companaya",
+    name: "Companaya",
+    href: "https://companaya.com/companion/unbottled-ai-review/",
+    rel: "noopener",
+  },
 ];

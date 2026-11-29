@@ -142,6 +142,11 @@ export const translations: typeof enTranslations = {
         body: "Pomocou modelov na obrázky, video, hlas a hudbu vytvorili svojho maskota aj 50-sekundový film. Podľa ich recenzie sa platforma tvorcom oplatí.",
         link: "Prečítať recenziu v portugalčine",
       },
+      companaya: {
+        meta: "Recenzie AI aplikácií · november 2026",
+        body: "Otestovali náš katalóg modelov, necenzurovanú úroveň, bezplatné kredity a reálne mesačné náklady oproti klasickým companion aplikáciám. Hodnotenie: 7,9/10, 5/5 za výber modelov.",
+        link: "Prečítať recenziu v angličtine",
+      },
     },
   },
   faq: {

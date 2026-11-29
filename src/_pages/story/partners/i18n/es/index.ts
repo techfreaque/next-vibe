@@ -141,6 +141,11 @@ export const translations: typeof enTranslations = {
         body: "Crearon su mascota y un vídeo de 50 segundos con nuestros modelos de imagen, vídeo, voz y música. Veredicto: merece la pena para creadores.",
         link: "Leer la reseña (en portugués)",
       },
+      companaya: {
+        meta: "Reseñas de apps de IA · noviembre 2026",
+        body: "Probaron nuestro catálogo de modelos, el nivel sin censura, los créditos gratis y el coste mensual real frente a apps de compañía. Nota: 7,9/10, 5/5 en variedad de modelos.",
+        link: "Leer la reseña (en inglés)",
+      },
     },
   },
   faq: {

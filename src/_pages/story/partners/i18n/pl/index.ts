@@ -141,6 +141,11 @@ export const translations: typeof enTranslations = {
         body: "Stworzyli maskotkę i 50-sekundowy film naszymi modelami obrazu, wideo, głosu i muzyki. Werdykt: warto, jeśli tworzysz treści.",
         link: "Przeczytaj recenzję (po portugalsku)",
       },
+      companaya: {
+        meta: "Recenzje aplikacji AI · listopad 2026",
+        body: "Przetestowali nasz katalog modeli, tryb bez cenzury, darmowe kredyty i realny koszt miesięczny na tle aplikacji towarzyszących. Ocena: 7,9/10, 5/5 za wybór modeli.",
+        link: "Przeczytaj recenzję (po angielsku)",
+      },
     },
   },
   faq: {

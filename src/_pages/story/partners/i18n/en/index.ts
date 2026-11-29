@@ -137,6 +137,11 @@ export const translations = {
         body: "Built their mascot and a 50-second film with our image, video, voice and music models. Verdict: worth it for creators.",
         link: "Read the review (Portuguese)",
       },
+      companaya: {
+        meta: "AI companion reviews · November 2026",
+        body: "Tested our model catalog, uncensored tier, free credits and real monthly cost against dedicated companion apps. Score: 7.9/10, 5/5 for model range.",
+        link: "Read the review",
+      },
     },
   },
   faq: {

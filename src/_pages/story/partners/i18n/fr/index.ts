@@ -143,6 +143,11 @@ export const translations: typeof enTranslations = {
         body: "Leur mascotte et un film de 50 secondes, créés avec nos modèles d'image, de vidéo, de voix et de musique. Verdict : ça vaut le coup pour les créateurs.",
         link: "Lire le test (en portugais)",
       },
+      companaya: {
+        meta: "Tests d'apps IA · novembre 2026",
+        body: "A testé notre catalogue de modèles, l'accès non censuré, les crédits gratuits et le coût mensuel réel face aux apps de compagnie. Note : 7,9/10, 5/5 sur le choix de modèles.",
+        link: "Lire le test (en anglais)",
+      },
     },
   },
   faq: {
