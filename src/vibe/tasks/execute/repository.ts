@@ -235,11 +235,17 @@ export class TaskExecuteRepository {
 
       const attemptStart = Date.now();
       const taskAbortController = new AbortController();
-      abortSignal.addEventListener("abort", () => taskAbortController.abort(), {
-        once: true,
-      });
+      const abortAttempt = (): void => taskAbortController.abort();
+      if (abortSignal.aborted) {
+        abortAttempt();
+      } else {
+        abortSignal.addEventListener("abort", abortAttempt, { once: true });
+      }
 
       let typedResult: ResponseType<Record<string, string | number | boolean>>;
+      let attemptFailureStatus: typeof CronTaskStatusValue =
+        CronTaskStatus.FAILED;
+      let timeout: ReturnType<typeof setTimeout> | undefined;
       try {
         const result = (await Promise.race([
           handler({
@@ -263,7 +269,10 @@ export class TaskExecuteRepository {
             },
           }),
           new Promise<never>((...[, reject]) => {
-            setTimeout(() => reject(new Error("TASK_TIMEOUT")), timeoutMs);
+            timeout = setTimeout(() => {
+              reject(new Error("TASK_TIMEOUT"));
+              abortAttempt();
+            }, timeoutMs);
           }),
         ])) as Awaited<ReturnType<typeof handler>>;
 
@@ -283,17 +292,18 @@ export class TaskExecuteRepository {
           message: tTask("errors.repositoryInternalError"),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         }) as ResponseType<Record<string, string | number | boolean>>;
-        finalStatus = isTimeout
+        attemptFailureStatus = isTimeout
           ? CronTaskStatus.TIMEOUT
           : CronTaskStatus.FAILED;
+      } finally {
+        clearTimeout(timeout);
+        abortSignal.removeEventListener("abort", abortAttempt);
       }
 
       const attemptDuration = Date.now() - attemptStart;
       const attemptStatus: typeof CronTaskStatusValue = typedResult.success
         ? CronTaskStatus.COMPLETED
-        : finalStatus === CronTaskStatus.TIMEOUT
-          ? CronTaskStatus.TIMEOUT
-          : CronTaskStatus.FAILED;
+        : attemptFailureStatus;
 
       const shouldLogHistory =
         !typedResult.success ||
@@ -384,6 +394,12 @@ export class TaskExecuteRepository {
     if (!taskSucceeded) {
       logger.error("Task execution failed", {
         taskId: task.id,
+        routeId: task.routeId,
+        status: finalStatus,
+        attempts: maxRetries + 1,
+        durationMs: finalDurationMs,
+        attemptTimeoutMs: timeoutMs,
+        callerAborted: abortSignal.aborted,
         message: finalMessage,
       });
       return fail({
