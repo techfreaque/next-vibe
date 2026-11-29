@@ -252,6 +252,41 @@ describe("request id propagation", () => {
     }
   });
 
+  it("correlates an unconfirmed onboarding write with the transport error", async () => {
+    const { trackOnboarding } = await import("../../agent/ai-stream/stream/widget/selector/selector-onboarding/track");
+    const location = await import("next-vibe/ui/lib/location");
+    const dom = await import("next-vibe/ui/lib/dom");
+    const url = spyOn(location, "getCurrentUrl").mockReturnValue("https://app.example/en-US");
+    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue("visible");
+    const rows: LogRow[] = [];
+    const logger = recordingLogger(rows);
+    const report = Promise.withResolvers<void>();
+    try {
+      fetchFailures = 1;
+      trackOnboarding({
+        ...logger,
+        warn: (message, ...metadata): void => {
+          logger.warn(message, ...metadata);
+          if (message === "Onboarding tracking write unconfirmed") {
+            report.resolve();
+          }
+        },
+      }, "shown", { mode: "full" });
+      await report.promise;
+      const transport = rows.find((row) => row.message === "Endpoint transport failed: leads/tracking/POST");
+      const id = transport ? requestIdsOf(transport)[0] : undefined;
+      expect(id).toBeDefined();
+      expect(rows.at(-1)?.metadata).toContainEqual(expect.objectContaining({
+        requestId: id, firstRequestId: id, attempts: 1,
+        errorCodeSource: "endpoint-error-envelope", errorCode: 500,
+      }));
+    } finally {
+      fetchFailures = 0;
+      url.mockRestore();
+      visibility.mockRestore();
+    }
+  });
+
   it("client sends x-request-id and reports the failure with the same id", async () => {
     const { callApi } = await import("./call-api");
     const rows: LogRow[] = [];

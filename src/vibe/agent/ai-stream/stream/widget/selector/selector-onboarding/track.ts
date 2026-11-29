@@ -48,7 +48,9 @@ export function trackOnboarding(
 ): void {
   const startedAt = Date.now();
   const endpoint = trackingEndpoints.POST.path.join("/");
-  const request: { id: string | null } = { id: null };
+  let firstRequestId: string | undefined;
+  let requestId: string | undefined;
+  let attempts = 0;
   const customData: Record<string, string> = {
     mode: data.mode,
   };
@@ -79,16 +81,21 @@ export function trackOnboarding(
     pathParams: undefined,
     locale: defaultLocale,
     onRequestId: (id) => {
-      request.id = id;
+      firstRequestId ??= id;
+      requestId = id;
+      attempts++;
     },
   })
     .then((result) => {
       if (!result.success) {
-        logger.warn("Onboarding tracking event not stored", {
+        logger.warn("Onboarding tracking write unconfirmed", {
           event,
           mode: data.mode,
           endpoint,
-          requestId: request.id,
+          requestId,
+          firstRequestId,
+          attempts,
+          errorCodeSource: "endpoint-error-envelope",
           errorType: result.errorType.errorKey,
           errorCode: result.errorType.errorCode,
           durationMs: Date.now() - startedAt,
@@ -105,7 +112,9 @@ export function trackOnboarding(
         event,
         mode: data.mode,
         endpoint,
-        requestId: request.id,
+        requestId,
+        firstRequestId,
+        attempts,
         durationMs: Date.now() - startedAt,
         error: parseError(error).message,
       });
