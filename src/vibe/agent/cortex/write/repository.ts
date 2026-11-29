@@ -96,6 +96,8 @@ export class CortexWriteRepository {
         logger.warn("Cortex write denied", {
           endpoint: "cortex-write",
           reason: "unrecognized-virtual-mount",
+          relayed,
+          pathDepth: path.split("/").length - 1,
         });
         return fail({
           message: t("post.errors.forbidden.title"),
@@ -145,6 +147,8 @@ export class CortexWriteRepository {
       logger.warn("Cortex write denied", {
         endpoint: "cortex-write",
         mount: mountPrefix ?? undefined,
+        relayed,
+        pathDepth: path.split("/").length - 1,
         reason:
           mountPrefix || path === "/" ? "read-only-mount" : "outside-mounts",
       });

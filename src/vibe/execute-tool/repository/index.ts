@@ -74,6 +74,7 @@ export class RouteExecuteRepository {
   ): Promise<ResponseType<RouteExecuteResponseOutput>> {
     const _execStart = Date.now();
     let _toolName = data.toolName;
+    let stage = "resolve-dispatch";
     try {
       // Bail out immediately if the stream was cancelled before tool execution started.
       // The abort signal fires when StreamRegistry.cancel() is called - any DB writes
@@ -154,6 +155,7 @@ export class RouteExecuteRepository {
       // Everything that is NOT "run it here, now, inline" — remote dispatch,
       // APPROVE, DETACH/WAKE_UP — lives behind this one seam. Returns a response
       // to short-circuit, or null to fall through to the local WAIT path below.
+      stage = "non-local-dispatch";
       const nonLocal = await orchestrateNonLocal({
         ctx,
         data,
@@ -177,6 +179,7 @@ export class RouteExecuteRepository {
       }
 
       // Local WAIT: confirmation gate + inline execution.
+      stage = "local-wait";
       const waitResult = await LocalExecution.execute({
         ctx,
         data,
@@ -237,6 +240,10 @@ export class RouteExecuteRepository {
       );
       logger.error("[RouteExecute] Failed", {
         toolName: data.toolName,
+        stage,
+        callbackMode: data.callbackMode ?? null,
+        elapsedMs: Date.now() - _execStart,
+        platform,
         error: msg,
         stack: error instanceof Error ? (error.stack ?? "") : "",
       });

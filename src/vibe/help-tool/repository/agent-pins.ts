@@ -106,6 +106,7 @@ export async function resolveAgentPins(params: {
     return fallback;
   }
   const userId = user.id;
+  let stage = "load-preference-dependencies";
 
   try {
     const { getDefaultToolIdsForUser, getDefaultWebPinnedIdsForUser } =
@@ -125,6 +126,7 @@ export async function resolveAgentPins(params: {
     let cascadeBase: ToolBase | null = null;
     let pinnedBase: ToolBase | null = null;
 
+    stage = "read-user-settings";
     const [settingsRow] = await db
       .select({
         activeFavoriteId: chatSettings.activeFavoriteId,
@@ -142,6 +144,7 @@ export async function resolveAgentPins(params: {
     const toolPreferences = viewAsRole
       ? {}
       : normalizeToolPreferences(settingsRow?.toolPreferences);
+    stage = "resolve-agent-context";
     const { resolveAgentContext } =
       await import("../../agent/skills/resolve-context");
     const resolved = await resolveAgentContext({
@@ -157,6 +160,7 @@ export async function resolveAgentPins(params: {
       logger,
       toolPreferences,
     });
+    stage = "apply-preferences";
     dbPinned = resolved.pinnedTools;
     cascadeBase = resolved.cascadeBase;
     pinnedBase = resolved.pinnedBase;
@@ -283,6 +287,11 @@ export async function resolveAgentPins(params: {
     };
   } catch (error) {
     logger.warn("Unable to load tool preferences", {
+      stage,
+      filter: statsFilter,
+      viewAsRole: viewAsRole !== undefined,
+      hasChatSkill: Boolean(chatContext?.chatSkillId),
+      hasChatFavorite: Boolean(chatContext?.chatFavoriteId),
       message: error instanceof Error ? error.message : String(error),
     });
     // Favorite fetch failed - fall through with unfiltered list
