@@ -172,6 +172,7 @@ export async function billCompletedSteps(
       trackedModelSteps: ctx.tokenStepCount,
       settlement: "ended-early",
     },
+    settlesTurnHolds: true,
     providerJob: mergeProviderJobIds(ctx.providerJobIds),
   });
   return { messageId, creditCost };
@@ -764,6 +765,7 @@ export async function complete(
       trackedModelSteps: ctx.tokenStepCount,
       settlement: "completed-turn",
     },
+    settlesTurnHolds: true,
     providerJob: mergeProviderJobIds(ctx.providerJobIds),
   });
 

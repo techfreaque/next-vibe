@@ -84,6 +84,7 @@ import {
   type DrainableLoop,
   registerActiveLoop,
 } from "./active-loops";
+import { TurnCreditHolds } from "./credit-holds";
 import { modelDispatchControls } from "./execute-tool-args";
 import {
   abortReasonAsError,
@@ -168,6 +169,9 @@ function onlyRejectedRenames(step: StepResult<ToolSet>): boolean {
 
 export class StreamLoop implements StreamLoopState {
   constructor(readonly p: StreamLoopParams) {}
+
+  /** Per-request credit holds of this run (see ./credit-holds.ts). */
+  private readonly creditHolds = new TurnCreditHolds(this);
 
   /**
    * Assistant state at the current step's start, restored when an
@@ -300,8 +304,44 @@ export class StreamLoop implements StreamLoopState {
     if (cap.kind === "unaffordable") {
       return null;
     }
+    // Reserve this request before it is sent: other in-flight requests of the
+    // pool (parallel turns, sub-agents) must not be able to spend its credits.
+    const held = await this.creditHolds.reserve({ inputTokens, cap });
+    if (held.kind !== "granted") {
+      const { ctx, logger, modelConfig, threadId } = this.p;
+      if (held.kind === "failed") {
+        logger.warn("[AI Stream] Credit hold unavailable - ending loop", {
+          model: modelConfig.id,
+          threadId,
+          steps: stepNumber,
+        });
+        return null;
+      }
+      const remainingCredits = Math.min(
+        this.remainingCredits(),
+        held.availableCredits,
+      );
+      ctx.creditBudgetStopped = true;
+      ctx.creditBudgetNextStep = {
+        inputTokens,
+        requiredCredits: held.requiredCredits,
+        remainingCredits,
+      };
+      logger.info(
+        "[AI Stream] Credits held by other requests cannot pay another step - ending loop",
+        {
+          model: modelConfig.id,
+          threadId,
+          steps: stepNumber,
+          remainingCredits,
+          nextInputTokens: inputTokens,
+          requiredCredits: held.requiredCredits,
+        },
+      );
+      return null;
+    }
     const maxOutputTokens = this.applyStepOutputCap(
-      cap,
+      held.cap,
       inputTokens,
       stepNumber,
     );
@@ -363,18 +403,47 @@ export class StreamLoop implements StreamLoopState {
       : cleaned;
     const remainingCredits = this.remainingCredits();
     const inputTokens = this.estimateStepInput(messages);
-    const cap = computeOutputCap({
+    let cap = computeOutputCap({
       model: modelConfig,
       modelCost,
       remainingCredits,
       inputTokens,
     });
+    // What the refusal below reports: the turn budget, or less when other
+    // in-flight requests of the pool hold part of it.
+    let spendableCredits = remainingCredits;
+    if (cap.kind !== "unaffordable") {
+      // The first request reserves like every later one (TurnCreditHolds).
+      const held = await this.creditHolds.reserve({ inputTokens, cap });
+      if (held.kind === "failed") {
+        const error = fail({
+          message: held.message,
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        });
+        await ctx.dbWriter.emitErrorMessage({
+          threadId,
+          user,
+          content: held.message,
+          error,
+          errorType: StreamErrorType.STREAM_ERROR,
+          parentId: ctx.lastParentId,
+          sequenceId: ctx.lastSequenceId,
+        });
+        return error;
+      }
+      if (held.kind === "refused") {
+        cap = { kind: "unaffordable", requiredCredits: held.requiredCredits };
+        spendableCredits = Math.min(remainingCredits, held.availableCredits);
+      } else {
+        cap = held.cap;
+      }
+    }
     if (cap.kind === "unaffordable") {
       const message =
         dailyLimitMessage ??
         t("route.errors.insufficientCredits", {
           cost: formatCreditAmount(cap.requiredCredits, locale),
-          balance: formatCreditAmount(Math.max(0, remainingCredits), locale),
+          balance: formatCreditAmount(Math.max(0, spendableCredits), locale),
         });
       const error = fail({
         message,
@@ -387,7 +456,9 @@ export class StreamLoop implements StreamLoopState {
           model: modelConfig.id,
           inputTokens,
           requiredCredits: cap.requiredCredits,
-          remainingCredits,
+          remainingCredits: spendableCredits,
+          heldElsewhereCredits:
+            Math.round((remainingCredits - spendableCredits) * 100) / 100,
           preparationCredits: ctx.dbWriter.totalCreditsDeducted,
           threadId,
         },
@@ -425,6 +496,9 @@ export class StreamLoop implements StreamLoopState {
       );
     } finally {
       deregisterActiveLoop(drainable);
+      // Every exit (complete, park, abort, provider error, throw): holds the
+      // turn's model charge did not settle must not block the pool.
+      await this.creditHolds.releaseAll();
     }
   }
 
@@ -744,6 +818,16 @@ export class StreamLoop implements StreamLoopState {
       logger,
       toolExecutionContext,
     } = this.p;
+
+    // Output of the request in flight sizes its hold once tools start
+    // running (a nested sub-agent must not find the whole pool held).
+    if (part.type === "text-delta" || part.type === "reasoning-delta") {
+      this.creditHolds.noteOutput(part.text.length);
+    } else if (part.type === "tool-input-delta") {
+      this.creditHolds.noteOutput(part.delta.length);
+    } else if (part.type === "tool-call") {
+      this.creditHolds.toolPhaseStarted();
+    }
 
     // Raw provider chunks (OpenRouter only): nothing but the garbled-retry
     // marker is acted on; they must not reach the inline-think flush below.

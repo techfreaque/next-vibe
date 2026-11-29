@@ -43,6 +43,11 @@ export type DeductAndEmitCreditsParams =
         trackedModelSteps: number;
         settlement: "completed-turn" | "ended-early";
       };
+      /**
+       * This charge bills the turn's model requests: it settles (deletes)
+       * the turn's live credit holds in the same transaction as the debit.
+       */
+      settlesTurnHolds?: boolean;
       /** Provider request/generation ID(s) for matching provider dashboard charges. */
       providerJob?: {
         providerJobId?: string;
@@ -107,13 +112,21 @@ export async function deductAndEmitCredits(
   w: DbWriterState,
   params: DeductAndEmitCreditsParams,
 ): Promise<void> {
+  // Taken once: the retry below settles the same holds (already deleted
+  // holds are a no-op), and a later charge never re-settles them.
+  const holdIds =
+    params.type === "model" && params.settlesTurnHolds
+      ? w.creditHoldIds.splice(0)
+      : [];
+  const { CreditRepository } = await import("@/credits/repository");
+
   if (params.amount <= 0) {
+    await CreditRepository.releaseCreditHolds(holdIds, w.deps.logger);
     // Free steps still count toward a task's turn / tool-call ceilings.
     await guardTaskStep(w, params);
     return;
   }
 
-  const { CreditRepository } = await import("@/credits/repository");
   const deduct = (): ReturnType<
     typeof CreditRepository.deductCreditsForFeature
   > =>
@@ -129,6 +142,7 @@ export async function deductAndEmitCredits(
           params.apiProvider,
           params.tokenUsage,
           params.providerJob,
+          holdIds,
         )
       : CreditRepository.deductCreditsForFeature(
           params.user,

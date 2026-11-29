@@ -576,6 +576,8 @@ export class AbortErrorHandler {
               type: "model",
               model,
               apiProvider: modelConfig.apiProvider,
+              // The interrupted request's hold (if any) settles with it.
+              settlesTurnHolds: true,
             });
 
             logger.debug("[AI Stream] Deducted and emitted model credits", {

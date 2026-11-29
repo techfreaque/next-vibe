@@ -64,6 +64,8 @@ export class MessageDbWriter {
   lastGeneratedMediaUrl: string | null = null;
   /** Running total of credits deducted during this stream - used by headless callers to report cost */
   totalCreditsDeducted = 0;
+  /** Live credit holds of this turn's model requests (see DbWriterState). */
+  creditHoldIds: string[] = [];
   /** Tracks the thread ID of the last assistant message - used for embedding sync */
   lastThreadId: string | null = null;
   /** In-flight embed of the just-written assistant message (fired at content-done,

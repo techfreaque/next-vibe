@@ -446,6 +446,40 @@ export const creditTransactions = pgTable(
 );
 
 /**
+ * Credit Holds Table
+ * In-flight reservations of a pool's spendable credits, one row per model
+ * request. A turn bills its model usage once at the end, so without a hold
+ * every concurrent request (parallel steps, parallel turns, sub-agents) saw
+ * the same balance and the later settlement was capped (prod 2026-11-27: two
+ * turns of one free pool, 13 + 26 against 27.54).
+ *
+ * - Reserve (CreditRepository.reserveModelRequest): under the pool's advisory
+ *   lock, grants at most spendable - live holds, before the provider call.
+ * - Settle: the next request of the same turn shrinks the previous hold to
+ *   that request's actual cost; the turn's model debit deletes its holds in
+ *   the debit's own transaction (no gap where neither covers the credits).
+ * - Release: a turn that ends without billing deletes its holds; a crashed
+ *   process frees them at expiresAt.
+ * Not ledger rows: holds never move credits, they only bound later grants.
+ */
+export const creditHolds = pgTable(
+  "credit_holds",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    // Stable pool key (freeTierPoolKey): all wallets of one pool share holds
+    poolKey: text("pool_key").notNull(),
+    amount: numericNumber("amount").notNull(),
+    modelId: text("model_id").$type<UsageAttribution["modelId"]>(),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_credit_holds_pool").on(table.poolKey, table.expiresAt),
+    index("idx_credit_holds_expires").on(table.expiresAt),
+  ],
+);
+
+/**
  * Relations
  */
 export const creditWalletsRelations = relations(

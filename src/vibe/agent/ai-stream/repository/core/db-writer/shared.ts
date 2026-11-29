@@ -66,6 +66,12 @@ export interface DbWriterState {
   lastGeneratedMediaUrl: string | null;
   /** Running total of credits deducted during this stream - used by headless callers to report cost */
   totalCreditsDeducted: number;
+  /**
+   * Live credit holds of this turn's model requests (one per provider call,
+   * see loop/credit-holds.ts). The turn's model charge settles them in its
+   * debit (settlesTurnHolds); whatever is left when the loop ends is released.
+   */
+  creditHoldIds: string[];
   /** Tracks the thread ID of the last assistant message - used for embedding sync */
   lastThreadId: string | null;
   /**

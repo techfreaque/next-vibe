@@ -19,6 +19,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { z } from "zod";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
+import { CreditRepository } from "@/credits/repository";
 import { getRouteHandler } from "@/generated/routes/handlers";
 
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
@@ -55,6 +56,9 @@ interface ToolLoopFixture {
   deduction: Mock<Writer["deductAndEmitCredits"]>;
   settled: Mock<typeof stream.clearStreamingState>;
   requestBodies: string[];
+  reserve: Mock<typeof CreditRepository.reserveModelRequest>;
+  release: Mock<typeof CreditRepository.releaseCreditHolds>;
+  shrink: Mock<typeof CreditRepository.shrinkCreditHold>;
 }
 
 function makeToolLoop(params: {
@@ -104,6 +108,22 @@ function makeToolLoop(params: {
   const deduction = spyOn(
     ctx.dbWriter,
     "deductAndEmitCredits",
+  ).mockResolvedValue(undefined);
+  // Fixture users have no wallet: every request's hold is granted in full
+  // (hold contention has its own tests below and in credits/holds.test.ts).
+  const reserve = spyOn(
+    CreditRepository,
+    "reserveModelRequest",
+  ).mockImplementation(async ({ desired }) =>
+    success({ holdId: crypto.randomUUID(), granted: desired, available: desired }),
+  );
+  const release = spyOn(
+    CreditRepository,
+    "releaseCreditHolds",
+  ).mockResolvedValue(undefined);
+  const shrink = spyOn(
+    CreditRepository,
+    "shrinkCreditHold",
   ).mockResolvedValue(undefined);
 
   let step = 0;
@@ -216,7 +236,18 @@ function makeToolLoop(params: {
       t,
     },
   });
-  return { loop, replay, execute, notice, deduction, settled, requestBodies };
+  return {
+    loop,
+    replay,
+    execute,
+    notice,
+    deduction,
+    settled,
+    requestBodies,
+    reserve,
+    release,
+    shrink,
+  };
 }
 
 afterEach(() => mock.restore());
@@ -641,6 +672,123 @@ it("declines a 6.5-credit request before calling the model if preparation left 0
   expect(replay).not.toHaveBeenCalled();
   expect(deduction).not.toHaveBeenCalled();
   expect(notice).toHaveBeenCalledTimes(1);
+});
+
+it("reserves every model request of a turn and settles the previous hold first", async () => {
+  const { loop, replay, reserve, release, shrink, deduction } = makeToolLoop({
+    turnStepLimit: 5,
+    creditBalance: 100_000,
+    finalAnswerAfter: 3,
+  });
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(3);
+  expect(reserve).toHaveBeenCalledTimes(3);
+  const requests = reserve.mock.calls.map(([params]) => params);
+  expect(requests[0]?.settle).toBeUndefined();
+  for (const [index, request] of requests.entries()) {
+    expect(request.desired).toBeGreaterThanOrEqual(request.minimum);
+    expect(request.minimum).toBeGreaterThan(0);
+    // Earlier holds of the turn stay alive while it runs.
+    expect(request.keepAlive).toHaveLength(index);
+    if (index > 0) {
+      // The previous request's hold shrinks to its actual cost first.
+      expect(request.settle?.holdId).toBe(request.keepAlive?.[index - 1]);
+      expect(request.settle?.amount).toBeGreaterThan(0);
+    }
+  }
+  // Each tool round lowers its request's hold while the tool runs (an
+  // inline sub-agent must not find the pool held), never below its minimum.
+  expect(shrink).toHaveBeenCalledTimes(2);
+  for (const [index, [holdId, amount]] of shrink.mock.calls.entries()) {
+    expect(holdId).toBe(requests[index + 1]?.keepAlive?.[index] ?? "");
+    expect(amount).toBeGreaterThanOrEqual(requests[index]?.minimum ?? 0);
+    expect(amount).toBeLessThan(requests[index]?.desired ?? 0);
+  }
+  // The turn's model charge settles the holds (stubbed here: nothing was
+  // settled), and the loop frees what is left on exit.
+  expect(deduction).toHaveBeenCalledTimes(1);
+  expect(deduction.mock.calls[0]?.[0]).toMatchObject({
+    type: "model",
+    settlesTurnHolds: true,
+  });
+  expect(release).toHaveBeenCalledTimes(1);
+  expect(release.mock.calls[0]?.[0]).toHaveLength(3);
+  expect(loop.p.ctx.dbWriter.creditHoldIds).toEqual([]);
+});
+
+it("bounds a request's output by its hold when other requests hold the rest", async () => {
+  const { loop, replay, reserve, requestBodies } = makeToolLoop({
+    model: ChatModelId.KIMI_K3,
+    creditBalance: 100_000,
+    finalAnswerAfter: 1,
+  });
+  reserve.mockImplementation(async ({ minimum }) =>
+    success({
+      holdId: crypto.randomUUID(),
+      granted: minimum + 1,
+      available: minimum + 1,
+    }),
+  );
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(1);
+  // 100,000 credits alone would run uncapped (no max_tokens at all).
+  const request = z
+    .object({ max_tokens: z.number().positive() })
+    .parse(JSON.parse(requestBodies[0] ?? "{}"));
+  expect(loop.p.ctx.creditBudgetCapped).toBe(true);
+  expect(loop.p.ctx.creditBudgetOutputTokens).toBe(request.max_tokens);
+});
+
+it("refuses the first request before inference when other requests hold the balance", async () => {
+  const { loop, replay, reserve, deduction, notice } = makeToolLoop({
+    model: ChatModelId.KIMI_K3,
+    creditBalance: 100_000,
+  });
+  reserve.mockResolvedValue(
+    success({ holdId: null, granted: 0, available: 0.4 }),
+  );
+
+  const refusal = await loop.run();
+
+  expect(refusal).toMatchObject({
+    errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+  });
+  expect(replay).not.toHaveBeenCalled();
+  expect(deduction).not.toHaveBeenCalled();
+  expect(notice).toHaveBeenCalledTimes(1);
+});
+
+it("ends the loop when a later request's hold is refused and bills the finished step", async () => {
+  const { loop, replay, reserve, deduction } = makeToolLoop({
+    turnStepLimit: 5,
+    creditBalance: 100_000,
+  });
+  reserve
+    .mockImplementationOnce(async ({ desired }) =>
+      success({
+        holdId: crypto.randomUUID(),
+        granted: desired,
+        available: desired,
+      }),
+    )
+    .mockResolvedValue(success({ holdId: null, granted: 0, available: 0 }));
+  const info = spyOn(loop.p.logger, "info");
+
+  await loop.run();
+
+  expect(replay).toHaveBeenCalledTimes(1);
+  expect(loop.p.ctx.creditBudgetStopped).toBe(true);
+  expect(loop.p.ctx.creditBudgetNextStep?.remainingCredits).toBe(0);
+  expect(info).toHaveBeenCalledWith(
+    "[AI Stream] Credits held by other requests cannot pay another step - ending loop",
+    expect.objectContaining({ remainingCredits: 0 }),
+  );
+  expect(deduction).toHaveBeenCalledTimes(1);
+  expect(deduction.mock.calls[0]?.[0].amount).toBeGreaterThan(0);
 });
 
 it("validates limits in settings and both relay modes", () => {

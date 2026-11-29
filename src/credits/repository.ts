@@ -40,6 +40,7 @@ import {
   and,
   desc,
   eq,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -116,6 +117,7 @@ import {
   restrictedModel,
 } from "./anti-farming/spending";
 import {
+  creditHolds,
   creditPacks,
   type CreditTransactionMetadata,
   creditTransactions,
@@ -188,6 +190,29 @@ export function freeTierPoolKey(
   pool: Pick<CreditPool, "poolId" | "poolType">,
 ): string {
   return `${pool.poolType}:${pool.poolId}`;
+}
+
+/**
+ * A credit hold left by a crashed process frees itself after this. Live turns
+ * refresh their holds on every request (keepAlive), so only a request that
+ * runs longer than this alone loses its protection.
+ */
+const CREDIT_HOLD_TTL_MS = 30 * 60 * 1000;
+/** First key of the two-key advisory lock on a pool's holds (second: pool hash). */
+const CREDIT_HOLD_LOCK_NAMESPACE = 7_311_128;
+
+/** Hold amounts: 6 decimals like the ledger, no float noise. */
+function roundHoldCredits(value: number): number {
+  return Math.round(value * 1_000_000) / 1_000_000;
+}
+
+/** Result of CreditRepository.reserveModelRequest. */
+export interface CreditHoldGrant {
+  /** null = refused: available does not cover the request's minimum. */
+  holdId: string | null;
+  granted: number;
+  /** Spendable credits not held by other in-flight requests of the pool. */
+  available: number;
 }
 
 export interface CreditTransactionOutput {
@@ -2771,6 +2796,447 @@ export class CreditRepository {
   }
 
   /**
+   * Who pays a model request: the guest lead, or the account (with its
+   * current lead). null when the payload carries neither.
+   */
+  private static identifierForUser(
+    user: JwtPayloadType,
+  ): CreditIdentifier | null {
+    if (user.isPublic && user.leadId) {
+      return { leadId: user.leadId };
+    }
+    if (user.id) {
+      return { userId: user.id, leadId: user.leadId };
+    }
+    return user.leadId ? { leadId: user.leadId } : null;
+  }
+
+  /**
+   * The pool a spend of `identifier` draws from, with expired credits removed
+   * and the monthly free allowance current. Shared by the deduction walk and
+   * reserveModelRequest, so a hold and the debit that settles it always see
+   * the same wallets and the same pool key.
+   */
+  private static async resolveSpendingPool(
+    identifier: CreditIdentifier,
+    logger: EndpointLogger,
+    t: CreditsT,
+    locale: CountryLanguage,
+  ): Promise<
+    ResponseType<{
+      pool: CreditPool;
+      currentLeadId: string | undefined;
+      freeAllowance: number;
+    }>
+  > {
+    let poolResult: ResponseType<CreditPool>;
+    let currentLeadId: string | undefined;
+
+    if (identifier.userId) {
+      poolResult = await CreditRepository.getUserPool(
+        identifier.userId,
+        logger,
+        t,
+        locale,
+      );
+      // For authenticated users, we need to know which lead is current
+      // Get the leadId from identifier or fetch primary lead
+      currentLeadId = identifier.leadId;
+      if (!currentLeadId) {
+        const [userLeadLink] = await db
+          .select({ leadId: userLeadLinks.leadId })
+          .from(userLeadLinks)
+          .where(eq(userLeadLinks.userId, identifier.userId))
+          .limit(1);
+        currentLeadId = userLeadLink?.leadId;
+      }
+    } else {
+      poolResult = await CreditRepository.getLeadPool(
+        identifier.leadId,
+        logger,
+        t,
+        locale,
+      );
+      currentLeadId = identifier.leadId;
+    }
+
+    if (!poolResult.success) {
+      return poolResult;
+    }
+
+    let pool = poolResult.data;
+
+    // For authenticated users: ensure the current session's lead wallet is included
+    // in the pool even if the lead isn't yet in userLeadLinks (e.g. new session
+    // before the link is established). Without this, each unlinked lead gets its own
+    // independent free allowance, bypassing the pool cap entirely.
+    if (identifier.userId && identifier.leadId) {
+      const currentLeadAlreadyInPool = pool.leadWallets.some(
+        (w) => w.leadId === identifier.leadId,
+      );
+      if (!currentLeadAlreadyInPool) {
+        const [currentLeadWallet] = await db
+          .select()
+          .from(creditWallets)
+          .where(eq(creditWallets.leadId, identifier.leadId))
+          .limit(1);
+        if (currentLeadWallet) {
+          pool = {
+            ...pool,
+            leadWallets: [...pool.leadWallets, currentLeadWallet],
+          };
+        }
+      }
+    }
+
+    // AUTOMATIC EXPIRATION: Expire old credits before deducting
+    const walletIds = [
+      pool.userWallet?.id,
+      ...pool.leadWallets.map((w) => w.id),
+    ].filter((id): id is string => id !== undefined);
+    await CreditRepository.expireExpiredCreditsForWallets(walletIds, logger);
+
+    // Ensure monthly credits are current for ENTIRE pool (pool-aware reset + tier top-up)
+    const freeAllowance =
+      await CreditRepository.ensureMonthlyFreeCreditsForPool(
+        pool,
+        logger,
+        locale,
+      );
+
+    return success({ pool, currentLeadId, freeAllowance });
+  }
+
+  /**
+   * Free credits the pool can still spend in `periodId` (deduction walk
+   * STEP 1). The cap uses BOTH wallet balance AND transaction history: after
+   * a pool merge, two leads may each have remaining free credits while their
+   * combined period spending already exceeds the pool limit (lead A spent 15,
+   * lead B spent 15 → 30 spent total → 0 available).
+   * `forUpdate` locks the lead wallets (the debit walk); a reservation only
+   * reads them.
+   */
+  private static async poolFreeAvailableInTx(
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+    leadWalletIds: string[],
+    freeAllowance: number,
+    periodId: string,
+    forUpdate: boolean,
+  ): Promise<{ spentThisPeriod: number; available: number }> {
+    const usageTransactions = await tx
+      .select({ metadata: creditTransactions.metadata })
+      .from(creditTransactions)
+      .where(
+        and(
+          inArray(creditTransactions.walletId, leadWalletIds),
+          eq(creditTransactions.freePeriodId, periodId),
+          eq(creditTransactions.type, CreditTransactionType.USAGE),
+        ),
+      );
+    const spentThisPeriod = usageTransactions.reduce(
+      (sum, { metadata }) =>
+        sum +
+        ("freeCreditsUsed" in metadata ? metadata.freeCreditsUsed || 0 : 0),
+      0,
+    );
+
+    const walletQuery = tx
+      .select({ freeCreditsRemaining: creditWallets.freeCreditsRemaining })
+      .from(creditWallets)
+      .where(inArray(creditWallets.id, leadWalletIds));
+    const freshLeadWallets = forUpdate
+      ? await walletQuery.for("update")
+      : await walletQuery;
+    const remainingInWallets = freshLeadWallets.reduce(
+      (sum, w) => sum + w.freeCreditsRemaining,
+      0,
+    );
+    return {
+      spentThisPeriod,
+      available: computeFreeAvailable({
+        allowance: freeAllowance,
+        spentThisPeriod,
+        remainingInWallets,
+      }),
+    };
+  }
+
+  /**
+   * Credits the deduction walk could spend right now for `modelId`, read
+   * inside `tx`: free credits (pool allowance, shared-allowance cluster and
+   * paid-only model rules as in the walk) + spendable packs on the user
+   * wallet (purchased packs only for a paid-only model).
+   */
+  private static async spendableInTx(
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+    params: {
+      pool: CreditPool;
+      identifier: CreditIdentifier;
+      currentLeadId: string | undefined;
+      freeAllowance: number;
+      modelId: UsageAttribution["modelId"];
+      logger: EndpointLogger;
+    },
+  ): Promise<number> {
+    const { pool, identifier, currentLeadId, freeAllowance, modelId, logger } =
+      params;
+    const paidOnly =
+      restrictedModel(modelId) && protectionEnv.FREE_MODEL_MODE === "enforce";
+    const now = new Date();
+    let free = 0;
+    const leadWalletIds = pool.leadWallets.map((w) => w.id);
+    if (leadWalletIds.length > 0 && !paidOnly) {
+      const periodId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      free = (
+        await CreditRepository.poolFreeAvailableInTx(
+          tx,
+          leadWalletIds,
+          freeAllowance,
+          periodId,
+          false,
+        )
+      ).available;
+      if (protectionEnv.FREE_CLUSTER_MODE === "enforce") {
+        const cluster = await deductionClusterBudget(
+          identifier.userId,
+          currentLeadId,
+          tx,
+          logger,
+        );
+        if (cluster) {
+          free = Math.min(free, Math.max(0, cluster.remaining));
+        }
+      }
+    }
+    let paid = 0;
+    if (pool.userWallet) {
+      const packs = await tx
+        .select()
+        .from(creditPacks)
+        .where(
+          and(
+            eq(creditPacks.walletId, pool.userWallet.id),
+            spendablePacks(now),
+          ),
+        );
+      for (const pack of packs) {
+        if (!paidOnly || purchasedPack(pack)) {
+          paid += pack.remaining;
+        }
+      }
+    }
+    return free + paid;
+  }
+
+  /** Serializes every reservation and hold-settling debit of one pool. */
+  private static async lockPoolHolds(
+    tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+    poolKey: string,
+  ): Promise<void> {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(${CREDIT_HOLD_LOCK_NAMESPACE}, hashtext(${poolKey}))`,
+    );
+  }
+
+  /**
+   * Reserve credits for ONE model request, before the provider call.
+   *
+   * Under the pool's hold lock: spendable now (what the walk could debit)
+   * minus every live hold of the pool = available. Grants
+   * min(desired, available) when that covers `minimum`; otherwise grants
+   * nothing (holdId null) and reports what is available, so the caller can
+   * refuse the request or stop the turn before any provider cost.
+   *
+   * `settle` shrinks the turn's previous hold to that request's actual cost
+   * first, in the same transaction; `keepAlive` extends the turn's other
+   * holds. The turn's model debit deletes its holds (deductCreditsForModelUsage
+   * holdIds); releaseCreditHolds frees a turn that never billed.
+   * Fails closed: a DB error grants nothing.
+   */
+  static async reserveModelRequest(
+    params: {
+      user: JwtPayloadType;
+      model:
+        | ChatModelId
+        | ImageVisionModelId
+        | VideoVisionModelId
+        | AudioVisionModelId;
+      /** Worst-case cost of the request as prepared. */
+      desired: number;
+      /** Smallest grant the request can still run with. */
+      minimum: number;
+      settle?: { holdId: string; amount: number };
+      keepAlive?: readonly string[];
+    },
+    logger: EndpointLogger,
+    t: CreditsT,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<CreditHoldGrant>> {
+    const { user, model, settle, keepAlive } = params;
+    const desired = roundHoldCredits(params.desired);
+    const minimum = roundHoldCredits(Math.min(params.minimum, desired));
+    const identifier = CreditRepository.identifierForUser(user);
+    if (!identifier) {
+      return fail({
+        message: t("errors.getCreditIdentifierFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+    try {
+      const spendingPool = await CreditRepository.resolveSpendingPool(
+        identifier,
+        logger,
+        t,
+        locale,
+      );
+      if (!spendingPool.success) {
+        return spendingPool;
+      }
+      const { pool, currentLeadId, freeAllowance } = spendingPool.data;
+      const poolKey = freeTierPoolKey(pool);
+      const now = new Date();
+      const expiresAt = new Date(now.getTime() + CREDIT_HOLD_TTL_MS);
+      const outcome = await db.transaction(async (tx) => {
+        await CreditRepository.lockPoolHolds(tx, poolKey);
+        if (settle) {
+          await tx
+            .update(creditHolds)
+            .set({ amount: roundHoldCredits(Math.max(0, settle.amount)) })
+            .where(eq(creditHolds.id, settle.holdId));
+        }
+        if (keepAlive && keepAlive.length > 0) {
+          await tx
+            .update(creditHolds)
+            .set({ expiresAt })
+            .where(inArray(creditHolds.id, [...keepAlive]));
+        }
+        await tx
+          .delete(creditHolds)
+          .where(
+            and(
+              eq(creditHolds.poolKey, poolKey),
+              lt(creditHolds.expiresAt, now),
+            ),
+          );
+        const spendable = await CreditRepository.spendableInTx(tx, {
+          pool,
+          identifier,
+          currentLeadId,
+          freeAllowance,
+          modelId: model,
+          logger,
+        });
+        const [held] = await tx
+          .select({
+            total: sql<string>`coalesce(sum(${creditHolds.amount}), 0)`,
+          })
+          .from(creditHolds)
+          .where(
+            and(
+              eq(creditHolds.poolKey, poolKey),
+              gte(creditHolds.expiresAt, now),
+            ),
+          );
+        const reserved = Number(held?.total ?? 0);
+        const available = Math.max(0, roundHoldCredits(spendable - reserved));
+        const granted = Math.min(desired, available);
+        if (desired <= 0 || granted + 1e-9 < minimum) {
+          return { holdId: null, granted: 0, available, spendable, reserved };
+        }
+        const [hold] = await tx
+          .insert(creditHolds)
+          .values({ poolKey, amount: granted, modelId: model, expiresAt })
+          .returning({ id: creditHolds.id });
+        return {
+          holdId: hold?.id ?? null,
+          granted: hold ? granted : 0,
+          available,
+          spendable,
+          reserved,
+        };
+      });
+      const evidence = {
+        model,
+        poolKey,
+        desired,
+        minimum,
+        granted: outcome.granted,
+        spendable: roundHoldCredits(outcome.spendable),
+        reservedByOthers: roundHoldCredits(outcome.reserved),
+      };
+      if (outcome.holdId === null) {
+        // The caller logs the refusal it shows the user; this is the math.
+        logger.debug("[Credits] Model request hold refused", evidence);
+      } else {
+        logger.debug("[Credits] Model request hold granted", evidence);
+      }
+      return success({
+        holdId: outcome.holdId,
+        granted: outcome.granted,
+        available: outcome.available,
+      });
+    } catch (error) {
+      logger.error(
+        "[Credits] Model request hold failed - refusing the request (fail closed)",
+        parseError(error),
+        { model, desired, minimum },
+      );
+      return fail({
+        message: t("errors.getBalanceFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
+  /**
+   * Lower a live hold to `amount` (never raises it). The request's tool phase
+   * started: its model output is written, so the rest of its worst case goes
+   * back to the pool. Needs no lock: shrinking only frees credits. Never throws.
+   */
+  static async shrinkCreditHold(
+    holdId: string,
+    amount: number,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    try {
+      await db
+        .update(creditHolds)
+        .set({
+          amount: sql`LEAST(${creditHolds.amount}, ${roundHoldCredits(Math.max(0, amount))})`,
+        })
+        .where(eq(creditHolds.id, holdId));
+    } catch (error) {
+      // The hold stays at its grant: only the pool's availability suffers.
+      logger.error(
+        "[Credits] Failed to shrink a credit hold",
+        parseError(error),
+      );
+    }
+  }
+
+  /** Free holds of requests that ended without a settling debit. Never throws. */
+  static async releaseCreditHolds(
+    holdIds: readonly string[] | undefined,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    if (!holdIds || holdIds.length === 0) {
+      return;
+    }
+    try {
+      await db.delete(creditHolds).where(inArray(creditHolds.id, [...holdIds]));
+    } catch (error) {
+      // They expire on their own (CREDIT_HOLD_TTL_MS); only availability suffers.
+      logger.error(
+        "[Credits] Failed to release credit holds",
+        parseError(error),
+        {
+          holds: holdIds.length,
+        },
+      );
+    }
+  }
+
+  /**
    * Deduct credits with priority: free credits → expiring paid credits → permanent paid credits
    * Max pool-allowance free credits can be spent per pool per period
    * Uses database transaction with row locking to prevent race conditions
@@ -2792,6 +3258,12 @@ export class CreditRepository {
       providerJobId?: string;
       providerJobIds?: string[];
     },
+    /**
+     * Credit holds this charge settles (model usage only). Deleted inside
+     * the debit's transaction under the pool's hold lock, so a concurrent
+     * reservation sees either the hold or the debit, never neither.
+     */
+    holdIds?: readonly string[],
   ): Promise<ResponseType<DeductCreditsResult>> {
     // Round amount to 6 decimal places to avoid floating point precision artifacts
     const roundedAmount = Math.round(amount * 1_000_000) / 1_000_000;
@@ -2820,81 +3292,16 @@ export class CreditRepository {
     };
 
     try {
-      // Get pool for this identifier
-      let poolResult: ResponseType<CreditPool>;
-      let currentLeadId: string | undefined;
-
-      if (identifier.userId) {
-        poolResult = await CreditRepository.getUserPool(
-          identifier.userId,
-          logger,
-          t,
-          locale,
-        );
-        // For authenticated users, we need to know which lead is current
-        // Get the leadId from identifier or fetch primary lead
-        currentLeadId = identifier.leadId;
-        if (!currentLeadId) {
-          const [userLeadLink] = await db
-            .select({ leadId: userLeadLinks.leadId })
-            .from(userLeadLinks)
-            .where(eq(userLeadLinks.userId, identifier.userId))
-            .limit(1);
-          currentLeadId = userLeadLink?.leadId;
-        }
-      } else {
-        poolResult = await CreditRepository.getLeadPool(
-          identifier.leadId!,
-          logger,
-          t,
-          locale,
-        );
-        currentLeadId = identifier.leadId;
+      const spendingPool = await CreditRepository.resolveSpendingPool(
+        identifier,
+        logger,
+        t,
+        locale,
+      );
+      if (!spendingPool.success) {
+        return spendingPool;
       }
-
-      if (!poolResult.success) {
-        return poolResult;
-      }
-
-      let pool = poolResult.data;
-
-      // For authenticated users: ensure the current session's lead wallet is included
-      // in the pool even if the lead isn't yet in userLeadLinks (e.g. new session
-      // before the link is established). Without this, each unlinked lead gets its own
-      // independent free allowance, bypassing the pool cap entirely.
-      if (identifier.userId && identifier.leadId) {
-        const currentLeadAlreadyInPool = pool.leadWallets.some(
-          (w) => w.leadId === identifier.leadId,
-        );
-        if (!currentLeadAlreadyInPool) {
-          const [currentLeadWallet] = await db
-            .select()
-            .from(creditWallets)
-            .where(eq(creditWallets.leadId, identifier.leadId))
-            .limit(1);
-          if (currentLeadWallet) {
-            pool = {
-              ...pool,
-              leadWallets: [...pool.leadWallets, currentLeadWallet],
-            };
-          }
-        }
-      }
-
-      // AUTOMATIC EXPIRATION: Expire old credits before deducting
-      const walletIds = [
-        pool.userWallet?.id,
-        ...pool.leadWallets.map((w) => w.id),
-      ].filter((id): id is string => id !== undefined);
-      await CreditRepository.expireExpiredCreditsForWallets(walletIds, logger);
-
-      // Ensure monthly credits are current for ENTIRE pool (pool-aware reset + tier top-up)
-      const freeAllowance =
-        await CreditRepository.ensureMonthlyFreeCreditsForPool(
-          pool,
-          logger,
-          locale,
-        );
+      const { pool, currentLeadId, freeAllowance } = spendingPool.data;
 
       // Global daily cap check for free-tier pools (no paid credits anywhere)
       const isFreeTierPool =
@@ -2982,6 +3389,14 @@ export class CreditRepository {
       const deductFromWallets = async (
         tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
       ): Promise<ResponseType<DeductCreditsResult>> => {
+        if (holdIds && holdIds.length > 0) {
+          // Same lock as reserveModelRequest: the hold disappears in the same
+          // commit that debits the credits it protected.
+          await CreditRepository.lockPoolHolds(tx, freeTierPoolKey(pool));
+          await tx
+            .delete(creditHolds)
+            .where(inArray(creditHolds.id, [...holdIds]));
+        }
         let remaining = amount;
         // One provider call can debit several wallets, packs and free buckets.
         // Attribute its indivisible cache counts once, inside the same transaction.
@@ -3041,50 +3456,18 @@ export class CreditRepository {
 
         const leadWalletIds = pool.leadWallets.map((w) => w.id);
         if (leadWalletIds.length > 0) {
-          const usageTransactions = await tx
-            .select()
-            .from(creditTransactions)
-            .where(
-              and(
-                inArray(creditTransactions.walletId, leadWalletIds),
-                eq(creditTransactions.freePeriodId, currentPeriodId),
-                eq(creditTransactions.type, CreditTransactionType.USAGE),
-              ),
-            );
-
-          const freeCreditsSpentThisPeriod = usageTransactions.reduce(
-            (sum, txn) => {
-              const metadata = txn.metadata as {
-                freeCreditsUsed?: number;
-              } | null;
-              return sum + (metadata?.freeCreditsUsed || 0);
-            },
-            0,
-          );
-
-          // Re-fetch lead wallets inside transaction with FOR UPDATE to prevent
-          // concurrent over-spending of free credits across the pool
-          const freshLeadWallets = await tx
-            .select({
-              freeCreditsRemaining: creditWallets.freeCreditsRemaining,
-            })
-            .from(creditWallets)
-            .where(inArray(creditWallets.id, leadWalletIds))
-            .for("update");
-          const actualFreeRemaining = freshLeadWallets.reduce(
-            (sum, w) => sum + w.freeCreditsRemaining,
-            0,
-          );
-          // Cap uses BOTH wallet balance AND transaction history.
-          // After a pool merge, two leads may each have remaining free credits
-          // but their combined period spending already exceeds the pool limit.
-          // Example: lead A spent 15, lead B spent 15 → 30 spent total → 0 available,
-          // even though wallets still show freeCreditsRemaining > 0.
-          const freeCreditsAvailableInPool = computeFreeAvailable({
-            allowance: freeAllowance,
+          // FOR UPDATE: concurrent deductions cannot over-spend the pool's
+          // free credits.
+          const {
             spentThisPeriod: freeCreditsSpentThisPeriod,
-            remainingInWallets: actualFreeRemaining,
-          });
+            available: freeCreditsAvailableInPool,
+          } = await CreditRepository.poolFreeAvailableInTx(
+            tx,
+            leadWalletIds,
+            freeAllowance,
+            currentPeriodId,
+            true,
+          );
 
           logger.debug("Pool free credit limit check", {
             poolId: pool.poolId,
@@ -4940,27 +5323,27 @@ export class CreditRepository {
       providerJobId?: string;
       providerJobIds?: string[];
     },
+    /**
+     * Holds of the request(s) this charge settles (reserveModelRequest).
+     * Deleted with the debit; released when the charge is skipped or fails.
+     */
+    holdIds?: readonly string[],
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0) {
       logger.debug("Skipping credit deduction - zero or negative cost", {
         model,
         cost,
       });
+      await CreditRepository.releaseCreditHolds(holdIds, logger);
       return success({});
     }
 
     try {
       const creditMessageId = crypto.randomUUID();
-      let identifier: CreditIdentifier;
-
-      if (user.isPublic && user.leadId) {
-        identifier = { leadId: user.leadId };
-      } else if (user.id) {
-        identifier = { userId: user.id, leadId: user.leadId };
-      } else if (user.leadId) {
-        identifier = { leadId: user.leadId };
-      } else {
+      const identifier = CreditRepository.identifierForUser(user);
+      if (!identifier) {
         logger.error("No identifier for credit deduction", { model, cost });
+        await CreditRepository.releaseCreditHolds(holdIds, logger);
         return fail({
           message: t("errors.getCreditIdentifierFailed"),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -4982,9 +5365,13 @@ export class CreditRepository {
         apiProvider,
         tokenUsage,
         providerJob,
+        holdIds,
       );
 
       if (!result.success) {
+        // The debit rolled back with its hold deletion: free the holds, the
+        // caller fails closed (stops the stream) on a failed model charge.
+        await CreditRepository.releaseCreditHolds(holdIds, logger);
         if (creditPolicyReason(result.errorType.errorKey)) {
           return result;
         }
@@ -5037,6 +5424,7 @@ export class CreditRepository {
         cost,
         model,
       });
+      await CreditRepository.releaseCreditHolds(holdIds, logger);
       return fail({
         message: t("errors.deductionFailed"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
