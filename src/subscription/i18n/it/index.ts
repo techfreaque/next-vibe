@@ -617,19 +617,6 @@ export const translations: typeof enTranslations = {
       manageLink: "impostazioni del tuo account",
       signoff: "Buone chat,\nIl team di {{appName}}",
     },
-    admin_notification: {
-      title: "Nuovo abbonamento",
-      subject: "Nuovo abbonamento al piano {{planName}}",
-      preview: "Nuovo abbonamento: {{userName}} ha scelto {{planName}}",
-      message: "C’è un nuovo abbonato su {{appName}}.",
-      details: "Dettagli dell’abbonamento",
-      user_name: "Nome utente",
-      user_email: "Email utente",
-      plan: "Piano",
-      status: "Stato",
-      contact_user: "Contatta l'utente",
-      footer: "Notifica automatica di {{appName}}",
-    },
   },
 
   // Email template metadata (for preview registry)
@@ -655,29 +642,6 @@ export const translations: typeof enTranslations = {
         planName: {
           label: "Nome del piano",
           description: "Il nome del piano di abbonamento",
-        },
-      },
-    },
-    adminNotification: {
-      name: "Notifica di abbonamento di Admin",
-      description:
-        "Notifica interna inviata agli amministratori quando un utente abbona",
-      category: "admin",
-      preview: {
-        privateName: {
-          label: "Nome utente",
-        },
-        publicName: {
-          label: "Nome pubblico",
-        },
-        email: {
-          label: "Email utente",
-        },
-        planName: {
-          label: "Nome del piano",
-        },
-        statusName: {
-          label: "Stato di abbonamento",
         },
       },
     },

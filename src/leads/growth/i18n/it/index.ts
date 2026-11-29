@@ -75,6 +75,18 @@ export const translations: typeof enTranslations = {
       subscription: "Abbonamento",
       pack: "Pacchetto di crediti",
     },
+    signupFlow: {
+      chat: "Chat",
+      skill: "Pagina skill",
+      blog: "Articolo del blog",
+      compare: "Pagina di confronto",
+      models: "Pagina modelli",
+      pricing: "Pagina prezzi",
+      checkout: "Blocco al pagamento",
+      story: "Pagina story",
+      signupPage: "Pagina di registrazione (senza origine)",
+      other: "Altra pagina",
+    },
   },
   links: {
     get: {

@@ -606,19 +606,6 @@ export const translations = {
       manageLink: "your account settings",
       signoff: "Happy chatting,\nThe {{appName}} Team",
     },
-    admin_notification: {
-      title: "New Subscription",
-      subject: "New subscription: {{planName}}",
-      preview: "New subscription: {{userName}} subscribed to {{planName}}",
-      message: "A new user has subscribed to {{appName}}.",
-      details: "Subscription Details",
-      user_name: "User Name",
-      user_email: "User Email",
-      plan: "Plan",
-      status: "Status",
-      contact_user: "Contact User",
-      footer: "This is an automated notification from {{appName}}",
-    },
   },
 
   // Email template metadata (for preview registry)
@@ -643,29 +630,6 @@ export const translations = {
         planName: {
           label: "Plan Name",
           description: "The subscription plan name",
-        },
-      },
-    },
-    adminNotification: {
-      name: "Admin Subscription Notification",
-      description:
-        "Internal notification sent to admins when a user subscribes",
-      category: "admin",
-      preview: {
-        privateName: {
-          label: "User Name",
-        },
-        publicName: {
-          label: "Public Name",
-        },
-        email: {
-          label: "User Email",
-        },
-        planName: {
-          label: "Plan Name",
-        },
-        statusName: {
-          label: "Subscription Status",
         },
       },
     },

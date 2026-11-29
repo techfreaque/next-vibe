@@ -485,34 +485,6 @@ export const translations: typeof enTranslations = {
     title: "Skontroluj si schránku",
     description: "Zadaj kód z e-mailu.",
   },
-  admin_notification: {
-    title: "Registrácia nového používateľa",
-    subject: "Nová registrácia: {{privateName}}",
-    preview: "Nový používateľ {{privateName}} sa zaregistroval",
-    message: "Na {{appName}} sa zaregistroval nový používateľ",
-    privateName: "Súkromné meno",
-    publicName: "Verejné meno",
-    email: "E-mail",
-    locale: "Jazyk",
-    creditBalance: "Zostatok kreditov",
-    leadCreditBalance: "Zostatok kreditov potenciálneho zákazníka",
-    signup_preferences: "Preferencie pre registráciu",
-    user_details: "Údaje o používateľovi",
-    basic_information: "Základné informácie",
-    signup_type: "Typ registrácie",
-    direct_signup: "Priama registrácia",
-    newsletter: "Odber noviniek",
-    subscribed: "Odber aktívny",
-    not_subscribed: "Bez odberu",
-    signup_details: "Detaily registrácie",
-    signup_date: "Dátum registrácie",
-    user_id: "ID používateľa",
-    recommended_next_steps: "Odporúčané ďalšie kroky",
-    direct_recommendation:
-      "Skontrolovať profil používateľa a nastavenie platby",
-    contact_user: "Kontaktujte používateľa",
-    footer: "Toto je automatické oznámenie od {{appName}}",
-  },
   email: {
     subject: "Hotovo. Môžeš začať používať {{appName}}",
     previewText:
@@ -566,28 +538,6 @@ export const translations: typeof enTranslations = {
         leadId: {
           label: "ID potenciálneho zákazníka",
           description: "ID kontaktu priradeného k používateľovi",
-        },
-      },
-    },
-    adminSignup: {
-      name: "Oznámenie správcovi o novej registrácii",
-      description: "E-mail správcom po registrácii nového používateľa",
-      category: "Správa",
-      preview: {
-        privateName: {
-          label: "Súkromné meno",
-        },
-        publicName: {
-          label: "Verejné meno",
-        },
-        email: {
-          label: "E-mailová adresa",
-        },
-        userId: {
-          label: "ID používateľa",
-        },
-        subscribeToNewsletter: {
-          label: "Odber noviniek",
         },
       },
     },

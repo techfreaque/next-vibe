@@ -73,6 +73,18 @@ export const translations = {
       subscription: "Subscription",
       pack: "Credit pack",
     },
+    signupFlow: {
+      chat: "Chat",
+      skill: "Skill page",
+      blog: "Blog post",
+      compare: "Compare page",
+      models: "Models page",
+      pricing: "Pricing page",
+      checkout: "Checkout gate",
+      story: "Story page",
+      signupPage: "Signup page (no origin)",
+      other: "Other page",
+    },
   },
   links: {
     get: {

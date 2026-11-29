@@ -3,7 +3,7 @@
  * middle of its paid month moves to Whop. The switch checkout pays for the
  * period that starts when the old one ends, so:
  * - checkout grants NO subscription credits and sends no welcome mail
- *   (same plan continuing);
+ *   (same plan continuing), only one ops "plan moved" mail to the ops inboxes;
  * - the stored period starts at the old period end;
  * - the period-start task grants exactly one pack once that period starts,
  *   and a rerun (or a late duplicate webhook) never grants again.
@@ -14,6 +14,7 @@
  */
 
 import { eq, sql } from "drizzle-orm";
+import { success } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -22,6 +23,8 @@ import {
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { afterEach, expect, it, vi } from "vitest";
+
+import { conversionMailRecipients } from "@/leads/growth/conversion-mail/recipients";
 
 import { creditPacks, creditWallets } from "../../credits/db";
 import { scopedTranslation as creditsScopedTranslation } from "../../credits/i18n";
@@ -92,6 +95,15 @@ function deliver(
   );
 }
 
+/** Recipients of the ops "plan moved" mails (the signup mail of the test user is ignored). */
+function switchMails(
+  calls: Parameters<typeof EmailSendingRepository.sendEmail>[],
+): string[] {
+  return calls
+    .filter(([params]) => params.subject.startsWith("Switch:"))
+    .map(([params]) => params.toEmail);
+}
+
 async function subscriptionPacks(
   userId: string,
 ): Promise<Array<{ amount: number; sessionId: string | null }>> {
@@ -112,9 +124,8 @@ it.skipIf(!secret)(
   "moving a mid-period Stripe plan grants its credits at the new period start, once",
   async () => {
     await pgliteReady;
-    const created = await createTestUser(
-      `switch-credits-${crypto.randomUUID()}@example.test`,
-    );
+    const userEmail = `switch-credits-${crypto.randomUUID()}@example.test`;
+    const created = await createTestUser(userEmail);
     expect(created.success).toBe(true);
     if (!created.success) {
       return;
@@ -132,10 +143,18 @@ it.skipIf(!secret)(
     vi.spyOn(StripeProvider, "getStripe").mockReturnValue(null);
     const mail = vi
       .spyOn(EmailSendingRepository, "sendEmail")
-      .mockImplementation(async () => ({
-        success: true as const,
-        data: { messageId: "stub", accepted: [], rejected: [], response: "" },
-      }));
+      .mockImplementation(async () =>
+        success({
+          result: {
+            messageId: "stub",
+            accountId: "stub",
+            accountName: "stub",
+            accepted: [],
+            rejected: [],
+            response: "",
+          },
+        }),
+      );
     // Whop: membership lookup and the renewal-date move.
     vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
       Response.json({
@@ -217,7 +236,11 @@ it.skipIf(!secret)(
       expect(row?.currentPeriodStart?.getTime()).toBe(oldPeriodEnd.getTime());
       expect(row?.currentPeriodEnd?.getTime()).toBe(newPeriodEnd.getTime());
       expect(await subscriptionPacks(userId)).toEqual([]);
-      expect(mail).not.toHaveBeenCalled();
+      // Only the ops "plan moved" mail, nothing to the user.
+      expect(switchMails(mail.mock.calls)).toEqual(conversionMailRecipients());
+      expect(
+        mail.mock.calls.some(([params]) => params.toEmail === userEmail),
+      ).toBe(false);
 
       const [stored] = await db
         .select()
@@ -275,7 +298,8 @@ it.skipIf(!secret)(
       expect(packs[0]?.sessionId).toBe(
         subscriptionRenewalSessionKey(membershipId, newPeriodEnd.getTime()),
       );
-      expect(mail).not.toHaveBeenCalled();
+      // Still the single ops mail: replays never mail again.
+      expect(switchMails(mail.mock.calls)).toEqual(conversionMailRecipients());
     } finally {
       await deleteTestUser(userId);
     }

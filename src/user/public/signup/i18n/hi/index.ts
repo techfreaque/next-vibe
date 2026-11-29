@@ -471,33 +471,6 @@ export const translations: typeof enTranslations = {
     title: "अपना इनबॉक्स देखें",
     description: "ईमेल में आया कोड डालें।",
   },
-  admin_notification: {
-    title: "नया यूज़र साइन अप",
-    subject: "नया यूज़र साइन अप: {{privateName}}",
-    preview: "नए यूज़र {{privateName}} ने साइन अप किया है",
-    message: "{{appName}} पर एक नए यूज़र ने साइन अप किया है",
-    privateName: "प्राइवेट नाम",
-    publicName: "पब्लिक नाम",
-    email: "ईमेल",
-    locale: "भाषा",
-    creditBalance: "क्रेडिट बैलेंस",
-    leadCreditBalance: "लीड क्रेडिट बैलेंस",
-    signup_preferences: "साइन अप प्रेफ़रेंस",
-    user_details: "यूज़र की जानकारी",
-    basic_information: "बुनियादी जानकारी",
-    signup_type: "साइन अप टाइप",
-    direct_signup: "डायरेक्ट साइन अप",
-    newsletter: "न्यूज़लेटर",
-    subscribed: "सब्सक्राइब्ड",
-    not_subscribed: "सब्सक्राइब्ड नहीं",
-    signup_details: "साइन अप की जानकारी",
-    signup_date: "साइन अप की तारीख",
-    user_id: "यूज़र ID",
-    recommended_next_steps: "सुझाए गए अगले कदम",
-    direct_recommendation: "यूज़र प्रोफ़ाइल और पेमेंट सेटअप देखें",
-    contact_user: "यूज़र से संपर्क करें",
-    footer: "यह {{appName}} का ऑटोमेटेड नोटिफ़िकेशन है",
-  },
   email: {
     subject: "आप अंदर हैं। {{appName}} आपके लिए तैयार है",
     previewText:
@@ -551,28 +524,6 @@ export const translations: typeof enTranslations = {
         leadId: {
           label: "लीड ID",
           description: "यूज़र की लीड पहचान",
-        },
-      },
-    },
-    adminSignup: {
-      name: "एडमिन साइन अप नोटिफ़िकेशन ईमेल",
-      description: "नया यूज़र रजिस्टर होने पर एडमिन को भेजा जाने वाला ईमेल",
-      category: "एडमिनिस्ट्रेशन",
-      preview: {
-        privateName: {
-          label: "प्राइवेट नाम",
-        },
-        publicName: {
-          label: "पब्लिक नाम",
-        },
-        email: {
-          label: "ईमेल पता",
-        },
-        userId: {
-          label: "यूज़र ID",
-        },
-        subscribeToNewsletter: {
-          label: "न्यूज़लेटर सब्सक्रिप्शन",
         },
       },
     },

@@ -18,6 +18,9 @@ import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { NextRequest } from "next-vibe/ui/lib/request";
+
+import { GrowthJourneyRepository } from "@/leads/growth/repository";
 
 import {
   getTierProductForPlan,
@@ -54,6 +57,7 @@ export class SubscriptionCheckoutRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: PaymentCheckoutT,
+    request?: NextRequest,
   ): Promise<ResponseType<CheckoutResponseOutput>> {
     logger.debug("Function called - before try block", {
       userId: user?.id,
@@ -241,6 +245,12 @@ export class SubscriptionCheckoutRepository {
         },
         logger,
       );
+      // Growth funnel: the page this checkout started from (last touch)
+      await GrowthJourneyRepository.recordCheckoutPage(
+        { userId: user.id, leadId: user.leadId },
+        GrowthJourneyRepository.pageOfRequest(request),
+        logger,
+      );
 
       logger.debug("Subscription checkout session created successfully", {
         sessionId: session.data.sessionId,
@@ -277,6 +287,7 @@ export class SubscriptionCheckoutRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: PaymentCheckoutT,
+    request?: NextRequest,
   ): Promise<ResponseType<CheckoutResponseOutput>> {
     const requestData = {
       ...data,
@@ -288,6 +299,7 @@ export class SubscriptionCheckoutRepository {
       locale,
       logger,
       t,
+      request,
     );
   }
 }

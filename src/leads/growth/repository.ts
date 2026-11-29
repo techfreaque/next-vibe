@@ -10,17 +10,55 @@ import "server-only";
 
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
+import { coreEnv } from "next-vibe/core/env";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
+import type { DeviceType } from "next-vibe/identity/lead/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { NextRequest } from "next-vibe/ui/lib/request";
 
-import { deriveChannel, hasCampaignSignal, type Touch } from "./attribution";
+import {
+  deriveChannel,
+  hasCampaignSignal,
+  internalPagePath,
+  localeFromPath,
+  resolveSignupPath,
+  type Touch,
+} from "./attribution";
 import { growthCampaignLinks, growthJourneys, growthVisits } from "./db";
 import type { FunnelStepValue, PaidKindValue } from "./enum";
 import { ChannelType, FunnelStep } from "./enum";
 
+/** Coarse client family of a touch (parsed from the user agent upstream). */
+export interface TouchClient {
+  deviceType: (typeof DeviceType)[keyof typeof DeviceType] | null;
+  browser: string | null;
+}
+
 export class GrowthJourneyRepository {
+  /**
+   * Same-site page an API call was made from (its Referer), sanitized, no
+   * query string. Null for server-side calls, CLI, MCP or foreign origins.
+   */
+  static pageOfRequest(request: NextRequest | undefined): string | null {
+    if (!request) {
+      return null;
+    }
+    try {
+      return internalPagePath(
+        request.headers.get("referer"),
+        new URL(request.url),
+        [
+          new URL(coreEnv.NEXT_PUBLIC_APP_URL).hostname,
+          request.headers.get("x-forwarded-host")?.split(":")[0] ?? "",
+        ].filter((host) => host.length > 0),
+      );
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * Record a touch for a lead.
    * New journey → first = last = touch. Existing journey → first stays,
@@ -31,6 +69,7 @@ export class GrowthJourneyRepository {
     touch: Touch,
     logger: EndpointLogger,
     geoCountry: string | null = null,
+    client: TouchClient | null = null,
   ): Promise<void> {
     try {
       const linkId = await GrowthJourneyRepository.resolveLinkId(touch.linkId);
@@ -45,6 +84,7 @@ export class GrowthJourneyRepository {
         lastContent: t.content,
         lastTerm: t.term,
         lastReferrerHost: t.referrerHost,
+        lastReferrerUrl: t.referrerUrl,
         lastLandingPath: t.landingPath,
         lastRefCode: t.refCode,
         lastLinkId: linkId,
@@ -79,10 +119,15 @@ export class GrowthJourneyRepository {
           firstContent: t.content,
           firstTerm: t.term,
           firstReferrerHost: t.referrerHost,
+          firstReferrerUrl: t.referrerUrl,
           firstLandingPath: t.landingPath,
           firstRefCode: t.refCode,
           firstLinkId: linkId,
           firstTouchAt: now,
+          firstLocale: localeFromPath(t.landingPath),
+          firstGeoCountry: geoCountry,
+          firstDeviceType: client?.deviceType ?? null,
+          firstBrowser: client?.browser ?? null,
           ...last,
         });
 
@@ -160,6 +205,123 @@ export class GrowthJourneyRepository {
           userId,
         },
       );
+    }
+  }
+
+  /**
+   * The visitor opened the signup page: remember the page that linked to it.
+   * Moves with each visit until the signup completes (frozen afterwards).
+   */
+  static async recordSignupEntry(
+    leadId: string,
+    entryPath: string,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    try {
+      const { path, flow } = resolveSignupPath({
+        formPath: null,
+        callbackPath: null,
+        entryPath,
+      });
+      if (!path) {
+        return;
+      }
+      await db
+        .update(growthJourneys)
+        .set({ signupPath: path, signupFlow: flow, updatedAt: new Date() })
+        .where(
+          and(
+            eq(growthJourneys.leadId, leadId),
+            isNull(growthJourneys.signedUpAt),
+          ),
+        );
+    } catch (error) {
+      logger.error("Failed to record signup entry page", parseError(error), {
+        leadId,
+      });
+    }
+  }
+
+  /**
+   * A signup form was submitted: store where (the form's page, else the
+   * callback it returns to, else the page that led to the signup page).
+   * Frozen once the signup completes.
+   */
+  static async recordSignupAttempt(
+    leadId: string,
+    pages: { formPath: string | null; callbackPath: string | null },
+    logger: EndpointLogger,
+  ): Promise<void> {
+    try {
+      const [journey] = await db
+        .select({ signupPath: growthJourneys.signupPath })
+        .from(growthJourneys)
+        .where(eq(growthJourneys.leadId, leadId))
+        .limit(1);
+      const { path, flow } = resolveSignupPath({
+        ...pages,
+        entryPath: journey?.signupPath ?? null,
+      });
+      const now = new Date();
+      // No recorded visit yet (API-first client): the journey starts here.
+      await db
+        .insert(growthJourneys)
+        .values({
+          leadId,
+          firstChannel: "direct",
+          firstChannelType: ChannelType.DIRECT,
+          lastChannel: "direct",
+          lastChannelType: ChannelType.DIRECT,
+          firstTouchAt: now,
+          lastTouchAt: now,
+          signupPath: path,
+          signupFlow: flow,
+        })
+        .onConflictDoUpdate({
+          target: growthJourneys.leadId,
+          set: { signupPath: path, signupFlow: flow, updatedAt: now },
+          setWhere: isNull(growthJourneys.signedUpAt),
+        });
+    } catch (error) {
+      logger.error("Failed to record signup page", parseError(error), {
+        leadId,
+      });
+    }
+  }
+
+  /**
+   * A checkout was opened: the page it started from is the last touch
+   * before the purchase. Matches the user's journey first, then the lead's.
+   */
+  static async recordCheckoutPage(
+    ids: { userId: string; leadId: string | null },
+    path: string | null,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    if (!path) {
+      return;
+    }
+    try {
+      const set = {
+        lastCheckoutPath: path,
+        lastCheckoutAt: new Date(),
+        updatedAt: new Date(),
+      };
+      const updated = await db
+        .update(growthJourneys)
+        .set(set)
+        .where(eq(growthJourneys.userId, ids.userId))
+        .returning({ id: growthJourneys.id });
+      if (updated.length === 0 && ids.leadId) {
+        await db
+          .update(growthJourneys)
+          .set(set)
+          .where(eq(growthJourneys.leadId, ids.leadId));
+      }
+    } catch (error) {
+      logger.error("Failed to record checkout page", parseError(error), {
+        userId: ids.userId,
+      });
     }
   }
 

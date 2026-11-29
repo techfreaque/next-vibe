@@ -610,19 +610,6 @@ export const translations: typeof enTranslations = {
       manageLink: "ustawieniach konta",
       signoff: "Miłych rozmów,\nZespół {{appName}}",
     },
-    admin_notification: {
-      title: "Nowa subskrypcja",
-      subject: "Nowa subskrypcja: {{planName}}",
-      preview: "Nowa subskrypcja: {{userName}} zasubskrybował {{planName}}",
-      message: "Nowy użytkownik zasubskrybował {{appName}}.",
-      details: "Szczegóły subskrypcji",
-      user_name: "Nazwa użytkownika",
-      user_email: "E-mail użytkownika",
-      plan: "Plan",
-      status: "Status",
-      contact_user: "Skontaktuj się z użytkownikiem",
-      footer: "To jest automatyczne powiadomienie z {{appName}}",
-    },
   },
 
   // Email template metadata (for preview registry)
@@ -647,28 +634,6 @@ export const translations: typeof enTranslations = {
         planName: {
           label: "Nazwa planu",
           description: "Nazwa planu subskrypcji",
-        },
-      },
-    },
-    adminNotification: {
-      name: "Powiadomienie admina o subskrypcji",
-      description: "Wewnętrzne powiadomienie do adminów o nowych subskrypcjach",
-      category: "admin",
-      preview: {
-        privateName: {
-          label: "Nazwa użytkownika",
-        },
-        publicName: {
-          label: "Nazwa publiczna",
-        },
-        email: {
-          label: "E-mail użytkownika",
-        },
-        planName: {
-          label: "Nazwa planu",
-        },
-        statusName: {
-          label: "Status subskrypcji",
         },
       },
     },

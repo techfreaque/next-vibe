@@ -6,7 +6,10 @@
 import "server-only";
 
 import { and, desc, eq, isNull, lte, or, sql } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import {
+  type CountryLanguage,
+  defaultLocale,
+} from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -1522,6 +1525,65 @@ export class SubscriptionRepository {
         }
       }
 
+      // Ops mail: new, returning, renewal, provider switch or plan change.
+      const [priorSubscription] = await db
+        .select({
+          status: subscriptions.status,
+          productId: subscriptions.productId,
+          planId: subscriptions.planId,
+          provider: subscriptions.provider,
+          providerSubscriptionId: subscriptions.providerSubscriptionId,
+        })
+        .from(subscriptions)
+        .where(eq(subscriptions.userId, userId))
+        .limit(1);
+      const { ConversionKind } =
+        await import("@/leads/growth/conversion-mail/conversion.email");
+      const priorActive =
+        priorSubscription?.status === SubscriptionStatus.ACTIVE ||
+        priorSubscription?.status === SubscriptionStatus.TRIALING ||
+        priorSubscription?.status === SubscriptionStatus.PAST_DUE;
+      const conversionKind = switched
+        ? ConversionKind.SUBSCRIPTION_SWITCH
+        : !priorSubscription
+          ? ConversionKind.SUBSCRIPTION_NEW
+          : priorActive && priorSubscription.productId !== tierProductId
+            ? ConversionKind.SUBSCRIPTION_CHANGE
+            : priorActive
+              ? ConversionKind.SUBSCRIPTION_RENEWAL
+              : ConversionKind.SUBSCRIPTION_RETURNING;
+      const sendOpsMail = async (): Promise<void> => {
+        const { scopedTranslation: paymentScopedTranslation } =
+          await import("../payment/i18n");
+        const { t: opsT } = scopedTranslation.scopedT(defaultLocale);
+        const { t: paymentT } = paymentScopedTranslation.scopedT(defaultLocale);
+        const { sendConversionAdminMail } =
+          await import("@/leads/growth/conversion-mail/send");
+        await sendConversionAdminMail(
+          {
+            kind: conversionKind,
+            userId,
+            offer: `${opsT(planValue)} (${opsT(billingIntervalValue).toLowerCase()})`,
+            amountMinor:
+              typeof session.amount_total === "number"
+                ? session.amount_total
+                : null,
+            currency: session.currency ?? null,
+            provider: paymentT(providerEnum),
+            previous:
+              conversionKind === ConversionKind.SUBSCRIPTION_SWITCH &&
+              priorSubscription
+                ? paymentT(priorSubscription.provider)
+                : conversionKind === ConversionKind.SUBSCRIPTION_CHANGE &&
+                    priorSubscription
+                  ? opsT(priorSubscription.planId)
+                  : undefined,
+            providerSessionId: session.id,
+          },
+          logger,
+        );
+      };
+
       await db
         .insert(subscriptions)
         .values({
@@ -1567,6 +1629,9 @@ export class SubscriptionRepository {
         // New plan stored first, then the old one stops (no gap in access).
         if (switched.cancelOld) {
           await switchRepository.stopOldPlan(switchId, logger);
+        }
+        if (switched.firstApply) {
+          await sendOpsMail();
         }
         // Paid time carried over: the old plan's credits cover it. The new
         // period's credits come when it starts (EXTEND_FIRST_PERIOD: the
@@ -1692,7 +1757,6 @@ export class SubscriptionRepository {
           .select({
             email: usersTable.email,
             privateName: usersTable.privateName,
-            publicName: usersTable.publicName,
           })
           .from(usersTable)
           .where(eq(usersTable.id, userId))
@@ -1705,10 +1769,7 @@ export class SubscriptionRepository {
           .limit(1);
 
         if (fullUser) {
-          const {
-            subscriptionSuccessEmailTemplate,
-            adminSubscriptionNotificationEmailTemplate,
-          } = await import("./email");
+          const { subscriptionSuccessEmailTemplate } = await import("./email");
           const { EmailSendingRepository } =
             await import("../messenger/providers/email/smtp-client/email-sending/repository");
 
@@ -1726,11 +1787,6 @@ export class SubscriptionRepository {
                 userLocale,
               );
             const tracking = createTrackingContext(userLocale, leadId, userId);
-            const { contactClientRepository } =
-              await import("../contact/repository-client");
-            const adminEmail =
-              contactClientRepository.getSupportEmail(userLocale);
-
             await EmailSendingRepository.sendEmail(
               {
                 jsx: subscriptionSuccessEmailTemplate.component({
@@ -1764,36 +1820,7 @@ export class SubscriptionRepository {
               userLocale,
             );
 
-            const { t: adminT } =
-              adminSubscriptionNotificationEmailTemplate.scopedTranslation.scopedT(
-                userLocale,
-              );
-            await EmailSendingRepository.sendEmail(
-              {
-                jsx: adminSubscriptionNotificationEmailTemplate.component({
-                  props: {
-                    privateName: fullUser.privateName,
-                    publicName: fullUser.publicName,
-                    email: fullUser.email,
-                    planName: adminT(subRecord.planId),
-                    statusName: adminT(subRecord.status),
-                  },
-                  t: adminT,
-                  locale: userLocale,
-                  recipientEmail: adminEmail,
-                  tracking: createTrackingContext(userLocale),
-                }),
-                subject: adminT("email.admin_notification.subject", {
-                  planName: adminT(subRecord.planId),
-                }),
-                toEmail: adminEmail,
-                toName: adminEmail,
-                leadId,
-                locale: userLocale,
-              },
-              logger,
-              userLocale,
-            );
+            await sendOpsMail();
 
             logger.info("Sent subscription confirmation emails", { userId });
           }
@@ -2377,6 +2404,26 @@ export class SubscriptionRepository {
           updatedAt: new Date(),
         })
         .where(eq(subscriptions.providerSubscriptionId, fullSubscription.id));
+
+      if (stripeTier && stripeTier.productId !== subscription.productId) {
+        const { t: opsT } = scopedTranslation.scopedT(defaultLocale);
+        const { ConversionKind } =
+          await import("@/leads/growth/conversion-mail/conversion.email");
+        const { sendConversionAdminMail } =
+          await import("@/leads/growth/conversion-mail/send");
+        await sendConversionAdminMail(
+          {
+            kind: ConversionKind.SUBSCRIPTION_CHANGE,
+            userId: subscription.userId,
+            offer: `${opsT(getPlanForTierProduct(stripeTier.productId))} (${opsT(stripeTier.billingInterval).toLowerCase()})`,
+            provider: (await import("../payment/i18n")).scopedTranslation
+              .scopedT(defaultLocale)
+              .t(PaymentProvider.STRIPE),
+            previous: opsT(subscription.planId),
+          },
+          logger,
+        );
+      }
 
       if (canceling) {
         await recordProviderCancellation(

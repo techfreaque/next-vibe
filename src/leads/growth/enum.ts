@@ -96,6 +96,37 @@ export const {
 
 export const PaidKindDB = [PaidKind.SUBSCRIPTION, PaidKind.PACK] as const;
 
+/** Which page or flow a signup started from (stored once on the journey). */
+export const {
+  enum: SignupFlow,
+  options: SignupFlowOptions,
+  Value: SignupFlowValue,
+} = createEnumOptions(scopedTranslation, {
+  CHAT: "enums.signupFlow.chat",
+  SKILL: "enums.signupFlow.skill",
+  BLOG: "enums.signupFlow.blog",
+  COMPARE: "enums.signupFlow.compare",
+  MODELS: "enums.signupFlow.models",
+  PRICING: "enums.signupFlow.pricing",
+  CHECKOUT: "enums.signupFlow.checkout",
+  STORY: "enums.signupFlow.story",
+  SIGNUP_PAGE: "enums.signupFlow.signupPage",
+  OTHER: "enums.signupFlow.other",
+});
+
+export const SignupFlowDB = [
+  SignupFlow.CHAT,
+  SignupFlow.SKILL,
+  SignupFlow.BLOG,
+  SignupFlow.COMPARE,
+  SignupFlow.MODELS,
+  SignupFlow.PRICING,
+  SignupFlow.CHECKOUT,
+  SignupFlow.STORY,
+  SignupFlow.SIGNUP_PAGE,
+  SignupFlow.OTHER,
+] as const;
+
 /** Spend currencies - same set the platform bills in. */
 export const SpendCurrencyOptions = [
   { value: "EUR", label: "enums.currency.eur" as const },

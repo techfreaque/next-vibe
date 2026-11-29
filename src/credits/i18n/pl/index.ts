@@ -713,14 +713,9 @@ export const translations: typeof enTranslations = {
         signoff: "Dziękujemy za zakup!\n\nZespół {{appName}}",
       },
       admin: {
-        subject:
-          "[{{appName}}] Zakupiono pakiet kredytów: {{credits}} kredytów",
-        title: "Zakup pakietu kredytów",
-        preview: "Użytkownik zakupił pakiet kredytów",
-        body: "Użytkownik zakupił pakiet kredytów.",
         labelUser: "Użytkownik",
         labelCredits: "Kredyty",
-        footer: "Automatyczne powiadomienie od {{appName}}",
+        offer: "{{credits}} kredytów",
       },
     },
   },

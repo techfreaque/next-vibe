@@ -171,6 +171,19 @@ export class SignupRepository {
         });
       }
 
+      // Growth funnel: which page / flow this signup started from
+      stage = "recordSignupPage";
+      const { GrowthJourneyRepository } =
+        await import("@/leads/growth/repository");
+      await GrowthJourneyRepository.recordSignupAttempt(
+        user.leadId,
+        {
+          formPath: GrowthJourneyRepository.pageOfRequest(request),
+          callbackPath: safeCallbackPath(data.callbackUrl),
+        },
+        logger,
+      );
+
       stage = "hashPassword";
       const passwordHash = await hashPassword(password);
       const pendingInput = {

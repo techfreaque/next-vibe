@@ -7,16 +7,22 @@ import { describe, expect, it } from "vitest";
 
 import {
   buildCampaignUrl,
+  classifySignupFlow,
   deriveChannel,
   extractTouch,
   hasCampaignSignal,
+  internalPagePath,
   isAcquisitionVisit,
   isLikelyBot,
+  isSignupPagePath,
+  localeFromPath,
   normalizeChannelKey,
   normalizeDestinationPath,
   planTouch,
+  referrerUrlOf,
+  resolveSignupPath,
 } from "./attribution";
-import { ChannelType } from "./enum";
+import { ChannelType, SignupFlow } from "./enum";
 
 const APP = "https://unbottled.ai";
 const OWN = ["unbottled.ai"];
@@ -38,6 +44,7 @@ describe("extractTouch", () => {
       content: "top",
       term: "ai",
       referrerHost: null,
+      referrerUrl: null,
       landingPath: "/en-US/story",
       refCode: null,
       linkId: null,
@@ -248,5 +255,103 @@ describe("isAcquisitionVisit", () => {
       isAcquisitionVisit(home, referer, OWN, extractTouch(home, referer, OWN), "same-origin"),
     ).toBe(false);
     expect(isAcquisitionVisit(home, null, OWN, extractTouch(home, null, OWN), "none")).toBe(true);
+  });
+});
+
+describe("referrer URL", () => {
+  it("keeps origin + path of an external referrer, never its query", () => {
+    const touch = touchFor(
+      "/en-US/story",
+      "https://www.Google.com/search?q=uncensored+ai&client=me#frag",
+    );
+    expect(touch.referrerHost).toBe("google.com");
+    expect(touch.referrerUrl).toBe("https://www.google.com/search");
+  });
+
+  it("is null for internal and missing referrers", () => {
+    expect(touchFor("/en-US/story", `${APP}/en-US/pricing`).referrerUrl).toBe(
+      null,
+    );
+    expect(touchFor("/en-US/story").referrerUrl).toBe(null);
+  });
+
+  it("redacts tokens and emails in the referrer path", () => {
+    expect(referrerUrlOf("https://mail.example.com/u/jane@example.com/x")).toBe(
+      "https://mail.example.com/u/:token/x",
+    );
+    expect(referrerUrlOf("javascript:alert(1)")).toBe(null);
+  });
+});
+
+describe("signup path", () => {
+  it("reads the locale prefix of a page path", () => {
+    expect(localeFromPath("/de-DE/story")).toBe("de-DE");
+    expect(localeFromPath("/en-GLOBAL")).toBe("en-GLOBAL");
+    expect(localeFromPath("/story")).toBe(null);
+    expect(localeFromPath(null)).toBe(null);
+  });
+
+  it("finds the internal page an API call came from", () => {
+    const api = new URL(`${APP}/api/en-US/user/public/signup`);
+    expect(
+      internalPagePath(`${APP}/en-US/story/blog/x?utm_source=a`, api, OWN),
+    ).toBe("/en-US/story/blog/x");
+    expect(internalPagePath("https://evil.example/en-US", api, OWN)).toBe(
+      null,
+    );
+    expect(internalPagePath(undefined, api, OWN)).toBe(null);
+  });
+
+  it("classifies the flow of a page", () => {
+    expect(classifySignupFlow("/en-US/threads/incognito/new")).toBe(
+      SignupFlow.CHAT,
+    );
+    expect(classifySignupFlow("/en-US/skill/4chan")).toBe(SignupFlow.SKILL);
+    expect(classifySignupFlow("/en-US/story/blog/grok-alternative")).toBe(
+      SignupFlow.BLOG,
+    );
+    expect(classifySignupFlow("/en-US/story/compare/unbottled-vs-nanogpt")).toBe(
+      SignupFlow.COMPARE,
+    );
+    expect(classifySignupFlow("/en-US/models")).toBe(SignupFlow.MODELS);
+    expect(classifySignupFlow("/en-US/pricing")).toBe(SignupFlow.PRICING);
+    expect(classifySignupFlow("/en-US/subscription")).toBe(SignupFlow.CHECKOUT);
+    expect(classifySignupFlow("/en-US/story")).toBe(SignupFlow.STORY);
+    expect(classifySignupFlow("/en-US/user/signup")).toBe(
+      SignupFlow.SIGNUP_PAGE,
+    );
+    expect(classifySignupFlow("/en-US/help")).toBe(SignupFlow.OTHER);
+    expect(isSignupPagePath("/en-GLOBAL/user/signup")).toBe(true);
+  });
+
+  it("prefers the form page, then the callback, then the entry page", () => {
+    expect(
+      resolveSignupPath({
+        formPath: "/en-US/threads/incognito/new",
+        callbackPath: "/en-US/subscription",
+        entryPath: "/en-US/story",
+      }),
+    ).toEqual({ path: "/en-US/threads/incognito/new", flow: SignupFlow.CHAT });
+    expect(
+      resolveSignupPath({
+        formPath: "/en-US/user/signup",
+        callbackPath: "/en-US/subscription?plan=pro",
+        entryPath: "/en-US/story",
+      }),
+    ).toEqual({ path: "/en-US/subscription", flow: SignupFlow.CHECKOUT });
+    expect(
+      resolveSignupPath({
+        formPath: "/en-US/user/signup",
+        callbackPath: null,
+        entryPath: "/en-US/story/blog/x",
+      }),
+    ).toEqual({ path: "/en-US/story/blog/x", flow: SignupFlow.BLOG });
+    expect(
+      resolveSignupPath({
+        formPath: "/en-US/user/signup",
+        callbackPath: null,
+        entryPath: null,
+      }),
+    ).toEqual({ path: "/en-US/user/signup", flow: SignupFlow.SIGNUP_PAGE });
   });
 });

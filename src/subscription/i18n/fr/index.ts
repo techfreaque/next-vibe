@@ -618,19 +618,6 @@ export const translations: typeof enTranslations = {
       manageLink: "les paramètres de votre compte",
       signoff: "Bonnes discussions,\nL'équipe {{appName}}",
     },
-    admin_notification: {
-      title: "Nouvel abonnement",
-      subject: "Nouvel abonnement : {{planName}}",
-      preview: "Nouvel abonnement : {{userName}} a souscrit à {{planName}}",
-      message: "Un nouvel utilisateur s'est abonné à {{appName}}.",
-      details: "Détails de l'abonnement",
-      user_name: "Nom de l'utilisateur",
-      user_email: "E-mail de l'utilisateur",
-      plan: "Formule",
-      status: "Statut",
-      contact_user: "Contacter l'utilisateur",
-      footer: "Ceci est une notification automatique de {{appName}}",
-    },
   },
 
   // Email template metadata (for preview registry)
@@ -656,29 +643,6 @@ export const translations: typeof enTranslations = {
         planName: {
           label: "Nom de la formule",
           description: "Le nom de la formule d'abonnement",
-        },
-      },
-    },
-    adminNotification: {
-      name: "Notification admin d'abonnement",
-      description:
-        "Notification interne envoyée aux admins quand un utilisateur s'abonne",
-      category: "admin",
-      preview: {
-        privateName: {
-          label: "Nom de l'utilisateur",
-        },
-        publicName: {
-          label: "Nom public",
-        },
-        email: {
-          label: "E-mail de l'utilisateur",
-        },
-        planName: {
-          label: "Nom de la formule",
-        },
-        statusName: {
-          label: "Statut de l'abonnement",
         },
       },
     },

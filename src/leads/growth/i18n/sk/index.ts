@@ -75,6 +75,18 @@ export const translations: typeof enTranslations = {
       subscription: "Predplatné",
       pack: "Balík kreditov",
     },
+    signupFlow: {
+      chat: "Chat",
+      skill: "Stránka skillu",
+      blog: "Článok na blogu",
+      compare: "Porovnávacia stránka",
+      models: "Stránka modelov",
+      pricing: "Cenník",
+      checkout: "Brána platby",
+      story: "Stránka story",
+      signupPage: "Registračná stránka (bez pôvodu)",
+      other: "Iná stránka",
+    },
   },
   links: {
     get: {

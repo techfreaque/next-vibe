@@ -90,6 +90,8 @@ interface SwitchCandidate {
 export interface AppliedSwitch extends SwitchedPeriod {
   /** True for the one caller that must cancel the old plan. */
   cancelOld: boolean;
+  /** True for the one caller that completed the switch (sends the ops mail). */
+  firstApply: boolean;
 }
 
 /** True when the subscription still bills on the old card processor. */
@@ -424,7 +426,7 @@ export class ProviderSwitchRepository {
           periodEnd: period.periodEnd.toISOString(),
           cancelMode,
         });
-        return { ...period, cancelOld: cancelMode !== null };
+        return { ...period, cancelOld: cancelMode !== null, firstApply: true };
       }
       // Lost the race: read what the winner stored.
       return ProviderSwitchRepository.storedPeriod(row.id, row.carryOver);
@@ -466,6 +468,7 @@ export class ProviderSwitchRepository {
       periodEnd: row.newPeriodEnd,
       grantCreditsNow: !deferredStart && !grantAtPeriodStart,
       cancelOld: false,
+      firstApply: false,
     };
   }
 

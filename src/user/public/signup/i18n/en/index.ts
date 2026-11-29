@@ -478,33 +478,6 @@ export const translations = {
     title: "Check your inbox",
     description: "Enter the code from your email.",
   },
-  admin_notification: {
-    title: "New User Signup",
-    subject: "New user signup: {{privateName}}",
-    preview: "New user {{privateName}} has signed up",
-    message: "A new user has signed up for {{appName}}",
-    privateName: "Private Name",
-    publicName: "Public Name",
-    email: "Email",
-    locale: "Language",
-    creditBalance: "Credit Balance",
-    leadCreditBalance: "Lead Credit Balance",
-    signup_preferences: "Signup Preferences",
-    user_details: "User Details",
-    basic_information: "Basic Information",
-    signup_type: "Signup Type",
-    direct_signup: "Direct Signup",
-    newsletter: "Newsletter",
-    subscribed: "Subscribed",
-    not_subscribed: "Not Subscribed",
-    signup_details: "Signup Details",
-    signup_date: "Signup Date",
-    user_id: "User ID",
-    recommended_next_steps: "Recommended Next Steps",
-    direct_recommendation: "Review user profile and payment setup",
-    contact_user: "Contact User",
-    footer: "This is an automated notification from {{appName}}",
-  },
   email: {
     subject: "You're in. {{appName}} is ready for you",
     previewText:
@@ -558,28 +531,6 @@ export const translations = {
         leadId: {
           label: "Lead ID",
           description: "The user's lead identifier",
-        },
-      },
-    },
-    adminSignup: {
-      name: "Admin Signup Notification Email",
-      description: "Email sent to admins when a new user registers",
-      category: "Administration",
-      preview: {
-        privateName: {
-          label: "Private Name",
-        },
-        publicName: {
-          label: "Public Name",
-        },
-        email: {
-          label: "Email Address",
-        },
-        userId: {
-          label: "User ID",
-        },
-        subscribeToNewsletter: {
-          label: "Newsletter Subscription",
         },
       },
     },

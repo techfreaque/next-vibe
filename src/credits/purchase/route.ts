@@ -14,7 +14,7 @@ import { CreditPurchaseRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
-    handler: async ({ data, user, locale, logger, t }) =>
+    handler: async ({ data, user, locale, logger, t, request }) =>
       CreditPurchaseRepository.createCheckoutSession(
         data,
         user.id,
@@ -22,6 +22,7 @@ export const { POST, tools } = endpointsHandler({
         locale,
         logger,
         t,
+        request,
       ),
   },
 });

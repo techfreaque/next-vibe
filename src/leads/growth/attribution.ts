@@ -3,7 +3,8 @@
  *
  * No DB, no IO. Used by the request middleware (via the repository) and unit
  * tested directly. Stores only what attribution needs: UTM values, referrer
- * host (never the full URL), landing path (never the query string), ref code.
+ * host + referrer origin and path (never its query string), landing path
+ * (never the query string), ref code.
  */
 
 import {
@@ -11,11 +12,12 @@ import {
   sanitizeTelemetryUrl,
 } from "next-vibe/core/utils/telemetry-url";
 
-import type { ChannelTypeValue } from "./enum";
-import { ChannelType } from "./enum";
+import type { ChannelTypeValue, SignupFlowValue } from "./enum";
+import { ChannelType, SignupFlow } from "./enum";
 
 /** Max stored length for any single attribution value. */
 const MAX_PATH_LENGTH = 200;
+const MAX_URL_LENGTH = 300;
 const MAX_REF_LENGTH = 64;
 
 const UUID_PATTERN =
@@ -48,6 +50,8 @@ export interface Touch {
   content: string | null;
   term: string | null;
   referrerHost: string | null;
+  /** External referrer as origin + path, never its query string */
+  referrerUrl: string | null;
   landingPath: string | null;
   refCode: string | null;
   /** Campaign link id (utm_id), only when it is a UUID */
@@ -197,6 +201,7 @@ export function extractTouch(
       : null;
   const rawLinkId = params.get("utm_id");
   return {
+    referrerUrl: referrerHost ? referrerUrlOf(referer) : null,
     source: cleanLower(params.get("utm_source")),
     medium: cleanLower(params.get("utm_medium")),
     campaign: sanitizeAttributionValue(params.get("utm_campaign")),
@@ -207,6 +212,132 @@ export function extractTouch(
     refCode: clean(sanitizeAttributionValue(params.get("ref")), MAX_REF_LENGTH),
     linkId: rawLinkId && UUID_PATTERN.test(rawLinkId) ? rawLinkId : null,
   };
+}
+
+/**
+ * Referrer as origin + sanitized path. Query strings and fragments are
+ * dropped: they can carry search terms, tokens or email addresses.
+ */
+export function referrerUrlOf(
+  referer: string | null | undefined,
+): string | null {
+  if (!referer) {
+    return null;
+  }
+  try {
+    const parsed = new URL(referer);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
+    }
+    const path = sanitizeTelemetryUrl(parsed.pathname) ?? "/";
+    return clean(`${parsed.origin.toLowerCase()}${path}`, MAX_URL_LENGTH);
+  } catch {
+    return null;
+  }
+}
+
+/** Locale prefix of a page path ("/de-DE/story" -> "de-DE"), else null. */
+export function localeFromPath(path: string | null): string | null {
+  const match = path ? /^\/([a-z]{2}-[A-Z]{2,6})(?:\/|$)/.exec(path) : null;
+  return match?.[1] ?? null;
+}
+
+/**
+ * Same-site page path of an internal Referer (the page a request came
+ * from), sanitized, without query string. Null for external or missing.
+ */
+export function internalPagePath(
+  referer: string | null | undefined,
+  requestUrl: URL,
+  ownHosts: readonly string[],
+): string | null {
+  const host = hostOf(referer);
+  if (!referer || host === null) {
+    return null;
+  }
+  const internal = [requestUrl.hostname, ...ownHosts].some(
+    (own) => stripWww(own.toLowerCase()) === stripWww(host),
+  );
+  if (!internal) {
+    return null;
+  }
+  return clean(
+    sanitizeTelemetryUrl(new URL(referer).pathname),
+    MAX_PATH_LENGTH,
+  );
+}
+
+const SIGNUP_PAGE = /^(?:\/[a-z]{2}-[A-Z]{2,6})?\/user\/signup\/?$/;
+
+/** True for the signup page itself ("/en-US/user/signup"). */
+export function isSignupPagePath(path: string | null): boolean {
+  return path !== null && SIGNUP_PAGE.test(path);
+}
+
+/** Which flow a signup page path belongs to. */
+export function classifySignupFlow(
+  path: string | null,
+): typeof SignupFlowValue {
+  if (!path) {
+    return SignupFlow.SIGNUP_PAGE;
+  }
+  const rest = path.replace(/^\/[a-z]{2}-[A-Z]{2,6}(?=\/|$)/, "") || "/";
+  if (isSignupPagePath(rest)) {
+    return SignupFlow.SIGNUP_PAGE;
+  }
+  if (/^\/threads(?:\/|$)/.test(rest) || /^\/chat(?:\/|$)/.test(rest)) {
+    return SignupFlow.CHAT;
+  }
+  if (/^\/skills?(?:\/|$)/.test(rest)) {
+    return SignupFlow.SKILL;
+  }
+  if (/^\/story\/blog(?:\/|$)/.test(rest)) {
+    return SignupFlow.BLOG;
+  }
+  if (/^\/(?:story\/)?(?:compare|alternatives?)(?:\/|$)/.test(rest)) {
+    return SignupFlow.COMPARE;
+  }
+  if (/^\/(?:story\/)?models(?:\/|$)/.test(rest)) {
+    return SignupFlow.MODELS;
+  }
+  if (/^\/(?:story\/)?pricing(?:\/|$)/.test(rest)) {
+    return SignupFlow.PRICING;
+  }
+  if (
+    /^\/subscription(?:\/|$)/.test(rest) ||
+    /^\/user\/(?:credits|subscription|billing)(?:\/|$)/.test(rest)
+  ) {
+    return SignupFlow.CHECKOUT;
+  }
+  if (/^\/story(?:\/|$)/.test(rest) || rest === "/") {
+    return SignupFlow.STORY;
+  }
+  return SignupFlow.OTHER;
+}
+
+/**
+ * Where a signup happened. The page the form was submitted on wins, unless
+ * that is the signup page itself: then the callback (where the visitor came
+ * from and returns to), then the page that linked to the signup page.
+ */
+export function resolveSignupPath(input: {
+  formPath: string | null;
+  callbackPath: string | null;
+  entryPath: string | null;
+}): { path: string | null; flow: typeof SignupFlowValue } {
+  const formPath =
+    input.formPath && !isSignupPagePath(input.formPath) ? input.formPath : null;
+  const callbackPath = input.callbackPath
+    ? clean(sanitizeTelemetryUrl(input.callbackPath), MAX_PATH_LENGTH)
+    : null;
+  const path =
+    formPath ??
+    callbackPath ??
+    (input.entryPath && !isSignupPagePath(input.entryPath)
+      ? input.entryPath
+      : null) ??
+    input.formPath;
+  return { path, flow: classifySignupFlow(path) };
 }
 
 /**

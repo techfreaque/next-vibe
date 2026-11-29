@@ -126,16 +126,19 @@ test.each(locales)(
   },
 );
 
-test("Slovak admin preview includes the supplied account name", async () => {
+test("Slovak ops signup preview names flow, source and landing page", async () => {
   const template = await getTemplate("admin-signup-notification");
   expect(template).toBeDefined();
   if (!template) {
     return;
   }
   const subject = getTemplateSubject(template, "sk-SK", {
-    privateName: "Zuzana",
+    flow: "Chat",
+    source: "google.com",
+    landing: "/story",
+    country: "SK",
   });
-  expect(subject).toBe("Nová registrácia: Zuzana");
+  expect(subject).toBe("Nová registrácia: Chat | google.com -> /story | SK");
 });
 
 test.each([recipientEmail, "creator@gmail.com"])(

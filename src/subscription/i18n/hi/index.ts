@@ -580,19 +580,6 @@ export const translations: typeof enTranslations = {
       manageLink: "आपकी अकाउंट सेटिंग्स",
       signoff: "चैट मुबारक,\n{{appName}} टीम",
     },
-    admin_notification: {
-      title: "नया सब्सक्रिप्शन",
-      subject: "नया सब्सक्रिप्शन: {{planName}}",
-      preview: "नया सब्सक्रिप्शन: {{userName}} ने {{planName}} लिया",
-      message: "एक नए यूज़र ने {{appName}} सब्सक्राइब किया है।",
-      details: "सब्सक्रिप्शन की जानकारी",
-      user_name: "यूज़र का नाम",
-      user_email: "यूज़र का ईमेल",
-      plan: "प्लान",
-      status: "स्टेटस",
-      contact_user: "यूज़र से संपर्क करें",
-      footer: "यह {{appName}} की ऑटोमैटिक सूचना है",
-    },
   },
 
   emailTemplates: {
@@ -616,28 +603,6 @@ export const translations: typeof enTranslations = {
         planName: {
           label: "प्लान का नाम",
           description: "सब्सक्रिप्शन प्लान का नाम",
-        },
-      },
-    },
-    adminNotification: {
-      name: "एडमिन सब्सक्रिप्शन सूचना",
-      description: "यूज़र के सब्सक्राइब करने पर एडमिन को भेजी जाने वाली आंतरिक सूचना",
-      category: "admin",
-      preview: {
-        privateName: {
-          label: "यूज़र का नाम",
-        },
-        publicName: {
-          label: "पब्लिक नाम",
-        },
-        email: {
-          label: "यूज़र का ईमेल",
-        },
-        planName: {
-          label: "प्लान का नाम",
-        },
-        statusName: {
-          label: "सब्सक्रिप्शन स्टेटस",
         },
       },
     },

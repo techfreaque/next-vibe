@@ -5,9 +5,10 @@
  * timestamp of each funnel step. Step columns are write-once (COALESCE), so a
  * step can never be counted twice for the same journey.
  *
- * Privacy: no IP, no user agent, no full referrer URL, no query strings.
- * Only UTM values, the referrer HOST, the landing PATH, the ref code and the
- * visitor COUNTRY (resolved offline from the IP, the IP itself is not kept).
+ * Privacy: no IP, no raw user agent, no query strings, no fragments.
+ * Only UTM values, the referrer host and referrer URL (origin + path), the
+ * landing PATH, the ref code, the visitor COUNTRY (resolved offline from the
+ * IP, the IP itself is not kept) and a coarse device / browser family.
  */
 
 import {
@@ -23,11 +24,12 @@ import {
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { leads } from "next-vibe/identity/lead/db";
+import { DeviceTypeDB } from "next-vibe/identity/lead/enum";
 import { users } from "next-vibe/identity/user/db";
 import type { z } from "zod";
 
 import { BotFamilyDB } from "../analytics/enum";
-import { ChannelTypeDB, PaidKindDB } from "./enum";
+import { ChannelTypeDB, PaidKindDB, SignupFlowDB } from "./enum";
 
 /** One measured arrival. Signup and referral credit never write to this table. */
 export const growthVisits = pgTable(
@@ -127,6 +129,8 @@ export const growthJourneys = pgTable(
     firstContent: text("first_content"),
     firstTerm: text("first_term"),
     firstReferrerHost: text("first_referrer_host"),
+    /** External referrer as origin + path (no query string, no fragment) */
+    firstReferrerUrl: text("first_referrer_url"),
     firstLandingPath: text("first_landing_path"),
     firstRefCode: text("first_ref_code"),
     firstLinkId: uuid("first_link_id").references(
@@ -134,6 +138,13 @@ export const growthJourneys = pgTable(
       { onDelete: "set null" },
     ),
     firstTouchAt: timestamp("first_touch_at").defaultNow().notNull(),
+    /** Locale of the first page rendered ("de-DE"), from the landing path */
+    firstLocale: text("first_locale"),
+    /** Visitor country at the first touch (ISO 3166-1 alpha-2, "ZZ" unknown) */
+    firstGeoCountry: text("first_geo_country"),
+    /** Coarse device / browser family at the first touch (never the raw UA) */
+    firstDeviceType: text("first_device_type", { enum: DeviceTypeDB }),
+    firstBrowser: text("first_browser"),
 
     // Last touch - updated by later visits that carry UTMs / ref / link id
     lastChannel: text("last_channel").notNull(),
@@ -146,12 +157,21 @@ export const growthJourneys = pgTable(
     lastContent: text("last_content"),
     lastTerm: text("last_term"),
     lastReferrerHost: text("last_referrer_host"),
+    lastReferrerUrl: text("last_referrer_url"),
     lastLandingPath: text("last_landing_path"),
     lastRefCode: text("last_ref_code"),
     lastLinkId: uuid("last_link_id").references(() => growthCampaignLinks.id, {
       onDelete: "set null",
     }),
     lastTouchAt: timestamp("last_touch_at").defaultNow().notNull(),
+
+    // Where the signup happened: the page the form was on, or the page that
+    // led to the signup page. Moves with each attempt, frozen at signup.
+    signupPath: text("signup_path"),
+    signupFlow: text("signup_flow", { enum: SignupFlowDB }),
+    // Last page a checkout was started from (last touch before a purchase)
+    lastCheckoutPath: text("last_checkout_path"),
+    lastCheckoutAt: timestamp("last_checkout_at"),
 
     // Funnel steps (first visit = firstTouchAt). Write-once.
     firstChatAt: timestamp("first_chat_at"),

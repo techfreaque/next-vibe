@@ -610,19 +610,6 @@ export const translations: typeof enTranslations = {
       manageLink: "la configuración de tu cuenta",
       signoff: "Que disfrutes tus chats,\nEl equipo de {{appName}}",
     },
-    admin_notification: {
-      title: "Nueva suscripción",
-      subject: "Nueva suscripción al plan {{planName}}",
-      preview: "Nueva suscripción: {{userName}} eligió {{planName}}",
-      message: "Hay una nueva suscripción a {{appName}}.",
-      details: "Detalles de la suscripción",
-      user_name: "Nombre del usuario",
-      user_email: "Correo electrónico",
-      plan: "Plan",
-      status: "Estado",
-      contact_user: "Contactar al usuario",
-      footer: "Notificación automática de {{appName}}",
-    },
   },
 
   // Email template metadata (for preview registry)
@@ -648,29 +635,6 @@ export const translations: typeof enTranslations = {
         planName: {
           label: "Nombre del plan",
           description: "El nombre del plan de suscripción",
-        },
-      },
-    },
-    adminNotification: {
-      name: "Aviso de suscripción para admins",
-      description:
-        "La notificación interna enviada a los administradores cuando un usuario se suscribe",
-      category: "admin",
-      preview: {
-        privateName: {
-          label: "Nombre del usuario",
-        },
-        publicName: {
-          label: "Nombre público",
-        },
-        email: {
-          label: "Correo electrónico",
-        },
-        planName: {
-          label: "Nombre del plan",
-        },
-        statusName: {
-          label: "Estado de la suscripción",
         },
       },
     },

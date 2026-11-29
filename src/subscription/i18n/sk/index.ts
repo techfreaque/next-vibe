@@ -611,19 +611,6 @@ export const translations: typeof enTranslations = {
       manageLink: "nastaveniach účtu",
       signoff: "Príjemné rozhovory,\nTím {{appName}}",
     },
-    admin_notification: {
-      title: "Nové predplatné",
-      subject: "Nové predplatné: {{planName}}",
-      preview: "Nové predplatné: {{userName}} si aktivoval plán {{planName}}",
-      message: "Nový používateľ si aktivoval predplatné {{appName}}.",
-      details: "Podrobnosti predplatného",
-      user_name: "Meno používateľa",
-      user_email: "E-mail používateľa",
-      plan: "Plán",
-      status: "Stav",
-      contact_user: "Kontaktovať používateľa",
-      footer: "Automatické oznámenie od {{appName}}",
-    },
   },
 
   // Email template metadata (for preview registry)
@@ -648,28 +635,6 @@ export const translations: typeof enTranslations = {
         planName: {
           label: "Názov plánu",
           description: "Názov plánu predplatného",
-        },
-      },
-    },
-    adminNotification: {
-      name: "Oznámenie o predplatnom pre správcov",
-      description: "Interné oznámenie pre správcov po aktivácii predplatného",
-      category: "správca",
-      preview: {
-        privateName: {
-          label: "Meno používateľa",
-        },
-        publicName: {
-          label: "Verejné meno",
-        },
-        email: {
-          label: "E-mail používateľa",
-        },
-        planName: {
-          label: "Názov plánu",
-        },
-        statusName: {
-          label: "Stav predplatného",
         },
       },
     },

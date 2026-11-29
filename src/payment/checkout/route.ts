@@ -14,7 +14,14 @@ import { SubscriptionCheckoutRepository } from "./repository";
 export const { POST, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.POST]: {
-    handler: ({ data, user, locale, logger, t }) =>
-      SubscriptionCheckoutRepository.checkout(data, user, locale, logger, t),
+    handler: ({ data, user, locale, logger, t, request }) =>
+      SubscriptionCheckoutRepository.checkout(
+        data,
+        user,
+        locale,
+        logger,
+        t,
+        request,
+      ),
   },
 });

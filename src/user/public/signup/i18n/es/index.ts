@@ -496,33 +496,6 @@ export const translations: typeof enTranslations = {
     title: "Revisa tu bandeja de entrada",
     description: "Ingresa el código que recibiste por correo.",
   },
-  admin_notification: {
-    title: "Nuevo registro de usuario",
-    subject: "Nuevo registro de {{privateName}}",
-    preview: "{{privateName}} acaba de registrarse",
-    message: "Hay un nuevo usuario en {{appName}}",
-    privateName: "Nombre privado",
-    publicName: "Nombre público",
-    email: "Correo electrónico",
-    locale: "Idioma",
-    creditBalance: "Saldo de créditos",
-    leadCreditBalance: "Saldo de créditos del prospecto",
-    signup_preferences: "Preferencias de inscripción",
-    user_details: "Detalles del usuario",
-    basic_information: "Información básica",
-    signup_type: "Tipo de registro",
-    direct_signup: "Registro directo",
-    newsletter: "Boletín",
-    subscribed: "Suscrito",
-    not_subscribed: "No está suscrito",
-    signup_details: "Detalles de la inscripción",
-    signup_date: "Fecha de inscripción",
-    user_id: "ID de usuario",
-    recommended_next_steps: "Próximos pasos recomendados",
-    direct_recommendation: "Revisar perfil de usuario y configuración de pago",
-    contact_user: "Contactar al usuario",
-    footer: "Notificación automática de {{appName}}",
-  },
   email: {
     subject: "Ya tienes acceso a {{appName}}",
     previewText:
@@ -577,29 +550,6 @@ export const translations: typeof enTranslations = {
         leadId: {
           label: "ID del contacto",
           description: "El identificador de prospecto del usuario",
-        },
-      },
-    },
-    adminSignup: {
-      name: "Aviso de registro para admins",
-      description:
-        "Correo electrónico enviado a los administradores cuando un nuevo usuario se registra",
-      category: "Administración",
-      preview: {
-        privateName: {
-          label: "Nombre privado",
-        },
-        publicName: {
-          label: "Nombre público",
-        },
-        email: {
-          label: "Dirección de correo electrónico",
-        },
-        userId: {
-          label: "ID de usuario",
-        },
-        subscribeToNewsletter: {
-          label: "Suscripción",
         },
       },
     },

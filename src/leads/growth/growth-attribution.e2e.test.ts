@@ -23,7 +23,7 @@ import signupEndpoints from "@/user/public/signup/definition";
 import userDeleteDefinitions from "@/users/user/[id]/definition";
 
 import { growthJourneys, growthVisits } from "./db";
-import { ChannelType } from "./enum";
+import { ChannelType, SignupFlow } from "./enum";
 
 const PASSWORD = "E2eSecurePass123";
 
@@ -104,6 +104,12 @@ describe("E2E: growth attribution", () => {
       expect(journey.firstChannelType).toBe(ChannelType.CAMPAIGN);
       // Landing path stored without the query string
       expect(journey.firstLandingPath).toBe(`/${E2E_LOCALE}/story`);
+      // First-touch context for the ops mails: locale from the landing path,
+      // a coarse device family, and where the signup happened (opened
+      // directly, no page led there)
+      expect(journey.firstLocale).toBe(E2E_LOCALE);
+      expect(journey.firstDeviceType).not.toBe(null);
+      expect(journey.signupFlow).toBe(SignupFlow.SIGNUP_PAGE);
 
       // Last touch: the later tagged visit
       expect(journey.lastSource).toBe("e2e-youtube");

@@ -496,34 +496,6 @@ export const translations: typeof enTranslations = {
     title: "Consultez votre messagerie",
     description: "Saisissez le code reçu par e-mail.",
   },
-  admin_notification: {
-    title: "Nouvelle inscription",
-    subject: "Nouvelle inscription : {{privateName}}",
-    preview: "Le nouvel utilisateur {{privateName}} s'est inscrit",
-    message: "Un nouvel utilisateur s'est inscrit sur {{appName}}",
-    privateName: "Nom privé",
-    publicName: "Nom public",
-    email: "E-mail",
-    locale: "Langue",
-    creditBalance: "Solde de crédits",
-    leadCreditBalance: "Solde de crédits du lead",
-    signup_preferences: "Préférences d'inscription",
-    user_details: "Détails de l'utilisateur",
-    basic_information: "Informations de base",
-    signup_type: "Type d'inscription",
-    direct_signup: "Inscription directe",
-    newsletter: "Newsletter",
-    subscribed: "Abonné",
-    not_subscribed: "Non abonné",
-    signup_details: "Détails de l'inscription",
-    signup_date: "Date d'inscription",
-    user_id: "ID utilisateur",
-    recommended_next_steps: "Prochaines étapes recommandées",
-    direct_recommendation:
-      "Vérifier le profil de l'utilisateur et la configuration du paiement",
-    contact_user: "Contacter l'utilisateur",
-    footer: "Ceci est une notification automatique de {{appName}}",
-  },
   email: {
     subject: "C'est parti. {{appName}} vous attend",
     previewText:
@@ -579,29 +551,6 @@ export const translations: typeof enTranslations = {
         leadId: {
           label: "ID du lead",
           description: "L'identifiant de lead de l'utilisateur",
-        },
-      },
-    },
-    adminSignup: {
-      name: "E-mail de notification d'inscription (admin)",
-      description:
-        "E-mail envoyé aux administrateurs lors d'une nouvelle inscription",
-      category: "Administration",
-      preview: {
-        privateName: {
-          label: "Nom privé",
-        },
-        publicName: {
-          label: "Nom public",
-        },
-        email: {
-          label: "Adresse e-mail",
-        },
-        userId: {
-          label: "ID utilisateur",
-        },
-        subscribeToNewsletter: {
-          label: "Abonnement à la newsletter",
         },
       },
     },

@@ -5537,14 +5537,9 @@ export class CreditRepository {
               await import("./i18n");
             const { t: emailT } = creditsScopedTranslation.scopedT(userLocale);
 
-            const {
-              creditPackUserEmailTemplate,
-              creditPackAdminEmailTemplate,
-            } = await import("./email");
+            const { creditPackUserEmailTemplate } = await import("./email");
             const { EmailSendingRepository } =
               await import("../messenger/providers/email/smtp-client/email-sending/repository");
-            const { contactClientRepository } =
-              await import("../contact/repository-client");
             const { configScopedTranslation } = await import("@/env/i18n");
             const { createTrackingContext } =
               await import("../messenger/providers/email/smtp-client/components/tracking_context.email");
@@ -5577,31 +5572,44 @@ export class CreditRepository {
               userLocale,
             );
 
-            const adminEmail =
-              contactClientRepository.getSupportEmail(userLocale);
-            const adminJsx = creditPackAdminEmailTemplate.component({
-              props: {
-                userEmail: fullUser.email,
-                credits: totalCredits,
-              },
-              t: emailT,
-              locale: userLocale,
-              recipientEmail: adminEmail,
-              tracking: createTrackingContext(userLocale),
-            });
-            await EmailSendingRepository.sendEmail(
+            // Ops mail (hi@ + thea@): attribution, value and risk.
+            const [transaction] = await db
+              .select({
+                amount: paymentTransactions.amount,
+                currency: paymentTransactions.currency,
+                provider: paymentTransactions.provider,
+              })
+              .from(paymentTransactions)
+              .where(eq(paymentTransactions.providerSessionId, session.id))
+              .limit(1);
+            const { scopedTranslation: paymentScopedTranslation } =
+              await import("@/payment/i18n");
+            const { defaultLocale } =
+              await import("next-vibe/core/i18n/core/config");
+            const { ConversionKind } =
+              await import("@/leads/growth/conversion-mail/conversion.email");
+            const { sendConversionAdminMail } =
+              await import("@/leads/growth/conversion-mail/send");
+            const opsT = creditsScopedTranslation.scopedT(defaultLocale).t;
+            await sendConversionAdminMail(
               {
-                jsx: adminJsx,
-                subject: emailT("email.creditPack.admin.subject", {
-                  appName,
-                  credits: totalCredits.toLocaleString(userLocale),
+                kind: ConversionKind.PACK,
+                userId,
+                offer: opsT("email.creditPack.admin.offer", {
+                  credits: totalCredits.toLocaleString("en"),
                 }),
-                toEmail: adminEmail,
-                toName: appName,
-                locale: userLocale,
+                amountMinor: transaction
+                  ? Math.round(Number(transaction.amount) * 100)
+                  : null,
+                currency: transaction?.currency ?? null,
+                provider: transaction
+                  ? paymentScopedTranslation
+                      .scopedT(defaultLocale)
+                      .t(transaction.provider)
+                  : undefined,
+                providerSessionId: session.id,
               },
               logger,
-              userLocale,
             );
 
             logger.info("Sent credit pack confirmation emails", { userId });

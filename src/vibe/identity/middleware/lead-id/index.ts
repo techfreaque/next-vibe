@@ -17,8 +17,10 @@ import {
 import { clientIpFromHeaders, geoCountryForIp } from "@/leads/geo/lookup";
 import {
   extractTouch,
+  internalPagePath,
   isAcquisitionVisit,
   isLikelyBot,
+  isSignupPagePath,
 } from "@/leads/growth/attribution";
 import { matchesChrome131CrawlerHeaders } from "@/leads/growth/chrome-131-crawler";
 import { recordVerifiedCrawlerVisit } from "@/leads/growth/crawler-visits";
@@ -60,6 +62,7 @@ import {
   createAnonymousLead,
   validateLeadIdExists,
 } from "../../lead/middleware-ops";
+import { parseLeadUserAgent } from "../../lead/user-agent";
 import { verifyCrawler } from "./verified-crawler";
 
 export const UUID_REGEX =
@@ -494,6 +497,35 @@ export async function recordAttributionTouch(
 ): Promise<void> {
   const path = request.nextUrl.pathname;
   const destination = request.headers.get("sec-fetch-dest");
+  const ownHosts = [
+    new URL(coreEnv.NEXT_PUBLIC_APP_URL).hostname,
+    request.headers.get("x-forwarded-host")?.split(":")[0] ?? "",
+  ].filter((h) => h.length > 0);
+  // Signup page opened (document load or client navigation, never a
+  // prefetch): remember which page led there for the signup attribution.
+  if (
+    request.method === "GET" &&
+    isSignupPagePath(path) &&
+    request.headers.get("next-router-prefetch") === null &&
+    !request.headers.get("purpose")?.includes("prefetch") &&
+    !request.headers.get("sec-purpose")?.includes("prefetch") &&
+    !isLikelyBot(request.headers.get("user-agent"))
+  ) {
+    const entryPath = internalPagePath(
+      request.headers.get("referer"),
+      new URL(request.nextUrl.href),
+      ownHosts,
+    );
+    if (entryPath) {
+      const { GrowthJourneyRepository } =
+        await import("@/leads/growth/repository");
+      await GrowthJourneyRepository.recordSignupEntry(
+        leadId,
+        entryPath,
+        logger,
+      );
+    }
+  }
   if (
     request.method !== "GET" ||
     path.startsWith("/api/") ||
@@ -507,10 +539,6 @@ export async function recordAttributionTouch(
   ) {
     return;
   }
-  const ownHosts = [
-    new URL(coreEnv.NEXT_PUBLIC_APP_URL).hostname,
-    request.headers.get("x-forwarded-host")?.split(":")[0] ?? "",
-  ].filter((h) => h.length > 0);
   const url = new URL(request.nextUrl.href);
   const referer = request.headers.get("referer");
   const touch = extractTouch(url, referer, ownHosts);
@@ -530,7 +558,11 @@ export async function recordAttributionTouch(
     clientIpFromHeaders(request.headers),
     logger,
   );
-  await GrowthJourneyRepository.recordTouch(leadId, touch, logger, geoCountry);
+  const client = parseLeadUserAgent(request.headers.get("user-agent") ?? "");
+  await GrowthJourneyRepository.recordTouch(leadId, touch, logger, geoCountry, {
+    deviceType: client.deviceType,
+    browser: client.browser,
+  });
 }
 
 /**
