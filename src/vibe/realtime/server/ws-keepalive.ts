@@ -13,6 +13,20 @@ export const WS_IDLE_TIMEOUT_SECONDS = 75;
 export const WS_HEARTBEAT_TIMEOUT_CODE = 4002;
 export const WS_HEARTBEAT_TIMEOUT_REASON = "heartbeat-timeout";
 
+export function shouldCloseIdleWs(
+  data: Pick<WsConnectionData, "lastInboundAt" | "lastPingAt">,
+  now: number,
+  heartbeatLagMs: number,
+): boolean {
+  // After skipping a full tick, send a new ping first. The blocked server
+  // may still have inbound frames waiting to be delivered.
+  return (
+    heartbeatLagMs < WS_PING_INTERVAL_MS &&
+    data.lastPingAt !== undefined &&
+    now - data.lastInboundAt >= WS_IDLE_TIMEOUT_SECONDS * 1000
+  );
+}
+
 /** Reason Bun passes to `close()` when it closes a socket for inactivity. */
 const BUN_IDLE_CLOSE_REASON = "WebSocket timed out from inactivity";
 
@@ -50,6 +64,7 @@ export interface WsCloseDiagnosis {
     lastPingBackpressured: boolean | null;
     lastPongAgeMs: number | null;
     idleTimeoutMs: number;
+    heartbeatLagMs?: number;
     lastInboundFrame: NonNullable<WsConnectionData["lastInboundFrame"]> | null;
     inboundActivity: "answered-ping" | "application-traffic" | "silent";
     channelCount: number;
@@ -64,6 +79,7 @@ export function diagnoseWsClose(
   code: number,
   reason: string,
   now: number,
+  heartbeatLagMs?: number,
 ): WsCloseDiagnosis {
   const sinceLastInboundMs = now - data.lastInboundAt;
   const idleEvidence =
@@ -98,6 +114,7 @@ export function diagnoseWsClose(
       lastPongAgeMs:
         data.lastPongAt === undefined ? null : now - data.lastPongAt,
       idleTimeoutMs: WS_IDLE_TIMEOUT_SECONDS * 1000,
+      heartbeatLagMs,
       lastInboundFrame: data.lastInboundFrame ?? null,
       inboundActivity:
         data.pongCount > 0

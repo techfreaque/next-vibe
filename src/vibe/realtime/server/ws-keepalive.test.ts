@@ -10,6 +10,7 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import type { WsConnectionData } from "../core/types";
 import {
   diagnoseWsClose,
+  shouldCloseIdleWs,
   WS_HEARTBEAT_TIMEOUT_CODE,
   WS_HEARTBEAT_TIMEOUT_REASON,
   WS_IDLE_TIMEOUT_SECONDS,
@@ -38,6 +39,16 @@ function socketData(
 }
 
 describe("WS keepalive", () => {
+  it("lets the peer answer a fresh ping when a full server heartbeat tick was missed", () => {
+    const data = { lastInboundAt: NOW - 90_000, lastPingAt: NOW - 40_000 };
+    expect(shouldCloseIdleWs(data, NOW, WS_PING_INTERVAL_MS)).toBe(false);
+    expect(shouldCloseIdleWs(data, NOW, 0)).toBe(true);
+    expect(shouldCloseIdleWs({ ...data, lastInboundAt: NOW }, NOW, 0)).toBe(false);
+    expect(shouldCloseIdleWs({ lastInboundAt: data.lastInboundAt }, NOW, 0)).toBe(
+      false,
+    );
+  });
+
   it("pings well inside a 60 s middlebox idle limit", () => {
     expect(WS_PING_INTERVAL_MS).toBeLessThan(30_000);
     expect(WS_IDLE_TIMEOUT_SECONDS * 1000).toBeGreaterThan(3 * WS_PING_INTERVAL_MS);
@@ -71,6 +82,7 @@ describe("WS keepalive", () => {
       lastPingBackpressured: false,
       lastPongAgeMs: 80_000,
       idleTimeoutMs: WS_IDLE_TIMEOUT_SECONDS * 1000,
+      heartbeatLagMs: undefined,
       inboundActivity: "answered-ping",
       lastInboundFrame: "subscribe",
       channelCount: 2,

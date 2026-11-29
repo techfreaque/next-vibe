@@ -72,9 +72,9 @@ import {
 import { closeSockets, terminateStragglers } from "./ws-drain-sweep";
 import {
   diagnoseWsClose,
+  shouldCloseIdleWs,
   WS_HEARTBEAT_TIMEOUT_CODE,
   WS_HEARTBEAT_TIMEOUT_REASON,
-  WS_IDLE_TIMEOUT_SECONDS,
   WS_PING_INTERVAL_MS,
 } from "./ws-keepalive";
 
@@ -625,8 +625,10 @@ export function startWebSocketServer(
             ? suppliedRequestId
             : undefined;
 
+        const handshakeStartedAt = performance.now();
+        const clientRetry = url.searchParams.get("retry") === "1";
         const retryStartedAt =
-          requestId && url.searchParams.get("retry") === "1"
+          requestId && clientRetry
             ? Date.now()
             : undefined;
         const clientReportedDropCause =
@@ -640,6 +642,7 @@ export function startWebSocketServer(
           });
         }
         const auth = await authenticateWsRequest(req, logger);
+        const authElapsedMs = Math.round(performance.now() - handshakeStartedAt);
 
         if (!auth) {
           const cookieHeader = req.headers.get("cookie") ?? "";
@@ -665,6 +668,13 @@ export function startWebSocketServer(
             requestId,
             requestedChannel: channel !== null,
             browserHandshake: req.headers.has("origin"),
+            authElapsedMs,
+            clientAborted: req.signal.aborted,
+            identityMode: verifiedCrawler
+              ? "verified-crawler"
+              : req.headers.has("origin")
+                ? "browser"
+                : "non-browser",
             fetchSite: req.headers.get("sec-fetch-site"),
             hasLeadCookie: cookieHeader
               .split(";")
@@ -677,7 +687,7 @@ export function startWebSocketServer(
             verifiedCrawler: verifiedCrawler?.id ?? null,
             // A retry of an earlier upgrade from the same tab (the browser
             // client's reconnect loop) versus its first attempt.
-            clientRetry: url.searchParams.get("retry") === "1",
+            clientRetry,
             hasCookieHeader: cookieHeader.length > 0,
             cookieNames: cookieHeader
               ? cookieHeader
@@ -759,6 +769,14 @@ export function startWebSocketServer(
             requestId,
             status: 426,
             clientAborted: req.signal.aborted,
+            authElapsedMs,
+            handshakeElapsedMs: Math.round(
+              performance.now() - handshakeStartedAt,
+            ),
+            browserHandshake: req.headers.has("origin"),
+            clientRetry,
+            requestedChannel: channel !== null,
+            socketAuthSource,
           });
           return new Response("WebSocket upgrade failed", { status: 426 });
         }
@@ -993,7 +1011,7 @@ export function startWebSocketServer(
         // Diagnose before unsubscribing (channelCount is part of the report).
         const diagnosis = shuttingDown
           ? null
-          : diagnoseWsClose(ws.data, code, reason, Date.now());
+          : diagnoseWsClose(ws.data, code, reason, Date.now(), heartbeatLagMs);
         unsubscribeFromAll(ws as ServerWebSocket<WsConnectionData>);
         if (diagnosis?.kind === "idle-timeout") {
           // A reasonless 1006 can indicate an idle timeout or a network drop.
@@ -1043,13 +1061,18 @@ export function startWebSocketServer(
   const replayTouchTimer = setInterval(() => {
     getPubSubAdapter().touchReplay([...channels.keys()]);
   }, REPLAY_TOUCH_INTERVAL_MS);
+  let lastHeartbeatAt = performance.now();
+  let heartbeatLagMs = 0;
   const heartbeatTimer = setInterval(() => {
+    const tickAt = performance.now();
+    heartbeatLagMs = Math.max(
+      0,
+      Math.round(tickAt - lastHeartbeatAt - WS_PING_INTERVAL_MS),
+    );
+    lastHeartbeatAt = tickAt;
     const now = Date.now();
     for (const ws of heartbeatSockets) {
-      if (
-        ws.data.lastPingAt !== undefined &&
-        now - ws.data.lastInboundAt >= WS_IDLE_TIMEOUT_SECONDS * 1000
-      ) {
+      if (shouldCloseIdleWs(ws.data, now, heartbeatLagMs)) {
         ws.close(WS_HEARTBEAT_TIMEOUT_CODE, WS_HEARTBEAT_TIMEOUT_REASON);
         continue;
       }
