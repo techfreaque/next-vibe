@@ -152,6 +152,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       : 0;
     const cost = Number.isFinite(usd) && usd > 0 ? usd : null;
     const usage = {
+      ...(lookup && "catalogFailure" in lookup ? { catalogFailure: { ...lookup.catalogFailure } } : {}),
       inputTokens,
       outputTokens,
       cachedInputTokens,
@@ -254,6 +255,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
             const cost =
               !estimatedOutput && Number.isFinite(usd) && usd > 0 ? usd : null;
             const usage = {
+              ...(lookup && "catalogFailure" in lookup ? { catalogFailure: { ...lookup.catalogFailure } } : {}),
               inputTokens,
               outputTokens,
               cachedInputTokens,

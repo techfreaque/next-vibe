@@ -67,6 +67,33 @@ describe("readOpenUncensoredCostUsd", () => {
 });
 
 describe("OpenUncensored chat model", () => {
+  it.each([
+    ["http", () => new Response("private upstream diagnostic", { status: 503 }), 503],
+    ["invalid-json", () => new Response("private upstream diagnostic"), 200],
+    ["schema", () => Response.json({ invalid: "private upstream diagnostic" }), 200],
+  ] as const)("keeps the catalog %s failure and status without including the body", async (stage, catalog, httpStatus) => {
+    const provider = createOpenUncensored(logger, fakeFetch([], ({ url }) =>
+      url.endsWith("/chat/completions")
+        ? new Response('data: {"choices":[{"index":0,"delta":{"content":"Hi"},"finish_reason":"stop"}]}\n\ndata: {"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":3,"total_tokens":15}}\n\ndata: [DONE]\n\n', {
+            headers: { "content-type": "text/event-stream", "x-ou-provider": "openuncensored" },
+          })
+        : catalog(),
+    ));
+    const result = streamText({ model: provider.chat("glm-5.3-uncensored"), prompt: "Hi" });
+    expect(await result.text).toBe("Hi");
+    const evidence = readStepUpstreamCost(await result.providerMetadata);
+    expect(evidence).toMatchObject({
+      costUsd: null,
+      reportedUsage: {
+        catalogFailure: { stage, httpStatus },
+        hostPriceStatus: "catalog-unavailable",
+        inputTokens: 12,
+        outputTokens: 3,
+      },
+    });
+    expect(JSON.stringify(evidence)).not.toContain("private upstream diagnostic");
+  });
+
   it("non-streaming: cheapest strategy header and real cost", async () => {
     const seen: SeenRequest[] = [];
     const provider = createOpenUncensored(

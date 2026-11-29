@@ -108,9 +108,14 @@ export function cheapestServingHost(
     .toSorted((a, b) => referencePrice(a) - referencePrice(b))[0];
 }
 
+type CatalogFailure = {
+  stage: "http" | "schema" | "invalid-json" | "body-read" | "transport" | "timeout";
+  httpStatus: number | null;
+};
+
 type CatalogLookup =
   | { ok: true; model: z.infer<typeof modelSchema> }
-  | { ok: false; reason: string };
+  | { ok: false; reason: string; catalogFailure: CatalogFailure };
 
 type ModelLookup =
   | { ok: true; entry: TokenPriceEntry; host: string }
@@ -121,21 +126,41 @@ async function fetchModelCatalog(
   fetchImpl: typeof globalThis.fetch,
 ): Promise<CatalogLookup> {
   const url = `${OPENUNCENSORED_BASE_URL}/models/${encodeURIComponent(providerModel)}`;
+  const signal = AbortSignal.timeout(5_000);
+  let httpStatus: number | null = null;
   try {
     const response = await fetchImpl(url, {
       headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(5_000),
+      signal,
     });
+    httpStatus = response.status;
     if (!response.ok) {
-      return { ok: false, reason: `${url} responded with ${response.status}` };
+      return {
+        ok: false,
+        reason: `${url} responded with ${response.status}`,
+        catalogFailure: { stage: "http", httpStatus },
+      };
     }
     const parsed = modelSchema.safeParse(await response.json());
     if (!parsed.success) {
-      return { ok: false, reason: `${url} returned an unexpected shape` };
+      return {
+        ok: false,
+        reason: `${url} returned an unexpected shape`,
+        catalogFailure: { stage: "schema", httpStatus },
+      };
     }
     return { ok: true, model: parsed.data };
   } catch (err) {
-    return { ok: false, reason: `${url}: ${parseError(err).message}` };
+    const error = parseError(err);
+    const stage =
+      signal.aborted || error.name === "TimeoutError"
+        ? "timeout"
+        : httpStatus === null
+          ? "transport"
+          : err instanceof SyntaxError
+            ? "invalid-json"
+            : "body-read";
+    return { ok: false, reason: `${url}: ${error.message}`, catalogFailure: { stage, httpStatus } };
   }
 }
 
@@ -145,6 +170,7 @@ export async function fetchOpenUncensoredHostPrice(
   hostName: string,
   fetchImpl: typeof globalThis.fetch,
 ): Promise<
+  | { rates: undefined; status: "catalog-unavailable"; catalogFailure: CatalogFailure }
   | { rates: PricedHost; status: "found" }
   | {
       rates: undefined;
@@ -153,7 +179,7 @@ export async function fetchOpenUncensoredHostPrice(
 > {
   const lookup = await fetchModelCatalog(providerModel, fetchImpl);
   if (!lookup.ok) {
-    return { rates: undefined, status: "catalog-unavailable" };
+    return { rates: undefined, status: "catalog-unavailable", catalogFailure: lookup.catalogFailure };
   }
   const host = lookup.model.providers?.find(
     (entry) => entry?.name.toLowerCase() === hostName.toLowerCase(),
