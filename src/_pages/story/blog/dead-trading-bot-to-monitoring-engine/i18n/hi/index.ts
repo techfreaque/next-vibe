@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "मेरा बंद पड़ा ट्रेडिंग बॉट बना प्लेटफ़ॉर्म मॉनिटरिंग इंजन: next-vibe",
     description:
-      "सालों पहले मैंने एक ट्रेडिंग बॉट छोड़ दिया था। फिर समझ आया कि उसका DataSource, Indicator, Evaluator और Action आर्किटेक्चर किसी भी बिज़नेस में चल सकता है। तो मैंने उसे next-vibe के अंदर दोबारा बनाया। हर नोड एक एंडपॉइंट है।",
+      "छोड़े हुए ट्रेडिंग बॉट का DataSource, Indicator, Evaluator, Action पैटर्न हर बिज़नेस में चलता है। इसे next-vibe में फिर बनाया, हर नोड एक एंडपॉइंट।",
     category: "Vibe Sense",
     imageAlt: "Vibe Sense मॉनिटरिंग पाइपलाइन: next-vibe",
     keywords:

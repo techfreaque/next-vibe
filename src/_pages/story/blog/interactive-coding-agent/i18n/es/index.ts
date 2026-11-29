@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Tu IA delega el trabajo en Claude Code: {{appName}}",
     description:
-      "La herramienta coding-agent permite delegar cambios de código a Claude Code u OpenCode. El agente puede trabajar en segundo plano o en un terminal que puedes seguir en directo. Al terminar, envía el resultado. Ahora también entre instancias.",
+      "Con coding-agent tu IA delega cambios reales de código a Claude Code u OpenCode: en segundo plano o en terminal en directo. Ahora entre instancias.",
     category: "Agente de programación",
     imageAlt: "Agente de programación interactivo: Claude Code en un terminal",
     keywords:

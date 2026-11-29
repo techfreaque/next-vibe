@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "{{appName}} na własnym serwerze: AI, księgowość i CRM",
     description:
-      "{{appName}} na twoim komputerze. git clone, bun i, vibe dev. Wszystkie {{modelCount}} modele AI przez konto {{appName}}, do tego księgowość, CRM i newslettery. Twoje dane zostają w twojej bazie.",
+      "Hostuj {{appName}} u siebie: git clone, bun i, vibe dev. {{modelCount}} modeli AI przez twoje konto, plus księgowość, CRM i newslettery. Dane w twojej bazie.",
     category: "Self-Host",
     imageAlt: "{{appName}} na własnym komputerze",
     keywords:

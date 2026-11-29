@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
   title:
     "Condividi il tuo link. Guadagna {{directPct}} di ogni pagamento. Per sempre.",
   description:
-    "Chiunque si iscrive attraverso il vostro link vi paga {{directPct}} di ogni pagamento che fanno. Nessuna scadenza, niente tappo. Pubblicare una abilità e guadagnare {{skillBonusPct}} sugli utenti altri portare a esso.",
+    "Chi si iscrive dal tuo link ti dà il {{directPct}} di ogni pagamento, senza limiti né scadenza. Pubblica una skill e guadagna il {{skillBonusPct}} dagli utenti portati da altri.",
   tagline: "Referrali e competenze",
 
   hero: {

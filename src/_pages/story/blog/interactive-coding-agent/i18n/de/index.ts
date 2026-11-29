@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Deine KI übergibt den Job an Claude Code: {{appName}}",
     description:
-      "Mit dem Coding-Agent-Tool delegiert deine KI echte Code-Änderungen an Claude Code oder OpenCode: im Hintergrund oder als Live-Session in einem echten Terminalfenster, die sich nach getaner Arbeit zurückmeldet. Jetzt auch instanzübergreifend.",
+      "Mit coding-agent übergibt deine KI Code-Änderungen an Claude Code oder OpenCode: headless oder live im Terminal mit Rückmeldung. Auch instanzübergreifend.",
     category: "Coding-Agent",
     imageAlt: "Interaktiver Coding-Agent: Claude Code in einem Terminalfenster",
     keywords:

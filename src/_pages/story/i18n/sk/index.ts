@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
       "Čet s AI bez cenzúry. {{modelCount}} modelov na vyskúšanie zdarma | {{appName}}",
     category: "Platforma na četovanie s AI",
     description:
-      "V jednom čete máš na výber {{modelCount}} modelov AI. Z nich {{uncensoredCount}} je bez cenzúry alebo s úpravou proti odmietaniu otázok. Vyskúšaj ich v prehliadači. Aj bez účtu získaš až {{credits}} kreditov zdarma. Filter si vyberáš ty.",
+      "{{modelCount}} modelov AI v jednom čete, {{uncensoredCount}} bez cenzúry alebo abliterovaných. V prehliadači až {{credits}} kreditov zadarmo bez účtu. Filter si vyberáš ty.",
     imageAlt: "{{appName}}: platforma na necenzurovaný čet s AI",
     keywords:
       "necenzurovaná AI, necenzurovaný AI čet, AI čet bez filtrov, modely s odstráneným odmietaním odpovedí, AI bez filtrov, necenzurovaný chatbot, modely AI",

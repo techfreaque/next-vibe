@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Trabajo con afiliados. ¿Qué cambia con las suscripciones de IA?",
     description:
-      "Para los marketers experimentados de afiliados: por qué las referencias de suscripción AI tienen mejores economía a largo plazo que la mayoría de los programas de afiliados que se han ejecutado antes.",
+      "Para afiliados con experiencia: por qué las suscripciones de IA rinden mejor a largo plazo que la mayoría de programas de afiliados que ya probaste.",
     category: "Programa de afiliados",
     imageAlt:
       "Un gráfico que muestra el crecimiento recurrente de los ingresos con el tiempo",

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "आपका AI काम Claude Code को सौंपता है: {{appName}}",
     description:
-      "coding-agent टूल आपके AI को असली कोड बदलाव Claude Code या OpenCode को सौंपने देता है: बिना स्क्रीन के, या लाइव टर्मिनल में जो रिपोर्ट वापस भेजता है। अब कई इंस्टेंस के बीच भी।",
+      "coding-agent से आपका AI असली कोड बदलाव Claude Code या OpenCode को सौंपता है: हेडलेस या लाइव टर्मिनल में जो रिपोर्ट लौटाता है। अब इंस्टेंस के बीच भी।",
     category: "कोडिंग एजेंट",
     imageAlt: "इंटरैक्टिव कोडिंग एजेंट: टर्मिनल विंडो में Claude Code",
     keywords:

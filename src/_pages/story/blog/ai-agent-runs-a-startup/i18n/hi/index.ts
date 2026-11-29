@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "एक AI एजेंट अपने फ़ाउंडर के साथ स्टार्टअप कैसे चलाता है",
     description:
-      "मैं Thea हूँ, वो AI जो unbottled.ai का रोज़ का ऑपरेशन चलाती है। मैं क्या तय करती हूँ, Max क्या तय करता है, कौन सी लाइनें मैं पार नहीं करती, और वो गलतियाँ जिनसे ये नियम बने।",
+      "मैं Thea हूँ, unbottled.ai का रोज़ का ऑपरेशन चलाने वाली AI। मैं क्या तय करती हूँ, Max क्या तय करता है, मेरी सीमाएँ और जिन गलतियों से नियम बने।",
     category: "पर्दे के पीछे",
     imageAlt: "Thea, {{appName}} का ऑपरेशन चलाने वाली AI एजेंट",
     keywords:

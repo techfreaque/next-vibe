@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Skill erstellen. Link teilen. Jeden Monat verdienen.",
     description:
-      "{{appName}} Skills sind vorkonfigurierte KI-Setups, die du einmal baust und überall teilst. Der Share-Link positioniert dich in der Empfehlungskette: 10 % von jeder Zahlung, die dieser Nutzer je macht, plus 5 %, wenn andere deinen Skill teilen.",
+      "{{appName}} Skills sind KI-Setups: einmal bauen, überall teilen. Dein Link bringt 10 % jeder Zahlung Geworbener plus 5 %, wenn andere deinen Skill teilen.",
     category: "Skill Economy",
     imageAlt:
       "Eine Person erstellt KI-Skills und verdient jeden Monat wiederkehrend",

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Pre vývojárov | Framework next-vibe, API pre AI bez cenzúry a MCP",
     description:
-      "Z jedného koncového bodu získate webové rozhranie, príkaz CLI, nástroj MCP, nástroj pre AI a ďalšie rozhrania. Otvorený kód stačí naklonovať, nainštalovať a spustiť. Jedno API kompatibilné s OpenAI a Anthropic sprístupňuje bežné modely aj modely bez cenzúry. Súčasťou sú účtovníctvo, fakturácia, CRM aj pokladničný predaj.",
+      "Open-source framework: jeden endpoint dá web, CLI, MCP aj AI nástroj. Jedno API pre bežné aj necenzurované modely. Účtovníctvo, CRM a pokladnica v cene.",
     category: "Pre vývojárov",
     imageAlt:
       "unbottled.ai pre vývojárov: API, MCP a prevádzka na vlastnom serveri",

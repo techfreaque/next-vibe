@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Stwórz skill. Udostępnij link. Zarabiaj co miesiąc.",
     description:
-      "Skille na {{appName}} to wstępnie skonfigurowane ustawienia AI, które tworzysz raz i udostępniasz wszędzie. Link do udostępnienia pozycjonuje Cię w łańcuchu poleceń: 10% od każdej płatności, jaką ten użytkownik kiedykolwiek wykona, plus 5%, gdy inni udostępniają Twój skill.",
+      "Skille {{appName}} tworzysz raz i udostępniasz wszędzie. Twój link daje 10% od każdej płatności poleconego użytkownika plus 5%, gdy inni go udostępniają.",
     category: "Ekonomia Skilli",
     imageAlt: "Osoba tworząca skille AI i zarabiająca cyklicznie co miesiąc",
     keywords:

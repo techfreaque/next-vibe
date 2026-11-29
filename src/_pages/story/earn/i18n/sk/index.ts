@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Zarábaj s {{appName}} | Opakované provízie za odporúčania",
     category: "Zárobok",
     description:
-      "Odporuč {{appName}} a získaj {{directPct}} z každej platby odporúčaných používateľov, kým platia. Zverejni zručnosť a zarábaj {{skillBonusPct}} z platieb používateľov, ktorých cez ňu privedú iní.",
+      "Zdieľaj {{appName}} a získaj {{directPct}} z každej platby pozvaných používateľov, kým platia. Zverejni zručnosť a zarábaj {{skillBonusPct}} z ľudí, ktorých privedú iní.",
     imageAlt: "Zarábaj s {{appName}}",
     keywords:
       "{{appName}}, program odporúčaní, partnerský program, opakované provízie, zručnosti AI, pasívny príjem",

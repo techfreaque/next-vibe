@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title:
       "Un robot pulsó todos los botones. Encontró ocho fallos de seguridad.",
     description:
-      "Creamos un sistema de pruebas de extremo a extremo. Abrimos las páginas en un navegador real y probamos todos los endpoints que usan los clientes. Esto es lo que encontramos.",
+      "Creamos pruebas E2E que abren páginas reales en un navegador real y cubren cada endpoint de cara al cliente. Esto es lo que detectaron.",
     category: "Ingeniería",
     imageAlt:
       "Pruebas de extremo a extremo conduciendo {{appName}} en un navegador real",

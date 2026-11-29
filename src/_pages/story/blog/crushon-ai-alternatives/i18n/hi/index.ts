@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "CrushOn AI के विकल्प: अडल्ट कैरेक्टर चैट की तुलना (2026)",
     description:
-      "CrushOn.AI में पाँच क्रेडिट टियर हैं, $199.99 महीने तक, और आपकी चैट पर मॉडल ट्रेन हो सकते हैं। {{appName}}, Janitor AI, SpicyChat, Chub, Kindroid, Nomi की तुलना।",
+      "CrushOn.AI में $199.99/माह तक पाँच टियर हैं और चैट पर मॉडल ट्रेन हो सकते हैं। {{appName}}, Janitor AI, SpicyChat, Chub, Kindroid, Nomi की तुलना।",
     category: "तुलना",
     imageAlt: "अडल्ट कैरेक्टर चैट के लिए CrushOn AI के विकल्पों की तुलना",
     keywords:

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Crea una habilidad y personaliza tu IA",
     description:
-      "Convierte cualquier flujo de trabajo en una habilidad de IA reutilizable. Créala desde la página de habilidades o pídeselo a Thea en el chat. Sin escribir código.",
+      "Convierte cualquier flujo en una habilidad de IA reutilizable. Créala en la página de habilidades o pídesela a Thea en el chat. Sin código.",
     category: "Skills",
     imageAlt: "Construir una habilidad AI personalizada en {{appName}}",
     keywords:

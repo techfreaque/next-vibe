@@ -268,12 +268,12 @@ export const translations: typeof enTranslations = {
     overview: {
       title: "Prezzi: paghi a messaggio, senza vincoli | {{appName}}",
       description:
-        "Fino a {{freeCredits}} crediti gratuiti al mese. Piani a partire da {{subPrice}} per {{subCredits}} crediti mensili, fino a {{maxCredits}}. Un solo saldo per {{modelCount}} modelli, da quelli tradizionali a quelli senza censura.",
+        "Fino a {{freeCredits}} crediti gratis/mese. Piani da {{subPrice}} ({{subCredits}} a {{maxCredits}} crediti). Un saldo per {{modelCount}} modelli, dai tradizionali a quelli senza censura.",
     },
     buyCredits: {
       title: "Piani e pacchetti di crediti | {{appName}}",
       description:
-        "Piani a partire da {{subPrice}} per {{subCredits}} crediti al mese, fino a {{maxCredits}}. I pacchetti ricaricano ogni piano e non scadono. Paga con carta, PayPal o criptovalute. {{modelCount}} modelli IA.",
+        "Piani da {{subPrice}} per {{subCredits}} crediti/mese, fino a {{maxCredits}}. Pacchetti ricarica senza scadenza. Carta, PayPal o crypto. {{modelCount}} modelli AI.",
     },
     history: {
       title: "Storico dei crediti | {{appName}}",

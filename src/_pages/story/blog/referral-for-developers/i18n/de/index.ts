@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Du hast was mit KI gebaut. Jetzt verdien damit, es zu teilen.",
     description:
-      "Für Entwickler: Deine GitHub READMEs, Blog-Posts und Tutorials haben bereits Empfehlungspotenzial. Hier die Rechnung, inklusive Skill-Bonus, wenn andere deinen Skill teilen.",
+      "Für Entwickler: Deine READMEs, Blogposts und Tutorials haben schon Empfehlungspotenzial. Die Rechnung plus Skill-Bonus, wenn andere deinen Skill teilen.",
     category: "Empfehlungsprogramm",
     imageAlt:
       "Das Terminal eines Entwicklers mit Einnahmenstatistiken neben Code",

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Lavoro con le affiliazioni. Cosa cambia con gli abbonamenti IA?",
     description:
-      "Per i marketers di affiliazione esperti: perché i referral di abbonamento AI hanno una migliore economia a lungo termine rispetto alla maggior parte dei programmi di affiliazione che hai eseguito prima.",
+      "Per marketer di affiliazione esperti: perché i referral su abbonamenti AI rendono meglio nel lungo periodo rispetto alla maggior parte dei programmi.",
     category: "Programma di affiliazione",
     imageAlt:
       "Un grafico che mostra la crescita del fatturato ricorrente nel tempo",

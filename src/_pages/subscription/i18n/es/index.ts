@@ -268,12 +268,12 @@ export const translations: typeof enTranslations = {
     overview: {
       title: "Precios: paga por mensaje, sin ataduras | {{appName}}",
       description:
-        "Hasta {{freeCredits}} créditos gratis al mes. Planes desde {{subPrice}} por {{subCredits}} créditos mensuales, hasta {{maxCredits}}. Un solo saldo para {{modelCount}} modelos, desde los convencionales hasta los que vienen sin censura.",
+        "Hasta {{freeCredits}} créditos gratis/mes. Planes desde {{subPrice}} ({{subCredits}} a {{maxCredits}} créditos). Un saldo para {{modelCount}} modelos, de convencionales a sin censura.",
     },
     buyCredits: {
       title: "Planes y paquetes de créditos | {{appName}}",
       description:
-        "Planes desde {{subPrice}} por {{subCredits}} créditos al mes, hasta {{maxCredits}}. Recarga cualquier plan con paquetes que nunca vencen. Paga con tarjeta, PayPal o criptomonedas. {{modelCount}} modelos de IA.",
+        "Planes desde {{subPrice}} por {{subCredits}} créditos/mes, hasta {{maxCredits}}. Recargas que no caducan. Tarjeta, PayPal o cripto. {{modelCount}} modelos de IA.",
     },
     history: {
       title: "Historial de créditos | {{appName}}",

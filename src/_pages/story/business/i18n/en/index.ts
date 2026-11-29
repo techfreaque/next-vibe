@@ -2,7 +2,7 @@ export const translations = {
   meta: {
     title: "Self-Hosted Accounting, CRM and AI in One App | {{appName}}",
     description:
-      "Double-entry accounting, invoicing, purchasing, inventory, point of sale, CRM and newsletters in one open-source app. Runs on your server. Every feature is a tool your AI can use.",
+      "Open-source accounting, invoicing, purchasing, inventory, POS, CRM and newsletters in one app on your server. Every feature is a tool your AI can run.",
     category: "Business",
     imageAlt: "{{appName}} self-hosted business suite: accounting, CRM and AI",
     keywords:

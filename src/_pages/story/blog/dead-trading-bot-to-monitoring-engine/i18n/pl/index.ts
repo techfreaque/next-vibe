@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title:
       "Mój martwy bot tradingowy stał się silnikiem monitorowania platformy: next-vibe",
     description:
-      "Lata temu porzuciłem bota tradingowego. Potem zdałem sobie sprawę, że jego architektura (DataSource, Indicator, Evaluator, Action) ma zastosowanie w każdym biznesie. Więc przebudowałem go wewnątrz next-vibe.",
+      "Porzuciłem bota tradingowego, ale jego potok DataSource, Indicator, Evaluator, Action działa w każdym biznesie. Przebudowałem go w next-vibe.",
     category: "Vibe Sense",
     imageAlt: "Pipeline monitorowania Vibe Sense: next-vibe",
     keywords:

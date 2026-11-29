@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title:
       "Auto-héberger {{appName}} : IA, comptabilité et CRM sur votre serveur",
     description:
-      "{{appName}} sur votre propre machine. git clone, bun i, vibe dev. Les {{modelCount}} modèles d'IA via votre compte {{appName}}, plus comptabilité, CRM et newsletters. Vos données restent dans votre base.",
+      "Auto-hébergez {{appName}} : git clone, bun i, vibe dev. {{modelCount}} modèles IA via votre compte, plus compta, CRM et newsletters. Vos données dans votre base.",
     category: "Auto-hébergement",
     imageAlt: "Auto-héberger {{appName}} sur votre machine",
     keywords:

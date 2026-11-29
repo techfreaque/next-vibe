@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Účtovníctvo, CRM a AI na vlastnom serveri | {{appName}}",
     description:
-      "Podvojné účtovníctvo, fakturácia, nákup, sklad, pokladnica, CRM a newslettery v jednej open-source aplikácii. Beží na tvojom serveri. Každá funkcia je nástroj, ktorý tvoja AI vie použiť.",
+      "Účtovníctvo, faktúry, nákup, sklad, pokladnica, CRM a newslettery v jednej open-source aplikácii na tvojom serveri. Každá funkcia je nástroj pre tvoju AI.",
     category: "Firmy",
     imageAlt: "{{appName}} na vlastnom serveri: účtovníctvo, CRM a AI",
     keywords:

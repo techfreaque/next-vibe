@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Comptabilité, CRM et IA auto-hébergés | {{appName}}",
     description:
-      "Comptabilité en partie double, facturation, achats, stock, caisse, CRM et newsletters dans une seule app open source. Sur votre serveur. Chaque fonction est un outil que votre IA peut utiliser.",
+      "Comptabilité, facturation, achats, stock, caisse, CRM et newsletters dans une app open source sur votre serveur. Chaque fonction sert d'outil à votre IA.",
     category: "Entreprise",
     imageAlt: "{{appName}} auto-hébergé : comptabilité, CRM et IA",
     keywords:

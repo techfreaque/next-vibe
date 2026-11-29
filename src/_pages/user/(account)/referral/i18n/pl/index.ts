@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title:
     "Udostępnij link. Zarabiaj {{directPct}} z każdej płatności. Na zawsze.",
   description:
-    "Każdy, kto zarejestruje się z Twojego linku, daje Ci {{directPct}} z każdej płatności. Bez daty ważności i bez limitu. Opublikuj skill i zarabiaj {{skillBonusPct}} od osób, które inni do niego przyprowadzą.",
+    "Każda rejestracja z Twojego linku daje Ci {{directPct}} z każdej płatności. Bez limitu i wygasania. Opublikuj skill i zarabiaj {{skillBonusPct}} od osób, które przyprowadzą inni.",
   tagline: "Polecenia i Skille",
 
   hero: {

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Cortex. Dreamer. Autopilot. Deine KI erinnert sich jetzt.",
     description:
-      "Persistenter Speicher, nächtliche Reflexion, automatische Ausführung. Dazu Bild-, Video- und Musikgenerierung. Und {{credits}} Credits (ein ganzer Monat gratis) für ehrliches Feedback.",
+      "Persistenter Speicher, nächtliche Reflexion, Hintergrund-Jobs. Dazu Bild-, Video- und Musikgenerierung. Melde Fehler und erhalte {{credits}} Credits.",
     category: "Produkt-Update",
     imageAlt: "unbottled.ai: Produkt-Update Mai 2026",
     keywords:

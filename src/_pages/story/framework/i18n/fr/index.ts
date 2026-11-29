@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Développeurs : framework next-vibe, API IA non censurée, MCP",
     description:
-      "Écrivez un endpoint, obtenez une interface web, une commande CLI, un outil MCP et un outil IA. Open source. Clonez, installez, lancez. En plus : une API compatible OpenAI et Anthropic pour les modèles grand public et non censurés. Avec des modules de comptabilité, facturation, CRM et caisse.",
+      "Framework open source : un endpoint crée web, CLI, MCP et outil IA. Une API pour modèles grand public et non censurés. Compta, CRM et caisse inclus.",
     category: "Développeurs",
     imageAlt:
       "unbottled.ai pour les développeurs : API, MCP et auto-hébergement",

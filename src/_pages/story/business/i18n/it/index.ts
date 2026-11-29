@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Contabilità, CRM e AI sul tuo server | {{appName}}",
     description:
-      "Contabilità in partita doppia, fatturazione, acquisti, magazzino, cassa, CRM e newsletter in un'unica app open source. Gira sul tuo server. Ogni funzione è uno strumento che la tua AI sa usare.",
+      "Contabilità, fatture, acquisti, magazzino, cassa, CRM e newsletter in un'app open source sul tuo server. Ogni funzione è uno strumento per la tua AI.",
     category: "Aziende",
     imageAlt: "{{appName}} self-hosted: contabilità, CRM e AI",
     keywords:

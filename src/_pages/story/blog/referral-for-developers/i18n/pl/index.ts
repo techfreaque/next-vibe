@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Zbudowałeś/aś coś z AI. Teraz zarabiaj na tym, że to udostępniasz.",
     description:
-      "Dla deweloperów: Twoje README na GitHubie, posty na blogu i tutoriale mają już potencjał polecający. Oto matematyka, łącznie z bonusem za skill, gdy inni go udostępniają.",
+      "Dla programistów: Twoje README, posty i poradniki już mają potencjał poleceń. Oto wyliczenia i bonus za skill, gdy inni udostępniają Twój skill.",
     category: "Program polecający",
     imageAlt: "Terminal dewelopera ze statystykami zarobków obok kodu",
     keywords:

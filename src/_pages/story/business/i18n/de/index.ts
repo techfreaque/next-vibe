@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Buchhaltung, CRM und KI selbst gehostet | {{appName}}",
     description:
-      "Doppelte Buchführung, Rechnungen, Einkauf, Lager, Kasse, CRM und Newsletter in einer Open-Source-App. Läuft auf deinem Server. Jede Funktion ist ein Werkzeug für deine KI.",
+      "Buchführung, Rechnungen, Einkauf, Lager, Kasse, CRM und Newsletter in einer Open-Source-App auf deinem Server. Jede Funktion ist ein Werkzeug für deine KI.",
     category: "Business",
     imageAlt: "{{appName}} selbst gehostet: Buchhaltung, CRM und KI",
     keywords:

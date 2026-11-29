@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Księgowość, CRM i AI na własnym serwerze | {{appName}}",
     description:
-      "Pełna księgowość, faktury, zakupy, magazyn, kasa, CRM i newslettery w jednej aplikacji open source. Działa na twoim serwerze. Każda funkcja to narzędzie dla twojego AI.",
+      "Księgowość, faktury, zakupy, magazyn, kasa, CRM i newslettery w jednej aplikacji open source na twoim serwerze. Każda funkcja to narzędzie dla twojego AI.",
     category: "Biznes",
     imageAlt: "{{appName}} na własnym serwerze: księgowość, CRM i AI",
     keywords:

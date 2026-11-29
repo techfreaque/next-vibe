@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Un solo código para 13 plataformas.",
     category: "Arquitectura",
     description:
-      "Cómo el principio Unified Surface convierte tres archivos en una aplicación web, comando CLI, herramienta MCP, pantalla nativa y trabajo de cron automáticamente.",
+      "Cómo Unified Surface convierte tres archivos en app web, comando CLI, herramienta MCP, pantalla nativa y tarea cron de forma automática.",
     imageAlt: "next-vibe Arquitectura de superficie unificada",
     keywords:
       "next-vibe, superficie unificada, patrón de punto final, MCP, CLI, TypeScript, marco SaaS, plataforma completa",

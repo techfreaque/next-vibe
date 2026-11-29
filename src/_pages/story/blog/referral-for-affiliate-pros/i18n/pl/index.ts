@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Jestem marketerem afiliacyjnym. Co różni subskrypcje AI?",
     description:
-      "Dla doświadczonych marketerów afiliacyjnych: dlaczego polecenia subskrypcji AI mają lepszą długoterminową ekonomię i jak bonus za skill plus łańcuch upline zmieniają rachunki.",
+      "Dla doświadczonych afiliantów: dlaczego polecenia subskrypcji AI opłacają się bardziej na dłuższą metę i jak bonus za skill oraz upline zmieniają rachunek.",
     category: "Program polecający",
     imageAlt: "Wykres pokazujący wzrost cyklicznych przychodów w czasie",
     keywords:

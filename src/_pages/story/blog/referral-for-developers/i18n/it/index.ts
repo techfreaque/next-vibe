@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Hai creato qualcosa con l’IA. Guadagna condividendolo.",
     description:
-      "Per gli sviluppatori: i tuoi README GitHub, post sul blog e tutorial hanno già potenziale di riferimento. Ecco la matematica, compreso il bonus di abilità che si guadagna quando gli altri condividono la vostra abilità.",
+      "Per sviluppatori: i tuoi README, articoli e tutorial hanno già potenziale referral. Ecco i numeri, più il bonus quando altri condividono la tua skill.",
     category: "Programma di affiliazione",
     imageAlt:
       "Terminale di uno sviluppatore con statistiche di guadagno accanto al codice",

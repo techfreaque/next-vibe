@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title:
       "Documentation de l'API {{appName}} : compatible OpenAI et Anthropic",
     description:
-      "Une seule URL de base, {{modelCount}} modèles de chat. Compatible OpenAI et Anthropic, avec streaming et appels d'outils. Plus images, voix, vidéo et musique. Paiement en crédits.",
+      "Une URL de base, {{modelCount}} modèles de chat. API compatible OpenAI et Anthropic, streaming et outils. Images, voix, vidéo et musique. Paiement en crédits.",
     category: "API",
     imageAlt: "Documentation de l'API {{appName}} compatible OpenAI",
     keywords:

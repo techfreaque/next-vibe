@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title:
       "{{appName}} selbst hosten: KI, Buchhaltung und CRM auf deinem Server",
     description:
-      "{{appName}} auf deinem eigenen Rechner. git clone, bun i, vibe dev. Alle {{modelCount}} KI-Modelle über dein {{appName}}-Konto, dazu Buchhaltung, CRM und Newsletter. Deine Daten bleiben in deiner Datenbank.",
+      "Hoste {{appName}} selbst: git clone, bun i, vibe dev. Alle {{modelCount}} KI-Modelle über dein Konto, plus Buchhaltung, CRM und Newsletter. Daten in deiner DB.",
     category: "Self-Host",
     imageAlt: "{{appName}} auf dem eigenen Rechner selbst hosten",
     keywords:

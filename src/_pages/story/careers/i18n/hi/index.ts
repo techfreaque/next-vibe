@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "next-vibe के साथ बनाएँ: {{appName}}",
     category: "डेवलपर्स",
     description:
-      "next-vibe किसी भी endpoint को एक साथ वेब फ़ॉर्म, CLI कमांड, MCP टूल, नेटिव स्क्रीन और AI से चलने वाली स्किल बना देता है। कंप्यूटर पर इंसान जो करता है, सब ऑटोमेट करें।",
+      "next-vibe हर endpoint को एक साथ वेब फ़ॉर्म, CLI, MCP टूल, नेटिव स्क्रीन और AI स्किल बनाता है। कंप्यूटर पर इंसान जो करे, सब ऑटोमेट करें।",
     imageAlt: "next-vibe डेवलपर प्लेटफ़ॉर्म: {{appName}}",
     keywords:
       "next-vibe, AI ऑटोमेशन, डेवलपर प्लेटफ़ॉर्म, बिज़नेस ऑटोमेशन, ERP इंटीग्रेशन, प्रोडक्शन ऑटोमेशन, {{appName}}",

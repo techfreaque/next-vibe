@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Gab AI के विकल्प: अनसेंसर्ड AI चैट की तुलना (2026)",
     description:
-      "Gab AI और Arya की तुलना {{appName}}, Grok, Perplexity, Venice और लोकल AI से करें। देखें कौन सा विकल्प राजनीतिक रिसर्च, प्राइवेट चैट या क्रिएटिव काम के लिए ठीक है।",
+      "Gab AI और Arya की तुलना {{appName}}, Grok, Perplexity, Venice और लोकल AI से करें। राजनीतिक रिसर्च, प्राइवेट चैट या क्रिएटिव काम के लिए सही विकल्प चुनें।",
     category: "तुलना",
     imageAlt: "Gab AI के विकल्प, आमने-सामने तुलना",
     keywords:

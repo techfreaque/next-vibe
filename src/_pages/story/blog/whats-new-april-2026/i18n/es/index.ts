@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "123 modelos. Ojos, oídos, manos. Un compañero.",
     description:
-      "unbottled ha rehecho lo que fallaba. Ahora tienes 123 modelos que pueden ver, escuchar, hablar y generar imágenes, vídeo y música, con compañeros capaces de llevarte la contraria.",
+      "unbottled rehízo lo que fallaba: 123 modelos que ven, oyen, hablan y crean imagen, vídeo y música, con compañeros que sí te llevan la contraria.",
     category: "Actualización de productos",
     imageAlt: "unbottled.ai: novedades de abril de 2026",
     keywords:

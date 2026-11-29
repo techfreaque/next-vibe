@@ -267,12 +267,12 @@ export const translations: typeof enTranslations = {
     overview: {
       title: "Cenník: platba za správu bez viazanosti | {{appName}}",
       description:
-        "Až {{freeCredits}} kreditov zadarmo každý mesiac. Predplatné od {{subPrice}} za {{subCredits}} kreditov mesačne, vo vyšších programoch až {{maxCredits}}. Jeden zostatok pre {{modelCount}} modelov od bežných po necenzurované.",
+        "Až {{freeCredits}} kreditov zadarmo mesačne. Plány od {{subPrice}} ({{subCredits}} až {{maxCredits}} kreditov). Jeden zostatok pre {{modelCount}} modelov, od bežných po necenzurované.",
     },
     buyCredits: {
       title: "Predplatné a balíky kreditov | {{appName}}",
       description:
-        "Predplatné od {{subPrice}} za {{subCredits}} kreditov mesačne, vo vyšších programoch až {{maxCredits}}. Balíky môžete dokúpiť ku každému programu. Kredity z nich neprepadnú. Platba kartou, cez PayPal alebo kryptomenou. K dispozícii je {{modelCount}} modelov AI.",
+        "Plány od {{subPrice}} za {{subCredits}} kreditov mesačne, až do {{maxCredits}}. Balíky neprepadnú. Karta, PayPal alebo krypto. {{modelCount}} modelov AI.",
     },
     history: {
       title: "História kreditov | {{appName}}",

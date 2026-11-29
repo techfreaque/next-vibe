@@ -269,12 +269,12 @@ export const translations: typeof enTranslations = {
     overview: {
       title: "Tarifs : payez au message, sans engagement | {{appName}}",
       description:
-        "Jusqu'à {{freeCredits}} crédits gratuits par mois. Formules dès {{subPrice}} pour {{subCredits}} crédits par mois, jusqu'à {{maxCredits}}. Un seul solde pour {{modelCount}} modèles, des grands classiques aux non censurés.",
+        "Jusqu'à {{freeCredits}} crédits gratuits/mois. Formules dès {{subPrice}} ({{subCredits}} à {{maxCredits}} crédits). Un solde pour {{modelCount}} modèles, des classiques aux non censurés.",
     },
     buyCredits: {
       title: "Formules et packs de crédits | {{appName}}",
       description:
-        "Formules dès {{subPrice}} pour {{subCredits}} crédits par mois, jusqu'à {{maxCredits}}. Les packs rechargent n'importe quelle formule et n'expirent jamais. Carte, PayPal ou crypto. {{modelCount}} modèles d'IA.",
+        "Formules dès {{subPrice}} pour {{subCredits}} crédits/mois, jusqu'à {{maxCredits}}. Packs de recharge sans expiration. Carte, PayPal ou crypto. {{modelCount}} modèles IA.",
     },
     history: {
       title: "Historique des crédits | {{appName}}",

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "{{appName}} autoalojado: IA, contabilidad y CRM en tu servidor",
     description:
-      "{{appName}} en tu propia máquina. git clone, bun i, vibe dev. Los {{modelCount}} modelos de IA con tu cuenta de {{appName}}, más contabilidad, CRM y newsletters. Tus datos se quedan en tu base de datos.",
+      "Aloja {{appName}} en tu máquina: git clone, bun i, vibe dev. {{modelCount}} modelos de IA con tu cuenta, contabilidad, CRM y newsletters. Tus datos en tu BD.",
     category: "Autoalojamiento",
     imageAlt: "{{appName}} autoalojado en tu máquina",
     keywords:

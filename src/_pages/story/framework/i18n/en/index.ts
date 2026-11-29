@@ -2,7 +2,7 @@ export const translations = {
   meta: {
     title: "Developers: next-vibe Framework, Uncensored AI API, MCP",
     description:
-      "Write one endpoint, get a web UI, CLI command, MCP tool, AI tool and more. Open source. Clone, install, run. Plus one OpenAI and Anthropic compatible API for mainstream and uncensored models. Includes accounting, invoicing, CRM and point-of-sale modules.",
+      "Open-source TypeScript framework: one endpoint is web UI, CLI, MCP and AI tool. One API for mainstream and uncensored models. Accounting and CRM built in.",
     category: "Developers",
     imageAlt: "unbottled.ai for developers: API, MCP and self-hosting",
     keywords:

@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
       "Partnerský program {{appName}} | Opakovaná provízia {{directPct}} bez stropu",
     category: "Partneri",
     description:
-      "Pre tvorcov, odberové zoznamy a katalógy. Získaj {{directPct}} z každého nákupu ľudí, ktorých privedieš na {{appName}}. Provízie sa opakujú bez stropu a sledujú sa podľa odkazu. Čerpaj ich v kreditoch alebo vyber v BTC či USDC.",
+      "Pre tvorcov, newslettery a katalógy: získaj {{directPct}} z každého nákupu cez tvoj odkaz na {{appName}}. Opakovane, bez stropu. V kreditoch alebo BTC/USDC.",
     imageAlt: "Partnerský program {{appName}}",
     keywords:
       "{{appName}}, partnerský program, affiliate program AI bez cenzúry, opakovaná provízia, program pre tvorcov, sponzorstvo noviniek",

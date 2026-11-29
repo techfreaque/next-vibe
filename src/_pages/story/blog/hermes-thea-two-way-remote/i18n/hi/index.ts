@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Hermes और Thea: दोनों तरफ़ रिमोट थ्रेड ({{appName}})",
     description:
-      "आपका लोकल AI और आपका क्लाउड AI अब एक-दूसरे के लिए थ्रेड चलाते हैं, दोनों तरफ़। जहाँ टर्न चल रहा है वहाँ API key नहीं? कॉल करने वाला लूप वापस लेकर उसे पूरा करता है।",
+      "आपका लोकल AI और क्लाउड AI अब एक-दूसरे के थ्रेड चलाते हैं, दोनों तरफ़। जहाँ टर्न चला वहाँ API key नहीं? कॉलर खुद लूप वापस लेकर काम पूरा करता है।",
     category: "Hermes और Thea",
     imageAlt: "Hermes और Thea: दो जुड़े हुए next-vibe इंस्टेंस",
     keywords:

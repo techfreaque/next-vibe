@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
       title: "Crear una imagen",
       metaTitle: "Generador de imágenes con IA sin censura: {{appName}}",
       metaDescription:
-        "Crea imágenes a partir de texto o edita una foto de referencia. Modelos convencionales y sin censura lado a lado, del fotorrealismo al anime. Pagas por resultado.",
+        "Crea imágenes desde texto o edita una foto de referencia. Modelos convencionales y sin censura lado a lado, de fotorrealismo a anime. Pagas por resultado.",
       description: "Describir una escena y elegir su encuadre.",
       keywords: "generador de imagen AI sin censura, arte AI, texto a imagen",
     },

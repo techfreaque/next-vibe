@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
       "Czat AI bez cenzury: {{modelCount}} modeli, za darmo na start | {{appName}}",
     category: "Platforma czatu AI",
     description:
-      "{{modelCount}} modeli AI w jednym czacie, w tym {{uncensoredCount}} bez cenzury lub abliterowanych. Pisz w przeglądarce, do {{credits}} darmowych kredytów dla gości. Bez rejestracji. Filtr ustawiasz ty.",
+      "{{modelCount}} modeli AI w jednym czacie, {{uncensoredCount}} bez cenzury lub abliterowanych. Start w przeglądarce, do {{credits}} darmowych kredytów bez konta. Filtr ustawiasz ty.",
     imageAlt: "{{appName}}: Niecenzurowana platforma czatu AI",
     keywords:
       "AI bez cenzury, czat AI bez cenzury, AI bez filtrów, modele abliterowane, chatbot AI, modele AI",

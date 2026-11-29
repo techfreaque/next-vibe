@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
   title:
     "Zdieľaj odkaz. Z každej platby získaš {{directPct}} bez časového obmedzenia.",
   description:
-    "Keď sa niekto zaregistruje cez tvoj odkaz, z každej jeho platby dostaneš {{directPct}}. Výška ani trvanie odmeny nemajú strop. Zverejni zručnosť a získaj {{skillBonusPct}} aj od používateľov, ktorých k nej privedú iní.",
+    "Za každého, kto sa registruje cez tvoj odkaz, dostaneš {{directPct}} z každej platby bez limitu. Zverejni zručnosť a získaj {{skillBonusPct}} aj z ľudí, ktorých k nej privedú iní.",
   tagline: "Odporúčania a zručnosti",
 
   hero: {

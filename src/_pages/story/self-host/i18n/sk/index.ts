@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Spusti {{appName}} na vlastnom serveri | AI, účtovníctvo a CRM",
     description:
-      "Spusti si {{appName}} na vlastnom zariadení. Príkazy git clone, bun i, vibe dev. Všetky modely AI ({{modelCount}}) cez účet {{appName}} spolu s účtovníctvom, CRM a odberom noviniek. Údaje zostanú v tvojej databáze.",
+      "Spusti {{appName}} na vlastnom serveri: git clone, bun i, vibe dev. {{modelCount}} modelov AI cez tvoj účet, účtovníctvo, CRM a newslettery. Dáta v tvojej DB.",
     category: "Vlastný server",
     imageAlt: "Služba {{appName}} na vlastnom zariadení",
     keywords:

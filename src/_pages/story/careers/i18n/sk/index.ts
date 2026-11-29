@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Tvorba aplikácií s next-vibe | {{appName}}",
     category: "Pre vývojárov",
     description:
-      "Z jedného koncového bodu vytvorí next-vibe webový formulár, príkaz CLI, nástroj MCP, obrazovku natívnej aplikácie aj zručnosť pre AI. Automatizuj úlohy, ktoré ľudia robia na počítači.",
+      "next-vibe z jedného endpointu vytvorí web, CLI, MCP nástroj, natívnu obrazovku aj AI zručnosť naraz. Automatizuj prácu, ktorú ľudia robia na počítači.",
     imageAlt: "Vývojárska platforma next-vibe | {{appName}}",
     keywords:
       "next-vibe, automatizácia pomocou AI, vývojárska platforma, automatizácia podniku, integrácia ERP, automatizácia výroby, {{appName}}",

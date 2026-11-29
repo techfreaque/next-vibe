@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   backToChat: "Volver a Chat",
   title: "Comparte tu enlace. Ganar {{directPct}} de cada pago. Para siempre.",
   description:
-    "Cualquier persona que se inscriba a través de su enlace le paga {{directPct}} de cada pago que hacen. Sin expiación, sin gorra. Publish a habilidad y ganar {{skillBonusPct}} en los usuarios que otros traen a ella.",
+    "Quien se registre con tu enlace te da el {{directPct}} de cada pago, sin límite ni caducidad. Publica una skill y gana el {{skillBonusPct}} por usuarios que otros traigan.",
   tagline: "Referidos y habilidades",
 
   hero: {

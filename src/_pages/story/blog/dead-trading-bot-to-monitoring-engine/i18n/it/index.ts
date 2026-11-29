@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title:
       "Il mio bot di trading abbandonato è diventato un sistema di monitoraggio | next-vibe",
     description:
-      "Anni fa ho abbandonato un bot di trading. Poi ho capito che la sua architettura (DataSource, indicatore, valutatore e azione) si poteva applicare a qualsiasi attività. L’ho ricostruita in next-vibe. Ogni nodo è un endpoint.",
+      "Ho abbandonato un bot di trading. La sua architettura (DataSource, indicatore, valutatore, azione) vale per ogni attività. L’ho ricostruita in next-vibe.",
     category: "Vibe Sense",
     imageAlt: "Flusso di monitoraggio di Vibe Sense in next-vibe",
     keywords:

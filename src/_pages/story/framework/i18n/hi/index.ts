@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "डेवलपर्स: next-vibe फ़्रेमवर्क, अनसेंसर्ड AI API, MCP",
     description:
-      "एक endpoint लिखें, पाएँ वेब UI, CLI कमांड, MCP टूल, AI टूल और भी बहुत कुछ। ओपन सोर्स। Clone, install, run। साथ में मेनस्ट्रीम और अनसेंसर्ड मॉडल के लिए एक OpenAI और Anthropic compatible API। अकाउंटिंग, इनवॉइसिंग, CRM और पॉइंट-ऑफ़-सेल मॉड्यूल भी शामिल।",
+      "ओपन-सोर्स फ़्रेमवर्क: एक endpoint से वेब UI, CLI, MCP और AI टूल बनें। मेनस्ट्रीम और अनसेंसर्ड मॉडल के लिए एक API। अकाउंटिंग, CRM और POS भी शामिल।",
     category: "डेवलपर्स",
     imageAlt: "डेवलपर्स के लिए unbottled.ai: API, MCP और सेल्फ़-होस्टिंग",
     keywords:

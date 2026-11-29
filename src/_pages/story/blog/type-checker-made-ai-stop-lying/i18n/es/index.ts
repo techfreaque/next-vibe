@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title:
       "Cómo un verificador de tipos hizo que la IA dejara de mentirme | next-vibe",
     description:
-      "AI utilizará `any` para escapar de un error de tipo. Agregará eslint-disable. Te mentirá. Así es como arreglamos el bucle de retroalimentación con @ next-vibe /checker.",
+      "La IA usa `any` para esquivar errores de tipo, mete eslint-disable y te miente. Así arreglamos el bucle de feedback con @next-vibe/checker.",
     category: "TypeScript",
     imageAlt: "Tipo de chequeo que hizo AI dejar de mentir",
     keywords:

@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Investuj do {{appName}}",
     description:
-      "Investície od 5 000 USD. Podpor otvorenú platformu AI postavenú na next-vibe. Už beží v produkcii, ponúka {{modelCount}} modelov a každý používateľ si nastaví vlastný filter.",
+      "Investície od 5 000 USD. Podpor open-source AI platformu na next-vibe: {{modelCount}} modelov v produkcii a filter si nastavuje každý používateľ sám.",
     category: "Investície",
     imageAlt: "Investuj do {{appName}}",
     keywords:
