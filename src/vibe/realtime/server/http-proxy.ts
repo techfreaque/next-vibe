@@ -8,8 +8,12 @@
  * channels, or events — it is a pure reverse proxy with retry/backoff and
  * streaming, used by server.ts as the fallback when a request is not a WS concern.
  *
- * Uses a raw Node http pipe instead of fetch() — Bun's fetch auto-decompresses
- * responses, which breaks streaming SSR and compressed assets.
+ * GET/HEAD go upstream through native fetch with `decompress: false` (Bun's
+ * default fetch inflates bodies but keeps content-encoding, which breaks
+ * compressed assets). Large known-length bodies (chat files) are handed to the
+ * client as the native upstream stream, so no chunk is ever touched in JS; that
+ * is what stops them blocking the event loop. Every other method keeps a raw
+ * Node http pipe so request bodies stream straight through.
  *
  * NOTE: Bun runtime context only (imported from server.ts).
  */
@@ -49,6 +53,11 @@ interface RecentRequest {
   bytes?: number;
   /** Upstream Content-Length, when sent */
   contentLength?: number;
+  /**
+   * Body handed to the client as the native upstream stream: `bytes` is the
+   * declared length, not a count (the proxy never touches the chunks).
+   */
+  passthrough?: boolean;
 }
 
 /**
@@ -58,6 +67,15 @@ interface RecentRequest {
  * 2026-11-26/27, 11 rows, up to 736 ms).
  */
 const LARGE_RESPONSE_BYTES = 1024 * 1024;
+/**
+ * Known-length bodies at least this big are handed over as the native fetch
+ * stream. Any JS in the chunk path (a wrapping ReadableStream, a tee) makes Bun
+ * copy and queue every chunk on the main thread: benchmark, 8 x 128 MB
+ * concurrent, event-loop max 1.3 s and 1.7 GB RSS versus 3 ms and 135 MB.
+ * Smaller and chunked bodies (SSR, SSE, small assets) keep the observable
+ * wrapper: byte tracking and mid-body failure logging.
+ */
+const PASSTHROUGH_DIRECT_BYTES = LARGE_RESPONSE_BYTES;
 const LARGE_RESPONSE_KEEP_MS = 5_000;
 const finishedLargeResponses: (RecentRequest & { endedAt: number })[] = [];
 
@@ -86,7 +104,7 @@ export function summarizeLargeResponses(
   const describe = (entry: RecentRequest, state: string): string =>
     `${entry.method} ${routeClass(entry.path)} ${formatMb(entry.bytes ?? 0)}${
       entry.contentLength ? ` of ${formatMb(entry.contentLength)}` : ""
-    } ${state} (${String(now - entry.ts)}ms old)`;
+    } ${entry.passthrough ? "passthrough" : state} (${String(now - entry.ts)}ms old)`;
   const shown: string[] = [];
   for (const entry of inFlightRequests.values()) {
     if ((entry.bytes ?? 0) >= LARGE_RESPONSE_BYTES) {
@@ -245,6 +263,413 @@ export async function handleHttpProxy(
       headers,
     },
   );
+}
+
+function endTracking(inFlight: symbol): void {
+  const entry = inFlightRequests.get(inFlight);
+  inFlightRequests.delete(inFlight);
+  if (entry && (entry.bytes ?? 0) >= LARGE_RESPONSE_BYTES) {
+    const endedAt = Date.now();
+    finishedLargeResponses.push({ ...entry, endedAt });
+    while (
+      finishedLargeResponses.length > 0 &&
+      (finishedLargeResponses[0]?.endedAt ?? endedAt) <
+        endedAt - LARGE_RESPONSE_KEEP_MS
+    ) {
+      finishedLargeResponses.shift();
+    }
+    if (finishedLargeResponses.length > 20) {
+      finishedLargeResponses.shift();
+    }
+  }
+}
+
+/**
+ * On first ECONNREFUSED, dump recent request history. Before Next.js has ever
+ * answered, this is the boot window (it never went down); that is reported
+ * separately so a real crash stays an unambiguous signal. Both carry uptime.
+ */
+function logFirstRefusal(
+  logger: EndpointLogger,
+  requestId: string,
+  path: string,
+  method: string,
+): void {
+  if (lastUpstreamOkAt === 0) {
+    logger.warn("[Proxy] Request arrived before Next.js was up", {
+      requestId,
+      path,
+      method,
+      uptime: Math.floor(process.uptime()),
+      recent: summarizeRecentRequests(),
+    });
+  } else {
+    logger.error("[Proxy] Next.js went down before crash", {
+      requestId,
+      path,
+      method,
+      uptime: Math.floor(process.uptime()),
+      lastUpstreamOkMsAgo: Date.now() - lastUpstreamOkAt,
+      recent: summarizeRecentRequests(),
+    });
+  }
+}
+
+interface UpstreamHeadersReport {
+  logger: EndpointLogger;
+  req: Request;
+  url: URL;
+  requestId: string;
+  retryRequestId: string | undefined;
+  attempt: number;
+  status: number;
+  /** Response headers already stripped of hop-by-hop entries. Mutated. */
+  headers: Headers;
+  isApi: boolean;
+  isSourceScript: boolean;
+  nextPort: number;
+  proxyStartMs: number;
+  previousUpstreamResponseAt: number;
+}
+
+/**
+ * Shared by both upstream transports: logs an upstream HTTP failure, the
+ * "answered after retry" line, and adds the request id / proxy timing headers.
+ */
+function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
+  const { logger, req, url, requestId, status, headers } = r;
+  const responseContentType = headers.get("content-type") ?? undefined;
+  const unexpectedApiNotFound =
+    status === 404 &&
+    r.isApi &&
+    req.headers.get("accept")?.includes("application/json") &&
+    responseContentType?.includes("text/html");
+  const unexpectedSourceResponse =
+    r.isSourceScript &&
+    (status >= 400 ||
+      (status >= 200 &&
+        status < 300 &&
+        responseContentType?.includes("text/html")));
+  if (status >= 500 || unexpectedApiNotFound || unexpectedSourceResponse) {
+    const retryAfter = headers.get("retry-after");
+    logger.error("[Proxy] Upstream returned an HTTP failure", {
+      requestId,
+      path: sanitizeRoutePath(url.pathname),
+      method: req.method,
+      status,
+      contentType: responseContentType,
+      leadFailurePhase: readLeadFailureTimingHeader(
+        headers.get("server-timing"),
+      ),
+      elapsedMs: lastUpstreamOkAt - r.proxyStartMs,
+      previousUpstreamResponseAgeMs:
+        r.previousUpstreamResponseAt > 0
+          ? lastUpstreamOkAt - r.previousUpstreamResponseAt
+          : undefined,
+      retryAfterSeconds:
+        retryAfter && /^\d{1,6}$/.test(retryAfter)
+          ? Number(retryAfter)
+          : undefined,
+      targetPort: r.nextPort,
+    });
+  }
+  if (r.retryRequestId) {
+    logger.info("[Proxy] Upstream answered after retry", {
+      requestId: r.retryRequestId,
+      path: url.pathname,
+      method: req.method,
+      retries: r.attempt,
+      status,
+      elapsedMs: lastUpstreamOkAt - r.proxyStartMs,
+    });
+  }
+  if (
+    (r.isApi ||
+      r.isSourceScript ||
+      (status >= 500 && isToolsDocument(req, url.pathname))) &&
+    !headers.has(REQUEST_ID_HEADER_NAME)
+  ) {
+    headers.set(REQUEST_ID_HEADER_NAME, requestId);
+  }
+  if (
+    (r.isApi ||
+      r.isSourceScript ||
+      url.pathname.startsWith("/_next/static/")) &&
+    readProxyTimingHeader(headers.get("server-timing")) === null
+  ) {
+    headers.append("server-timing", proxyTimingHeader("upstream-response"));
+  }
+}
+
+interface FetchUpstreamArgs {
+  req: Request;
+  url: URL;
+  nextPort: number;
+  logger: EndpointLogger;
+  isShuttingDown: () => boolean;
+  requestId: string;
+  outHeaders: Record<string, string>;
+  db: AbortSignal | undefined;
+  attempt: number;
+  retryRequestId: string | undefined;
+  proxyStartMs: number;
+  timeoutMs: number;
+  isApi: boolean;
+  isSourceScript: boolean;
+  upstreamTimeout: (phase: "response-headers") => Response;
+  clientClosed: () => Response;
+  /** Called with the error code when the connection was refused (retry). */
+  onRefused: (code: string) => void;
+}
+
+function isConnectionRefused(error: Error): boolean {
+  const code = "code" in error ? String(error.code) : "";
+  return code === "ECONNREFUSED" || code === "ConnectionRefused";
+}
+
+/**
+ * GET/HEAD passthrough via native fetch. Large known-length bodies are the
+ * native stream itself (zero JS per chunk); smaller or chunked bodies go
+ * through a pull-based wrapper so bytes and mid-body failures stay visible.
+ * Headers and framing
+ * (content-length, content-range, content-encoding) are preserved byte for byte:
+ * `decompress: false` stops Bun from inflating the body while keeping the
+ * encoding header, and redirects are the client's business.
+ *
+ * Returns the response, or null when the upstream refused the connection and
+ * the caller should retry with backoff.
+ */
+async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
+  const { req, url, logger, requestId } = a;
+  if (req.signal.aborted) {
+    return a.clientClosed();
+  }
+  const controller = new AbortController();
+  let early: Response | undefined;
+  let headersReceived = false;
+  const abortWith = (response: Response): void => {
+    if (early === undefined && !headersReceived) {
+      early = response;
+      controller.abort();
+    }
+  };
+  const onDatabaseLoss = (): void => {
+    abortWith(databaseUnavailable(requestId));
+  };
+  const onClientClose = (): void => {
+    abortWith(a.clientClosed());
+  };
+  const timeoutHandle = setTimeout(() => {
+    abortWith(a.upstreamTimeout("response-headers"));
+  }, a.timeoutMs);
+  const detach = (): void => {
+    a.db?.removeEventListener("abort", onDatabaseLoss);
+    req.signal.removeEventListener("abort", onClientClose);
+    clearTimeout(timeoutHandle);
+  };
+  a.db?.addEventListener("abort", onDatabaseLoss, { once: true });
+  req.signal.addEventListener("abort", onClientClose, { once: true });
+
+  const inFlight = Symbol();
+  inFlightRequests.set(inFlight, {
+    method: req.method,
+    path: url.pathname,
+    ts: Date.now(),
+  });
+  // GET/HEAD forward no body: drop a stray content-length.
+  const headers = Object.fromEntries(
+    Object.entries(a.outHeaders).filter(([name]) => name !== "content-length"),
+  );
+
+  let upstream: Response;
+  try {
+    // oxlint-disable-next-line restricted/no-raw-fetch -- reverse-proxy transport to the internal Next.js server, not an endpoint call
+    upstream = await fetch(
+      `http://127.0.0.1:${String(a.nextPort)}${url.pathname}${url.search}`,
+      {
+        method: req.method,
+        headers,
+        redirect: "manual",
+        decompress: false,
+        // Fresh connection per request: same stale keep-alive reasoning as the
+        // Node pipe (`agent: false`).
+        keepalive: false,
+        signal: controller.signal,
+      },
+    );
+  } catch (error) {
+    detach();
+    endTracking(inFlight);
+    if (early !== undefined) {
+      return early;
+    }
+    const err = parseError(error);
+    const refused = error instanceof Error && isConnectionRefused(error);
+    const shuttingDown = a.isShuttingDown();
+    if (refused && !shuttingDown) {
+      if (a.attempt === 0) {
+        logFirstRefusal(logger, requestId, url.pathname, req.method);
+      }
+      a.onRefused("ECONNREFUSED");
+      return null;
+    }
+    if (!shuttingDown) {
+      logger.error("[Proxy] Server unreachable", {
+        requestId,
+        errorCode: refused ? "ECONNREFUSED" : "UNKNOWN",
+        error: err.message,
+        path: url.pathname,
+        method: req.method,
+        elapsedMs: Date.now() - a.proxyStartMs,
+      });
+    }
+    return new Response("Bad Gateway", {
+      status: 502,
+      headers: {
+        [REQUEST_ID_HEADER_NAME]: requestId,
+        "server-timing": proxyTimingHeader("upstream-unavailable"),
+      },
+    });
+  }
+  headersReceived = true;
+  detach();
+  // Bun's fetch body does not close the connection when the reader is
+  // cancelled (the upstream keeps streaming into a native buffer); only the
+  // abort signal does. The client leaving mid-body must abort the fetch.
+  req.signal.addEventListener("abort", () => controller.abort(), {
+    once: true,
+  });
+
+  const status = upstream.status;
+  const tracked = inFlightRequests.get(inFlight);
+  const declaredLength = Number(upstream.headers.get("content-length"));
+  if (tracked) {
+    tracked.bytes = 0;
+    tracked.contentLength =
+      Number.isSafeInteger(declaredLength) && declaredLength > 0
+        ? declaredLength
+        : undefined;
+  }
+  const previousUpstreamResponseAt = lastUpstreamOkAt;
+  lastUpstreamOkAt = Date.now();
+  const resHeaders = new Headers();
+  const hop = hopByHopHeaders(upstream.headers.get("connection"));
+  upstream.headers.forEach((value, key) => {
+    // Set-Cookie is appended entry by entry below (forEach may fold it).
+    if (!hop.has(key) && key !== "set-cookie") {
+      resHeaders.append(key, value);
+    }
+  });
+  for (const cookie of upstream.headers.getSetCookie()) {
+    resHeaders.append("set-cookie", cookie);
+  }
+  finishUpstreamHeaders({
+    logger,
+    req,
+    url,
+    requestId,
+    retryRequestId: a.retryRequestId,
+    attempt: a.attempt,
+    status,
+    headers: resHeaders,
+    isApi: a.isApi,
+    isSourceScript: a.isSourceScript,
+    nextPort: a.nextPort,
+    proxyStartMs: a.proxyStartMs,
+    previousUpstreamResponseAt,
+  });
+
+  if (
+    req.method === "HEAD" ||
+    status === 204 ||
+    status === 205 ||
+    status === 304 ||
+    upstream.body === null
+  ) {
+    // Fetch responses with these statuses reject a non-null body.
+    endTracking(inFlight);
+    await upstream.body?.cancel();
+    return new Response(null, { status, headers: resHeaders });
+  }
+
+  if (
+    Number.isSafeInteger(declaredLength) &&
+    declaredLength >= PASSTHROUGH_DIRECT_BYTES
+  ) {
+    // Native stream straight to the client. Bytes cannot be counted without
+    // touching the chunks, so the entry records the declared length once, as a
+    // large response, for the event-loop lag diagnostics.
+    if (tracked) {
+      tracked.bytes = declaredLength;
+      tracked.passthrough = true;
+    }
+    endTracking(inFlight);
+    return new Response(upstream.body, { status, headers: resHeaders });
+  }
+
+  const reader = upstream.body.getReader();
+  let finished = false;
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      // Pull-based with a zero high-water mark: the next upstream chunk is
+      // only read when the client has drained the previous one.
+      async pull(streamController): Promise<void> {
+        try {
+          const { done, value } = await reader.read();
+          if (done) {
+            finished = true;
+            endTracking(inFlight);
+            streamController.close();
+            return;
+          }
+          if (tracked) {
+            tracked.bytes = (tracked.bytes ?? 0) + value.byteLength;
+          }
+          streamController.enqueue(value);
+        } catch (error) {
+          finished = true;
+          endTracking(inFlight);
+          // Upstream died mid-body: the browser gets a truncated response
+          // with the upstream status (client-side ChunkLoadError / failed
+          // resource), so the proxy must say why.
+          const err = parseError(error);
+          logger.error("[Proxy] Upstream response failed mid-body", {
+            requestId,
+            path: url.pathname,
+            method: req.method,
+            status,
+            error: err.message,
+            errorCode:
+              error instanceof Error && "code" in error
+                ? String(error.code)
+                : undefined,
+            elapsedMs: Date.now() - a.proxyStartMs,
+          });
+          streamController.error(error);
+        }
+      },
+      async cancel(reason): Promise<void> {
+        if (finished) {
+          return;
+        }
+        finished = true;
+        endTracking(inFlight);
+        // The browser went away: stop reading from Next.js.
+        logger.debug("[Proxy] Client closed response mid-body", {
+          requestId,
+          path: sanitizeRoutePath(url.pathname),
+          method: req.method,
+          status,
+          reason: String(reason),
+          elapsedMs: Date.now() - a.proxyStartMs,
+        });
+        controller.abort();
+        await reader.cancel(reason).catch(() => undefined);
+      },
+    },
+    { highWaterMark: 0 },
+  );
+  return new Response(stream, { status, headers: resHeaders });
 }
 
 async function forwardHttpRequest(
@@ -427,420 +852,350 @@ async function forwardHttpRequest(
     if (remainingMs === 0) {
       return upstreamTimeout();
     }
-    const proxyResult = await new Promise<Response | null>((resolve) => {
-      let settled = false;
-      let headersReceived = false;
-      let connected = false;
-      const inFlight = Symbol();
-      inFlightRequests.set(inFlight, {
-        method: req.method,
-        path: url.pathname,
-        ts: Date.now(),
-      });
-      const stopTracking = (): void => {
-        const entry = inFlightRequests.get(inFlight);
-        inFlightRequests.delete(inFlight);
-        if (entry && (entry.bytes ?? 0) >= LARGE_RESPONSE_BYTES) {
-          const endedAt = Date.now();
-          finishedLargeResponses.push({ ...entry, endedAt });
-          while (
-            finishedLargeResponses.length > 0 &&
-            (finishedLargeResponses[0]?.endedAt ?? endedAt) <
-              endedAt - LARGE_RESPONSE_KEEP_MS
-          ) {
-            finishedLargeResponses.shift();
-          }
-          if (finishedLargeResponses.length > 20) {
-            finishedLargeResponses.shift();
-          }
-        }
-      };
-      // settle() wraps resolve() with a guard so the timeout and the normal
-      // response path can't both resolve the Promise.
-      const settle = (result: Response | null): void => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        if (!headersReceived) {
-          stopTracking();
-        }
-        db?.removeEventListener("abort", onDatabaseLoss);
-        req.signal.removeEventListener("abort", onClientClose);
-        clearTimeout(timeoutHandle);
-        // oxlint-disable-next-line promise/no-multiple-resolved -- `settled` guard prevents double-resolve; static analysis can't track it
-        resolve(result);
-      };
-      const timeoutHandle = setTimeout(
-        () => {
-          settle(upstreamTimeout(connected ? "response-headers" : "connect"));
-          proxyReq.destroy();
-        },
-        Math.min(Math.ceil(remainingMs), PROXY_REQUEST_TIMEOUT_MS),
-      );
-      const proxyReq = http.request(
-        {
-          hostname: "127.0.0.1",
-          port: nextPort,
-          path: `${url.pathname}${url.search}`,
-          method: req.method,
-          headers: outHeaders,
-          // Disable keep-alive pooling: each proxy request gets a fresh TCP connection.
-          // With keep-alive (the Node default), the proxy reuses idle sockets; when
-          // Vite's keepAliveTimeout closes a socket on its end, the next reuse attempt
-          // gets ECONNRESET before the request is even sent. A fresh connection per
-          // request is marginally slower but eliminates this entire failure class.
-          agent: false,
-        },
-        (proxyRes) => {
-          if (settled) {
-            proxyRes.destroy();
-            return;
-          }
-          headersReceived = true;
-          const tracked = inFlightRequests.get(inFlight);
-          const declaredLength = Number(proxyRes.headers["content-length"]);
-          if (tracked) {
-            tracked.bytes = 0;
-            tracked.contentLength =
-              Number.isSafeInteger(declaredLength) && declaredLength > 0
-                ? declaredLength
-                : undefined;
-          }
-          proxyRes.once("end", stopTracking);
-          proxyRes.once("close", stopTracking);
-          proxyRes.once("error", stopTracking);
-          const previousUpstreamResponseAt = lastUpstreamOkAt;
-          lastUpstreamOkAt = Date.now();
-          const status = proxyRes.statusCode ?? 200;
-          const responseContentType = proxyRes.headers["content-type"];
-          const unexpectedApiNotFound =
-            status === 404 &&
-            isApi &&
-            req.headers.get("accept")?.includes("application/json") &&
-            responseContentType?.includes("text/html");
-          const unexpectedSourceResponse =
-            isSourceScript &&
-            (status >= 400 ||
-              (status >= 200 &&
-                status < 300 &&
-                responseContentType?.includes("text/html")));
-          if (
-            status >= 500 ||
-            unexpectedApiNotFound ||
-            unexpectedSourceResponse
-          ) {
-            const retryAfter = proxyRes.headers["retry-after"];
-            logger.error("[Proxy] Upstream returned an HTTP failure", {
-              requestId,
-              path: sanitizeRoutePath(url.pathname),
+    // GET/HEAD: native fetch passthrough (backpressured, unbuffered body).
+    // Every other method keeps the Node http pipe below.
+    const passthroughResult = isRead
+      ? await fetchUpstream({
+          req,
+          url,
+          nextPort,
+          logger,
+          isShuttingDown,
+          requestId,
+          outHeaders,
+          db,
+          attempt,
+          retryRequestId,
+          proxyStartMs,
+          timeoutMs: Math.min(Math.ceil(remainingMs), PROXY_REQUEST_TIMEOUT_MS),
+          isApi,
+          isSourceScript,
+          upstreamTimeout,
+          clientClosed,
+          onRefused: (code): void => {
+            lastProxyError = code;
+            if (attempt === 0) {
+              retryRequestId = requestId;
+            }
+          },
+        })
+      : undefined;
+    const proxyResult =
+      passthroughResult !== undefined
+        ? passthroughResult
+        : await new Promise<Response | null>((resolve) => {
+            let settled = false;
+            let headersReceived = false;
+            let connected = false;
+            const inFlight = Symbol();
+            inFlightRequests.set(inFlight, {
               method: req.method,
-              status,
-              contentType: responseContentType,
-              leadFailurePhase: readLeadFailureTimingHeader(
-                typeof proxyRes.headers["server-timing"] === "string"
-                  ? proxyRes.headers["server-timing"]
-                  : null,
-              ),
-              elapsedMs: lastUpstreamOkAt - proxyStartMs,
-              previousUpstreamResponseAgeMs:
-                previousUpstreamResponseAt > 0
-                  ? lastUpstreamOkAt - previousUpstreamResponseAt
-                  : undefined,
-              retryAfterSeconds:
-                typeof retryAfter === "string" && /^\d{1,6}$/.test(retryAfter)
-                  ? Number(retryAfter)
-                  : undefined,
-              targetPort: nextPort,
-            });
-          }
-          if (retryRequestId) {
-            logger.info("[Proxy] Upstream answered after retry", {
-              requestId: retryRequestId,
               path: url.pathname,
-              method: req.method,
-              retries: attempt,
-              status: proxyRes.statusCode,
-              elapsedMs: lastUpstreamOkAt - proxyStartMs,
+              ts: Date.now(),
             });
-          }
-          // Use Headers so Set-Cookie entries are appended individually (joining
-          // multiple Set-Cookie with ", " breaks them).
-          const resHeaders = new Headers();
-          // Node has already parsed the upstream framing. Bun frames the
-          // outgoing stream using its own connection and protocol.
-          const responseHopHeaders = hopByHopHeaders(
-            proxyRes.headers.connection,
-          );
-          for (const [key, value] of Object.entries(proxyRes.headers)) {
-            if (value === undefined || responseHopHeaders.has(key)) {
-              continue;
-            }
-            if (Array.isArray(value)) {
-              for (const v of value) {
-                resHeaders.append(key, v);
+            const stopTracking = (): void => {
+              endTracking(inFlight);
+            };
+            // settle() wraps resolve() with a guard so the timeout and the normal
+            // response path can't both resolve the Promise.
+            const settle = (result: Response | null): void => {
+              if (settled) {
+                return;
               }
-            } else {
-              resHeaders.set(key, value);
-            }
-          }
-          if (
-            (isApi ||
-              isSourceScript ||
-              (status >= 500 && isToolsDocument(req, url.pathname))) &&
-            !resHeaders.has(REQUEST_ID_HEADER_NAME)
-          ) {
-            resHeaders.set(REQUEST_ID_HEADER_NAME, requestId);
-          }
-          if (
-            (isApi ||
-              isSourceScript ||
-              url.pathname.startsWith("/_next/static/")) &&
-            readProxyTimingHeader(resHeaders.get("server-timing")) === null
-          ) {
-            resHeaders.append(
-              "server-timing",
-              proxyTimingHeader("upstream-response"),
+              settled = true;
+              if (!headersReceived) {
+                stopTracking();
+              }
+              clearTimeout(timeoutHandle);
+              // oxlint-disable-next-line promise/no-multiple-resolved -- `settled` guard prevents double-resolve; static analysis can't track it
+              resolve(result);
+            };
+            const timeoutHandle = setTimeout(
+              () => {
+                settle(
+                  upstreamTimeout(connected ? "response-headers" : "connect"),
+                );
+                proxyReq.destroy();
+              },
+              Math.min(Math.ceil(remainingMs), PROXY_REQUEST_TIMEOUT_MS),
             );
-          }
-
-          if (
-            req.method === "HEAD" ||
-            status === 204 ||
-            status === 205 ||
-            status === 304
-          ) {
-            // Fetch responses with these statuses reject a non-null body.
-            proxyRes.resume();
-            settle(new Response(null, { status, headers: resHeaders }));
-            return;
-          }
-
-          // Stream the raw (possibly compressed) body straight to the browser.
-          // `downstreamClosed`: the browser cancelled the body (navigation,
-          // closed tab, aborted fetch). Enqueueing after that throws
-          // ERR_INVALID_STATE "Controller is already closed", which used to
-          // surface as a fake "[Proxy] Upstream response failed mid-body"
-          // (2026-11-15 00:21, /en-US/story) while Next.js was fine.
-          let downstreamClosed = false;
-          const stream = new ReadableStream({
-            start(controller): void {
-              let finished = false;
-              proxyRes.on("data", (chunk: Buffer) => {
-                if (downstreamClosed || finished) {
+            const proxyReq = http.request(
+              {
+                hostname: "127.0.0.1",
+                port: nextPort,
+                path: `${url.pathname}${url.search}`,
+                method: req.method,
+                headers: outHeaders,
+                // Disable keep-alive pooling: each proxy request gets a fresh TCP connection.
+                // With keep-alive (the Node default), the proxy reuses idle sockets; when
+                // Vite's keepAliveTimeout closes a socket on its end, the next reuse attempt
+                // gets ECONNRESET before the request is even sent. A fresh connection per
+                // request is marginally slower but eliminates this entire failure class.
+                agent: false,
+              },
+              (proxyRes) => {
+                if (settled) {
+                  proxyRes.destroy();
                   return;
                 }
+                headersReceived = true;
+                const tracked = inFlightRequests.get(inFlight);
+                const declaredLength = Number(
+                  proxyRes.headers["content-length"],
+                );
                 if (tracked) {
-                  tracked.bytes = (tracked.bytes ?? 0) + chunk.length;
+                  tracked.bytes = 0;
+                  tracked.contentLength =
+                    Number.isSafeInteger(declaredLength) && declaredLength > 0
+                      ? declaredLength
+                      : undefined;
                 }
-                controller.enqueue(chunk);
-              });
-              proxyRes.on("end", () => {
-                if (downstreamClosed || finished) {
-                  return;
+                proxyRes.once("end", stopTracking);
+                proxyRes.once("close", stopTracking);
+                proxyRes.once("error", stopTracking);
+                const previousUpstreamResponseAt = lastUpstreamOkAt;
+                lastUpstreamOkAt = Date.now();
+                const status = proxyRes.statusCode ?? 200;
+                // Use Headers so Set-Cookie entries are appended individually (joining
+                // multiple Set-Cookie with ", " breaks them).
+                const resHeaders = new Headers();
+                // Node has already parsed the upstream framing. Bun frames the
+                // outgoing stream using its own connection and protocol.
+                const responseHopHeaders = hopByHopHeaders(
+                  proxyRes.headers.connection,
+                );
+                for (const [key, value] of Object.entries(proxyRes.headers)) {
+                  if (value === undefined || responseHopHeaders.has(key)) {
+                    continue;
+                  }
+                  if (Array.isArray(value)) {
+                    for (const v of value) {
+                      resHeaders.append(key, v);
+                    }
+                  } else {
+                    resHeaders.set(key, value);
+                  }
                 }
-                finished = true;
-                controller.close();
-              });
-              const fail = (err: Error): void => {
-                if (downstreamClosed || finished) {
-                  return;
-                }
-                finished = true;
-                // Upstream died mid-body: the browser gets a truncated
-                // response with a 200 status (shows up client-side as a
-                // ChunkLoadError / failed resource with responseStatus 200).
-                logger.error("[Proxy] Upstream response failed mid-body", {
+                finishUpstreamHeaders({
+                  logger,
+                  req,
+                  url,
                   requestId,
+                  retryRequestId,
+                  attempt,
+                  status,
+                  headers: resHeaders,
+                  isApi,
+                  isSourceScript,
+                  nextPort,
+                  proxyStartMs,
+                  previousUpstreamResponseAt,
+                });
+
+                if (status === 204 || status === 205 || status === 304) {
+                  // Fetch responses with these statuses reject a non-null body.
+                  proxyRes.resume();
+                  settle(new Response(null, { status, headers: resHeaders }));
+                  return;
+                }
+
+                // Stream the raw (possibly compressed) body straight to the browser.
+                // `downstreamClosed`: the browser cancelled the body (navigation,
+                // closed tab, aborted fetch). Enqueueing after that throws
+                // ERR_INVALID_STATE "Controller is already closed", which used to
+                // surface as a fake "[Proxy] Upstream response failed mid-body"
+                // (2026-11-15 00:21, /en-US/story) while Next.js was fine.
+                let downstreamClosed = false;
+                const stream = new ReadableStream({
+                  start(controller): void {
+                    let finished = false;
+                    proxyRes.on("data", (chunk: Buffer) => {
+                      if (downstreamClosed || finished) {
+                        return;
+                      }
+                      if (tracked) {
+                        tracked.bytes = (tracked.bytes ?? 0) + chunk.length;
+                      }
+                      controller.enqueue(chunk);
+                    });
+                    proxyRes.on("end", () => {
+                      if (downstreamClosed || finished) {
+                        return;
+                      }
+                      finished = true;
+                      controller.close();
+                    });
+                    const fail = (err: Error): void => {
+                      if (downstreamClosed || finished) {
+                        return;
+                      }
+                      finished = true;
+                      // Upstream died mid-body: the browser gets a truncated
+                      // response with a 200 status (shows up client-side as a
+                      // ChunkLoadError / failed resource with responseStatus 200).
+                      logger.error(
+                        "[Proxy] Upstream response failed mid-body",
+                        {
+                          requestId,
+                          path: url.pathname,
+                          method: req.method,
+                          status: proxyRes.statusCode,
+                          error: err.message,
+                          errorCode:
+                            "code" in err ? String(err.code) : undefined,
+                          elapsedMs: Date.now() - proxyStartMs,
+                        },
+                      );
+                      controller.error(err);
+                    };
+                    proxyRes.on("error", fail);
+                    proxyRes.on("close", () => {
+                      if (!finished && !downstreamClosed) {
+                        fail(
+                          new Error(
+                            "Upstream closed before the response ended",
+                          ),
+                        );
+                      }
+                    });
+                  },
+                  cancel(reason): void {
+                    downstreamClosed = true;
+                    stopTracking();
+                    // The browser went away: stop reading from Next.js.
+                    logger.debug("[Proxy] Client closed response mid-body", {
+                      requestId,
+                      path: sanitizeRoutePath(url.pathname),
+                      method: req.method,
+                      status: proxyRes.statusCode,
+                      reason: String(reason),
+                      elapsedMs: Date.now() - proxyStartMs,
+                    });
+                    proxyRes.destroy();
+                  },
+                });
+
+                settle(
+                  new Response(stream, {
+                    status,
+                    headers: resHeaders,
+                  }),
+                );
+              },
+            );
+            proxyReq.once("socket", (socket) => {
+              if (socket.connecting) {
+                socket.once("connect", () => {
+                  connected = true;
+                });
+              } else {
+                connected = true;
+              }
+            });
+
+            proxyReq.on("error", (err) => {
+              if (settled) {
+                return;
+              }
+              const errorCode = "code" in err ? String(err.code) : undefined;
+              const isConnRefused = errorCode === "ECONNREFUSED";
+              const shuttingDown = isShuttingDown();
+              // On ECONNREFUSED while running — signal retry via null (idempotent only).
+              // Non-idempotent methods and shutdown: return 502/503 immediately.
+              if (isConnRefused && !shuttingDown && isIdempotent) {
+                lastProxyError = errorCode;
+                // On first ECONNREFUSED, dump recent request history. Before
+                // Next.js has ever answered, this is the boot window (it never went
+                // down); that is reported separately so a real crash stays an
+                // unambiguous signal. Both carry uptime.
+                if (attempt === 0) {
+                  retryRequestId = requestId;
+                  logFirstRefusal(logger, requestId, url.pathname, req.method);
+                }
+                settle(null); // null = retry
+                return;
+              }
+              if (isConnRefused && !shuttingDown && !isIdempotent) {
+                // Non-idempotent method, server not ready — return 503 immediately so
+                // the body is never buffered and the caller can retry on their own.
+                logger.warn(
+                  "[Proxy] Upstream unavailable for a non-retriable request",
+                  {
+                    requestId,
+                    path: sanitizeRoutePath(url.pathname),
+                    method: req.method,
+                    nextEverResponded: lastUpstreamOkAt !== 0,
+                    elapsedMs: Date.now() - proxyStartMs,
+                  },
+                );
+                settle(
+                  new Response("Service Unavailable", {
+                    status: 503,
+                    headers: {
+                      "retry-after": "5",
+                      [REQUEST_ID_HEADER_NAME]: requestId,
+                      "server-timing": proxyTimingHeader(
+                        "upstream-unavailable",
+                      ),
+                    },
+                  }),
+                );
+                return;
+              }
+              if (!shuttingDown) {
+                logger.error("[Proxy] Server unreachable", {
+                  requestId,
+                  errorCode: errorCode ?? "UNKNOWN",
+                  error: err.message,
                   path: url.pathname,
                   method: req.method,
-                  status: proxyRes.statusCode,
-                  error: err.message,
-                  errorCode: "code" in err ? String(err.code) : undefined,
                   elapsedMs: Date.now() - proxyStartMs,
                 });
-                controller.error(err);
-              };
-              proxyRes.on("error", fail);
-              proxyRes.on("close", () => {
-                if (!finished && !downstreamClosed) {
-                  fail(new Error("Upstream closed before the response ended"));
-                }
-              });
-            },
-            cancel(reason): void {
-              downstreamClosed = true;
-              stopTracking();
-              // The browser went away: stop reading from Next.js.
-              logger.debug("[Proxy] Client closed response mid-body", {
-                requestId,
-                path: sanitizeRoutePath(url.pathname),
-                method: req.method,
-                status: proxyRes.statusCode,
-                reason: String(reason),
-                elapsedMs: Date.now() - proxyStartMs,
-              });
-              proxyRes.destroy();
-            },
-          });
-
-          settle(
-            new Response(stream, {
-              status,
-              headers: resHeaders,
-            }),
-          );
-        },
-      );
-      proxyReq.once("socket", (socket) => {
-        if (socket.connecting) {
-          socket.once("connect", () => {
-            connected = true;
-          });
-        } else {
-          connected = true;
-        }
-      });
-
-      function onDatabaseLoss(): void {
-        settle(databaseUnavailable(requestId));
-        proxyReq.destroy();
-      }
-      function onClientClose(): void {
-        settle(clientClosed());
-        proxyReq.destroy();
-      }
-      // Once headers have been delivered, settle() removes this listener.
-      // Never interrupt a write whose commit outcome may already be unknown.
-      if (isRead) {
-        db?.addEventListener("abort", onDatabaseLoss, { once: true });
-      }
-      proxyReq.on("error", (err) => {
-        if (settled) {
-          return;
-        }
-        const errorCode = "code" in err ? String(err.code) : undefined;
-        const isConnRefused = errorCode === "ECONNREFUSED";
-        const shuttingDown = isShuttingDown();
-        // On ECONNREFUSED while running — signal retry via null (idempotent only).
-        // Non-idempotent methods and shutdown: return 502/503 immediately.
-        if (isConnRefused && !shuttingDown && isIdempotent) {
-          lastProxyError = errorCode;
-          // On first ECONNREFUSED, dump recent request history. Before
-          // Next.js has ever answered, this is the boot window (it never went
-          // down); that is reported separately so a real crash stays an
-          // unambiguous signal. Both carry uptime.
-          if (attempt === 0) {
-            retryRequestId = requestId;
-            if (lastUpstreamOkAt === 0) {
-              logger.warn("[Proxy] Request arrived before Next.js was up", {
-                requestId: retryRequestId,
-                path: url.pathname,
-                method: req.method,
-                uptime: Math.floor(process.uptime()),
-                recent: summarizeRecentRequests(),
-              });
-            } else {
-              logger.error("[Proxy] Next.js went down before crash", {
-                requestId: retryRequestId,
-                path: url.pathname,
-                method: req.method,
-                uptime: Math.floor(process.uptime()),
-                lastUpstreamOkMsAgo: Date.now() - lastUpstreamOkAt,
-                recent: summarizeRecentRequests(),
-              });
-            }
-          }
-          settle(null); // null = retry
-          return;
-        }
-        if (isConnRefused && !shuttingDown && !isIdempotent) {
-          // Non-idempotent method, server not ready — return 503 immediately so
-          // the body is never buffered and the caller can retry on their own.
-          logger.warn(
-            "[Proxy] Upstream unavailable for a non-retriable request",
-            {
-              requestId,
-              path: sanitizeRoutePath(url.pathname),
-              method: req.method,
-              nextEverResponded: lastUpstreamOkAt !== 0,
-              elapsedMs: Date.now() - proxyStartMs,
-            },
-          );
-          settle(
-            new Response("Service Unavailable", {
-              status: 503,
-              headers: {
-                "retry-after": "5",
-                [REQUEST_ID_HEADER_NAME]: requestId,
-                "server-timing": proxyTimingHeader("upstream-unavailable"),
-              },
-            }),
-          );
-          return;
-        }
-        if (!shuttingDown) {
-          logger.error("[Proxy] Server unreachable", {
-            requestId,
-            errorCode: errorCode ?? "UNKNOWN",
-            error: err.message,
-            path: url.pathname,
-            method: req.method,
-            elapsedMs: Date.now() - proxyStartMs,
-          });
-        }
-        settle(
-          new Response("Bad Gateway", {
-            status: 502,
-            headers: {
-              [REQUEST_ID_HEADER_NAME]: requestId,
-              "server-timing": proxyTimingHeader("upstream-unavailable"),
-            },
-          }),
-        );
-      });
-
-      if (isRead) {
-        req.signal.addEventListener("abort", onClientClose, { once: true });
-        if (req.signal.aborted) {
-          onClientClose();
-          return;
-        }
-      }
-
-      // Send the request body upstream. Multipart and JSON bodies are
-      // pre-buffered above to avoid Bun's idle timeout truncating large bodies
-      // mid-stream. All other non-idempotent requests stream directly (no retry
-      // means single-use is safe).
-      if (bufferedBody !== null) {
-        proxyReq.end(bufferedBody);
-      } else if (req.body && !isIdempotent) {
-        const reader = req.body.getReader();
-        const pumpBody = (): void => {
-          reader
-            .read()
-            .then(({ done, value }) => {
-              if (done) {
-                proxyReq.end();
-                return undefined;
               }
-              if (!proxyReq.write(value)) {
-                // Backpressure: wait for drain before reading more.
-                proxyReq.once("drain", pumpBody);
-              } else {
-                pumpBody();
-              }
-              return undefined;
-            })
-            .catch(() => {
-              proxyReq.destroy();
+              settle(
+                new Response("Bad Gateway", {
+                  status: 502,
+                  headers: {
+                    [REQUEST_ID_HEADER_NAME]: requestId,
+                    "server-timing": proxyTimingHeader("upstream-unavailable"),
+                  },
+                }),
+              );
             });
-        };
-        pumpBody();
-      } else {
-        proxyReq.end();
-      }
-    });
+
+            // Send the request body upstream. Multipart and JSON bodies are
+            // pre-buffered above to avoid Bun's idle timeout truncating large bodies
+            // mid-stream. All other non-idempotent requests stream directly (no retry
+            // means single-use is safe).
+            if (bufferedBody !== null) {
+              proxyReq.end(bufferedBody);
+            } else if (req.body && !isIdempotent) {
+              const reader = req.body.getReader();
+              const pumpBody = (): void => {
+                reader
+                  .read()
+                  .then(({ done, value }) => {
+                    if (done) {
+                      proxyReq.end();
+                      return undefined;
+                    }
+                    if (!proxyReq.write(value)) {
+                      // Backpressure: wait for drain before reading more.
+                      proxyReq.once("drain", pumpBody);
+                    } else {
+                      pumpBody();
+                    }
+                    return undefined;
+                  })
+                  .catch(() => {
+                    proxyReq.destroy();
+                  });
+              };
+              pumpBody();
+            } else {
+              proxyReq.end();
+            }
+          });
 
     if (proxyResult !== null) {
       return proxyResult;

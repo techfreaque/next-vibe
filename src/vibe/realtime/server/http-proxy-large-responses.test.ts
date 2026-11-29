@@ -34,7 +34,7 @@ it("summarizes a large proxied response without its ids or query", async () => {
     expect((await response.arrayBuffer()).byteLength).toBe(BODY_BYTES);
     const summary = summarizeLargeResponses(startedAt, Date.now());
     expect(summary).toContain(
-      "GET /api/en-GLOBAL/vibe/agent/chat/threads/files/:token/:id 3.0 MB of 3.0 MB finished",
+      "GET /api/en-GLOBAL/vibe/agent/chat/threads/files/:token/:id 3.0 MB of 3.0 MB passthrough",
     );
     expect(summary).not.toContain("dc3985f8");
     expect(summary).not.toContain("opaqueToken");
