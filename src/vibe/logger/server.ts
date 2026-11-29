@@ -53,6 +53,7 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "windowCpuPressure",
   "windowHostCpuStealPct",
   "hostCpuStealEvidence",
+  "hostLagMeasurements",
   "stallRunQueueMs",
   "heapMb",
   "heapUsedMb",

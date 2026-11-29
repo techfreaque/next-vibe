@@ -1168,35 +1168,38 @@ export class ServerStartRepository {
             // here); a profiled cron phase also logs its own row.
             ...stallProfile,
           };
+          const lagMeasurements = {
+            maxMs: Math.round(maxMs),
+            meanMs: Math.round(meanMs),
+            ...lagContext,
+          };
+          // Host capacity incidents group by severity. Keep the latest
+          // measurements with the row for comparison with the host logs.
+          const lagLogMetadata = hostCpuStealEvidence
+            ? {
+                windowHostCpuStealPct,
+                stallHostCpuStealPct,
+                hostCpuStealEvidence,
+                hostLagMeasurements: lagMeasurements,
+              }
+            : lagMeasurements;
           // Dynamic values go in metadata, not the message text - see the
           // [Memory] logging above for why (fingerprint groups on message).
           if (maxMs >= EL_LAG_CRITICAL_MS && lastLagLevel < 3) {
             lastLagLevel = 3;
             logger.error(
               `[EventLoop] CRITICAL lag - server may appear frozen${lagSuffix}`,
-              {
-                maxMs: Math.round(maxMs),
-                meanMs: Math.round(meanMs),
-                ...lagContext,
-              },
+              lagLogMetadata,
             );
           } else if (maxMs >= EL_LAG_ERROR_MS && lastLagLevel < 2) {
             lastLagLevel = 2;
             logger.error(
               `[EventLoop] High lag - requests may be timing out${lagSuffix}`,
-              {
-                maxMs: Math.round(maxMs),
-                meanMs: Math.round(meanMs),
-                ...lagContext,
-              },
+              lagLogMetadata,
             );
           } else if (maxMs >= EL_LAG_WARN_MS && lastLagLevel < 1) {
             lastLagLevel = 1;
-            logger.warn(`[EventLoop] Elevated lag${lagSuffix}`, {
-              maxMs: Math.round(maxMs),
-              meanMs: Math.round(meanMs),
-              ...lagContext,
-            });
+            logger.warn(`[EventLoop] Elevated lag${lagSuffix}`, lagLogMetadata);
           } else if (maxMs < EL_LAG_WARN_MS / 2) {
             lastLagLevel = 0;
           }
