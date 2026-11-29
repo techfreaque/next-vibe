@@ -1,7 +1,9 @@
 /**
  * IndexNow submit cron task.
- * Hourly and idempotent: a run with no new or changed sitemap URL sends
- * nothing, so a deploy that adds pages gets pinged within the hour.
+ * Runs every 15 minutes in streaming mode (small incremental batches, capped
+ * per tick) to pick up deploy-time sitemap additions (new blog posts, model
+ * pages, compare pairs) while dynamic entity mutations (skills, benchmarks)
+ * ping IndexNow immediately via notifyIndexNowPaths.
  *
  * Enabled by default on the production instance only. `enabled`, `schedule`
  * and `taskInput` are DB-owned after the first boot; toggle per instance with
@@ -27,7 +29,7 @@ const indexNowTask = createCronTask(definitions.POST, tools.POST, {
   id: INDEXNOW_CRON_ID,
   name: "post.title",
   description: "task.description",
-  schedule: CRON_SCHEDULES.EVERY_HOUR,
+  schedule: CRON_SCHEDULES.EVERY_15_MINUTES,
   category: TaskCategory.MAINTENANCE,
   // Prod (Thea) only: NODE_ENV production without --hermes/--preview.
   enabled:

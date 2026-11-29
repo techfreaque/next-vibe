@@ -17,6 +17,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { notifyIndexNowPaths } from "@/seo/indexnow/notify";
+
 import { customSkills } from "../db";
 import { SkillStatus } from "../enum";
 import type {
@@ -90,6 +92,7 @@ export class SkillModerationRepository {
       const [skill] = await db
         .select({
           id: customSkills.id,
+          slug: customSkills.slug,
           status: customSkills.status,
           reportCount: customSkills.reportCount,
         })
@@ -112,6 +115,14 @@ export class SkillModerationRepository {
         .update(customSkills)
         .set(updates)
         .where(eq(customSkills.id, data.id));
+
+      if (data.action === "hide") {
+        const publicSlug = skill.slug ?? skill.id;
+        notifyIndexNowPaths(
+          [`/skill/${encodeURIComponent(publicSlug)}`, "/skills"],
+          logger,
+        );
+      }
 
       const newStatus =
         data.action === "hide" ? SkillStatus.UNLISTED : (skill.status ?? null);

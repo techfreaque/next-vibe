@@ -5,13 +5,16 @@ import { join } from "node:path";
 import { INDEXNOW_KEY, INDEXNOW_KEY_PATH } from "./constants";
 import {
   chunk,
+  expandPathsToSeoUrls,
   fingerprintUrl,
   fingerprintUrls,
   parseFingerprints,
   pendingUrls,
+  prioritizePendingUrls,
   serializeFingerprints,
 } from "./diff";
 import { checkIndexNowKey } from "./key-check";
+import { submitIndexNowUrls } from "./notify";
 
 const urls = [
   { url: "https://unbottled.ai/en-US/story", lastmod: null },
@@ -166,5 +169,94 @@ describe("IndexNow key preflight", () => {
     const result = await checkIndexNowKey("http://127.0.0.1:1");
     expect(result.ok).toBe(false);
     expect(result.status).toBeNull();
+  });
+});
+
+describe("IndexNow streaming mode", () => {
+  it("prioritizes dated content before core pages and compare pairs last", () => {
+    const input = [
+      { url: "https://unbottled.ai/en-GLOBAL/models/compare/a/b", lastmod: null },
+      { url: "https://unbottled.ai/en-GLOBAL/story/about-us", lastmod: null },
+      {
+        url: "https://unbottled.ai/en-GLOBAL/story/blog/older",
+        lastmod: "2026-11-10",
+      },
+      {
+        url: "https://unbottled.ai/en-GLOBAL/story/blog/newer",
+        lastmod: "2026-11-29",
+      },
+    ];
+    expect(prioritizePendingUrls(input).map(({ url }) => url)).toEqual([
+      "https://unbottled.ai/en-GLOBAL/story/blog/newer",
+      "https://unbottled.ai/en-GLOBAL/story/blog/older",
+      "https://unbottled.ai/en-GLOBAL/story/about-us",
+      "https://unbottled.ai/en-GLOBAL/models/compare/a/b",
+    ]);
+  });
+
+  it("expands locale-less paths across all SEO locales without duplicates", () => {
+    const expanded = expandPathsToSeoUrls(
+      "https://unbottled.ai/",
+      ["/skill/thea", "skill/thea", "/"],
+      "2026-11-29",
+    );
+    expect(expanded.length).toBeGreaterThanOrEqual(8);
+    expect(expanded.every((e) => e.lastmod === "2026-11-29")).toBe(true);
+    expect(
+      expanded.some((e) => e.url === "https://unbottled.ai/en-GLOBAL/skill/thea"),
+    ).toBe(true);
+    expect(
+      expanded.some((e) => e.url === "https://unbottled.ai/de-DE/skill/thea"),
+    ).toBe(true);
+    expect(new Set(expanded.map((e) => e.url)).size).toBe(expanded.length);
+  });
+
+  it("uses single-URL GET for 1 URL and JSON POST for multiple URLs", async () => {
+    const seen: { method: string; url: string; body: string }[] = [];
+    const server = Bun.serve({
+      port: 0,
+      async fetch(request) {
+        const body = request.method === "POST" ? await request.text() : "";
+        seen.push({ method: request.method, url: request.url, body });
+        return new Response("ok", { status: 200 });
+      },
+    });
+    try {
+      const endpoint = `${server.url.origin}/indexnow`;
+      const single = await submitIndexNowUrls(
+        "unbottled.ai",
+        "https://unbottled.ai",
+        [{ url: "https://unbottled.ai/en-GLOBAL/skill/thea", lastmod: null }],
+        endpoint,
+      );
+      expect(single.ok).toBe(true);
+      expect(seen[0]?.method).toBe("GET");
+      expect(seen[0]?.url).toContain(
+        `url=${encodeURIComponent("https://unbottled.ai/en-GLOBAL/skill/thea")}`,
+      );
+      expect(seen[0]?.url).toContain(`key=${INDEXNOW_KEY}`);
+
+      const multi = await submitIndexNowUrls(
+        "unbottled.ai",
+        "https://unbottled.ai",
+        [
+          { url: "https://unbottled.ai/en-GLOBAL/skill/thea", lastmod: null },
+          { url: "https://unbottled.ai/de-DE/skill/thea", lastmod: null },
+        ],
+        endpoint,
+      );
+      expect(multi.ok).toBe(true);
+      expect(seen[1]?.method).toBe("POST");
+      expect(JSON.parse(seen[1]?.body ?? "{}")).toMatchObject({
+        host: "unbottled.ai",
+        key: INDEXNOW_KEY,
+        urlList: [
+          "https://unbottled.ai/en-GLOBAL/skill/thea",
+          "https://unbottled.ai/de-DE/skill/thea",
+        ],
+      });
+    } finally {
+      void server.stop(true);
+    }
   });
 });

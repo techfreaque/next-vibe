@@ -5,6 +5,7 @@
 
 import { createHash } from "node:crypto";
 
+import { SEO_LOCALES } from "next-vibe/core/i18n/core/seo-locales";
 import { z } from "zod";
 
 import type { SitemapUrl } from "@/_pages/_root/sitemap.xml/build-sitemap";
@@ -84,4 +85,64 @@ export function chunk<T>(items: readonly T[], size: number): T[][] {
     batches.push(items.slice(index, index + size));
   }
   return batches;
+}
+
+function urlPriorityTier(entry: SitemapUrl): number {
+  // 0: Dated content (blog posts, updated skills, model changelog) first.
+  if (entry.lastmod !== null) {
+    return 0;
+  }
+  // 2: Large combinatorial model-compare pages last so core pages stream first.
+  if (entry.url.includes("/models/compare/")) {
+    return 2;
+  }
+  // 1: Core marketing, skill, model, create and docs pages.
+  return 1;
+}
+
+/**
+ * Order pending URLs so freshly dated content (blog posts, published skills,
+ * changelog) streams before undated core pages, and compare pairs trickle last.
+ */
+export function prioritizePendingUrls(
+  pending: readonly SitemapUrl[],
+): SitemapUrl[] {
+  return [...pending].toSorted((a, b) => {
+    const tierDiff = urlPriorityTier(a) - urlPriorityTier(b);
+    if (tierDiff !== 0) {
+      return tierDiff;
+    }
+    if (a.lastmod !== null && b.lastmod !== null && a.lastmod !== b.lastmod) {
+      return b.lastmod.localeCompare(a.lastmod);
+    }
+    return 0;
+  });
+}
+
+/**
+ * Expand locale-less site paths (e.g. "/skill/thea", "/skills") into absolute
+ * sitemap URLs across every indexable SEO locale.
+ */
+export function expandPathsToSeoUrls(
+  baseUrl: string,
+  paths: readonly string[],
+  lastmod: string | null = null,
+): SitemapUrl[] {
+  const base = baseUrl.replace(/\/+$/, "");
+  const seen = new Set<string>();
+  const entries: SitemapUrl[] = [];
+  for (const rawPath of paths) {
+    const normalized = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
+    if (normalized === "/" || seen.has(normalized)) {
+      continue;
+    }
+    seen.add(normalized);
+    for (const locale of SEO_LOCALES) {
+      entries.push({
+        url: `${base}/${locale}${normalized}`,
+        lastmod,
+      });
+    }
+  }
+  return entries;
 }

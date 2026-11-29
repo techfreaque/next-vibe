@@ -41,6 +41,7 @@ import type { z } from "zod";
 
 import { leadMagnetConfigs } from "@/lead-magnet/db";
 import { referralCodes } from "@/referral/db";
+import { notifyIndexNowPaths } from "@/seo/indexnow/notify";
 
 import { DEFAULT_CHAT_MODEL_SELECTION } from "../ai-stream/constants";
 import {
@@ -1878,6 +1879,18 @@ export class SkillsRepository {
         },
       });
 
+      if (
+        updated.ownershipType === SkillOwnershipType.PUBLIC &&
+        updated.status === SkillStatus.PUBLISHED
+      ) {
+        const publicSlug = updated.slug ?? updated.id;
+        notifyIndexNowPaths(
+          [`/skill/${encodeURIComponent(publicSlug)}`, "/skills"],
+          logger,
+          { lastmod: new Date().toISOString().slice(0, 10) },
+        );
+      }
+
       // Return the full updated skill to match GET response structure
       // Transform ownershipType: PATCH response only accepts "user" | "public", not "system"
       // Custom skills should never be "system", but TypeScript doesn't know this
@@ -1978,6 +1991,17 @@ export class SkillsRepository {
           deleted.ownershipType,
         ).kind,
       })("skill-deleted");
+
+      if (
+        deleted.ownershipType === SkillOwnershipType.PUBLIC &&
+        deleted.status === SkillStatus.PUBLISHED
+      ) {
+        const publicSlug = deleted.slug ?? deleted.id;
+        notifyIndexNowPaths(
+          [`/skill/${encodeURIComponent(publicSlug)}`, "/skills"],
+          logger,
+        );
+      }
 
       // Fire-and-forget: remove embedding from cortex_nodes
       void (async (): Promise<void> => {

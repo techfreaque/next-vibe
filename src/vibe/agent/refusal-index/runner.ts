@@ -26,6 +26,8 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { notifyIndexNowPaths } from "@/seo/indexnow/notify";
+
 import type { ChatModelId } from "../ai-stream/models";
 import {
   computeFillPairs,
@@ -467,6 +469,11 @@ export async function executeRun(params: RunExecutionParams): Promise<
       })
       .where(eq(refusalIndexRuns.id, runId));
     invalidateRefusalIndexCaches();
+    if (status === RefusalRunStatus.COMPLETED) {
+      notifyIndexNowPaths(["/story/refusal-index"], logger, {
+        lastmod: new Date().toISOString().slice(0, 10),
+      });
+    }
     logger.info("[RefusalIndex] run finished", {
       runId,
       status,

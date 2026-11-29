@@ -23,6 +23,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
+import { notifyIndexNowPaths } from "@/seo/indexnow/notify";
+
 import { customSkills } from "../../db";
 import type { SkillStatusValue } from "../../enum";
 import { SkillOwnershipType, SkillStatus } from "../../enum";
@@ -127,6 +129,12 @@ export class SkillPublishRepository {
           responseData: { status_response: newStatus },
           requestData: { status: newStatus },
         });
+        const publicSlug = skill.slug ?? skill.id;
+        notifyIndexNowPaths(
+          [`/skill/${encodeURIComponent(publicSlug)}`, "/skills"],
+          logger,
+          { lastmod: new Date().toISOString().slice(0, 10) },
+        );
       }
 
       return success({

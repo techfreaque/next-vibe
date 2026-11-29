@@ -23,8 +23,23 @@ export const INDEXNOW_FINGERPRINT_SLICE = 250;
 /** Shared endpoint; it forwards to every participating search engine. */
 export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 
-/** Protocol limit per POST. */
+/** Protocol limit per POST (used only for explicit admin --force runs). */
 export const INDEXNOW_MAX_URLS_PER_REQUEST = 10_000;
+
+/**
+ * Streaming-mode chunk size per request. Small incremental pings avoid
+ * triggering Bing's "batch mode" classifier while staying well under limits.
+ */
+export const INDEXNOW_STREAM_BATCH_SIZE = 25;
+
+/**
+ * Maximum pending URLs streamed per scheduled reconciliation tick so a large
+ * deploy trickles out evenly instead of spiking thousands of URLs at once.
+ */
+export const INDEXNOW_STREAM_MAX_URLS_PER_TICK = 100;
+
+/** Brief pause between streaming chunks inside one reconciliation tick. */
+export const INDEXNOW_STREAM_BATCH_DELAY_MS = 250;
 
 export const INDEXNOW_REQUEST_TIMEOUT_MS = 30_000;
 

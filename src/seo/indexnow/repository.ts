@@ -2,12 +2,10 @@ import "server-only";
 
 /**
  * IndexNow submitter: diffs the live sitemap URL set against the fingerprints
- * stored after the last successful ping and POSTs only what is new or changed
- * (batches of at most 10k URLs). Idempotent; submits on production only.
+ * stored after previous pings and streams new or changed URLs in small
+ * incremental batches (prioritizing dated blog posts, skills and changelog
+ * ahead of bulk compare pages). Idempotent; submits on production only.
  */
-import { eq } from "drizzle-orm";
-import { platformKv } from "next-vibe/agent/cortex/db";
-import { coreEnv } from "next-vibe/core/env";
 import {
   ErrorResponseTypes,
   fail,
@@ -15,24 +13,18 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db } from "next-vibe/database";
-import { Environment } from "next-vibe/env/env-util";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import {
-  listSitemapUrls,
-  type SitemapUrl,
-} from "@/_pages/_root/sitemap.xml/build-sitemap";
+import { listSitemapUrls } from "@/_pages/_root/sitemap.xml/build-sitemap";
 import { loadSitemapInputs } from "@/_pages/_root/sitemap.xml/sitemap-source";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
-  INDEXNOW_ENDPOINT,
   INDEXNOW_FINGERPRINT_SLICE,
-  INDEXNOW_KEY,
-  INDEXNOW_KV_KEY,
   INDEXNOW_MAX_URLS_PER_REQUEST,
-  INDEXNOW_REQUEST_TIMEOUT_MS,
+  INDEXNOW_STREAM_BATCH_DELAY_MS,
+  INDEXNOW_STREAM_BATCH_SIZE,
+  INDEXNOW_STREAM_MAX_URLS_PER_TICK,
 } from "./constants";
 import type {
   IndexNowPostRequestOutput,
@@ -41,70 +33,24 @@ import type {
 import {
   chunk,
   fingerprintUrls,
-  parseFingerprints,
   pendingUrls,
-  serializeFingerprints,
+  prioritizePendingUrls,
 } from "./diff";
 import { IndexNowStatus } from "./enum";
 import type { IndexNowT } from "./i18n";
 import { checkIndexNowKey, indexNowKeyUrl } from "./key-check";
+import {
+  type IndexNowBatchResult,
+  isIndexNowProductionInstance,
+  readSubmittedFingerprints,
+  submitIndexNowUrls,
+  writeSubmittedFingerprints,
+} from "./notify";
 
-interface BatchResult {
-  ok: boolean;
-  status: number | null;
-  body: string;
-}
-
-function isProductionInstance(): boolean {
-  return (
-    coreEnv.NODE_ENV === Environment.PRODUCTION && !coreEnv.IS_PREVIEW_MODE
-  );
-}
-
-async function readSubmitted(): Promise<Set<string>> {
-  const [row] = await db
-    .select({ value: platformKv.value })
-    .from(platformKv)
-    .where(eq(platformKv.key, INDEXNOW_KV_KEY))
-    .limit(1);
-  return parseFingerprints(row?.value ?? null);
-}
-
-async function writeSubmitted(fingerprints: Set<string>): Promise<void> {
-  const value = serializeFingerprints(fingerprints);
-  await db
-    .insert(platformKv)
-    .values({ key: INDEXNOW_KV_KEY, value })
-    .onConflictDoUpdate({
-      target: platformKv.key,
-      set: { value, updatedAt: new Date() },
-    });
-}
-
-async function submitBatch(
-  host: string,
-  baseUrl: string,
-  batch: readonly SitemapUrl[],
-): Promise<BatchResult> {
-  try {
-    // oxlint-disable-next-line restricted/no-raw-fetch -- external API
-    const response = await fetch(INDEXNOW_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify({
-        host,
-        key: INDEXNOW_KEY,
-        keyLocation: indexNowKeyUrl(baseUrl),
-        urlList: batch.map(({ url }) => url),
-      }),
-      signal: AbortSignal.timeout(INDEXNOW_REQUEST_TIMEOUT_MS),
-    });
-    // 200 = accepted, 202 = accepted while the key file is being verified.
-    const body = (await response.text()).slice(0, 500);
-    return { ok: response.ok, status: response.status, body };
-  } catch (error) {
-    return { ok: false, status: null, body: parseError(error).message };
-  }
+function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 export class IndexNowRepository {
@@ -127,8 +73,10 @@ export class IndexNowRepository {
         INDEXNOW_FINGERPRINT_SLICE,
       );
       const current = new Set(fingerprints);
-      const previous = await readSubmitted();
-      const pending = pendingUrls(urls, previous, data.force, fingerprints);
+      const previous = await readSubmittedFingerprints();
+      const pending = prioritizePendingUrls(
+        pendingUrls(urls, previous, data.force, fingerprints),
+      );
 
       const base = {
         host,
@@ -146,7 +94,7 @@ export class IndexNowRepository {
         });
       }
 
-      if (data.dryRun || !isProductionInstance()) {
+      if (data.dryRun || !isIndexNowProductionInstance()) {
         const status = data.dryRun
           ? IndexNowStatus.DRY_RUN
           : IndexNowStatus.NOT_PRODUCTION;
@@ -180,13 +128,30 @@ export class IndexNowRepository {
       const submitted = new Set(
         [...previous].filter((fingerprint) => current.has(fingerprint)),
       );
+      // Routine scheduled runs stream in small batches with a per-tick cap so
+      // Bing sees streaming updates rather than giant periodic dumps.
+      const toSubmit = data.force
+        ? pending
+        : pending.slice(0, INDEXNOW_STREAM_MAX_URLS_PER_TICK);
+      const batchSize = data.force
+        ? INDEXNOW_MAX_URLS_PER_REQUEST
+        : INDEXNOW_STREAM_BATCH_SIZE;
+      const batches = chunk(toSubmit, batchSize);
+
       let submittedUrls = 0;
       let requests = 0;
-      let failure: BatchResult | null = null;
+      let failure: IndexNowBatchResult | null = null;
 
-      for (const batch of chunk(pending, INDEXNOW_MAX_URLS_PER_REQUEST)) {
+      for (let index = 0; index < batches.length; index++) {
+        const batch = batches[index];
+        if (!batch) {
+          continue;
+        }
+        if (index > 0 && !data.force) {
+          await pause(INDEXNOW_STREAM_BATCH_DELAY_MS);
+        }
         requests++;
-        const result = await submitBatch(host, baseUrl, batch);
+        const result = await submitIndexNowUrls(host, baseUrl, batch);
         if (!result.ok) {
           failure = result;
           break;
@@ -198,14 +163,14 @@ export class IndexNowRepository {
         )) {
           submitted.add(fingerprint);
         }
-        logger.info("IndexNow: batch accepted", {
+        logger.info("IndexNow: streaming batch accepted", {
           host,
           urls: batch.length,
           status: result.status,
         });
       }
 
-      await writeSubmitted(submitted);
+      await writeSubmittedFingerprints(submitted);
 
       if (failure) {
         // The key file passed the preflight above, so a 403
@@ -234,9 +199,10 @@ export class IndexNowRepository {
         });
       }
 
-      logger.info("IndexNow: submitted sitemap URLs", {
+      logger.info("IndexNow: streamed sitemap URLs", {
         ...base,
         submittedUrls,
+        remainingUrls: Math.max(0, pending.length - submittedUrls),
         requests,
       });
       return success({
