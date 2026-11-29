@@ -51,6 +51,8 @@ import {
 } from "next-vibe/execute-tool/constants";
 import { z } from "zod";
 
+import { scopedTranslation as publicCapTranslation } from "@/credits/public-cap/i18n";
+import { PublicCapRepository } from "@/credits/public-cap/repository";
 import { formatCreditAmount } from "@/products/credit-money";
 
 import { DEFAULT_TURN_STEP_LIMIT } from "../../../chat/settings/constants";
@@ -84,7 +86,7 @@ import {
   type DrainableLoop,
   registerActiveLoop,
 } from "./active-loops";
-import { TurnCreditHolds } from "./credit-holds";
+import { type RequestHoldOutcome, TurnCreditHolds } from "./credit-holds";
 import { modelDispatchControls } from "./execute-tool-args";
 import {
   abortReasonAsError,
@@ -382,6 +384,15 @@ export class StreamLoop implements StreamLoopState {
    * alike.
    */
   async run(): Promise<ErrorResponseType | void> {
+    const refusal = await this.runPrepared();
+    if (refusal && this.p.freeTierReservationId) {
+      // These early refusals happen before the first provider request or debit.
+      await PublicCapRepository.releaseUnusedReservation(this.p.freeTierReservationId, this.p.logger);
+    }
+    return refusal;
+  }
+
+  private async runPrepared(): Promise<ErrorResponseType | void> {
     // Compaction and attachment bridges can spend credits after setup. Recheck
     // before dispatch so a short wallet never buys just the model's minimum.
     const {
@@ -416,6 +427,7 @@ export class StreamLoop implements StreamLoopState {
     // What the refusal below reports: the turn budget, or less when other
     // in-flight requests of the pool hold part of it.
     let spendableCredits = remainingCredits;
+    let poolRefusal: Extract<RequestHoldOutcome, { kind: "refused" }> | undefined;
     if (cap.kind !== "unaffordable") {
       // The first request reserves like every later one (TurnCreditHolds).
       const held = await this.creditHolds.reserve({ inputTokens, cap });
@@ -436,6 +448,7 @@ export class StreamLoop implements StreamLoopState {
         return error;
       }
       if (held.kind === "refused") {
+        poolRefusal = held;
         cap = { kind: "unaffordable", requiredCredits: held.requiredCredits };
         spendableCredits = Math.min(remainingCredits, held.availableCredits);
       } else {
@@ -443,8 +456,15 @@ export class StreamLoop implements StreamLoopState {
       }
     }
     if (cap.kind === "unaffordable") {
+      // Setup may have narrowed the turn's budget to today's allowance. If
+      // the wallet lock rejected this call, that earlier ceiling did not stop it.
+      const limitingMessage = poolRefusal
+        ? this.p.freeTierReservationId && poolRefusal.spendable >= cap.requiredCredits && poolRefusal.reserved > 0
+          ? publicCapTranslation.scopedT(locale).t("repository.reservedByRunningReply")
+          : undefined
+        : dailyLimitMessage;
       const message =
-        dailyLimitMessage ??
+        limitingMessage ??
         t("route.errors.insufficientCredits", {
           cost: formatCreditAmount(cap.requiredCredits, locale),
           balance: formatCreditAmount(Math.max(0, spendableCredits), locale),
@@ -461,12 +481,14 @@ export class StreamLoop implements StreamLoopState {
           inputTokens,
           requiredCredits: cap.requiredCredits,
           remainingCredits: spendableCredits,
-          heldElsewhereCredits:
-            Math.round((remainingCredits - spendableCredits) * 100) / 100,
+          gate: poolRefusal ? "pool-reservation" : "turn-budget",
+          turnRemainingCredits: remainingCredits,
+          poolSpendableCredits: poolRefusal?.spendable ?? null,
+          heldElsewhereCredits: poolRefusal?.reserved ?? 0,
           preparationCredits: ctx.dbWriter.totalCreditsDeducted,
           threadId,
         },
-        dailyLimit: dailyLimitMessage !== undefined,
+        dailyLimit: !poolRefusal && dailyLimitMessage !== undefined,
       });
       await ctx.dbWriter.emitErrorMessage({
         threadId,

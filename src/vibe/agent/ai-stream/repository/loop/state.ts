@@ -59,6 +59,7 @@ export interface StreamLoopParams {
    * minus what the turn already spent (core/output-cost-cap.ts).
    */
   creditBalance: number;
+  freeTierReservationId?: string;
   dailyLimitMessage?: TranslatedKeyType;
   /** Flat pre-check cost of the model (0 = free model: never capped). */
   modelCost: number;

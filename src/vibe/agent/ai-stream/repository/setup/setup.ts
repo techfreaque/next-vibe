@@ -433,6 +433,7 @@ export interface StreamSetupResult {
   modelCost: number;
   /** Spendable credits (free + paid) at validation time */
   creditBalance: number;
+  freeTierReservationId?: string;
   dailyLimitMessage?: TranslatedKeyType;
   effectiveThreadId: string | null | undefined;
   effectiveParentMessageId: string | null | undefined;
@@ -1497,6 +1498,7 @@ async function prepareAiStream(
       isIncognito,
       modelCost,
       creditBalance,
+      freeTierReservationId: modelCreditResult.data.freeTierReservationId,
       dailyLimitMessage,
       effectiveThreadId,
       effectiveParentMessageId,

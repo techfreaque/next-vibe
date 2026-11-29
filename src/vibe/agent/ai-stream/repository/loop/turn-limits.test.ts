@@ -781,6 +781,35 @@ it("refuses the first request before inference when other requests hold the bala
   expect(notice).toHaveBeenCalledTimes(1);
 });
 
+it("releases a free reservation and reports the deciding gate when the first model hold is refused", async () => {
+  const { PublicCapRepository } = await import("@/credits/public-cap/repository");
+  const { scopedTranslation } = await import("@/credits/public-cap/i18n");
+  const capT = scopedTranslation.scopedT(locale).t;
+  const { loop, replay, reserve, deduction, notice } = makeToolLoop({
+    model: ChatModelId.UNCENSORED_LM_V1_2,
+    modelCost: 6.5,
+    creditBalance: 7,
+  });
+  const reservationId = crypto.randomUUID();
+  loop.p.freeTierReservationId = reservationId;
+  loop.p.dailyLimitMessage = capT("repository.leadCapExceeded");
+  reserve.mockResolvedValue(success({ holdId: null, granted: 0, available: 0.5, spendable: 7, reserved: 6.5 }));
+  const release = spyOn(PublicCapRepository, "releaseUnusedReservation").mockResolvedValue(undefined);
+  try {
+    const result = await loop.run();
+    expect(result).toMatchObject({
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      message: capT("repository.reservedByRunningReply"),
+    });
+    expect(notice).toHaveBeenCalledWith(expect.objectContaining({ content: capT("repository.reservedByRunningReply") }));
+    expect(release).toHaveBeenCalledWith(reservationId, loop.p.logger);
+    expect(replay).not.toHaveBeenCalled();
+    expect(deduction).not.toHaveBeenCalled();
+  } finally {
+    release.mockRestore();
+  }
+});
+
 it("ends the loop when a later request's hold is refused and bills the finished step", async () => {
   const { loop, replay, reserve, deduction } = makeToolLoop({
     turnStepLimit: 5,

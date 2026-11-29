@@ -1883,6 +1883,7 @@ export class AiStreamRepository {
             t: aiStreamT,
             toolExecutionContext,
             creditBalance,
+            freeTierReservationId: setupResult.data.freeTierReservationId,
             dailyLimitMessage,
             modelCost,
             maxToolCalls,
