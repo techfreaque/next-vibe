@@ -22,7 +22,11 @@ import {
 } from "./chunk-reload";
 import { claimErrorReport } from "./client-context";
 import type { ErrorSourceResult } from "./error-source";
-import { classifyErrorSource, errorSourceTag } from "./error-source";
+import {
+  classifyErrorSource,
+  errorSourceTag,
+  readServerRenderDigest,
+} from "./error-source";
 import {
   describeUrl,
   navigationTimingEvidence,
@@ -350,9 +354,20 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         stack: error.stack,
       }),
     );
+    const digest = readServerRenderDigest(error);
+    const inlineElse =
+      error.name === "SyntaxError" &&
+      /Unexpected token ['"]?else\b/.test(error.message) &&
+      event.lineno === 1 &&
+      event.colno > 0 &&
+      (fromPageDocument || fromNavigationDocument)
+        ? inlineElseScriptEvidence(event.colno)
+        : null;
     logger.error(report.text, error, {
       ...context,
       ...report.meta,
+      ...(digest ? { digest } : {}),
+      ...(inlineElse ?? {}),
       extensionOrigin: extensionOrigin(error.stack),
       ...(dom
         ? {
@@ -379,14 +394,20 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       lineno: event.lineno,
     }),
   );
+  const opaqueDom = opaqueCrossOrigin ? getDomEnvironmentHints() : null;
   logger.error(report.text, {
     ...context,
     ...report.meta,
     opaqueCrossOrigin,
     // Which cross-origin scripts this page ran: the opaque error came from
     // one of them (or from an extension when the list is empty)
-    ...(opaqueCrossOrigin
-      ? { crossOriginScripts: crossOriginScriptOrigins() }
+    ...(opaqueDom
+      ? {
+          crossOriginScripts: crossOriginScriptOrigins(),
+          translatedClass: opaqueDom.translatedClass,
+          fontWrapperCount: opaqueDom.fontWrapperCount,
+          extensionMarkers: opaqueDom.extensionMarkers,
+        }
       : {}),
     // Our own observers apply sizes on the next frame (use-resize-observer,
     // chat input, messages list); a loop now points at a library observer.
@@ -412,7 +433,37 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
   });
 }
 
-/** Origins of cross-origin scripts loaded by this page (max 8). */
+/** A document URL cannot name the script. Record positional evidence without
+ * reporting script text, which can contain private HTML payloads. */
+function inlineElseScriptEvidence(column: number): {
+  inlineScriptCount: number;
+  inlineScriptsWithElseAtColumn: number;
+} {
+  let inlineScriptCount = 0;
+  let inlineScriptsWithElseAtColumn = 0;
+  const scripts = querySelector("html")?.querySelectorAll<HTMLScriptElement>(
+    "script",
+  );
+  for (const script of scripts ?? []) {
+    if (
+      script.src ||
+      (script.type &&
+        !/^(module|text\/javascript|application\/javascript)$/i.test(script.type))
+    ) {
+      continue;
+    }
+    inlineScriptCount++;
+    if (
+      /\belse\b/.test(script.text.slice(Math.max(0, column - 2), column + 5))
+    ) {
+      inlineScriptsWithElseAtColumn++;
+    }
+  }
+  return { inlineScriptCount, inlineScriptsWithElseAtColumn };
+}
+
+/** Origins of cross-origin scripts on the page (max 8).
+ * Timing history can be unavailable or evict older scripts. */
 function crossOriginScriptOrigins(): string {
   try {
     const origins = new Set<string>();
@@ -429,6 +480,20 @@ function crossOriginScriptOrigins(): string {
       }
       if (origins.size >= 8) {
         break;
+      }
+    }
+    const scripts = querySelector("html")?.querySelectorAll<HTMLScriptElement>(
+      "script[src]",
+    );
+    for (const script of scripts ?? []) {
+      if (origins.size >= 8) {
+        break;
+      }
+      if (script.src) {
+        const origin = new URL(script.src).origin;
+        if (origin !== "null" && origin !== getCurrentOrigin()) {
+          origins.add(origin);
+        }
       }
     }
     return [...origins].join(", ");

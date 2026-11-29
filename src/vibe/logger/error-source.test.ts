@@ -9,10 +9,32 @@ import {
   classifyErrorSource,
   errorSourceTag,
   isForeignErrorSource,
+  readServerRenderDigest,
 } from "./error-source";
 
 const pageOrigin = "https://unbottled.ai";
 const pageUrl = "https://unbottled.ai/en-US/threads/private";
+
+it("reports the React server render digest without leaking redirect data", () => {
+  const message = "Minified React error #441; see the React error decoder";
+  expect(
+    readServerRenderDigest(
+      Object.assign(new Error(message), { digest: "112233" }),
+    ),
+  ).toBe("112233");
+  expect(
+    readServerRenderDigest(
+      Object.assign(new Error(message), {
+        digest: "NEXT_REDIRECT;/private;307;",
+      }),
+    ),
+  ).toBeNull();
+  expect(
+    readServerRenderDigest(
+      Object.assign(new Error("Other error"), { digest: "112233" }),
+    ),
+  ).toBeNull();
+});
 
 function classify(
   message: string,

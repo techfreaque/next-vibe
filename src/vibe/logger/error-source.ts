@@ -199,6 +199,19 @@ export function classifyErrorSource(
     : base;
 }
 
+/** Correlate React server-render errors using Next's numeric digest.
+ * Other digest values can embed redirect paths. */
+export function readServerRenderDigest(error: Error): string | null {
+  if (
+    !error.message.startsWith("Minified React error #441;") ||
+    !("digest" in error) ||
+    typeof error.digest !== "string"
+  ) {
+    return null;
+  }
+  return /^\d{1,12}$/.test(error.digest) ? error.digest : null;
+}
+
 /** "Uncaught error [injected-global: __firefox__]: ..." style message tag. */
 export function errorSourceTag(result: ErrorSourceResult): string | null {
   switch (result.errorSource) {
