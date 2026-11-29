@@ -76,6 +76,9 @@ export interface PromptSizeBreakdown {
   totalChars: number;
   charsByRole: Record<string, number>;
   charsByPartType: Record<string, number>;
+  streamFailureEvidence: {
+    toolResultContentCharsByType: Record<string, number>;
+  };
   largestParts: Array<{
     index: number;
     role: string;
@@ -94,6 +97,7 @@ export function summarizePromptSize(
 ): PromptSizeBreakdown {
   const charsByRole: Record<string, number> = {};
   const charsByPartType: Record<string, number> = {};
+  const toolResultContentCharsByType: Record<string, number> = {};
   const parts: PromptSizeBreakdown["largestParts"] = [];
   let totalChars = systemPrompt?.length ?? 0;
 
@@ -119,6 +123,12 @@ export function summarizePromptSize(
           toolName: part.toolName,
           outputType: part.output.type,
         });
+        if (part.output.type === "content") {
+          for (const item of part.output.value) {
+            toolResultContentCharsByType[item.type] =
+              (toolResultContentCharsByType[item.type] ?? 0) + partChars(item);
+          }
+        }
       } else if (part.type === "tool-call") {
         add("tool-call", partChars(part), { toolName: part.toolName });
       } else {
@@ -133,6 +143,7 @@ export function summarizePromptSize(
     totalChars,
     charsByRole,
     charsByPartType,
+    streamFailureEvidence: { toolResultContentCharsByType },
     largestParts: parts.toSorted((a, b) => b.chars - a.chars).slice(0, 5),
   };
 }
