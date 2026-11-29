@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
         title: "Endpunkte generieren",
         description: "Endpunkt-Index vor dem Build neu generieren",
       },
-      platform: {
+      target: {
         title: "Zielplattform",
         description: "Für welche Plattform paketiert werden soll",
         options: {
@@ -37,6 +37,15 @@ export const translations: typeof enTranslations = {
           mac: "macOS",
           win: "Windows",
           all: "Alle Plattformen",
+        },
+      },
+      app: {
+        title: "App",
+        description:
+          "Welche App gepackt wird: die Desktop-App oder der Installer mit Schritt-für-Schritt-Oberfläche",
+        options: {
+          desktop: "Desktop-App",
+          installer: "Installer",
         },
       },
       success: {

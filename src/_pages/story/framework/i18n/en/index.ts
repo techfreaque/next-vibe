@@ -164,7 +164,7 @@ export const translations = {
     eyebrow: "Self-host",
     title: "Run all of it yourself.",
     intro:
-      "The platform behind {{appName}} is open source. Clone, install, run. Then the browser takes over. No Docker, no config files.",
+      "The platform behind {{appName}} is open source. Download the installer, or clone, install, run. No Docker, no config files.",
     terminal: "Terminal",
     db: "Embedded Postgres (PGlite) by default. Point `DATABASE_URL` at your own Postgres when you outgrow it.",
     guide: "Self-hosting guide",

@@ -4,10 +4,11 @@
  * One install is the whole suite (AI, agents, accounting/ERP, CRM, payments,
  * framework); the suite section links /story/business and /story/framework.
  * Primary path: connect the instance to an unbottled.ai account (every
- * model, no provider keys). Setup is git clone, bun i, vibe dev; the
- * first-run wizard at /setup does the rest (admin login, Connect AI,
- * optional extras). Fully server-rendered; only copy buttons and the
- * platform tabs of the prerequisites hydrate.
+ * model, no provider keys). Setup: the desktop installer per OS (assets of
+ * the latest GitHub release), or for developers git clone, bun i, vibe dev;
+ * the first-run wizard at /setup does the rest. Fully server-rendered; only
+ * copy buttons, the OS highlight of the downloads and the platform tabs of
+ * the prerequisites hydrate.
  */
 
 import type { Metadata } from "next";
@@ -52,6 +53,10 @@ import { configScopedTranslation } from "@/env/i18n";
 
 import { ContactFormSection } from "../_components/contact-form-section";
 import { PersonalShowcase } from "../_components/personal-showcase";
+import type { InstallerDownloads } from "../_shared/installer-download/download-model";
+import { scopedTranslation as downloadScopedTranslation } from "../_shared/installer-download/i18n";
+import { InstallerDownload } from "../_shared/installer-download/installer-download";
+import { getInstallerDownloads } from "../_shared/installer-download/releases";
 import {
   CardLink,
   Cta,
@@ -69,6 +74,7 @@ export interface SelfHostPageData {
   locale: CountryLanguage;
   modelCount: number;
   platform: Platform;
+  downloads: InstallerDownloads;
 }
 
 export async function tanstackLoader({
@@ -85,6 +91,7 @@ export async function tanstackLoader({
     locale,
     modelCount,
     platform: Platform.NEXT_PAGE,
+    downloads: await getInstallerDownloads(),
   };
 }
 
@@ -296,8 +303,10 @@ export function TanstackPage({
   locale,
   modelCount,
   platform,
+  downloads,
 }: SelfHostPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: downloadT } = downloadScopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const vars = { appName, modelCount, url: LOCAL_URL };
@@ -323,7 +332,7 @@ export function TanstackPage({
         actions={
           <>
             <Cta
-              href="#start"
+              href="#download"
               label={t("hero.ctaStart")}
               icon={ArrowDown}
               arrow={false}
@@ -386,8 +395,22 @@ export function TanstackPage({
       </PageSection>
 
       <PageSection
-        id="start"
+        id="download"
         tone="muted"
+        label={downloadT("eyebrow")}
+        title={downloadT("title")}
+        intro={downloadT("intro")}
+      >
+        <InstallerDownload
+          locale={locale}
+          downloads={downloads}
+          appName={appName}
+          developerHref="#start"
+        />
+      </PageSection>
+
+      <PageSection
+        id="start"
         label={t("start.eyebrow")}
         title={t("start.title")}
         intro={t("start.intro")}
@@ -500,6 +523,7 @@ export function TanstackPage({
 
       <PageSection
         id="ai"
+        tone="muted"
         label={t("ai.eyebrow")}
         title={t("ai.title")}
         intro={t("ai.intro", vars)}

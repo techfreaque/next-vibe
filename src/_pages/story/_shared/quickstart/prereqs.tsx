@@ -26,8 +26,10 @@ const PLATFORMS: ReadonlyArray<{ key: PlatformKey; label: string }> = [
   { key: "windows", label: "Windows" },
 ];
 
-const BUN_UNIX = "curl -fsSL https://bun.sh/install | bash";
-const BUN_WINDOWS = 'powershell -c "irm bun.sh/install.ps1 | iex"';
+// Pinned to package.json's packageManager Bun version.
+const BUN_UNIX = 'curl -fsSL https://bun.sh/install | bash -s "bun-v1.4.4"';
+const BUN_WINDOWS =
+  'powershell -c "& ([scriptblock]::Create((irm bun.sh/install.ps1))) -Version 1.4.4"';
 const BUN_CHECK = "bun --version";
 
 function detectPlatform(userAgent: string): PlatformKey {

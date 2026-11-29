@@ -24,6 +24,7 @@ import { scopedTranslation } from "@/user/public/login/i18n";
 interface LoginFormProps {
   locale: CountryLanguage;
   callbackUrl?: string;
+  prefillEmail?: string;
   user: JwtPayloadType;
   devSeedPassword: string | null;
   devSeedUsers: typeof DEV_SEED_USERS | null;
@@ -107,6 +108,7 @@ function DevQuickLogin({
 export function LoginForm({
   locale,
   callbackUrl,
+  prefillEmail,
   user,
   devSeedPassword,
   devSeedUsers,
@@ -126,6 +128,9 @@ export function LoginForm({
           platform={platform}
           endpointOptions={{
             create: {
+              ...(prefillEmail
+                ? { initialState: { email: prefillEmail } }
+                : {}),
               mutationOptions: {
                 onSuccess: ({ requestData }) => {
                   const usedDefaultPassword = isDefaultAdminPassword(
@@ -141,7 +146,7 @@ export function LoginForm({
           }}
         />
       </Div>
-      {envClient.NODE_ENV === "development" && (
+      {envClient.NODE_ENV === "development" && devSeedUsers !== null && (
         <DevQuickLogin
           locale={locale}
           callbackUrl={callbackUrl}

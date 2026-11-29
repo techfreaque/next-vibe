@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Vlastný server",
     title: "Spusti celú platformu u seba.",
     intro:
-      "Kód, na ktorom beží {{appName}}, je otvorený. Naklonuj repozitár, nainštaluj závislosti a spusti aplikáciu. Zvyšok nastavíš v prehliadači. Bez Dockeru a konfiguračných súborov.",
+      "Kód, na ktorom beží {{appName}}, je otvorený. Stiahni inštalátor, alebo naklonuj, nainštaluj a spusti. Bez Dockeru a konfiguračných súborov.",
     terminal: "Terminál",
     db: "Predvolene sa používa vstavaný Postgres (PGlite). Keď ti prestane stačiť, nastav `DATABASE_URL` na vlastnú databázu Postgres.",
     guide: "Návod na prevádzku na vlastnom serveri",

@@ -1,0 +1,40 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  eyebrow: "Descarga",
+  title: "Se instala como cualquier otra app.",
+  intro:
+    "Una descarga. Una ventana te guía en el resto. Sin terminal, sin contraseña del sistema.",
+  detected: "Tu sistema",
+  os: {
+    windows: { name: "Windows", meta: "Windows 10 y 11, 64 bits" },
+    macos: { name: "macOS", meta: "Apple silicon e Intel" },
+    linux: { name: "Linux", meta: "AppImage, x86-64" },
+  },
+  download: "Descargar para {{os}}",
+  appleSilicon: "Apple silicon",
+  intel: "Intel",
+  size: "{{size}} MB",
+  comingSoon: "Muy pronto",
+  linuxHint: "Permite que se ejecute como programa y haz doble clic.",
+  steps: {
+    open: {
+      title: "Abre el instalador",
+      body: "Elige una carpeta. Es la única decisión.",
+    },
+    install: {
+      title: "Lo descarga todo",
+      body: "git, Bun y {{appName}}. En tu carpeta de usuario, con el progreso en directo en pantalla.",
+    },
+    start: {
+      title: "Entra y a trabajar",
+      body: "Acceso de administrador, tu cuenta de {{appName}}, listo. Se abre en tu navegador.",
+    },
+  },
+  footnote: "Unos 5 GB de disco, de 5 a 15 minutos.",
+  pending:
+    "Los primeros builds del instalador están en camino. Mientras tanto, la configuración para desarrolladores de abajo lo pone en marcha con tres comandos.",
+  version: "Versión {{version}}",
+  allReleases: "Todas las versiones",
+  developers: "Configuración para desarrolladores",
+};

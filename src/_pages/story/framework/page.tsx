@@ -87,6 +87,10 @@ import {
 } from "../../docs/api/_components/doc-blocks";
 import { buildDocsSnippets, DOCS_EXAMPLE_MODEL } from "../../docs/api/snippets";
 import { ContactFormSection } from "../_components/contact-form-section";
+import type { InstallerDownloads } from "../_shared/installer-download/download-model";
+import { scopedTranslation as downloadScopedTranslation } from "../_shared/installer-download/i18n";
+import { InstallerDownload } from "../_shared/installer-download/installer-download";
+import { getInstallerDownloads } from "../_shared/installer-download/releases";
 import {
   CardLink,
   Cta,
@@ -138,6 +142,8 @@ export interface FrameworkPageData {
   /** Endpoint count per MODULES entry (same order), from the generated index. */
   moduleCounts: number[];
   platform: Platform;
+  /** Desktop installer assets of the latest GitHub release. */
+  downloads: InstallerDownloads;
 }
 
 /** Business modules built on the same pattern, by endpoint path prefix. */
@@ -269,6 +275,7 @@ export async function tanstackLoader({
             name: worldview.model.name.trim(),
           },
     platform: Platform.NEXT_PAGE,
+    downloads: await getInstallerDownloads(),
   };
 }
 
@@ -403,8 +410,10 @@ export function TanstackPage({
   worldview,
   moduleCounts,
   platform,
+  downloads,
 }: FrameworkPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: downloadT } = downloadScopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t: quickstartT } = quickstartScopedTranslation.scopedT(locale);
   const appName = configT("appName");
@@ -722,6 +731,23 @@ export function TanstackPage({
         title={t("selfHost.title")}
         intro={renderRich(t("selfHost.intro", { appName }))}
       >
+        <InstallerDownload
+          locale={locale}
+          downloads={downloads}
+          appName={appName}
+          developerHref="#self-host-dev"
+        />
+        <Div
+          id="self-host-dev"
+          className="mb-5 mt-14 flex scroll-mt-24 items-center gap-3"
+        >
+          <Span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-primary">
+            <Terminal className="h-4 w-4" />
+          </Span>
+          <H3 className="text-xl font-semibold leading-tight tracking-tight">
+            {downloadT("developers")}
+          </H3>
+        </Div>
         <Div className="grid items-start gap-6 lg:grid-cols-2 lg:gap-8">
           <TerminalCard
             title={t("selfHost.terminal")}

@@ -15,7 +15,11 @@ param(
   [string]$Locale = $(if ($env:VIBE_LOCALE) { $env:VIBE_LOCALE } else { "en-US" }),
   [string]$StateFile = $(if ($env:VIBE_STATE_FILE) { $env:VIBE_STATE_FILE } else { Join-Path (Join-Path $env:LOCALAPPDATA "next-vibe") "installer-state.json" }),
   [switch]$NoBrowser = ($env:VIBE_NO_BROWSER -eq "1"),
-  [switch]$Detach = ($env:VIBE_DETACH -eq "1")
+  [switch]$Detach = ($env:VIBE_DETACH -eq "1"),
+  # Comma list of steps to run (git,bun,clone,dependencies,server,open). Default: all.
+  [string]$Steps = $(if ($env:VIBE_STEPS) { $env:VIBE_STEPS } else { "all" }),
+  # Print "@@vibe:state" after every state write (used by the desktop installer).
+  [switch]$Machine = ($env:VIBE_MACHINE -eq "1")
 )
 
 Set-StrictMode -Version Latest
@@ -49,6 +53,12 @@ $script:ActualPort = $Port
 $script:AppUrl = ""
 $script:CheckoutMode = ""
 $script:LastError = ""
+$script:LastHint = ""
+$script:WantedSteps = @($Steps -split "," | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne "" })
+
+function Test-WantStep([string]$Id) {
+  return ($script:WantedSteps -contains "all") -or ($script:WantedSteps -contains $Id)
+}
 
 $script:Steps = [ordered]@{
   git          = "pending"
@@ -62,6 +72,26 @@ $script:Steps = [ordered]@{
 $script:Versions = [ordered]@{
   git = ""
   bun = ""
+}
+
+# Resume: when the state file belongs to the same folder, keep the status of
+# steps this run does not execute (the desktop installer runs them in groups).
+if (Test-Path $StateFile) {
+  try {
+    $prev = Get-Content -Path $StateFile -Raw | ConvertFrom-Json
+    if ($prev.installDir -eq $InstallDir) {
+      if ($prev.startedAt) { $script:StartedAt = $prev.startedAt }
+      if ($prev.checkoutMode) { $script:CheckoutMode = $prev.checkoutMode }
+      foreach ($key in @($script:Steps.Keys)) {
+        $val = $prev.steps.$key
+        if ($val) { $script:Steps[$key] = $val }
+      }
+      if ($prev.versions.git) { $script:Versions.git = $prev.versions.git }
+      if ($prev.versions.bun) { $script:Versions.bun = $prev.versions.bun }
+    }
+  } catch {
+    Write-Host "  NOTE: Previous installer state could not be read. Starting fresh."
+  }
 }
 
 function Write-StateAtomic([string]$TargetPath) {
@@ -88,6 +118,7 @@ function Write-StateAtomic([string]$TargetPath) {
       skipped = $false
     }
     lastError    = $script:LastError
+    lastHint     = $script:LastHint
   }
   $json = $payload | ConvertTo-Json -Depth 5
   $tmpPath = "$TargetPath.tmp.$PID"
@@ -101,10 +132,14 @@ function Save-State {
     $repoState = Join-Path (Join-Path $InstallDir ".tmp") "installer-state.json"
     Write-StateAtomic -TargetPath $repoState
   }
+  if ($Machine) {
+    Write-Host "@@vibe:state"
+  }
 }
 
 function Fail-WithRecovery([string]$Message, [string]$Hint) {
   $script:LastError = $Message
+  $script:LastHint = $Hint
   Save-State
   Write-Host "  ERROR: $Message" -ForegroundColor Red
   if ($Hint) {
@@ -142,10 +177,17 @@ function Add-ToUserPath([string]$Dir) {
   Add-ToSessionPath $Dir
 }
 
+# next-vibe pins the Bun line of package.json "packageManager" (bun@1.4.4).
+# A different Bun already on the machine stays untouched; the pinned one goes
+# into next-vibe's own folder and wins on PATH for next-vibe commands.
+$script:RequiredBun = if ($env:VIBE_BUN_VERSION) { $env:VIBE_BUN_VERSION } else { "1.4.4" }
+$script:VibeBunDir = Join-Path $env:LOCALAPPDATA "next-vibe\bun"
+
 # Preload common user-space bin directories for this session
 Add-ToSessionPath (Join-Path $HOME ".bun\bin")
 Add-ToSessionPath (Join-Path $env:LOCALAPPDATA "next-vibe\mingit\cmd")
 Add-ToSessionPath (Join-Path $env:LOCALAPPDATA "Programs\Git\cmd")
+Add-ToSessionPath (Join-Path $script:VibeBunDir "bin")
 
 Write-Host ""
 Write-Host "next-vibe installer (windows / $script:Arch)" -ForegroundColor White
@@ -156,6 +198,7 @@ Save-State
 # Step 1: Git (user-scope winget or portable MinGit, no admin needed)
 # ---------------------------------------------------------------------------
 
+if (Test-WantStep "git") {
 Write-Step "1/6" "Checking git"
 $script:Steps.git = "in_progress"
 Save-State
@@ -225,6 +268,9 @@ Write-Ok $script:Versions.git
 # Step 2: Bun (user profile, zero admin rights)
 # ---------------------------------------------------------------------------
 
+}
+
+if (Test-WantStep "bun") {
 Write-Step "2/6" "Checking Bun"
 $script:Steps.bun = "in_progress"
 Save-State
@@ -240,19 +286,28 @@ function Test-WorkingBun {
   }
 }
 
-if (-not (Test-WorkingBun)) {
-  Write-Info "Installing Bun into $HOME\.bun (user-space, no admin needed)..."
+function Test-CompatibleBun {
+  if (-not (Test-WorkingBun)) { return $false }
+  $line = ($script:RequiredBun -split "\.")[0..1] -join "."
+  $version = (& bun --version 2>$null | Select-Object -First 1)
+  return ($version -like "$line.*")
+}
+
+if (-not (Test-CompatibleBun)) {
+  $bunTarget = if (Test-WorkingBun) { $script:VibeBunDir } else { Join-Path $HOME ".bun" }
+  Write-Info "Installing Bun $($script:RequiredBun) into $bunTarget (user-space, no admin needed)..."
   try {
+    $env:BUN_INSTALL = $bunTarget
     $bunInstallScript = Invoke-RestMethod -Uri "https://bun.sh/install.ps1"
-    Invoke-Expression $bunInstallScript
-    Add-ToSessionPath (Join-Path $HOME ".bun\bin")
+    Invoke-Expression "& {$bunInstallScript} -Version $($script:RequiredBun)"
+    Add-ToSessionPath (Join-Path $bunTarget "bin")
   } catch {
     $script:Steps.bun = "error"
     Fail-WithRecovery "Bun installation failed: $($_.Exception.Message)" "Install Bun from https://bun.sh and re-run this installer."
   }
 }
 
-if (-not (Test-WorkingBun)) {
+if (-not (Test-CompatibleBun)) {
   $script:Steps.bun = "error"
   Fail-WithRecovery "Bun could not be verified after installation." "Open a new PowerShell window or install Bun from https://bun.sh, then re-run."
 }
@@ -261,14 +316,11 @@ $script:Versions.bun = (& bun --version 2>$null | Select-Object -First 1)
 $script:Steps.bun = "done"
 Save-State
 Write-Ok "bun $($script:Versions.bun)"
+}
 
 # ---------------------------------------------------------------------------
 # Step 3: Clone or detect existing checkout (never overwrite)
 # ---------------------------------------------------------------------------
-
-Write-Step "3/6" "Preparing next-vibe checkout"
-$script:Steps.clone = "in_progress"
-Save-State
 
 function Test-NextVibeCheckout([string]$Dir) {
   if (Test-Path (Join-Path $Dir "src\vibe\platforms\cli\vibe-runtime.ts")) {
@@ -284,6 +336,11 @@ function Test-NextVibeCheckout([string]$Dir) {
   return $false
 }
 
+if (Test-WantStep "clone") {
+Write-Step "3/6" "Preparing next-vibe checkout"
+$script:Steps.clone = "in_progress"
+Save-State
+
 if (Test-Path $InstallDir) {
   if (-not (Test-Path $InstallDir -PathType Container)) {
     $script:Steps.clone = "error"
@@ -295,9 +352,9 @@ if (Test-Path $InstallDir) {
   } elseif ((Get-ChildItem -Path $InstallDir -Force | Measure-Object).Count -eq 0) {
     Write-Info "Cloning into empty folder $InstallDir..."
     if ($Branch) {
-      & git clone --branch $Branch $RepoUrl $InstallDir
+      & git clone --progress --branch $Branch $RepoUrl $InstallDir
     } else {
-      & git clone $RepoUrl $InstallDir
+      & git clone --progress $RepoUrl $InstallDir
     }
     if ($LASTEXITCODE -ne 0) {
       $script:Steps.clone = "error"
@@ -316,9 +373,9 @@ if (Test-Path $InstallDir) {
   }
   Write-Info "Cloning $RepoUrl into $InstallDir..."
   if ($Branch) {
-    & git clone --branch $Branch $RepoUrl $InstallDir
+    & git clone --progress --branch $Branch $RepoUrl $InstallDir
   } else {
-    & git clone $RepoUrl $InstallDir
+    & git clone --progress $RepoUrl $InstallDir
   }
   if ($LASTEXITCODE -ne 0) {
     $script:Steps.clone = "error"
@@ -327,20 +384,26 @@ if (Test-Path $InstallDir) {
   $script:CheckoutMode = "cloned"
   Write-Ok "Cloned into $InstallDir"
 }
-
-$InstallDir = (Resolve-Path $InstallDir).Path
-$StartPage = "setup"
-if (Test-Path (Join-Path $InstallDir "src/_pages/install/page.tsx") -PathType Leaf) {
-  $StartPage = "install"
 }
-$script:RepoReady = $true
-$script:Steps.clone = "done"
-Save-State
+
+$StartPage = "setup"
+if ((Test-Path $InstallDir -PathType Container) -and (Test-NextVibeCheckout $InstallDir)) {
+  $InstallDir = (Resolve-Path $InstallDir).Path
+  if (Test-Path (Join-Path $InstallDir "src/_pages/install/page.tsx") -PathType Leaf) {
+    $StartPage = "install"
+  }
+  $script:RepoReady = $true
+}
+if (Test-WantStep "clone") {
+  $script:Steps.clone = "done"
+  Save-State
+}
 
 # ---------------------------------------------------------------------------
 # Step 4: Install dependencies
 # ---------------------------------------------------------------------------
 
+if (Test-WantStep "dependencies") {
 Write-Step "4/6" "Installing dependencies with Bun"
 $script:Steps.dependencies = "in_progress"
 Save-State
@@ -364,6 +427,11 @@ if (-not (Test-Path (Join-Path $InstallDir "node_modules"))) {
 $script:Steps.dependencies = "done"
 Save-State
 Write-Ok "Dependencies and vibe CLI ready"
+}
+
+if (-not (Test-WantStep "server")) {
+  exit 0
+}
 
 # ---------------------------------------------------------------------------
 # Step 5: Pick available port & start local app server
@@ -426,7 +494,7 @@ if (Test-ExistingServerForDir -CheckPort $Port -ExpectedDir $InstallDir) {
   $reusedServer = $true
   Write-Ok "Reusing already-running server on http://localhost:$($script:ActualPort)"
 } else {
-  $candidates = @($Port) + (3003..3099 | Where-Object { $_ -ne $Port })
+  $candidates = @($Port) + (($Port + 1)..($Port + 99))
   $picked = 0
   foreach ($p in $candidates) {
     if (Test-PortFree $p) {
@@ -489,7 +557,9 @@ if (Test-ExistingServerForDir -CheckPort $Port -ExpectedDir $InstallDir) {
   }
 
   $ready = $false
-  for ($j = 0; $tcpReady -and $j -lt 10; $j++) {
+  # The first start of a fresh checkout compiles everything once: give the
+  # SSR runtime up to ~5 minutes to answer (503 while it warms up).
+  for ($j = 0; $tcpReady -and $j -lt 100; $j++) {
     if ($serverProcess.HasExited) { break }
     try {
       $resp = Invoke-WebRequest -Uri "http://127.0.0.1:$($script:ActualPort)/$Locale/$StartPage" -UseBasicParsing -TimeoutSec 15
@@ -520,7 +590,7 @@ Write-Ok "Server ready at $($script:AppUrl)"
 # ---------------------------------------------------------------------------
 
 Write-Step "6/6" "Opening next-vibe in your browser"
-if (-not $NoBrowser) {
+if ((-not $NoBrowser) -and (Test-WantStep "open")) {
   try {
     Start-Process $script:AppUrl
   } catch {

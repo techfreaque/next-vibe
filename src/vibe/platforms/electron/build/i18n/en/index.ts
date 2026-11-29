@@ -25,7 +25,7 @@ export const translations = {
         title: "Generate endpoints",
         description: "Regenerate endpoint index before building",
       },
-      platform: {
+      target: {
         title: "Target platform",
         description: "Which platform to package for",
         options: {
@@ -34,6 +34,15 @@ export const translations = {
           mac: "macOS",
           win: "Windows",
           all: "All platforms",
+        },
+      },
+      app: {
+        title: "App",
+        description:
+          "Which app to package: the desktop shell or the step-by-step installer",
+        options: {
+          desktop: "Desktop app",
+          installer: "Installer",
         },
       },
       success: {

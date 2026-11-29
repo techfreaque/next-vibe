@@ -12,6 +12,10 @@ export const translations: typeof enTranslations = {
     twitterTitle: "Se connecter à {{appName}}",
     twitterDescription: "Accédez à votre compte et à vos discussions",
   },
+  installer: {
+    title: "Connectez-vous à votre copie",
+    body: "Utilisez l'accès administrateur créé dans l'installateur. Votre e-mail est déjà rempli.",
+  },
   errors: {
     failedToLoadBrowserIdentity:
       "Impossible de charger l'identité du navigateur. Veuillez actualiser la page.",

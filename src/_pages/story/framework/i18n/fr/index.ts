@@ -168,7 +168,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Auto-hébergement",
     title: "Faites tout tourner vous-même.",
     intro:
-      "La plateforme derrière {{appName}} est open source. Clonez, installez, lancez. Puis le navigateur prend le relais. Pas de Docker, pas de fichiers de config.",
+      "La plateforme derrière {{appName}} est open source. Téléchargez l'installateur, ou clonez, installez, lancez. Pas de Docker, pas de fichiers de config.",
     terminal: "Terminal",
     db: "Postgres embarqué (PGlite) par défaut. Quand il ne suffit plus, pointez `DATABASE_URL` vers votre propre Postgres.",
     guide: "Guide d'auto-hébergement",

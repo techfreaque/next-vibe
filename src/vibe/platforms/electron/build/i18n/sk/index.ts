@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
         title: "Generovať koncové body",
         description: "Pred zostavením znova vygenerovať index koncových bodov",
       },
-      platform: {
+      target: {
         title: "Cieľová platforma",
         description: "Platforma, pre ktorú sa vytvorí balík",
         options: {
@@ -36,6 +36,15 @@ export const translations: typeof enTranslations = {
           mac: "macOS",
           win: "Windows",
           all: "Všetky platformy",
+        },
+      },
+      app: {
+        title: "Aplikácia",
+        description:
+          "Ktorú aplikáciu zabaliť: desktopovú aplikáciu alebo inštalátor krok za krokom",
+        options: {
+          desktop: "Desktopová aplikácia",
+          installer: "Inštalátor",
         },
       },
       success: {

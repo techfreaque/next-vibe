@@ -1,0 +1,40 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  eyebrow: "Stiahnutie",
+  title: "Inštaluje sa ako každá iná aplikácia.",
+  intro:
+    "Jedno stiahnutie. Zvyškom ťa prevedie okno inštalátora. Žiadny terminál, žiadne systémové heslo.",
+  detected: "Tvoj systém",
+  os: {
+    windows: { name: "Windows", meta: "Windows 10 a 11, 64-bit" },
+    macos: { name: "macOS", meta: "Apple silicon a Intel" },
+    linux: { name: "Linux", meta: "AppImage, x86-64" },
+  },
+  download: "Stiahnuť pre {{os}}",
+  appleSilicon: "Apple silicon",
+  intel: "Intel",
+  size: "{{size}} MB",
+  comingSoon: "Už čoskoro",
+  linuxHint: "Povoľ spúšťanie ako program a potom dvakrát klikni.",
+  steps: {
+    open: {
+      title: "Otvor inštalátor",
+      body: "Vyber priečinok. Nič iné rozhodovať nemusíš.",
+    },
+    install: {
+      title: "Všetko si stiahne sám",
+      body: "git, Bun a {{appName}}. Do tvojho používateľského priečinka, s priebehom naživo na obrazovke.",
+    },
+    start: {
+      title: "Prihlás sa a začni",
+      body: "Prihlásenie správcu, tvoj účet {{appName}} a hotovo. Otvorí sa v prehliadači.",
+    },
+  },
+  footnote: "Približne 5 GB miesta na disku, 5 až 15 minút.",
+  pending:
+    "Prvé verzie inštalátora sú na ceste. Dovtedy ťa nastavenie pre vývojárov nižšie rozbehne tromi príkazmi.",
+  version: "Verzia {{version}}",
+  allReleases: "Všetky vydania",
+  developers: "Nastavenie pre vývojárov",
+};

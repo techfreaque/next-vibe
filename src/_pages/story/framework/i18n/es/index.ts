@@ -167,7 +167,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Autoalojamiento",
     title: "Ejecútalo todo tú mismo.",
     intro:
-      "La plataforma detrás de {{appName}} es de código abierto. Clona, instala, ejecuta. Luego el navegador toma el relevo. Sin Docker, sin archivos de configuración.",
+      "La plataforma detrás de {{appName}} es de código abierto. Descarga el instalador, o clona, instala y ejecuta. Sin Docker, sin archivos de configuración.",
     terminal: "Terminal",
     db: "Postgres integrado (PGlite) por defecto. Cuando se te quede pequeño, apunta `DATABASE_URL` a tu propio Postgres.",
     guide: "Guía de autoalojamiento",

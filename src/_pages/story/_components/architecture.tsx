@@ -567,7 +567,7 @@ const ELECTRON_SNIPPET = `# dev - compile, spawn server, open window
 $ vibe electron --vibeStart=true
 
 # ship - .AppImage  ·  .exe  ·  .dmg
-$ vibe electron:build --platform=all`;
+$ vibe electron:build --target=all`;
 
 function ElectronPanel({ locale }: { locale: CountryLanguage }): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);

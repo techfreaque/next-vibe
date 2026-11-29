@@ -12,6 +12,9 @@
 #   VIBE_STATE_FILE    Path to installer state JSON
 #   VIBE_NO_BROWSER    Set to 1 to skip opening the browser
 #   VIBE_DETACH        Set to 1 to leave the local server running in background and exit
+#   VIBE_BUN_VERSION   Bun version next-vibe runs on (default: 1.4.4, package.json packageManager)
+#   VIBE_STEPS         Comma list of steps to run (git,bun,clone,dependencies,server,open; default: all)
+#   VIBE_MACHINE       Set to 1 to print "@@vibe:state" after every state write (used by the desktop installer)
 
 set -eu
 
@@ -28,6 +31,8 @@ DETACH="${VIBE_DETACH:-0}"
 STATE_BASE="${XDG_STATE_HOME:-$HOME/.local/state}/next-vibe"
 STATE_FILE="${VIBE_STATE_FILE:-$STATE_BASE/installer-state.json}"
 LOCALE="${VIBE_LOCALE:-en-US}"
+STEPS="${VIBE_STEPS:-all}"
+MACHINE="${VIBE_MACHINE:-0}"
 
 print_usage() {
   cat <<'EOF'
@@ -41,6 +46,8 @@ Options:
   --state-file <path>  Path to resumable installer state file
   --no-browser         Do not open the browser automatically
   --detach             Start server in background and exit once ready
+  --steps <list>       Only run these steps (git,bun,clone,dependencies,server,open)
+  --machine            Print state-change markers for the desktop installer
   -h, --help           Show this help
 EOF
 }
@@ -78,6 +85,15 @@ while [ "$#" -gt 0 ]; do
       ;;
     --detach)
       DETACH=1
+      shift
+      ;;
+    --steps)
+      [ "$#" -ge 2 ] || { echo "Missing value for --steps" >&2; exit 2; }
+      STEPS="$2"
+      shift 2
+      ;;
+    --machine)
+      MACHINE=1
       shift
       ;;
     -h|--help)
@@ -141,7 +157,42 @@ CHECKOUT_MODE=""
 ACTUAL_PORT="$PREFERRED_PORT"
 APP_URL=""
 LAST_ERROR=""
+LAST_HINT=""
 REPO_READY=0
+
+want_step() {
+  case ",$STEPS," in
+    *,all,*|*",$1,"*) return 0 ;;
+  esac
+  return 1
+}
+
+# Resume: when the state file belongs to the same folder, keep the status of
+# steps this run does not execute (the desktop installer runs them in groups).
+read_state_value() {
+  sed -n "s/.*\"$1\": \"\([a-z_]*\)\".*/\1/p" "$STATE_FILE" 2>/dev/null | head -n 1
+}
+
+if [ -f "$STATE_FILE" ] && grep -F -q "\"installDir\": \"$INSTALL_DIR\"" "$STATE_FILE" 2>/dev/null; then
+  PREV_STARTED="$(sed -n 's/.*"startedAt": "\([^"]*\)".*/\1/p' "$STATE_FILE" | head -n 1)"
+  [ -n "$PREV_STARTED" ] && STARTED_AT="$PREV_STARTED"
+  for prev_step in git bun clone dependencies github server; do
+    prev_val="$(read_state_value "$prev_step")"
+    [ -n "$prev_val" ] || continue
+    case "$prev_step" in
+      git) STEP_GIT="$prev_val" ;;
+      bun) STEP_BUN="$prev_val" ;;
+      clone) STEP_CLONE="$prev_val" ;;
+      dependencies) STEP_DEPS="$prev_val" ;;
+      github) STEP_GITHUB="$prev_val" ;;
+      server) STEP_SERVER="$prev_val" ;;
+    esac
+  done
+  PREV_MODE="$(sed -n 's/.*"checkoutMode": "\([a-z]*\)".*/\1/p' "$STATE_FILE" | head -n 1)"
+  [ -n "$PREV_MODE" ] && CHECKOUT_MODE="$PREV_MODE"
+  VER_GIT="$(sed -n 's/.*"git": "\(git version[^"]*\)".*/\1/p' "$STATE_FILE" | head -n 1)"
+  VER_BUN="$(sed -n 's/.*"bun": "\([0-9][^"]*\)".*/\1/p' "$STATE_FILE" | head -n 1)"
+fi
 
 json_escape() {
   printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s/	/\\t/g' | tr '\n' ' '
@@ -182,7 +233,8 @@ write_state_to() {
     "repoUrl": "",
     "skipped": false
   },
-  "lastError": "$(json_escape "$LAST_ERROR")"
+  "lastError": "$(json_escape "$LAST_ERROR")",
+  "lastHint": "$(json_escape "$LAST_HINT")"
 }
 EOF
   mv "$tmp_file" "$target"
@@ -193,10 +245,14 @@ save_state() {
   if [ "$REPO_READY" = "1" ] && [ -d "$INSTALL_DIR" ]; then
     write_state_to "$INSTALL_DIR/.tmp/installer-state.json"
   fi
+  if [ "$MACHINE" = "1" ]; then
+    printf '@@vibe:state\n'
+  fi
 }
 
 fail_with_recovery() {
   LAST_ERROR="$1"
+  LAST_HINT="${2:-}"
   save_state
   log_err "$1"
   if [ -n "${2:-}" ]; then
@@ -207,7 +263,12 @@ fail_with_recovery() {
 
 # Make sure common user-space bin dirs are on PATH in this session.
 export BUN_INSTALL="${BUN_INSTALL:-$HOME/.bun}"
-PATH="$BUN_INSTALL/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+# next-vibe pins the Bun line of package.json "packageManager" (bun@1.4.4).
+# A different Bun already on the machine stays untouched; the pinned one goes
+# into next-vibe's own folder and wins on PATH for next-vibe commands.
+REQUIRED_BUN="${VIBE_BUN_VERSION:-1.4.4}"
+VIBE_BUN_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/next-vibe/bun"
+PATH="$VIBE_BUN_DIR/bin:$BUN_INSTALL/bin:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 export PATH
 
 printf '\nnext-vibe installer (%s / %s)\n' "$OS_NAME" "$UNAME_M"
@@ -218,6 +279,10 @@ save_state
 # Step 1: Git (non-admin first)
 # ---------------------------------------------------------------------------
 
+REUSED_SERVER=0
+SERVER_PID=""
+
+if want_step git; then
 log_step "1/6" "Checking git"
 STEP_GIT="in_progress"
 save_state
@@ -275,11 +340,13 @@ VER_GIT="$(git --version 2>/dev/null | head -n 1 || echo "git")"
 STEP_GIT="done"
 save_state
 log_ok "$VER_GIT"
+fi
 
 # ---------------------------------------------------------------------------
 # Step 2: Bun (user-space, zero admin rights)
 # ---------------------------------------------------------------------------
 
+if want_step bun; then
 log_step "2/6" "Checking Bun"
 STEP_BUN="in_progress"
 save_state
@@ -288,8 +355,24 @@ has_working_bun() {
   command -v bun >/dev/null 2>&1 && bun --version >/dev/null 2>&1
 }
 
-if ! has_working_bun; then
-  log_info "Installing Bun into $BUN_INSTALL (user-space, no admin needed)..."
+# Same minor line as REQUIRED_BUN (1.4.x for 1.4.4).
+has_compatible_bun() {
+  has_working_bun || return 1
+  case "$(bun --version 2>/dev/null)" in
+    "${REQUIRED_BUN%.*}".*) return 0 ;;
+  esac
+  return 1
+}
+
+if has_working_bun && ! has_compatible_bun; then
+  log_info "Found Bun $(bun --version 2>/dev/null). next-vibe runs on Bun $REQUIRED_BUN, installing it next to it into $VIBE_BUN_DIR."
+  BUN_TARGET="$VIBE_BUN_DIR"
+else
+  BUN_TARGET="$BUN_INSTALL"
+fi
+
+if ! has_compatible_bun; then
+  log_info "Installing Bun $REQUIRED_BUN into $BUN_TARGET (user-space, no admin needed)..."
   if ! command -v curl >/dev/null 2>&1; then
     STEP_BUN="error"
     fail_with_recovery "curl is required to download Bun." "Install curl and re-run this installer."
@@ -299,15 +382,15 @@ if ! has_working_bun; then
     fail_with_recovery "unzip is required by the Bun installer." "Install unzip (for example: sudo apt-get install -y unzip) and re-run."
   fi
   if command -v bash >/dev/null 2>&1; then
-    curl -fsSL https://bun.sh/install | bash
+    curl -fsSL https://bun.sh/install | BUN_INSTALL="$BUN_TARGET" bash -s "bun-v$REQUIRED_BUN"
   else
-    curl -fsSL https://bun.sh/install | sh
+    curl -fsSL https://bun.sh/install | BUN_INSTALL="$BUN_TARGET" sh -s "bun-v$REQUIRED_BUN"
   fi
-  PATH="$BUN_INSTALL/bin:$PATH"
+  PATH="$BUN_TARGET/bin:$PATH"
   export PATH
 fi
 
-if ! has_working_bun; then
+if ! has_compatible_bun; then
   STEP_BUN="error"
   fail_with_recovery \
     "Bun could not be verified after installation." \
@@ -318,14 +401,11 @@ VER_BUN="$(bun --version 2>/dev/null | head -n 1 || echo "bun")"
 STEP_BUN="done"
 save_state
 log_ok "bun $VER_BUN"
+fi
 
 # ---------------------------------------------------------------------------
 # Step 3: Clone or detect existing checkout (never overwrite)
 # ---------------------------------------------------------------------------
-
-log_step "3/6" "Preparing next-vibe checkout"
-STEP_CLONE="in_progress"
-save_state
 
 is_next_vibe_checkout() {
   dir="$1"
@@ -344,17 +424,32 @@ is_dir_empty() {
   [ -z "$(ls -A "$dir" 2>/dev/null)" ]
 }
 
+clone_repo() {
+  if [ -n "$REPO_BRANCH" ]; then
+    set -- --branch "$REPO_BRANCH"
+  else
+    set --
+  fi
+  if ! git clone --progress "$@" "$REPO_URL" "$INSTALL_DIR"; then
+    STEP_CLONE="error"
+    fail_with_recovery \
+      "git clone failed." \
+      "Check your internet connection to $REPO_URL, then try again."
+  fi
+}
+
+if want_step clone; then
+log_step "3/6" "Preparing next-vibe checkout"
+STEP_CLONE="in_progress"
+save_state
+
 if [ -d "$INSTALL_DIR" ]; then
   if is_next_vibe_checkout "$INSTALL_DIR"; then
     CHECKOUT_MODE="existing"
     log_ok "Found existing next-vibe checkout at $INSTALL_DIR (kept untouched)"
   elif is_dir_empty "$INSTALL_DIR"; then
     log_info "Cloning into empty folder $INSTALL_DIR..."
-    if [ -n "$REPO_BRANCH" ]; then
-      git clone --branch "$REPO_BRANCH" "$REPO_URL" "$INSTALL_DIR"
-    else
-      git clone "$REPO_URL" "$INSTALL_DIR"
-    fi
+    clone_repo
     CHECKOUT_MODE="cloned"
     log_ok "Cloned into $INSTALL_DIR"
   else
@@ -371,29 +466,31 @@ elif [ -e "$INSTALL_DIR" ]; then
 else
   mkdir -p "$(dirname "$INSTALL_DIR")"
   log_info "Cloning $REPO_URL into $INSTALL_DIR..."
-  if [ -n "$REPO_BRANCH" ]; then
-    git clone --branch "$REPO_BRANCH" "$REPO_URL" "$INSTALL_DIR"
-  else
-    git clone "$REPO_URL" "$INSTALL_DIR"
-  fi
+  clone_repo
   CHECKOUT_MODE="cloned"
   log_ok "Cloned into $INSTALL_DIR"
 fi
-
-# Resolve canonical path so state matches server process.cwd()
-INSTALL_DIR="$(cd "$INSTALL_DIR" && pwd -P)"
-START_PAGE=setup
-if [ -f "$INSTALL_DIR/src/_pages/install/page.tsx" ]; then
-  START_PAGE=install
 fi
-REPO_READY=1
-STEP_CLONE="done"
-save_state
+
+START_PAGE=setup
+if [ -d "$INSTALL_DIR" ] && is_next_vibe_checkout "$INSTALL_DIR"; then
+  # Resolve canonical path so state matches server process.cwd()
+  INSTALL_DIR="$(cd "$INSTALL_DIR" && pwd -P)"
+  if [ -f "$INSTALL_DIR/src/_pages/install/page.tsx" ]; then
+    START_PAGE=install
+  fi
+  REPO_READY=1
+fi
+if want_step clone; then
+  STEP_CLONE="done"
+  save_state
+fi
 
 # ---------------------------------------------------------------------------
 # Step 4: Install dependencies (bun install -> runs vibe setup postinstall)
 # ---------------------------------------------------------------------------
 
+if want_step dependencies; then
 log_step "4/6" "Installing dependencies with Bun"
 STEP_DEPS="in_progress"
 save_state
@@ -416,12 +513,18 @@ fi
 STEP_DEPS="done"
 save_state
 log_ok "Dependencies and vibe CLI ready"
+fi
 
 # ---------------------------------------------------------------------------
 # Step 5: Pick available port & start local app server
 # ---------------------------------------------------------------------------
 
+if ! want_step server; then
+  exit 0
+fi
+
 log_step "5/6" "Starting local next-vibe server"
+cd "$INSTALL_DIR"
 STEP_SERVER="in_progress"
 save_state
 
@@ -460,8 +563,8 @@ find_free_port() {
     const net = await import("node:net");
     const start = Number(process.argv[1]) || 3000;
     const candidates = [start];
-    for (let p = 3003; p <= 3099; p++) {
-      if (p !== start) candidates.push(p);
+    for (let p = start + 1; p <= start + 99; p++) {
+      candidates.push(p);
     }
     const isFree = (port) =>
       new Promise((resolve) => {
@@ -480,8 +583,6 @@ find_free_port() {
   ' "$start_port"
 }
 
-REUSED_SERVER=0
-SERVER_PID=""
 DEV_LOG="$INSTALL_DIR/.tmp/installer-dev.log"
 mkdir -p "$INSTALL_DIR/.tmp"
 
@@ -547,7 +648,9 @@ else
 
   ready=0
   http_attempt=0
-  while [ "$tcp_ready" = "1" ] && [ "$http_attempt" -lt 10 ]; do
+  # The first start of a fresh checkout compiles everything once: give the
+  # SSR runtime up to ~5 minutes to answer (503 while it warms up).
+  while [ "$tcp_ready" = "1" ] && [ "$http_attempt" -lt 100 ]; do
     if ! kill -0 "$SERVER_PID" 2>/dev/null; then
       break
     fi
@@ -605,7 +708,9 @@ open_browser() {
   fi
 }
 
-open_browser "$APP_URL"
+if want_step open; then
+  open_browser "$APP_URL"
+fi
 
 printf '\n============================================================\n'
 printf 'next-vibe is running.\n'

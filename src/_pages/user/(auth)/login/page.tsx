@@ -9,11 +9,13 @@ import {
   NOINDEX_FOLLOW_ROBOTS,
 } from "next-vibe/core/i18n/core/metadata";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { identityEnv } from "next-vibe/identity/env";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Div } from "next-vibe/ui/components/div";
+import { P } from "next-vibe/ui/components/typography";
 import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
@@ -29,13 +31,15 @@ import { scopedTranslation as pageT } from "./i18n";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
-  searchParams: Promise<{ callbackUrl?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; email?: string }>;
 }
 
 export interface LoginPageData {
   locale: CountryLanguage;
   /** Same-site path to land on after login (e.g. the referral page). */
   callbackUrl: string | undefined;
+  /** Email to prefill (the desktop installer opens the page with the admin email). */
+  prefillEmail: string;
   user: JwtPayloadType | null;
   loginOptions: LoginOptions | null;
   errorMessage: string | null;
@@ -95,7 +99,11 @@ export async function tanstackLoader({
   searchParams,
 }: Props): Promise<LoginPageData> {
   const { locale } = await params;
-  const { callbackUrl: rawCallbackUrl } = await searchParams;
+  const { callbackUrl: rawCallbackUrl, email: rawEmail } = await searchParams;
+  const prefillEmail =
+    typeof rawEmail === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)
+      ? rawEmail.slice(0, 254)
+      : "";
   // Same-site paths only: a raw value was an open redirect after login.
   const callbackUrl = safeCallbackPath(rawCallbackUrl) ?? undefined;
   const { t } = pageT.scopedT(locale);
@@ -134,6 +142,7 @@ export async function tanstackLoader({
     return {
       locale,
       callbackUrl,
+      prefillEmail,
       user: null,
       loginOptions: null,
       errorMessage: loginOptionsResponse.message,
@@ -146,6 +155,7 @@ export async function tanstackLoader({
     return {
       locale,
       callbackUrl,
+      prefillEmail,
       user: null,
       loginOptions: loginOptionsResponse.data,
       errorMessage: t("errors.failedToLoadBrowserIdentity"),
@@ -155,14 +165,17 @@ export async function tanstackLoader({
     };
   }
 
-  const devSeedPassword =
-    coreEnv.NODE_ENV === "development" ? DEV_SEED_PASSWORD : null;
-  const devSeedUsers =
-    coreEnv.NODE_ENV === "development" ? DEV_SEED_USERS : null;
+  // Seeded quick-login only on dev servers that keep it on (an installed copy
+  // sets VIBE_DEV_QUICK_LOGIN=false and signs in with its own admin login).
+  const quickLogin =
+    coreEnv.NODE_ENV === "development" && identityEnv.VIBE_DEV_QUICK_LOGIN;
+  const devSeedPassword = quickLogin ? DEV_SEED_PASSWORD : null;
+  const devSeedUsers = quickLogin ? DEV_SEED_USERS : null;
 
   return {
     locale,
     callbackUrl,
+    prefillEmail,
     user: verifiedUserResponse.data,
     loginOptions: loginOptionsResponse.data,
     errorMessage: null,
@@ -175,6 +188,7 @@ export async function tanstackLoader({
 export function TanstackPage({
   locale,
   callbackUrl,
+  prefillEmail,
   user,
   loginOptions,
   errorMessage,
@@ -190,9 +204,20 @@ export function TanstackPage({
 
   return (
     <Div className="w-full">
+      {prefillEmail && (
+        <Div className="mb-6 rounded-xl border border-primary/30 bg-primary/5 p-4">
+          <P className="font-semibold text-foreground">
+            {t("installer.title")}
+          </P>
+          <P className="mt-1 text-sm text-muted-foreground">
+            {t("installer.body")}
+          </P>
+        </Div>
+      )}
       <LoginForm
         locale={locale}
         callbackUrl={callbackUrl}
+        prefillEmail={prefillEmail}
         user={user}
         devSeedPassword={devSeedPassword}
         devSeedUsers={devSeedUsers}

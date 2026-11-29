@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Selbst hosten",
     title: "Alles selbst betreiben.",
     intro:
-      "Die Plattform hinter {{appName}} ist Open Source. Klonen, installieren, starten. Dann übernimmt der Browser. Kein Docker, keine Konfigurationsdateien.",
+      "Die Plattform hinter {{appName}} ist Open Source. Installer herunterladen, oder klonen, installieren, starten. Kein Docker, keine Konfigurationsdateien.",
     terminal: "Terminal",
     db: "Standardmäßig eingebettetes Postgres (PGlite). Reicht es nicht mehr, setz `DATABASE_URL` auf dein eigenes Postgres.",
     guide: "Anleitung zum Selbsthosten",

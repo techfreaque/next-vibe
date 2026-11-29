@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
         title: "Générer les endpoints",
         description: "Régénérer l'index des endpoints avant le build",
       },
-      platform: {
+      target: {
         title: "Plateforme cible",
         description: "Plateforme pour laquelle empaqueter",
         options: {
@@ -37,6 +37,15 @@ export const translations: typeof enTranslations = {
           mac: "macOS",
           win: "Windows",
           all: "Toutes les plateformes",
+        },
+      },
+      app: {
+        title: "Application",
+        description:
+          "Quelle application empaqueter : l'app de bureau ou l'installateur pas à pas",
+        options: {
+          desktop: "App de bureau",
+          installer: "Installateur",
         },
       },
       success: {

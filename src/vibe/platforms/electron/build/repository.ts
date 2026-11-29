@@ -22,6 +22,7 @@ import {
 } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import type { EndpointLogger } from "../../../logger/types";
+import { buildInstallerApp } from "../installer/build";
 import type {
   ElectronBuildRequestOutput,
   ElectronBuildResponseOutput,
@@ -29,8 +30,7 @@ import type {
 import type { ElectronBuildT } from "./i18n";
 
 export class ElectronBuildRepository {
-  private static readonly ELECTRON_DIR =
-    "src/vibe/platforms/electron";
+  private static readonly ELECTRON_DIR = "src/vibe/platforms/electron";
   private static readonly STAGE_DIR = "dist/electron-stage";
   // Defer cwd resolution to runtime - prevents Turbopack from statically
   // resolving path.join(cwd, STAGE_DIR) to project root and globbing 12k files
@@ -51,6 +51,10 @@ export class ElectronBuildRepository {
   ): Promise<ResponseType<ElectronBuildResponseOutput>> {
     const startTime = Date.now();
     const output: string[] = [];
+
+    if (data.app === "installer") {
+      return ElectronBuildRepository.installerBuild(data, logger, t, startTime);
+    }
 
     try {
       output.push("⚡ Electron Build");
@@ -162,7 +166,7 @@ export class ElectronBuildRepository {
         readFileSync("node_modules/electron/package.json", "utf-8"),
       ).version as string;
       const platformFlags =
-        ElectronBuildRepository.PLATFORM_FLAG[data.platform] ?? "";
+        ElectronBuildRepository.PLATFORM_FLAG[data.target] ?? "";
       const builderConfig = {
         appId: "ai.unbottled.app",
         productName: "Unbottled",
@@ -198,7 +202,7 @@ export class ElectronBuildRepository {
       // Step 4: electron-builder
       output.push("");
       output.push(
-        `4️⃣  Packaging with electron-builder (platform: ${data.platform})...`,
+        `4️⃣  Packaging with electron-builder (target: ${data.target})...`,
       );
       const runner = getPackageRunner(coreEnv.PACKAGE_MANAGER);
       const invocation = [
@@ -250,5 +254,30 @@ export class ElectronBuildRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /** Desktop installer app (src/vibe/platforms/electron/installer). */
+  private static async installerBuild(
+    data: ElectronBuildRequestOutput,
+    logger: EndpointLogger,
+    t: ElectronBuildT,
+    startTime: number,
+  ): Promise<ResponseType<ElectronBuildResponseOutput>> {
+    const output: string[] = ["⚡ Desktop Installer Build", "━".repeat(72)];
+    try {
+      await buildInstallerApp(data.target, output);
+    } catch (err) {
+      const msg = parseError(err).message;
+      output.push(`   ❌ installer build failed: ${msg}`);
+      logger.error("Installer build failed", { error: msg });
+      return fail({
+        message: t("post.errors.server.builderFailed", { error: msg }),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+    const duration = Date.now() - startTime;
+    output.push("━".repeat(72));
+    output.push(`🎉 Installer built in ${(duration / 1000).toFixed(1)}s`);
+    return success({ success: true, output: output.join("\n"), duration });
   }
 }

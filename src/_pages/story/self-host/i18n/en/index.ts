@@ -14,7 +14,7 @@ export const translations = {
     titleHighlight: "Your AI. Your business.",
     subtitle:
       "Run {{appName}} on your own machine. Sign in with your {{appName}} account and all {{modelCount}} models work. No provider keys. Accounting, CRM, newsletters and agents ship in the same app.",
-    ctaStart: "Get it running",
+    ctaStart: "Download the installer",
     ctaGithub: "View on GitHub",
   },
   diagram: {
@@ -72,10 +72,10 @@ export const translations = {
     },
   },
   start: {
-    eyebrow: "Setup",
-    title: "Clone. Install. Run.",
+    eyebrow: "For developers",
+    title: "Prefer the terminal?",
     intro:
-      "Three commands in the terminal. Everything else happens in your browser. No config files to edit.",
+      "Clone, install, run. Three commands, then the browser takes over. No config files to edit.",
     terminal: {
       eyebrow: "In the terminal",
       title: "Start your instance",
@@ -95,7 +95,7 @@ export const translations = {
     },
     prereqs: {
       summary: "New machine? Install git and Bun first",
-      body: "Once per machine. You need git and Bun 1.3 or newer. Pick your system.",
+      body: "Once per machine. You need git and Bun 1.4. Pick your system.",
       newTerminal: "Then open a new terminal, so git and bun are on your PATH.",
     },
     browser: {

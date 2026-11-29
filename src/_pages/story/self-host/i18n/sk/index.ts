@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleHighlight: "Tvoja AI. Tvoja firma.",
     subtitle:
       "Spusti {{appName}} na vlastnom zariadení. Prihlás sa účtom {{appName}} a získaš prístup ku všetkým modelom ({{modelCount}}). Kľúče poskytovateľov nepotrebuješ. Súčasťou aplikácie je účtovníctvo, CRM, odber noviniek aj agenti.",
-    ctaStart: "Spustiť aplikáciu",
+    ctaStart: "Stiahnuť inštalátor",
     ctaGithub: "Zobraziť na GitHube",
   },
   diagram: {
@@ -75,10 +75,10 @@ export const translations: typeof enTranslations = {
     },
   },
   start: {
-    eyebrow: "Nastavenie",
-    title: "Naklonuj. Nainštaluj. Spusti.",
+    eyebrow: "Pre vývojárov",
+    title: "Radšej terminál?",
     intro:
-      "Stačia tri príkazy v termináli. Zvyšok nastavíš v prehliadači bez úprav konfiguračných súborov.",
+      "Naklonuj, nainštaluj, spusti. Tri príkazy a potom prevezme prácu prehliadač. Žiadne konfiguračné súbory na úpravu.",
     terminal: {
       eyebrow: "V termináli",
       title: "Spusti vlastnú inštanciu",
@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
     },
     prereqs: {
       summary: "Na novom zariadení najprv nainštaluj git a Bun",
-      body: "Stačí raz na každom zariadení. Potrebuješ git a Bun 1.3 alebo novší. Vyber svoj systém.",
+      body: "Stačí raz na každom zariadení. Potrebuješ git a Bun 1.4. Vyber svoj systém.",
       newTerminal:
         "Potom otvor nový terminál, aby boli git a bun dostupné v PATH.",
     },

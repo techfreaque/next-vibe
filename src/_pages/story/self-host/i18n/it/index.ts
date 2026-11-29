@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleHighlight: "La tua AI. I tuoi conti.",
     subtitle:
       "Avvia {{appName}} sulla tua macchina. Accedi con il tuo account {{appName}} e funzionano tutti i {{modelCount}} modelli. Nessuna chiave dei provider. Contabilità, CRM, newsletter e agenti sono nella stessa app.",
-    ctaStart: "Avvialo ora",
+    ctaStart: "Scarica l'installer",
     ctaGithub: "Vedi su GitHub",
   },
   diagram: {
@@ -74,10 +74,10 @@ export const translations: typeof enTranslations = {
     },
   },
   start: {
-    eyebrow: "Installazione",
-    title: "Clona. Installa. Avvia.",
+    eyebrow: "Per sviluppatori",
+    title: "Preferisci il terminale?",
     intro:
-      "Tre comandi nel terminale. Tutto il resto succede nel browser. Nessun file di configurazione da toccare.",
+      "Clona, installa, avvia. Tre comandi, poi ci pensa il browser. Nessun file di configurazione da toccare.",
     terminal: {
       eyebrow: "Nel terminale",
       title: "Avvia la tua istanza",
@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     },
     prereqs: {
       summary: "Macchina nuova? Prima installa git e Bun",
-      body: "Una volta per macchina. Ti servono git e Bun 1.3 o successivo. Scegli il tuo sistema.",
+      body: "Una volta per macchina. Ti servono git e Bun 1.4. Scegli il tuo sistema.",
       newTerminal:
         "Poi apri un nuovo terminale, così git e bun sono nel tuo PATH.",
     },

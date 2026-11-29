@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     titleHighlight: "आपका AI। आपका बिज़नेस।",
     subtitle:
       "{{appName}} अपनी मशीन पर चलाएँ। अपने {{appName}} अकाउंट से साइन इन करें और सभी {{modelCount}} मॉडल चलने लगते हैं। कोई प्रोवाइडर key नहीं। अकाउंटिंग, CRM, न्यूज़लेटर और एजेंट उसी ऐप में आते हैं।",
-    ctaStart: "चालू करें",
+    ctaStart: "इंस्टॉलर डाउनलोड करें",
     ctaGithub: "GitHub पर देखें",
   },
   diagram: {
@@ -73,10 +73,10 @@ export const translations: typeof enTranslations = {
     },
   },
   start: {
-    eyebrow: "सेटअप",
-    title: "Clone। Install। Run।",
+    eyebrow: "डेवलपर्स के लिए",
+    title: "टर्मिनल पसंद है?",
     intro:
-      "टर्मिनल में तीन कमांड। बाकी सब आपके ब्राउज़र में होता है। कोई कॉन्फ़िग फ़ाइल एडिट नहीं करनी।",
+      "Clone, install, run। तीन कमांड, फिर ब्राउज़र सब संभाल लेता है। कोई कॉन्फ़िग फ़ाइल एडिट नहीं करनी।",
     terminal: {
       eyebrow: "टर्मिनल में",
       title: "अपना इंस्टेंस शुरू करें",
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     },
     prereqs: {
       summary: "नई मशीन? पहले git और Bun इंस्टॉल करें",
-      body: "हर मशीन पर एक बार। आपको git और Bun 1.3 या नया चाहिए। अपना सिस्टम चुनें।",
+      body: "हर मशीन पर एक बार। आपको git और Bun 1.4 चाहिए। अपना सिस्टम चुनें।",
       newTerminal: "फिर नया टर्मिनल खोलें, ताकि git और bun आपके PATH में आ जाएँ।",
     },
     browser: {

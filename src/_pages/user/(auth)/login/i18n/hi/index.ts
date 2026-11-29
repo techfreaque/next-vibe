@@ -13,6 +13,10 @@ export const translations: typeof enTranslations = {
     twitterTitle: "{{appName}} में लॉग इन करें",
     twitterDescription: "अपना अकाउंट और बातचीत खोलें",
   },
+  installer: {
+    title: "अपनी कॉपी में साइन इन करें",
+    body: "इंस्टॉलर में बनाया गया एडमिन लॉगिन इस्तेमाल करें। आपका ईमेल पहले से भरा है।",
+  },
   errors: {
     failedToLoadBrowserIdentity: "ब्राउज़र पहचान लोड नहीं हो पाई। पेज रीफ़्रेश करें।",
   },

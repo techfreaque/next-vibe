@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     label: "Potrzebujesz",
     os: "macOS, Linux lub Windows",
     git: "git",
-    bun: "Bun 1.3+",
+    bun: "Bun 1.4",
   },
   prereqs: {
     step: "Raz na komputer",
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     gitWinget: "git",
     bun: "Bun",
     bunWindows: "Bun (PowerShell)",
-    check: "Sprawdź: 1.3 lub nowszy",
+    check: "Sprawdź: pokazuje 1.4.x",
     newTerminal: "Potem otwórz nowy terminal, żeby git i bun były w PATH.",
   },
   terminal: {

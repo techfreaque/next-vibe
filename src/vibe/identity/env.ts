@@ -55,6 +55,18 @@ export const {
     onboardingStep: 1,
     onboardingGroup: "admin",
   },
+  VIBE_DEV_QUICK_LOGIN: {
+    schema: z
+      .string()
+      .optional()
+      .default("true")
+      .transform((v) => v !== "false"),
+    example: false,
+    comment:
+      "Show the Dev Quick Login buttons (seeded test users) on the login page of a development server. The desktop installer sets it to false: an installed copy signs in with its own admin login.",
+    commented: true,
+    fieldType: "boolean",
+  },
   VIBE_SETUP_STATE: {
     // No default on purpose: PATCH drops a value equal to the default from
     // .env, and a dropped line never leaves process.env on the in-process

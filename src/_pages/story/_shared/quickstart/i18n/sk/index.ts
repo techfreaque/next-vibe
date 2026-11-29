@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     label: "Čo potrebuješ",
     os: "macOS, Linux alebo Windows",
     git: "git",
-    bun: "Bun 1.3 alebo novší",
+    bun: "Bun 1.4",
   },
   prereqs: {
     step: "Raz na každom počítači",
@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
     gitWinget: "git",
     bun: "Bun",
     bunWindows: "Bun (PowerShell)",
-    check: "Over, či máš verziu 1.3 alebo novšiu",
+    check: "Over, či vypíše 1.4.x",
     newTerminal:
       "Potom otvor nový terminál, aby v ňom boli príkazy git a bun dostupné cez PATH.",
   },

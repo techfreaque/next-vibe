@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
         title: "Genera i punti finali",
         description: "Rigenerare l'indice di endpoint prima della costruzione",
       },
-      platform: {
+      target: {
         title: "Piattaforma di destinazione",
         description: "Quale piattaforma per il pacchetto",
         options: {
@@ -37,6 +37,15 @@ export const translations: typeof enTranslations = {
           mac: "macOS",
           win: "Finestre",
           all: "Tutte le piattaforme",
+        },
+      },
+      app: {
+        title: "App",
+        description:
+          "Quale app impacchettare: l'app desktop o l'installer passo dopo passo",
+        options: {
+          desktop: "App desktop",
+          installer: "Installer",
         },
       },
       success: {

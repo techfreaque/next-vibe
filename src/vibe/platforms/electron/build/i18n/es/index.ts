@@ -28,7 +28,7 @@ export const translations: typeof enTranslations = {
         title: "Generar puntos finales",
         description: "Índice regenerado de punto final antes de construir",
       },
-      platform: {
+      target: {
         title: "Plataforma de destino",
         description: "Que plataforma para empaquetar",
         options: {
@@ -37,6 +37,15 @@ export const translations: typeof enTranslations = {
           mac: "macOS",
           win: "Ventanas",
           all: "Todas las plataformas",
+        },
+      },
+      app: {
+        title: "Aplicación",
+        description:
+          "Qué aplicación empaquetar: la app de escritorio o el instalador paso a paso",
+        options: {
+          desktop: "App de escritorio",
+          installer: "Instalador",
         },
       },
       success: {

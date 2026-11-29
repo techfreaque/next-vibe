@@ -165,7 +165,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "सेल्फ़-होस्ट",
     title: "सब कुछ खुद चलाएँ।",
     intro:
-      "{{appName}} के पीछे का प्लेटफ़ॉर्म ओपन सोर्स है। Clone, install, run। फिर आगे का काम ब्राउज़र संभाल लेता है। न Docker, न कॉन्फ़िग फ़ाइलें।",
+      "{{appName}} के पीछे का प्लेटफ़ॉर्म ओपन सोर्स है। इंस्टॉलर डाउनलोड करें, या clone, install, run करें। न Docker, न कॉन्फ़िग फ़ाइलें।",
     terminal: "टर्मिनल",
     db: "डिफ़ॉल्ट रूप से एम्बेडेड Postgres (PGlite)। जब छोटा पड़ने लगे, `DATABASE_URL` को अपने Postgres की तरफ़ पॉइंट करें।",
     guide: "सेल्फ़-होस्टिंग गाइड",

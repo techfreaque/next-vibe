@@ -15,7 +15,11 @@ import {
   WidgetType,
 } from "../../../core/definition/enums";
 import { UserRole } from "../../../identity/roles/enum";
-import { objectField, requestField, responseField } from "../../../unified-ui/_shared/utils-i18n";
+import {
+  objectField,
+  requestField,
+  responseField,
+} from "../../../unified-ui/_shared/utils-i18n";
 import { ELECTRON_BUILD_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
@@ -67,22 +71,35 @@ const { POST } = createEndpoint({
         schema: z.boolean().default(true),
       }),
 
-      platform: requestField(scopedTranslation, {
+      target: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.SELECT,
-        label: "post.fields.platform.title",
-        description: "post.fields.platform.description",
+        label: "post.fields.target.title",
+        description: "post.fields.target.description",
         columns: 12,
         options: [
-          { value: "current", label: "post.fields.platform.options.current" },
-          { value: "linux", label: "post.fields.platform.options.linux" },
-          { value: "mac", label: "post.fields.platform.options.mac" },
-          { value: "win", label: "post.fields.platform.options.win" },
-          { value: "all", label: "post.fields.platform.options.all" },
+          { value: "current", label: "post.fields.target.options.current" },
+          { value: "linux", label: "post.fields.target.options.linux" },
+          { value: "mac", label: "post.fields.target.options.mac" },
+          { value: "win", label: "post.fields.target.options.win" },
+          { value: "all", label: "post.fields.target.options.all" },
         ],
         schema: z
           .enum(["current", "linux", "mac", "win", "all"])
           .default("current"),
+      }),
+
+      app: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.SELECT,
+        label: "post.fields.app.title",
+        description: "post.fields.app.description",
+        columns: 12,
+        options: [
+          { value: "desktop", label: "post.fields.app.options.desktop" },
+          { value: "installer", label: "post.fields.app.options.installer" },
+        ],
+        schema: z.enum(["desktop", "installer"]).default("desktop"),
       }),
 
       // === RESPONSE FIELDS ===
@@ -161,17 +178,23 @@ const { POST } = createEndpoint({
       default: {
         viBuild: true,
         generate: true,
-        platform: "current",
+        target: "current",
       },
       packageOnly: {
         viBuild: false,
         generate: false,
-        platform: "current",
+        target: "current",
       },
       allPlatforms: {
         viBuild: true,
         generate: true,
-        platform: "all",
+        target: "all",
+      },
+      installer: {
+        viBuild: false,
+        generate: false,
+        target: "linux",
+        app: "installer",
       },
     },
     responses: {
@@ -189,6 +212,11 @@ const { POST } = createEndpoint({
         success: true,
         output: "✅ Electron app packaged for all platforms",
         duration: 120000,
+      },
+      installer: {
+        success: true,
+        output: "✅ Desktop installer packaged",
+        duration: 60000,
       },
     },
   },

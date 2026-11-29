@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     titleHighlight: "Deine KI. Deine Buchhaltung.",
     subtitle:
       "{{appName}} auf deinem eigenen Rechner. Mit deinem {{appName}}-Konto anmelden, und alle {{modelCount}} Modelle laufen. Keine Anbieterschlüssel. Buchhaltung, CRM, Newsletter und Agenten stecken in derselben App.",
-    ctaStart: "Jetzt starten",
+    ctaStart: "Installer herunterladen",
     ctaGithub: "Auf GitHub ansehen",
   },
   diagram: {
@@ -75,10 +75,10 @@ export const translations: typeof enTranslations = {
     },
   },
   start: {
-    eyebrow: "Einrichtung",
-    title: "Klonen. Installieren. Starten.",
+    eyebrow: "Für Entwickler",
+    title: "Lieber im Terminal?",
     intro:
-      "Drei Befehle im Terminal. Alles andere passiert im Browser. Keine Konfigurationsdateien.",
+      "Klonen, installieren, starten. Drei Befehle, dann übernimmt der Browser. Keine Konfigurationsdatei anfassen.",
     terminal: {
       eyebrow: "Im Terminal",
       title: "Instanz starten",
@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     },
     prereqs: {
       summary: "Neuer Rechner? Erst git und Bun installieren",
-      body: "Einmal pro Rechner. Du brauchst git und Bun ab Version 1.3. Wähle dein System.",
+      body: "Einmal pro Rechner. Du brauchst git und Bun 1.4. Wähle dein System.",
       newTerminal:
         "Danach ein neues Terminal öffnen, damit git und bun im PATH liegen.",
     },

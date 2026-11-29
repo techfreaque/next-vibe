@@ -12,6 +12,10 @@ export const translations: typeof enTranslations = {
     twitterTitle: "Zaloguj się do {{appName}}",
     twitterDescription: "Uzyskaj dostęp do swojego konta i rozmów",
   },
+  installer: {
+    title: "Zaloguj się do swojej kopii",
+    body: "Użyj loginu administratora utworzonego w instalatorze. Twój e-mail jest już wpisany.",
+  },
   errors: {
     failedToLoadBrowserIdentity:
       "Nie udało się załadować tożsamości przeglądarki. Proszę odświeżyć stronę.",

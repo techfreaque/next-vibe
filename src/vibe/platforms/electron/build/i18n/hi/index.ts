@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
         title: "एंडपॉइंट जनरेट करें",
         description: "बिल्ड से पहले एंडपॉइंट इंडेक्स दोबारा बनाएँ",
       },
-      platform: {
+      target: {
         title: "टारगेट प्लेटफ़ॉर्म",
         description: "किस प्लेटफ़ॉर्म के लिए पैकेज करना है",
         options: {
@@ -36,6 +36,14 @@ export const translations: typeof enTranslations = {
           mac: "macOS",
           win: "विंडो",
           all: "सभी प्लेटफ़ॉर्म",
+        },
+      },
+      app: {
+        title: "ऐप",
+        description: "कौन सा ऐप पैकेज करना है: डेस्कटॉप ऐप या स्टेप-बाय-स्टेप इंस्टॉलर",
+        options: {
+          desktop: "डेस्कटॉप ऐप",
+          installer: "इंस्टॉलर",
         },
       },
       success: {
