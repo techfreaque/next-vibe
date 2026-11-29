@@ -254,6 +254,10 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
     "reason",
     // Shape of a typed code, never the code itself.
     "enteredCodeShape",
+    "submittedProof",
+    "enteredCodeLength",
+    "attemptNumber",
+    "codeAgeMs",
     "codeDeliveryFailed",
     // What the browser's lead has when a link matches nothing.
     "linkState",
@@ -293,7 +297,8 @@ it("distinguishes resend cooldown from hourly budgets without consuming more sen
       scopedTranslation.scopedT(defaultLocale).t,
       deliver,
     );
-  expect((await issue()).success).toBe(true);
+  const first = await issue();
+  expect(first.success).toBe(true);
   expect((await issue()).success).toBe(false);
   expect(warn).toHaveBeenLastCalledWith(
     "Signup confirmation send rate limited",
@@ -302,6 +307,18 @@ it("distinguishes resend cooldown from hourly budgets without consuming more sen
       replacingChallenge: false,
     },
   );
+  if (first.success) {
+    const reminder = await issueSignupChallenge(
+      input, first.data, null, logger,
+      scopedTranslation.scopedT(defaultLocale).t, deliver,
+    );
+    expect(reminder.success).toBe(false);
+    expect(warn).toHaveBeenLastCalledWith("Signup confirmation send rate limited", {
+      limits: ["email-cooldown"],
+      replacingChallenge: true,
+      pendingId: first.data.id,
+    });
+  }
   await pg.query(
     "INSERT INTO signup_mail_attempts (scope, sent_at) SELECT $1, now() FROM generate_series(1, 4)",
     [`lead:${leadId}`],

@@ -171,6 +171,7 @@ export async function issueSignupChallenge(
     if (!decision?.reserved) {
       logger.warn("Signup confirmation send rate limited", {
         limits: decision?.limits,
+        ...(previous ? { pendingId: previous.id } : {}),
         replacingChallenge: previous !== null,
       });
       return limited();

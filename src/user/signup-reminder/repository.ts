@@ -40,7 +40,12 @@ import type {
   SignupReminderPostResponseOutput,
 } from "./definition";
 import type { UserSignupReminderT } from "./i18n";
-import { reminderDedupeKey, reminderDueRange } from "./window";
+import {
+  HOUR_MS,
+  REMINDER_MAX_AGE_HOURS,
+  reminderDedupeKey,
+  reminderDueRange,
+} from "./window";
 
 export class SignupReminderRepository {
   static async sendDueReminders(
@@ -132,6 +137,14 @@ export class SignupReminderRepository {
           logger.warn("Signup reminder skipped", {
             pendingId: row.id,
             reason: issued.message,
+            errorKey: issued.errorType.errorKey,
+            phases: {
+              claimReleased: true,
+              lastMailAgeMs: Date.now() - row.sentAt.getTime(),
+              retryEligibleUntil: new Date(
+                row.sentAt.getTime() + REMINDER_MAX_AGE_HOURS * HOUR_MS,
+              ).toISOString(),
+            },
           });
           skipped++;
           continue;
