@@ -38,7 +38,14 @@ beforeAll(() => {
         });
       }
       if (path === "/api/en-US/failing") {
-        return Response.json({ message: "framework failure" }, { status: 500 });
+        const requestId = req.headers.get("x-request-id");
+        return Response.json(
+          { message: "framework failure" },
+          {
+            status: 500,
+            headers: requestId ? { "x-request-id": requestId } : undefined,
+          },
+        );
       }
       if (path === "/api/en-US/unavailable") {
         return new Response("Service Unavailable", {
@@ -222,6 +229,11 @@ it("correlates framework API failures and preserves the upstream responses", asy
       requestId: "fixture-request-error",
       path: "/api/en-US/failing",
       status: 500,
+      transport: "native-fetch",
+      requestKind: "api",
+      failureKind: "server-status",
+      upstreamRequestIdMatched: true,
+      upstreamRequestIdPresent: true,
     }),
   );
   expect(error).toHaveBeenCalledWith(
@@ -230,6 +242,31 @@ it("correlates framework API failures and preserves the upstream responses", asy
       requestId: "fixture-request-error",
       path: "/api/en-US/unmatched",
       status: 404,
+      failureKind: "html-api-not-found",
+      upstreamRequestIdMatched: false,
+      upstreamRequestIdPresent: false,
+    }),
+  );
+
+  const post = await handleHttpProxy(
+    new Request("http://127.0.0.1:3000/api/en-US/failing", {
+      method: "POST",
+      headers,
+    }),
+    { nextPort, logger: { ...logger, error }, isShuttingDown: () => false },
+  );
+  expect(post.status).toBe(500);
+  expect(await post.text()).toBe('{"message":"framework failure"}');
+  expect(error).toHaveBeenCalledTimes(3);
+  expect(error).toHaveBeenCalledWith(
+    "[Proxy] Upstream returned an HTTP failure",
+    expect.objectContaining({
+      requestId: "fixture-request-error",
+      method: "POST",
+      transport: "node-http",
+      failureKind: "server-status",
+      upstreamRequestIdPresent: true,
+      upstreamRequestIdMatched: true,
     }),
   );
 });
@@ -620,6 +657,9 @@ it("returns 504 for page headers and gives assets, traffic streams, and writes m
       expect.objectContaining({
         path: "/en-US/user/reset-password/:token",
         phase: "response-headers",
+        transport: "native-fetch",
+        pageRenderBudgetMs: 100,
+        clientAborted: false,
         targetPort: ctx.nextPort,
       }),
     );

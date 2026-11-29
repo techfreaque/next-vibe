@@ -330,6 +330,7 @@ interface UpstreamHeadersReport {
   nextPort: number;
   proxyStartMs: number;
   previousUpstreamResponseAt: number;
+  transport: "native-fetch" | "node-http";
 }
 
 /**
@@ -357,6 +358,25 @@ function finishUpstreamHeaders(r: UpstreamHeadersReport): void {
       path: sanitizeRoutePath(url.pathname),
       method: req.method,
       status,
+      transport: r.transport,
+      failureKind:
+        status >= 500
+          ? "server-status"
+          : unexpectedApiNotFound
+            ? "html-api-not-found"
+            : "source-script-response",
+      upstreamRequestIdMatched:
+        headers.get(REQUEST_ID_HEADER_NAME) === requestId,
+      upstreamRequestIdPresent: headers.has(REQUEST_ID_HEADER_NAME),
+      requestKind: r.isApi
+        ? "api"
+        : r.isSourceScript
+          ? "source-script"
+          : req.headers.get("rsc") === "1"
+            ? "flight"
+            : req.headers.get("sec-fetch-dest") === "document"
+              ? "document"
+              : "other",
       contentType: responseContentType,
       leadFailurePhase: readLeadFailureTimingHeader(
         headers.get("server-timing"),
@@ -577,6 +597,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
     nextPort: a.nextPort,
     proxyStartMs: a.proxyStartMs,
     previousUpstreamResponseAt,
+    transport: "native-fetch",
   });
 
   if (
@@ -770,6 +791,14 @@ async function forwardHttpRequest(
         path: sanitizeRoutePath(url.pathname),
         method: req.method,
         phase,
+        transport: isRead ? "native-fetch" : "node-http",
+        rendererReady: ctx.isRendererReady?.(),
+        attemptError: lastProxyError,
+        pageRenderBudgetMs:
+          pageDeadline === undefined
+            ? undefined
+            : (ctx.pageRenderTimeoutMs ?? PAGE_RENDER_TIMEOUT_MS),
+        clientAborted: req.signal.aborted,
         targetPort: nextPort,
         elapsedMs: now - proxyStartMs,
         previousUpstreamResponseAgeMs:
@@ -990,6 +1019,7 @@ async function forwardHttpRequest(
                   nextPort,
                   proxyStartMs,
                   previousUpstreamResponseAt,
+                  transport: "node-http",
                 });
 
                 if (status === 204 || status === 205 || status === 304) {
