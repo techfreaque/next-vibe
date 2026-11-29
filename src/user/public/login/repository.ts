@@ -229,6 +229,9 @@ export class LoginRepository {
         logger.warn("Login failed: invalid credentials", {
           reason: userRow ? "wrong_password" : "no_account",
           hasPendingSignup: Boolean(pending),
+          pendingLeadMatches: pending ? pending.leadId === leadId : null,
+          attemptedResendWithoutPending:
+            Boolean(data.resendPending) && !pending,
           pendingSignupExpired: pending
             ? pending.expiresAt.getTime() <= Date.now()
             : null,

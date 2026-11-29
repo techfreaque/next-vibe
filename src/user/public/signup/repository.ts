@@ -415,11 +415,15 @@ export class SignupRepository {
           | (typeof signupEvents.$inferSelect)["type"]
           | null = null;
         let pendingEventLookupFailed = false;
+        let lastPendingEventAgeMs: number | null = null;
         if (existing?.length === 0) {
           // Confirmation consumes the pending row. The funnel event remains
           // when the original tab checks status after another tab confirms.
           const events = await db
-            .select({ type: signupEvents.type })
+            .select({
+              type: signupEvents.type,
+              occurredAt: signupEvents.occurredAt,
+            })
             .from(signupEvents)
             .where(
               and(
@@ -431,12 +435,16 @@ export class SignupRepository {
             .limit(1)
             .catch(() => null);
           lastPendingEvent = events?.[0]?.type ?? null;
+          lastPendingEventAgeMs = events?.[0]
+            ? Date.now() - events[0].occurredAt.getTime()
+            : null;
           pendingEventLookupFailed = events === null;
         }
         logger.warn("Signup confirmation has no pending signup for this lead", {
           resend: Boolean(data.resend),
           changeEmail: Boolean(data.newEmail),
           lastPendingEvent,
+          lastPendingEventAgeMs,
           pendingEventLookupFailed,
           pendingLookup:
             existing === null

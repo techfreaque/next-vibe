@@ -355,6 +355,14 @@ export async function consumeSignupChallenge(
       reason,
       challengeType: proof.token ? "link" : "code",
       hasPendingId: Boolean(proof.pendingId),
+      submittedProof:
+        proof.token && entered
+          ? "link-and-code"
+          : proof.token
+            ? "link"
+            : entered
+              ? "code"
+              : "none",
       enteredCodeLength: proof.code?.length ?? null,
       enteredCodeShape:
         entered === undefined
