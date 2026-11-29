@@ -163,6 +163,13 @@ export async function checkMediaBalance(
     return eligible;
   }
   if (balanceResult.data.total < creditCost) {
+    logger.warn("[MediaGen] Wallet balance refused generation", {
+      refusalDetail: {
+        model: model ?? null,
+        balanceCredits: balanceResult.data.total,
+        requiredCredits: creditCost,
+      },
+    });
     return fail({
       message: tCredits("errors.insufficientCredits", { cost: creditCost }),
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,

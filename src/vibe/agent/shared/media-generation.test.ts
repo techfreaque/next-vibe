@@ -5,10 +5,44 @@
  * "https://unbottled.aidata:image/jpeg;base64,...").
  */
 
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 const JPEG_DATA_URI = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
+
+it("records a local media wallet refusal before generation and accepts the exact price", async () => {
+  const { success, ErrorResponseTypes } = await import("next-vibe/core/route/response.schema");
+  const { createEndpointLogger } = await import("next-vibe/logger/server");
+  const { CreditRepository } = await import("@/credits/repository");
+  const spending = await import("@/credits/anti-farming/spending");
+  const { ImageGenModelId } = await import("../image-generation/models");
+  const { checkMediaBalance } = await import("./media-generation");
+  const logger = createEndpointLogger(false, "en-GLOBAL");
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const wallet = spyOn(CreditRepository, "getBalance").mockResolvedValue(success({
+    total: 0.5, free: 0.5, permanent: 0, expiring: 0, earned: 0, capacity: 7, expiresAt: null,
+  }));
+  const eligible = spyOn(spending, "protectedBalance").mockResolvedValue(success(0.5));
+  const user = {
+    isPublic: true as const,
+    leadId: "11111111-1111-4111-8111-111111111111",
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  try {
+    const refused = await checkMediaBalance(user, 0.7, "en-GLOBAL", logger, ImageGenModelId.FLUX_PRO);
+    expect(refused).toMatchObject({ success: false, errorType: ErrorResponseTypes.PAYMENT_REQUIRED });
+    expect(warn).toHaveBeenCalledWith("[MediaGen] Wallet balance refused generation", {
+      refusalDetail: { model: ImageGenModelId.FLUX_PRO, balanceCredits: 0.5, requiredCredits: 0.7 },
+    });
+    const granted = await checkMediaBalance(user, 0.5, "en-GLOBAL", logger, ImageGenModelId.FLUX_PRO);
+    expect(granted.success).toBe(true);
+    expect(warn).toHaveBeenCalledTimes(1);
+  } finally {
+    eligible.mockRestore();
+    wallet.mockRestore();
+    warn.mockRestore();
+  }
+});
 
 describe("parseBase64DataUri", () => {
   it("splits mime type and payload", async () => {
