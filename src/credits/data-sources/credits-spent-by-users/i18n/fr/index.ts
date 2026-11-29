@@ -5,10 +5,10 @@ export const translations: typeof enTranslations = {
     vibeSense: "vibe-sense",
   },
   post: {
-    titleShort: "Utilisateurs : toutes dépenses",
-    title: "Toutes les dépenses des utilisateurs (payant + gratuit)",
+    titleShort: "Portefeuilles utilisateurs (Obsolète)",
+    title: "Dépenses de packs sur portefeuilles utilisateurs (Obsolète)",
     description:
-      "Crédits dépensés par les portefeuilles des utilisateurs connectés, payants et gratuits confondus. Ce n'est PAS l'axe du plafond : voir « Dépenses gratuites ».",
+      "Obsolète. Additionne les débits d'usage imputés aux portefeuilles utilisateurs : crédits de packs uniquement (abonnements, packs achetés, parrainage et attributions admin, comptes admin inclus), hors crédits gratuits des utilisateurs connectés. Utilisez plutôt « Crédits dépensés par source » (credits-spent-by-source).",
     fields: {
       resolution: {
         label: "Résolution",
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
         description: "Barres supplémentaires avant le début de la période",
       },
       result: {
-        label: "Toutes les dépenses des utilisateurs",
+        label: "Dépenses de packs sur portefeuilles utilisateurs (Obsolète)",
         description: "Série temporelle en sortie",
       },
       meta: {
@@ -32,8 +32,9 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Crédits dépensés par les utilisateurs : calcul terminé",
-      description: "Série « Crédits dépensés par les utilisateurs » renvoyée",
+      title: "Dépenses de packs sur portefeuilles utilisateurs calculées",
+      description:
+        "Série « Dépenses de packs sur portefeuilles utilisateurs » renvoyée",
     },
     errors: {
       unauthorized: {

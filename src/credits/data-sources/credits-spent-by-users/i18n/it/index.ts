@@ -3,29 +3,33 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
-    titleShort: "Utenti: Tutte le spese",
-    title: "Tutte le spese da parte degli utenti (pagato + gratuito)",
+    titleShort: "Portafogli utenti (Obsoleto)",
+    title: "Spesa pacchetti su portafogli utenti (Obsoleto)",
     description:
-      "Crediti spesi da portafogli utente firmati, pagati e gratuiti combinati. NOT l'asse del cappuccio - vedere Free-Tier Spend.",
+      "Obsoleto. Somma gli addebiti di utilizzo registrati sui portafogli utenti: solo crediti di pacchetti (abbonamenti, pacchetti acquistati, referral e concessioni admin, inclusi gli account admin), esclusi i crediti gratuiti degli utenti registrati. Usa invece «Crediti spesi per fonte» (credits-spent-by-source).",
     fields: {
-      resolution: { label: "Risoluzione", description: "Tempo di calcolo" },
+      resolution: {
+        label: "Risoluzione",
+        description: "Intervallo di calcolo",
+      },
       range: {
-        label: "Gamma di intervallo",
-        description: "Intervallo di tempo per query",
+        label: "Intervallo",
+        description: "Intervallo di tempo da interrogare",
       },
       lookback: {
-        label: "Lookback",
-        description: "Barre extra prima dell'inizio della gamma",
+        label: "Storico",
+        description: "Barre aggiuntive prima dell'inizio dell'intervallo",
       },
       result: {
-        label: "Tutte le spese degli utenti",
-        description: "Serie di tempo di uscita",
+        label: "Spesa pacchetti su portafogli utenti (Obsoleto)",
+        description: "Serie temporale in uscita",
       },
-      meta: { label: "Meta", description: "metadati di esecuzione del nodo" },
+      meta: { label: "Meta", description: "Metadati di esecuzione del nodo" },
     },
     success: {
-      title: "Crediti Spettacolo da parte degli utenti",
-      description: "Credits Spent della serie degli utenti restituiti",
+      title: "Spesa pacchetti su portafogli utenti calcolata",
+      description:
+        "Serie temporale della spesa pacchetti su portafogli utenti restituita",
     },
     errors: {
       unauthorized: {

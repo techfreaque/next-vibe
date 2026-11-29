@@ -1,10 +1,10 @@
 export const translations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
-    titleShort: "Leads: All Spend",
-    title: "All Spend by Leads (paid + free)",
+    titleShort: "Lead Wallets (Legacy)",
+    title: "Lead-Wallet Spend (Legacy)",
     description:
-      "Credits spent by guest/lead wallets, paid and free combined. NOT the cap axis - see Free-Tier Spend.",
+      "Legacy. Sums usage debits booked on lead wallets, which hold free credits for guests, signed-in accounts, and admins alike (not guests only, and not paid credits). Use Credits Spent by Source (credits-spent-by-source) instead, or Free-Tier Spend for the daily cap axis.",
     fields: {
       resolution: { label: "Resolution", description: "Computation timeframe" },
       range: { label: "Range", description: "Time range to query" },
@@ -13,14 +13,14 @@ export const translations = {
         description: "Extra bars before range start",
       },
       result: {
-        label: "All Spend by Leads",
+        label: "Lead-Wallet Spend (Legacy)",
         description: "Output time series",
       },
       meta: { label: "Meta", description: "Node execution metadata" },
     },
     success: {
-      title: "Credits Spent by Leads computed",
-      description: "Credits Spent by Leads series returned",
+      title: "Lead-wallet spend computed",
+      description: "Lead-wallet spend series returned",
     },
     errors: {
       unauthorized: {

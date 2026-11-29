@@ -3,29 +3,32 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
-    titleShort: "Lead: spesa totale",
-    title: "Spesa totale dei lead (crediti acquistati e gratuiti)",
+    titleShort: "Portafogli lead (Obsoleto)",
+    title: "Spesa dei portafogli lead (Obsoleto)",
     description:
-      "Crediti acquistati e gratuiti spesi dai portafogli dei lead o di chi usa il servizio senza account. Per misurare il consumo rispetto al limite, consulta la spesa del piano gratuito.",
+      "Obsoleto. Somma gli addebiti di utilizzo registrati sui portafogli lead, che contengono i crediti gratuiti di ospiti, account registrati e admin insieme (non solo ospiti, nessun credito a pagamento). Usa invece «Crediti spesi per fonte» (credits-spent-by-source), oppure «Spesa di livello gratuito» per il limite giornaliero.",
     fields: {
-      resolution: { label: "Risoluzione", description: "Tempo di calcolo" },
+      resolution: {
+        label: "Risoluzione",
+        description: "Intervallo di calcolo",
+      },
       range: {
-        label: "Gamma di intervallo",
-        description: "Intervallo di tempo per query",
+        label: "Intervallo",
+        description: "Intervallo di tempo da interrogare",
       },
       lookback: {
-        label: "Lookback",
-        description: "Barre extra prima dell'inizio della gamma",
+        label: "Storico",
+        description: "Barre aggiuntive prima dell'inizio dell'intervallo",
       },
       result: {
-        label: "Spesa totale dei lead",
-        description: "Serie di tempo di uscita",
+        label: "Spesa dei portafogli lead (Obsoleto)",
+        description: "Serie temporale in uscita",
       },
-      meta: { label: "Meta", description: "metadati di esecuzione del nodo" },
+      meta: { label: "Meta", description: "Metadati di esecuzione del nodo" },
     },
     success: {
-      title: "Spesa dei lead calcolata",
-      description: "Serie temporale della spesa dei lead disponibile",
+      title: "Spesa dei portafogli lead calcolata",
+      description: "Serie temporale della spesa dei portafogli lead restituita",
     },
     errors: {
       unauthorized: {

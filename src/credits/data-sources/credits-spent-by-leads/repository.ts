@@ -1,7 +1,10 @@
 /**
- * Credits Spent By Leads - Repository
+ * Credits Spent By Leads (Legacy) - Repository
  * Server-only. DB access.
- * Sum of USAGE transactions from lead wallets per resolution bucket.
+ * Legacy wallet-split series: sums USAGE debits (excluding signup carryover)
+ * booked on lead wallets (credit_wallets.lead_id IS NOT NULL) per UTC bucket.
+ * Since the credit-pool rework, lead wallets hold free credits for guests,
+ * signed-in accounts, and admins alike. Superseded by credits-spent-by-source.
  */
 
 import "server-only";

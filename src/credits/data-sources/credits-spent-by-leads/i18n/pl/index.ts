@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
-    titleShort: "Leady: całość",
-    title: "Całe wydatki leadów (płatne + darmowe)",
+    titleShort: "Portfele leadów (Przestarzałe)",
+    title: "Zużycie z portfeli leadów (Przestarzałe)",
     description:
-      "Kredyty wydane z portfeli gości/leadów, płatne i darmowe razem. To nie oś limitu - zobacz Wydatki darmowe.",
+      "Przestarzałe. Sumuje obciążenia zaksięgowane na portfelach leadów, które przechowują darmowe kredyty gości, zalogowanych kont i adminów razem (nie samych gości i bez kredytów płatnych). Zamiast tego użyj „Wydane kredyty wg źródła” (credits-spent-by-source) albo „Wydatki darmowe” dla dziennego limitu.",
     fields: {
       resolution: {
         label: "Rozdzielczość",
@@ -18,14 +18,14 @@ export const translations: typeof enTranslations = {
         description: "Dodatkowe słupki przed początkiem zakresu",
       },
       result: {
-        label: "Całe wydatki leadów",
+        label: "Zużycie z portfeli leadów (Przestarzałe)",
         description: "Wyjściowa seria czasowa",
       },
       meta: { label: "Meta", description: "Metadane wykonania węzła" },
     },
     success: {
-      title: "Kredyty wydane przez leady obliczone",
-      description: "Seria kredytów wydanych przez leady zwrócona",
+      title: "Zużycie z portfeli leadów obliczone",
+      description: "Zwrócono serię zużycia z portfeli leadów",
     },
     errors: {
       unauthorized: {

@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
-    titleShort: "लीड्स: कुल ख़र्च",
-    title: "लीड्स का कुल ख़र्च (पेड + फ़्री)",
+    titleShort: "लीड वॉलेट (लेगेसी)",
+    title: "लीड-वॉलेट ख़र्च (लेगेसी)",
     description:
-      "गेस्ट/लीड वॉलेट का ख़र्च किया क्रेडिट, पेड और फ़्री मिलाकर। कैप का पैमाना नहीं, फ़्री-टियर ख़र्च देखें।",
+      'लेगेसी। लीड वॉलेट पर दर्ज सभी उपयोग कटौतियों का जोड़, जिनमें गेस्ट, साइन-इन अकाउंट और एडमिन तीनों के फ़्री क्रेडिट होते हैं (सिर्फ़ गेस्ट नहीं, और पेड क्रेडिट नहीं)। इसके बजाय "स्रोत के हिसाब से खर्च हुए क्रेडिट" (credits-spent-by-source) या दैनिक सीमा के लिए "फ़्री-टियर खर्च" इस्तेमाल करें।',
     fields: {
       resolution: { label: "रेज़ोल्यूशन", description: "गणना की समय-अवधि" },
       range: { label: "रेंज", description: "क्वेरी की समय-सीमा" },
@@ -15,14 +15,14 @@ export const translations: typeof enTranslations = {
         description: "रेंज शुरू होने से पहले के अतिरिक्त बार",
       },
       result: {
-        label: "लीड्स का कुल ख़र्च",
+        label: "लीड-वॉलेट ख़र्च (लेगेसी)",
         description: "आउटपुट टाइम सीरीज़",
       },
       meta: { label: "मेटा", description: "नोड एक्ज़ीक्यूशन मेटाडेटा" },
     },
     success: {
-      title: "लीड्स का ख़र्च किया क्रेडिट गिना गया",
-      description: "लीड्स के ख़र्च किए क्रेडिट की सीरीज़ लौटाई गई",
+      title: "लीड-वॉलेट ख़र्च की गणना हो गई",
+      description: "लीड-वॉलेट ख़र्च की सीरीज़ लौटाई गई",
     },
     errors: {
       unauthorized: {

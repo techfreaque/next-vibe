@@ -3,29 +3,30 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
-    titleShort: "Usuarios: Todos los gastos",
-    title: "Todo el gasto por los usuarios (pagado + gratis)",
+    titleShort: "Carteras de usuarios (Obsoleto)",
+    title: "Gasto de paquetes en carteras de usuarios (Obsoleto)",
     description:
-      "Créditos gastados por billeteras de usuario firmadas, pagados y combinados gratuitos. NOT el eje de la gorra - ver Free-Tier Spend.",
+      "Obsoleto. Suma los cargos de uso registrados en carteras de usuarios: solo créditos de paquetes (suscripciones, paquetes comprados, referidos y concesiones de admin, incluidas cuentas de admin), sin los créditos gratuitos de usuarios registrados. Usa «Créditos gastados por origen» (credits-spent-by-source).",
     fields: {
-      resolution: { label: "Resolución", description: "Plazo de cálculo" },
+      resolution: { label: "Resolución", description: "Intervalo de cálculo" },
       range: {
         label: "Rango",
         description: "Rango de tiempo para la consulta",
       },
       lookback: {
-        label: "Mira atrás.",
-        description: "Barras extra antes de empezar el rango",
+        label: "Retrospectiva",
+        description: "Barras adicionales antes del inicio del rango",
       },
       result: {
-        label: "Todo gastado por los Usuarios",
-        description: "Serie de tiempo de producción",
+        label: "Gasto de paquetes en carteras de usuarios (Obsoleto)",
+        description: "Serie temporal de salida",
       },
-      meta: { label: "Meta", description: "Metadatos de ejecución de nodos" },
+      meta: { label: "Meta", description: "Metadatos de ejecución del nodo" },
     },
     success: {
-      title: "Créditos gastados por los Usuarios calculados",
-      description: "Créditos gastados por la serie de Usuarios devueltos",
+      title: "Gasto de paquetes en carteras de usuarios calculado",
+      description:
+        "Serie temporal de gasto de paquetes en carteras de usuarios devuelta",
     },
     errors: {
       unauthorized: {

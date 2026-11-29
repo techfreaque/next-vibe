@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
-    titleShort: "Nutzer: Gesamtausgaben",
-    title: "Gesamtausgaben der Nutzer (bezahlt + gratis)",
+    titleShort: "Nutzer-Wallets (Veraltet)",
+    title: "Nutzer-Wallet-Paketverbrauch (Veraltet)",
     description:
-      "Credits, die Nutzer-Wallets ausgegeben haben, bezahlt und gratis zusammen. Nicht die Cap-Achse - siehe Gratis-Ausgaben.",
+      "Veraltet. Summiert Nutzungsabbuchungen auf Nutzer-Wallets: nur Paket-Credits (Abos, gekaufte Pakete, Empfehlungen und Admin-Gutschriften, inklusive Admin-Konten), ohne Gratis-Credits angemeldeter Nutzer. Stattdessen „Ausgegebene Credits nach Quelle“ (credits-spent-by-source) verwenden.",
     fields: {
       resolution: { label: "Auflösung", description: "Berechnungszeitrahmen" },
       range: { label: "Bereich", description: "Abzufragender Zeitraum" },
@@ -15,14 +15,14 @@ export const translations: typeof enTranslations = {
         description: "Extra Balken vor Bereichsstart",
       },
       result: {
-        label: "Gesamtausgaben der Nutzer",
+        label: "Nutzer-Wallet-Paketverbrauch (Veraltet)",
         description: "Ausgabe-Zeitreihe",
       },
       meta: { label: "Meta", description: "Knotenausführungsmetadaten" },
     },
     success: {
-      title: "Von Nutzern ausgegebene Credits berechnet",
-      description: "Von Nutzern ausgegebene Credits-Reihe zurückgegeben",
+      title: "Nutzer-Wallet-Paketverbrauch berechnet",
+      description: "Nutzer-Wallet-Paketverbrauchsreihe zurückgegeben",
     },
     errors: {
       unauthorized: {

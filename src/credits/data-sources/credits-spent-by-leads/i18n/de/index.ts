@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
-    titleShort: "Leads: Gesamtausgaben",
-    title: "Gesamtausgaben der Leads (bezahlt + gratis)",
+    titleShort: "Lead-Wallets (Veraltet)",
+    title: "Lead-Wallet-Verbrauch (Veraltet)",
     description:
-      "Credits, die Gast-/Lead-Wallets ausgegeben haben, bezahlt und gratis zusammen. Nicht die Cap-Achse - siehe Gratis-Ausgaben.",
+      "Veraltet. Summiert Nutzungsabbuchungen auf Lead-Wallets, die Gratis-Credits für Gäste, angemeldete Konten und Admins gleichermaßen halten (nicht nur Gäste, keine bezahlten Credits). Stattdessen „Ausgegebene Credits nach Quelle“ (credits-spent-by-source) verwenden, oder „Gratis-Ausgaben“ für das Tageslimit.",
     fields: {
       resolution: { label: "Auflösung", description: "Berechnungszeitrahmen" },
       range: { label: "Bereich", description: "Abzufragender Zeitraum" },
@@ -15,14 +15,14 @@ export const translations: typeof enTranslations = {
         description: "Extra Balken vor Bereichsstart",
       },
       result: {
-        label: "Gesamtausgaben der Leads",
+        label: "Lead-Wallet-Verbrauch (Veraltet)",
         description: "Ausgabe-Zeitreihe",
       },
       meta: { label: "Meta", description: "Knotenausführungsmetadaten" },
     },
     success: {
-      title: "Von Leads ausgegebene Credits berechnet",
-      description: "Von Leads ausgegebene Credits-Reihe zurückgegeben",
+      title: "Lead-Wallet-Verbrauch berechnet",
+      description: "Lead-Wallet-Verbrauchsreihe zurückgegeben",
     },
     errors: {
       unauthorized: {

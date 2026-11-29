@@ -3,29 +3,29 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
-    titleShort: "Prospectos: gasto total",
-    title: "Gasto total de prospectos (créditos pagados y gratis)",
+    titleShort: "Carteras de leads (Obsoleto)",
+    title: "Gasto de carteras de leads (Obsoleto)",
     description:
-      "Créditos pagados y gratis que gastan los prospectos o quienes usan el servicio sin cuenta. Para medir el consumo frente al límite, consulta el gasto del plan gratuito.",
+      "Obsoleto. Suma los cargos de uso registrados en carteras de leads, que guardan créditos gratuitos tanto de invitados como de cuentas registradas y administradores (no solo invitados, ni créditos de pago). Usa «Créditos gastados por origen» (credits-spent-by-source), o el gasto del plan gratuito para el límite diario.",
     fields: {
-      resolution: { label: "Resolución", description: "Plazo de cálculo" },
+      resolution: { label: "Resolución", description: "Intervalo de cálculo" },
       range: {
         label: "Rango",
         description: "Rango de tiempo para la consulta",
       },
       lookback: {
-        label: "Mira atrás.",
-        description: "Barras extra antes de empezar el rango",
+        label: "Retrospectiva",
+        description: "Barras adicionales antes del inicio del rango",
       },
       result: {
-        label: "Gasto total de prospectos",
-        description: "Serie de tiempo de producción",
+        label: "Gasto de carteras de leads (Obsoleto)",
+        description: "Serie temporal de salida",
       },
-      meta: { label: "Meta", description: "Metadatos de ejecución de nodos" },
+      meta: { label: "Meta", description: "Metadatos de ejecución del nodo" },
     },
     success: {
-      title: "Gasto de prospectos calculado",
-      description: "Serie temporal de gasto de prospectos disponible",
+      title: "Gasto de carteras de leads calculado",
+      description: "Serie temporal de gasto de carteras de leads devuelta",
     },
     errors: {
       unauthorized: {

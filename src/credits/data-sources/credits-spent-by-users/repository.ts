@@ -1,7 +1,12 @@
 /**
- * Credits Spent By Users - Repository
+ * Credits Spent By Users (Legacy) - Repository
  * Server-only. DB access.
- * Sum of USAGE transactions from user wallets per resolution bucket.
+ * Legacy wallet-split series: sums USAGE debits (excluding signup carryover)
+ * booked on user wallets (credit_wallets.user_id IS NOT NULL) per UTC bucket.
+ * Since the credit-pool rework, user wallets hold credit packs only
+ * (subscriptions, purchased packs, referral, and admin grants, including
+ * admin accounts); signed-in users' free credits are booked on lead wallets.
+ * Superseded by credits-spent-by-source.
  */
 
 import "server-only";

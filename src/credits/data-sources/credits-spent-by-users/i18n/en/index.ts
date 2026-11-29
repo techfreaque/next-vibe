@@ -1,10 +1,10 @@
 export const translations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
-    titleShort: "Users: All Spend",
-    title: "All Spend by Users (paid + free)",
+    titleShort: "User Wallets (Legacy)",
+    title: "User-Wallet Pack Spend (Legacy)",
     description:
-      "Credits spent by signed-in user wallets, paid and free combined. NOT the cap axis - see Free-Tier Spend.",
+      "Legacy. Sums usage debits booked on user wallets: pack credits only (subscriptions, purchased packs, referral, and admin grants, including admin accounts), excluding signed-in users' free credits. Use Credits Spent by Source (credits-spent-by-source) instead.",
     fields: {
       resolution: { label: "Resolution", description: "Computation timeframe" },
       range: { label: "Range", description: "Time range to query" },
@@ -13,14 +13,14 @@ export const translations = {
         description: "Extra bars before range start",
       },
       result: {
-        label: "All Spend by Users",
+        label: "User-Wallet Pack Spend (Legacy)",
         description: "Output time series",
       },
       meta: { label: "Meta", description: "Node execution metadata" },
     },
     success: {
-      title: "Credits Spent by Users computed",
-      description: "Credits Spent by Users series returned",
+      title: "User-wallet pack spend computed",
+      description: "User-wallet pack spend series returned",
     },
     errors: {
       unauthorized: {

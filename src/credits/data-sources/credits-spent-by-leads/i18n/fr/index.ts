@@ -5,10 +5,10 @@ export const translations: typeof enTranslations = {
     vibeSense: "vibe-sense",
   },
   post: {
-    titleShort: "Leads : toutes dépenses",
-    title: "Toutes les dépenses des leads (payant + gratuit)",
+    titleShort: "Portefeuilles leads (Obsolète)",
+    title: "Dépenses des portefeuilles leads (Obsolète)",
     description:
-      "Crédits dépensés par les portefeuilles invités/leads, payants et gratuits confondus. Ce n'est PAS l'axe du plafond : voir « Dépenses gratuites ».",
+      "Obsolète. Additionne les débits d'usage imputés aux portefeuilles leads, qui contiennent les crédits gratuits des invités, des comptes connectés et des admins réunis (pas seulement les invités, aucun crédit payant). Utilisez plutôt « Crédits dépensés par source » (credits-spent-by-source), ou « Dépenses gratuites » pour le plafond quotidien.",
     fields: {
       resolution: {
         label: "Résolution",
@@ -23,7 +23,7 @@ export const translations: typeof enTranslations = {
         description: "Barres supplémentaires avant le début de la période",
       },
       result: {
-        label: "Toutes les dépenses des leads",
+        label: "Dépenses des portefeuilles leads (Obsolète)",
         description: "Série temporelle en sortie",
       },
       meta: {
@@ -32,8 +32,8 @@ export const translations: typeof enTranslations = {
       },
     },
     success: {
-      title: "Crédits dépensés par les leads : calcul terminé",
-      description: "Série « Crédits dépensés par les leads » renvoyée",
+      title: "Dépenses des portefeuilles leads calculées",
+      description: "Série « Dépenses des portefeuilles leads » renvoyée",
     },
     errors: {
       unauthorized: {

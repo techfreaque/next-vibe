@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   tags: { vibeSense: "vibe-sense" },
   post: {
-    titleShort: "Kontakty: celková spotreba",
-    title: "Celková spotreba kontaktov (platená aj bezplatná)",
+    titleShort: "Peňaženky kontaktov (Zastarané)",
+    title: "Spotreba z peňaženiek kontaktov (Zastarané)",
     description:
-      "Platené aj bezplatné kredity minuté z peňaženiek hostí a kontaktov. Na sledovanie verejného limitu použite metriku spotreby v bezplatnom programe.",
+      "Zastarané. Sčítava odpočty spotreby zaúčtované na peňaženkách kontaktov, ktoré držia bezplatné kredity hostí, prihlásených účtov aj správcov spolu (nie iba hostí a bez platených kreditov). Použite radšej „Spotreba kreditov podľa zdroja“ (credits-spent-by-source) alebo „Spotreba v bezplatnom programe“ pre denný limit.",
     fields: {
       resolution: {
         label: "Časový krok",
@@ -21,14 +21,14 @@ export const translations: typeof enTranslations = {
         description: "Počet ďalších intervalov pred začiatkom obdobia",
       },
       result: {
-        label: "Celková spotreba kontaktov",
+        label: "Spotreba z peňaženiek kontaktov (Zastarané)",
         description: "Výstupný časový rad",
       },
       meta: { label: "Metadáta", description: "Metadáta o vykonaní uzla" },
     },
     success: {
-      title: "Spotreba kreditov kontaktmi je vypočítaná",
-      description: "Časový rad spotreby kreditov kontaktmi je k dispozícii",
+      title: "Spotreba z peňaženiek kontaktov je vypočítaná",
+      description: "Časový rad spotreby z peňaženiek kontaktov je k dispozícii",
     },
     errors: {
       unauthorized: {
