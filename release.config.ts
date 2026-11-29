@@ -24,7 +24,7 @@ const releaseConfig: ReleaseConfig = {
 
   // Global version for synchronized releases (optional)
   // When set, all packages will use this version
-  globalVersion: "3.3.3",
+  globalVersion: "3.3.4",
 
   // Branch configuration
   branch: {
