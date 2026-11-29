@@ -674528,6 +674528,20 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "resultMessage": {
+          "type": "text",
+          "label": "Estado",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "schemaType": "object"
@@ -693135,7 +693149,7 @@
     "credits": 0
   },
   {
-    "toolName": "vibe_remote-connection_instanceId_DELETE",
+    "toolName": "remote-disconnect",
     "title": "Desconexión",
     "titleShort": "Desconexión",
     "description": "Eliminar esta conexión remota y cerrar el canal WebSocket",
@@ -693187,6 +693201,7 @@
     "instanceId": "local",
     "category": "devTools",
     "tags": ["Conexión remota"],
+    "aliases": ["remote-disconnect"],
     "credits": 0
   },
   {

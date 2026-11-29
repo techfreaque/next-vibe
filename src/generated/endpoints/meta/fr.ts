@@ -30661,7 +30661,13 @@ export const endpointsMeta: EndpointMeta[] = [
           },
         },
       },
-      responses: { default: { connected: true } },
+      responses: {
+        default: {
+          connected: true,
+          resultMessage:
+            "Connected to https://unbottled.ai. AI requests now run on your unbottled.ai credits.",
+        },
+      },
     },
   },
   {
@@ -32143,7 +32149,7 @@ export const endpointsMeta: EndpointMeta[] = [
     },
   },
   {
-    toolName: "vibe_remote-connection_instanceId_DELETE",
+    toolName: "remote-disconnect",
     method: "DELETE",
     path: ["vibe", "remote-connection", "[instanceId]"],
     allowedRoles: ["enums.userRole.customer", "enums.userRole.admin"],

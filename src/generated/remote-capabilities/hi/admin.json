@@ -674528,6 +674528,20 @@
             "response": true
           },
           "schemaType": "primitive"
+        },
+        "resultMessage": {
+          "type": "text",
+          "label": "स्थिति",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         }
       },
       "schemaType": "object"
@@ -693135,7 +693149,7 @@
     "credits": 0
   },
   {
-    "toolName": "vibe_remote-connection_instanceId_DELETE",
+    "toolName": "remote-disconnect",
     "title": "डिस्कनेक्ट करें",
     "titleShort": "डिस्कनेक्ट करें",
     "description": "इस रिमोट कनेक्शन को हटाएँ और WebSocket चैनल बंद करें",
@@ -693187,6 +693201,7 @@
     "instanceId": "local",
     "category": "devTools",
     "tags": ["रिमोट कनेक्शन"],
+    "aliases": ["remote-disconnect"],
     "credits": 0
   },
   {

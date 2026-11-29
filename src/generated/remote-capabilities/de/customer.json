@@ -295092,7 +295092,7 @@
     "credits": 0
   },
   {
-    "toolName": "vibe_remote-connection_instanceId_DELETE",
+    "toolName": "remote-disconnect",
     "title": "Trennen",
     "titleShort": "Trennen",
     "description": "Diese Fernverbindung entfernen und den WebSocket-Kanal schließen",
@@ -295144,6 +295144,7 @@
     "instanceId": "local",
     "category": "devTools",
     "tags": ["Fernverbindung"],
+    "aliases": ["remote-disconnect"],
     "credits": 0
   },
   {

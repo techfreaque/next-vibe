@@ -295092,7 +295092,7 @@
     "credits": 0
   },
   {
-    "toolName": "vibe_remote-connection_instanceId_DELETE",
+    "toolName": "remote-disconnect",
     "title": "Odpojiť",
     "titleShort": "Odpojiť",
     "description": "Odstráni vzdialené pripojenie a zatvorí kanál WebSocket.",
@@ -295144,6 +295144,7 @@
     "instanceId": "local",
     "category": "devTools",
     "tags": ["Vzdialené pripojenie"],
+    "aliases": ["remote-disconnect"],
     "credits": 0
   },
   {
