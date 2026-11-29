@@ -544,7 +544,9 @@ const { POST } = createEndpoint({
         label: "post.timezone.label",
         description: "post.timezone.description",
         columns: 6,
-        schema: z.string(),
+        // Older callers omit the timezone. Scheduling and prompt dates fall
+        // back to UTC until a caller supplies its own timezone.
+        schema: z.string().default("UTC"),
       }),
 
       // === GENERATIVE MEDIA SETTINGS (image/audio models) ===
