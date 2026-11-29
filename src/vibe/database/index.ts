@@ -24,6 +24,7 @@ export {
   getLivePgliteClient,
   isPglite,
   pgliteClient,
+  retryPgliteOperation,
   serialisePgliteAccess,
 } from "./client";
 export { jsonbBool, supportsAdvancedSql } from "./compat";

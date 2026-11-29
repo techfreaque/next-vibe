@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { and, DrizzleQueryError, eq } from "drizzle-orm";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -15,7 +15,8 @@ import {
   success,
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
-import { db } from "../../database";
+import { db, retryPgliteOperation } from "../../database";
+import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
 import type { EndpointLogger } from "../../logger/types";
 import { createDefaultCliUser } from "../../platforms/cli/auth/cli-user";
 import type { NewUserRole, UserRole } from "../user/db";
@@ -48,40 +49,32 @@ export class UserRolesRepository {
         return success([]);
       }
 
-      const results = await db
-        .select()
-        .from(userRoles)
-        .where(eq(userRoles.userId, userId));
+      const results = await retryPgliteOperation(
+        () => db.select().from(userRoles).where(eq(userRoles.userId, userId)),
+        (error) => {
+          logger.error(
+            "Error finding user roles by user ID. Retrying.",
+            databaseFailureDiagnostics(error),
+          );
+        },
+      );
 
       return success(results);
     } catch (error) {
-      const parsedError = parseError(error);
-
-      // Safety check for logger
-      if (logger && typeof logger.error === "function") {
-        logger.error("Error finding user roles by user ID", parseError(error));
-      }
+      const details = databaseFailureDiagnostics(
+        error instanceof Error ? error : parseError(error),
+      );
+      logger.error(
+        "Error finding user roles by user ID",
+        error instanceof DrizzleQueryError ? details : parseError(error),
+      );
 
       const { t } = scopedTranslation.scopedT(locale);
-
-      // Check if this is a database connection error
-      if (
-        parsedError.message.includes("ECONNREFUSED") ||
-        parsedError.message.includes("connect")
-      ) {
-        return fail({
-          message: t("errors.find_failed", {
-            userId,
-            error: parsedError.message,
-          }),
-          errorType: ErrorResponseTypes.DATABASE_ERROR,
-        });
-      }
-
       return fail({
         message: t("errors.find_failed", {
           userId,
-          error: parsedError.message,
+          error:
+            details.driverFailure ?? details.databaseCode ?? details.errorType,
         }),
         errorType: ErrorResponseTypes.DATABASE_ERROR,
       });

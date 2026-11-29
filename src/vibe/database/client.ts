@@ -307,7 +307,11 @@ declare global {
 async function ensurePgliteOwner(
   port: number,
   resolvedUrl: string,
-  reason: "startup" | "connection-recovery" | "idle-recovery",
+  reason:
+    | "startup"
+    | "connection-recovery"
+    | "idle-recovery"
+    | "operation-recovery",
 ): Promise<void> {
   if (!g[PGLITE_GLOBAL_KEY]) {
     globalThis.__vibePgliteOwnership ??= (async (): Promise<void> => {
@@ -330,7 +334,7 @@ async function ensurePgliteOwner(
         }
         servePgliteOn(claimed, fresh);
         g[PGLITE_GLOBAL_KEY] = fresh;
-        pgliteLogger.info("[pglite] Loopback ownership acquired", {
+        pgliteLogger.debug("[pglite] Loopback ownership acquired", {
           port,
           processId: process.pid,
           reason,
@@ -354,6 +358,36 @@ async function ensurePgliteOwner(
     await globalThis.__vibePgliteOwnership;
   }
   pgliteClient = g[PGLITE_GLOBAL_KEY] ?? null;
+}
+
+/** Replay a read or an explicitly idempotent statement once after transport loss. */
+export async function retryPgliteOperation<T>(
+  operation: () => PromiseLike<T>,
+  onRetry: (error: Error) => void,
+): Promise<T> {
+  if (!isPglite) {
+    return operation();
+  }
+  try {
+    return await operation();
+  } catch (error) {
+    if (!(error instanceof Error)) {
+      return Promise.reject(error);
+    }
+    const driver = error.cause instanceof Error ? error.cause : error;
+    if (!isTransientConnectError(driver)) {
+      return Promise.reject(error);
+    }
+
+    onRetry(error);
+    const resolvedUrl = resolvePgliteUrl(DATABASE_URL);
+    await ensurePgliteOwner(
+      getPglitePort(resolvedUrl),
+      resolvedUrl,
+      "operation-recovery",
+    );
+    return operation();
+  }
 }
 
 /** Non-null only in the process that owns the PGlite WASM instance. */

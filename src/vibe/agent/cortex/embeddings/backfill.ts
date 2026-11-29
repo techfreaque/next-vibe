@@ -8,7 +8,9 @@ import "server-only";
  */
 import { and, asc, eq, gt, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
-import { db, getLongRunningDb } from "next-vibe/database";
+import { db, getLongRunningDb, retryPgliteOperation } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { cortexNodes } from "../db";
 import { CortexNodeType } from "../enum";
@@ -272,7 +274,10 @@ export async function materializeAllVirtualMounts(): Promise<number> {
  * Scans by primary key so each eligible node is visited once per run.
  * Returns the number of nodes processed.
  */
-export async function backfillEmbeddings(force = false): Promise<{
+export async function backfillEmbeddings(
+  logger: EndpointLogger,
+  force = false,
+): Promise<{
   processed: number;
   failed: number;
   skipped: number;
@@ -356,12 +361,30 @@ export async function backfillEmbeddings(force = false): Promise<{
 
       const contentHash = computeEmbeddingHash(node.path, textToEmbed);
 
-      await db
-        .update(cortexNodes)
-        .set({ embedding, contentHash })
-        .where(eq(cortexNodes.id, node.id));
-
-      processed++;
+      const updated = await retryPgliteOperation(
+        () =>
+          db
+            .update(cortexNodes)
+            .set({ embedding, contentHash })
+            .where(
+              and(
+                eq(cortexNodes.id, node.id),
+                eq(cortexNodes.path, node.path),
+                eq(cortexNodes.isDeleted, false),
+                sql`${cortexNodes.content} IS NOT DISTINCT FROM ${node.content}`,
+                isNull(cortexNodes.embedding),
+              ),
+            )
+            .returning({ id: cortexNodes.id }),
+        (error) => {
+          logger.warn("[cortex] node embedding write failed. Retrying.", {
+            nodeId: node.id,
+            ...databaseFailureDiagnostics(error),
+          });
+        },
+      );
+      processed += updated.length;
+      skipped += updated.length === 0 ? 1 : 0;
     }
 
     // Rate limit between batches
@@ -378,7 +401,10 @@ export async function backfillEmbeddings(force = false): Promise<{
  * One-time migration — after this, syncMessageEmbeddings at stream end keeps them current.
  * Rate-limited: same BATCH_SIZE / BATCH_DELAY_MS as cortex node backfill.
  */
-export async function backfillMessageEmbeddings(force = false): Promise<{
+export async function backfillMessageEmbeddings(
+  logger: EndpointLogger,
+  force = false,
+): Promise<{
   processed: number;
   failed: number;
   skipped: number;
@@ -458,12 +484,29 @@ export async function backfillMessageEmbeddings(force = false): Promise<{
         continue;
       }
 
-      await db
-        .update(chatMessages)
-        .set({ embedding, embeddingHash: hash })
-        .where(eq(chatMessages.id, msg.id));
-
-      processed++;
+      const updated = await retryPgliteOperation(
+        () =>
+          db
+            .update(chatMessages)
+            .set({ embedding, embeddingHash: hash })
+            .where(
+              and(
+                eq(chatMessages.id, msg.id),
+                eq(chatMessages.role, msg.role),
+                sql`${chatMessages.content} IS NOT DISTINCT FROM ${msg.content}`,
+                isNull(chatMessages.embedding),
+              ),
+            )
+            .returning({ id: chatMessages.id }),
+        (error) => {
+          logger.warn("[cortex] message embedding write failed. Retrying.", {
+            messageId: msg.id,
+            ...databaseFailureDiagnostics(error),
+          });
+        },
+      );
+      processed += updated.length;
+      skipped += updated.length === 0 ? 1 : 0;
     }
 
     if (batch.length === BATCH_SIZE) {

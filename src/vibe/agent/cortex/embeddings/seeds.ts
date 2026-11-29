@@ -1,6 +1,8 @@
 import "server-only";
 
+import { DrizzleQueryError } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { formatDatabase } from "next-vibe/logger/formatters";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -45,53 +47,51 @@ async function setStoredModel(model: string): Promise<void> {
  * embeddings are cleared first so the backfill re-embeds at platform cost
  * (no user credit deduction). Otherwise only missing embeddings are filled.
  */
-function runBackfill(logger: EndpointLogger): void {
+async function runBackfill(logger: EndpointLogger): Promise<void> {
   const startedAt = performance.now();
-  void import("./service").then(({ EMBEDDING_MODEL }) =>
-    getStoredModel()
-      .then((stored) => {
-        const modelChanged = stored !== null && stored !== EMBEDDING_MODEL;
-        if (modelChanged) {
-          logger.info(
-            "[cortex] embedding model changed — clearing all embeddings",
-            {
-              from: stored,
-              to: EMBEDDING_MODEL,
-            },
-          );
-        }
-        return import("./backfill").then(
-          ({ backfillEmbeddings, backfillMessageEmbeddings }) =>
-            Promise.all([
-              backfillEmbeddings(modelChanged),
-              backfillMessageEmbeddings(modelChanged),
-            ]).then(([nodes, messages]) => {
-              const total = nodes.processed + messages.processed;
-              const elapsedMs = Math.round(performance.now() - startedAt);
-              logger.info(
-                formatDatabase(
-                  `Embeddings: ${total} indexed in ${elapsedMs} ms${modelChanged ? " (model changed)" : ""}. ` +
-                    `Nodes ${nodes.processed} indexed, ${nodes.failed} failed, ${nodes.skipped} skipped. ` +
-                    `Messages ${messages.processed} indexed, ${messages.failed} failed, ${messages.skipped} skipped.`,
-                  "🔍",
-                ),
-              );
-              return setStoredModel(EMBEDDING_MODEL);
-            }),
-        );
-      })
-      .catch((err: Error) => {
-        logger.warn("[cortex] embedding backfill failed", parseError(err));
-      }),
-  );
+  try {
+    const { EMBEDDING_MODEL } = await import("./service");
+    const stored = await getStoredModel();
+    const modelChanged = stored !== null && stored !== EMBEDDING_MODEL;
+    if (modelChanged) {
+      logger.info("[cortex] embedding model changed, clearing all embeddings", {
+        from: stored,
+        to: EMBEDDING_MODEL,
+      });
+    }
+    const { backfillEmbeddings, backfillMessageEmbeddings } =
+      await import("./backfill");
+    const [nodes, messages] = await Promise.all([
+      backfillEmbeddings(logger, modelChanged),
+      backfillMessageEmbeddings(logger, modelChanged),
+    ]);
+    const total = nodes.processed + messages.processed;
+    const elapsedMs = Math.round(performance.now() - startedAt);
+    logger.info(
+      formatDatabase(
+        `Embeddings: ${total} indexed in ${elapsedMs} ms${modelChanged ? " (model changed)" : ""}. ` +
+          `Nodes ${nodes.processed} indexed, ${nodes.failed} failed, ${nodes.skipped} skipped. ` +
+          `Messages ${messages.processed} indexed, ${messages.failed} failed, ${messages.skipped} skipped.`,
+        "🔍",
+      ),
+    );
+    await setStoredModel(EMBEDDING_MODEL);
+  } catch (error) {
+    logger.warn(
+      "[cortex] embedding backfill failed",
+      error instanceof DrizzleQueryError
+        ? databaseFailureDiagnostics(error)
+        : parseError(error),
+    );
+  }
 }
 
 export function dev(logger: EndpointLogger): void {
-  runBackfill(logger);
+  void runBackfill(logger);
 }
 
 export function prod(logger: EndpointLogger): void {
-  runBackfill(logger);
+  void runBackfill(logger);
 }
 
 export function test(): void {

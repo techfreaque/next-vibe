@@ -1,7 +1,9 @@
-import { afterAll, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, expect, it, mock } from "bun:test";
 
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { createLogger } from "next-vibe/logger/create-logger";
 
 import { ChatMessageRole } from "../../chat/enum";
 import { CortexNodeType } from "../enum";
@@ -15,13 +17,23 @@ const db = drizzle(pg, {
     },
   },
 });
-mock.module("next-vibe/database", () => ({ db, getLongRunningDb: () => db }));
+mock.module("next-vibe/database", () => ({
+  db,
+  getLongRunningDb: () => db,
+  retryPgliteOperation: <T>(operation: () => PromiseLike<T>) => operation(),
+}));
+const generateEmbedding = mock(async () => [0.5]);
+mock.module("./service", () => ({
+  EMBEDDING_MODEL: "saved-fixture",
+  computeEmbeddingHash: () => "fixture-node-hash",
+  generateEmbedding,
+}));
 
 afterAll(async () => {
   await pg.close();
 });
 
-it("advances past skipped rows in both backfills with constant bind counts", async () => {
+beforeAll(async () => {
   await pg.exec(`
     CREATE TABLE cortex_nodes (
       id uuid PRIMARY KEY, user_id uuid, path text, content text,
@@ -32,6 +44,11 @@ it("advances past skipped rows in both backfills with constant bind counts", asy
       embedding_hash text, embedding text
     );
   `);
+});
+
+const logger = createLogger(false, defaultLocale);
+
+it("advances past skipped rows in both backfills with constant bind counts", async () => {
   await pg.query(
     `INSERT INTO cortex_nodes (id, path, content, node_type, is_deleted)
      SELECT md5(i::text)::uuid, '/documents/fixture', '', $1, false
@@ -47,7 +64,35 @@ it("advances past skipped rows in both backfills with constant bind counts", asy
     await import("./backfill");
   const expected = { processed: 0, failed: 0, skipped: 11 };
   expect(
-    await Promise.all([backfillEmbeddings(), backfillMessageEmbeddings()]),
+    await Promise.all([
+      backfillEmbeddings(logger),
+      backfillMessageEmbeddings(logger),
+    ]),
   ).toEqual([expected, expected]);
   expect(bindCounts.toSorted((a, b) => a - b)).toEqual([3, 3, 4, 4, 4, 4]);
 }, 30_000);
+
+it("keeps an embedding committed while the backfill generated its saved vector", async () => {
+  await pg.exec("TRUNCATE chat_messages");
+  await pg.query(
+    "INSERT INTO chat_messages (id, role, content) VALUES (md5('fixture')::uuid, $1, 'saved message')",
+    [ChatMessageRole.USER],
+  );
+  generateEmbedding.mockImplementationOnce(async () => {
+    await pg.exec(
+      "UPDATE chat_messages SET embedding = '[1]', embedding_hash = 'newer'",
+    );
+    return [0.5];
+  });
+  const { backfillMessageEmbeddings } = await import("./backfill");
+  expect(await backfillMessageEmbeddings(logger)).toEqual({
+    processed: 0,
+    failed: 0,
+    skipped: 1,
+  });
+  expect(generateEmbedding).toHaveBeenCalledTimes(1);
+  expect(
+    (await pg.query("SELECT embedding, embedding_hash FROM chat_messages"))
+      .rows,
+  ).toEqual([{ embedding: "[1]", embedding_hash: "newer" }]);
+});
