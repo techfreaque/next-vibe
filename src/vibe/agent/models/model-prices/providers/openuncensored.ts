@@ -109,10 +109,16 @@ export function cheapestServingHost(
     .toSorted((a, b) => referencePrice(a) - referencePrice(b))[0];
 }
 
-type CatalogFailure = {
-  stage: "http" | "schema" | "invalid-json" | "body-read" | "transport" | "timeout";
+interface CatalogFailure {
+  stage:
+    | "http"
+    | "schema"
+    | "invalid-json"
+    | "body-read"
+    | "transport"
+    | "timeout";
   httpStatus: number | null;
-};
+}
 
 type CatalogLookup =
   | { ok: true; model: z.infer<typeof modelSchema> }
@@ -161,7 +167,11 @@ async function fetchModelCatalog(
           : err instanceof SyntaxError
             ? "invalid-json"
             : "body-read";
-    return { ok: false, reason: `${url}: ${error.message}`, catalogFailure: { stage, httpStatus } };
+    return {
+      ok: false,
+      reason: `${url}: ${error.message}`,
+      catalogFailure: { stage, httpStatus },
+    };
   }
 }
 
@@ -194,8 +204,13 @@ export async function fetchOpenUncensoredHostPrice(
   providerModel: string,
   hostName: string,
   fetchImpl: typeof globalThis.fetch,
+  upstreamModel?: string,
 ): Promise<
-  | { rates: undefined; status: "catalog-unavailable"; catalogFailure: CatalogFailure }
+  | {
+      rates: undefined;
+      status: "catalog-unavailable";
+      catalogFailure: CatalogFailure;
+    }
   | { rates: PricedHost; status: "found" }
   | {
       rates: undefined;
@@ -209,12 +224,36 @@ export async function fetchOpenUncensoredHostPrice(
 > {
   const lookup = await fetchModelCatalog(providerModel, fetchImpl);
   if (!lookup.ok) {
-    return { rates: undefined, status: "catalog-unavailable", catalogFailure: lookup.catalogFailure };
+    return {
+      rates: undefined,
+      status: "catalog-unavailable",
+      catalogFailure: lookup.catalogFailure,
+    };
   }
-  const host = lookup.model.providers?.find(
-    (entry) => entry?.name.toLowerCase() === hostName.toLowerCase(),
+  const providers = (lookup.model.providers ?? []).filter(
+    (entry): entry is OpenUncensoredHost => entry !== null,
+  );
+  const host = providers.find(
+    (entry) => entry.name.toLowerCase() === hostName.toLowerCase(),
   );
   if (!host) {
+    if (hostName.toLowerCase() === "openuncensored") {
+      // When the router names itself on a single-host model (e.g. kimi-k3.1-pro),
+      // the catalog's only host served it, unless the upstream-model header
+      // contradicts it. Several listed hosts (even if only one is priced)
+      // never identify the request: an unpriced one may have served it.
+      const sole = providers.length === 1 ? providers[0] : undefined;
+      const soleRates = sole ? readHostPrice(sole) : undefined;
+      if (
+        sole &&
+        soleRates &&
+        (!upstreamModel ||
+          upstreamModel === providerModel ||
+          upstreamModel === sole.upstream_model)
+      ) {
+        return { rates: soleRates, status: "found" };
+      }
+    }
     // The router may name itself even when the catalog lists several
     // different tariffs. None of those tariffs identifies this request.
     return {
@@ -223,9 +262,9 @@ export async function fetchOpenUncensoredHostPrice(
         hostName.toLowerCase() === "openuncensored"
           ? "router-name-unlisted"
           : "host-unlisted",
-      catalogHosts: (lookup.model.providers ?? [])
+      catalogHosts: providers
         .flatMap((entry) =>
-          entry && /^[a-z0-9_.-]{1,64}$/i.test(entry.name) ? [entry.name] : [],
+          /^[a-z0-9_.-]{1,64}$/i.test(entry.name) ? [entry.name] : [],
         )
         .slice(0, 16),
     };

@@ -12,6 +12,7 @@ import { chatModelDefinitions } from "../../../ai-stream/models";
 import { ApiProvider } from "../../models";
 import {
   cheapestServingHost,
+  fetchOpenUncensoredHostPrice,
   OpenUncensoredPriceFetcher,
 } from "./openuncensored";
 
@@ -147,5 +148,47 @@ describe("OpenUncensoredPriceFetcher", () => {
     } finally {
       fetchMock.mockRestore();
     }
+  });
+});
+
+describe("fetchOpenUncensoredHostPrice", () => {
+  type CatalogHost = Omit<(typeof HOSTS)[number], "pricing"> & {
+    pricing?: (typeof HOSTS)[number]["pricing"];
+    upstream_model?: string;
+  };
+  const catalog = (providers: CatalogHost[]): typeof globalThis.fetch =>
+    stubFetch(() => Response.json({ id: "kimi-k3.1-pro-uncensored", providers }));
+
+  it("prices the router name from the only listed host", async () => {
+    const lookup = await fetchOpenUncensoredHostPrice(
+      "kimi-k3.1-pro-uncensored",
+      "openuncensored",
+      catalog([HOSTS[0]]),
+      "kimi-k3.1-pro-uncensored",
+    );
+    expect(lookup).toMatchObject({ status: "found", rates: { name: "heabsy" } });
+  });
+
+  it("never guesses a host when several are listed, priced or not", async () => {
+    const unpriced = { ...HOSTS[3], pricing: undefined };
+    const lookup = await fetchOpenUncensoredHostPrice(
+      "kimi-k3.1-pro-uncensored",
+      "openuncensored",
+      catalog([HOSTS[0], unpriced]),
+    );
+    expect(lookup).toMatchObject({
+      status: "router-name-unlisted",
+      rates: undefined,
+    });
+  });
+
+  it("rejects the only host when the upstream model contradicts it", async () => {
+    const lookup = await fetchOpenUncensoredHostPrice(
+      "kimi-k3.1-pro-uncensored",
+      "openuncensored",
+      catalog([{ ...HOSTS[0], upstream_model: "kimi-k3.1-pro-abliterated" }]),
+      "some-other-model",
+    );
+    expect(lookup.rates).toBeUndefined();
   });
 });

@@ -49,6 +49,7 @@ const OPENUNCENSORED_STRATEGY = "cheapest";
 const MODELS_REQUIRING_PRICED_HOST = new Set([
   "glm-5.3-uncensored",
   "kimi-k3.1-pro-uncensored",
+  "mimo-v2.6-flash-abliterated",
 ]);
 
 const costExtractor: MetadataExtractor = {
@@ -87,21 +88,81 @@ type StreamPart =
 type HostPriceLookup = Awaited<ReturnType<typeof fetchOpenUncensoredHostPrice>>;
 type ModelUsage = GenerateResult["usage"];
 
+type PromptPart = Exclude<
+  CallOptions["prompt"][number]["content"],
+  string
+>[number];
+
+/** Chars of one prompt part; media counts as a fixed vision overhead. */
+function promptPartChars(part: PromptPart): number {
+  const mediaChars = 400 * 3.5;
+  switch (part.type) {
+    case "text":
+    case "reasoning":
+      return part.text.length;
+    case "file":
+      return mediaChars;
+    case "tool-call":
+      return part.toolName.length + JSON.stringify(part.input ?? null).length;
+    case "tool-result":
+      return part.output.type === "content"
+        ? part.output.value.reduce(
+            (sum, item) =>
+              sum + (item.type === "text" ? item.text.length : mediaChars),
+            part.toolName.length,
+          )
+        : part.toolName.length + JSON.stringify(part.output).length;
+    default:
+      return JSON.stringify(part).length;
+  }
+}
+
+/**
+ * Prompt size of a request whose stream never reported input usage (stalled
+ * or cut-off upstream). The host still bills the prompt, so the step must
+ * too; same char heuristics as estimateInputTokens (text /3.5, tools /2.5).
+ */
+function estimatePromptTokens(options: CallOptions): number {
+  const chars = options.prompt.reduce(
+    (sum, message) =>
+      sum +
+      (typeof message.content === "string"
+        ? message.content.length
+        : message.content.reduce<number>(
+            (partSum, part) => partSum + promptPartChars(part),
+            0,
+          )),
+    0,
+  );
+  const toolChars = options.tools ? JSON.stringify(options.tools).length : 0;
+  return Math.ceil(chars / 3.5) + Math.ceil(toolChars / 2.5);
+}
+
 function readBillableUsage(
   usage: ModelUsage,
   outputChars = 0,
+  estimatedPromptTokens = 0,
 ): {
   inputTokens: number;
   outputTokens: number;
   cachedInputTokens: number;
   cacheWriteTokens: number;
+  estimatedInput: boolean;
   estimatedOutput: boolean;
   usageReported: boolean;
   usageComplete: boolean;
 } {
-  const inputTokens = Math.max(0, usage.inputTokens.total ?? 0);
   const reportedOutput = Math.max(0, usage.outputTokens.total ?? 0);
   const estimatedOutput = reportedOutput === 0 && outputChars > 0;
+  // Output without any reported prompt = the usage chunk never arrived; the
+  // prompt was still processed upstream.
+  const estimatedInput =
+    (usage.inputTokens.total ?? 0) <= 0 &&
+    estimatedPromptTokens > 0 &&
+    (reportedOutput > 0 || estimatedOutput);
+  const inputTokens = estimatedInput
+    ? estimatedPromptTokens
+    : Math.max(0, usage.inputTokens.total ?? 0);
   const cache = readCacheUsage({
     inputTokenDetails: {
       cacheReadTokens: usage.inputTokens.cacheRead,
@@ -123,6 +184,7 @@ function readBillableUsage(
       inputTokens - cachedInputTokens,
       Math.max(0, cache.cacheWriteTokens),
     ),
+    estimatedInput,
     estimatedOutput,
     usageReported:
       usage.inputTokens.total !== undefined ||
@@ -130,7 +192,8 @@ function readBillableUsage(
     usageComplete:
       usage.inputTokens.total !== undefined &&
       usage.outputTokens.total !== undefined &&
-      !estimatedOutput,
+      !estimatedOutput &&
+      !estimatedInput,
   };
 }
 
@@ -139,18 +202,22 @@ function missingPriceEvidence(
   headers: Headers,
   lookup: HostPriceLookup | undefined,
 ): {
+  missingHost: string | null;
   providerRequestId: string | null;
   upstreamModelHeader: string | null;
   catalogHosts: string[] | null;
 } {
+  const rawHost = headers.get("x-ou-provider")?.trim() ?? "";
   const id = headers.get("x-request-id") ?? "";
   const upstreamModel = headers.get("x-ou-upstream-model") ?? "";
   return {
+    missingHost: /^[a-z0-9_.-]{1,64}$/i.test(rawHost) ? rawHost : null,
     providerRequestId: /^[a-z0-9_.:-]{1,128}$/i.test(id) ? id : null,
     upstreamModelHeader: /^[a-z0-9_./:-]{1,160}$/i.test(upstreamModel)
       ? upstreamModel
       : null,
-    catalogHosts: lookup && "catalogHosts" in lookup ? lookup.catalogHosts ?? null : null,
+    catalogHosts:
+      lookup && "catalogHosts" in lookup ? (lookup.catalogHosts ?? null) : null,
   };
 }
 
@@ -170,8 +237,14 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   private priceUsage(
     usage: ReturnType<typeof readBillableUsage>,
     rates: HostPriceLookup["rates"],
+    finishReason?: string,
   ): { cost: number | null; estimatedCost: number | null } {
-    if (!usage.usageReported) {
+    // A stalled/errored stream (ReadTimeout) never gets a final usage chunk;
+    // price its estimated partial output at the host/listed tariff so billing
+    // uses the known rate without claiming exact upstream invoice cost.
+    const erroredPartialEstimate =
+      finishReason === "error" && usage.estimatedOutput;
+    if (!usage.usageReported && !erroredPartialEstimate) {
       return { cost: null, estimatedCost: null };
     }
     if (rates) {
@@ -216,6 +289,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   private async lookupHostPrice(
     model: string,
     host: string,
+    upstreamModel?: string,
   ): Promise<
     HostPriceLookup & {
       catalogModel: string;
@@ -226,6 +300,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       model,
       host,
       this.fetchImpl,
+      upstreamModel,
     );
     if (lookup.rates || model === this.modelId) {
       return { ...lookup, catalogModel: model, responseModelLookup: null };
@@ -236,6 +311,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       this.modelId,
       host,
       this.fetchImpl,
+      upstreamModel,
     );
     return {
       ...requested,
@@ -269,9 +345,16 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     // Non-streamed calls (e.g. vision bridge, describe_image) may omit
     // `ou.cost_usd`; compute the serving host's cost from headers + usage,
     // matching doStream().
-    const lookup = host ? await this.lookupHostPrice(model, host) : undefined;
+    const upstreamModel = headers.get("x-ou-upstream-model")?.trim();
+    const lookup = host
+      ? await this.lookupHostPrice(model, host, upstreamModel)
+      : undefined;
     const rates = lookup?.rates;
-    const tokens = readBillableUsage(result.usage);
+    const tokens = readBillableUsage(
+      result.usage,
+      0,
+      estimatePromptTokens(options),
+    );
     const pricing = this.priceUsage(tokens, rates);
     const usage = {
       ...(lookup && "catalogFailure" in lookup
@@ -346,11 +429,15 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       model === this.modelId &&
       (host?.toLowerCase() === quoted.rates.name.toLowerCase() ||
         ((!host || host.toLowerCase() === "openuncensored") &&
-          (!upstreamModel || upstreamModel === quoted.upstreamModel)))
+          (!upstreamModel ||
+            upstreamModel === quoted.upstreamModel ||
+            upstreamModel === this.modelId)))
         ? quoted.rates
         : undefined;
     const hostPrice =
-      !agreedRates && host ? this.lookupHostPrice(model, host) : undefined;
+      !agreedRates && host
+        ? this.lookupHostPrice(model, host, upstreamModel)
+        : undefined;
     const { logger } = this;
     const requestIdHeader = headers.get("x-request-id") ?? "";
     const requestId = /^[a-z0-9_.:-]{1,128}$/i.test(requestIdHeader)
@@ -394,15 +481,24 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
 
             const reportedCost =
               part.providerMetadata?.[ApiProvider.OPENUNCENSORED]?.reportedCost;
-            const tokens = readBillableUsage(part.usage, outputChars);
+            const tokens = readBillableUsage(
+              part.usage,
+              outputChars,
+              estimatePromptTokens(options),
+            );
             const lookup =
               typeof reportedCost === "number" ? undefined : await hostPrice;
             const rates = agreedRates ?? lookup?.rates;
             const pricing =
               typeof reportedCost === "number"
                 ? { cost: reportedCost, estimatedCost: null }
-                : this.priceUsage(tokens, rates);
-            const { inputTokens, outputTokens, estimatedOutput } = tokens;
+                : this.priceUsage(tokens, rates, part.finishReason.unified);
+            const {
+              inputTokens,
+              outputTokens,
+              estimatedInput,
+              estimatedOutput,
+            } = tokens;
             const usage = {
               ...(lookup && "catalogFailure" in lookup
                 ? { catalogFailure: { ...lookup.catalogFailure } }
@@ -421,15 +517,20 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               responseModelLookup: lookup?.responseModelLookup ?? null,
               quotedHost: quoted?.rates.name ?? null,
               ...(pricing.cost === null
-                ? missingPriceEvidence(headers, lookup)
+                ? {
+                    finishReason: part.finishReason.unified,
+                    ...missingPriceEvidence(headers, lookup),
+                  }
                 : {}),
               ...pricing,
             };
-            if (estimatedOutput) {
+            if (estimatedOutput || estimatedInput) {
               logger.warn("[OpenUncensored] Stream missing output usage", {
                 model,
                 host: agreedRates?.name ?? host,
                 inputTokens,
+                estimatedInput,
+                estimatedOutput,
                 estimatedOutputTokens: outputTokens,
                 outputChars,
                 finishReason: part.finishReason.unified,
@@ -448,15 +549,20 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
             }
             controller.enqueue({
               ...part,
-              usage: estimatedOutput
-                ? {
-                    ...part.usage,
-                    outputTokens: {
-                      ...part.usage.outputTokens,
-                      total: outputTokens,
-                    },
-                  }
-                : part.usage,
+              // Estimated counts replace the missing ones so the step's
+              // token record (and any fallback price) covers prompt + output.
+              usage:
+                estimatedOutput || estimatedInput
+                  ? {
+                      ...part.usage,
+                      inputTokens: estimatedInput
+                        ? { ...part.usage.inputTokens, total: inputTokens }
+                        : part.usage.inputTokens,
+                      outputTokens: estimatedOutput
+                        ? { ...part.usage.outputTokens, total: outputTokens }
+                        : part.usage.outputTokens,
+                    }
+                  : part.usage,
               providerMetadata: {
                 ...part.providerMetadata,
                 [ApiProvider.OPENUNCENSORED]: {

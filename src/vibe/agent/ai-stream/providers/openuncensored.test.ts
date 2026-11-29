@@ -22,6 +22,7 @@ import {
   TokenAccumulator,
 } from "../repository/loop/token-accumulator";
 import { createOpenUncensored } from "./openuncensored";
+import { isJsonRecord } from "./openrouter/routing";
 import { readOpenUncensoredCostUsd } from "./shared/upstream-cost";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -335,6 +336,7 @@ describe("OpenUncensored chat model", () => {
       provider: "openuncensored",
       reportedUsage: {
         hostPriceStatus: "router-name-unlisted",
+        missingHost: "openuncensored",
         catalogHosts: ["uncensuredai", "refuseless"],
         upstreamModelHeader: "glm-5.3-uncensored",
         providerRequestId: "req_fixture123",
@@ -369,10 +371,14 @@ describe("OpenUncensored chat model", () => {
     expect(warn.mock.calls[0]?.[0]).toBe(
       "[AI Stream] OpenUncensored host tariff unavailable - billing listed route",
     );
+    expect(warn.mock.calls[0]?.[1]).toMatchObject({
+      missingHost: "openuncensored",
+    });
   });
 
   it.each([
     { upstreamModel: "glm-5.3-abliterated", priced: true },
+    { upstreamModel: "glm-5.3-uncensored", priced: true },
     { upstreamModel: "different-model", priced: false },
   ])("replays a router-labeled stream on a quoted host ($upstreamModel)", async ({
     upstreamModel,
@@ -618,6 +624,144 @@ describe("OpenUncensored chat model", () => {
       costUsd: null,
       metadataProvider: ApiProvider.OPENUNCENSORED,
       reportedUsage: { hostPriceStatus: "host-header-missing" },
+    });
+  });
+
+  it("resolves a single-host model when the router names itself", async () => {
+    const provider = createOpenUncensored(
+      logger,
+      fakeFetch([], ({ url }) =>
+        url.endsWith("/chat/completions")
+          ? Response.json(
+              {
+                id: "chatcmpl-single-host",
+                object: "chat.completion",
+                created: 1,
+                model: "kimi-k3.1-pro-uncensored",
+                choices: [
+                  {
+                    index: 0,
+                    message: { role: "assistant", content: "Hi" },
+                    finish_reason: "stop",
+                  },
+                ],
+                usage: USAGE,
+              },
+              {
+                headers: {
+                  "x-ou-model": "kimi-k3.1-pro-uncensored",
+                  "x-ou-provider": "openuncensored",
+                  "x-ou-upstream-model": "kimi-k3.1-pro-uncensored",
+                },
+              },
+            )
+          : Response.json({
+              id: "kimi-k3.1-pro-uncensored",
+              providers: [
+                {
+                  name: "refuseless",
+                  status: "online",
+                  upstream_model: "kimi-k3.1-pro-abliterated",
+                  pricing: {
+                    input_per_mtok: 1.5,
+                    output_per_mtok: 3,
+                    cache_read_per_mtok: 0.15,
+                  },
+                },
+              ],
+            }),
+      ),
+    );
+    const result = await generateText({
+      model: provider.chat("kimi-k3.1-pro-uncensored"),
+      prompt: "Hi",
+    });
+    const upstream = readStepUpstreamCost(result.providerMetadata);
+    expect(upstream.costUsd).toBeCloseTo((12 * 1.5 + 3 * 3) / 1_000_000, 12);
+    expect(upstream.reportedUsage).toMatchObject({
+      hostPriceStatus: "found",
+      hostPriceFound: true,
+    });
+  });
+
+  it("estimates partial output on a stalled stream error without firing missing-cost", async () => {
+    if (!BILLING_ROUTE) {
+      expect.unreachable("missing OpenUncensored GLM 5.3 route");
+    }
+    const modelId = BILLING_ROUTE.providerModel;
+    const body =
+      'data: {"choices":[{"index":0,"delta":{"reasoning":"partial reasoning text"}}]}\n\n' +
+      'data: {"error":{"message":"stream stalled (ReadTimeout)"}}\n\n' +
+      "data: [DONE]\n\n";
+    const provider = createOpenUncensored(
+      logger,
+      fakeFetch([], ({ url }) =>
+        url.endsWith("/chat/completions")
+          ? new Response(body, {
+              headers: {
+                "content-type": "text/event-stream",
+                "x-ou-model": modelId,
+                "x-ou-provider": "openuncensored",
+                "x-ou-upstream-model": modelId,
+              },
+            })
+          : Response.json({
+              id: modelId,
+              providers: [
+                {
+                  name: "uncensuredai",
+                  status: "online",
+                  upstream_model: "glm-5.3-abliterated",
+                  pricing: {
+                    input_per_mtok: 0.39,
+                    output_per_mtok: 1.32,
+                    cache_read_per_mtok: 0.15,
+                  },
+                },
+              ],
+            }),
+      ),
+      undefined,
+      BILLING_ROUTE,
+    );
+    const prompt = "Summarize the thread so far. ".repeat(20);
+    const result = streamText({ model: provider.chat(modelId), prompt });
+    expect(await result.text).toBe("");
+    const usage = await result.usage;
+    const metadata = await result.providerMetadata;
+    // The stalled stream never reported its prompt; the host still billed it.
+    expect(usage.inputTokens).toBe(Math.ceil(prompt.length / 3.5));
+    const estimated = readStepUpstreamCost(metadata).reportedUsage;
+    expect(isJsonRecord(estimated) ? estimated.estimatedCost : null).toBeCloseTo(
+      (Math.ceil(prompt.length / 3.5) * 0.39 +
+        (usage.outputTokens ?? 0) * 1.32) /
+        1_000_000,
+      12,
+    );
+    expect(estimated).toMatchObject({
+      estimatedInput: true,
+      estimatedOutput: true,
+      usageComplete: false,
+      cost: null,
+    });
+    const warn = mock<typeof logger.warn>();
+    TokenAccumulator.chargeSingleCall(
+      BILLING_ROUTE,
+      {
+        inputTokens: usage.inputTokens ?? 0,
+        outputTokens: usage.outputTokens ?? 0,
+        cachedInputTokens: 0,
+        cacheWriteTokens: 0,
+      },
+      metadata,
+      { ...logger, warn },
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toBe(
+      "[AI Stream] OpenUncensored token usage incomplete - billing estimated usage",
+    );
+    expect(warn.mock.calls[0]?.[1]).toMatchObject({
+      upstreamCostEvidence: "stream-error-output-estimated",
     });
   });
 });

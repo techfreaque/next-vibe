@@ -490,20 +490,26 @@ export class TokenAccumulator {
       return credits;
     }
     const hostPriceStatus = usage?.hostPriceStatus;
+    const missingHost =
+      typeof usage?.missingHost === "string"
+        ? usage.missingHost
+        : (upstream.provider ?? null);
     const upstreamCostEvidence =
-      usage?.estimatedOutput === true
-        ? "output-usage-estimated"
-        : usage?.usageReported === true && usage.usageComplete === false
-          ? "usage-incomplete"
-          : typeof hostPriceStatus === "string" && hostPriceStatus !== "found"
-            ? hostPriceStatus
-            : upstream.reportedUsage === null
-              ? "usage-missing"
-              : usage?.cost === null
-                ? "cost-null"
-                : usage && "cost" in usage
-                  ? "cost-invalid"
-                  : "cost-field-missing";
+      usage?.estimatedOutput === true && usage?.finishReason === "error"
+        ? "stream-error-output-estimated"
+        : usage?.estimatedOutput === true
+          ? "output-usage-estimated"
+          : usage?.usageReported === true && usage.usageComplete === false
+            ? "usage-incomplete"
+            : typeof hostPriceStatus === "string" && hostPriceStatus !== "found"
+              ? hostPriceStatus
+              : upstream.reportedUsage === null
+                ? "usage-missing"
+                : usage?.cost === null
+                  ? "cost-null"
+                  : usage && "cost" in usage
+                    ? "cost-invalid"
+                    : "cost-field-missing";
     const billingWarning =
       openUncensoredEstimate === undefined
         ? "[AI Stream] Upstream cost missing for step - billing fallback price"
@@ -515,6 +521,7 @@ export class TokenAccumulator {
       apiProvider: modelConfig.apiProvider,
       providerModel: modelConfig.providerModel,
       upstreamProvider: upstream.provider,
+      missingHost,
       metadataProvider: upstream.metadataProvider,
       ...step,
       ...fallbackPricing,
