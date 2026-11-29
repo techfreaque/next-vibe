@@ -126,6 +126,7 @@ export interface DomGuardEvent {
   parentNode: string;
   targetNode: string;
   targetActualParent: string | null;
+  appendAnchorEvidence: string | null;
   targetExtensionMarkers: string | null;
   /** 1-based count of guard hits on this page load (summary: total so far) */
   occurrence: number;
@@ -161,6 +162,7 @@ const laterOperations = new Map<string, number>();
 const laterSamples: string[] = [];
 const laterMutationSamples: string[] = [];
 const laterTargetMarkers = new Set<string>();
+const laterAppendEvidence = new Set<string>();
 let reporter: DomGuardReporter | null = null;
 const buffered: DomGuardEvent[] = [];
 
@@ -182,6 +184,23 @@ function describeNode(node: Node | null): string {
   return node.nodeName;
 }
 
+export function describeAppendAnchor(
+  parent: {
+    readonly childNodes: { readonly length: number };
+    querySelector?(selector: string): { readonly nodeName: string } | null;
+  },
+  referenceMoved: boolean,
+): string {
+  const location = referenceMoved ? "moved-reference" : "detached-reference";
+  const count = parent.childNodes.length;
+  if (count === 0) {
+    return `${location}/empty-parent`;
+  }
+  const wrapper = parent.querySelector?.(':scope > font[style*="vertical-align"]');
+  const children = count === 1 ? "one-child" : "multiple-children";
+  return `${location}/${children}/${wrapper ? "direct-font-wrapper" : "no-direct-font-wrapper"}`;
+}
+
 function record(
   operation: DomGuardEvent["operation"],
   resolution: DomGuardEvent["resolution"],
@@ -189,9 +208,14 @@ function record(
   target: Node,
 ): void {
   occurrences += 1;
+  const appendAnchorEvidence =
+    resolution === "appended" ? describeAppendAnchor(parent, target.parentNode !== null) : null;
   if (occurrences > 1) {
     const path = sanitizeTelemetryUrl(window.location.pathname) ?? "/";
     summaryPath ??= path;
+    if (appendAnchorEvidence) {
+      laterAppendEvidence.add(appendAnchorEvidence);
+    }
     const kind = `${operation}:${resolution}`;
     laterOperations.set(kind, (laterOperations.get(kind) ?? 0) + 1);
     if (laterSamples.length < SUMMARY_SAMPLE_LIMIT) {
@@ -217,6 +241,7 @@ function record(
     targetActualParent: target.parentNode
       ? describeNode(target.parentNode)
       : null,
+    appendAnchorEvidence,
     targetExtensionMarkers: getMutationTargetMarkers(target),
     occurrence: occurrences,
     path: sanitizeTelemetryUrl(window.location.pathname) ?? "/",
@@ -254,6 +279,7 @@ function armSummary(): void {
       parentNode: "summary",
       targetNode: laterSamples.join(" | ").slice(0, 300),
       targetActualParent: null,
+      appendAnchorEvidence: [...laterAppendEvidence].toSorted().join(",") || null,
       targetExtensionMarkers: [...laterTargetMarkers].join(","),
       occurrence: occurrences,
       path: summaryPath ?? "/",
@@ -268,6 +294,7 @@ function armSummary(): void {
     laterSamples.length = 0;
     laterMutationSamples.length = 0;
     laterTargetMarkers.clear();
+    laterAppendEvidence.clear();
     if (reporter) {
       reporter(event, getDomEnvironmentHints());
       return;

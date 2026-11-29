@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  describeAppendAnchor,
   getDomEnvironmentHints,
   planInsertBefore,
   planRemoveChild,
@@ -52,6 +53,24 @@ describe("planInsertBefore", () => {
       resolution: "appended",
       reference: null,
     });
+  });
+});
+
+describe("describeAppendAnchor", () => {
+  it("distinguishes a local font replacement from unrelated document-wide markers", () => {
+    const button = {
+      childNodes: { length: 1 },
+      querySelector: (selector: string) =>
+        selector === ':scope > font[style*="vertical-align"]' ? { nodeName: "FONT" } : null,
+    };
+    expect(describeAppendAnchor(button, false)).toBe("detached-reference/one-child/direct-font-wrapper");
+    expect(describeAppendAnchor({ childNodes: { length: 1 } }, false)).toBe(
+      "detached-reference/one-child/no-direct-font-wrapper",
+    );
+    expect(describeAppendAnchor({ ...button, childNodes: { length: 2 } }, true)).toBe(
+      "moved-reference/multiple-children/direct-font-wrapper",
+    );
+    expect(describeAppendAnchor({ childNodes: { length: 0 } }, false)).toBe("detached-reference/empty-parent");
   });
 });
 
