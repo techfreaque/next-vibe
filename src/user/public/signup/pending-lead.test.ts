@@ -149,7 +149,7 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
     await import("./pending");
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const logger = createEndpointLogger(false, defaultLocale);
-  const warnings: Array<Record<string, string | boolean>> = [];
+  const warnings: Array<Record<string, string | boolean | number>> = [];
   logger.warn = (message, ...rest): void => {
     const [context] = rest;
     if (
@@ -159,9 +159,13 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
       !Array.isArray(context) &&
       !(context instanceof Error)
     ) {
-      const flat: Record<string, string | boolean> = {};
+      const flat: Record<string, string | boolean | number> = {};
       for (const [key, value] of Object.entries(context)) {
-        if (typeof value === "string" || typeof value === "boolean") {
+        if (
+          typeof value === "string" ||
+          typeof value === "boolean" ||
+          typeof value === "number"
+        ) {
           flat[key] = value;
         }
       }
@@ -179,8 +183,10 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
   }): Promise<string> => {
     const { rows } = await pg.query<{ id: string }>(
       `INSERT INTO pending_signups
-        (lead_id, email, password_hash, locale, signup_ip, token_hash, code_hash, attempts, expires_at)
-       VALUES ($1, 'reason@example.test', 'fixture', $2, '127.0.0.1', $3, $4, $5, now() + $6::interval)
+        (lead_id, email, password_hash, locale, signup_ip, token_hash, code_hash,
+         attempts, sent_at, expires_at, delivery_failed)
+       VALUES ($1, 'reason@example.test', 'fixture', $2, '127.0.0.1', $3, $4,
+         $5, now() - interval '2 hours', now() + $6::interval, false)
        RETURNING id`,
       [
         leadId,
@@ -217,11 +223,25 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
   expect(await refuse({ token: randomUUID() })).toBe(
     SignupChallengeRejectReason.MISSING,
   );
-  const expiredToken = randomUUID();
-  await insert({ token: expiredToken, expiresIn: "-1 minute", attempts: 0 });
-  expect(await refuse({ token: expiredToken })).toBe(
+  const expired = await insert({
+    token: randomUUID(),
+    expiresIn: "-1 minute",
+    attempts: 0,
+  });
+  expect(await refuse({ pendingId: expired, code: "123456" })).toBe(
     SignupChallengeRejectReason.EXPIRED,
   );
+  expect(warnings.at(-1)).toEqual(
+    expect.objectContaining({
+      challengeType: "code",
+      enteredCodeShape: "six-digits",
+      attemptNumber: 1,
+      codeAgeMs: expect.any(Number),
+      codeDeliveryFailed: false,
+      expiredForMs: expect.any(Number),
+    }),
+  );
+  expect(warnings.at(-1)?.expiredForMs).toBeGreaterThanOrEqual(60_000);
   const exhausted = await insert({
     token: randomUUID(),
     expiresIn: "10 minutes",
@@ -258,6 +278,7 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
     "enteredCodeLength",
     "attemptNumber",
     "codeAgeMs",
+    "expiredForMs",
     "codeDeliveryFailed",
     // What the browser's lead has when a link matches nothing.
     "linkState",

@@ -344,7 +344,10 @@ export async function consumeSignupChallenge(
 ): Promise<ResponseType<{ pending: PendingSignup; userId: string }>> {
   const invalid = (
     reason: SignupChallengeRejectReasonValue,
-    row?: Pick<PendingSignup, "attempts" | "sentAt" | "deliveryFailed">,
+    row?: Pick<
+      PendingSignup,
+      "attempts" | "sentAt" | "expiresAt" | "deliveryFailed"
+    >,
     linkState: SignupLinkStateValue | null = null,
   ): ErrorResponseType => {
     // No email, code or token: only what tells the cases apart. For a wrong
@@ -352,6 +355,7 @@ export async function consumeSignupChallenge(
     // an earlier email), the attempt number and how old the current code is
     // (prod 2026-11-25: 6 rejected confirms in a row, cause unknowable).
     const entered = proof.code?.trim();
+    const rejectedAt = Date.now();
     logger.warn("Signup confirmation challenge rejected", {
       reason,
       challengeType: proof.token ? "link" : "code",
@@ -377,7 +381,11 @@ export async function consumeSignupChallenge(
               : "non-digit",
       attemptNumber: row ? row.attempts + 1 : null,
       codeAgeMs:
-        row?.sentAt instanceof Date ? Date.now() - row.sentAt.getTime() : null,
+        row?.sentAt instanceof Date ? rejectedAt - row.sentAt.getTime() : null,
+      expiredForMs:
+        row && reason === SignupChallengeRejectReason.EXPIRED
+          ? Math.max(0, rejectedAt - row.expiresAt.getTime())
+          : null,
       codeDeliveryFailed: row?.deliveryFailed ?? null,
       linkState,
     });
@@ -428,7 +436,7 @@ export async function consumeSignupChallenge(
       );
     }
     if (row.expiresAt.getTime() <= Date.now()) {
-      return invalid(SignupChallengeRejectReason.EXPIRED);
+      return invalid(SignupChallengeRejectReason.EXPIRED, row);
     }
     if (!proof.token) {
       if (!proof.code) {
