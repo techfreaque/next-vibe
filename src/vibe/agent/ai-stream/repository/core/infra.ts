@@ -79,7 +79,12 @@ export class ProviderFactory {
         return createNanoGPT(logger, fetchImpl, clientCache);
 
       case ApiProvider.OPENUNCENSORED:
-        return createOpenUncensored(logger, fetchImpl, clientCache);
+        return createOpenUncensored(
+          logger,
+          fetchImpl,
+          clientCache,
+          modelOption,
+        );
 
       default: {
         // Custom fetch wrapper that normalizes request body for stable caching

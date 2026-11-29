@@ -14,7 +14,10 @@
 
 import "server-only";
 
-import { OpenAICompatibleChatLanguageModel } from "@ai-sdk/openai-compatible";
+import {
+  type MetadataExtractor,
+  OpenAICompatibleChatLanguageModel,
+} from "@ai-sdk/openai-compatible";
 import { safeParseJSON } from "@ai-sdk/provider-utils";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -22,9 +25,14 @@ import { z } from "zod";
 import { agentEnv } from "../../env";
 import {
   fetchOpenUncensoredHostPrice,
+  fetchOpenUncensoredPricedHost,
   OPENUNCENSORED_BASE_URL,
 } from "../../models/model-prices/providers/openuncensored";
-import { ApiProvider, calculateTokenCostUsd } from "../../models/models";
+import {
+  ApiProvider,
+  calculateTokenCostUsd,
+  type ModelOptionBase,
+} from "../../models/models";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
 import { applyClientCache, isJsonRecord } from "./openrouter/routing";
 import { logProviderRequest } from "./shared/debug-file-logger";
@@ -37,6 +45,31 @@ import {
 
 /** Routing strategy header: cheapest host, matching the listed price. */
 const OPENUNCENSORED_STRATEGY = "cheapest";
+/** These models have returned the router's name with no matching tariff. */
+const MODELS_REQUIRING_PRICED_HOST = new Set([
+  "glm-5.3-uncensored",
+  "kimi-k3.1-pro-uncensored",
+]);
+
+const costExtractor: MetadataExtractor = {
+  extractMetadata: ({ parsedBody }) =>
+    Promise.resolve({
+      [ApiProvider.OPENUNCENSORED]: {
+        reportedCost: readOpenUncensoredCostUsd(parsedBody),
+      },
+    }),
+  createStreamExtractor() {
+    let cost: number | null = null;
+    return {
+      processChunk(chunk) {
+        cost = readOpenUncensoredCostUsd(chunk) ?? cost;
+      },
+      buildMetadata() {
+        return { [ApiProvider.OPENUNCENSORED]: { reportedCost: cost } };
+      },
+    };
+  },
+};
 
 type ChatConfig = ConstructorParameters<
   typeof OpenAICompatibleChatLanguageModel
@@ -52,6 +85,54 @@ type StreamPart =
   StreamResult["stream"] extends ReadableStream<infer Part> ? Part : never;
 
 type HostPriceLookup = Awaited<ReturnType<typeof fetchOpenUncensoredHostPrice>>;
+type ModelUsage = GenerateResult["usage"];
+
+function readBillableUsage(
+  usage: ModelUsage,
+  outputChars = 0,
+): {
+  inputTokens: number;
+  outputTokens: number;
+  cachedInputTokens: number;
+  cacheWriteTokens: number;
+  estimatedOutput: boolean;
+  usageReported: boolean;
+  usageComplete: boolean;
+} {
+  const inputTokens = Math.max(0, usage.inputTokens.total ?? 0);
+  const reportedOutput = Math.max(0, usage.outputTokens.total ?? 0);
+  const estimatedOutput = reportedOutput === 0 && outputChars > 0;
+  const cache = readCacheUsage({
+    inputTokenDetails: {
+      cacheReadTokens: usage.inputTokens.cacheRead,
+      cacheWriteTokens: usage.inputTokens.cacheWrite,
+    },
+    raw: usage.raw,
+  });
+  const cachedInputTokens = Math.min(
+    inputTokens,
+    Math.max(0, cache.cachedInputTokens),
+  );
+  return {
+    inputTokens,
+    outputTokens: estimatedOutput
+      ? Math.ceil(outputChars / 3.5)
+      : reportedOutput,
+    cachedInputTokens,
+    cacheWriteTokens: Math.min(
+      inputTokens - cachedInputTokens,
+      Math.max(0, cache.cacheWriteTokens),
+    ),
+    estimatedOutput,
+    usageReported:
+      usage.inputTokens.total !== undefined ||
+      usage.outputTokens.total !== undefined,
+    usageComplete:
+      usage.inputTokens.total !== undefined &&
+      usage.outputTokens.total !== undefined &&
+      !estimatedOutput,
+  };
+}
 
 /** Only bounded routing identifiers from the provider may enter billing logs. */
 function missingPriceEvidence(
@@ -74,13 +155,62 @@ function missingPriceEvidence(
 }
 
 class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
+  private pricedStreamHost?: ReturnType<typeof fetchOpenUncensoredPricedHost>;
+
   constructor(
     modelId: string,
     config: ChatConfig,
     private readonly logger: EndpointLogger,
     private readonly fetchImpl: typeof globalThis.fetch,
+    private readonly listedRoute?: ModelOptionBase,
   ) {
     super(modelId, config);
+  }
+
+  private priceUsage(
+    usage: ReturnType<typeof readBillableUsage>,
+    rates: HostPriceLookup["rates"],
+  ): { cost: number | null; estimatedCost: number | null } {
+    if (!usage.usageReported) {
+      return { cost: null, estimatedCost: null };
+    }
+    if (rates) {
+      const cost = calculateTokenCostUsd(
+        {
+          inputTokenCost: rates.input,
+          outputTokenCost: rates.output,
+          cacheReadTokenCost: rates.cacheRead,
+        },
+        usage.inputTokens,
+        usage.outputTokens,
+        usage.cachedInputTokens,
+        usage.cacheWriteTokens,
+      );
+      const usd = Number.isFinite(cost) ? cost : null;
+      return usage.usageComplete
+        ? { cost: usd, estimatedCost: null }
+        : { cost: null, estimatedCost: usd };
+    }
+    const route = this.listedRoute;
+    if (
+      route?.providerModel !== this.modelId ||
+      route.inputTokenCost === undefined ||
+      route.outputTokenCost === undefined
+    ) {
+      return { cost: null, estimatedCost: null };
+    }
+    // A generic router header can hide several different tariffs. Keep the
+    // existing listed-price billing basis until we can identify the host.
+    return {
+      cost: null,
+      estimatedCost: calculateTokenCostUsd(
+        route,
+        usage.inputTokens,
+        usage.outputTokens,
+        usage.cachedInputTokens,
+        usage.cacheWriteTokens,
+      ),
+    };
   }
 
   private async lookupHostPrice(
@@ -119,8 +249,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     const headers = new Headers(result.response?.headers);
     const host = headers.get("x-ou-provider")?.trim() || null;
     const model = headers.get("x-ou-model")?.trim() || this.modelId;
-    const reportedCost = readOpenUncensoredCostUsd(result.response?.body);
-    if (reportedCost !== null) {
+    const reportedCost =
+      result.providerMetadata?.[ApiProvider.OPENUNCENSORED]?.reportedCost;
+    if (typeof reportedCost === "number") {
       return {
         ...result,
         providerMetadata: {
@@ -138,53 +269,23 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     // Non-streamed calls (e.g. vision bridge, describe_image) may omit
     // `ou.cost_usd`; compute the serving host's cost from headers + usage,
     // matching doStream().
-    const inputTokens = Math.max(0, result.usage.inputTokens.total ?? 0);
-    const outputTokens = Math.max(0, result.usage.outputTokens.total ?? 0);
-    const cache = readCacheUsage({
-      inputTokenDetails: {
-        cacheReadTokens: result.usage.inputTokens.cacheRead,
-        cacheWriteTokens: result.usage.inputTokens.cacheWrite,
-      },
-      raw: result.usage.raw,
-    });
-    const cachedInputTokens = Math.min(
-      inputTokens,
-      Math.max(0, cache.cachedInputTokens),
-    );
-    const cacheWriteTokens = Math.min(
-      inputTokens - cachedInputTokens,
-      Math.max(0, cache.cacheWriteTokens),
-    );
     const lookup = host ? await this.lookupHostPrice(model, host) : undefined;
     const rates = lookup?.rates;
-    const usd = rates
-      ? calculateTokenCostUsd(
-          {
-            inputTokenCost: rates.input,
-            outputTokenCost: rates.output,
-            cacheReadTokenCost: rates.cacheRead,
-          },
-          inputTokens,
-          outputTokens,
-          cachedInputTokens,
-          cacheWriteTokens,
-        )
-      : 0;
-    const cost = Number.isFinite(usd) && usd > 0 ? usd : null;
+    const tokens = readBillableUsage(result.usage);
+    const pricing = this.priceUsage(tokens, rates);
     const usage = {
-      ...(lookup && "catalogFailure" in lookup ? { catalogFailure: { ...lookup.catalogFailure } } : {}),
-      inputTokens,
-      outputTokens,
-      cachedInputTokens,
-      cacheWriteTokens,
+      ...(lookup && "catalogFailure" in lookup
+        ? { catalogFailure: { ...lookup.catalogFailure } }
+        : {}),
+      ...tokens,
       hostPriceFound: rates !== undefined,
       hostPriceStatus: lookup?.status ?? "host-header-missing",
       catalogModel: lookup?.catalogModel ?? null,
       responseModelLookup: lookup?.responseModelLookup ?? null,
       ...(rates ? {} : missingPriceEvidence(headers, lookup)),
-      cost,
+      ...pricing,
     };
-    if (cost !== null) {
+    if (pricing.cost !== null) {
       this.logger.info("[OpenUncensored] Generate host cost", {
         model,
         host,
@@ -209,11 +310,47 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   }
 
   override async doStream(options: CallOptions): Promise<StreamResult> {
-    const result = await super.doStream(options);
+    if (
+      this.listedRoute?.providerModel === this.modelId &&
+      MODELS_REQUIRING_PRICED_HOST.has(this.modelId)
+    ) {
+      this.pricedStreamHost ??= fetchOpenUncensoredPricedHost(
+        this.modelId,
+        this.fetchImpl,
+      );
+    }
+    const quoted = await this.pricedStreamHost;
+    const result = await super.doStream(
+      quoted
+        ? {
+            ...options,
+            providerOptions: {
+              ...options.providerOptions,
+              [ApiProvider.OPENUNCENSORED]: {
+                ...options.providerOptions?.[ApiProvider.OPENUNCENSORED],
+                routing: {
+                  only: [quoted.rates.name],
+                  allow_fallbacks: false,
+                },
+              },
+            },
+          }
+        : options,
+    );
     const headers = new Headers(result.response?.headers);
     const host = headers.get("x-ou-provider")?.trim() || null;
     const model = headers.get("x-ou-model")?.trim() || this.modelId;
-    const hostPrice = host ? this.lookupHostPrice(model, host) : undefined;
+    const upstreamModel = headers.get("x-ou-upstream-model")?.trim();
+    const agreedRates =
+      quoted &&
+      model === this.modelId &&
+      (host?.toLowerCase() === quoted.rates.name.toLowerCase() ||
+        ((!host || host.toLowerCase() === "openuncensored") &&
+          (!upstreamModel || upstreamModel === quoted.upstreamModel)))
+        ? quoted.rates
+        : undefined;
+    const hostPrice =
+      !agreedRates && host ? this.lookupHostPrice(model, host) : undefined;
     const { logger } = this;
     const requestIdHeader = headers.get("x-request-id") ?? "";
     const requestId = /^[a-z0-9_.:-]{1,128}$/i.test(requestIdHeader)
@@ -225,7 +362,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       ...result,
       stream: result.stream.pipeThrough(
         new TransformStream<StreamPart, StreamPart>({
-          async transform(part, controller): Promise<void> {
+          transform: async (part, controller): Promise<void> => {
             if (part.type === "text-delta" || part.type === "reasoning-delta") {
               outputChars += part.delta.length;
             } else if (part.type === "tool-call") {
@@ -255,67 +392,43 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               return;
             }
 
-            const inputTokens = Math.max(0, part.usage.inputTokens.total ?? 0);
-            const reportedOutputTokens = Math.max(
-              0,
-              part.usage.outputTokens.total ?? 0,
-            );
-            // Keep a delivered response billable if the final usage chunk is lost.
-            const estimatedOutput =
-              reportedOutputTokens === 0 && outputChars > 0;
-            const outputTokens = estimatedOutput
-              ? Math.ceil(outputChars / 3.5)
-              : reportedOutputTokens;
-            const cache = readCacheUsage({
-              inputTokenDetails: {
-                cacheReadTokens: part.usage.inputTokens.cacheRead,
-                cacheWriteTokens: part.usage.inputTokens.cacheWrite,
-              },
-              raw: part.usage.raw,
-            });
-            const cachedInputTokens = Math.min(
-              inputTokens,
-              Math.max(0, cache.cachedInputTokens),
-            );
-            const cacheWriteTokens = Math.min(
-              inputTokens - cachedInputTokens,
-              Math.max(0, cache.cacheWriteTokens),
-            );
-            const lookup = await hostPrice;
-            const rates = lookup?.rates;
-            const usd = rates
-              ? calculateTokenCostUsd(
-                  {
-                    inputTokenCost: rates.input,
-                    outputTokenCost: rates.output,
-                    cacheReadTokenCost: rates.cacheRead,
-                  },
-                  inputTokens,
-                  outputTokens,
-                  cachedInputTokens,
-                  cacheWriteTokens,
-                )
-              : 0;
-            const cost =
-              !estimatedOutput && Number.isFinite(usd) && usd > 0 ? usd : null;
+            const reportedCost =
+              part.providerMetadata?.[ApiProvider.OPENUNCENSORED]?.reportedCost;
+            const tokens = readBillableUsage(part.usage, outputChars);
+            const lookup =
+              typeof reportedCost === "number" ? undefined : await hostPrice;
+            const rates = agreedRates ?? lookup?.rates;
+            const pricing =
+              typeof reportedCost === "number"
+                ? { cost: reportedCost, estimatedCost: null }
+                : this.priceUsage(tokens, rates);
+            const { inputTokens, outputTokens, estimatedOutput } = tokens;
             const usage = {
-              ...(lookup && "catalogFailure" in lookup ? { catalogFailure: { ...lookup.catalogFailure } } : {}),
-              inputTokens,
-              outputTokens,
-              cachedInputTokens,
-              cacheWriteTokens,
-              estimatedOutput,
+              ...(lookup && "catalogFailure" in lookup
+                ? { catalogFailure: { ...lookup.catalogFailure } }
+                : {}),
+              ...tokens,
               hostPriceFound: rates !== undefined,
-              hostPriceStatus: lookup?.status ?? "host-header-missing",
-              catalogModel: lookup?.catalogModel ?? null,
+              hostPriceStatus:
+                typeof reportedCost === "number"
+                  ? "reported-cost"
+                  : agreedRates
+                    ? "found"
+                    : (lookup?.status ?? "host-header-missing"),
+              catalogModel: agreedRates
+                ? model
+                : (lookup?.catalogModel ?? null),
               responseModelLookup: lookup?.responseModelLookup ?? null,
-              ...(rates ? {} : missingPriceEvidence(headers, lookup)),
-              cost,
+              quotedHost: quoted?.rates.name ?? null,
+              ...(pricing.cost === null
+                ? missingPriceEvidence(headers, lookup)
+                : {}),
+              ...pricing,
             };
             if (estimatedOutput) {
               logger.warn("[OpenUncensored] Stream missing output usage", {
                 model,
-                host,
+                host: agreedRates?.name ?? host,
                 inputTokens,
                 estimatedOutputTokens: outputTokens,
                 outputChars,
@@ -323,10 +436,10 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                 hostPriceStatus: usage.hostPriceStatus,
               });
             }
-            if (cost !== null) {
-              logger.info("[OpenUncensored] Stream host cost", {
+            if (pricing.cost !== null) {
+              logger.info("[OpenUncensored] Stream cost", {
                 model,
-                host,
+                host: agreedRates?.name ?? host,
                 inputTokenCost: rates?.input,
                 outputTokenCost: rates?.output,
                 cacheReadTokenCost: rates?.cacheRead ?? rates?.input,
@@ -348,8 +461,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                 ...part.providerMetadata,
                 [ApiProvider.OPENUNCENSORED]: {
                   ...part.providerMetadata?.[ApiProvider.OPENUNCENSORED],
-                  provider: host,
+                  provider: agreedRates?.name ?? host,
                   model,
+                  requestId,
                   usage,
                 },
               },
@@ -370,6 +484,7 @@ export function createOpenUncensored(
   // chain (createFixtureFetch); plain live fetch otherwise. Never global.
   fetchImpl: typeof globalThis.fetch,
   clientCache?: ClientPromptCache,
+  listedRoute?: ModelOptionBase,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
 } {
@@ -429,6 +544,7 @@ export function createOpenUncensored(
             "X-OU-Strategy": OPENUNCENSORED_STRATEGY,
           }),
           includeUsage: true,
+          metadataExtractor: costExtractor,
           url: ({ path }) => `${OPENUNCENSORED_BASE_URL}${path}`,
           fetch: Object.assign(customFetch, {
             preconnect: fetchImpl.preconnect,
@@ -436,6 +552,7 @@ export function createOpenUncensored(
         },
         logger,
         fetchImpl,
+        listedRoute,
       ),
   };
 }

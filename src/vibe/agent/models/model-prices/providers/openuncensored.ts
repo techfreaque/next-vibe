@@ -41,6 +41,7 @@ export const OPENUNCENSORED_BASE_URL = "https://api.openuncensored.com/v1";
 const hostSchema = z.object({
   name: z.string(),
   status: z.string(),
+  upstream_model: z.string().nullish(),
   supports_tools: z.boolean().nullish(),
   pricing: z
     .object({
@@ -162,6 +163,30 @@ async function fetchModelCatalog(
             : "body-read";
     return { ok: false, reason: `${url}: ${error.message}`, catalogFailure: { stage, httpStatus } };
   }
+}
+
+/** Select one published host before making a request that needs an agreed tariff. */
+export async function fetchOpenUncensoredPricedHost(
+  providerModel: string,
+  fetchImpl: typeof globalThis.fetch,
+): Promise<{ rates: PricedHost; upstreamModel: string | null } | undefined> {
+  const lookup = await fetchModelCatalog(providerModel, fetchImpl);
+  if (!lookup.ok || lookup.model.available === false) {
+    return undefined;
+  }
+  const hosts = (lookup.model.providers ?? []).filter(
+    (host): host is OpenUncensoredHost =>
+      typeof host?.pricing?.cache_read_per_mtok === "number",
+  );
+  const rates = cheapestServingHost(hosts);
+  return rates === undefined
+    ? undefined
+    : {
+        rates,
+        upstreamModel:
+          hosts.find((host) => host.name === rates.name)?.upstream_model ??
+          null,
+      };
 }
 
 /** Look up the host that already served the call, irrespective of current status. */

@@ -21,6 +21,14 @@ const ALERT_RECIPIENTS = [ALERT_SENDER, "thea@unbottled.ai"];
 
 const GROUP_LABELS: [string, string][] = [
   ["[AI Stream] Upstream cost missing", "AI stream upstream billing"],
+  [
+    "[AI Stream] OpenUncensored host tariff unavailable",
+    "AI stream upstream billing",
+  ],
+  [
+    "[AI Stream] OpenUncensored token usage incomplete",
+    "AI stream upstream billing",
+  ],
   ["[AiStream] Setup failed", "AI stream setup"],
   ["[EventLoop] Elevated lag", "Server event loop lag"],
   ["[WS] Closed idle socket", "Idle WebSocket closed"],

@@ -123,8 +123,9 @@ export interface SubscriptionMetadata {
  * - upstream_cost: the provider's REAL per-step cost (OpenRouter usage.cost) x markup
  * - mixed: upstream cost for most steps, listed token price for steps that
  *   reported no cost (stream cut, provider omitted it)
+ * - token_price: all steps were estimated from token counts and tariffs
  */
-export type UsageBillingBasis = "upstream_cost" | "mixed";
+export type UsageBillingBasis = "upstream_cost" | "mixed" | "token_price";
 
 /** Upstream cost of a model-usage charge, stored for finance reconciliation. */
 export interface UsageUpstreamCost {

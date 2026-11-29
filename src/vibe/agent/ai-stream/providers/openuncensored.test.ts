@@ -4,14 +4,18 @@
  * reported cost. Streaming uses the final usage and serving host's tariff.
  */
 
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
 import { generateText, streamText, tool } from "ai";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
 import { OPENUNCENSORED_BASE_URL } from "../../models/model-prices/providers/openuncensored";
-import { ApiProvider, upstreamCostToCredits } from "../../models/models";
+import {
+  ApiProvider,
+  listedCostToCredits,
+  upstreamCostToCredits,
+} from "../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../models";
 import {
   readStepUpstreamCost,
@@ -281,10 +285,22 @@ describe("OpenUncensored chat model", () => {
     });
   });
 
-  it("records which tariffs and request to reconcile when the router names itself", async () => {
+  it("prices replayed GLM usage when the router names itself", async () => {
+    if (!BILLING_ROUTE) {
+      expect.unreachable("missing OpenUncensored GLM 5.3 route");
+    }
+    const route = {
+      ...BILLING_ROUTE,
+      inputTokenCost: 0.39,
+      outputTokenCost: 1.32,
+      cacheReadTokenCost: 0.15,
+    };
     const body = [
       { choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: "stop" }] },
-      { choices: [], usage: USAGE },
+      {
+        choices: [],
+        usage: { ...USAGE, prompt_tokens_details: { cached_tokens: 2 } },
+      },
     ].map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("");
     const provider = createOpenUncensored(
       logger,
@@ -294,7 +310,7 @@ describe("OpenUncensored chat model", () => {
               headers: {
                 "content-type": "text/event-stream",
                 "x-ou-provider": "openuncensored",
-                "x-ou-upstream-model": "glm-5.3-abliterated",
+                "x-ou-upstream-model": "glm-5.3-uncensored",
                 "x-request-id": "req_fixture123",
               },
             })
@@ -306,38 +322,179 @@ describe("OpenUncensored chat model", () => {
               ],
             }),
       ),
+      undefined,
+      route,
     );
     const result = streamText({ model: provider.chat("glm-5.3-uncensored"), prompt: "Hi" });
     expect(await result.text).toBe("Hi");
-    expect(readStepUpstreamCost(await result.providerMetadata)).toMatchObject({
+    const metadata = await result.providerMetadata;
+    const costUsd = (10 * 0.39 + 2 * 0.15 + 3 * 1.32) / 1_000_000;
+    const upstream = readStepUpstreamCost(metadata);
+    expect(upstream).toMatchObject({
       costUsd: null,
       provider: "openuncensored",
       reportedUsage: {
         hostPriceStatus: "router-name-unlisted",
         catalogHosts: ["uncensuredai", "refuseless"],
-        upstreamModelHeader: "glm-5.3-abliterated",
+        upstreamModelHeader: "glm-5.3-uncensored",
         providerRequestId: "req_fixture123",
         estimatedOutput: false,
+        usageReported: true,
       },
+    });
+    expect(upstream.reportedUsage).toHaveProperty(
+      "estimatedCost",
+      expect.closeTo(costUsd, 12),
+    );
+    const warn = mock<typeof logger.warn>();
+    const charge = TokenAccumulator.chargeSingleCall(
+      BILLING_ROUTE,
+      {
+        inputTokens: 12,
+        outputTokens: 3,
+        cachedInputTokens: 2,
+        cacheWriteTokens: 0,
+      },
+      metadata,
+      { ...logger, warn },
+    );
+    expect(charge.credits).toBe(listedCostToCredits(costUsd));
+    expect(charge.upstreamCost).toEqual({
+      billingBasis: "token_price",
+      upstreamCostUsd: 0,
+      fallbackCostUsd: expect.closeTo(costUsd, 12),
+      upstreamProvider: null,
+    });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toBe(
+      "[AI Stream] OpenUncensored host tariff unavailable - billing listed route",
+    );
+  });
+
+  it.each([
+    { upstreamModel: "glm-5.3-abliterated", priced: true },
+    { upstreamModel: "different-model", priced: false },
+  ])("replays a router-labeled stream on a quoted host ($upstreamModel)", async ({
+    upstreamModel,
+    priced,
+  }) => {
+    if (!BILLING_ROUTE) {
+      expect.unreachable("missing OpenUncensored GLM 5.3 route");
+    }
+    const seen: SeenRequest[] = [];
+    const modelId = BILLING_ROUTE.providerModel;
+    const chunks = [
+      { choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: "stop" }] },
+      {
+        choices: [],
+        usage: { ...USAGE, prompt_tokens_details: { cached_tokens: 2 } },
+      },
+    ];
+    const provider = createOpenUncensored(
+      logger,
+      fakeFetch(seen, ({ url }) =>
+        url.endsWith("/chat/completions")
+          ? new Response(`${chunks.map((part) => `data: ${JSON.stringify(part)}\n\n`).join("")}data: [DONE]\n\n`, {
+              headers: {
+                "content-type": "text/event-stream",
+                "x-ou-model": modelId,
+                "x-ou-provider": "openuncensored",
+                "x-ou-upstream-model": upstreamModel,
+                "x-request-id": "req_priced_fixture",
+              },
+            })
+          : Response.json({
+              id: modelId,
+              providers: [{
+                name: "uncensuredai",
+                status: "online",
+                upstream_model: "glm-5.3-abliterated",
+                pricing: {
+                  input_per_mtok: 1.2,
+                  output_per_mtok: 3,
+                  cache_read_per_mtok: 0.3,
+                },
+              }],
+            }),
+      ),
+      undefined,
+      BILLING_ROUTE,
+    );
+    const result = streamText({ model: provider.chat(modelId), prompt: "Hi" });
+    expect(await result.text).toBe("Hi");
+    expect(seen[0]?.url).toEndWith(`/models/${modelId}`);
+    const requestBody = seen[1]?.body;
+    expect(typeof requestBody === "string" ? JSON.parse(requestBody) : null)
+      .toMatchObject({
+        routing: { only: ["uncensuredai"], allow_fallbacks: false },
+        stream_options: { include_usage: true },
+      });
+    const metadata = await result.providerMetadata;
+    const upstream = readStepUpstreamCost(metadata);
+    const serverCost = (10 * 1.2 + 2 * 0.3 + 3 * 3) / 1_000_000;
+    expect(upstream.costUsd).toEqual(priced ? expect.closeTo(serverCost, 12) : null);
+    expect(metadata?.[ApiProvider.OPENUNCENSORED]?.requestId).toBe(
+      "req_priced_fixture",
+    );
+    const charge = TokenAccumulator.chargeSingleCall(
+      BILLING_ROUTE,
+      { inputTokens: 12, outputTokens: 3, cachedInputTokens: 2, cacheWriteTokens: 0 },
+      metadata,
+      logger,
+    );
+    expect(charge.upstreamCost).toMatchObject(priced ? {
+      billingBasis: "upstream_cost",
+      upstreamCostUsd: expect.closeTo(serverCost, 12),
+      fallbackCostUsd: 0,
+      upstreamProvider: "uncensuredai",
+    } : { billingBasis: "token_price", upstreamCostUsd: 0 });
+  });
+
+  it("uses a reported stream cost even without tariff or usage", async () => {
+    const body = [
+      { choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: "stop" }] },
+      { choices: [], ou: { cost_usd: 0.0123 } },
+    ].map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("");
+    const provider = createOpenUncensored(
+      logger,
+      fakeFetch([], () =>
+        new Response(`${body}data: [DONE]\n\n`, {
+          headers: { "content-type": "text/event-stream" },
+        }),
+      ),
+    );
+    const result = streamText({
+      model: provider.chat("glm-5.3-uncensored"),
+      prompt: "Hi",
+    });
+    expect(await result.text).toBe("Hi");
+    expect(readStepUpstreamCost(await result.providerMetadata)).toMatchObject({
+      costUsd: 0.0123,
+      reportedUsage: { usageReported: false },
     });
   });
 
-  it("keeps delivered text billable when the usage chunk is missing", async () => {
+  it.each([false, true])("keeps delivered text billable with incomplete usage (reported: %s)", async (usageReported) => {
     if (!BILLING_ROUTE) {
       expect.unreachable("missing OpenUncensored GLM 5.3 route");
     }
     const chunk = {
       choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: "stop" }],
     };
+    const usageChunk = usageReported
+      ? 'data: {"choices":[],"usage":{"prompt_tokens":12}}\n\n'
+      : "";
     const provider = createOpenUncensored(
       logger,
       fakeFetch(
         [],
         () =>
-          new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`, {
+          new Response(`data: ${JSON.stringify(chunk)}\n\n${usageChunk}data: [DONE]\n\n`, {
             headers: { "content-type": "text/event-stream" },
           }),
       ),
+      undefined,
+      BILLING_ROUTE,
     );
     const result = streamText({
       model: provider.chat(BILLING_ROUTE.providerModel),
@@ -349,8 +506,11 @@ describe("OpenUncensored chat model", () => {
     expect(usage.outputTokens).toBe(1);
     expect(readStepUpstreamCost(metadata).reportedUsage).toMatchObject({
       estimatedOutput: true,
+      usageReported,
+      usageComplete: false,
     });
 
+    const warn = mock<typeof logger.warn>();
     const charge = TokenAccumulator.chargeSingleCall(
       BILLING_ROUTE,
       {
@@ -360,9 +520,14 @@ describe("OpenUncensored chat model", () => {
         cacheWriteTokens: 0,
       },
       metadata,
-      logger,
+      { ...logger, warn },
     );
     expect(charge.credits).toBeGreaterThan(0);
+    expect(warn.mock.calls[0]?.[0]).toBe(
+      usageReported
+        ? "[AI Stream] OpenUncensored token usage incomplete - billing estimated usage"
+        : "[AI Stream] Upstream cost missing for step - billing fallback price",
+    );
   });
 
   it("finds the serving host's tariff under the requested model when the response uses an alias", async () => {

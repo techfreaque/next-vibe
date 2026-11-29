@@ -456,11 +456,22 @@ export class TokenAccumulator {
       }
       return upstreamCostToCredits(upstream.costUsd);
     }
+    const usage = isJsonRecord(upstream.reportedUsage)
+      ? upstream.reportedUsage
+      : undefined;
+    const estimatedCost = usage?.estimatedCost;
+    const openUncensoredEstimate =
+      upstream.metadataProvider === ApiProvider.OPENUNCENSORED &&
+      typeof estimatedCost === "number" &&
+      Number.isFinite(estimatedCost) &&
+      estimatedCost >= 0
+        ? estimatedCost
+        : undefined;
     const flatCost = modelConfig.creditCost;
     const listedUsd =
       typeof flatCost === "number"
         ? flatCost * CREDIT_VALUE_USD
-        : tokenCostUsd(modelConfig, step);
+        : (openUncensoredEstimate ?? tokenCostUsd(modelConfig, step));
     const fallbackPricing = openRouterFallbackPrice(
       modelConfig,
       step,
@@ -478,42 +489,44 @@ export class TokenAccumulator {
     if (!usesInvoice) {
       return credits;
     }
-    const usage = isJsonRecord(upstream.reportedUsage)
-      ? upstream.reportedUsage
-      : undefined;
     const hostPriceStatus = usage?.hostPriceStatus;
     const upstreamCostEvidence =
       usage?.estimatedOutput === true
         ? "output-usage-estimated"
-        : typeof hostPriceStatus === "string" && hostPriceStatus !== "found"
-          ? hostPriceStatus
-          : upstream.reportedUsage === null
-            ? "usage-missing"
-            : usage?.cost === null
-              ? "cost-null"
-              : usage && "cost" in usage
-                ? "cost-invalid"
-                : "cost-field-missing";
-    logger.warn(
-      "[AI Stream] Upstream cost missing for step - billing fallback price",
-      {
-        model: modelConfig.id,
-        apiProvider: modelConfig.apiProvider,
-        providerModel: modelConfig.providerModel,
-        upstreamProvider: upstream.provider,
-        metadataProvider: upstream.metadataProvider,
-        ...step,
-        ...fallbackPricing,
-        fallbackUsd,
-        // What the provider DID report, so the next missing cost is diagnosable.
-        reportedUsage: upstream.reportedUsage,
-        nanoGptCostEvidence: upstream.nanoGptCostEvidence,
-        upstreamCostEvidence,
-        // No tokens at all = the step failed upstream before any usage (its
-        // error part is logged separately). Flat pricing may omit usage.
-        emptyStep: step.inputTokens === 0 && step.outputTokens === 0,
-      },
-    );
+        : usage?.usageReported === true && usage.usageComplete === false
+          ? "usage-incomplete"
+          : typeof hostPriceStatus === "string" && hostPriceStatus !== "found"
+            ? hostPriceStatus
+            : upstream.reportedUsage === null
+              ? "usage-missing"
+              : usage?.cost === null
+                ? "cost-null"
+                : usage && "cost" in usage
+                  ? "cost-invalid"
+                  : "cost-field-missing";
+    const billingWarning =
+      openUncensoredEstimate === undefined
+        ? "[AI Stream] Upstream cost missing for step - billing fallback price"
+        : usage?.usageComplete === false
+          ? "[AI Stream] OpenUncensored token usage incomplete - billing estimated usage"
+          : "[AI Stream] OpenUncensored host tariff unavailable - billing listed route";
+    logger.warn(billingWarning, {
+      model: modelConfig.id,
+      apiProvider: modelConfig.apiProvider,
+      providerModel: modelConfig.providerModel,
+      upstreamProvider: upstream.provider,
+      metadataProvider: upstream.metadataProvider,
+      ...step,
+      ...fallbackPricing,
+      fallbackUsd,
+      // What the provider DID report, so the next missing cost is diagnosable.
+      reportedUsage: upstream.reportedUsage,
+      nanoGptCostEvidence: upstream.nanoGptCostEvidence,
+      upstreamCostEvidence,
+      // No tokens at all = the step failed upstream before any usage (its
+      // error part is logged separately). Flat pricing may omit usage.
+      emptyStep: step.inputTokens === 0 && step.outputTokens === 0,
+    });
     return credits;
   }
 
@@ -560,7 +573,15 @@ export class TokenAccumulator {
           modelConfig.apiProvider === ApiProvider.OPENROUTER
             ? upstreamCostToCredits(ctx.upstreamFallbackCostUsd)
             : listedCostToCredits(ctx.upstreamFallbackCostUsd),
-        upstreamCost: undefined,
+        upstreamCost:
+          modelConfig.apiProvider === ApiProvider.OPENUNCENSORED
+            ? {
+                upstreamCostUsd: 0,
+                fallbackCostUsd: ctx.upstreamFallbackCostUsd,
+                upstreamProvider: null,
+                billingBasis: "token_price",
+              }
+            : undefined,
       };
     }
     return {
