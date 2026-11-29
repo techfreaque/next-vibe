@@ -454,11 +454,15 @@ const { DELETE } = createEndpoint({
         }
         const { removeMessage } = await import("../hooks/update-messages");
         data.logger.warn(
-          "Delete message: not found on server, removing from local cache",
+          "Delete message: not found, removing from local cache",
           {
             messageId: data.pathParams.messageId,
             threadId: data.pathParams.threadId,
             rootFolderId: data.requestData.rootFolderId,
+            messageSource:
+              data.requestData.rootFolderId === DefaultFolderId.INCOGNITO
+                ? "incognito-storage"
+                : "server",
             errorKey: data.error.errorType.errorKey,
           },
         );

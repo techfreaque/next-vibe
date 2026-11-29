@@ -136,11 +136,13 @@ export class ChatMessageByIdRepositoryClient {
   ): Promise<ResponseType<MessageDeleteResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
-      const messages = await getMessagesForThread(threadId, logger);
-      const message = messages.find((m) => m.id === messageId);
+      const message = await deleteMessage(messageId, logger, threadId);
 
       if (!message) {
-        const thread = await getIncognitoThread(threadId, logger);
+        const [thread, messages] = await Promise.all([
+          getIncognitoThread(threadId, logger),
+          getMessagesForThread(threadId, logger),
+        ]);
         logger.warn("Incognito delete could not find the message in storage", {
           threadId,
           messageId,
@@ -154,7 +156,6 @@ export class ChatMessageByIdRepositoryClient {
         });
       }
 
-      await deleteMessage(messageId, logger);
       logger.debug("Client: deleted incognito message", { messageId });
 
       return success({

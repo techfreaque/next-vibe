@@ -148,9 +148,40 @@ export async function saveThread(
 }
 
 /**
- * Message save queue to prevent race conditions
+ * Serialize writes to the shared message blob inside this tab.
  */
-let messageSaveQueue: Promise<void> = Promise.resolve();
+let messageWriteQueue: Promise<void> = Promise.resolve();
+
+function writeMessages<T>(
+  logger: EndpointLogger,
+  update: (messages: Record<string, ChatMessage>) => {
+    result: T;
+    changed: boolean;
+  },
+): Promise<T> {
+  const write = messageWriteQueue.then(async () => {
+    const messages = await getItem<Record<string, ChatMessage>>(
+      STORAGE_KEYS.MESSAGES,
+      {},
+      logger,
+    );
+    const { result, changed } = update(messages);
+    if (changed) {
+      await setItem(STORAGE_KEYS.MESSAGES, messages, logger);
+    }
+    return result;
+  });
+  messageWriteQueue = write.then(
+    () => undefined,
+    (error: Error) => {
+      logger.warn("[incognito] queued message write failed", {
+        errorName: error instanceof Error ? error.name : "UnknownError",
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
+    },
+  );
+  return write;
+}
 
 /**
  * Save message to storage
@@ -166,31 +197,10 @@ export async function saveMessage(
     return;
   }
 
-  // Chain this save operation after the previous one completes.
-  // The catch keeps a failed predecessor from breaking the chain.
-  messageSaveQueue = messageSaveQueue
-    .catch((error: Error) => {
-      logger.warn("[incognito] previous queued message save failed", {
-        nextMessageId: message.id,
-        threadId: message.threadId,
-        errorName: error instanceof Error ? error.name : "UnknownError",
-        errorMessage: error instanceof Error ? error.message : String(error),
-      });
-      return undefined;
-    })
-    .then(async () => {
-      const messages = await getItem<Record<string, ChatMessage>>(
-        STORAGE_KEYS.MESSAGES,
-        {},
-        logger,
-      );
-      messages[message.id] = message;
-      await setItem(STORAGE_KEYS.MESSAGES, messages, logger);
-      return undefined;
-    });
-
-  // Wait for this operation to complete
-  await messageSaveQueue;
+  await writeMessages(logger, (messages) => {
+    messages[message.id] = message;
+    return { changed: true, result: undefined };
+  });
 }
 
 /**
@@ -234,15 +244,15 @@ export async function deleteThread(
   await setItem(STORAGE_KEYS.THREADS, threads, logger);
 
   // Also delete all messages in this thread
-  const messages = await getItem<Record<string, ChatMessage>>(
-    STORAGE_KEYS.MESSAGES,
-    {},
-    logger,
-  );
-  const updatedMessages = Object.fromEntries(
-    Object.entries(messages).filter(([, msg]) => msg.threadId !== threadId),
-  );
-  await setItem(STORAGE_KEYS.MESSAGES, updatedMessages, logger);
+  await writeMessages(logger, (messages) => {
+    const removed = Object.entries(messages).filter(
+      ([, msg]) => msg.threadId === threadId,
+    );
+    for (const [messageId] of removed) {
+      delete messages[messageId];
+    }
+    return { changed: removed.length > 0, result: undefined };
+  });
 }
 
 /**
@@ -251,14 +261,22 @@ export async function deleteThread(
 export async function deleteMessage(
   messageId: string,
   logger: EndpointLogger,
-): Promise<void> {
-  const messages = await getItem<Record<string, ChatMessage>>(
-    STORAGE_KEYS.MESSAGES,
-    {},
-    logger,
-  );
-  delete messages[messageId];
-  await setItem(STORAGE_KEYS.MESSAGES, messages, logger);
+  threadId?: string,
+): Promise<ChatMessage | null> {
+  return await writeMessages(logger, (messages) => {
+    const message = messages[messageId];
+    if (!message || (threadId && message.threadId !== threadId)) {
+      return { changed: false, result: null };
+    }
+    delete messages[messageId];
+    // Match removeMessage in the UI cache so reload preserves the branch.
+    for (const child of Object.values(messages)) {
+      if (child.threadId === message.threadId && child.parentId === messageId) {
+        child.parentId = message.parentId;
+      }
+    }
+    return { changed: true, result: parseMessage(message) };
+  });
 }
 
 /**
@@ -546,19 +564,12 @@ export async function updateIncognitoMessage(
   updates: Partial<ChatMessage>,
   logger: EndpointLogger,
 ): Promise<void> {
-  const messages = await getItem<Record<string, ChatMessage>>(
-    STORAGE_KEYS.MESSAGES,
-    {},
-    logger,
-  );
-  const message = messages[messageId];
-
-  if (message) {
-    messages[messageId] = {
-      ...message,
-      ...updates,
-      updatedAt: new Date(),
-    };
-    await setItem(STORAGE_KEYS.MESSAGES, messages, logger);
-  }
+  await writeMessages(logger, (messages) => {
+    const message = messages[messageId];
+    if (!message) {
+      return { changed: false, result: undefined };
+    }
+    messages[messageId] = { ...message, ...updates, updatedAt: new Date() };
+    return { changed: true, result: undefined };
+  });
 }
