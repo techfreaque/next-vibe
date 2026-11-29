@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
     openTransactions: "प्रोसेसर ट्रांज़ैक्शन खोलें",
     commercialDocuments: "व्यावसायिक दस्तावेज़",
     processorDiagnostics: "प्रोसेसर ट्रांज़ैक्शन",
+    retry: "फिर से कोशिश करें",
     loading: "डैशबोर्ड लोड हो रहा है",
     noData: "कोई कंपनी चुनी नहीं गई।",
     noDataHint: "पेमेंट सार देखने के लिए कंपनी चुनें।",

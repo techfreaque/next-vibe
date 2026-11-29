@@ -110,6 +110,7 @@ export const translations: typeof enTranslations = {
     openTransactions: "Ouvrir les transactions de paiement",
     commercialDocuments: "Documents commerciaux",
     processorDiagnostics: "Transactions de paiement",
+    retry: "Réessayer",
     loading: "Chargement du tableau de bord...",
     noData: "Aucune entreprise sélectionnée.",
     noDataHint: "Choisissez une entreprise pour voir ses paiements.",

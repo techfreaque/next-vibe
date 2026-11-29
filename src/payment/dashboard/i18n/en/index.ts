@@ -106,6 +106,7 @@ export const translations = {
     openTransactions: "Open processor transactions",
     commercialDocuments: "Commercial documents",
     processorDiagnostics: "Processor transactions",
+    retry: "Try again",
     loading: "Loading dashboard",
     noData: "No company selected.",
     noDataHint: "Select a company to see payment overview.",

@@ -45,7 +45,7 @@ import { type JSX, useMemo, useState } from "react";
 import { scopedTranslation as subscriptionTranslation } from "@/subscription/i18n";
 
 import { CreditGrantReason } from "../enum";
-import definitions from "./definition";
+import definitions, { creditGrantAmountSchema } from "./definition";
 
 export function GrantRecipientContainer({
   field: { children },
@@ -270,12 +270,8 @@ export function AdminAddCreditsContainer({
   const navigate = useRelatedEntityNavigation();
   const targetUserId = form?.watch("targetUserId");
   const [showRecipientDetails, setShowRecipientDetails] = useState(false);
-  const grantAmount = Number(form?.watch("amount")) || 0;
+  const grantAmount = creditGrantAmountSchema.safeParse(form?.watch("amount"));
   const grantReason = form?.watch("reason");
-  const validAmount =
-    Number.isInteger(grantAmount) &&
-    grantAmount > 0 &&
-    grantAmount <= 9_999_999_999;
   const grantComplete = Boolean(
     value?.message && value.recipientId === targetUserId,
   );
@@ -528,15 +524,17 @@ export function AdminAddCreditsContainer({
                     amount: numbers.format(3000),
                   })}
                 </Button>
-                {validAmount && (
+                {grantAmount.success && (
                   <Span className="text-sm tabular-nums text-muted-foreground">
                     {t("adminAdd.post.preview", {
                       before: numbers.format(
                         recipient.balance + recipient.freeBalance,
                       ),
-                      amount: numbers.format(grantAmount),
+                      amount: numbers.format(grantAmount.data),
                       after: numbers.format(
-                        recipient.balance + recipient.freeBalance + grantAmount,
+                        recipient.balance +
+                          recipient.freeBalance +
+                          grantAmount.data,
                       ),
                     })}
                   </Span>
@@ -546,7 +544,10 @@ export function AdminAddCreditsContainer({
                 type="submit"
                 className="w-full disabled:border disabled:border-border disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100 @md:w-auto @md:self-start"
                 disabled={
-                  disabled || isSubmitting || !validAmount || !grantReason
+                  disabled ||
+                  isSubmitting ||
+                  !grantAmount.success ||
+                  !grantReason
                 }
               >
                 {isSubmitting

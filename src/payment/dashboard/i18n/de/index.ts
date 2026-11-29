@@ -109,6 +109,7 @@ export const translations: typeof enTranslations = {
     openTransactions: "Zahlungstransaktionen öffnen",
     commercialDocuments: "Geschäftsbelege",
     processorDiagnostics: "Zahlungstransaktionen",
+    retry: "Erneut versuchen",
     loading: "Übersicht wird geladen...",
     noData: "Kein Unternehmen ausgewählt.",
     noDataHint:

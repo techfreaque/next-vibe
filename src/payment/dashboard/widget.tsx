@@ -19,9 +19,11 @@ import {
   formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetContext,
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
+  useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -64,6 +66,9 @@ export function PaymentDashboardWidget(_props: {
   const { t: tPayment } = paymentTranslation.scopedT(locale);
   const navigation = useWidgetNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
+  const response = useWidgetResponse();
+  const { endpointMutations } = useWidgetContext();
+  const read = endpointMutations?.read;
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
 
@@ -165,8 +170,22 @@ export function PaymentDashboardWidget(_props: {
     return (
       <WidgetShell layout="page">
         {header}
-        <FormAlertWidget field={{}} />
-        <LoadingBlock message={t("widget.loading")} />
+        {response?.success === false && !read?.isFetching ? (
+          <EmptyBlock
+            title={t("get.errors.server.title")}
+            message={response.message}
+            action={
+              isInteractive && read
+                ? {
+                    label: t("widget.retry"),
+                    onClick: () => void read.refetch(),
+                  }
+                : undefined
+            }
+          />
+        ) : (
+          <LoadingBlock message={t("widget.loading")} />
+        )}
       </WidgetShell>
     );
   }

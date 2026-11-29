@@ -290,6 +290,7 @@ export class PaymentProcessorRepository {
       case
         when ${paymentWebhooks.providerEventId} ~ '^evt_[A-Za-z0-9]+$' then ${PaymentProvider.STRIPE}
         when ${paymentWebhooks.providerEventId} ~ '^[0-9]+(_[a-z_]+)?$' then ${PaymentProvider.NOWPAYMENTS}
+        when ${paymentWebhooks.providerEventId} ~ '^whop_.+$' then ${PaymentProvider.WHOP}
         else null
       end`;
     const match = `%${(query ?? "").replaceAll(/[\\%_]/g, (char) => `\\${char}`)}%`;

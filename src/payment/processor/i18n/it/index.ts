@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     refundBlock: {
-      notStripe: "Pagamento cripto: rimborso presso il fornitore",
+      notStripe: "Emetti il rimborso tramite il gestore del pagamento",
       noReference: "Nessun riferimento di pagamento Stripe",
       zeroAmount: "Nessun addebito",
       setup: "Registrazione carta, nessun addebito",

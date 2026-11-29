@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     refundBlock: {
-      notStripe: "Kryptozahlung: Erstattung beim Anbieter",
+      notStripe: "Erstatten Sie die Zahlung direkt beim Anbieter",
       noReference: "Keine Stripe-Zahlungsreferenz erfasst",
       zeroAmount: "Nichts berechnet",
       setup: "Kartenhinterlegung, keine Zahlung",

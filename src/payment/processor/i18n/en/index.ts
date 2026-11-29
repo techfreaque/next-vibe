@@ -80,7 +80,7 @@ export const translations = {
   },
   enums: {
     refundBlock: {
-      notStripe: "Crypto payment: refund it with the provider",
+      notStripe: "Issue the refund with the payment provider",
       noReference: "No Stripe payment reference recorded",
       zeroAmount: "Nothing was charged",
       setup: "Card setup, no charge",

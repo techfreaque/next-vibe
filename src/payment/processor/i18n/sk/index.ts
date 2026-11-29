@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     refundBlock: {
-      notStripe: "Platba kryptomenou: vrátenie vykonajte u poskytovateľa",
+      notStripe: "Platbu vráťte u poskytovateľa platby",
       noReference: "Referencia platby v Stripe chýba",
       zeroAmount: "Žiadna suma nebola účtovaná.",
       setup: "Nastavenie karty, bez poplatku",

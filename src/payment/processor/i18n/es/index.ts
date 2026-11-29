@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     refundBlock: {
-      notStripe: "Pago cripto: reembolso con el proveedor",
+      notStripe: "Emite el reembolso con el proveedor de pagos",
       noReference: "Sin referencia de pago de Stripe",
       zeroAmount: "No se cobró nada",
       setup: "Registro de tarjeta, sin cobro",

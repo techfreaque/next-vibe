@@ -32,12 +32,13 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { type JSX, useState } from "react";
 
 import {
-  PaymentProvider,
+  PaymentProviderDB,
   type PaymentProviderValue,
   PaymentStatus,
   type PaymentStatusValue,
@@ -79,16 +80,13 @@ const STATUSES = [
   PaymentStatus.PROCESSING,
   PaymentStatus.REFUNDED,
   PaymentStatus.CANCELED,
+  PaymentStatus.EXPIRED,
 ] as const;
 const KINDS = [
   ProcessorKind.PACK,
   ProcessorKind.SUBSCRIPTION,
   ProcessorKind.NEW_SUBSCRIPTION,
   ProcessorKind.RENEWAL,
-] as const;
-const PROVIDERS = [
-  PaymentProvider.STRIPE,
-  PaymentProvider.NOWPAYMENTS,
 ] as const;
 const PROCESSING = [
   WebhookProcessing.UNPROCESSED,
@@ -112,6 +110,10 @@ export function PaymentProcessorWidget({
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
   const { endpointMutations } = useWidgetContext();
   const navigate = useRelatedEntityNavigation();
+  const rememberFilters = useDirectoryHistory(
+    "payment-processor",
+    form.getValues,
+  );
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [phoneFilters, setPhoneFilters] = useState(false);
   const platform = useWidgetPlatform();
@@ -190,7 +192,9 @@ export function PaymentProcessorWidget({
     chips.push({
       key: "userId",
       label: t("search.userId"),
-      value: data?.transactions[0]?.userEmail ?? shortId(userId),
+      value:
+        data?.transactions.find((row) => row.userId === userId)?.userEmail ??
+        shortId(userId),
       onRemove: () => {
         form.setValue("userId", undefined, { shouldDirty: true });
         submitPage(1);
@@ -276,7 +280,8 @@ export function PaymentProcessorWidget({
     });
   }
 
-  const openCustomer = (id: string): void =>
+  const openCustomer = (id: string): void => {
+    rememberFilters();
     navigate(
       () =>
         import("@/users/view/definition").then((module) => module.default.GET),
@@ -284,6 +289,19 @@ export function PaymentProcessorWidget({
         data: { userId: id },
       },
     );
+  };
+
+  const openRefund = (id: string): void => {
+    navigate(
+      () =>
+        import("../refund/definition").then((module) => module.default.POST),
+      {
+        data: { transactionId: id },
+        renderInModal: true,
+        popNavigationOnSuccess: 1,
+      },
+    );
+  };
 
   const rows = data ? (isWebhooks ? data.webhooks : data.transactions) : [];
   const statusCounts = data?.statusCounts ?? [];
@@ -366,13 +384,14 @@ export function PaymentProcessorWidget({
               variant="link"
               size="sm"
               className="ms-auto h-auto whitespace-normal px-0"
-              onClick={() =>
+              onClick={() => {
+                rememberFilters();
                 navigate(() =>
                   import("../dashboard/definition").then(
                     (module) => module.default.GET,
                   ),
-                )
-              }
+                );
+              }}
             >
               {t("widget.commercial")}
             </Button>
@@ -480,7 +499,7 @@ export function PaymentProcessorWidget({
                 onSelect={setProvider}
                 options={[
                   { value: undefined, label: t("widget.all") },
-                  ...PROVIDERS.map((option) => ({
+                  ...PaymentProviderDB.map((option) => ({
                     value: option,
                     label: t(option),
                   })),
@@ -741,19 +760,7 @@ export function PaymentProcessorWidget({
                         variant="outline"
                         size="sm"
                         className="h-7 px-2 text-xs"
-                        onClick={() =>
-                          navigate(
-                            () =>
-                              import("../refund/definition").then(
-                                (module) => module.default.POST,
-                              ),
-                            {
-                              data: { transactionId: transaction.id },
-                              renderInModal: true,
-                              popNavigationOnSuccess: 1,
-                            },
-                          )
-                        }
+                        onClick={() => openRefund(transaction.id)}
                       >
                         {t("widget.refund")}
                       </Button>

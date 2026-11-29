@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     refundBlock: {
-      notStripe: "Paiement crypto : remboursement chez le prestataire",
+      notStripe: "Effectuez le remboursement auprès du prestataire de paiement",
       noReference: "Aucune référence de paiement Stripe",
       zeroAmount: "Rien n'a été facturé",
       setup: "Enregistrement de carte, sans paiement",

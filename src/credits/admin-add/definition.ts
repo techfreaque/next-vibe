@@ -27,6 +27,17 @@ import { SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
 import { CreditGrantReason, CreditGrantReasonOptions } from "../enum";
 import { scopedTranslation } from "../i18n";
 
+const wholeCreditAmount = z.number().int().positive().max(9_999_999_999);
+
+export const creditGrantAmountSchema = z.union([
+  wholeCreditAmount,
+  z
+    .string()
+    .regex(/^[0-9]+$/)
+    .transform(Number)
+    .pipe(wholeCreditAmount),
+]);
+
 const AdminAddCreditsContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AdminAddCreditsContainer })),
 );
@@ -252,7 +263,7 @@ const { POST } = createEndpoint({
         description: "adminAdd.post.amount.description" as const,
         placeholder: "adminAdd.post.amount.placeholder" as const,
         columns: 12,
-        schema: z.coerce.number().int().positive().max(9_999_999_999),
+        schema: creditGrantAmountSchema,
       }),
       reason: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,

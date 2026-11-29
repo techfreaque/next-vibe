@@ -109,6 +109,7 @@ export const translations: typeof enTranslations = {
     openTransactions: "Zobraziť transakcie spracovateľa platieb",
     commercialDocuments: "Obchodné doklady",
     processorDiagnostics: "Transakcie spracovateľa platieb",
+    retry: "Skúsiť znova",
     loading: "Načítava sa prehľad…",
     noData: "Vyberte firmu.",
     noDataHint: "Vyberte firmu a zobrazte prehľad jej platieb.",

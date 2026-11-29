@@ -79,7 +79,7 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     refundBlock: {
-      notStripe: "क्रिप्टो पेमेंट: रिफ़ंड प्रोवाइडर से करवाएँ",
+      notStripe: "रिफ़ंड के लिए भुगतान सेवा से संपर्क करें",
       noReference: "कोई Stripe पेमेंट रेफ़रेंस दर्ज नहीं",
       zeroAmount: "कुछ चार्ज नहीं हुआ",
       setup: "कार्ड सेटअप, कोई चार्ज नहीं",

@@ -55,11 +55,15 @@ describe("Admin credit grant", () => {
       const amount = page.getByRole("spinbutton", { name: t("adminAdd.post.amount.label"), exact: true })
         .or(page.getByRole("textbox", { name: t("adminAdd.post.amount.label"), exact: true }))
         .filter({ visible: true }).first();
-      await amount.fill("1234");
       await page.getByRole("combobox", { name: t("adminAdd.post.reason.label"), exact: true }).filter({ visible: true }).click();
       await page.getByRole("option", { name: t(CreditGrantReason.FEEDBACK), exact: true }).click();
       const submit = button(t("adminAdd.post.submitButton.label"));
       await submit.waitFor();
+      for (const invalid of ["1e3", "0x10", "1.5", "10000000000"]) {
+        await amount.fill(invalid);
+        expect(await submit.isDisabled()).toBe(true);
+      }
+      await amount.fill("1234");
       await saveAdminViewMatrix(page, SHOTS, `grant-amount-${locale}`, async () => {
         await submit.waitFor();
       });
