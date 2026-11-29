@@ -102,9 +102,9 @@ export async function processStreamingResponseWithToolCalls(
   logger: EndpointLogger,
   providerName: string,
   waitForUsage = false,
-  /** Sees every parsed upstream chunk as received (e.g. to read a cost field
-   *  the re-emitted chunks drop). */
-  onUpstreamChunk?: (chunk: OpenAIResponse) => void,
+  /** Observe the original chunk for billing. A replacement is forwarded when
+   * an adapter needs to normalize its provider's response. */
+  onUpstreamChunk?: (chunk: OpenAIResponse) => OpenAIResponse | void,
   /** When false (e.g. tool_choice: "none"), strip any `<tool_calls>` markup
    *  the model echoed from history instead of emitting tool_calls chunks that
    *  would violate toolChoice="none" in the AI SDK. */
@@ -355,8 +355,9 @@ export async function processStreamingResponseWithToolCalls(
 
             const jsonStr = line.slice(6);
             try {
-              const data = JSON.parse(jsonStr) as OpenAIResponse;
-              onUpstreamChunk?.(data);
+              const original = JSON.parse(jsonStr) as OpenAIResponse;
+              const normalized = onUpstreamChunk?.(original);
+              const data = normalized ?? original;
 
               // Store metadata
               if (data.id) {
@@ -429,7 +430,8 @@ export async function processStreamingResponseWithToolCalls(
                   forwardedUpTo === chunkStart &&
                   visibleEnd === accumulatedContent.length
                 ) {
-                  controller.enqueue(encoder.encode(`data: ${jsonStr}\n\n`));
+                  const forwarded = normalized ? JSON.stringify(normalized) : jsonStr;
+                  controller.enqueue(encoder.encode(`data: ${forwarded}\n\n`));
                 } else if (visibleEnd > forwardedUpTo) {
                   enqueueContent(
                     controller,

@@ -89,3 +89,33 @@ it("preserves a validation rejection even when its body mentions concurrency", a
   expect(send).toHaveBeenCalledTimes(1);
   expect(warn).not.toHaveBeenCalled();
 });
+
+it("preserves text carried on an upstream delta with a nonstandard role", async () => {
+  const chunks = [
+    {
+      choices: [
+        { delta: { role: "provider-output", content: "First" }, finish_reason: null },
+      ],
+    },
+    {
+      choices: [
+        { delta: { role: "provider-output", content: " second" }, finish_reason: null },
+      ],
+    },
+    {
+      choices: [{ delta: {}, finish_reason: "stop" }],
+      usage: { prompt_tokens: 12, completion_tokens: 2, total_tokens: 14 },
+    },
+  ];
+  const body = chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("");
+  const { model, send } = modelWith(
+    new Response(`${body}data: [DONE]\n\n`, {
+      headers: { "content-type": "text/event-stream" },
+    }),
+  );
+  const result = streamText({ model, prompt: "offline fixture" });
+  expect(await result.text).toBe("First second");
+  expect(await result.finishReason).toBe("stop");
+  expect(await result.usage).toMatchObject({ inputTokens: 12, outputTokens: 2 });
+  expect(send).toHaveBeenCalledTimes(1);
+});

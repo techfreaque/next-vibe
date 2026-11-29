@@ -16,7 +16,10 @@ import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { logProviderRequest } from "./shared/debug-file-logger";
-import { processStreamingResponseWithToolCalls } from "./shared/streaming-tool-call-processor";
+import {
+  type OpenAIResponse as StreamingChunk,
+  processStreamingResponseWithToolCalls,
+} from "./shared/streaming-tool-call-processor";
 import {
   convertDeveloperToSystemMessages,
   convertToolMessagesToUserMessages,
@@ -43,6 +46,25 @@ const USE_NATIVE_TOOLS = false;
  * output tokens". Matches the 4,096 tokens truncation reserves for output.
  */
 const DEFAULT_MAX_OUTPUT_TOKENS = 4096;
+
+function normalizeStreamRole(chunk: StreamingChunk): StreamingChunk | void {
+  // This endpoint streams only assistant output. A provider-specific role
+  // label on a text delta otherwise invalidates the entire chunk in the SDK.
+  if (!Array.isArray(chunk.choices)) {
+    return;
+  }
+  let changed = false;
+  const choices = chunk.choices.map((choice) => {
+    const { delta } = choice;
+    const role = delta?.role;
+    if (role === undefined || role === null || role === "" || role === "assistant") {
+      return choice;
+    }
+    changed = true;
+    return { ...choice, delta: { ...delta, role: "assistant" } };
+  });
+  return changed ? { ...chunk, choices } : undefined;
+}
 
 const providerErrorEnvelope = z.object({
   error: z.object({
@@ -232,7 +254,7 @@ export function createUncensoredAI(
         logger,
         "UncensoredAI",
         false,
-        undefined,
+        normalizeStreamRole,
         allowTools,
       );
     }
