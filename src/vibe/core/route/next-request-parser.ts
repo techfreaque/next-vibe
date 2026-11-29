@@ -29,6 +29,41 @@ interface ParsedObject {
 type ParsedArray = readonly ParsedValue[];
 
 /**
+ * Path segments that reach a prototype instead of a data property.
+ * `?__proto__[x]=1` used to walk `current = current["__proto__"]` (inherited,
+ * so `in` said yes) and write onto Object.prototype of the whole process:
+ * every Next.js loader-tree walk (`for...in` over parallelRoutes) then hit the
+ * inherited key and every page 500ed until restart (prod outage 2026-11-29).
+ */
+const UNSAFE_KEY_SEGMENTS: ReadonlySet<string> = new Set([
+  "__proto__",
+  "prototype",
+  "constructor",
+]);
+
+/** True when any dot/bracket segment of a request key is a prototype hop. */
+function hasUnsafeKeySegment(key: string): boolean {
+  return key
+    .split(/[.[\]]/)
+    .some((segment) => UNSAFE_KEY_SEGMENTS.has(segment));
+}
+
+/** Own-property lookup: never follow inherited members while nesting. */
+function hasOwnKey(target: ParsedObject | MergedObject, key: string): boolean {
+  return Object.hasOwn(target, key);
+}
+
+/**
+ * JSON.parse reviver that drops own `__proto__` keys at every depth.
+ * JSON.parse keeps `{"__proto__": ...}` as a plain own key; any later spread,
+ * merge or `obj[key] = value` copy would turn it into a prototype swap.
+ * (`constructor` / `prototype` as JSON keys are ordinary own data.)
+ */
+function dropUnsafeJsonKeys<T>(key: string, value: T): T | undefined {
+  return key === "__proto__" ? undefined : value;
+}
+
+/**
  * Try to parse a value as JSON or coerce to appropriate type
  * Handles JSON objects/arrays, booleans, and numbers
  */
@@ -39,7 +74,9 @@ function tryParseValue(value: string): ParsedValue {
     (value.startsWith("[") && value.endsWith("]"))
   ) {
     try {
-      return JSON.parse(value) as ParsedObject | ParsedArray;
+      return JSON.parse(value, dropUnsafeJsonKeys) as
+        | ParsedObject
+        | ParsedArray;
     } catch {
       // If parsing fails, return original string
       return value;
@@ -90,6 +127,9 @@ export function parseSearchParams(
     // array indexes. Without this a hand-written API call got "paginationInfo:
     // expected object" with the value sitting right there (prod 2026-11-14).
     const key = rawKey.replace(/\[([^\]\d][^\]]*)\]/g, ".$1");
+    if (hasUnsafeKeySegment(key)) {
+      continue;
+    }
     // Handle bracket notation for arrays: name[0], name[1], etc.
     // Also handles dot+bracket combined: a.b[0] => { a: { b: [...] } }
     const bracketMatch = /^([^[]+)\[(\d+)\]$/.exec(key);
@@ -105,7 +145,7 @@ export function parseSearchParams(
             const part = parts[i];
             if (part) {
               if (
-                !(part in current) ||
+                !hasOwnKey(current, part) ||
                 (!Array.isArray(current[part]) &&
                   typeof current[part] !== "object")
               ) {
@@ -116,14 +156,20 @@ export function parseSearchParams(
           }
           const lastPart = parts.at(-1);
           if (lastPart) {
-            if (!(lastPart in current) || !Array.isArray(current[lastPart])) {
+            if (
+              !hasOwnKey(current, lastPart) ||
+              !Array.isArray(current[lastPart])
+            ) {
               current[lastPart] = [];
             }
             const arr = current[lastPart] as ParsedValue[];
             arr[index] = tryParseValue(value);
           }
         } else {
-          if (!(arrayKey in result)) {
+          if (
+            !hasOwnKey(result, arrayKey) ||
+            !Array.isArray(result[arrayKey])
+          ) {
             result[arrayKey] = [];
           }
           const arr = result[arrayKey] as ParsedValue[];
@@ -138,7 +184,11 @@ export function parseSearchParams(
       for (let i = 0; i < parts.length - 1; i++) {
         const part = parts[i];
         if (part) {
-          if (!(part in current)) {
+          if (
+            !hasOwnKey(current, part) ||
+            typeof current[part] !== "object" ||
+            current[part] === null
+          ) {
             current[part] = {};
           }
           current = current[part] as ParsedObject;
@@ -198,6 +248,9 @@ function parseFormData(
   const bracketArrayKeys = new Set<string>();
   for (const [rawKey, value] of formData.entries()) {
     const key = rawKey.endsWith("[]") ? rawKey.slice(0, -2) : rawKey;
+    if (hasUnsafeKeySegment(key)) {
+      continue;
+    }
     if (key !== rawKey) {
       bracketArrayKeys.add(key);
     }
@@ -240,7 +293,7 @@ function parseFormData(
             const part = parts[i];
             if (part) {
               if (
-                !(part in current) ||
+                !hasOwnKey(current, part) ||
                 typeof current[part] !== "object" ||
                 current[part] === null ||
                 current[part] instanceof File
@@ -263,7 +316,10 @@ function parseFormData(
                 : value;
           }
         } else {
-          if (!(arrayKey in result)) {
+          if (
+            !hasOwnKey(result, arrayKey) ||
+            !Array.isArray(result[arrayKey])
+          ) {
             result[arrayKey] = [];
           }
           (result[arrayKey] as Array<string | File | File[] | MergedObject>)[
@@ -279,7 +335,7 @@ function parseFormData(
       const index = parseInt(bracketDotMatch[2], 10);
       const propPath = bracketDotMatch[3];
       if (arrayKey) {
-        if (!(arrayKey in result)) {
+        if (!hasOwnKey(result, arrayKey) || !Array.isArray(result[arrayKey])) {
           result[arrayKey] = [];
         }
         const arr = result[arrayKey] as MergedObject[];
@@ -292,7 +348,11 @@ function parseFormData(
         for (let i = 0; i < propParts.length - 1; i++) {
           const part = propParts[i];
           if (part) {
-            if (!(part in current)) {
+            if (
+              !hasOwnKey(current, part) ||
+              typeof current[part] !== "object" ||
+              current[part] === null
+            ) {
               current[part] = {};
             }
             current = current[part] as MergedObject;
@@ -312,7 +372,11 @@ function parseFormData(
       for (let i = 0; i < parts.length - 1; i++) {
         const part = parts[i];
         if (part) {
-          if (!(part in current)) {
+          if (
+            !hasOwnKey(current, part) ||
+            typeof current[part] !== "object" ||
+            current[part] === null
+          ) {
             current[part] = {};
           }
           current = current[part] as MergedObject;
@@ -356,8 +420,12 @@ function deepMerge(target: MergedObject, source: MergedObject): MergedObject {
   const result: MergedObject = { ...target };
 
   for (const key of Object.keys(source)) {
+    // An own "__proto__" key (JSON.parse keeps it) would swap the prototype.
+    if (key === "__proto__") {
+      continue;
+    }
     const sourceValue = source[key];
-    const targetValue = result[key];
+    const targetValue = hasOwnKey(result, key) ? result[key] : undefined;
 
     if (
       sourceValue &&
@@ -438,7 +506,10 @@ export async function parseRequestBody(
       if (dataField && typeof dataField === "string") {
         bodyStage = "decode-multipart-json";
         receivedCharacters = dataField.length;
-        const jsonData = JSON.parse(dataField) as MergedObject;
+        const jsonData = JSON.parse(
+          dataField,
+          dropUnsafeJsonKeys,
+        ) as MergedObject;
 
         bodyStage = "merge-multipart";
         const fileFields = parseFormData(formData);
@@ -475,6 +546,9 @@ export async function parseRequestBody(
       const params = new URLSearchParams(await request.text());
       const fields: Record<string, string> = {};
       for (const [key, value] of params.entries()) {
+        if (key === "__proto__") {
+          continue;
+        }
         fields[key] = value;
       }
       return fields;
@@ -504,7 +578,7 @@ export async function parseRequestBody(
 
     // Parse the JSON body
     bodyStage = "decode-json";
-    const body = JSON.parse(bodyText) as Record<
+    const body = JSON.parse(bodyText, dropUnsafeJsonKeys) as Record<
       string,
       | string
       | number

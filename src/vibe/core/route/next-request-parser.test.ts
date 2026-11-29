@@ -153,3 +153,134 @@ describe("parseRequestBody diagnostic privacy", () => {
     expect(JSON.stringify(logs)).not.toContain("sensitive-statement.csv");
   });
 });
+
+/**
+ * Prod outage 2026-11-29: `?__proto__[x]=1` walked into Object.prototype and
+ * wrote an enumerable key onto it. Next.js walks the loader tree with
+ * `for...in`, so every page then 500ed until the process restarted.
+ */
+describe("request parsing never pollutes prototypes", () => {
+  const PROBE = "zzpollutionprobe";
+
+  function prototypeKeys(): string[] {
+    const keys: string[] = [];
+    // oxlint-disable-next-line guard-for-in -- the test looks for inherited keys
+    for (const key in {}) {
+      keys.push(key);
+    }
+    return keys;
+  }
+
+  function assertClean(): void {
+    expect(Object.hasOwn(Object.prototype, PROBE)).toBe(false);
+    expect(Object.hasOwn(Object.prototype, "0")).toBe(false);
+    expect(Object.hasOwn(Array.prototype, PROBE)).toBe(false);
+    expect(prototypeKeys()).toEqual([]);
+  }
+
+  const queries = [
+    `__proto__.${PROBE}=1`,
+    `__proto__[${PROBE}]=x`,
+    `__proto__[${PROBE}][deep]=x`,
+    `constructor.prototype.${PROBE}=abc`,
+    `constructor[prototype][${PROBE}]=abc`,
+    `__proto__[0]=x`,
+    `a.__proto__.${PROBE}=1`,
+    `a[0].__proto__.${PROBE}=1`,
+    `__proto__.b[0]=x`,
+    `filter={"__proto__":{"${PROBE}":1}}`,
+  ];
+
+  for (const query of queries) {
+    it(`ignores prototype hops in ?${query}`, () => {
+      const parsed = parseSearchParams(new URLSearchParams(query));
+      assertClean();
+      expect(JSON.stringify(parsed)).not.toContain(PROBE);
+    });
+  }
+
+  it("nests inherited member names as own data, never into the builtin", () => {
+    expect(
+      parseSearchParams(new URLSearchParams(`toString.${PROBE}=1`)),
+    ).toEqual({ toString: { [PROBE]: 1 } });
+    expect(Object.hasOwn(Object.prototype.toString, PROBE)).toBe(false);
+    assertClean();
+  });
+
+  it("still parses normal keys next to a hostile one", () => {
+    expect(
+      parseSearchParams(
+        new URLSearchParams(
+          `__proto__[${PROBE}]=1&paginationInfo[page]=2&status[0]=a`,
+        ),
+      ),
+    ).toEqual({ paginationInfo: { page: 2 }, status: ["a"] });
+    assertClean();
+  });
+
+  it("keeps a loader-tree style for...in walk intact after hostile queries", () => {
+    for (const query of queries) {
+      parseSearchParams(new URLSearchParams(query));
+    }
+    const parallelRoutes = { children: ["__PAGE__", {}, {}] };
+    const visited: string[] = [];
+    // oxlint-disable-next-line guard-for-in -- mirrors Next.js getDynamicStaleTime
+    for (const key in parallelRoutes) {
+      visited.push(key);
+    }
+    expect(visited).toEqual(["children"]);
+  });
+
+  const url = "https://example.test/api/en-US/vibe/env/settings";
+  const silentLogger: EndpointLogger = {
+    isDebugEnabled: false,
+    debug: () => undefined,
+    error: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    vibe: () => undefined,
+  };
+
+  it("drops __proto__ keys from JSON bodies", async () => {
+    const req = new NextRequest(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: `{"name":"ok","__proto__":{"${PROBE}":1},"nested":{"__proto__":{"${PROBE}":2}}}`,
+    });
+    const body = await parseRequestBody(req, silentLogger);
+    expect(body).toEqual({ name: "ok", nested: {} });
+    expect(Object.getPrototypeOf(body)).toBe(Object.prototype);
+    assertClean();
+  });
+
+  it("ignores prototype hops in multipart field names and merged JSON", async () => {
+    const multipart = new FormData();
+    multipart.set("data", `{"__proto__":{"${PROBE}":1},"title":"ok"}`);
+    multipart.set(`__proto__.${PROBE}`, "x");
+    multipart.set(`constructor[prototype].${PROBE}`, "x");
+    multipart.set(`__proto__[0]`, "x");
+    multipart.set(`__proto__[0].${PROBE}`, "x");
+    multipart.set(`fileUpload.__proto__.${PROBE}`, "x");
+    multipart.set("fileUpload.files[]", new File(["fixture"], "a.csv"));
+    const req = new NextRequest(url, { method: "POST", body: multipart });
+    const body = await parseRequestBody(req, silentLogger);
+    assertClean();
+    expect(body).toMatchObject({
+      title: "ok",
+      fileUpload: { files: [expect.objectContaining({ name: "a.csv" })] },
+    });
+    expect(Object.keys(body).toSorted()).toEqual(["fileUpload", "title"]);
+  });
+
+  it("ignores __proto__ in urlencoded bodies", async () => {
+    const req = new NextRequest(url, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: `__proto__=x&List-Unsubscribe=One-Click`,
+    });
+    const body = await parseRequestBody(req, silentLogger);
+    expect(body).toEqual({ "List-Unsubscribe": "One-Click" });
+    expect(Object.getPrototypeOf(body)).toBe(Object.prototype);
+    assertClean();
+  });
+});
