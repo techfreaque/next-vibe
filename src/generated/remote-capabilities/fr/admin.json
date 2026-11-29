@@ -89072,9 +89072,9 @@
   },
   {
     "toolName": "credits-spent-by-leads",
-    "title": "Toutes les dépenses des leads (payant + gratuit)",
-    "titleShort": "Leads : toutes dépenses",
-    "description": "Crédits dépensés par les portefeuilles invités/leads, payants et gratuits confondus. Ce n'est PAS l'axe du plafond : voir « Dépenses gratuites ».",
+    "title": "Dépenses des portefeuilles leads (Obsolète)",
+    "titleShort": "Portefeuilles leads (Obsolète)",
+    "description": "Obsolète. Additionne les débits d'usage imputés aux portefeuilles leads, qui contiennent les crédits gratuits des invités, des comptes connectés et des admins réunis (pas seulement les invités, aucun crédit payant). Utilisez plutôt « Crédits dépensés par source » (credits-spent-by-source), ou « Dépenses gratuites » pour le plafond quotidien.",
     "fields": {
       "noFormElement": true,
       "usage": {
@@ -89483,7 +89483,7 @@
         "result": {
           "type": "form_field",
           "fieldType": "time_series",
-          "label": "Toutes les dépenses des leads",
+          "label": "Dépenses des portefeuilles leads (Obsolète)",
           "description": "Série temporelle en sortie",
           "schema": {
             "def": {
@@ -92594,9 +92594,9 @@
   },
   {
     "toolName": "credits-spent-by-users",
-    "title": "Toutes les dépenses des utilisateurs (payant + gratuit)",
-    "titleShort": "Utilisateurs : toutes dépenses",
-    "description": "Crédits dépensés par les portefeuilles des utilisateurs connectés, payants et gratuits confondus. Ce n'est PAS l'axe du plafond : voir « Dépenses gratuites ».",
+    "title": "Dépenses de packs sur portefeuilles utilisateurs (Obsolète)",
+    "titleShort": "Portefeuilles utilisateurs (Obsolète)",
+    "description": "Obsolète. Additionne les débits d'usage imputés aux portefeuilles utilisateurs : crédits de packs uniquement (abonnements, packs achetés, parrainage et attributions admin, comptes admin inclus), hors crédits gratuits des utilisateurs connectés. Utilisez plutôt « Crédits dépensés par source » (credits-spent-by-source).",
     "fields": {
       "noFormElement": true,
       "usage": {
@@ -93005,7 +93005,7 @@
         "result": {
           "type": "form_field",
           "fieldType": "time_series",
-          "label": "Toutes les dépenses des utilisateurs",
+          "label": "Dépenses de packs sur portefeuilles utilisateurs (Obsolète)",
           "description": "Série temporelle en sortie",
           "schema": {
             "def": {

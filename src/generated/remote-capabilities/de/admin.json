@@ -89066,9 +89066,9 @@
   },
   {
     "toolName": "credits-spent-by-leads",
-    "title": "Gesamtausgaben der Leads (bezahlt + gratis)",
-    "titleShort": "Leads: Gesamtausgaben",
-    "description": "Credits, die Gast-/Lead-Wallets ausgegeben haben, bezahlt und gratis zusammen. Nicht die Cap-Achse - siehe Gratis-Ausgaben.",
+    "title": "Lead-Wallet-Verbrauch (Veraltet)",
+    "titleShort": "Lead-Wallets (Veraltet)",
+    "description": "Veraltet. Summiert Nutzungsabbuchungen auf Lead-Wallets, die Gratis-Credits für Gäste, angemeldete Konten und Admins gleichermaßen halten (nicht nur Gäste, keine bezahlten Credits). Stattdessen „Ausgegebene Credits nach Quelle“ (credits-spent-by-source) verwenden, oder „Gratis-Ausgaben“ für das Tageslimit.",
     "fields": {
       "noFormElement": true,
       "usage": {
@@ -89477,7 +89477,7 @@
         "result": {
           "type": "form_field",
           "fieldType": "time_series",
-          "label": "Gesamtausgaben der Leads",
+          "label": "Lead-Wallet-Verbrauch (Veraltet)",
           "description": "Ausgabe-Zeitreihe",
           "schema": {
             "def": {
@@ -92588,9 +92588,9 @@
   },
   {
     "toolName": "credits-spent-by-users",
-    "title": "Gesamtausgaben der Nutzer (bezahlt + gratis)",
-    "titleShort": "Nutzer: Gesamtausgaben",
-    "description": "Credits, die Nutzer-Wallets ausgegeben haben, bezahlt und gratis zusammen. Nicht die Cap-Achse - siehe Gratis-Ausgaben.",
+    "title": "Nutzer-Wallet-Paketverbrauch (Veraltet)",
+    "titleShort": "Nutzer-Wallets (Veraltet)",
+    "description": "Veraltet. Summiert Nutzungsabbuchungen auf Nutzer-Wallets: nur Paket-Credits (Abos, gekaufte Pakete, Empfehlungen und Admin-Gutschriften, inklusive Admin-Konten), ohne Gratis-Credits angemeldeter Nutzer. Stattdessen „Ausgegebene Credits nach Quelle“ (credits-spent-by-source) verwenden.",
     "fields": {
       "noFormElement": true,
       "usage": {
@@ -92999,7 +92999,7 @@
         "result": {
           "type": "form_field",
           "fieldType": "time_series",
-          "label": "Gesamtausgaben der Nutzer",
+          "label": "Nutzer-Wallet-Paketverbrauch (Veraltet)",
           "description": "Ausgabe-Zeitreihe",
           "schema": {
             "def": {

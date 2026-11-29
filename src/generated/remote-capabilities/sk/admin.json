@@ -89066,9 +89066,9 @@
   },
   {
     "toolName": "credits-spent-by-leads",
-    "title": "Celková spotreba kontaktov (platená aj bezplatná)",
-    "titleShort": "Kontakty: celková spotreba",
-    "description": "Platené aj bezplatné kredity minuté z peňaženiek hostí a kontaktov. Na sledovanie verejného limitu použite metriku spotreby v bezplatnom programe.",
+    "title": "Spotreba z peňaženiek kontaktov (Zastarané)",
+    "titleShort": "Peňaženky kontaktov (Zastarané)",
+    "description": "Zastarané. Sčítava odpočty spotreby zaúčtované na peňaženkách kontaktov, ktoré držia bezplatné kredity hostí, prihlásených účtov aj správcov spolu (nie iba hostí a bez platených kreditov). Použite radšej „Spotreba kreditov podľa zdroja“ (credits-spent-by-source) alebo „Spotreba v bezplatnom programe“ pre denný limit.",
     "fields": {
       "noFormElement": true,
       "usage": {
@@ -89477,7 +89477,7 @@
         "result": {
           "type": "form_field",
           "fieldType": "time_series",
-          "label": "Celková spotreba kontaktov",
+          "label": "Spotreba z peňaženiek kontaktov (Zastarané)",
           "description": "Výstupný časový rad",
           "schema": {
             "def": {
@@ -92588,9 +92588,9 @@
   },
   {
     "toolName": "credits-spent-by-users",
-    "title": "Celková spotreba používateľov (platená aj bezplatná)",
-    "titleShort": "Používatelia: celková spotreba",
-    "description": "Platené aj bezplatné kredity minuté z peňaženiek prihlásených používateľov. Na sledovanie verejného limitu použite metriku spotreby v bezplatnom programe.",
+    "title": "Spotreba balíkov z peňaženiek používateľov (Zastarané)",
+    "titleShort": "Peňaženky používateľov (Zastarané)",
+    "description": "Zastarané. Sčítava odpočty spotreby zaúčtované na peňaženkách používateľov: iba kredity z balíkov (predplatné, zakúpené balíky, odporúčania a prídely správcu vrátane účtov správcov), bez bezplatných kreditov prihlásených používateľov. Použite radšej „Spotreba kreditov podľa zdroja“ (credits-spent-by-source).",
     "fields": {
       "noFormElement": true,
       "usage": {
@@ -92999,7 +92999,7 @@
         "result": {
           "type": "form_field",
           "fieldType": "time_series",
-          "label": "Celková spotreba používateľov",
+          "label": "Spotreba balíkov z peňaženiek používateľov (Zastarané)",
           "description": "Výstupný časový rad",
           "schema": {
             "def": {

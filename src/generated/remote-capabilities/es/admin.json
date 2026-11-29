@@ -89066,9 +89066,9 @@
   },
   {
     "toolName": "credits-spent-by-leads",
-    "title": "Gasto total de prospectos (créditos pagados y gratis)",
-    "titleShort": "Prospectos: gasto total",
-    "description": "Créditos pagados y gratis que gastan los prospectos o quienes usan el servicio sin cuenta. Para medir el consumo frente al límite, consulta el gasto del plan gratuito.",
+    "title": "Gasto de carteras de leads (Obsoleto)",
+    "titleShort": "Carteras de leads (Obsoleto)",
+    "description": "Obsoleto. Suma los cargos de uso registrados en carteras de leads, que guardan créditos gratuitos tanto de invitados como de cuentas registradas y administradores (no solo invitados, ni créditos de pago). Usa «Créditos gastados por origen» (credits-spent-by-source), o el gasto del plan gratuito para el límite diario.",
     "fields": {
       "noFormElement": true,
       "usage": {
@@ -89080,7 +89080,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Resolución",
-          "description": "Plazo de cálculo",
+          "description": "Intervalo de cálculo",
           "schema": {
             "def": {
               "type": "default",
@@ -89441,8 +89441,8 @@
         "lookback": {
           "type": "form_field",
           "fieldType": "int",
-          "label": "Mira atrás.",
-          "description": "Barras extra antes de empezar el rango",
+          "label": "Retrospectiva",
+          "description": "Barras adicionales antes del inicio del rango",
           "schema": {
             "def": {
               "type": "default",
@@ -89477,8 +89477,8 @@
         "result": {
           "type": "form_field",
           "fieldType": "time_series",
-          "label": "Gasto total de prospectos",
-          "description": "Serie de tiempo de producción",
+          "label": "Gasto de carteras de leads (Obsoleto)",
+          "description": "Serie temporal de salida",
           "schema": {
             "def": {
               "type": "array",
@@ -90066,7 +90066,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Meta",
-          "description": "Metadatos de ejecución de nodos",
+          "description": "Metadatos de ejecución del nodo",
           "schema": {
             "def": {
               "type": "object",
@@ -92588,9 +92588,9 @@
   },
   {
     "toolName": "credits-spent-by-users",
-    "title": "Todo el gasto por los usuarios (pagado + gratis)",
-    "titleShort": "Usuarios: Todos los gastos",
-    "description": "Créditos gastados por billeteras de usuario firmadas, pagados y combinados gratuitos. NOT el eje de la gorra - ver Free-Tier Spend.",
+    "title": "Gasto de paquetes en carteras de usuarios (Obsoleto)",
+    "titleShort": "Carteras de usuarios (Obsoleto)",
+    "description": "Obsoleto. Suma los cargos de uso registrados en carteras de usuarios: solo créditos de paquetes (suscripciones, paquetes comprados, referidos y concesiones de admin, incluidas cuentas de admin), sin los créditos gratuitos de usuarios registrados. Usa «Créditos gastados por origen» (credits-spent-by-source).",
     "fields": {
       "noFormElement": true,
       "usage": {
@@ -92602,7 +92602,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Resolución",
-          "description": "Plazo de cálculo",
+          "description": "Intervalo de cálculo",
           "schema": {
             "def": {
               "type": "default",
@@ -92963,8 +92963,8 @@
         "lookback": {
           "type": "form_field",
           "fieldType": "int",
-          "label": "Mira atrás.",
-          "description": "Barras extra antes de empezar el rango",
+          "label": "Retrospectiva",
+          "description": "Barras adicionales antes del inicio del rango",
           "schema": {
             "def": {
               "type": "default",
@@ -92999,8 +92999,8 @@
         "result": {
           "type": "form_field",
           "fieldType": "time_series",
-          "label": "Todo gastado por los Usuarios",
-          "description": "Serie de tiempo de producción",
+          "label": "Gasto de paquetes en carteras de usuarios (Obsoleto)",
+          "description": "Serie temporal de salida",
           "schema": {
             "def": {
               "type": "array",
@@ -93588,7 +93588,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Meta",
-          "description": "Metadatos de ejecución de nodos",
+          "description": "Metadatos de ejecución del nodo",
           "schema": {
             "def": {
               "type": "object",

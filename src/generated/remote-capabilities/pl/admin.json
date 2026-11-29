@@ -89066,9 +89066,9 @@
   },
   {
     "toolName": "credits-spent-by-leads",
-    "title": "Całe wydatki leadów (płatne + darmowe)",
-    "titleShort": "Leady: całość",
-    "description": "Kredyty wydane z portfeli gości/leadów, płatne i darmowe razem. To nie oś limitu - zobacz Wydatki darmowe.",
+    "title": "Zużycie z portfeli leadów (Przestarzałe)",
+    "titleShort": "Portfele leadów (Przestarzałe)",
+    "description": "Przestarzałe. Sumuje obciążenia zaksięgowane na portfelach leadów, które przechowują darmowe kredyty gości, zalogowanych kont i adminów razem (nie samych gości i bez kredytów płatnych). Zamiast tego użyj „Wydane kredyty wg źródła” (credits-spent-by-source) albo „Wydatki darmowe” dla dziennego limitu.",
     "fields": {
       "noFormElement": true,
       "usage": {
@@ -89477,7 +89477,7 @@
         "result": {
           "type": "form_field",
           "fieldType": "time_series",
-          "label": "Całe wydatki leadów",
+          "label": "Zużycie z portfeli leadów (Przestarzałe)",
           "description": "Wyjściowa seria czasowa",
           "schema": {
             "def": {
@@ -92588,9 +92588,9 @@
   },
   {
     "toolName": "credits-spent-by-users",
-    "title": "Całe wydatki użytkowników (płatne + darmowe)",
-    "titleShort": "Użytkownicy: całość",
-    "description": "Kredyty wydane z portfeli zalogowanych użytkowników, płatne i darmowe razem. To nie oś limitu - zobacz Wydatki darmowe.",
+    "title": "Zużycie pakietów z portfeli użytkowników (Przestarzałe)",
+    "titleShort": "Portfele użytkowników (Przestarzałe)",
+    "description": "Przestarzałe. Sumuje obciążenia zaksięgowane na portfelach użytkowników: wyłącznie kredyty pakietowe (subskrypcje, kupione pakiety, polecenia i przyznania admina, w tym konta adminów), bez darmowych kredytów zalogowanych użytkowników. Zamiast tego użyj „Wydane kredyty wg źródła” (credits-spent-by-source).",
     "fields": {
       "noFormElement": true,
       "usage": {
@@ -92999,7 +92999,7 @@
         "result": {
           "type": "form_field",
           "fieldType": "time_series",
-          "label": "Całe wydatki użytkowników",
+          "label": "Zużycie pakietów z portfeli użytkowników (Przestarzałe)",
           "description": "Wyjściowa seria czasowa",
           "schema": {
             "def": {

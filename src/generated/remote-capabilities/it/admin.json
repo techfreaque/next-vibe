@@ -89066,9 +89066,9 @@
   },
   {
     "toolName": "credits-spent-by-leads",
-    "title": "Spesa totale dei lead (crediti acquistati e gratuiti)",
-    "titleShort": "Lead: spesa totale",
-    "description": "Crediti acquistati e gratuiti spesi dai portafogli dei lead o di chi usa il servizio senza account. Per misurare il consumo rispetto al limite, consulta la spesa del piano gratuito.",
+    "title": "Spesa dei portafogli lead (Obsoleto)",
+    "titleShort": "Portafogli lead (Obsoleto)",
+    "description": "Obsoleto. Somma gli addebiti di utilizzo registrati sui portafogli lead, che contengono i crediti gratuiti di ospiti, account registrati e admin insieme (non solo ospiti, nessun credito a pagamento). Usa invece «Crediti spesi per fonte» (credits-spent-by-source), oppure «Spesa di livello gratuito» per il limite giornaliero.",
     "fields": {
       "noFormElement": true,
       "usage": {
@@ -89080,7 +89080,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Risoluzione",
-          "description": "Tempo di calcolo",
+          "description": "Intervallo di calcolo",
           "schema": {
             "def": {
               "type": "default",
@@ -89179,8 +89179,8 @@
         "range": {
           "type": "form_field",
           "fieldType": "date_range",
-          "label": "Gamma di intervallo",
-          "description": "Intervallo di tempo per query",
+          "label": "Intervallo",
+          "description": "Intervallo di tempo da interrogare",
           "schema": {
             "def": {
               "type": "object",
@@ -89441,8 +89441,8 @@
         "lookback": {
           "type": "form_field",
           "fieldType": "int",
-          "label": "Lookback",
-          "description": "Barre extra prima dell'inizio della gamma",
+          "label": "Storico",
+          "description": "Barre aggiuntive prima dell'inizio dell'intervallo",
           "schema": {
             "def": {
               "type": "default",
@@ -89477,8 +89477,8 @@
         "result": {
           "type": "form_field",
           "fieldType": "time_series",
-          "label": "Spesa totale dei lead",
-          "description": "Serie di tempo di uscita",
+          "label": "Spesa dei portafogli lead (Obsoleto)",
+          "description": "Serie temporale in uscita",
           "schema": {
             "def": {
               "type": "array",
@@ -90066,7 +90066,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Meta",
-          "description": "metadati di esecuzione del nodo",
+          "description": "Metadati di esecuzione del nodo",
           "schema": {
             "def": {
               "type": "object",
@@ -92588,9 +92588,9 @@
   },
   {
     "toolName": "credits-spent-by-users",
-    "title": "Tutte le spese da parte degli utenti (pagato + gratuito)",
-    "titleShort": "Utenti: Tutte le spese",
-    "description": "Crediti spesi da portafogli utente firmati, pagati e gratuiti combinati. NOT l'asse del cappuccio - vedere Free-Tier Spend.",
+    "title": "Spesa pacchetti su portafogli utenti (Obsoleto)",
+    "titleShort": "Portafogli utenti (Obsoleto)",
+    "description": "Obsoleto. Somma gli addebiti di utilizzo registrati sui portafogli utenti: solo crediti di pacchetti (abbonamenti, pacchetti acquistati, referral e concessioni admin, inclusi gli account admin), esclusi i crediti gratuiti degli utenti registrati. Usa invece «Crediti spesi per fonte» (credits-spent-by-source).",
     "fields": {
       "noFormElement": true,
       "usage": {
@@ -92602,7 +92602,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Risoluzione",
-          "description": "Tempo di calcolo",
+          "description": "Intervallo di calcolo",
           "schema": {
             "def": {
               "type": "default",
@@ -92701,8 +92701,8 @@
         "range": {
           "type": "form_field",
           "fieldType": "date_range",
-          "label": "Gamma di intervallo",
-          "description": "Intervallo di tempo per query",
+          "label": "Intervallo",
+          "description": "Intervallo di tempo da interrogare",
           "schema": {
             "def": {
               "type": "object",
@@ -92963,8 +92963,8 @@
         "lookback": {
           "type": "form_field",
           "fieldType": "int",
-          "label": "Lookback",
-          "description": "Barre extra prima dell'inizio della gamma",
+          "label": "Storico",
+          "description": "Barre aggiuntive prima dell'inizio dell'intervallo",
           "schema": {
             "def": {
               "type": "default",
@@ -92999,8 +92999,8 @@
         "result": {
           "type": "form_field",
           "fieldType": "time_series",
-          "label": "Tutte le spese degli utenti",
-          "description": "Serie di tempo di uscita",
+          "label": "Spesa pacchetti su portafogli utenti (Obsoleto)",
+          "description": "Serie temporale in uscita",
           "schema": {
             "def": {
               "type": "array",
@@ -93588,7 +93588,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Meta",
-          "description": "metadati di esecuzione del nodo",
+          "description": "Metadati di esecuzione del nodo",
           "schema": {
             "def": {
               "type": "object",
