@@ -143,7 +143,7 @@ describe("processStreamingResponseWithToolCalls", () => {
     const result = await run(
       new Response(
         'data: {"id":"x","choices":[{"index":0,"delta":{"content":"Answer"}}]}\r\n\r\n' +
-          'data: {"id":"x","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}',
+        'data:{"id":"x","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}',
       ),
     );
     expect(result.text).toBe("Answer");

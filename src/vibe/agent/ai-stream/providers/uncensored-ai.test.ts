@@ -133,15 +133,58 @@ it("preserves text carried on an upstream delta with a nonstandard role", async 
   expect(send).toHaveBeenCalledTimes(1);
 });
 
+it("keeps the upstream error when an SSE response ends after partial text", async () => {
+  const { model, warn } = modelWith(
+    sseResponse([
+      {
+        id: "cut-1",
+        choices: [{ index: 0, delta: { content: "Partial reply" } }],
+      },
+      { error: { message: "Upstream connection timed out" } },
+      { choices: [{ index: 0, delta: {}, finish_reason: "stop" }] },
+      {
+        choices: [],
+        usage: { prompt_tokens: 12, completion_tokens: 2, total_tokens: 14 },
+      },
+    ]),
+  );
+  const result = streamText({
+    model,
+    prompt: "fixture",
+    onError: () => undefined,
+  });
+  const errors = [];
+  for await (const part of result.fullStream) {
+    if (part.type === "error") {
+      errors.push(part.error);
+    }
+  }
+  expect(errors).toHaveLength(1);
+  expect(errors[0]).toMatchObject({ message: "Upstream connection timed out" });
+  expect(await result.text).toBe("Partial reply");
+  expect(await result.finishReason).toBe("error");
+  expect(await result.usage).toMatchObject({ inputTokens: 12, outputTokens: 2 });
+  expect(warn).toHaveBeenCalledWith(
+    "[UncensoredAI] Upstream stream closed without a finish reason",
+    expect.objectContaining({
+      sawDoneMarker: true,
+      streamFailureEvidence: expect.objectContaining({
+        upstreamErrorReceived: true,
+      }),
+    }),
+  );
+});
+
 function sseResponse(
   chunks: readonly Record<string, JSONValue>[],
   includeDone = true,
+  headers: Record<string, string> = {},
 ): Response {
   const body = chunks
     .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
     .join("");
   return new Response(`${body}${includeDone ? "data: [DONE]\n\n" : ""}`, {
-    headers: { "content-type": "text/event-stream" },
+    headers: { "content-type": "text/event-stream", ...headers },
   });
 }
 
@@ -465,6 +508,10 @@ describe("Uncensored.ai billing and usage accounting", () => {
                   },
                 ],
                 false,
+                {
+                  "sb-request-id": "edge-request-1",
+                  "cf-ray": "a6234a60295bbb44-VIE",
+                },
               ),
             ),
           ),
@@ -479,6 +526,26 @@ describe("Uncensored.ai billing and usage accounting", () => {
       });
       expect(await result.text).toBe("Partial reply");
       expect(await result.finishReason).toBe("error");
+      expect(warn).toHaveBeenCalledWith(
+        "[UncensoredAI] Upstream stream closed without a finish reason",
+        expect.objectContaining({
+          forwardedChars: "Partial reply".length,
+          usageReceived: false,
+          sawDoneMarker: false,
+          streamFailureEvidence: {
+            malformedEvents: 0,
+            upstreamErrorReceived: false,
+            httpStatus: 200,
+            responseId: "cut-1",
+            proxyRequestId: "edge-request-1",
+            edgeRayId: "a6234a60295bbb44-VIE",
+            receivedChunks: expect.any(Number),
+            streamElapsedMs: expect.any(Number),
+            firstChunkMs: expect.any(Number),
+            lastChunkAgoMs: expect.any(Number),
+          },
+        }),
+      );
       const meta = await result.providerMetadata;
       expect(readStepUpstreamCost(meta).costUsd).toBeNull();
 

@@ -92,6 +92,10 @@ export function forwardableEnd(
   return { end: scan.holdFrom ?? content.length, confirmed: false };
 }
 
+function readStreamTraceId(value: string | null): string | null {
+  return value && /^[a-zA-Z0-9_.:-]{1,128}$/.test(value) ? value : null;
+}
+
 /**
  * Process streaming response from API that uses prompt engineering for tool calls
  * Handles:
@@ -355,12 +359,22 @@ export async function processStreamingResponseWithToolCalls(
       }
 
       const reader = response.body.getReader();
+      const openedAt = performance.now();
+      let firstChunkAt: number | null = null;
+      let lastChunkAt: number | null = null;
+      let receivedChunks = 0;
       let sawDoneMarker = false;
+      let upstreamErrorReceived = false;
       let malformedEvents = 0;
 
       try {
         while (true) {
           const { done, value } = await reader.read();
+          if (!done) {
+            lastChunkAt = performance.now();
+            firstChunkAt ??= lastChunkAt;
+            receivedChunks += 1;
+          }
           // Process an unterminated final event at EOF as well.
           buffer += done
             ? decoder.decode()
@@ -370,18 +384,26 @@ export async function processStreamingResponseWithToolCalls(
           buffer = done ? "" : (lines.pop() ?? "");
 
           for (const line of lines) {
-            if (!line.startsWith("data: ")) {
+            if (!line.startsWith("data:")) {
               continue;
             }
-            if (line.trimEnd() === "data: [DONE]") {
+            const jsonStr = line.slice(5).trim();
+            if (jsonStr === "") {
+              continue;
+            }
+            if (jsonStr === "[DONE]") {
               sawDoneMarker = true;
-              if (hasFinished && finishReason && !hasSentFinalChunks) {
+              if (
+                hasFinished &&
+                finishReason &&
+                !hasSentFinalChunks &&
+                !upstreamErrorReceived
+              ) {
                 sendFinalChunks(controller);
               }
               continue;
             }
 
-            const jsonStr = line.slice(6);
             try {
               const original = JSON.parse(jsonStr) as OpenAIResponse;
               const normalized = onUpstreamChunk?.(original);
@@ -397,15 +419,27 @@ export async function processStreamingResponseWithToolCalls(
               if (data.model) {
                 model = data.model;
               }
-
-              // Check if this is a usage-only chunk (comes after finish in some providers)
               if (data.usage) {
                 usage = data.usage;
+              }
+              if (upstreamErrorReceived) {
+                continue;
+              }
+              if (
+                "error" in data &&
+                data.error !== undefined &&
+                data.error !== null
+              ) {
+                // Let the SDK surface an explicit upstream failure. A later
+                // finish frame must not turn it into a successful answer.
+                upstreamErrorReceived = true;
+                controller.enqueue(encoder.encode(`data: ${jsonStr}\n\n`));
+                continue;
+              }
 
-                // If we already got the finish reason, now we can send the final chunks
-                if (waitForUsage && hasFinished && finishReason) {
-                  sendFinalChunks(controller);
-                }
+              // Check if this is a usage-only chunk (comes after finish in some providers)
+              if (data.usage && waitForUsage && hasFinished && finishReason) {
+                sendFinalChunks(controller);
               }
 
               // Accumulate content and check for tool calls
@@ -525,10 +559,20 @@ export async function processStreamingResponseWithToolCalls(
             break;
           }
           if (done) {
-            if (hasFinished && finishReason && !hasSentFinalChunks) {
+            if (upstreamErrorReceived && usage) {
+              const usageChunk = JSON.stringify({ choices: [], usage });
+              controller.enqueue(encoder.encode(`data: ${usageChunk}\n\n`));
+            }
+            if (
+              hasFinished &&
+              finishReason &&
+              !hasSentFinalChunks &&
+              !upstreamErrorReceived
+            ) {
               sendFinalChunks(controller);
             }
             if (!hasFinished) {
+              const closedAt = performance.now();
               logger.warn(
                 `[${providerName}] Upstream stream closed without a finish reason`,
                 {
@@ -539,7 +583,30 @@ export async function processStreamingResponseWithToolCalls(
                   usageReceived: usage !== undefined,
                   bufferedTailChars,
                   sawDoneMarker,
-                  streamFailureEvidence: { malformedEvents },
+                  streamFailureEvidence: {
+                    malformedEvents,
+                    upstreamErrorReceived,
+                    httpStatus: response.status,
+                    responseId: readStreamTraceId(baseId),
+                    proxyRequestId:
+                      readStreamTraceId(
+                        response.headers.get("sb-request-id"),
+                      ) ??
+                      readStreamTraceId(response.headers.get("x-request-id")),
+                    edgeRayId: readStreamTraceId(
+                      response.headers.get("cf-ray"),
+                    ),
+                    receivedChunks,
+                    streamElapsedMs: Math.round(closedAt - openedAt),
+                    firstChunkMs:
+                      firstChunkAt === null
+                        ? null
+                        : Math.round(firstChunkAt - openedAt),
+                    lastChunkAgoMs:
+                      lastChunkAt === null
+                        ? null
+                        : Math.round(closedAt - lastChunkAt),
+                  },
                 },
               );
             }
