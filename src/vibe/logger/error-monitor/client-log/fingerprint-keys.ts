@@ -113,6 +113,8 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "maxReconnectTimerOverrunMs",
   "consecutiveBlockedSubmits",
   "channelCount",
+  "activeChannelCount",
+  "replayableChannelCount",
   "chunkReloadAt",
   "reloadRequestedAt",
   "reloadTimerElapsedMs",

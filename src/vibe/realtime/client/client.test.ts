@@ -184,6 +184,8 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         ).searchParams.get("requestId"),
         dropCause: "browser-offline",
         noticeableDownMs: 300,
+        reconnectHeldForVisibility: true,
+        activeChannelCount: 1,
         offlineMs: 20_300,
         hiddenAtClose: true,
         online: false,

@@ -351,6 +351,11 @@ function reportDrop(
       lastFailedHandshakeContext,
       maxReconnectTimerOverrunMs,
       reconnectPaused,
+      reconnectHeldForVisibility,
+      activeChannelCount: channels.size,
+      replayableChannelCount: [...channels.values()].filter(
+        (channel) => channel.lastSeq !== null,
+      ).length,
       pendingHandshakeRequestId: pendingHandshake?.requestId ?? null,
       pendingHandshakeMs: pendingHandshake
         ? Date.now() - pendingHandshake.startedAt
