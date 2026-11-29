@@ -20,6 +20,7 @@ export interface TanstackDevHandle {
   port: number;
   /** Announce readiness after the public listener is available. */
   reportReady: () => void;
+  isSsrPriming: () => boolean;
   /** Close the current Vite server (tracks restarts via the internal ref). */
   close: () => Promise<void>;
 }
@@ -78,14 +79,15 @@ export async function startTanstackDev({
 
   // Mutable ref so the restart plugin can update the close fn after each
   // restart. The caller's shutdown handler always closes the CURRENT server.
-  const viteCloseRef: { fn: (() => Promise<void>) | undefined } = {
-    fn: undefined,
-  };
+  const lifecycleRef: {
+    close?: () => Promise<void>;
+    isSsrPriming?: () => boolean;
+  } = {};
   const devResult = await viteCompiler.startTanstackDevServer(
     tanstackEntry,
     internalPort,
     hmrPublicPort,
-    viteCloseRef,
+    lifecycleRef,
   );
   if (!devResult.success) {
     logger.error(devResult.message ?? "TanStack Start dev server failed");
@@ -95,6 +97,7 @@ export async function startTanstackDev({
   return {
     port: devResult.port,
     reportReady: devResult.reportReady,
-    close: (): Promise<void> => viteCloseRef.fn?.() ?? Promise.resolve(),
+    isSsrPriming: (): boolean => lifecycleRef.isSsrPriming?.() === true,
+    close: (): Promise<void> => lifecycleRef.close?.() ?? Promise.resolve(),
   };
 }

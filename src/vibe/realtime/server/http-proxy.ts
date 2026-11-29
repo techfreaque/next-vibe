@@ -176,6 +176,7 @@ export function summarizeInFlightRequests(): string {
 
 // Caddy can replay a 504 for GET/HEAD until we commit upstream headers.
 const PAGE_RENDER_TIMEOUT_MS = 30_000;
+const COLD_DEV_PAGE_RENDER_TIMEOUT_MS = 60_000;
 // Long-running endpoint calls retain the app's own deadline.
 const PROXY_REQUEST_TIMEOUT_MS = 600_000;
 const NON_PAGE_PATH =
@@ -215,6 +216,7 @@ function isPageRender(req: Request, pathname: string): boolean {
 interface HttpProxyContext {
   nextPort: number;
   isRendererReady?: () => boolean;
+  isDevSsrPriming?: () => boolean;
   pageRenderTimeoutMs?: number;
   databaseReadiness?: (requireReady?: boolean) => Promise<AbortSignal>;
   logger: EndpointLogger;
@@ -778,14 +780,22 @@ async function forwardHttpRequest(
   const isIdempotent = isRead || req.method === "OPTIONS";
   const PROXY_RETRY_DELAYS = isIdempotent ? [500, 1000, 2000, 4000, 8000] : [];
 
-  let lastProxyError = "Unknown error";
+  let lastProxyError: string | undefined;
   let retryRequestId: string | undefined;
   const proxyStartMs = Date.now();
   trackRequest(req.method, url.pathname);
+  const pageRender = !isSourceScript && isPageRender(req, url.pathname);
+  const coldDevRender = pageRender && ctx.isDevSsrPriming?.() === true;
+  const pageRenderBudgetMs = pageRender
+    ? (ctx.pageRenderTimeoutMs ??
+      (coldDevRender
+        ? COLD_DEV_PAGE_RENDER_TIMEOUT_MS
+        : PAGE_RENDER_TIMEOUT_MS))
+    : undefined;
   const pageDeadline =
-    !isSourceScript && isPageRender(req, url.pathname)
-      ? performance.now() + (ctx.pageRenderTimeoutMs ?? PAGE_RENDER_TIMEOUT_MS)
-      : undefined;
+    pageRenderBudgetMs === undefined
+      ? undefined
+      : performance.now() + pageRenderBudgetMs;
   const remainingPageTime = (): number =>
     pageDeadline === undefined
       ? Infinity
@@ -803,10 +813,8 @@ async function forwardHttpRequest(
         transport: isRead ? "native-fetch" : "node-http",
         rendererReady: ctx.isRendererReady?.(),
         attemptError: lastProxyError,
-        pageRenderBudgetMs:
-          pageDeadline === undefined
-            ? undefined
-            : (ctx.pageRenderTimeoutMs ?? PAGE_RENDER_TIMEOUT_MS),
+        pageRenderBudgetMs,
+        coldDevRender,
         clientAborted: req.signal.aborted,
         targetPort: nextPort,
         elapsedMs: now - proxyStartMs,

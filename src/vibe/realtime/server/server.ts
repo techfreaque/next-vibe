@@ -449,6 +449,7 @@ interface WebSocketServerOptions {
   /** Actual app port when Vite falls back from the preferred internal port. */
   appPort?: number;
   isRendererReady?: () => boolean;
+  isDevSsrPriming?: () => boolean;
   /** Permit overlapping listeners during a production handoff. */
   reusePort?: boolean;
   logger: EndpointLogger;
@@ -804,6 +805,7 @@ export function startWebSocketServer(
         nextPort,
         logger,
         isRendererReady: options.isRendererReady,
+        isDevSsrPriming: options.isDevSsrPriming,
         isShuttingDown: () => shuttingDown,
       });
     },

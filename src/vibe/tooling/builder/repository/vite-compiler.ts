@@ -1560,8 +1560,11 @@ class ViteCompiler {
     /** Public-facing proxy port (e.g. 5000). When set, configures Vite HMR to use this port
      *  so the browser connects to the proxy instead of the internal Vite port directly. */
     publicPort?: number,
-    /** Mutable ref updated on every restart so the caller always holds the current close fn. */
-    closeRef?: { fn: (() => Promise<void>) | undefined },
+    /** Mutable ref updated on every restart so the proxy follows the current renderer. */
+    lifecycleRef?: {
+      close?: () => Promise<void>;
+      isSsrPriming?: () => boolean;
+    },
     /** The proxy is already pointing at this port during an in-process restart. */
     fixedPort = false,
   ): Promise<
@@ -2402,7 +2405,7 @@ class ViteCompiler {
                   fileConfig,
                   boundPort,
                   publicPort,
-                  closeRef,
+                  lifecycleRef,
                   true,
                 );
                 if (!result.success) {
@@ -2918,6 +2921,7 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
       // (providers, layout chain, i18n) that every page needs. One
       // self-request right after listen absorbs that cost during boot; the
       // user's first page load then only evaluates its own page chain.
+      let ssrPriming = true;
       void (async (): Promise<void> => {
         // Let the client crawl get a head start. Incoming browser requests
         // can keep it busy while their documents wait for a cold SSR graph.
@@ -2945,12 +2949,11 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
           `Starting SSR graph priming after ${String(Math.round(performance.now() - primeQueuedAt))} ms`,
         );
         // Sequential: concurrent cold SSR renders race the module runner.
-        // /en-US warms the shared graph (providers, layout, i18n); the
-        // threads page additionally warms the chat/ai-stream widget chain —
-        // the page users open first, whose first render otherwise holds its
-        // SSR stream open for many seconds.
+        // Warm the chat document first. Private and incognito share the
+        // thread route and layout. Warming /en-US first sends guests through
+        // a redirect and compiles the separate story page while chat waits.
         const primeHeaders = new Headers({ "user-agent": "vibe-ssr-prime" });
-        for (const path of ["/en-US", "/en-US/threads/incognito/new"]) {
+        for (const path of ["/en-US/threads/incognito/new", "/en-US"]) {
           // Nitro can accept requests before its worker environment is ready.
           // A cold request can also be interrupted while transforming the
           // graph. Retry with a delay to let the worker make progress.
@@ -3048,11 +3051,21 @@ if (typeof import.meta.hot !== 'undefined' && import.meta.hot) {
             }
           }
         }
-      })();
+      })()
+        .catch((error) => {
+          viteLogger.error(
+            `SSR graph priming failed: ${parseError(error).message}`,
+          );
+        })
+        .finally(() => {
+          ssrPriming = false;
+        });
 
       const closeFn = (): Promise<void> => closeServer(server);
-      if (closeRef) {
-        closeRef.fn = closeFn;
+      if (lifecycleRef) {
+        lifecycleRef.close = closeFn;
+        lifecycleRef.isSsrPriming = (): boolean =>
+          ssrPriming && !renderer.signal.aborted;
       }
       return {
         success: true,

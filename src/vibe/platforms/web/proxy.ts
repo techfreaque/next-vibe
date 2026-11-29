@@ -151,12 +151,14 @@ export async function startWebProxy({
   port,
   appPort,
   isRendererReady,
+  isDevSsrPriming,
   reusePort,
   logger,
 }: {
   port: number;
   appPort?: number;
   isRendererReady?: () => boolean;
+  isDevSsrPriming?: () => boolean;
   reusePort?: boolean;
   logger: EndpointLogger;
 }): Promise<WebProxyHandle | undefined> {
@@ -166,6 +168,7 @@ export async function startWebProxy({
     port,
     appPort,
     isRendererReady,
+    isDevSsrPriming,
     reusePort,
     logger,
   });

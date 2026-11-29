@@ -748,6 +748,7 @@ export class DevRepository {
           wsHandle = await startWebProxy({
             port: wsPort,
             appPort: tanstackHandle.port,
+            isDevSsrPriming: tanstackHandle.isSsrPriming,
             reusePort: false,
             logger,
           });

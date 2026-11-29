@@ -7,7 +7,15 @@
 
 import { createServer, type Socket } from "node:net";
 
-import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 
 import { defaultLocale } from "../../core/i18n/core/config";
 import { createEndpointLogger } from "../../logger/server";
@@ -33,9 +41,17 @@ beforeAll(() => {
         });
       }
       if (path === "/sk-SK/tools/tax-report") {
-        return Response.json({ message: "internal diagnostic" }, {
-          status: 500, headers: {"Retry-After": "5", "Set-Cookie": "fixture=1", "Content-Disposition": "attachment"},
-        });
+        return Response.json(
+          { message: "internal diagnostic" },
+          {
+            status: 500,
+            headers: {
+              "Retry-After": "5",
+              "Set-Cookie": "fixture=1",
+              "Content-Disposition": "attachment",
+            },
+          },
+        );
       }
       if (path === "/api/en-US/failing") {
         const requestId = req.headers.get("x-request-id");
@@ -530,7 +546,9 @@ it("releases a read waiting for headers when HA database readiness fails", async
       },
     );
     expect(response.status).toBe(503);
-    expect(response.headers.get("x-request-id")).toBe("fixture-inflight-db-loss");
+    expect(response.headers.get("x-request-id")).toBe(
+      "fixture-inflight-db-loss",
+    );
     expect(readProxyTimingHeader(response.headers.get("server-timing"))).toBe(
       "database-unavailable",
     );
@@ -547,7 +565,9 @@ it("closes the upstream socket when a client abandons a read before headers", as
     socket.once("data", () => received.resolve());
     socket.once("close", () => closed.resolve());
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  await new Promise<void>((resolve) => {
+    server.listen(0, "127.0.0.1", resolve);
+  });
   const address = server.address();
   const client = new AbortController();
   const error = mock<EndpointLogger["error"]>();
@@ -560,8 +580,7 @@ it("closes the upstream socket when a client abandons a read before headers", as
       }),
       {
         nextPort: address && typeof address !== "string" ? address.port : 0,
-        databaseReadiness: () =>
-          Promise.resolve(new AbortController().signal),
+        databaseReadiness: () => Promise.resolve(new AbortController().signal),
         logger: { ...logger, error, info },
         isShuttingDown: () => false,
       },
@@ -659,6 +678,7 @@ it("returns 504 for page headers and gives assets, traffic streams, and writes m
         phase: "response-headers",
         transport: "native-fetch",
         pageRenderBudgetMs: 100,
+        coldDevRender: false,
         clientAborted: false,
         targetPort: ctx.nextPort,
       }),
@@ -668,6 +688,37 @@ it("returns 504 for page headers and gives assets, traffic streams, and writes m
     );
   } finally {
     await slow.stop(true);
+  }
+});
+
+it("extends the page deadline only while dev SSR is priming", async () => {
+  const timer = spyOn(globalThis, "setTimeout");
+  let priming = true;
+  const ctx = {
+    nextPort,
+    logger,
+    isDevSsrPriming: (): boolean => priming,
+    isShuttingDown: (): boolean => false,
+  };
+  const render = (): Promise<Response> =>
+    handleHttpProxy(
+      new Request("http://localhost/en-US/threads/private/new"),
+      ctx,
+    );
+  try {
+    const cold = await render();
+    expect(cold.status).toBe(200);
+    await cold.text();
+    expect(timer.mock.calls.map(([, delay]) => delay)).toContain(60_000);
+
+    timer.mockClear();
+    priming = false;
+    const warm = await render();
+    expect(warm.status).toBe(200);
+    await warm.text();
+    expect(timer.mock.calls.map(([, delay]) => delay)).toContain(30_000);
+  } finally {
+    timer.mockRestore();
   }
 });
 
@@ -732,7 +783,9 @@ it("reports an incomplete upstream response body once with its request ID", asyn
       );
     });
   });
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  await new Promise<void>((resolve) => {
+    server.listen(0, "127.0.0.1", resolve);
+  });
   const address = server.address();
   const error = mock<EndpointLogger["error"]>();
   try {
@@ -789,11 +842,15 @@ it("reports renderer health on both readiness paths", async () => {
 
 it("returns localized HTML for failed admin document navigation and preserves API and data reads", async () => {
   const origin = "http://127.0.0.1:3000";
-  const ctx = {nextPort, logger, isShuttingDown: () => false};
+  const ctx = { nextPort, logger, isShuttingDown: (): boolean => false };
   for (const method of ["GET", "HEAD"]) {
-    const response = await handleHttpProxy(new Request(origin + "/sk-SK/tools/tax-report", {
-      method, headers: { accept: "text/html" },
-    }), ctx);
+    const response = await handleHttpProxy(
+      new Request(`${origin}/sk-SK/tools/tax-report`, {
+        method,
+        headers: { accept: "text/html" },
+      }),
+      ctx,
+    );
     expect(response.status).toBe(500);
     expect(response.headers.get("Content-Type")).toContain("text/html");
     expect(response.headers.get("Content-Disposition")).toBeNull();
@@ -809,17 +866,31 @@ it("returns localized HTML for failed admin document navigation and preserves AP
       expect(body).not.toContain("internal diagnostic");
     }
   }
-  for (const [path, accept] of [["/sk-SK/tools/tax-report","application/json"],["/api/en-US/failing","text/html"]]) {
-    const response = await handleHttpProxy(new Request(origin + path, { headers: { accept } }), ctx);
+  for (const [path, accept] of [
+    ["/sk-SK/tools/tax-report", "application/json"],
+    ["/api/en-US/failing", "text/html"],
+  ]) {
+    const response = await handleHttpProxy(
+      new Request(origin + path, { headers: { accept } }),
+      ctx,
+    );
     expect(response.status).toBe(500);
     expect(response.headers.get("Content-Type")).toContain("application/json");
   }
 });
 
 it("provides the same admin recovery page when proxy admission fails before reaching the renderer", async () => {
-  const response = await handleHttpProxy(new Request("http://localhost/de-DE/tools", {headers: {accept: "text/html"}}), {
-    nextPort, logger, isShuttingDown: () => false, databaseReadiness: () => Promise.resolve(AbortSignal.abort()),
-  });
+  const response = await handleHttpProxy(
+    new Request("http://localhost/de-DE/tools", {
+      headers: { accept: "text/html" },
+    }),
+    {
+      nextPort,
+      logger,
+      isShuttingDown: () => false,
+      databaseReadiness: () => Promise.resolve(AbortSignal.abort()),
+    },
+  );
   expect(response.status).toBe(503);
   expect(response.headers.get("retry-after")).toBe("1");
   expect(response.headers.get("content-type")).toContain("text/html");
