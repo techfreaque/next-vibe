@@ -144,6 +144,8 @@ jobs:
 
       - name: npm publish
         if: steps.published.outputs.already != 'true'
-        run: npm publish checker-package/*.tgz --access public --provenance
+        # "./" matters: without it npm parses checker-package/<file>.tgz as a
+        # GitHub shorthand (git repo) spec instead of a local tarball.
+        run: npm publish ./checker-package/*.tgz --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

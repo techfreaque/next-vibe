@@ -34,6 +34,8 @@ const ALL: AgentEnvAvailability = {
   voice: true,
   braveSearch: true,
   kagiSearch: true,
+  mojeekSearch: true,
+  yepSearch: true,
   anySearch: true,
   uncensoredAI: true,
   freedomGPT: true,
@@ -276,6 +278,25 @@ describe("sitemap.xml", () => {
       expect(alternates).toEqual(seoLanguageAlternates(BASE, path.join("/")));
       for (const target of Object.values(alternates)) {
         expect(urls.has(target ?? "")).toBe(true);
+      }
+    }
+  });
+
+  test("lists only self-canonical URL shapes: SEO locale, no query, no skill variant, no trailing slash", () => {
+    const xml = buildSitemapXml(ALL, [], BASE);
+    const seo = new Set<string>(SEO_LOCALES);
+    for (const url of locs(xml)) {
+      const parsed = new URL(url);
+      const [, locale, ...rest] = parsed.pathname.split("/");
+      // Non-SEO locales (en-US, pl-US, ...) canonicalize to an SEO locale.
+      expect(seo.has(locale ?? "")).toBe(true);
+      // Query variants (?tab=, ?model=) canonicalize to the bare path.
+      expect(parsed.search).toBe("");
+      expect(parsed.hash).toBe("");
+      expect(url.endsWith("/")).toBe(false);
+      // /skill/<id>__<variant> canonicalizes to /skill/<id>.
+      if (rest[0] === "skill") {
+        expect(rest[1]?.includes("__")).toBe(false);
       }
     }
   });
