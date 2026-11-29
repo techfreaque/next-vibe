@@ -111,6 +111,14 @@ export class DescribeImageRepository {
       });
     }
     const inlineFile = parseBase64DataUri(fileReference);
+    const remoteUrl = inlineFile ? null : URL.parse(fileReference);
+    if (!inlineFile && !remoteUrl) {
+      return fail({
+        message: t("post.errors.not_found.description"),
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+    }
+    const mimeType = inlineFile?.mimeType ?? mimeFromUrl(data.fileUrl);
 
     // Check balance
     const balanceResult = await CreditRepository.getBalance(
@@ -145,6 +153,13 @@ export class DescribeImageRepository {
             ? "inline-upload"
             : "storage-file"
           : "remote-url",
+        mediaContext: {
+          remoteHost: remoteUrl?.hostname,
+          urlExt: remoteUrl
+            ? (/\.([a-z0-9]{2,6})$/i.exec(remoteUrl.pathname)?.[1]?.toLowerCase() ?? null)
+            : undefined,
+          mimeType,
+        },
         checkCredits: (model) =>
           protectedBalance(
             user.id,
@@ -187,8 +202,7 @@ export class DescribeImageRepository {
                     data: inlineFile
                       ? inlineFile.base64
                       : new URL(fileReference),
-                    mediaType:
-                      inlineFile?.mimeType ?? mimeFromUrl(data.fileUrl),
+                    mediaType: mimeType,
                   },
                   {
                     type: "text" as const,

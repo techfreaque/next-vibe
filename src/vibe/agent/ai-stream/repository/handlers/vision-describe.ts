@@ -39,7 +39,11 @@ export async function describeWithVisionFallback<
   model: TOption;
   mediaSource: "inline-upload" | "storage-file" | "remote-url";
   /** Non-PII diagnostics for remote media URLs (host + file extension). */
-  mediaContext?: { remoteHost?: string; urlExt?: string | null };
+  mediaContext?: {
+    remoteHost?: string;
+    urlExt?: string | null;
+    mimeType?: string;
+  };
   /** Second-chance model after `failedId` refused/failed; null = none. */
   resolveFallback: (failedId: string) => TOption | null;
   checkCredits?: (model: TOption) => Promise<ResponseType<number>>;
@@ -89,6 +93,13 @@ export async function describeWithVisionFallback<
         mediaSource,
         finishReason: result.finishReason,
         reason,
+        ...mediaContext,
+        visionAttempt: {
+          apiProvider: current.apiProvider,
+          providerModel: current.providerModel,
+          isFallback,
+          elapsedMs: Date.now() - startedAt,
+        },
       });
     } catch (error) {
       reason = parseError(error).message;
