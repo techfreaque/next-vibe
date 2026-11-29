@@ -10,7 +10,31 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  import crypto, { randomBytes } from "node:crypto";
  import * as fs$1 from "node:fs";
  import fs, { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
-@@ -7598,12 +7598,17 @@
+@@ -2570,7 +2570,7 @@
+ * Combines multiple sourcemaps into a single sourcemap.
+ * Note that the length of sourcemapList must be 2.
+ */
+-function combineSourcemaps(filename, sourcemapList) {
++function combineSourcemaps(filename, sourcemapList, decodedMappings = false) {
+ 	if (sourcemapList.every((m) => m.sources.length === 0)) return { ...nullSourceMap };
+ 	sourcemapList = sourcemapList.map((sourcemap) => {
+ 		const newSourcemaps = { ...sourcemap };
+@@ -2581,11 +2581,12 @@
+ 	const escapedFilename = escapeToLinuxLikePath(filename);
+ 	let map;
+ 	let mapIndex = 1;
+-	if (sourcemapList.slice(0, -1).find((m) => m.sources.length !== 1) === void 0) map = remapping(sourcemapList, () => null);
++	const options = { decodedMappings };
++	if (sourcemapList.slice(0, -1).find((m) => m.sources.length !== 1) === void 0) map = remapping(sourcemapList, () => null, options);
+ 	else map = remapping(sourcemapList[0], function loader(sourcefile) {
+ 		if (sourcefile === escapedFilename && sourcemapList[mapIndex]) return sourcemapList[mapIndex++];
+ 		else return null;
+-	});
++	}, options);
+ 	if (!map.file) delete map.file;
+ 	map.sources = map.sources.map((source) => source ? unescapeToLinuxLikePath(source) : source);
+ 	map.file = filename;
+@@ -7598,12 +7599,17 @@
  		else if (ext === "cts" || ext === "mts") lang = "ts";
  		else lang = ext;
  	}
@@ -30,7 +54,30 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  	if (watcher && config && result.tsconfigFilePaths && result.tsconfigFilePaths.length > 0) for (const tsconfigFile of result.tsconfigFilePaths) ensureWatchedFile(watcher, normalizePath(tsconfigFile), config.root);
  	if (result.errors.length > 0) {
  		let summary = `Transform failed with ${result.errors.length} error${result.errors.length < 2 ? "" : "s"}:\n`;
-@@ -12002,12 +12007,17 @@
+@@ -8918,7 +8924,8 @@
+ 			this.sourcemapChain.length = 0;
+ 			return combinedMap;
+ 		}
+-		for (let m of this.sourcemapChain) {
++		for (let index = 0; index < this.sourcemapChain.length; index++) {
++			let m = this.sourcemapChain[index];
+ 			if (typeof m === "string") m = JSON.parse(m);
+ 			if (!("version" in m)) {
+ 				if (m.mappings === "") {
+@@ -8936,7 +8943,11 @@
+ 					sourcesContent: [this.originalCode]
+ 				};
+ 				else combinedMap = sm;
+-			} else combinedMap = combineSourcemaps(cleanUrl(this.filename), [m, combinedMap]);
++			} else {
++				// Keep intermediate maps decoded for the next composition. Plugins
++				// and the transform result still receive a regular encoded map.
++				combinedMap = combineSourcemaps(cleanUrl(this.filename), [m, combinedMap], index + 1 < this.sourcemapChain.length);
++			}
+ 		}
+ 		if (combinedMap !== this.combinedMap) {
+ 			this.combinedMap = combinedMap;
+@@ -12002,12 +12013,17 @@
  			});
  			paths = paths.filter((path) => {
  				if (path.startsWith(BANG)) {
@@ -52,7 +99,56 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  				return true;
  			});
  			if (this.options.useFsEvents && this._fsEventsHandler) {
-@@ -20314,6 +20324,10 @@
+@@ -17639,14 +17655,20 @@
+ 		}
+ 	}
+ }
+-function extractSourcemapFromFile(code, filePath, logger) {
+-	const map = (import_convert_source_map.fromSource(code) || import_convert_source_map.fromMapFileSource(code, createConvertSourceMapReadMap(filePath, logger)))?.toObject();
+-	if (map) return {
+-		code: code.replace(import_convert_source_map.default.mapFileCommentRegex, blankReplacer),
+-		map
+-	};
+-}
+-function createConvertSourceMapReadMap(originalFileName, logger) {
++function extractSourcemapFromFile(code, filePath, logger, readMap = fs.readFileSync) {
++	// Most sources have no map, so skip both whole-file comment scans.
++	if (!code.includes("sourceMappingURL=")) return;
++	const converter = import_convert_source_map.fromSource(code) || import_convert_source_map.fromMapFileSource(code, createConvertSourceMapReadMap(filePath, logger, readMap));
++	if (converter?.then) return converter.then(finishExtraction);
++	return finishExtraction(converter);
++	function finishExtraction(result) {
++		if (result) return {
++			code: code.replace(import_convert_source_map.default.mapFileCommentRegex, blankReplacer),
++			map: result.toObject()
++		};
++	}
++}
++function createConvertSourceMapReadMap(originalFileName, logger, readMap) {
+ 	const packageRoot = getNodeModulesPackageRoot(originalFileName);
+ 	return (filename) => {
+ 		const resolvedPath = path.resolve(path.dirname(originalFileName), filename);
+@@ -17654,7 +17676,7 @@
+ 			logger.warnOnce(import_picocolors.default.yellow(`Sourcemap in "${originalFileName}" references a map file outside its package: "${filename}"`));
+ 			return "{}";
+ 		}
+-		return fs.readFileSync(resolvedPath, "utf-8");
++		return readMap(resolvedPath, "utf-8");
+ 	};
+ }
+ //#endregion
+@@ -20118,7 +20140,9 @@
+ 			if (code != null && environment.pluginContainer.watcher) ensureWatchedFile(environment.pluginContainer.watcher, file, config.root);
+ 		}
+ 		if (code) try {
+-			const extracted = extractSourcemapFromFile(code, file, logger);
++			// External map files otherwise add a synchronous disk read per dependency.
++			const pendingMap = extractSourcemapFromFile(code, file, logger, fsp.readFile);
++			const extracted = pendingMap?.then ? await pendingMap : pendingMap;
+ 			if (extracted) {
+ 				code = extracted.code;
+ 				map = extracted.map;
+@@ -20314,6 +20338,10 @@
  	const { root, publicDir } = server.config;
  	const publicDirInRoot = publicDir.startsWith(withTrailingSlash(root));
  	const publicPath = `${publicDir.slice(root.length)}/`;
@@ -63,7 +159,7 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  	return async function viteTransformMiddleware(req, res, next) {
  		const environment = server.environments.client;
  		if (req.method !== "GET" && req.method !== "HEAD" || knownIgnoreList.has(req.url) || isDocumentFetchDest(req)) return next();
-@@ -20377,12 +20391,26 @@
+@@ -20377,12 +20405,26 @@
  					const depsOptimizer = environment.depsOptimizer;
  					const type = isDirectCSSRequest(url) ? "css" : "js";
  					const isDep = DEP_VERSION_RE.test(url) || depsOptimizer?.isOptimizedDepUrl(url);
@@ -95,7 +191,7 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  				}
  			}
  		} catch (e) {
-@@ -29110,7 +29138,8 @@
+@@ -29110,7 +29152,8 @@
  		root: config.root,
  		resolve: config.resolve,
  		assetsInclude: config.assetsInclude,
@@ -105,7 +201,7 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  		optimizeDeps: {
  			include: optimizeDeps.include ? unique(optimizeDeps.include).sort() : void 0,
  			exclude: optimizeDeps.exclude ? unique(optimizeDeps.exclude).sort() : void 0,
-@@ -29729,7 +29758,7 @@
+@@ -29729,7 +29772,7 @@
  	async function resolve(environment, id, importer) {
  		let pluginContainer = pluginContainerMap.get(environment);
  		if (!pluginContainer) {
@@ -114,24 +210,25 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  				root: config.root,
  				isProduction: config.isProduction,
  				isBuild: config.command === "build",
-@@ -29739,9 +29768,15 @@
+@@ -29739,9 +29782,15 @@
  				...options,
  				idOnly: true
  			}, environment.config, true)], void 0, false);
 +			// Concurrent resolutions share native resolver initialization.
  			pluginContainerMap.set(environment, pluginContainer);
+-		}
+-		return await pluginContainer.resolveId(id, importer, { scan });
 +			// Let the next resolution retry initialization if this one fails.
 +			void pluginContainer.catch(() => {
 +				pluginContainerMap.delete(environment);
 +			});
- 		}
--		return await pluginContainer.resolveId(id, importer, { scan });
++		}
 +		const container = await pluginContainer;
 +		return await container.resolveId(id, importer, { scan });
  	}
  	const aliasOnlyPluginContainerMap = /* @__PURE__ */ new Map();
  	async function resolveAlias(environment, id, importer) {
-@@ -33637,33 +33672,32 @@
+@@ -33637,17 +33686,11 @@
  }
  function patternToIdFilter(pattern, cwd) {
  	if (pattern instanceof RegExp) return (id) => {
@@ -151,33 +248,26 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  }
  function patternToCodeFilter(pattern) {
  	if (pattern instanceof RegExp) return (code) => {
- 		const result = pattern.test(code);
- 		pattern.lastIndex = 0;
- 		return result;
- 	};
- 	return (code) => code.includes(pattern);
+@@ -33659,10 +33702,15 @@
  }
  function createFilter(exclude, include) {
  	if (!exclude && !include) return;
--	return (input) => {
--		if (exclude?.some((filter) => filter(input))) return false;
--		if (include?.some((filter) => filter(input))) return true;
--		return !(include && include.length > 0);
--	};
 +	// Single-pattern hooks can skip the array walk on every module load.
 +	if (!exclude?.length && include?.length === 1) return include[0];
 +	if (!include?.length && exclude?.length === 1) return (input) => !exclude[0](input);
 +	const excluded = exclude ?? [];
 +	const included = include ?? [];
-+	return (input) => {
+ 	return (input) => {
+-		if (exclude?.some((filter) => filter(input))) return false;
+-		if (include?.some((filter) => filter(input))) return true;
+-		return !(include && include.length > 0);
 +		for (const filter of excluded) if (filter(input)) return false;
 +		for (const filter of included) if (filter(input)) return true;
 +		return included.length === 0;
-+	};
+ 	};
  }
  function normalizeFilter(filter) {
- 	if (typeof filter === "string" || filter instanceof RegExp) return { include: [filter] };
-@@ -33678,7 +33712,9 @@
+@@ -33678,7 +33726,9 @@
  	const { exclude, include } = normalizeFilter(filter);
  	const excludeFilter = exclude?.map((p) => patternToIdFilter(p, cwd));
  	const includeFilter = include?.map((p) => patternToIdFilter(p, cwd));
@@ -188,7 +278,7 @@ diff --git a/dist/node/chunks/node.js b/dist/node/chunks/node.js
  }
  function createCodeFilter(filter) {
  	if (!filter) return;
-@@ -33709,8 +33745,9 @@
+@@ -33709,8 +33759,9 @@
  //#endregion
  //#region src/node/plugins/wasm.ts
  const wasmHelperId = "\0vite/wasm-helper.js";
