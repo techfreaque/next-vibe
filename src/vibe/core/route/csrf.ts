@@ -33,6 +33,23 @@ export type CsrfReason =
   | "csrf_token_mismatch"
   | "csrf_cross_site";
 
+/** Compare wire evidence to the configured public URL independently of the internal proxy URL. */
+export function matchesAppOrigin(
+  value: string | null,
+  appUrl: string,
+): boolean | null {
+  const supplied = value === null ? null : URL.parse(value);
+  const configured = URL.parse(appUrl);
+  if (
+    !supplied ||
+    !configured ||
+    !["http:", "https:"].includes(supplied.protocol)
+  ) {
+    return null;
+  }
+  return supplied.origin === configured.origin;
+}
+
 export type CsrfCheckResult =
   | {
       valid: true;

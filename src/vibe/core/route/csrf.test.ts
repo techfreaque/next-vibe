@@ -14,7 +14,7 @@ import {
 } from "@/env/constants";
 
 import { Methods } from "../definition/enums";
-import { validateCsrf } from "./csrf";
+import { matchesAppOrigin, validateCsrf } from "./csrf";
 
 const TOKEN = "a".repeat(32);
 const SESSION_COOKIES = `${CSRF_TOKEN_COOKIE_NAME}=${TOKEN}; ${LEAD_ID_COOKIE_NAME}=lead; ${AUTH_TOKEN_COOKIE_NAME}=jwt`;
@@ -27,6 +27,15 @@ function req(headers: Record<string, string>): NextRequest {
 }
 
 describe("validateCsrf", () => {
+  it("compares browser origins to the public app behind a proxy without logging URLs", () => {
+    const app = "https://app.example";
+    expect(matchesAppOrigin("https://app.example:443/thread?private=1", app)).toBe(true);
+    expect(matchesAppOrigin("http://localhost:3000", app)).toBe(false);
+    expect(matchesAppOrigin("https://app.example:444", app)).toBe(false);
+    expect(matchesAppOrigin("null", app)).toBeNull();
+    expect(matchesAppOrigin(null, app)).toBeNull();
+  });
+
   it("accepts a matching token", () => {
     expect(
       validateCsrf(

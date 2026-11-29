@@ -37,7 +37,7 @@ import {
   MAX_REQUEST_BODY_BYTES,
   MAX_UPLOAD_MEGABYTES,
 } from "./body-limit";
-import { validateCsrf } from "./csrf";
+import { matchesAppOrigin, validateCsrf } from "./csrf";
 import { ErrorResponseError } from "./error-response-error";
 import { type ApiHandlerOptions, createGenericHandler } from "./handler";
 import { parseRequestBody, parseSearchParams } from "./next-request-parser";
@@ -180,6 +180,18 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           secFetchSite: request.headers.get("sec-fetch-site"),
           secFetchMode: request.headers.get("sec-fetch-mode"),
           hasOrigin: origin !== null,
+          originMatchesPublicApp: matchesAppOrigin(
+            origin,
+            coreEnv.NEXT_PUBLIC_APP_URL,
+          ),
+          refererMatchesPublicApp: matchesAppOrigin(
+            referer,
+            coreEnv.NEXT_PUBLIC_APP_URL,
+          ),
+          handlerMatchesPublicApp: matchesAppOrigin(
+            request.nextUrl.origin,
+            coreEnv.NEXT_PUBLIC_APP_URL,
+          ),
           originRelation:
             origin === null
               ? "missing"
