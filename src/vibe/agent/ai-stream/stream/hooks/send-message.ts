@@ -27,7 +27,7 @@ import { findUnreadableAttachment } from "./attachment-readability";
 import { getAudioQueue } from "./audio-queue";
 import type { StartStreamFn } from "./shared";
 import { createAndSendUserMessage } from "./shared";
-import { useAIStreamStore } from "./store";
+import type { StreamFailure } from "./use-ai-stream";
 
 /**
  * Client-only rows (optimistic placeholders, local error bubbles from a failed
@@ -73,6 +73,12 @@ export interface SendMessageDeps {
   locale: CountryLanguage;
 }
 
+export interface SendMessageResult {
+  success: boolean;
+  createdThreadId: string | null;
+  failure?: StreamFailure;
+}
+
 export async function sendMessage(
   params: SendMessageParams,
   deps: SendMessageDeps,
@@ -81,7 +87,7 @@ export async function sendMessage(
     rootFolderId: DefaultFolderId,
     subFolderId: string | null,
   ) => void,
-): Promise<{ success: boolean; createdThreadId: string | null }> {
+): Promise<SendMessageResult> {
   const {
     logger,
     startStream,
@@ -97,7 +103,7 @@ export async function sendMessage(
   const { content } = params;
   // Per send: a failure before startStream must not inherit the previous
   // send's credit refusal (rollback logging reads it).
-  useAIStreamStore.getState().setLastSendCreditRefusalRequestId(null);
+  let failure: StreamFailure | undefined;
   let sendStage = "prepare-thread";
   if (settings.ttsAutoplay) {
     getAudioQueue(logger).primeForGesture();
@@ -425,6 +431,8 @@ export async function sendMessage(
       onThreadCreated(finalThreadId, currentRootFolderId, currentSubFolderId);
     }
 
+    const optimisticNavigationUrl = getCurrentUrl();
+
     // Use shared function for message creation and sending.
     // If the thread is already streaming, the server auto-queues the message.
     sendStage = "start-stream";
@@ -444,7 +452,7 @@ export async function sendMessage(
       },
       {
         logger,
-        startStream,
+        startStream: (data) => startStream(data, (reason) => { failure = reason; }),
         currentRootFolderId,
         currentSubFolderId,
         user,
@@ -455,26 +463,23 @@ export async function sendMessage(
     );
 
     // If stream failed and we created a new thread optimistically, revert everything
-    // Request id of a 402 the server logged for this send (null otherwise).
-    const creditRefusalRequestId = streamStarted
-      ? null
-      : useAIStreamStore.getState().lastSendCreditRefusalRequestId;
     if (!streamStarted && createdThreadIdForNewThread) {
       sendStage = "rollback-thread";
       const rollback = {
+        ...failure,
         threadId: createdThreadIdForNewThread,
         rootFolderId: currentRootFolderId,
         model: settings.selectedModel,
         attachmentCount: params.attachments?.length ?? 0,
       };
-      if (creditRefusalRequestId !== null) {
+      if (failure?.errorCode === 402) {
         // The designed recovery from a credit refusal: the server logged the
         // refusal and startStream wrote the one client row for it ("Stream
         // request rejected by server", same requestId). A second warn row per
         // refusal is the same event again (2026-11-27).
         logger.debug("Credit refusal - reverting optimistic new thread", {
           ...rollback,
-          requestId: creditRefusalRequestId,
+          requestId: failure.requestId,
         });
       } else {
         logger.warn(
@@ -532,10 +537,10 @@ export async function sendMessage(
       );
 
       // Revert navigation back to where the user was
-      if (preNavigationUrl) {
+      if (preNavigationUrl && getCurrentUrl() === optimisticNavigationUrl) {
         silentReplaceState(preNavigationUrl);
       }
-      return { success: false, createdThreadId: createdThreadIdForNewThread };
+      return { success: false, createdThreadId: createdThreadIdForNewThread, failure };
     }
 
     return {

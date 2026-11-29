@@ -57,8 +57,23 @@ import { getUploadTooLargeMessage } from "./upload-limit";
 /**
  * Hook return type
  */
+export interface StreamFailure {
+  stage:
+    | "consent"
+    | "upload-limit"
+    | "transport"
+    | "non-api-response"
+    | "server-rejection";
+  requestId?: string;
+  errorKey?: string;
+  errorCode?: number;
+}
+
 export interface UseAIStreamReturn {
-  startStream: (data: AiStreamPostRequestOutput) => Promise<boolean>;
+  startStream: (
+    data: AiStreamPostRequestOutput,
+    onFailure?: (failure: StreamFailure) => void,
+  ) => Promise<boolean>;
   cancelStream: (threadId: string) => Promise<void>;
 }
 
@@ -118,9 +133,8 @@ export function useAIStream(): UseAIStreamReturn {
    * Streaming state is tracked by the framework via WS events - not here.
    */
   const startStream = useCallback(
-    async (data: AiStreamPostRequestOutput): Promise<boolean> => {
+    async (data: AiStreamPostRequestOutput, onFailure?: (failure: StreamFailure) => void): Promise<boolean> => {
       const threadId = data.threadId ?? "";
-      useAIStreamStore.getState().setLastSendCreditRefusalRequestId(null);
 
       // Uncensored model without the one-time 18+ consent: hold the send and
       // show the consent dialog instead of a request the server refuses.
@@ -134,6 +148,7 @@ export function useAIStream(): UseAIStreamReturn {
         isUncensoredContent(model?.content) &&
         getCachedUncensoredConsent(logger) === false
       ) {
+        onFailure?.({ stage: "consent" });
         holdForConsent(data, model?.name ?? data.model);
         return false;
       }
@@ -142,6 +157,7 @@ export function useAIStream(): UseAIStreamReturn {
       // sees an empty body. Stop here with the real reason.
       const uploadTooLargeMessage = getUploadTooLargeMessage(data, locale);
       if (uploadTooLargeMessage) {
+        onFailure?.({ stage: "upload-limit" });
         const errorMessageId = data.threadId
           ? addErrorMessageToChat(
               data.threadId,
@@ -270,6 +286,10 @@ export function useAIStream(): UseAIStreamReturn {
           : isNonApiResponse
             ? "Stream request got a non-API response"
             : "Stream request rejected by server";
+        onFailure?.({
+          stage: isBrowserNetworkLoss ? "transport" : isNonApiResponse ? "non-api-response" : "server-rejection",
+          requestId: attempt.requestId, errorKey: errorType.errorKey, errorCode: errorType.errorCode,
+        });
         const activeThreadId = data.threadId;
         const errorMessageId =
           activeThreadId && !isCreditRefusal && !isConsentRefusal
@@ -327,9 +347,6 @@ export function useAIStream(): UseAIStreamReturn {
         // (visible on new and existing threads alike) - no error bubble, no
         // destructive toast.
         if (isCreditRefusal) {
-          useAIStreamStore
-            .getState()
-            .setLastSendCreditRefusalRequestId(attempt.requestId ?? "unknown");
           if (activeThreadId) {
             discardOptimisticTurn(activeThreadId, data.rootFolderId, logger);
           }

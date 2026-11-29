@@ -192,9 +192,12 @@ const NULL_NAVIGATION_STORE = createChatNavigationStore();
  * Read from the nearest ChatNavigationProvider.
  * Returns null-safe defaults when used outside a provider.
  */
+export function useChatNavigationStoreApi(): ChatNavigationStore {
+  return useContext(ChatNavigationContext) ?? NULL_NAVIGATION_STORE;
+}
+
 export function useChatNavigationStore<T>(
   selector: (state: ChatNavigationState) => T,
 ): T {
-  const store = useContext(ChatNavigationContext) ?? NULL_NAVIGATION_STORE;
-  return useStore(store, selector);
+  return useStore(useChatNavigationStoreApi(), selector);
 }

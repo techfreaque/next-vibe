@@ -45,14 +45,6 @@ interface AIStreamState {
   creditRefusalMessage?: string;
   /** Set when a daily allowance (not the wallet) refused the send. */
   creditRefusalAllowance?: AllowanceRefusal;
-  /**
-   * Request id of the LATEST send when the server refused it for credits
-   * (402), else null. Set per send by startStream, so the callers that roll
-   * the optimistic turn back can tell "designed recovery from a refusal the
-   * server logged under this id" from a real send failure.
-   */
-  lastSendCreditRefusalRequestId: string | null;
-  setLastSendCreditRefusalRequestId: (requestId: string | null) => void;
   setCreditRefusal: (
     value: boolean | CreditPolicyReason,
     message?: string,
@@ -78,11 +70,6 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
   pendingThreads: new Set<string>(),
   incognitoStreams: new Set<string>(),
   creditRefusal: false,
-  lastSendCreditRefusalRequestId: null,
-
-  setLastSendCreditRefusalRequestId: (requestId): void =>
-    set({ lastSendCreditRefusalRequestId: requestId }),
-
   setCreditRefusal: (value, message, allowance): void =>
     set({
       creditRefusal: value,
@@ -154,6 +141,5 @@ export const useAIStreamStore = create<AIStreamState>((set, get) => ({
       creditRefusal: false,
       creditRefusalMessage: undefined,
       creditRefusalAllowance: undefined,
-      lastSendCreditRefusalRequestId: null,
     }),
 }));

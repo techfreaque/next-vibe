@@ -30,7 +30,7 @@ import { answerAsAI as answerAsAIOp } from "../../../../../ai-stream/stream/hook
 import { branchMessage as branchMessageOp } from "../../../../../ai-stream/stream/hooks/branch-message";
 import { useChatInputStore } from "../../../../../ai-stream/stream/hooks/input-store";
 import { retryMessage as retryMessageOp } from "../../../../../ai-stream/stream/hooks/retry-message";
-import { sendMessage as sendMessageOp } from "../../../../../ai-stream/stream/hooks/send-message";
+import { sendMessage as sendMessageOp, type SendMessageResult } from "../../../../../ai-stream/stream/hooks/send-message";
 import type { StartStreamFn } from "../../../../../ai-stream/stream/hooks/shared";
 import type { UseAIStreamReturn } from "../../../../../ai-stream/stream/hooks/use-ai-stream";
 import type { AiStreamT } from "../../../../../ai-stream/stream/i18n";
@@ -80,7 +80,7 @@ export interface MessageOperations {
       rootFolderId: DefaultFolderId,
       subFolderId: string | null,
     ) => void,
-  ) => Promise<{ success: boolean; createdThreadId: string | null }>;
+  ) => Promise<SendMessageResult>;
   retryMessage: (
     messageId: string,
     attachments: File[] | undefined,
@@ -266,7 +266,7 @@ export function useMessageOperations(
         rootFolderId: DefaultFolderId,
         subFolderId: string | null,
       ) => void,
-    ): Promise<{ success: boolean; createdThreadId: string | null }> => {
+    ): Promise<SendMessageResult> => {
       // Read latest deps from ref to avoid stale closure values
       const d = depsRef.current;
       const { t } = aiStreamScopedTranslation.scopedT(locale);
