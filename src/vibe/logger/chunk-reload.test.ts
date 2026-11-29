@@ -412,6 +412,8 @@ describe("handleChunkLoadFailure", () => {
           buildIdBefore: "old-build",
           buildIdAfter: "new-build",
           reloadRequestedAt: expect.any(Number),
+          retriedAssetStatus: null,
+          retriedAssetFailureKind: "no-resource-timing",
           recoveredByReload: navigationType === "reload" ? true : null,
           recoveryEvidence:
             navigationType === "reload" ? "page-startup" : "later-navigation",

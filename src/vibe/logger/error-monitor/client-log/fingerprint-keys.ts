@@ -14,6 +14,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "edgeRequestId",
   "documentEdgeRequestId",
   "firstEdgeRequestId",
+  "retriedAssetEdgeRequestId",
   "firstEdgeTimingNode",
   "firstResourceStartedAtMs",
   "resourceStartedAtMs",
