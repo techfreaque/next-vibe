@@ -33,6 +33,7 @@ interface PageHead {
   viewport: string[];
   jsonLd: string[];
   internalLinks: { href: string; rel: string | null }[];
+  h1Count: number;
 }
 
 async function inspectHtml(html: string): Promise<PageHead> {
@@ -45,10 +46,16 @@ async function inspectHtml(html: string): Promise<PageHead> {
     viewport: [],
     jsonLd: [],
     internalLinks: [],
+    h1Count: 0,
   };
   let title = "";
   let structuredData = "";
   await new HTMLRewriter()
+    .on("h1", {
+      element: () => {
+        head.h1Count += 1;
+      },
+    })
     .on("head > title", {
       text(chunk) {
         title += chunk.text;
@@ -309,6 +316,7 @@ async function checkIndexablePage(
   expect(head.titles[0], route).toMatch(/\S/);
   expect(head.descriptions, route).toHaveLength(1);
   expect(head.descriptions[0], route).toMatch(/\S/);
+  expect(head.h1Count, route).toBe(1);
   expect(head.canonicals, route).toEqual([`${canonicalOrigin}${route}`]);
   expect(head.alternates, route).toEqual(
     seoLanguageAlternates(canonicalOrigin, path),

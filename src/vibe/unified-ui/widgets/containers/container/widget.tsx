@@ -23,7 +23,7 @@ import {
   type FormAlertState,
 } from "next-vibe/ui/components/form/form-alert";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
-import { H1, P } from "next-vibe/ui/components/typography";
+import { H2, P } from "next-vibe/ui/components/typography";
 import { type JSX, useContext, useState } from "react";
 import type { Path } from "react-hook-form";
 import { useWatch } from "react-hook-form";
@@ -721,14 +721,14 @@ export function ContainerWidget<
         {(displayTitle || description) && (
           <Div className={titleAlignClass}>
             {displayTitle && (
-              <H1
+              <H2
                 className={cn(
                   "font-bold",
                   titleSizeClass || "text-3xl md:text-4xl",
                 )}
               >
                 {displayTitle}
-              </H1>
+              </H2>
             )}
             {description && (
               <P className={cn(descriptionSizeClass || "text-lg")}>
