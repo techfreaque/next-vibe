@@ -1038,7 +1038,9 @@ async function generateEnvKeys(
 
 export const generator: GeneratorDefinition = {
   key: "env",
-  phase: "default",
+  // Must run before `definitionModules` are imported: `src/vibe/env/settings/definition.ts`
+  // statically imports `ENV_KEYS` from `@/generated/env/keys` at module evaluation time.
+  phase: "pre-def",
   needs: {},
   cacheKey: "env",
   findInputs() {

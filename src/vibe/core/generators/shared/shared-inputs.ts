@@ -113,11 +113,26 @@ export interface GeneratorResult {
   failed?: string;
 }
 
+/** Execution stage for a generator.
+ * - `"pre-def"`: runs BEFORE `definitionModules` are imported (e.g. `env`,
+ *   whose generated `env/keys.ts` is imported at module load time by
+ *   `src/vibe/env/settings/definition.ts`).
+ * - `"def-scan"`: runs sequentially after `definitionModules` are loaded (Bun TDZ).
+ * - `"default"`: runs in dependency-ordered parallel waves after `def-scan`.
+ */
+export type GeneratorPhase = "pre-def" | "def-scan" | "default";
+
 /** The contract every domain generator.ts exports as a single `generator` const. */
 export interface GeneratorDefinition {
   key: string;
-  phase: "def-scan" | "default";
+  phase: GeneratorPhase;
   needs: { definitionModules?: boolean };
+  /**
+   * Keys of generators that must complete before this generator runs.
+   * Dependencies that do not themselves require `definitionModules` are also
+   * guaranteed to complete before `definitionModules` are imported.
+   */
+  dependsOn?: readonly string[];
   cacheKey: string | null;
   /**
    * Return the input files whose changes should invalidate the gen-cache.
@@ -261,6 +276,32 @@ interface BuildContextOptions {
 }
 
 /**
+ * Populate `ctx.computed.definitionModules` by importing every discovered
+ * `definition.ts` once (TDZ-guarded). Called by the orchestrator AFTER
+ * `pre-def` generators finish so generated files imported at module-evaluation
+ * time by a `definition.ts` (such as `@/generated/env/keys`) are fresh on disk
+ * before Bun/Node caches them in ESM.
+ */
+export async function populateDefinitionModules(
+  ctx: GeneratorContext,
+): Promise<void> {
+  if (ctx.computed.definitionModules.size > 0) {
+    return;
+  }
+  const entries = await Promise.all(
+    ctx.files.definition.map(
+      async (path): Promise<[string, DefinitionDefault]> => [
+        path,
+        await importDefaultWithRetry(path),
+      ],
+    ),
+  );
+  for (const [path, def] of entries) {
+    ctx.computed.definitionModules.set(path, def);
+  }
+}
+
+/**
  * Build the shared context. Scans file lists always; parses definition modules once
  * when needed. `definitionSource` starts empty and is filled on demand via
  * `readDefinitionSource`.
@@ -271,29 +312,19 @@ export async function buildGeneratorContext(
   const apiDir = opts.apiDir ?? getApiDir();
 
   const files = scanFileLists(apiDir, apiDir, opts.live);
-
-  const definitionModules = new Map<string, DefinitionDefault>();
-  if (opts.need?.definitionModules) {
-    const entries = await Promise.all(
-      files.definition.map(
-        async (path): Promise<[string, DefinitionDefault]> => [
-          path,
-          await importDefaultWithRetry(path),
-        ],
-      ),
-    );
-    for (const [path, def] of entries) {
-      definitionModules.set(path, def);
-    }
-  }
-
-  return {
+  const ctx: GeneratorContext = {
     logger: opts.logger,
     files,
     computed: {
-      definitionModules,
+      definitionModules: new Map<string, DefinitionDefault>(),
     },
     force: opts.force,
     isWatcherRun: opts.live !== undefined,
   };
+
+  if (opts.need?.definitionModules) {
+    await populateDefinitionModules(ctx);
+  }
+
+  return ctx;
 }

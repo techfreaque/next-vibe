@@ -184,6 +184,17 @@ ${registryEntries}
 `;
 }
 
+/** Sort priority for generator phases in the emitted registry. */
+function phaseRank(phase: string): number {
+  if (phase === "pre-def") {
+    return 0;
+  }
+  if (phase === "def-scan") {
+    return 1;
+  }
+  return 2;
+}
+
 /**
  * `Pick<..., "logger">` rather than the full context: this generator does its own
  * generator.ts scan and never reads the shared file lists or parsed definitions.
@@ -215,13 +226,11 @@ export async function generate(
     }
   }
 
-  // Stable order: def-scan first, then default; alphabetical within each phase.
+  // Stable order: pre-def first, then def-scan, then default; alphabetical within each phase.
   entries.sort((a, b) => {
-    if (a.phase === "def-scan" && b.phase !== "def-scan") {
-      return -1;
-    }
-    if (a.phase !== "def-scan" && b.phase === "def-scan") {
-      return 1;
+    const rankDiff = phaseRank(a.phase) - phaseRank(b.phase);
+    if (rankDiff !== 0) {
+      return rankDiff;
     }
     return a.key.localeCompare(b.key);
   });

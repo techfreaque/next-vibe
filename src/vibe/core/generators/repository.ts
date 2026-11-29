@@ -42,11 +42,15 @@ import {
   readGenState,
   writeGenState,
 } from "./shared/gen-cache";
+import { planGeneratorExecution } from "./shared/order";
 import type {
   GeneratorContext,
   GeneratorInputIndex,
 } from "./shared/shared-inputs";
-import { buildGeneratorContext } from "./shared/shared-inputs";
+import {
+  buildGeneratorContext,
+  populateDefinitionModules,
+} from "./shared/shared-inputs";
 import { findFilesRecursively } from "./shared/utils";
 
 // ---------------------------------------------------------------------------
@@ -66,6 +70,16 @@ interface RunGeneratorsOptions {
    * CLI entry passes nothing and stays silent.
    */
   onProgress?: (phases: GenPhase[]) => void;
+  /**
+   * Optional registry override for tests. When supplied, skips the
+   * `generators-index` pre-step and runs against this registry directly.
+   */
+  registry?: readonly GeneratorEntry[];
+  /**
+   * Optional override for loading `definitionModules` between the pre-def and
+   * def-scan stages. Defaults to {@link populateDefinitionModules}.
+   */
+  loadDefinitionModules?: (ctx: GeneratorContext) => Promise<void>;
 }
 
 /** One generator's progress row. `id` keys the cache-merger's array merge. */
@@ -299,131 +313,176 @@ export class GeneratorRunner {
       publishProgress();
     };
 
-    // First frame, before any disk work: the run has started and the index step
-    // is what it is doing. Everything below this line can take seconds.
-    phaseRow(GENERATORS_INDEX_KEY).status = "running";
-    publishProgress();
-
     const genState: GenState = opts.noCache || opts.force ? {} : readGenState();
 
-    // Pre-step: generators index (not in registry — circular import). Runs
-    // FIRST, before the registry is imported, so a tree with no generated files
-    // still bootstraps.
-    const generatorsIndexKey = GENERATORS_INDEX_KEY;
-    const generatorsIndexInputs = findFilesRecursively(
-      getApiDir(),
-      "generator.ts",
-    );
-    const skipGeneratorsIndex =
-      !opts.noCache &&
-      !opts.force &&
-      isUnchanged(
-        generatorsIndexKey,
-        generatorsIndexInputs,
-        OUTPUT_FILE,
-        genState,
-      );
-
-    if (skipGeneratorsIndex) {
-      result.skipped.push("generators-index");
-      result.output.push(`✅ generators-index: cached`);
-      const row = phaseRow(generatorsIndexKey);
-      row.status = "skipped";
-      row.summary = "cached";
-      publishProgress();
+    let registry: readonly GeneratorEntry[];
+    if (opts.registry) {
+      registry = opts.registry;
+      result.totalGenerators = registry.length;
     } else {
-      const row = phaseRow(generatorsIndexKey);
-      const startedAt = Date.now();
-      try {
-        const indexResult = await generateGeneratorsIndex({ logger });
-        result.ran.push("generators-index");
-        result.output.push(`✅ generators-index: ${indexResult.summary}`);
-        row.status = "done";
-        row.summary = indexResult.summary;
-        if (!opts.noCache && !opts.force) {
-          markDone(generatorsIndexKey, generatorsIndexInputs, genState);
-        }
-      } catch (error) {
-        const msg = parseError(error).message;
-        result.failed.push({ key: "generators-index", error: msg });
-        result.output.push(`❌ generators-index: ${msg}`);
-        row.status = "failed";
-        row.summary = msg;
-        logger.error(`Generator generators-index failed: ${msg}`);
-      }
-      row.durationMs = Date.now() - startedAt;
+      // First frame, before any disk work: the run has started and the index step
+      // is what it is doing. Everything below this line can take seconds.
+      phaseRow(GENERATORS_INDEX_KEY).status = "running";
       publishProgress();
+
+      // Pre-step: generators index (not in registry — circular import). Runs
+      // FIRST, before the registry is imported, so a tree with no generated files
+      // still bootstraps.
+      const generatorsIndexKey = GENERATORS_INDEX_KEY;
+      const generatorsIndexInputs = findFilesRecursively(
+        getApiDir(),
+        "generator.ts",
+      );
+      const skipGeneratorsIndex =
+        !opts.noCache &&
+        !opts.force &&
+        isUnchanged(
+          generatorsIndexKey,
+          generatorsIndexInputs,
+          OUTPUT_FILE,
+          genState,
+        );
+
+      if (skipGeneratorsIndex) {
+        result.skipped.push("generators-index");
+        result.output.push(`✅ generators-index: cached`);
+        const row = phaseRow(generatorsIndexKey);
+        row.status = "skipped";
+        row.summary = "cached";
+        publishProgress();
+      } else {
+        const row = phaseRow(generatorsIndexKey);
+        const startedAt = Date.now();
+        try {
+          const indexResult = await generateGeneratorsIndex({ logger });
+          result.ran.push("generators-index");
+          result.output.push(`✅ generators-index: ${indexResult.summary}`);
+          row.status = "done";
+          row.summary = indexResult.summary;
+          if (!opts.noCache && !opts.force) {
+            markDone(generatorsIndexKey, generatorsIndexInputs, genState);
+          }
+        } catch (error) {
+          const msg = parseError(error).message;
+          result.failed.push({ key: "generators-index", error: msg });
+          result.output.push(`❌ generators-index: ${msg}`);
+          row.status = "failed";
+          row.summary = msg;
+          logger.error(`Generator generators-index failed: ${msg}`);
+        }
+        row.durationMs = Date.now() - startedAt;
+        publishProgress();
+      }
+
+      // Registry is imported only now — the pre-step above just wrote it.
+      registry = await GeneratorRunner.loadRegistry();
+      // +1 for the generators-index pre-step: it is deliberately excluded from
+      // the registry itself (running it IS what builds the registry — including
+      // it would be circular), but it gets its own phase row and counts toward
+      // result.ran/result.skipped like every other generator, so the displayed
+      // total must count it too or "Unchanged" outnumbers "Total" whenever it's
+      // cached (found 2026-08-05: "Total: 6 ... Unchanged: 7").
+      result.totalGenerators = registry.length + 1;
     }
 
-    // Registry is imported only now — the pre-step above just wrote it.
-    const registry = await GeneratorRunner.loadRegistry();
     const generators = GeneratorRunner.resolve(registry, opts);
-    // +1 for the generators-index pre-step: it is deliberately excluded from
-    // the registry itself (running it IS what builds the registry — including
-    // it would be circular), but it gets its own phase row and counts toward
-    // result.ran/result.skipped like every other generator, so the displayed
-    // total must count it too or "Unchanged" outnumbers "Total" whenever it's
-    // cached (found 2026-08-05: "Total: 6 ... Unchanged: 7").
-    result.totalGenerators = registry.length + 1;
+
+    const planResult = planGeneratorExecution(generators, {
+      knownKeys: new Set(registry.map((g) => g.key)),
+    });
+    if (!planResult.ok) {
+      result.failed.push({ key: "generator-plan", error: planResult.error });
+      result.output.push(`❌ generator-plan: ${planResult.error}`);
+      logger.error(`Generator execution plan failed: ${planResult.error}`);
+      return result;
+    }
+    const { plan } = planResult;
 
     // Every resolved generator appears as a queued row before any of them run,
-    // so the live frame shows the full plan up front, not rows popping in.
-    for (const gen of generators) {
+    // in planned execution order, so the live frame shows the full plan up front.
+    for (const gen of plan.ordered) {
       phaseRow(gen.key);
     }
     publishProgress();
 
+    // Build file lists first WITHOUT importing definitionModules yet. Pre-def
+    // generators (such as `env`) write generated modules that `definition.ts`
+    // files import at module evaluation time (`@/generated/env/keys`), so they
+    // MUST finish before any `definition.ts` is imported into the ESM cache.
     const ctx = await buildGeneratorContext({
       logger,
       force: opts.force ?? false,
       live: opts.live,
-      need: {
-        definitionModules: generators.some((g) => g.needs.definitionModules),
-      },
+      need: { definitionModules: false },
     });
 
-    // def-scan: sequential (Bun TDZ).
-    for (const gen of generators.filter((g) => g.phase === "def-scan")) {
+    const failedKeys = new Set<string>();
+    const executeEntry = async (gen: GeneratorEntry): Promise<void> => {
+      const failedDep = (gen.dependsOn ?? []).find((dep) =>
+        failedKeys.has(dep),
+      );
+      if (failedDep !== undefined) {
+        failedKeys.add(gen.key);
+        record(
+          gen.key,
+          {
+            status: "failed",
+            error: `Skipped because dependency "${failedDep}" failed`,
+          },
+          0,
+        );
+        await yieldToEventLoop();
+        return;
+      }
+
       phaseRow(gen.key).status = "running";
       publishProgress();
       const startedAt = Date.now();
-      record(
-        gen.key,
-        await GeneratorRunner.runOne(gen, ctx, genState, opts),
-        Date.now() - startedAt,
-      );
-      // A cache hit resolves runOne without ever awaiting real I/O, so this
-      // loop can otherwise run several iterations back to back on the same
+      const outcome = await GeneratorRunner.runOne(gen, ctx, genState, opts);
+      if (outcome.status === "failed") {
+        failedKeys.add(gen.key);
+      }
+      record(gen.key, outcome, Date.now() - startedAt);
+      // A cache hit resolves runOne without ever awaiting real I/O, so loops
+      // can otherwise run several iterations back to back on the same
       // microtask chain. The live frame's repaint is a setTimeout, a
       // macrotask — it cannot fire until something yields to the event loop's
       // timer phase, so a burst of cached generators printed nothing until
       // the whole run finished. setTimeout(0) yields there explicitly.
       await yieldToEventLoop();
+    };
+
+    // Stage 1: pre-def waves (before definitionModules are imported).
+    for (const wave of plan.preDefWaves) {
+      await runWithConcurrencyLimit(
+        wave.map((gen) => (): Promise<void> => executeEntry(gen)),
+        MAX_PARALLEL_GENERATORS,
+      );
     }
 
-    // default: bounded-concurrency pool, not one unbounded Promise.all. Each
-    // generator records (and publishes) as IT finishes, not when the whole
+    // Load definitionModules now that all pre-def outputs are fresh on disk.
+    const postPreDef = [...plan.defScan, ...plan.defaultWaves.flat()];
+    if (postPreDef.some((g) => g.needs.definitionModules)) {
+      const loadDefs = opts.loadDefinitionModules ?? populateDefinitionModules;
+      await loadDefs(ctx);
+    }
+
+    // Stage 2: def-scan — sequential (Bun TDZ).
+    for (const gen of plan.defScan) {
+      await executeEntry(gen);
+    }
+
+    // Stage 3: default — wave by wave, bounded concurrency within each wave.
+    // Each generator records (and publishes) as IT finishes, not when the whole
     // batch does — that per-completion repaint is the live UI. A generator
-    // stays "pending" until a free worker actually picks it up, matching
-    // reality — marking all of them "running" upfront lied about the ones
-    // still queued behind the concurrency cap.
-    const parallelGens = generators.filter((g) => g.phase === "default");
-    publishProgress();
-    await runWithConcurrencyLimit(
-      parallelGens.map((gen) => async (): Promise<void> => {
-        phaseRow(gen.key).status = "running";
-        publishProgress();
-        const startedAt = Date.now();
-        const outcome = await GeneratorRunner.runOne(gen, ctx, genState, opts);
-        record(gen.key, outcome, Date.now() - startedAt);
-        // Same reasoning as the def-scan loop above: on a mostly-cached run,
-        // every one of these resolves in the same microtask burst with no
-        // real I/O between them, starving the repaint timer for the entire
-        // batch.
-        await yieldToEventLoop();
-      }),
-      MAX_PARALLEL_GENERATORS,
-    );
+    // stays "pending" until a free worker actually picks it up.
+    for (const wave of plan.defaultWaves) {
+      publishProgress();
+      await runWithConcurrencyLimit(
+        wave.map((gen) => (): Promise<void> => executeEntry(gen)),
+        MAX_PARALLEL_GENERATORS,
+      );
+    }
 
     if (!opts.noCache && !opts.force) {
       for (const [cacheKey, preRunFingerprint] of recordedFingerprints) {

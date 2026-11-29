@@ -10,13 +10,13 @@ import "server-only";
 
 import type { GeneratorContext, GeneratorDefinition, GeneratorResult } from "next-vibe/core/generators/shared/shared-inputs";
 
+import { generator as generatorEnv } from "next-vibe/env/generator/generator";
 import { generator as generatorEndpointFramework } from "next-vibe/core/definition/generator/generator";
 import { generator as generatorAgentDocs } from "next-vibe/agent/skills/default-skills/vibe-coder/generator";
 import { generator as generatorAiStreamEnums } from "next-vibe/agent/ai-stream/model-enums-generator/generator";
 import { generator as generatorCortex } from "next-vibe/agent/cortex/seeds/generator";
 import { generator as generatorDataflow } from "next-vibe/dataflow/generator";
 import { generator as generatorEmail } from "@/messenger/registry/generator";
-import { generator as generatorEnv } from "next-vibe/env/generator/generator";
 import { generator as generatorModelChangelog } from "next-vibe/agent/models/model-changelog/generator";
 import { generator as generatorNativeIndexes } from "next-vibe/platforms/react-native/generator";
 import { generator as generatorNextApp } from "next-vibe/platforms/web/frameworks/next-app/generator";
@@ -34,6 +34,11 @@ export interface GeneratorEntry extends GeneratorDefinition {
 }
 
 export const GENERATORS_REGISTRY: readonly GeneratorEntry[] = [
+  {
+    ...generatorEnv,
+    run: generatorEnv.generate,
+    enabled: true,
+  },
   {
     ...generatorEndpointFramework,
     run: generatorEndpointFramework.generate,
@@ -62,11 +67,6 @@ export const GENERATORS_REGISTRY: readonly GeneratorEntry[] = [
   {
     ...generatorEmail,
     run: generatorEmail.generate,
-    enabled: true,
-  },
-  {
-    ...generatorEnv,
-    run: generatorEnv.generate,
     enabled: true,
   },
   {

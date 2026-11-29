@@ -122,6 +122,7 @@ class RemoteCapabilitiesGenerator {
     // ── 2. Load all definitions ─────────────────────────────────────────
     const loadedEndpoints = await RemoteCapabilitiesGenerator.loadDefinitions(
       validDefinitionFiles,
+      ctx,
       logger,
     );
 
@@ -266,12 +267,21 @@ class RemoteCapabilitiesGenerator {
 
   private static async loadDefinitions(
     defFiles: string[],
+    ctx: GeneratorContext,
     logger: EndpointLogger,
   ): Promise<Array<{ definition: CreateApiEndpointAny }>> {
     const imported = await Promise.all(
-      defFiles.map((defFile) =>
-        RemoteCapabilitiesGenerator.importDefinitionFile(defFile, logger),
-      ),
+      defFiles.map((defFile) => {
+        if (ctx.computed.definitionModules.has(defFile)) {
+          return Promise.resolve(
+            ctx.computed.definitionModules.get(defFile) ?? null,
+          );
+        }
+        return RemoteCapabilitiesGenerator.importDefinitionFile(
+          defFile,
+          logger,
+        );
+      }),
     );
 
     const results: Array<{ definition: CreateApiEndpointAny }> = [];
@@ -554,24 +564,36 @@ export const CAPABILITIES_VERSION = ${JSON.stringify(version)};
 export const generator: GeneratorDefinition = {
   key: "remote-capabilities",
   phase: "default",
-  needs: {},
+  needs: { definitionModules: true },
+  // `src/vibe/env/settings/definition.ts` builds its PATCH requestFields from
+  // `@/generated/env/keys` emitted by the `env` generator, so `env` must finish
+  // before definitions are loaded and before capabilities are serialized.
+  dependsOn: ["env"],
   cacheKey: "remote-capabilities",
   findInputs(live) {
-    const translationFiles = findFilesRecursively(
-      getApiDir(),
-      "index.ts",
-    ).filter((file) => file.includes("/i18n/"));
+    const apiDir = getApiDir();
+    const translationFiles = findFilesRecursively(apiDir, "index.ts").filter(
+      (file) => file.includes("/i18n/"),
+    );
+    // Any change to */env.ts or */env-client.ts changes `@/generated/env/keys`,
+    // which changes `vibe/env/settings` PATCH fields in admin.json.
+    const envFiles = [
+      ...findFilesRecursively(apiDir, "env.ts"),
+      ...findFilesRecursively(apiDir, "env-client.ts"),
+    ];
     if (live) {
       return [
         ...live.definitionFiles,
         ...live.routeFiles,
         ...translationFiles,
+        ...envFiles,
       ].toSorted();
     }
     return [
-      ...findFilesRecursively(getApiDir(), "definition.ts"),
-      ...findFilesRecursively(getApiDir(), "route.ts"),
+      ...findFilesRecursively(apiDir, "definition.ts"),
+      ...findFilesRecursively(apiDir, "route.ts"),
       ...translationFiles,
+      ...envFiles,
     ].toSorted();
   },
   /**
