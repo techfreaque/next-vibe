@@ -5,7 +5,8 @@ export const translations: typeof enTranslations = {
   breadcrumb: "Skills",
   backToChat: "Zurück zum Chat",
   description:
-    "Fertige Spezialisten und Charaktere. Jeder Skill bringt eigene Anweisungen, ein eigenes Modell und eigene Tools mit. Einen wählen und loschatten oder selbst einen bauen.",
+    "Fertige Spezialisten und Charaktere. Einen wählen und loschatten oder den eigenen bauen.",
+  createCta: "Skill erstellen",
   meta: {
     title: "KI-Skills: fertige Spezialisten und Charaktere | {{appName}}",
     description:
@@ -16,16 +17,6 @@ export const translations: typeof enTranslations = {
       "KI-Skills, KI-Charaktere, eigener KI-Assistent, KI-Rollenspiel, unzensierte KI-Charaktere, {{appName}}",
   },
   openFullPage: "Vollständige Seite öffnen",
-  jumpTo: "Zu einer Kategorie springen",
-  community: {
-    title: "Community",
-    intro: "Von Nutzern auf {{appName}} gebaut und veröffentlicht.",
-  },
-  manage: {
-    title: "Suchen und verwalten",
-    intro:
-      "Alle Skills durchsuchen, eigene öffnen, neue anlegen. Mit Anmeldung bleiben Favoriten gespeichert.",
-  },
   more: {
     title: "Weiter geht's",
     build: {

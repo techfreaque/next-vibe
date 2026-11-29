@@ -12,7 +12,6 @@ import { ArrowLeft } from "next-vibe/ui/components/icons/ArrowLeft";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { CheckCircle2 } from "next-vibe/ui/components/icons/CheckCircle2";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
-import { Eye } from "next-vibe/ui/components/icons/Eye";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { LogIn } from "next-vibe/ui/components/icons/LogIn";
 import { Maximize } from "next-vibe/ui/components/icons/Maximize";
@@ -65,7 +64,7 @@ import IconWidget from "next-vibe/unified-ui/widgets/display-only/icon/widget";
 import TextWidget from "next-vibe/unified-ui/widgets/display-only/text/widget";
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useModelSelectorState } from "../chat/model-selector-state";
 import { useChatSettings } from "../chat/settings/hooks";
@@ -74,6 +73,7 @@ import { useProviderAvailability } from "../env-availability-store";
 import { getAvailableChatModelCount } from "../models/all-models";
 import { ModelCreditDisplay } from "../models/widget/model-credit-display";
 import skillDetailDefinitions from "./[id]/definition";
+import { useSkillCreateActionRef } from "./create-action-context";
 import type definition from "./definition";
 import type { SkillListItem } from "./definition";
 import { SkillOwnershipType, SkillSourceFilter, SkillTrustLevel } from "./enum";
@@ -107,19 +107,21 @@ export function SkillsListContainer({
   // Same availability-aware count the home/pricing pages use - the static
   // count in the definition includes models with no configured provider.
   const isAdmin = !user.isPublic && user.roles.includes(UserRole.ADMIN);
+  const pathname = usePathname();
+  const isFullPage = pathname.includes("/skills");
   const modelDescriptionField = useMemo(
     () => ({
       ...children.modelDescription,
+      // Narrow popover: the title and button say enough. The page has room.
+      className: isFullPage ? undefined : "hidden @md:block",
       contentParams: {
         count: getAvailableChatModelCount(isAdmin, availability),
       },
     }),
-    [children.modelDescription, isAdmin, availability],
+    [children.modelDescription, isAdmin, availability, isFullPage],
   );
   const onPick = usePickerCallback<{ id: string; name: string }>();
   const isTouch = useTouchDevice();
-  const pathname = usePathname();
-  const isFullPage = pathname.includes("/skills");
   const isPublic = user.isPublic;
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
   const searchQuery = form.watch("query") ?? "";
@@ -218,6 +220,39 @@ export function SkillsListContainer({
     ];
   }, [skillsData?.sections, searchQuery, t]);
 
+  const handleCreateCustomClick = async (): Promise<void> => {
+    if (isPublic) {
+      // Show signup prompt for public users
+      setShowSignupPrompt(true);
+    } else {
+      // Navigate to skill create for authenticated users
+      const createSkillDefinitions = await import("./create/definition");
+      navigate(createSkillDefinitions.default.POST, {
+        replaceOnSuccess: {
+          endpoint: skillDetailDefinitions.GET,
+          getUrlPathParams: (responseData) => ({ id: responseData.id }),
+          prefillFromGet: true,
+          getEndpoint: skillDetailDefinitions.GET,
+        },
+      });
+    }
+  };
+
+  // A host page (the /skills hero) can own the create button: hand it our
+  // handler so guests still get the signup prompt and members the inline form.
+  const hostCreateRef = useSkillCreateActionRef();
+  useEffect(() => {
+    if (!hostCreateRef) {
+      return undefined;
+    }
+    hostCreateRef.current = (): void => {
+      void handleCreateCustomClick();
+    };
+    return (): void => {
+      hostCreateRef.current = null;
+    };
+  });
+
   // CLI picker mode: render a keyboard-navigable Select instead of the full card UI.
   // onPick is set when this list was pushed via navigation.push with a pickerCallback.
   if (onPick && platform !== undefined && isCliPlatform(platform)) {
@@ -249,24 +284,6 @@ export function SkillsListContainer({
       </Select>
     );
   }
-
-  const handleCreateCustomClick = async (): Promise<void> => {
-    if (isPublic) {
-      // Show signup prompt for public users
-      setShowSignupPrompt(true);
-    } else {
-      // Navigate to skill create for authenticated users
-      const createSkillDefinitions = await import("./create/definition");
-      navigate(createSkillDefinitions.default.POST, {
-        replaceOnSuccess: {
-          endpoint: skillDetailDefinitions.GET,
-          getUrlPathParams: (responseData) => ({ id: responseData.id }),
-          prefillFromGet: true,
-          getEndpoint: skillDetailDefinitions.GET,
-        },
-      });
-    }
-  };
 
   // Show signup prompt if public user clicked create
   if (isPublic && showSignupPrompt) {
@@ -327,48 +344,50 @@ export function SkillsListContainer({
     );
   }
 
+  // Popover/modal header: Back + title + Create + Fullscreen. Sticky so it
+  // stays visible while the popover scrolls. The /skills page has its own
+  // hero (title + create CTA), so it gets no header here.
+  const popoverHeader = isFullPage ? null : (
+    <Div className="flex flex-row items-center gap-2 px-3 py-2">
+      <NavigateButtonWidget field={children.backButton} />
+      <Span className="truncate text-base font-semibold tracking-tight">
+        {t("get.titleShort")}
+      </Span>
+      <Div className="ml-auto flex items-center gap-1.5">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="h-9 gap-1.5"
+          title={t("get.createButton.label")}
+          onClick={handleCreateCustomClick}
+        >
+          <Plus className="h-4 w-4" />
+          <Span className="hidden @[26rem]:inline">
+            {t("get.createButton.label")}
+          </Span>
+        </Button>
+        <Link
+          href={`/${locale}/skills`}
+          className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          title={t("get.openFullPage")}
+          aria-label={t("get.openFullPage")}
+        >
+          <Maximize className="h-4 w-4" />
+        </Link>
+      </Div>
+    </Div>
+  );
+
   // Loading state - show spinner that fills the scrollable area
   if (!skillsData) {
     return (
-      <Div className="flex flex-col gap-0">
-        {/* Top Actions: Back + Create + Fullscreen */}
-        <Div
-          className={cn(
-            "sticky top-0 z-10 flex flex-row items-center gap-2 border-b border-border px-3 py-2",
-            isFullPage ? "bg-card" : "bg-popover",
-          )}
-        >
-          <NavigateButtonWidget field={children.backButton} />
-          <Span className="truncate text-base font-semibold tracking-tight">
-            {t("get.titleShort")}
-          </Span>
-          <Div className="ml-auto flex items-center gap-1.5">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-9 gap-1.5"
-              onClick={handleCreateCustomClick}
-            >
-              <Plus className="h-4 w-4" />
-              <Span className="hidden min-[380px]:inline">
-                {t("get.createButton.label")}
-              </Span>
-            </Button>
-            {!isFullPage && (
-              <Link
-                href={`/${locale}/skills`}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                title={t("get.openFullPage")}
-                aria-label={t("get.openFullPage")}
-              >
-                <Maximize className="h-4 w-4" />
-              </Link>
-            )}
+      <Div className="@container flex flex-col gap-0">
+        {popoverHeader !== null && (
+          <Div className="sticky top-0 z-10 border-b border-border bg-popover">
+            {popoverHeader}
           </Div>
-        </Div>
-
-        {/* Loading Spinner */}
+        )}
         <Div className="flex items-center justify-center py-16">
           <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
         </Div>
@@ -376,54 +395,35 @@ export function SkillsListContainer({
     );
   }
 
-  // Both public and authenticated users see the same skill list
-  return (
-    <Div className="flex flex-col gap-0">
-      {/* Top Actions: Back + Create + Fullscreen - sticky so it stays visible
-          while the surrounding container (popover or page) scrolls */}
-      <Div
-        className={cn(
-          "sticky top-0 z-10 flex flex-row items-center gap-2 border-b border-border px-3 py-2",
-          isFullPage ? "bg-card" : "bg-popover",
-        )}
-      >
-        <NavigateButtonWidget field={children.backButton} />
-        <Span className="truncate text-base font-semibold tracking-tight">
-          {t("get.titleShort")}
-        </Span>
-        <Div className="ml-auto flex items-center gap-1.5">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-9 gap-1.5"
-            onClick={handleCreateCustomClick}
-          >
-            <Plus className="h-4 w-4" />
-            <Span className="hidden min-[380px]:inline">
-              {t("get.createButton.label")}
-            </Span>
-          </Button>
-          {!isFullPage && (
-            <Link
-              href={`/${locale}/skills`}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              title={t("get.openFullPage")}
-              aria-label={t("get.openFullPage")}
-            >
-              <Maximize className="h-4 w-4" />
-            </Link>
-          )}
-        </Div>
-      </Div>
+  const sections = filteredSections ?? skillsData.sections;
 
+  // Both public and authenticated users see the same skill list.
+  // `@container`: the card grid follows the widget's own width (narrow
+  // popover = one column, page = two or three), never the viewport.
+  return (
+    <Div className="@container flex flex-col gap-0">
       {/* Content - scroll is owned by the surrounding container (popover or page) */}
-      <Div>
-        <Div className="p-3 sm:p-4">
-          {/* Search + source filter - first thing you see */}
-          <Div className="mb-4 flex flex-wrap items-center gap-2">
+      <Div className={isFullPage ? "" : "px-3 pb-3 sm:px-4 sm:pb-4"}>
+        {/* Sticky stack: popover header (popover only) + search + source
+            tabs, so filtering stays one move away while the list scrolls.
+            Opaque background: cards never show through. */}
+        <Div
+          className={cn(
+            "sticky top-0 z-20 flex flex-col",
+            isFullPage
+              ? "mb-4 bg-background py-2 @md:py-3"
+              : "-mx-3 mb-4 border-b border-border bg-popover sm:-mx-4",
+          )}
+        >
+          {popoverHeader}
+          <Div
+            className={cn(
+              "flex flex-wrap items-center gap-2",
+              !isFullPage && "px-3 pb-3 sm:px-4",
+            )}
+          >
             {/* Search bar */}
-            <Div className="relative flex-1 min-w-[140px]">
+            <Div className="relative min-w-0 basis-full @md:min-w-[10rem] @md:flex-1 @md:basis-0">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
               <Input
                 type="text"
@@ -458,7 +458,12 @@ export function SkillsListContainer({
             </Div>
 
             {/* Source filter pills */}
-            <Div className="flex rounded-lg bg-muted p-1">
+            <Div
+              className={cn(
+                "grid w-full rounded-lg bg-muted p-1 @md:flex @md:w-auto",
+                isPublic ? "grid-cols-2" : "grid-cols-3",
+              )}
+            >
               {(
                 [
                   {
@@ -497,9 +502,9 @@ export function SkillsListContainer({
                       }
                     }}
                     className={cn(
-                      "h-8 rounded-md px-3 text-xs font-medium",
+                      "h-8 justify-center rounded-md px-3 text-xs font-medium",
                       isActive
-                        ? "bg-card text-foreground shadow-sm"
+                        ? "bg-card text-foreground shadow-sm ring-1 ring-border dark:bg-foreground/10"
                         : "text-muted-foreground hover:text-foreground",
                     )}
                   >
@@ -509,84 +514,91 @@ export function SkillsListContainer({
               })}
             </Div>
           </Div>
+        </Div>
 
-          {/* Direct model access - compact row, any model without a skill */}
-          {!searchQuery.trim() && (
-            <Div className="mb-5 flex items-center gap-3 rounded-xl border border-dashed border-primary/35 bg-primary/[0.03] p-3">
+        {/* Direct model access - compact row, any model without a skill */}
+        {!searchQuery.trim() && (
+          <Div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border bg-card p-3">
+            {/* Narrow popover: title row + full-width button, no icon, so
+                the title never wraps beside the button */}
+            <Div className="hidden @md:block">
               <IconWidget field={children.icon} fieldName="icon" />
-              <Div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <TextWidget field={children.name} fieldName="name" />
+            </Div>
+            <Div className="flex min-w-0 flex-1 basis-40 flex-col gap-0.5">
+              <TextWidget field={children.name} fieldName="name" />
+              <TextWidget
+                field={modelDescriptionField}
+                fieldName="modelDescription"
+              />
+            </Div>
+            <Div className="w-full shrink-0 @2xl:w-auto [&_button]:w-full @2xl:[&_button]:w-auto">
+              <NavigateButtonWidget field={children.selectButton} />
+            </Div>
+          </Div>
+        )}
+
+        {/* Sections */}
+        <Div className={cn("flex flex-col", isFullPage ? "gap-10" : "gap-7")}>
+          {sections.length === 0 ? (
+            <Div className="text-center text-sm text-muted-foreground py-8">
+              {t("get.search.noResults")}
+            </Div>
+          ) : null}
+          {sections.map((section, idx) => (
+            <Div key={idx} className="flex flex-col gap-3">
+              {/* Section Header - count = skills, not model variants */}
+              <Div className="flex items-center gap-2 px-0.5">
+                <IconWidget
+                  field={withValue(
+                    children.sections.child.children.sectionIcon,
+                    section.sectionIcon,
+                    section,
+                  )}
+                  fieldName={`sections.${idx}.sectionIcon`}
+                />
                 <TextWidget
-                  field={modelDescriptionField}
-                  fieldName="modelDescription"
+                  field={withValue(
+                    {
+                      ...children.sections.child.children.sectionTitle,
+                      // Popover: section titles must not outweigh the cards.
+                      size: isFullPage ? ("lg" as const) : ("base" as const),
+                    },
+                    section.sectionTitle,
+                    section,
+                  )}
+                  fieldName={`sections.${idx}.sectionTitle`}
+                />
+                <BadgeWidget
+                  field={withValue(
+                    children.sections.child.children.sectionCount,
+                    groupSkillItems(section.skills).length,
+                    section,
+                  )}
+                  fieldName={`sections.${idx}.sectionCount`}
                 />
               </Div>
-              <Div className="shrink-0">
-                <NavigateButtonWidget field={children.selectButton} />
-              </Div>
+
+              {/* Skills with Browse All / Show More */}
+              {section.skills && section.skills.length > 0 && (
+                <CollapsibleSkillSection
+                  skills={section.skills}
+                  idx={idx}
+                  navigate={navigate}
+                  logger={logger}
+                  user={user}
+                  locale={locale}
+                  isTouch={isTouch}
+                  t={t}
+                  favoritesBySkill={favoritesBySkill}
+                  favoritesByVariant={favoritesByVariant}
+                  activeFavoriteId={activeFavoriteId}
+                  pageMode={isFullPage}
+                >
+                  {children}
+                </CollapsibleSkillSection>
+              )}
             </Div>
-          )}
-
-          {/* Sections */}
-          <Div className="flex flex-col gap-7">
-            {filteredSections !== null && filteredSections.length === 0 ? (
-              <Div className="text-center text-sm text-muted-foreground py-8">
-                {t("get.search.noResults")}
-              </Div>
-            ) : null}
-            {(filteredSections ?? skillsData?.sections ?? []).map(
-              (section, idx) => (
-                <Div key={idx} className="flex flex-col gap-3">
-                  {/* Section Header */}
-                  <Div className="flex items-center gap-2 px-0.5">
-                    <IconWidget
-                      field={withValue(
-                        children.sections.child.children.sectionIcon,
-                        section.sectionIcon,
-                        section,
-                      )}
-                      fieldName={`sections.${idx}.sectionIcon`}
-                    />
-                    <TextWidget
-                      field={withValue(
-                        children.sections.child.children.sectionTitle,
-                        section.sectionTitle,
-                        section,
-                      )}
-                      fieldName={`sections.${idx}.sectionTitle`}
-                    />
-                    <BadgeWidget
-                      field={withValue(
-                        children.sections.child.children.sectionCount,
-                        section.sectionCount,
-                        section,
-                      )}
-                      fieldName={`sections.${idx}.sectionCount`}
-                    />
-                  </Div>
-
-                  {/* Skills with Browse All / Show More */}
-                  {section.skills && section.skills.length > 0 && (
-                    <CollapsibleSkillSection
-                      skills={section.skills}
-                      idx={idx}
-                      navigate={navigate}
-                      logger={logger}
-                      user={user}
-                      locale={locale}
-                      isTouch={isTouch}
-                      t={t}
-                      favoritesBySkill={favoritesBySkill}
-                      favoritesByVariant={favoritesByVariant}
-                      activeFavoriteId={activeFavoriteId}
-                    >
-                      {children}
-                    </CollapsibleSkillSection>
-                  )}
-                </Div>
-              ),
-            )}
-          </Div>
+          ))}
         </Div>
       </Div>
     </Div>
@@ -604,6 +616,8 @@ export function SkillsListContainer({
  * - Groups variant items (isVariant=true) under a shared card header
  */
 export const INITIAL_VISIBLE_COUNT = 4;
+/** Page grid shows two full rows of three (or three of two) before "more". */
+export const PAGE_INITIAL_VISIBLE_COUNT = 6;
 
 /** Group consecutive variant items by skill id into renderable units */
 export type SkillGroup =
@@ -675,6 +689,7 @@ export function CollapsibleSkillSection({
   favoritesBySkill,
   favoritesByVariant,
   activeFavoriteId,
+  pageMode = false,
 }: {
   skills: SkillListItem[];
   idx: number;
@@ -689,24 +704,44 @@ export function CollapsibleSkillSection({
   favoritesBySkill: Record<string, string[]>;
   favoritesByVariant: Record<string, string[]>;
   activeFavoriteId: string | null;
+  /**
+   * Full page (/skills): cards become real links to /skill/<id>, sit in a
+   * 1-3 column grid (by widget width), and collapsed cards stay in the HTML
+   * (hidden) so crawlers see every skill. Popover/modal: inline navigation,
+   * one column, collapsed cards are not rendered.
+   */
+  pageMode?: boolean;
 }): React.JSX.Element {
   const [expanded, setExpanded] = useState(false);
   const groups = useMemo(() => groupSkillItems(skills), [skills]);
+  const initialVisible = pageMode
+    ? PAGE_INITIAL_VISIBLE_COUNT
+    : INITIAL_VISIBLE_COUNT;
   const totalCount = groups.length;
-  const hasMore = totalCount > INITIAL_VISIBLE_COUNT;
-  const visibleGroups = expanded
-    ? groups
-    : groups.slice(0, INITIAL_VISIBLE_COUNT);
-  const hiddenCount = totalCount - INITIAL_VISIBLE_COUNT;
+  const hasMore = totalCount > initialVisible;
+  const renderedGroups =
+    expanded || pageMode ? groups : groups.slice(0, initialVisible);
+  const hiddenCount = totalCount - initialVisible;
+  const cardHref = (id: string): string | undefined =>
+    pageMode ? `/${locale}/skill/${encodeURIComponent(id)}` : undefined;
 
   return (
     <Div className="flex flex-col gap-3">
       {/* Skill Cards */}
-      <Div className="flex flex-col gap-3">
-        {visibleGroups.map((group) =>
+      <Div
+        className={cn(
+          "grid grid-cols-1 gap-3",
+          pageMode && "@2xl:grid-cols-2 @5xl:grid-cols-3",
+        )}
+      >
+        {renderedGroups.map((group, groupIdx) =>
           group.type === "single" ? (
             <SkillCard
               key={group.item.skillId}
+              className={
+                !expanded && groupIdx >= initialVisible ? "hidden" : undefined
+              }
+              href={cardHref(parseSkillId(group.item.skillId).skillId)}
               char={group.item}
               idx={idx}
               navigate={navigate}
@@ -723,6 +758,10 @@ export function CollapsibleSkillSection({
           ) : (
             <VariantGroupCard
               key={group.id}
+              className={
+                !expanded && groupIdx >= initialVisible ? "hidden" : undefined
+              }
+              href={cardHref(group.id)}
               items={group.items}
               idx={idx}
               fieldDefs={children}
@@ -745,13 +784,7 @@ export function CollapsibleSkillSection({
         <Button
           variant="ghost"
           size="sm"
-          className={cn(
-            "w-full h-9 gap-2 text-sm font-medium",
-            "text-muted-foreground hover:text-foreground",
-            "border border-dashed border-muted-foreground/30 hover:border-muted-foreground/50",
-            "rounded-lg transition-all duration-200",
-            "hover:bg-muted/50",
-          )}
+          className="h-9 gap-2 self-center rounded-lg px-4 text-sm font-medium text-muted-foreground hover:text-foreground"
           onClick={() => setExpanded((v) => !v)}
         >
           <ChevronDown
@@ -761,9 +794,87 @@ export function CollapsibleSkillSection({
             )}
           />
           <Span>
-            {expanded ? t("get.section.showLess") : `+${hiddenCount}`}
+            {expanded
+              ? t("get.section.showLess")
+              : t("get.section.showMore", { count: hiddenCount })}
           </Span>
         </Button>
+      )}
+    </Div>
+  );
+}
+
+/**
+ * Shared body of a skill card: icon, name + badges, tagline, description,
+ * optional meta row, actions on the right.
+ *
+ * With `href` (full page) the name is a real link whose `::after` covers the
+ * body, so the whole card opens the skill page while crawlers and middle-click
+ * get a plain <a>. Without it (popover/modal) the body opens the inline view.
+ * Actions sit above the link overlay and never trigger it.
+ */
+function SkillCardBody({
+  href,
+  onOpen,
+  icon,
+  name,
+  badges,
+  tagline,
+  description,
+  meta,
+  actions,
+}: {
+  href: string | undefined;
+  onOpen: () => void;
+  icon: React.ReactNode;
+  name: React.ReactNode;
+  badges?: React.ReactNode;
+  tagline: React.ReactNode;
+  description: React.ReactNode;
+  meta?: React.ReactNode;
+  actions?: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <Div
+      className={cn(
+        "relative flex flex-1 flex-col gap-2 p-3",
+        href === undefined && "cursor-pointer",
+      )}
+      onClick={href === undefined ? onOpen : undefined}
+    >
+      <Div className="flex items-start gap-3">
+        <Div className="shrink-0">{icon}</Div>
+        <Div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
+          <Div className="flex min-w-0 items-center gap-1.5">
+            {href !== undefined ? (
+              <Link
+                href={href}
+                className="min-w-0 break-words no-underline after:absolute after:inset-0 after:rounded-t-xl after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+              >
+                {name}
+              </Link>
+            ) : (
+              <Div className="min-w-0 break-words">{name}</Div>
+            )}
+            {badges}
+          </Div>
+          <Div className="min-w-0 [&_span]:block [&_span]:truncate">
+            {tagline}
+          </Div>
+        </Div>
+        {actions !== undefined && (
+          <Div
+            className="relative z-[1] flex shrink-0 items-center gap-1"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {actions}
+          </Div>
+        )}
+      </Div>
+      {/* TextWidget renders a flex span; clamp that span itself */}
+      <Div className="[&_span]:line-clamp-2">{description}</Div>
+      {meta !== undefined && (
+        <Div className="mt-auto flex flex-col">{meta}</Div>
       )}
     </Div>
   );
@@ -776,6 +887,8 @@ export function CollapsibleSkillSection({
 export function VariantGroupCard({
   items,
   idx,
+  href,
+  className,
   fieldDefs,
   navigate,
   logger,
@@ -789,6 +902,9 @@ export function VariantGroupCard({
 }: {
   items: SkillListItem[];
   idx: number;
+  /** Real page for the skill (full page); undefined = inline navigation. */
+  href?: string;
+  className?: string;
   fieldDefs: (typeof definition.GET)["fields"]["children"];
   navigate: ReturnType<typeof useWidgetNavigation>["push"];
   logger: ReturnType<typeof useWidgetContext>["logger"];
@@ -848,160 +964,176 @@ export function VariantGroupCard({
   const isActive =
     activeFavoriteId !== null && allFavoriteIds.includes(activeFavoriteId);
 
-  const allVariantsFavorited =
-    items.length > 0 &&
-    items.every((v) => {
-      const vFavIds = v.isVariant
-        ? getFavoriteIdsForVariant(favoritesByVariant, v)
-        : allFavoriteIds;
-      return vFavIds.length > 0;
-    });
+  const missingVariantCount = items.filter((v) => {
+    const vFavIds = v.isVariant
+      ? getFavoriteIdsForVariant(favoritesByVariant, v)
+      : allFavoriteIds;
+    return vFavIds.length === 0;
+  }).length;
+  const allVariantsFavorited = items.length > 0 && missingVariantCount === 0;
+
+  const openDetail = (): void => {
+    if (onPick) {
+      onPick({ id: skillId, name: first.name });
+    } else {
+      navigate(skillDetailDefinitions.GET, {
+        urlPathParams: { id: skillId },
+      });
+    }
+  };
 
   return (
     <Div
       className={cn(
-        "@container group/card relative overflow-hidden rounded-xl border bg-card transition-colors",
+        "@container group/card flex flex-col overflow-hidden rounded-xl border bg-card transition-colors",
         isActive
           ? "border-primary/50 ring-1 ring-primary/30"
           : isInCollection
             ? "border-primary/25"
-            : "border-border hover:border-primary/30",
+            : "border-border hover:border-foreground/20",
+        className,
       )}
     >
-      {/* Group header - icon + name + tagline + description (click to detail) */}
-      <Div className="flex items-start gap-3 p-3">
-        <Div
-          className="flex items-start gap-3 flex-1 cursor-pointer"
-          onClick={() => {
-            if (onPick) {
-              onPick({ id: skillId, name: first.name });
-            } else {
-              navigate(skillDetailDefinitions.GET, {
-                urlPathParams: { id: skillId },
-              });
-            }
-          }}
-        >
-          <Div className="flex-shrink-0 pt-0.5">
-            <IconWidget
-              field={withValue(
-                fieldDefs.sections.child.children.skills.child.children.icon,
-                first.icon,
-                first,
+      {/* Group header - whole area opens the skill (a real link on the page) */}
+      <SkillCardBody
+        href={href}
+        onOpen={openDetail}
+        icon={
+          <IconWidget
+            field={withValue(
+              fieldDefs.sections.child.children.skills.child.children.icon,
+              first.icon,
+              first,
+            )}
+            fieldName={`sections.${idx}.skills.${skillId}.icon`}
+          />
+        }
+        name={
+          <TextWidget
+            field={withValue(
+              fieldDefs.sections.child.children.skills.child.children.name,
+              first.name,
+              first,
+            )}
+            fieldName={`sections.${idx}.skills.${skillId}.name`}
+          />
+        }
+        badges={
+          isInCollection ? (
+            <Star
+              className={cn(
+                "h-3.5 w-3.5 shrink-0 text-primary",
+                isActive && "fill-primary",
               )}
-              fieldName={`sections.${idx}.skills.${skillId}.icon`}
             />
-          </Div>
-          <Div className="flex-1 min-w-0 flex flex-col gap-0.5">
-            <Div className="flex items-center gap-2 flex-wrap">
-              <TextWidget
-                field={withValue(
-                  fieldDefs.sections.child.children.skills.child.children.name,
-                  first.name,
-                  first,
-                )}
-                fieldName={`sections.${idx}.skills.${skillId}.name`}
-              />
-              <TextWidget
-                field={withValue(
-                  fieldDefs.sections.child.children.skills.child.children
-                    .tagline,
-                  first.tagline,
-                  first,
-                )}
-                fieldName={`sections.${idx}.skills.${skillId}.tagline`}
-              />
-              {isInCollection && (
-                <Div className="flex items-center gap-1 text-xs text-primary">
-                  <Star className={cn("h-3 w-3", isActive && "fill-primary")} />
-                </Div>
-              )}
-            </Div>
-            <TextWidget
-              field={withValue(
-                fieldDefs.sections.child.children.skills.child.children
-                  .description,
-                first.description,
-                first,
-              )}
-              fieldName={`sections.${idx}.skills.${skillId}.description`}
-            />
-          </Div>
-        </Div>
-        {/* Primary action: add every variant to favorites, or show it's added */}
-        {!onPick &&
-          (allVariantsFavorited ? (
-            <Span className="mt-0.5 inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-primary">
-              <CheckCircle2 className="h-3.5 w-3.5" />
-              <Span className="hidden @[20rem]:inline">
-                {t("get.card.actions.added")}
-              </Span>
-            </Span>
-          ) : (
-            <Button
-              type="button"
-              variant={isInCollection ? "outline" : "default"}
-              size="sm"
-              className="mt-0.5 h-8 shrink-0 gap-1 px-2.5 text-xs"
-              onClick={(e): void => {
-                e.stopPropagation();
-                handleAddMissingVariants();
-              }}
-              disabled={isAddingMissing}
-              title={t("get.card.actions.addMissing")}
-            >
-              {isAddingMissing ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Plus className="h-3.5 w-3.5" />
-              )}
-              {t("get.card.actions.add")}
-            </Button>
-          ))}
-        {/* Owner-only: Add Variant button */}
-        {first.ownershipType === SkillOwnershipType.USER && (
+          ) : null
+        }
+        tagline={
+          <TextWidget
+            field={withValue(
+              fieldDefs.sections.child.children.skills.child.children.tagline,
+              first.tagline,
+              first,
+            )}
+            fieldName={`sections.${idx}.skills.${skillId}.tagline`}
+          />
+        }
+        description={
+          <TextWidget
+            field={withValue(
+              fieldDefs.sections.child.children.skills.child.children
+                .description,
+              first.description,
+              first,
+            )}
+            fieldName={`sections.${idx}.skills.${skillId}.description`}
+          />
+        }
+        meta={
+          /* Variants toggle - rows are collapsed by default */
           <Button
             type="button"
             variant="ghost"
-            size="sm"
-            className="h-7 w-7 p-0 flex-shrink-0 self-start mt-0.5"
-            title={t("get.card.actions.addVariant")}
-            onClick={(e): void => {
+            size="unset"
+            className="relative z-[1] -ml-1 inline-flex h-7 items-center gap-1 self-start rounded-md px-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            aria-expanded={variantsExpanded}
+            onClick={(e) => {
               e.stopPropagation();
-              void (async (): Promise<void> => {
-                const def = await import("./[id]/definition");
-                navigate(def.default.PATCH, {
-                  urlPathParams: { id: skillId },
-                  prefillFromGet: true,
-                  getEndpoint: def.default.GET,
-                });
-              })();
+              setVariantsExpanded((v) => !v);
             }}
           >
-            <Plus className="h-3.5 w-3.5" />
+            <ChevronDown
+              className={cn(
+                "h-3.5 w-3.5 transition-transform",
+                variantsExpanded && "rotate-180",
+              )}
+            />
+            <Span>{t("get.card.showVariants", { count: items.length })}</Span>
           </Button>
-        )}
-      </Div>
-
-      {/* Variants toggle - rows are collapsed by default */}
-      <Button
-        type="button"
-        variant="ghost"
-        size="unset"
-        className="flex h-9 w-full items-center justify-start gap-2 rounded-none border-t border-border/60 px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
-        onClick={(e) => {
-          e.stopPropagation();
-          setVariantsExpanded((v) => !v);
-        }}
-      >
-        <ChevronDown
-          className={cn(
-            "h-3.5 w-3.5 transition-transform",
-            variantsExpanded && "rotate-180",
-          )}
-        />
-        <Span>{t("get.card.showVariants", { count: items.length })}</Span>
-      </Button>
+        }
+        actions={
+          <>
+            {/* Primary action: add every variant to favorites, or show it's added */}
+            {!onPick &&
+              (allVariantsFavorited ? (
+                <Span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-primary">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <Span className="hidden @[20rem]:inline">
+                    {t("get.card.actions.added")}
+                  </Span>
+                </Span>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 shrink-0 gap-1 px-2.5 text-xs text-primary hover:bg-primary/10 hover:text-primary"
+                  onClick={(e): void => {
+                    e.stopPropagation();
+                    handleAddMissingVariants();
+                  }}
+                  disabled={isAddingMissing}
+                  title={t("get.card.actions.addMissing")}
+                >
+                  {isAddingMissing ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Plus className="h-3.5 w-3.5" />
+                  )}
+                  {/* Partly added: offer the rest, in words */}
+                  {isInCollection
+                    ? t("get.card.actions.addMore", {
+                        count: missingVariantCount,
+                      })
+                    : t("get.card.actions.add")}
+                </Button>
+              ))}
+            {/* Owner-only: Add Variant button */}
+            {first.ownershipType === SkillOwnershipType.USER && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 w-8 p-0 flex-shrink-0"
+                title={t("get.card.actions.addVariant")}
+                onClick={(e): void => {
+                  e.stopPropagation();
+                  void (async (): Promise<void> => {
+                    const def = await import("./[id]/definition");
+                    navigate(def.default.PATCH, {
+                      urlPathParams: { id: skillId },
+                      prefillFromGet: true,
+                      getEndpoint: def.default.GET,
+                    });
+                  })();
+                }}
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {/* Variant rows - one per variant */}
       {variantsExpanded &&
@@ -1078,7 +1210,7 @@ export function VariantRow({
     >
       {/* Row content */}
       <Div
-        className="flex items-center gap-2 px-3 py-2 cursor-pointer ml-9 hover:bg-muted/30 transition-colors"
+        className="flex cursor-pointer items-start gap-2 px-3 py-2 transition-colors hover:bg-muted/30"
         onClick={() => {
           if (onPick) {
             onPick({ id: skillId, name: char.name });
@@ -1089,57 +1221,63 @@ export function VariantRow({
           }
         }}
       >
-        {/* Variant name */}
-        {char.variantName && (
-          <Span className="text-sm font-medium text-foreground min-w-[5rem]">
-            {char.variantName}
-          </Span>
-        )}
-
-        {/* Model icon */}
-        <IconWidget
-          field={withValue(
-            fieldDefs.sections.child.children.skills.child.children.modelIcon,
-            char.modelIcon,
-            char,
+        {/* Two lines, so narrow cards (popover, 3-column grid) never squeeze:
+            variant name, then model + provider + price */}
+        <Div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          {char.variantName && (
+            <Span className="text-sm font-medium text-foreground">
+              {char.variantName}
+            </Span>
           )}
-          fieldName={`sections.${idx}.skills.${skillId}.${vIdx}.modelIcon`}
-        />
+          <Div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
+            {/* Model icon */}
+            <IconWidget
+              field={withValue(
+                fieldDefs.sections.child.children.skills.child.children
+                  .modelIcon,
+                char.modelIcon,
+                char,
+              )}
+              fieldName={`sections.${idx}.skills.${skillId}.${vIdx}.modelIcon`}
+            />
 
-        {/* Model info */}
-        <TextWidget
-          field={withValue(
-            fieldDefs.sections.child.children.skills.child.children.modelInfo,
-            char.modelInfo,
-            char,
-          )}
-          fieldName={`sections.${idx}.skills.${skillId}.${vIdx}.modelInfo`}
-        />
+            {/* Model info */}
+            <TextWidget
+              field={withValue(
+                fieldDefs.sections.child.children.skills.child.children
+                  .modelInfo,
+                char.modelInfo,
+                char,
+              )}
+              fieldName={`sections.${idx}.skills.${skillId}.${vIdx}.modelInfo`}
+            />
 
-        <Span className="hidden @sm:inline text-xs text-muted-foreground">
-          {t("get.response.skills.skill.separator.content")}
-        </Span>
+            <Span className="hidden @sm:inline text-xs text-muted-foreground">
+              {t("get.response.skills.skill.separator.content")}
+            </Span>
 
-        {/* Provider */}
-        <TextWidget
-          field={withValue(
-            fieldDefs.sections.child.children.skills.child.children
-              .modelProvider,
-            char.modelProvider,
-            char,
-          )}
-          fieldName={`sections.${idx}.skills.${skillId}.${vIdx}.modelProvider`}
-        />
+            {/* Provider */}
+            <TextWidget
+              field={withValue(
+                fieldDefs.sections.child.children.skills.child.children
+                  .modelProvider,
+                char.modelProvider,
+                char,
+              )}
+              fieldName={`sections.${idx}.skills.${skillId}.${vIdx}.modelProvider`}
+            />
 
-        {/* Credits */}
-        {char.modelId && (
-          <ModelCreditDisplay
-            modelId={char.modelId}
-            variant="text"
-            className="text-xs text-muted-foreground"
-            locale={locale}
-          />
-        )}
+            {/* Credits */}
+            {char.modelId && (
+              <ModelCreditDisplay
+                modelId={char.modelId}
+                variant="text"
+                className="text-xs text-muted-foreground"
+                locale={locale}
+              />
+            )}
+          </Div>
+        </Div>
 
         {/* Active indicator */}
         {isActive && (
@@ -1178,7 +1316,7 @@ export function VariantRow({
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <Div className="flex items-center gap-2 px-3 py-1.5 bg-muted/50 border-t ml-9 min-h-[2.5rem]">
+        <Div className="flex min-h-[2.5rem] flex-wrap items-center gap-2 border-t bg-muted/50 px-3 py-1.5">
           {isInCollection ? (
             <SkillFavoriteActions
               char={char}
@@ -1229,6 +1367,47 @@ export function VariantRow({
   );
 }
 
+/** Icon-only secondary card action with a tooltip (vote, report, edit). */
+function SkillCardIconAction({
+  label,
+  onClick,
+  className,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  className?: string;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={cn(
+              "h-7 w-7 p-0 text-muted-foreground hover:text-foreground",
+              className,
+            )}
+            aria-label={label}
+            onClick={(e): void => {
+              e.stopPropagation();
+              onClick();
+            }}
+          >
+            {children}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>
+          <Span>{label}</Span>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+}
+
 /**
  * Skill Card Component
  *
@@ -1242,6 +1421,8 @@ export function VariantRow({
 export function SkillCard({
   char,
   idx,
+  href,
+  className,
   children,
   navigate,
   logger,
@@ -1254,6 +1435,9 @@ export function SkillCard({
 }: {
   char: SkillListItem;
   idx: number;
+  /** Real page for the skill (full page); undefined = inline navigation. */
+  href?: string;
+  className?: string;
   children: (typeof definition.GET)["fields"]["children"];
   navigate: ReturnType<typeof useWidgetNavigation>["push"];
   logger: ReturnType<typeof useWidgetContext>["logger"];
@@ -1271,307 +1455,181 @@ export function SkillCard({
   const [showActions, setShowActions] = useState(false);
   const onPick = usePickerCallback<{ id: string; name: string }>();
 
+  const openDetail = (): void => {
+    if (onPick) {
+      onPick({ id: charBaseId, name: char.name });
+    } else {
+      navigate(skillDetailDefinitions.GET, {
+        urlPathParams: { id: charBaseId },
+      });
+    }
+  };
+  const skillFields = children.sections.child.children.skills.child.children;
+
   return (
     <Div
       key={char.skillId}
       className={cn(
-        "@container group/card relative overflow-hidden rounded-xl border bg-card transition-colors",
+        "@container group/card relative flex flex-col overflow-hidden rounded-xl border bg-card transition-colors",
         isActive
           ? "border-primary/50 ring-1 ring-primary/30"
           : isInCollection
             ? "border-primary/25"
-            : "border-border hover:border-primary/30",
+            : "border-border hover:border-foreground/20",
+        className,
       )}
       onMouseEnter={() => !isTouch && setShowActions(true)}
       onMouseLeave={() => !isTouch && setShowActions(false)}
     >
-      {/* Main content - always visible, clickable */}
-      <Div
-        className="flex items-start gap-3 p-3 cursor-pointer"
-        onClick={() => {
-          if (onPick) {
-            onPick({ id: charBaseId, name: char.name });
-          } else {
-            navigate(skillDetailDefinitions.GET, {
-              urlPathParams: { id: charBaseId },
-            });
-          }
-        }}
-      >
-        {/* Icon */}
-        <Div className="flex-shrink-0 pt-0.5">
+      {/* Main content - always visible, opens the skill */}
+      <SkillCardBody
+        href={href}
+        onOpen={openDetail}
+        icon={
           <IconWidget
-            field={withValue(
-              children.sections.child.children.skills.child.children.icon,
-              char.icon,
-              char,
-            )}
+            field={withValue(skillFields.icon, char.icon, char)}
             fieldName={`sections.${idx}.skills.${charBaseId}.icon`}
           />
-        </Div>
-
-        {/* Content */}
-        <Div className="flex-1 min-w-0 flex flex-col gap-0.5">
-          {/* Name + Tagline + Status badge */}
-          <Div className="flex items-center gap-2 flex-wrap">
-            <TextWidget
-              field={withValue(
-                children.sections.child.children.skills.child.children.name,
-                char.name,
-                char,
-              )}
-              fieldName={`sections.${idx}.skills.${charBaseId}.name`}
-            />
-            <TextWidget
-              field={withValue(
-                children.sections.child.children.skills.child.children.tagline,
-                char.tagline,
-                char,
-              )}
-              fieldName={`sections.${idx}.skills.${charBaseId}.tagline`}
-            />
+        }
+        name={
+          <TextWidget
+            field={withValue(skillFields.name, char.name, char)}
+            fieldName={`sections.${idx}.skills.${charBaseId}.name`}
+          />
+        }
+        badges={
+          <>
             {char.trustLevel === SkillTrustLevel.VERIFIED && (
-              <Div className="flex items-center gap-1 text-xs text-primary">
-                <CheckCircle2 className="h-3.5 w-3.5" />
-              </Div>
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-primary" />
             )}
+            {isInCollection && (
+              <Star
+                className={cn(
+                  "h-3.5 w-3.5 shrink-0 text-primary",
+                  isActive && "fill-primary",
+                )}
+              />
+            )}
+          </>
+        }
+        tagline={
+          <TextWidget
+            field={withValue(skillFields.tagline, char.tagline, char)}
+            fieldName={`sections.${idx}.skills.${charBaseId}.tagline`}
+          />
+        }
+        description={
+          <TextWidget
+            field={withValue(skillFields.description, char.description, char)}
+            fieldName={`sections.${idx}.skills.${charBaseId}.description`}
+          />
+        }
+        meta={
+          <Div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
             {char.ownershipType === SkillOwnershipType.PUBLIC &&
               char.trustLevel !== SkillTrustLevel.VERIFIED && (
-                <Span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
+                <Span className="mr-1 shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                   {t("enums.ownershipType.public")}
                 </Span>
               )}
-            {isInCollection && (
-              <Div className="flex items-center gap-1 text-xs text-primary">
-                <Star className={cn("h-3 w-3", isActive && "fill-primary")} />
-              </Div>
-            )}
-          </Div>
-
-          {/* Description */}
-          <TextWidget
-            field={withValue(
-              children.sections.child.children.skills.child.children
-                .description,
-              char.description,
-              char,
-            )}
-            fieldName={`sections.${idx}.skills.${charBaseId}.description`}
-          />
-
-          {/* Model info */}
-          <Div className="flex items-center gap-1 text-xs text-muted-foreground flex-wrap">
             <IconWidget
-              field={withValue(
-                children.sections.child.children.skills.child.children
-                  .modelIcon,
-                char.modelIcon,
-                char,
-              )}
+              field={withValue(skillFields.modelIcon, char.modelIcon, char)}
               fieldName={`sections.${idx}.skills.${charBaseId}.modelIcon`}
             />
             <TextWidget
-              field={withValue(
-                children.sections.child.children.skills.child.children
-                  .modelInfo,
-                char.modelInfo,
-                char,
-              )}
+              field={withValue(skillFields.modelInfo, char.modelInfo, char)}
               fieldName={`sections.${idx}.skills.${charBaseId}.modelInfo`}
             />
-            <Span className="hidden @sm:inline text-xs text-muted-foreground">
-              {t("get.response.skills.skill.separator.content")}
-            </Span>
+            {char.modelProvider && (
+              <Span className="hidden @sm:inline text-xs text-muted-foreground">
+                {t("get.response.skills.skill.separator.content")}
+              </Span>
+            )}
             <TextWidget
               field={withValue(
-                children.sections.child.children.skills.child.children
-                  .modelProvider,
+                skillFields.modelProvider,
                 char.modelProvider,
                 char,
               )}
               fieldName={`sections.${idx}.skills.${charBaseId}.modelProvider`}
             />
-            <Span className="text-xs text-muted-foreground">
-              {t("get.response.skills.skill.separator.content")}
-            </Span>
+            {/* Separator travels with its value, never dangles at a line end */}
             {char.modelId && (
-              <ModelCreditDisplay
-                modelId={char.modelId}
-                variant="text"
-                className="text-xs text-muted-foreground"
-                locale={locale}
-              />
+              <Span className="inline-flex items-center gap-1 whitespace-nowrap">
+                <Span className="text-xs text-muted-foreground">
+                  {t("get.response.skills.skill.separator.content")}
+                </Span>
+                <ModelCreditDisplay
+                  modelId={char.modelId}
+                  variant="text"
+                  className="text-xs text-muted-foreground"
+                  locale={locale}
+                />
+              </Span>
             )}
             {char.ownershipType !== SkillOwnershipType.SYSTEM &&
               char.voteCount !== null &&
               char.voteCount > 0 && (
-                <>
-                  <Span className="text-xs text-muted-foreground">
+                <Span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-muted-foreground">
+                  <Span>
                     {t("get.response.skills.skill.separator.content")}
                   </Span>
-                  <Span className="flex items-center gap-0.5 text-xs text-muted-foreground">
-                    <ThumbsUp className="h-3 w-3" />
-                    {char.voteCount}
-                  </Span>
-                </>
+                  <ThumbsUp className="h-3 w-3" />
+                  {char.voteCount}
+                </Span>
               )}
           </Div>
-        </Div>
-
-        {/* Touch device: show toggle button */}
-        {isTouch && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-7 w-7 p-0 flex-shrink-0"
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowActions(!showActions);
-            }}
-          >
-            <ChevronDown
-              className={cn(
-                "h-4 w-4 transition-transform",
-                showActions && "rotate-180",
-              )}
-            />
-          </Button>
-        )}
-      </Div>
-
-      {/* Top-right hover actions: View + Edit (owner) */}
-      <Div
-        className="absolute top-1.5 right-1.5 hidden group-hover/card:flex items-center gap-0.5"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
+        }
+        actions={
+          <>
+            {!onPick &&
+              (isInCollection ? (
+                <Span className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-xs font-medium text-primary">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  <Span className="hidden @[20rem]:inline">
+                    {t("get.card.actions.added")}
+                  </Span>
+                </Span>
+              ) : (
+                <AddToFavoritesButton
+                  char={char}
+                  logger={logger}
+                  user={user}
+                  locale={locale}
+                  variant="ghost"
+                  className="h-8 shrink-0 gap-1 px-2.5 text-xs text-primary hover:bg-primary/10 hover:text-primary"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  {t("get.card.actions.add")}
+                </AddToFavoritesButton>
+              ))}
+            {isTouch && (
               <Button
-                type="button"
                 variant="ghost"
                 size="sm"
-                className="h-6 p-0 @sm:px-2 @sm:gap-1 opacity-60 hover:opacity-100"
-                onClick={() => {
-                  navigate(skillDetailDefinitions.GET, {
-                    urlPathParams: { id: charBaseId },
-                  });
+                className="h-8 w-8 p-0 flex-shrink-0"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowActions(!showActions);
                 }}
               >
-                <Eye className="h-3.5 w-3.5" />
-                <Span className="hidden @sm:inline text-xs">
-                  {t("get.card.actions.view")}
-                </Span>
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 transition-transform",
+                    showActions && "rotate-180",
+                  )}
+                />
               </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              <Span>{t("get.card.actions.view")}</Span>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-        {char.ownershipType === SkillOwnershipType.USER && (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="h-6 p-0 @sm:px-2 @sm:gap-1 opacity-60 hover:opacity-100"
-                  onClick={(e): void => {
-                    e.stopPropagation();
-                    void (async (): Promise<void> => {
-                      const def = await import("./[id]/definition");
-                      navigate(def.default.PATCH, {
-                        urlPathParams: { id: charBaseId },
-                        prefillFromGet: true,
-                        getEndpoint: def.default.GET,
-                      });
-                    })();
-                  }}
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                  <Span className="hidden @sm:inline text-xs">
-                    {t("get.card.actions.edit")}
-                  </Span>
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <Span>{t("get.card.actions.edit")}</Span>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        )}
-        {char.ownershipType !== SkillOwnershipType.SYSTEM && (
-          <>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 p-0 @sm:px-2 @sm:gap-1 opacity-60 hover:opacity-100"
-                    onClick={(e): void => {
-                      e.stopPropagation();
-                      void (async (): Promise<void> => {
-                        const def = await import("./[id]/vote/definition");
-                        navigate(def.default.POST, {
-                          urlPathParams: { id: charBaseId },
-                          renderInModal: true,
-                        });
-                      })();
-                    }}
-                  >
-                    <ThumbsUp className="h-3.5 w-3.5" />
-                    <Span className="hidden @sm:inline text-xs">
-                      {t("get.card.actions.vote")}
-                    </Span>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <Span>{t("get.card.actions.vote")}</Span>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 p-0 @sm:px-2 @sm:gap-1 opacity-60 hover:opacity-100 hover:text-destructive"
-                    onClick={(e): void => {
-                      e.stopPropagation();
-                      void (async (): Promise<void> => {
-                        const def = await import("./[id]/report/definition");
-                        navigate(def.default.POST, {
-                          urlPathParams: { id: charBaseId },
-                          renderInModal: true,
-                        });
-                      })();
-                    }}
-                  >
-                    <AlertTriangle className="h-3.5 w-3.5" />
-                    <Span className="hidden @sm:inline text-xs">
-                      {t("get.card.actions.report")}
-                    </Span>
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <Span>{t("get.card.actions.report")}</Span>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            )}
           </>
-        )}
-      </Div>
+        }
+      />
 
-      {/* Action bar - slides in on hover/tap */}
+      {/* Action bar - slides in on hover/tap. Secondary actions live here
+          (never over the header, where the primary Add button sits). */}
       <Div
         className={cn(
-          "transition-all duration-200 ease-out",
+          "mt-auto transition-all duration-200 ease-out",
           showActions || isTouch ? "max-h-20" : "max-h-0 overflow-hidden",
           !isTouch && "group-hover/card:max-h-20",
         )}
@@ -1579,7 +1637,7 @@ export function SkillCard({
           e.stopPropagation();
         }}
       >
-        <Div className="flex items-center gap-2 px-3 py-2 bg-muted/50 border-t min-h-[3rem]">
+        <Div className="flex min-h-[2.75rem] items-center gap-1.5 border-t bg-muted/50 px-2 py-1.5">
           {isInCollection ? (
             <SkillFavoriteActions
               char={char}
@@ -1594,10 +1652,59 @@ export function SkillCard({
             />
           ) : (
             <>
-              <Div className="text-xs text-muted-foreground flex-shrink-0">
-                {t("get.card.actions.addToCollection")}
+              <Div className="flex items-center gap-0.5">
+                {char.ownershipType === SkillOwnershipType.USER && (
+                  <SkillCardIconAction
+                    label={t("get.card.actions.edit")}
+                    onClick={(): void => {
+                      void (async (): Promise<void> => {
+                        const def = await import("./[id]/definition");
+                        navigate(def.default.PATCH, {
+                          urlPathParams: { id: charBaseId },
+                          prefillFromGet: true,
+                          getEndpoint: def.default.GET,
+                        });
+                      })();
+                    }}
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </SkillCardIconAction>
+                )}
+                {char.ownershipType !== SkillOwnershipType.SYSTEM && (
+                  <>
+                    <SkillCardIconAction
+                      label={t("get.card.actions.vote")}
+                      onClick={(): void => {
+                        void (async (): Promise<void> => {
+                          const def = await import("./[id]/vote/definition");
+                          navigate(def.default.POST, {
+                            urlPathParams: { id: charBaseId },
+                            renderInModal: true,
+                          });
+                        })();
+                      }}
+                    >
+                      <ThumbsUp className="h-3.5 w-3.5" />
+                    </SkillCardIconAction>
+                    <SkillCardIconAction
+                      label={t("get.card.actions.report")}
+                      className="hover:text-destructive"
+                      onClick={(): void => {
+                        void (async (): Promise<void> => {
+                          const def = await import("./[id]/report/definition");
+                          navigate(def.default.POST, {
+                            urlPathParams: { id: charBaseId },
+                            renderInModal: true,
+                          });
+                        })();
+                      }}
+                    >
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                    </SkillCardIconAction>
+                  </>
+                )}
               </Div>
-              <Div className="flex items-center gap-1.5 ml-auto flex-shrink-0">
+              <Div className="ml-auto flex shrink-0 items-center gap-1">
                 <EditFavBeforeAddButton
                   char={char}
                   navigate={navigate}
@@ -1605,7 +1712,7 @@ export function SkillCard({
                   user={user}
                   locale={locale}
                   variant="ghost"
-                  className="h-7 gap-1.5 text-xs px-2"
+                  className="h-7 gap-1.5 px-2 text-xs"
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   {t("get.card.actions.customize")}
@@ -1615,7 +1722,7 @@ export function SkillCard({
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="h-7 gap-1.5 text-xs px-2"
+                    className="h-7 gap-1.5 px-2 text-xs"
                     onClick={(e): void => {
                       e.stopPropagation();
                       void (async (): Promise<void> => {
@@ -1629,21 +1736,11 @@ export function SkillCard({
                     }}
                   >
                     <Plus className="h-3.5 w-3.5" />
-                    {t("get.card.actions.addVariant")}
+                    <Span className="hidden @[22rem]:inline">
+                      {t("get.card.actions.addVariant")}
+                    </Span>
                   </Button>
                 )}
-                <AddToFavoritesButton
-                  char={char}
-                  logger={logger}
-                  user={user}
-                  locale={locale}
-                  variant="default"
-                  className="h-7 gap-1.5 text-xs"
-                  disabled={isInCollection}
-                >
-                  <Zap className="h-3.5 w-3.5" />
-                  {t("get.card.actions.quick")}
-                </AddToFavoritesButton>
               </Div>
             </>
           )}

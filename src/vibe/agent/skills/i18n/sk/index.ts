@@ -2837,6 +2837,7 @@ export const translations: typeof enTranslations = {
         vote: "Hlasovať",
         report: "Nahlásiť",
         addMissing: "Pridať všetky modely do sekcie Moje zručnosti",
+        addMore: "ďalšie {{count}}",
         add: "Pridať",
         added: "Pridané",
       },

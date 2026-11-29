@@ -2760,6 +2760,7 @@ export const translations: typeof enTranslations = {
         vote: "Oceń",
         report: "Zgłoś",
         addMissing: "Dodaj wszystkie modele do Moich skilli",
+        addMore: "jeszcze {{count}}",
         add: "Dodaj",
         added: "Dodano",
       },

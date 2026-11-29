@@ -14,7 +14,6 @@ import {
   type SkillCategoryValue,
   SkillSourceFilter,
 } from "next-vibe/agent/skills/enum";
-import { scopedTranslation as skillTranslations } from "next-vibe/agent/skills/labels/i18n";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { AuthRepository } from "next-vibe/identity/auth/repository";
@@ -25,13 +24,10 @@ import { Platform } from "next-vibe/platforms/platforms";
 import { Div } from "next-vibe/ui/components/div";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
-import { Li } from "next-vibe/ui/components/li";
-import { ExternalLink, Link } from "next-vibe/ui/components/link";
-import { Nav } from "next-vibe/ui/components/nav";
+import { Link } from "next-vibe/ui/components/link";
 import { Section } from "next-vibe/ui/components/section";
 import { Span } from "next-vibe/ui/components/span";
 import { H2, H3, P } from "next-vibe/ui/components/typography";
-import { Ul } from "next-vibe/ui/components/ul";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
@@ -110,11 +106,6 @@ const SKILL_GUIDES: readonly BlogPostSlug[] = [
   "venice-ai-alternatives",
 ];
 
-/** "enums.category.coding" -> "coding", for stable in-page anchors. */
-function categorySlug(category: typeof SkillCategoryValue): string {
-  return category.split(".").pop() ?? category;
-}
-
 export async function tanstackLoader({
   params,
 }: SkillsPageProps): Promise<SkillsPageData> {
@@ -161,80 +152,28 @@ export async function tanstackLoader({
   };
 }
 
-interface DirectoryGroup {
-  anchor: string;
-  label: string;
-  intro?: string;
-  entries: { path: string; name: string; tagline: string }[];
-}
-
-function toEntry({
-  id,
-  name,
-  tagline,
-}: SkillDirectoryEntry): DirectoryGroup["entries"][number] {
-  return { path: `/skill/${encodeURIComponent(id)}`, name, tagline };
-}
-
-function SkillGroup({
-  group,
-  locale,
-}: {
-  group: DirectoryGroup;
-  locale: CountryLanguage;
-}): JSX.Element {
-  return (
-    <Section id={group.anchor} className="scroll-mt-20">
-      <H2 className="mb-3 border-none p-0 text-xl font-semibold tracking-tight">
-        {group.label}
-      </H2>
-      {group.intro && (
-        <P className="mt-0 mb-3 text-sm text-muted-foreground">{group.intro}</P>
-      )}
-      <Ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2">
-        {group.entries.map(({ path, name, tagline }) => (
-          <Li key={path} className="m-0">
-            <Link
-              href={`/${locale}${path}`}
-              className="flex h-full flex-col rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
-            >
-              <Span className="font-semibold">{name}</Span>
-              {tagline && (
-                <Span className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                  {tagline}
-                </Span>
-              )}
-            </Link>
-          </Li>
-        ))}
-      </Ul>
-    </Section>
-  );
+/** Skill page path for the structured-data item list. */
+function toListItem({ id, name }: SkillDirectoryEntry): {
+  path: string;
+  name: string;
+} {
+  return { path: `/skill/${encodeURIComponent(id)}`, name };
 }
 
 export function TanstackPage(data: SkillsPageData): JSX.Element {
   const { locale } = data;
   const { t } = scopedTranslation.scopedT(locale);
-  const { t: skillT } = skillTranslations.scopedT(locale);
-  const { t: configT } = configScopedTranslation.scopedT(locale);
-  const appName = configT("appName");
   const crumbs = [{ name: t("breadcrumb"), path: "/skills" }];
 
-  const groups: DirectoryGroup[] = CATEGORY_ORDER.map((category) => ({
-    anchor: categorySlug(category),
-    label: skillT(category),
-    entries: data.builtIn
-      .filter((entry) => entry.category === category)
-      .map(toEntry),
-  })).filter(({ entries }) => entries.length > 0);
-  if (data.community.length > 0) {
-    groups.push({
-      anchor: "community",
-      label: t("community.title"),
-      intro: t("community.intro", { appName }),
-      entries: data.community.map(toEntry),
-    });
-  }
+  // Every skill the page lists (built-in by category, then published
+  // community skills) for the ItemList. The visible list is the widget,
+  // which server-renders the built-in skills as links to /skill/<id>.
+  const listItems = [
+    ...CATEGORY_ORDER.flatMap((category) =>
+      data.builtIn.filter((entry) => entry.category === category),
+    ),
+    ...data.community,
+  ].map(toListItem);
 
   const faq = (["what", "model", "cost", "build"] as const).map((key) => ({
     question: t(`faq.${key}.q`),
@@ -266,10 +205,7 @@ export function TanstackPage(data: SkillsPageData): JSX.Element {
           "@context": "https://schema.org",
           "@graph": [
             buildBreadcrumbList(locale, crumbs),
-            buildItemList(
-              locale,
-              groups.flatMap(({ entries }) => entries),
-            ),
+            buildItemList(locale, listItems),
           ],
         }}
       />
@@ -277,45 +213,18 @@ export function TanstackPage(data: SkillsPageData): JSX.Element {
       <SkillsPageClient
         {...data}
         breadcrumbs={buildBreadcrumbTrail(locale, crumbs)}
-        directory={
-          <Div id="skill-directory" className="mb-10 flex flex-col gap-8">
-            <Nav>
-              <P className="mt-0 mb-2 text-sm text-muted-foreground">
-                {t("jumpTo")}
-              </P>
-              <Ul className="m-0 flex list-none flex-wrap gap-2 p-0">
-                {groups.map((group) => (
-                  <Li key={group.anchor} className="m-0">
-                    <ExternalLink
-                      href={`#${group.anchor}`}
-                      className="inline-flex min-h-9 items-center rounded-full border bg-card px-3 text-sm hover:border-primary/40"
-                    >
-                      {group.label}
-                      <Span className="ml-1.5 text-muted-foreground">
-                        {group.entries.length}
-                      </Span>
-                    </ExternalLink>
-                  </Li>
-                ))}
-              </Ul>
-            </Nav>
-            {groups.map((group) => (
-              <SkillGroup key={group.anchor} group={group} locale={locale} />
-            ))}
-          </Div>
-        }
         after={
           <Div className="mt-12 flex flex-col gap-12">
             <Section>
               <H2 className="mb-4 border-none p-0 text-xl font-semibold tracking-tight">
                 {t("more.title")}
               </H2>
-              <Div className="grid gap-4 sm:grid-cols-3">
+              <Div className="grid gap-3 sm:grid-cols-3">
                 {more.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="group flex h-full flex-col rounded-xl border bg-card p-5 transition-colors hover:border-primary/40"
+                    className="group flex h-full flex-col rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
                   >
                     <H3 className="m-0 text-base font-semibold">
                       {item.title}

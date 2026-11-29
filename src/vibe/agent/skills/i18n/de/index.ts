@@ -2782,6 +2782,7 @@ export const translations: typeof enTranslations = {
         vote: "Bewerten",
         report: "Melden",
         addMissing: "Alle Modelle zu Meine Skills",
+        addMore: "{{count}} weitere",
         add: "Hinzufügen",
         added: "Hinzugefügt",
       },

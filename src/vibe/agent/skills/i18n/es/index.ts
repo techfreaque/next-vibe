@@ -2823,6 +2823,7 @@ export const translations: typeof enTranslations = {
         vote: "Votación",
         report: "Informe",
         addMissing: "Añadir todos los modelos a Mis habilidades",
+        addMore: "{{count}} más",
         add: "Añadir",
         added: "Añadido",
       },

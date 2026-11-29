@@ -4,8 +4,8 @@ export const translations: typeof enTranslations = {
   title: "AI स्किल",
   breadcrumb: "स्किल",
   backToChat: "चैट पर वापस",
-  description:
-    "तैयार एक्सपर्ट और कैरेक्टर। हर स्किल के अपने निर्देश, मॉडल और टूल। एक चुनें और चैट शुरू करें, या अपना ख़ुद का बनाएँ।",
+  description: "तैयार एक्सपर्ट और कैरेक्टर। एक चुनें और चैट करें, या अपना ख़ुद का बनाएँ।",
+  createCta: "स्किल बनाएँ",
   meta: {
     title: "AI स्किल: तैयार एक्सपर्ट और AI कैरेक्टर | {{appName}}",
     description:
@@ -16,16 +16,6 @@ export const translations: typeof enTranslations = {
       "AI स्किल, AI कैरेक्टर, कस्टम AI असिस्टेंट, AI रोलप्ले, अनसेंसर्ड AI कैरेक्टर, हिंदी में AI, {{appName}}",
   },
   openFullPage: "पूरा पेज खोलें",
-  jumpTo: "किसी कैटेगरी पर जाएँ",
-  community: {
-    title: "कम्युनिटी",
-    intro: "{{appName}} के लोगों ने बनाए और पब्लिश किए।",
-  },
-  manage: {
-    title: "सर्च और मैनेज करें",
-    intro:
-      "हर स्किल सर्च करें, अपने स्किल खोलें और नए बनाएँ। फ़ेवरेट सेव रखने के लिए साइन इन करें।",
-  },
   more: {
     title: "और आगे बढ़ें",
     build: {

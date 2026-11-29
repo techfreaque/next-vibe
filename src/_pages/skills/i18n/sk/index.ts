@@ -5,7 +5,8 @@ export const translations: typeof enTranslations = {
   breadcrumb: "Zručnosti",
   backToChat: "Späť na čet",
   description:
-    "Hotoví špecialisti a postavy s vlastnými pokynmi, modelmi a nástrojmi. Vyber si zručnosť a začni četovať alebo si vytvor vlastnú.",
+    "Hotoví špecialisti a postavy. Vyber si jednu a četuj, alebo si postav vlastnú.",
+  createCta: "Vytvoriť zručnosť",
   meta: {
     title: "Zručnosti AI: hotoví špecialisti a postavy | {{appName}}",
     description:
@@ -16,16 +17,6 @@ export const translations: typeof enTranslations = {
       "zručnosti AI, postavy AI, vlastný asistent AI, hranie rolí s AI, necenzurované postavy AI, {{appName}}",
   },
   openFullPage: "Otvoriť celú stránku",
-  jumpTo: "Prejsť na kategóriu",
-  community: {
-    title: "Komunita",
-    intro: "Vytvorili a zverejnili používatelia {{appName}}.",
-  },
-  manage: {
-    title: "Hľadať a spravovať",
-    intro:
-      "Prehľadávaj všetky zručnosti, otvor svoje vlastné alebo vytvor nové. Prihlás sa a obľúbené zručnosti ti zostanú uložené.",
-  },
   more: {
     title: "Ďalšie možnosti",
     build: {

@@ -2822,6 +2822,7 @@ export const translations: typeof enTranslations = {
         vote: "Votazioni",
         report: "Relazione",
         addMissing: "Aggiungi tutti i modelli a My Skills",
+        addMore: "altri {{count}}",
         add: "Aggiungi",
         added: "Aggiunto",
       },

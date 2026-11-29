@@ -9,6 +9,8 @@ import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
 
+import { scopedTranslation as pageTranslation } from "@/_pages/skills/i18n";
+
 import skillsEndpoints from "./definition";
 import { SkillSourceFilter } from "./enum";
 import { scopedTranslation } from "./i18n";
@@ -16,6 +18,7 @@ import { scopedTranslation } from "./i18n";
 const endpoint = skillsEndpoints.GET;
 const SKILLS_PAGE = "/skills";
 const { t } = scopedTranslation.scopedT(E2E_LOCALE);
+const { t: pageT } = pageTranslation.scopedT(E2E_LOCALE);
 
 function searchBox(page: Page): Locator {
   return page
@@ -80,6 +83,38 @@ describe("E2E: /skills skill browser", () => {
       expect(call.requestBody).toMatchObject({
         sourceFilter: SkillSourceFilter.COMMUNITY,
       });
+    },
+  );
+
+  e2e.it(
+    "skill cards are real links to the skill pages",
+    async ({ gotoReady, page }) => {
+      await gotoReady(SKILLS_PAGE, searchReady(page));
+      // One list only, and every card links to /skill/<id> (crawlable).
+      const coder = page
+        .locator(`a[href="/${E2E_LOCALE}/skill/coder"]`)
+        .first();
+      await coder.waitFor({ state: "visible" });
+      expect(
+        await page.locator(`a[href="/${E2E_LOCALE}/skill/coder"]`).count(),
+      ).toBe(1);
+      await coder.click();
+      await page.waitForURL(`**/${E2E_LOCALE}/skill/coder`);
+    },
+  );
+
+  e2e.it(
+    "the hero create button opens the signup prompt for guests",
+    async ({ gotoReady, page }) => {
+      await gotoReady(SKILLS_PAGE, searchReady(page));
+      await page
+        .getByRole("button", { name: pageT("createCta") })
+        .first()
+        .click();
+      await page
+        .getByText(t("get.signupPrompt.title"))
+        .first()
+        .waitFor({ state: "visible" });
     },
   );
 });

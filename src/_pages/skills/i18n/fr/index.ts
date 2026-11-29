@@ -5,7 +5,8 @@ export const translations: typeof enTranslations = {
   breadcrumb: "Skills",
   backToChat: "Retour au chat",
   description:
-    "Des spécialistes et des personnages prêts à l'emploi. Chaque skill a ses propres instructions, son modèle et ses outils. Choisissez-en un et lancez la conversation, ou créez le vôtre.",
+    "Des spécialistes et des personnages prêts à l'emploi. Choisissez-en un et discutez, ou créez le vôtre.",
+  createCta: "Créer un skill",
   meta: {
     title: "Skills IA : spécialistes et personnages prêts | {{appName}}",
     description:
@@ -16,16 +17,6 @@ export const translations: typeof enTranslations = {
       "skills IA, personnages IA, assistant IA personnalisé, jeu de rôle IA, personnages IA non censurés, {{appName}}",
   },
   openFullPage: "Ouvrir en pleine page",
-  jumpTo: "Aller à une catégorie",
-  community: {
-    title: "Communauté",
-    intro: "Créés et publiés par les utilisateurs de {{appName}}.",
-  },
-  manage: {
-    title: "Rechercher et gérer",
-    intro:
-      "Cherchez parmi tous les skills, ouvrez les vôtres et créez-en de nouveaux. Connectez-vous pour garder vos favoris.",
-  },
   more: {
     title: "Aller plus loin",
     build: {

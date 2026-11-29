@@ -3,7 +3,8 @@ export const translations = {
   breadcrumb: "Skills",
   backToChat: "Back to Chat",
   description:
-    "Ready-made specialists and characters. Each skill sets its own instructions, model and tools. Pick one and start chatting, or build your own.",
+    "Ready-made specialists and characters. Pick one and chat, or build your own.",
+  createCta: "Create a skill",
   meta: {
     title: "AI skills: ready-made specialists and characters | {{appName}}",
     description:
@@ -14,16 +15,6 @@ export const translations = {
       "AI skills, AI characters, custom AI assistant, AI roleplay, uncensored AI characters, {{appName}}",
   },
   openFullPage: "Open full page",
-  jumpTo: "Jump to a category",
-  community: {
-    title: "Community",
-    intro: "Built and published by people on {{appName}}.",
-  },
-  manage: {
-    title: "Search and manage",
-    intro:
-      "Search every skill, open your own and create new ones. Sign in to keep favorites.",
-  },
   more: {
     title: "Go further",
     build: {

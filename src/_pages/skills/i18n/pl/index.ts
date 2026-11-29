@@ -5,7 +5,8 @@ export const translations: typeof enTranslations = {
   breadcrumb: "Umiejętności",
   backToChat: "Powrót do czatu",
   description:
-    "Gotowi specjaliści i postacie. Każda umiejętność ma własne instrukcje, model i narzędzia. Wybierz jedną i zacznij rozmowę albo zbuduj własną.",
+    "Gotowi specjaliści i postacie. Wybierz jedną i pisz albo zbuduj własną.",
+  createCta: "Utwórz umiejętność",
   meta: {
     title: "Umiejętności AI: gotowi specjaliści i postacie | {{appName}}",
     description:
@@ -16,16 +17,6 @@ export const translations: typeof enTranslations = {
       "umiejętności AI, postacie AI, własny asystent AI, roleplay AI, postacie AI bez cenzury, {{appName}}",
   },
   openFullPage: "Otwórz pełną stronę",
-  jumpTo: "Przejdź do kategorii",
-  community: {
-    title: "Społeczność",
-    intro: "Stworzone i opublikowane przez użytkowników {{appName}}.",
-  },
-  manage: {
-    title: "Szukaj i zarządzaj",
-    intro:
-      "Przeszukaj wszystkie umiejętności, otwórz swoje i twórz nowe. Po zalogowaniu zapiszesz ulubione.",
-  },
   more: {
     title: "Idź dalej",
     build: {
