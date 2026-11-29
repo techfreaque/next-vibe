@@ -66,7 +66,10 @@ import {
   SubscriptionStatus,
 } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { subscriptionRenewalSessionKey } from "./renewal-key";
+import {
+  nowPaymentsInvoiceGrantId,
+  subscriptionRenewalSessionKey,
+} from "./renewal-key";
 import type {
   SubscriptionUpdatePutRequestOutput,
   SubscriptionUpdatePutResponseOutput,
@@ -1295,12 +1298,35 @@ export class SubscriptionRepository {
       if (isNowPayments) {
         // One-time invoice: use the session/payment ID as the identifier
         providerSubscriptionId = session.id;
-        currentPeriodStart = new Date();
+        // One invoice pays exactly one period. The IPN webhook and the success
+        // redirect both land here: the later caller keeps the period the first
+        // one stored, so both derive the same grant key (2026-11-29: a "now"
+        // based period end per caller granted the same invoice twice).
+        const [stored] = await db
+          .select({
+            currentPeriodStart: subscriptions.currentPeriodStart,
+            currentPeriodEnd: subscriptions.currentPeriodEnd,
+          })
+          .from(subscriptions)
+          .where(
+            and(
+              eq(subscriptions.userId, userId),
+              eq(subscriptions.provider, PaymentProvider.NOWPAYMENTS),
+              eq(subscriptions.providerSubscriptionId, session.id),
+            ),
+          )
+          .limit(1);
         const isYearly = billingInterval === BillingInterval.YEARLY;
-        const periodMs = isYearly
-          ? 365 * 24 * 60 * 60 * 1000
-          : 30 * 24 * 60 * 60 * 1000;
-        currentPeriodEnd = new Date(Date.now() + periodMs);
+        if (stored?.currentPeriodStart && stored.currentPeriodEnd) {
+          currentPeriodStart = stored.currentPeriodStart;
+          currentPeriodEnd = stored.currentPeriodEnd;
+        } else {
+          currentPeriodStart = new Date();
+          const periodMs = isYearly
+            ? 365 * 24 * 60 * 60 * 1000
+            : 30 * 24 * 60 * 60 * 1000;
+          currentPeriodEnd = new Date(currentPeriodStart.getTime() + periodMs);
+        }
 
         logger.info("NOWPayments one-time subscription checkout", {
           sessionId: session.id,
@@ -1536,6 +1562,12 @@ export class SubscriptionRepository {
         creditsT,
         expiresAt ?? undefined,
         checkoutSessionId,
+        // NOWPayments: one invoice = one period. The invoice key is unique in
+        // the ledger (uq_transactions_grant_key), so callers racing before
+        // either stored the period still grant once.
+        isNowPayments && providerSubscriptionId
+          ? nowPaymentsInvoiceGrantId(providerSubscriptionId)
+          : undefined,
       );
       if (grant.success && !grant.data.granted) {
         // Webhook and success redirect raced: the winner sends the emails.
@@ -2464,6 +2496,25 @@ export class SubscriptionRepository {
         logger.info("Invoice is not a subscription, skipping", {
           type: meta.type,
         });
+        return;
+      }
+
+      const { isNowPaymentsInvoicePaid } =
+        await import("../payment/providers/nowpayments/invoice-paid");
+      if (
+        !(await isNowPaymentsInvoicePaid(
+          matchedInvoice.providerInvoiceId,
+          userId,
+        ))
+      ) {
+        // The signed IPN webhook fulfils the payment once NOWPayments confirms it.
+        logger.info(
+          "NOWPayments subscription redirect before confirmed payment",
+          {
+            invoiceId: matchedInvoice.providerInvoiceId,
+            userId,
+          },
+        );
         return;
       }
 

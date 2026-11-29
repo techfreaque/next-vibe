@@ -5666,6 +5666,19 @@ export class CreditRepository {
         return;
       }
 
+      const { isNowPaymentsInvoicePaid } =
+        await import("@/payment/providers/nowpayments/invoice-paid");
+      if (
+        !(await isNowPaymentsInvoicePaid(invoice.providerInvoiceId, userId))
+      ) {
+        // The signed IPN webhook fulfils the payment once NOWPayments confirms it.
+        logger.info("NOWPayments credit redirect before confirmed payment", {
+          invoiceId: invoice.providerInvoiceId,
+          userId,
+        });
+        return;
+      }
+
       const { scopedTranslation: creditsScopedTranslation } =
         await import("./i18n");
       const { t } = creditsScopedTranslation.scopedT(locale);
