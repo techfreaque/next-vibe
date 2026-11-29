@@ -250,6 +250,7 @@ interface CallDiagnostics {
    * A read that failed while the tab was hidden is reported after the visible
    * refetch: whether it recovered and which request recovered it.
    */
+  deferredFailureContext?: Record<string, LoggerMetadata>;
   hiddenRecovery?: {
     recovered: boolean | null;
     recoveryRequestId: string | null;
@@ -523,7 +524,6 @@ function reportApiFailure(
     errorKey,
     errorCode: noHttpResponse ? null : errorCode,
     failurePhase: diag.phase ?? null,
-    ...requestProgress(diag),
     // Translated, display-ready text (field list for validation errors)
     errorMessage: String(response.message).slice(0, 500),
     causeKey: response.cause?.errorType?.errorKey ?? null,
@@ -555,7 +555,10 @@ function reportApiFailure(
           waitedForVisibleMs: diag.hiddenRecovery.waitedForVisibleMs,
         }
       : {}),
-    ...(reportNetworkFailure ? networkFailureContext(diag, durationMs) : {}),
+    ...(diag.deferredFailureContext ?? {
+      ...requestProgress(diag),
+      ...(reportNetworkFailure ? networkFailureContext(diag, durationMs) : {}),
+    }),
   };
   if (isServerSide) {
     logger.error(
@@ -609,34 +612,33 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       pathParams,
       diag,
     );
-    if (result.success) {
-      if (pendingHidden) {
-        pendingHidden.diag.hiddenRecovery = {
-          recovered: true,
-          recoveryRequestId: requestId,
-          waitedForVisibleMs: pendingHidden.waitedForVisibleMs,
-        };
-        try {
-          reportApiFailure(
-            endpoint,
-            logger,
-            user,
-            pendingHidden.result,
-            pendingHidden.diag,
-            pendingHidden.durationMs,
-          );
-        } catch {
-          // Reporting must never turn a handled failure into a thrown one
-        }
+    if (pendingHidden) {
+      pendingHidden.diag.hiddenRecovery = {
+        recovered: result.success,
+        recoveryRequestId: requestId,
+        waitedForVisibleMs: pendingHidden.waitedForVisibleMs,
+      };
+      try {
+        reportApiFailure(
+          endpoint,
+          logger,
+          user,
+          pendingHidden.result,
+          pendingHidden.diag,
+          pendingHidden.durationMs,
+        );
+      } catch {
+        // Reporting must never turn a handled failure into a thrown one.
       }
+      pendingHidden = undefined;
+    }
+    if (result.success) {
       return result;
     }
-    // A read the browser cut while the tab was hidden (frozen or backgrounded
-    // tab): one frozen tab wrote 10+ rows in the same millisecond and none
-    // said whether the data came back (2026-11-27). Wait for the tab to be
-    // visible, refetch once, then report the first failure ONCE with the
-    // outcome. A refetch that fails while visible is reported on its own
-    // (it carries retryOfRequestId), so the hidden attempt folds into it.
+    const failedAt = Date.now();
+    const durationMs = failedAt - diag.startedAt;
+    // Report hidden reads together with the outcome of the visible refetch.
+    // A suspended tab may not run its timers until hours after the failure.
     // The same holds for a keepalive POST (final telemetry, vitals, tracking
     // or autosave flush sent from a hidden tab): Android Chrome still cut
     // them ("Failed to fetch" 17 ms to 60 s after hide, 2026-11-27). They
@@ -650,14 +652,17 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       isBrowserNetworkLossMessage(diag.thrown.message) &&
       (diag.visibilityAtStart === "hidden" || currentVisibility() === "hidden");
     if (hiddenReadLoss) {
-      const hiddenAt = Date.now();
+      diag.deferredFailureContext = {
+        ...requestProgress(diag),
+        ...networkFailureContext(diag, durationMs),
+      };
       const visible = await waitUntilVisible(HIDDEN_FAILURE_WAIT_MS);
       if (visible && browserOnline()) {
         pendingHidden = {
           result,
           diag,
-          durationMs: hiddenAt - diag.startedAt,
-          waitedForVisibleMs: Date.now() - hiddenAt,
+          durationMs,
+          waitedForVisibleMs: Date.now() - failedAt,
         };
         retryOf = requestId;
         continue;
@@ -665,15 +670,8 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       diag.hiddenRecovery = {
         recovered: null,
         recoveryRequestId: null,
-        waitedForVisibleMs: Date.now() - hiddenAt,
+        waitedForVisibleMs: Date.now() - failedAt,
       };
-    } else if (pendingHidden) {
-      logger.debug("callApi: hidden-tab read failure folded into refetch", {
-        endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
-        hiddenRequestId: pendingHidden.diag.requestId,
-        requestId,
-      });
-      pendingHidden = undefined;
     }
     try {
       reportApiFailure(
@@ -683,7 +681,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         user,
         result,
         diag,
-        Date.now() - diag.startedAt,
+        durationMs,
       );
     } catch {
       // Reporting must never turn a handled failure into a thrown one

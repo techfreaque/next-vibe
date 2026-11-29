@@ -533,6 +533,78 @@ describe("request id propagation", () => {
     }
   });
 
+  it.each([true, false])("preserves the original hidden failure when recovery succeeds=%s", async (recovers) => {
+    const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
+    const originalOnline = Object.getOwnPropertyDescriptor(navigator, "onLine");
+    const waiting = Promise.withResolvers<void>();
+    const events = new EventTarget();
+    const doc = {
+      visibilityState: "hidden",
+      addEventListener(type: string, fn: EventListener): void {
+        events.addEventListener(type, fn);
+        waiting.resolve();
+      },
+      removeEventListener: events.removeEventListener.bind(events),
+    };
+    Object.defineProperty(globalThis, "document", { configurable: true, value: doc });
+    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
+    const started = 1_795_454_400_000;
+    const suspended = 12 * 60 * 60 * 1000;
+    const clock = spyOn(Date, "now").mockReturnValue(started);
+    try {
+      const { callApi } = await import("./call-api");
+      const rows: LogRow[] = [];
+      const before = sentHeaders.length;
+      fetchFailures = recovers ? 1 : 2;
+      if (recovers) {
+        queuedResponses.push(Response.json({ success: true, data: creditsDefinition.GET.examples.responses?.default }));
+      }
+      const pending = callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        { isPublic: true, leadId: "00000000-0000-4000-8000-000000000002", roles: [] },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      await waiting.promise;
+      clock.mockReturnValue(started + suspended);
+      doc.visibilityState = "visible";
+      events.dispatchEvent(new Event("visibilitychange"));
+      expect((await pending).success).toBe(recovers);
+      const ids = sentHeaders.slice(before).map((headers) => headers[REQUEST_ID_HEADER_NAME]);
+      expect(ids).toHaveLength(2);
+      const failures = rows.filter((row) => row.message === "Endpoint transport failed: credits/GET");
+      expect(failures).toHaveLength(recovers ? 1 : 2);
+      expect(failures[0]?.metadata).toContainEqual(
+        expect.objectContaining({
+          requestId: ids[0],
+          hiddenTabRecoveryRequestId: ids[1],
+          hiddenTabRecovered: recovers,
+          waitedForVisibleMs: suspended,
+          visibilityAtFailure: "hidden",
+          networkFailureKind: "page-hidden",
+          durationMs: 0,
+        }),
+      );
+      if (!recovers) {
+        expect(failures[1]?.metadata).toContainEqual(
+          expect.objectContaining({
+            retryOfRequestId: ids[0],
+            visibilityAtFailure: "visible",
+            previousTransportFailureRequestId: undefined,
+          }),
+        );
+      }
+    } finally {
+      clock.mockRestore();
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+      Object.defineProperty(globalThis, "document", originalDocument ?? { configurable: true, value: undefined });
+      Object.defineProperty(navigator, "onLine", originalOnline ?? { configurable: true, value: undefined });
+    }
+  });
+
   it("server adopts a well-formed client id and mints one otherwise", async () => {
     const { resolveRequestId } = await import("../../core/route/next-handler");
     const { NextRequest } = await import("next-vibe/ui/lib/request");
