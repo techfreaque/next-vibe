@@ -11,6 +11,7 @@ import { CreditRepository } from "@/credits/repository";
 import { TOOL_COST_PROVIDERS } from "@/credits/tool-cost-providers";
 import { FEATURE_COSTS } from "@/products/repository-client";
 
+import definitions from "./definition";
 import { SearchProvider, type SearchProviderValue } from "./enum";
 import { scopedTranslation } from "./i18n";
 import { SEARCH_PROVIDER_REGISTRY } from "./provider";
@@ -83,6 +84,17 @@ async function run(
 }
 
 describe("web search settlement", () => {
+  it("accepts explicit boolean strings in model search arguments", () => {
+    const schema = definitions.GET.requestSchema;
+    expect(schema.parse({ query: "fixture", includeNews: "true" }).includeNews)
+      .toBe(true);
+    expect(schema.parse({ query: "fixture", includeNews: "false" }).includeNews)
+      .toBe(false);
+    expect(schema.parse({ query: "fixture" }).includeNews).toBe(false);
+    expect(schema.safeParse({ query: "fixture", includeNews: "maybe" }).success)
+      .toBe(false);
+  });
+
   it("diverse mode merges Brave and Mojeek and bills the second engine in full", async () => {
     stubEngine(SearchProvider.BRAVE, [hit("https://a.com/"), hit("https://b.com/")]);
     stubEngine(SearchProvider.MOJEEK, [hit("https://a.com"), hit("https://c.com/")]);

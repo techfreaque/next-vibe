@@ -174,7 +174,13 @@ const { GET } = createEndpoint({
         label: "get.fields.includeNews.title" as const,
         description: "get.fields.includeNews.description" as const,
         columns: 2,
-        schema: z.boolean().optional().default(false),
+        schema: z
+          .union([
+            z.boolean(),
+            z.stringbool({ truthy: ["true"], falsy: ["false"] }),
+          ])
+          .default(false)
+          .optional(),
       }),
 
       freshness: requestField(scopedTranslation, {
