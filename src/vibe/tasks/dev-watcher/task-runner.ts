@@ -25,6 +25,7 @@ import { tasksEnv } from "../env";
 import type { TasksTranslationKey } from "../i18n";
 import type { TaskRunner } from "../unified-runner/types";
 import { DEV_WATCHER_TASK_NAME } from "./constants";
+import { waitForRegenerationKeys } from "./regeneration-keys";
 
 export { DEV_WATCHER_TASK_NAME } from "./constants";
 
@@ -299,25 +300,11 @@ const startSmartFileWatcher = async (
     // Close all fs.watch watchers - we don't need them in one-shot mode
     closeWatchers();
 
-    // Listen for 'r' keypress to trigger a full regeneration
-    const onData = (chunk: Buffer): void => {
-      const key = chunk.toString();
-      // Ctrl+C - restore terminal and hand SIGINT to the process's shutdown handlers.
-      // Raw mode swallows the console signal, so nothing else sees Ctrl+C. Never
-      // process.kill(process.pid): on Windows that terminates with exit code 1 and
-      // skips every handler, which the start supervisor reads as a crash and restarts.
-      if (key === "\u0003") {
-        if (process.stdin.isTTY) {
-          process.stdin.setRawMode(false);
-        }
-        if (process.listenerCount("SIGINT") > 0) {
-          process.emit("SIGINT", "SIGINT");
-        } else {
-          process.kill(process.pid, "SIGINT");
-        }
-        return;
-      }
-      if (key === "r" || key === "R") {
+    await waitForRegenerationKeys(
+      process.stdin,
+      signal,
+      logger,
+      () => {
         logger.debug("🔄 'r' pressed - re-running generators...");
         liveIndex.dirty.endpoints = true;
         liveIndex.dirty.clientRoutes = true;
@@ -329,43 +316,21 @@ const startSmartFileWatcher = async (
         liveIndex.dirty.graphSeedsIndex = true;
         liveIndex.dirty.platformRoutes = true;
         void runDirtyGenerators();
-      }
-    };
-
-    await new Promise<void>((resolve) => {
-      let done = false;
-      const finish = (): void => {
-        if (done) {
-          return;
+      },
+      () => {
+        // Raw input delivers Ctrl+C as a byte. Give shutdown handlers the signal
+        // directly where available, including on Windows.
+        if (process.listenerCount("SIGINT") > 0) {
+          process.emit("SIGINT", "SIGINT");
+        } else {
+          process.kill(process.pid, "SIGINT");
         }
-        done = true;
-        resolve();
-      };
-
-      if (process.stdin.isTTY) {
-        process.stdin.setRawMode(true);
-      }
-      process.stdin.resume();
-      process.stdin.on("data", onData);
-
-      signal.addEventListener(
-        "abort",
-        () => {
-          if (debounceTimer) {
-            clearTimeout(debounceTimer);
-          }
-          process.stdin.off("data", onData);
-          if (process.stdin.isTTY) {
-            process.stdin.setRawMode(false);
-          }
-          process.stdin.pause();
-          logger.debug("✅ One-shot watcher stopped");
-          finish();
-        },
-        { once: true },
-      );
-    });
-
+      },
+    );
+    if (debounceTimer) {
+      clearTimeout(debounceTimer);
+    }
+    logger.debug("✅ One-shot watcher stopped");
     return;
   }
 
