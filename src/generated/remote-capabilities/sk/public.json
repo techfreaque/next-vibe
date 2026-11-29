@@ -72710,7 +72710,6 @@
           "size": "base",
           "label": "Priamy výber modelu",
           "emphasis": "bold",
-          "className": "text-primary",
           "inline": true,
           "usage": {
             "response": true
@@ -72737,7 +72736,7 @@
           "type": "navigate_button",
           "label": "Preskúmať modely",
           "icon": "flame",
-          "variant": "default",
+          "variant": "outline",
           "size": "sm",
           "popNavigationOnSuccess": 1
         },

@@ -548043,7 +548043,6 @@
           "size": "base",
           "label": "सीधा मॉडल चुनाव",
           "emphasis": "bold",
-          "className": "text-primary",
           "inline": true,
           "usage": {
             "response": true
@@ -548070,7 +548069,7 @@
           "type": "navigate_button",
           "label": "मॉडल देखें",
           "icon": "flame",
-          "variant": "default",
+          "variant": "outline",
           "size": "sm",
           "popNavigationOnSuccess": 1
         },

@@ -548043,7 +548043,6 @@
           "size": "base",
           "label": "Bezpośredni wybór modelu",
           "emphasis": "bold",
-          "className": "text-primary",
           "inline": true,
           "usage": {
             "response": true
@@ -548070,7 +548069,7 @@
           "type": "navigate_button",
           "label": "Przeglądaj Modele",
           "icon": "flame",
-          "variant": "default",
+          "variant": "outline",
           "size": "sm",
           "popNavigationOnSuccess": 1
         },

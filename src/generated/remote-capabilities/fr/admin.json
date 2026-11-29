@@ -548049,7 +548049,6 @@
           "size": "base",
           "label": "Sélection directe du modèle",
           "emphasis": "bold",
-          "className": "text-primary",
           "inline": true,
           "usage": {
             "response": true
@@ -548076,7 +548075,7 @@
           "type": "navigate_button",
           "label": "Explorer les modèles",
           "icon": "flame",
-          "variant": "default",
+          "variant": "outline",
           "size": "sm",
           "popNavigationOnSuccess": 1
         },
