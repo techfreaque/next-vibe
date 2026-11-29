@@ -62,7 +62,11 @@ describe("describeWithVisionFallback", () => {
       "[Test] Vision model refused by provider moderation",
       expect.objectContaining({
         mediaSource: "remote-url",
-        visionAttempt: { apiProvider: primary!.apiProvider, isFallback: false },
+        visionAttempt: expect.objectContaining({
+          apiProvider: primary!.apiProvider,
+          providerModel: primary!.providerModel,
+          isFallback: false,
+        }),
       }),
     );
     expect(outcome.ok).toBe(false);

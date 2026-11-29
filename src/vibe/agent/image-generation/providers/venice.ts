@@ -351,6 +351,13 @@ async function editWithVenice(params: {
           status: refRes?.status ?? null,
           blocked: refRes === null,
           host: refUrl?.host ?? null,
+          referenceKind: inputMediaUrl.startsWith("data:")
+            ? "invalid-inline-image"
+            : !refUrl
+              ? "malformed-url"
+              : refUrl.protocol === "http:" || refUrl.protocol === "https:"
+                ? "http-url"
+                : "unsupported-scheme",
           ownHostPath: ownHost ? refUrl.pathname.slice(0, 200) : null,
           contentType: refRes?.headers.get("content-type") ?? null,
           model: providerModel,

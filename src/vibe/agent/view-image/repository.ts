@@ -75,6 +75,10 @@ export class ViewImageRepository {
             ? storageRef.threadId === toolExecutionContext.threadId
             : undefined,
         resolvedMediaType: inline?.mimeType,
+        accessContext: {
+          isPublic: user.isPublic,
+          referenceWasAbsolute: URL.canParse(url),
+        },
       });
       return fail({
         message: t("post.errors.not_found.title"),

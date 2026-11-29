@@ -191,6 +191,11 @@ export async function generateWithOpenRouter(params: {
         providerJobId: providerJobId ?? null,
         model: providerModel,
         imageToImage: Boolean(inputMediaUrl),
+        streamFailureEvidence: {
+          promptChars: prompt.length,
+          inlineReference: inputMediaUrl?.startsWith("data:") ?? false,
+          hasResponseContentType: response.headers.has("content-type"),
+        },
         requestedAspectRatio: aspectRatio ?? null,
         retriedWithoutAspectRatio,
         // contentPolicy = the provider refused the prompt (user sees the

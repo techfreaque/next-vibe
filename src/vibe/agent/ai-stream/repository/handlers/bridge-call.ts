@@ -505,6 +505,12 @@ export async function runBridgeChain(params: {
         ...chainContext(),
         aborted: true,
         abortReason: attempts.at(-1)?.abortReason ?? "unknown",
+        cancelledModelId: current.id,
+        cancelledProvider: current.apiProvider,
+        durationMs: attempts.reduce(
+          (total, attempt) => total + attempt.durationMs,
+          0,
+        ),
       });
       return { kind: "aborted" };
     }

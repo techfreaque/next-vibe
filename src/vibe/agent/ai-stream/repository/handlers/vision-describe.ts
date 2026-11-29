@@ -11,7 +11,7 @@
 
 import "server-only";
 
-import type { generateText } from "ai";
+import { APICallError, type generateText } from "ai";
 import type {
   ErrorResponseType,
   ResponseType,
@@ -58,6 +58,7 @@ export async function describeWithVisionFallback<
     logTag,
   } = params;
   const reasons: string[] = [];
+  const attemptedModels: string[] = [];
   let current: TOption | null = model;
   let isFallback = false;
 
@@ -67,6 +68,8 @@ export async function describeWithVisionFallback<
       return { ok: false, reason: gate.message, creditRefusal: gate };
     }
     let reason: string;
+    const startedAt = Date.now();
+    attemptedModels.push(current.id);
     try {
       const result = await run(current);
       const text = result.text.trim();
@@ -89,13 +92,21 @@ export async function describeWithVisionFallback<
       });
     } catch (error) {
       reason = parseError(error).message;
+      const upstreamError = APICallError.isInstance(error) ? error : undefined;
       logger.warn(
         isModerationError(reason)
           ? `${logTag} Vision model refused by provider moderation`
           : `${logTag} Vision model failed`,
         {
           modelId: current.id,
-          visionAttempt: { apiProvider: current.apiProvider, isFallback },
+          visionAttempt: {
+            apiProvider: current.apiProvider,
+            providerModel: current.providerModel,
+            isFallback,
+            elapsedMs: Date.now() - startedAt,
+            upstreamStatus: upstreamError?.statusCode,
+            upstreamRetryable: upstreamError?.isRetryable,
+          },
           mediaSource,
           ...mediaContext,
           error: reason,
@@ -114,6 +125,11 @@ export async function describeWithVisionFallback<
         mediaSource,
         ...mediaContext,
         fallbackModelId: current.id,
+        visionAttempt: {
+          failedProvider: model.apiProvider,
+          fallbackProvider: current.apiProvider,
+          elapsedMs: Date.now() - startedAt,
+        },
       });
     }
   }
@@ -122,6 +138,7 @@ export async function describeWithVisionFallback<
   logger.error(`${logTag} No vision model produced a description`, {
     reason,
     mediaSource,
+    visionAttempt: { attemptedModels },
     ...mediaContext,
   });
   return { ok: false, reason };

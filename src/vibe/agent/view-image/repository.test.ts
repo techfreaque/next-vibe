@@ -43,6 +43,7 @@ it("reports failed storage resolution without logging the image URL", async () =
       suppliedExtension: "jpg",
       sameThread: true,
       resolvedMediaType: undefined,
+      accessContext: { isPublic: true, referenceWasAbsolute: false },
     },
   );
   expect(JSON.stringify(warn.mock.calls)).not.toContain("fixture-name");
