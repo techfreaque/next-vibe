@@ -38,7 +38,26 @@ diff --git a/dist/esm/vite/start-manifest-plugin/plugin.js b/dist/esm/vite/start
 diff --git a/dist/esm/vite/import-protection-plugin/plugin.js b/dist/esm/vite/import-protection-plugin/plugin.js
 --- a/dist/esm/vite/import-protection-plugin/plugin.js
 +++ b/dist/esm/vite/import-protection-plugin/plugin.js
-@@ -947,7 +947,8 @@
+@@ -462,6 +462,18 @@
+ 	}
+ 	function getRelativePath(absolutePath) {
+ 		return getImportProtectionRelativePath(config.root, absolutePath);
++	}
++	// File rules are fixed for a compiled matcher set. Many importers share
++	// the same dependencies, so reuse both positive and negative matches.
++	const fileDenialByRules = new WeakMap();
++	function getFileDenial(file, matchers) {
++		const results = getOrCreate(fileDenialByRules, matchers, () => new Map());
++		const cached = results.get(file);
++		if (cached !== void 0) return cached;
++		const match = checkFileDenial(getRelativePath(file), matchers) ?? null;
++		if (results.size >= 8192) results.delete(results.keys().next().value);
++		results.set(file, match);
++		return match;
+ 	}
+ 	/** Reset all caches on an EnvState (called from buildStart). */
+ 	function clearEnvState(envState) {
+@@ -947,7 +959,8 @@
  			}
  		},
  		load: {
@@ -48,6 +67,25 @@ diff --git a/dist/esm/vite/import-protection-plugin/plugin.js b/dist/esm/vite/im
  			handler(id) {
  				if (IMPORT_PROTECTION_DEBUG) {
  					if (matchesDebugFilter(id)) debugLog("load:handler", {
+@@ -1052,7 +1065,7 @@
+ 					});
+ 				}
+ 				if (!shouldCheckImporter(file)) return;
+-				const selfFileMatch = checkFileDenial(getRelativePath(file), matchers);
++				const selfFileMatch = getFileDenial(file, matchers);
+ 				if (selfFileMatch) {
+ 					let exportNames = [];
+ 					try {
+@@ -1115,8 +1128,7 @@
+ 						}
+ 						envState.graph.addEdge(resolvedPath, file, src);
+ 						if (isDevMock) {
+-							const relativePath = getRelativePath(resolvedPath);
+-							const fileMatch = checkFileDenial(relativePath, matchers);
++							const fileMatch = getFileDenial(resolvedPath, matchers);
+ 							if (fileMatch) {
+ 								captureDiagnosticSourceMap(result, () => this.getCombinedSourcemap(), "devViolation");
+ 								const info = buildFileViolationInfo(envName, envType, file, src, resolvedPath, fileMatch.pattern);
 diff --git a/dist/esm/start-compiler/handleCreateServerFn.js b/dist/esm/start-compiler/handleCreateServerFn.js
 --- a/dist/esm/start-compiler/handleCreateServerFn.js
 +++ b/dist/esm/start-compiler/handleCreateServerFn.js
