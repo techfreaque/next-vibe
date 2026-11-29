@@ -49,6 +49,7 @@ export class CompanyPaymentSettingsRepository {
         .where(eq(companyPaymentSettings.companyId, data.companyId))
         .limit(1);
       return success({
+        selectedCompanyId: data.companyId,
         bankAccountHolder: row?.bankAccountHolder ?? null,
         bankIban: row?.bankIban ?? null,
         bankBic: row?.bankBic ?? null,

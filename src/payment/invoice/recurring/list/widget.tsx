@@ -27,6 +27,7 @@ import {
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 
+import { useToolCompanyId } from "@/companies/_shared/workspace-company-context";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 
 import type definition from "./definition";
@@ -40,9 +41,13 @@ export function RecurringListWidget(): JSX.Element {
   const { push } = useWidgetNavigation();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
+  const toolCompanyId = useToolCompanyId();
 
   const companyId =
-    form.watch("companyId") ?? data?.selectedCompanyId ?? undefined;
+    form.watch("companyId") ??
+    toolCompanyId ??
+    data?.selectedCompanyId ??
+    undefined;
 
   const openCreate = (): void => {
     void import("../create/definition").then((m) =>
@@ -61,8 +66,8 @@ export function RecurringListWidget(): JSX.Element {
   };
   const openSettings = (): void => {
     void import("../../../company-settings/definition").then((m) =>
-      push(m.default.POST, {
-        data: { companyId },
+      push(m.default.GET, {
+        data: companyId ? { companyId } : undefined,
       }),
     );
   };
@@ -140,7 +145,7 @@ export function RecurringListWidget(): JSX.Element {
         subtitle={t("recurring.listDescription")}
         actions={actions}
       />
-      {interactive && (
+      {interactive && !toolCompanyId && (
         <Div className="flex flex-wrap items-start gap-2 rounded-lg border bg-card p-3">
           <DocumentScopePicker
             kind="company"
@@ -157,7 +162,18 @@ export function RecurringListWidget(): JSX.Element {
         <ResultBanner
           variant="warning"
           title={t("recurring.companyDisabledBanner")}
-        />
+        >
+          {interactive && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={openSettings}
+            >
+              {t("recurring.openSettings")}
+            </Button>
+          )}
+        </ResultBanner>
       )}
       {rows.length > 0 ? (
         <RecordTable

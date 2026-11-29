@@ -405,7 +405,7 @@ export function DocumentList({
     selecting ? "documents.pickAction" : "documents.openAction",
   );
   const tableColumns = showActions
-    ? [...columns, { id: "open", label: actionLabel }]
+    ? [...columns, { id: "open", label: "" }]
     : columns;
 
   return (

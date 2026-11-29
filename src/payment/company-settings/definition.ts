@@ -16,6 +16,12 @@ import { z } from "zod";
 
 import { scopedTranslation } from "../invoice/recurring/i18n";
 
+const CompanyPaymentSettingsGetWidgetLazy = lazyWidget(() =>
+  import("./widget").then((m) => ({
+    default: m.CompanyPaymentSettingsGetWidget,
+  })),
+);
+
 const CompanyPaymentSettingsWidgetLazy = lazyWidget(() =>
   import("./widget").then((m) => ({
     default: m.CompanyPaymentSettingsWidget,
@@ -62,6 +68,11 @@ const errorTypes = {
 } as const;
 
 const settingsShape = {
+  selectedCompanyId: responseField(scopedTranslation, {
+    type: WidgetType.TEXT,
+    label: "fields.companyId" as const,
+    schema: z.uuid(),
+  }),
   bankAccountHolder: responseField(scopedTranslation, {
     type: WidgetType.TEXT,
     label: "settings.bankAccountHolder" as const,
@@ -118,7 +129,7 @@ const { GET } = createEndpoint({
   tags: ["tags.payment" as const, "tags.settings" as const],
   allowedRoles: [UserRole.ADMIN] as const,
   fields: customWidgetObject({
-    render: CompanyPaymentSettingsWidgetLazy,
+    render: CompanyPaymentSettingsGetWidgetLazy,
     usage: { request: "data", response: true },
     children: {
       companyId: requestField(scopedTranslation, {
@@ -141,6 +152,7 @@ const { GET } = createEndpoint({
     },
     responses: {
       default: {
+        selectedCompanyId: "00000000-0000-4000-8000-000000000001",
         bankAccountHolder: "Muster GmbH",
         bankIban: "DE89370400440532013000",
         bankBic: "COBADEFFXXX",
@@ -174,10 +186,22 @@ const { POST } = createEndpoint({
   options: {
     mutationOptions: {
       onSuccess: async (ctx) => {
-        const { apiClient } = await import("next-vibe/unified-ui/hooks/store");
-        await apiClient.refetchEndpoint(GET, ctx.logger, {
-          requestData: { companyId: ctx.requestData.companyId },
-        });
+        const [{ apiClient }, { default: recurringListDef }] =
+          await Promise.all([
+            import("next-vibe/unified-ui/hooks/store"),
+            import("../invoice/recurring/list/definition"),
+          ]);
+        await Promise.all([
+          apiClient.refetchEndpoint(GET, ctx.logger, {
+            requestData: { companyId: ctx.requestData.companyId },
+          }),
+          apiClient.refetchEndpoint(recurringListDef.GET, ctx.logger, {
+            requestData: { companyId: ctx.requestData.companyId },
+          }),
+          apiClient.refetchEndpoint(recurringListDef.GET, ctx.logger, {
+            requestData: { companyId: undefined },
+          }),
+        ]);
       },
     },
   },

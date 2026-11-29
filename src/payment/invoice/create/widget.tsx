@@ -45,6 +45,7 @@ import { DocumentDraftLines } from "@/finance/document-draft-lines";
 import { DocumentScopePicker } from "@/finance/document-list-ui";
 import { DocumentVatPicker } from "@/finance/document-vat-picker";
 import { useDocumentVatPolicy } from "@/finance/document-vat-rates";
+import { VatTreatment } from "@/tax/compliance/enum";
 import {
   LINE_SETTLEMENT_V1,
   supportsLineCentSettlement,
@@ -158,17 +159,36 @@ export function InvoiceCreateWidget({
         ? companyCurrency.data
         : "EUR"
       : undefined);
-  const initializedDueDate = useRef(false);
+  const initializedDefaults = useRef(false);
   useEffect(() => {
-    if (!interactive || data?.invoice?.id || initializedDueDate.current) {
+    if (!interactive || data?.invoice?.id || initializedDefaults.current) {
       return;
     }
-    initializedDueDate.current = true;
+    initializedDefaults.current = true;
+    const now = new Date();
+    const today = new Date(
+      Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()),
+    );
     if (!form.getValues("dueDate")) {
-      const due = new Date();
+      const due = new Date(today);
       due.setUTCDate(due.getUTCDate() + 30);
-      due.setUTCHours(0, 0, 0, 0);
-      form.setValue("dueDate", due);
+      form.setValue("dueDate", due, { shouldDirty: false });
+    }
+    if (
+      !form.getValues("supplyDate") &&
+      !form.getFieldState("supplyDate").isDirty
+    ) {
+      form.setValue("supplyDate", today, {
+        shouldDirty: false,
+      });
+    }
+    if (
+      !form.getValues("vatTreatment") &&
+      !form.getFieldState("vatTreatment").isDirty
+    ) {
+      form.setValue("vatTreatment", VatTreatment.DOMESTIC, {
+        shouldDirty: false,
+      });
     }
   }, [data?.invoice?.id, form, interactive]);
   useEffect(() => {

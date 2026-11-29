@@ -26,6 +26,14 @@ export const translations: typeof enTranslations = {
     recurringInvoicesEnabled:
       "इस कंपनी के लिए शेड्यूल्ड आवर्ती इनवॉइस का ऑटो-इश्यू चालू करें",
     saveAction: "सेटिंग्स सेव करें",
+    editAction: "सेटिंग्स बदलें",
+    notConfigured: "सेट नहीं है",
+    enabledLabel: "चालू",
+    disabledLabel: "बंद",
+    back: "वापस",
+    openRecurring: "आवर्ती इनवॉइस",
+    pickCompany: "पेमेंट सेटिंग्स देखने के लिए कंपनी चुनें",
+    retry: "फिर से कोशिश करें",
   },
   checkout: {
     title: "Stripe पेमेंट लिंक बनाएँ",

@@ -26,6 +26,14 @@ export const translations: typeof enTranslations = {
     recurringInvoicesEnabled:
       "Povoliť automatické vystavovanie opakovaných faktúr pre túto firmu",
     saveAction: "Uložiť nastavenia",
+    editAction: "Upraviť nastavenia",
+    notConfigured: "Nenastavené",
+    enabledLabel: "Zapnuté",
+    disabledLabel: "Vypnuté",
+    back: "Späť",
+    openRecurring: "Opakované faktúry",
+    pickCompany: "Vyberte firmu na zobrazenie platobných nastavení",
+    retry: "Skúsiť znova",
   },
   checkout: {
     title: "Vytvoriť Stripe platobný odkaz",

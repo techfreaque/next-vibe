@@ -52,7 +52,9 @@ export const category: CategoryDefinition = {
       "payment-invoice-list",
       "payment-bill-list",
       "payment-estimate-list",
+      "recurring-invoices",
       "mail-bill-reviews",
+      "company-payment-settings",
     ],
     actions: [
       "payment_invoice_create_POST",
@@ -107,13 +109,40 @@ export const category: CategoryDefinition = {
         "sk-SK": "Faktúry a doklady z e-mailu pripravené na zaúčtovanie.",
         "hi-IN": "ईमेल से आए इनवॉइस और रसीदें, बुक करने के लिए तैयार।",
       },
+      "recurring-invoices": {
+        "en-US": "Monthly, quarterly and yearly invoice schedules.",
+        "en-GLOBAL": "Monthly, quarterly and yearly invoice schedules.",
+        "de-DE": "Monatliche, quartalsweise und jährliche Abo-Rechnungen.",
+        "pl-PL": "Miesięczne, kwartalne i roczne harmonogramy faktur.",
+        "fr-FR":
+          "Échéanciers de facturation mensuels, trimestriels et annuels.",
+        "it-IT": "Piani di fatturazione mensili, trimestrali e annuali.",
+        "es-ES":
+          "Programaciones de facturas mensuales, trimestrales y anuales.",
+        "sk-SK": "Mesačné, štvrťročné a ročné plány opakovaných faktúr.",
+        "hi-IN": "मासिक, तिमाही और सालाना ऑटोमैटिक इनवॉइस शेड्यूल।",
+      },
+      "company-payment-settings": {
+        "en-US": "IBAN, QR transfer details, Stripe links and auto-issuance.",
+        "en-GLOBAL":
+          "IBAN, QR transfer details, Stripe links and auto-issuance.",
+        "de-DE": "IBAN, QR-Überweisung, Stripe-Links und Auto-Ausstellung.",
+        "pl-PL": "IBAN, kod QR, linki Stripe i automatyczne wystawianie.",
+        "fr-FR": "IBAN, QR de virement, liens Stripe et émission automatique.",
+        "it-IT": "IBAN, QR bonifico, link Stripe ed emissione automatica.",
+        "es-ES":
+          "IBAN, QR de transferencia, enlaces Stripe y emisión automática.",
+        "sk-SK":
+          "IBAN, platobný QR kód, Stripe odkazy a automatické vystavovanie.",
+        "hi-IN": "IBAN, QR ट्रांसफ़र विवरण, Stripe लिंक और ऑटो-इशू।",
+      },
     },
   },
   subcategories: {
     salesInvoices: {
       icon: "file-text",
       order: 0,
-      adminPathPrefixes: ["payment/invoice"],
+      adminPathPrefixes: ["payment/invoice", "payment/company-settings"],
       label: {
         "en-US": "Sales invoices",
         "de-DE": "Ausgangsrechnungen",

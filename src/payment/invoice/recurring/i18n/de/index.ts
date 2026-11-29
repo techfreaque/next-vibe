@@ -28,6 +28,14 @@ export const translations: typeof enTranslations = {
     recurringInvoicesEnabled:
       "Automatische Ausstellung wiederkehrender Rechnungen für diese Firma aktivieren",
     saveAction: "Einstellungen speichern",
+    editAction: "Einstellungen bearbeiten",
+    notConfigured: "Nicht eingerichtet",
+    enabledLabel: "Aktiv",
+    disabledLabel: "Deaktiviert",
+    back: "Zurück",
+    openRecurring: "Abo-Rechnungen",
+    pickCompany: "Unternehmen auswählen, um Zahlungseinstellungen anzuzeigen",
+    retry: "Erneut versuchen",
   },
   checkout: {
     title: "Stripe-Zahlungslink erstellen",

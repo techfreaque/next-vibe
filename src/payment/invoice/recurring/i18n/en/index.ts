@@ -24,6 +24,14 @@ export const translations = {
     recurringInvoicesEnabled:
       "Enable scheduled recurring invoice auto-issuance for this company",
     saveAction: "Save settings",
+    editAction: "Edit settings",
+    notConfigured: "Not configured",
+    enabledLabel: "Enabled",
+    disabledLabel: "Disabled",
+    back: "Back",
+    openRecurring: "Recurring invoices",
+    pickCompany: "Select a company to view payment settings",
+    retry: "Retry",
   },
   checkout: {
     title: "Create Stripe payment link",

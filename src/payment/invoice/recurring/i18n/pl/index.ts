@@ -26,6 +26,14 @@ export const translations: typeof enTranslations = {
     recurringInvoicesEnabled:
       "Włącz automatyczne wystawianie faktur cyklicznych dla tej firmy",
     saveAction: "Zapisz ustawienia",
+    editAction: "Edytuj ustawienia",
+    notConfigured: "Nie skonfigurowano",
+    enabledLabel: "Włączone",
+    disabledLabel: "Wyłączone",
+    back: "Wstecz",
+    openRecurring: "Faktury cykliczne",
+    pickCompany: "Wybierz firmę, aby zobaczyć ustawienia płatności",
+    retry: "Spróbuj ponownie",
   },
   checkout: {
     title: "Utwórz link płatniczy Stripe",

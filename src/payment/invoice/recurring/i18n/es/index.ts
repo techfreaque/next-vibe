@@ -26,6 +26,14 @@ export const translations: typeof enTranslations = {
     recurringInvoicesEnabled:
       "Activar emisión automática de facturas recurrentes para esta empresa",
     saveAction: "Guardar configuración",
+    editAction: "Editar ajustes",
+    notConfigured: "Sin configurar",
+    enabledLabel: "Activado",
+    disabledLabel: "Desactivado",
+    back: "Atrás",
+    openRecurring: "Facturas recurrentes",
+    pickCompany: "Seleccione una empresa para ver los ajustes de pago",
+    retry: "Reintentar",
   },
   checkout: {
     title: "Crear enlace de pago Stripe",
