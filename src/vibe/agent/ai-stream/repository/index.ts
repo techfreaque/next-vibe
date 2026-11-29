@@ -253,6 +253,25 @@ export interface CreateAiStreamParams {
   skipUncensoredConsentGate?: boolean;
 }
 
+/**
+ * A guest asking to persist a run in the BACKGROUND root without a parent AI
+ * tool call or task: not allowed (only server-side sub-agent runs of the
+ * guest's own chat may create lead-owned background threads).
+ */
+export function isGuestDirectBackgroundRun(params: {
+  isPublic: boolean;
+  rootFolderId: DefaultFolderId;
+  callerToolCallId: string | undefined;
+  cronTaskId: string | undefined;
+}): boolean {
+  return (
+    params.isPublic &&
+    params.rootFolderId === DefaultFolderId.BACKGROUND &&
+    !params.callerToolCallId &&
+    !params.cronTaskId
+  );
+}
+
 export class AiStreamRepository {
   /**
    * Extract user identifiers from request
@@ -475,6 +494,32 @@ export class AiStreamRepository {
           errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
         });
       }
+    }
+
+    // Guests persist a run in BACKGROUND (cron) only as the sub-agent of their
+    // own chat turn (an AI tool call) or a task run. A direct guest call
+    // (HTTP, MCP, CLI, execute-tool from outside a stream) would otherwise
+    // store arbitrary cron threads with injected pre-calls (prober 2026-11-29).
+    // Checked before any pre-call runs.
+    if (
+      isGuestDirectBackgroundRun({
+        isPublic: user.isPublic,
+        rootFolderId: data.rootFolderId ?? DefaultFolderId.BACKGROUND,
+        callerToolCallId: toolExecutionContext.callerToolCallId,
+        cronTaskId: toolExecutionContext.cronTaskId,
+      })
+    ) {
+      logger.warn(
+        "[AiStreamRun] Guest direct run into the background root refused",
+        {
+          preCallCount: data.preCalls?.length ?? 0,
+          leadId: user.leadId,
+        },
+      );
+      return fail({
+        message: aiStreamT("route.errors.authenticationRequired"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
     }
 
     try {

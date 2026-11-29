@@ -125,6 +125,7 @@ export const translations: typeof enTranslations = {
       endpointNotFound: "एंडपॉइंट नहीं मिला",
       configFailed: "फ़्रेम कॉन्फ़िग बनाना फ़ेल हुआ",
       tokenMintFailed: "एक्सचेंज टोकन बनाना फ़ेल हुआ",
+      invalidAuthToken: "ऑथ टोकन अस्वीकार हुआ। मान्य सेशन टोकन दें या इसे हटा दें।",
     },
     success: {
       configured: {

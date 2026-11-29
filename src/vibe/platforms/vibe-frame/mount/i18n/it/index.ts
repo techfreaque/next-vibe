@@ -127,7 +127,9 @@ export const translations: typeof enTranslations = {
       invalidData: "Formato dei dati non valido",
       endpointNotFound: "Endpoint non trovato",
       configFailed: "Non riuscita a costruire frame config",
-      tokenMintFailed: "Non riuscito a menta token di scambio",
+      tokenMintFailed: "Impossibile emettere il token di scambio",
+      invalidAuthToken:
+        "Token di autenticazione rifiutato. Passa un token di sessione valido oppure omettilo.",
     },
     success: {
       configured: {

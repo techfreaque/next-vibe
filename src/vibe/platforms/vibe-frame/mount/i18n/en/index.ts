@@ -124,6 +124,8 @@ export const translations = {
       endpointNotFound: "Endpoint not found",
       configFailed: "Failed to build frame config",
       tokenMintFailed: "Failed to mint exchange token",
+      invalidAuthToken:
+        "Auth token rejected. Pass a valid, signed-in session token or leave it out.",
     },
     success: {
       configured: {

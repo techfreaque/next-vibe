@@ -129,6 +129,8 @@ export const translations: typeof enTranslations = {
       endpointNotFound: "Koncový bod sa nenašiel.",
       configFailed: "Nepodarilo sa vytvoriť nastavenia rámca",
       tokenMintFailed: "Nepodarilo sa vydať výmenný token",
+      invalidAuthToken:
+        "Overovací token bol odmietnutý. Pošlite platný token relácie alebo ho vynechajte.",
     },
     success: {
       configured: {

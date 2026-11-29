@@ -129,6 +129,8 @@ export const translations: typeof enTranslations = {
       endpointNotFound: "Endpoint introuvable",
       configFailed: "Impossible de construire la configuration du frame",
       tokenMintFailed: "Impossible d'émettre le jeton d'échange",
+      invalidAuthToken:
+        "Jeton d'authentification refusé. Transmettez un jeton de session valide ou omettez-le.",
     },
     success: {
       configured: {

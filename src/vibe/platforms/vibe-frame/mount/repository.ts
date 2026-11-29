@@ -13,6 +13,13 @@
  * Identity (leadId + authToken) comes from the POST body - the embed script
  * is always cross-origin and cannot read our domain cookies. The host page
  * operator passes their user's identity here.
+ *
+ * The redeemed token becomes real httpOnly cookies, so body identity is only
+ * carried when it is PROVEN (prober 2026-11-29 minted tokens with junk
+ * authTokens and foreign leadIds): an authToken must be a valid signed JWT
+ * with a live session, and its user's own lead is carried; a bare leadId is
+ * carried only when it is the caller's own lead. Anything else is dropped and
+ * the frame starts a fresh guest lead.
  */
 
 import "server-only";
@@ -29,6 +36,7 @@ import {
 } from "../../../core/route/response.schema";
 import { parseError } from "../../../core/utils/parse-error";
 import { db } from "../../../database";
+import type { JwtPayloadType } from "../../../identity/auth/types";
 import type { EndpointLogger } from "../../../logger/types";
 import { frameExchangeTokens } from "../db";
 import { generateFrameId } from "../types";
@@ -103,23 +111,105 @@ export class VibeFrameConfigRepository {
     return url.toString();
   }
 
+  /**
+   * Identity the exchange token may carry. Only proven identity survives:
+   * - authToken: verified signature + live session; carries the token user's
+   *   own lead (a different body leadId is ignored).
+   * - leadId alone: carried only when it is the caller's own lead.
+   * A present but invalid authToken is refused (the integrator must know).
+   */
+  static async resolveFrameIdentity({
+    leadId,
+    authToken,
+    user,
+    locale,
+    logger,
+  }: {
+    leadId: string | undefined;
+    authToken: string | undefined;
+    user: JwtPayloadType;
+    locale: CountryLanguage;
+    logger: EndpointLogger;
+  }): Promise<
+    ResponseType<{ leadId: string | undefined; authToken: string | undefined }>
+  > {
+    if (authToken) {
+      const { AuthRepository } =
+        await import("../../../identity/auth/repository");
+      const verified = await AuthRepository.verifyJwt(
+        authToken,
+        logger,
+        locale,
+      );
+      const session = verified.success
+        ? await AuthRepository.validateSession(
+            authToken,
+            verified.data.id,
+            locale,
+            logger,
+          )
+        : null;
+      if (!verified.success || !session) {
+        logger.warn("[VibeFrame] Refused mount with an invalid authToken", {
+          tokenLength: authToken.length,
+          hasLeadId: Boolean(leadId),
+        });
+        const { t } = scopedTranslation.scopedT(locale);
+        return fail({
+          message: t("post.repository.invalidAuthToken"),
+          errorType: ErrorResponseTypes.UNAUTHORIZED,
+        });
+      }
+      if (leadId && leadId !== session.leadId) {
+        logger.warn(
+          "[VibeFrame] Ignored a leadId that is not the token user's",
+          {
+            userId: session.id,
+          },
+        );
+      }
+      return success({ leadId: session.leadId, authToken });
+    }
+    if (leadId && leadId !== user.leadId) {
+      logger.warn("[VibeFrame] Ignored an unproven leadId", {
+        callerIsPublic: user.isPublic,
+      });
+      return success({ leadId: undefined, authToken: undefined });
+    }
+    return success({ leadId, authToken: undefined });
+  }
+
   static async config({
     data,
+    user,
     locale,
     logger,
   }: {
     data: VibeFrameConfigRequestOutput;
+    user: JwtPayloadType;
     locale: CountryLanguage;
     logger: EndpointLogger;
   }): Promise<ResponseType<VibeFrameConfigResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
 
     try {
-      const { integrations, leadId, authToken } = data;
+      const { integrations } = data;
 
       if (!integrations || integrations.length === 0) {
         return success({ widgets: [] });
       }
+
+      const identity = await VibeFrameConfigRepository.resolveFrameIdentity({
+        leadId: data.leadId,
+        authToken: data.authToken,
+        user,
+        locale,
+        logger,
+      });
+      if (!identity.success) {
+        return identity;
+      }
+      const { leadId, authToken } = identity.data;
 
       // leadId and authToken come from the POST body - provided by the host page.
       // Mint an exchange token only when there is identity to carry.

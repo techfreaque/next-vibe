@@ -30,9 +30,17 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
+import { resolveTaskOwnerUser } from "next-vibe/tasks/cron/resolve-task-user";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { chatThreads } from "../db";
+import { DEFAULT_CHAT_MODEL_ID } from "../../ai-stream/constants";
+import { runAutoQueueBranch } from "../../ai-stream/repository/intake/queue";
+import { runHeadlessIntakePhase } from "../../ai-stream/repository/setup/headless-intake-phase";
+import type { AiStreamPostRequestOutput } from "../../ai-stream/stream/definition";
+import { scopedTranslation as aiStreamTranslation } from "../../ai-stream/stream/i18n";
+import { NO_SKILL_ID } from "../../skills/constants";
+import { chatFolders, chatMessages, chatThreads } from "../db";
+import { ChatMessageRole, ThreadStreamingState } from "../enum";
 import rootPermissionsEndpoints from "../folders/[rootFolderId]/root-permissions/definition";
 import threadsEndpoints from "../threads/definition";
 import { ThreadsRepository } from "../threads/repository";

@@ -125,6 +125,8 @@ export const translations: typeof enTranslations = {
       endpointNotFound: "Endpunkt nicht gefunden",
       configFailed: "Konfigurationsantwort konnte nicht erstellt werden",
       tokenMintFailed: "Exchange-Token konnte nicht erstellt werden",
+      invalidAuthToken:
+        "Auth-Token abgelehnt. Gültiges Sitzungstoken übergeben oder weglassen.",
     },
     success: {
       configured: {

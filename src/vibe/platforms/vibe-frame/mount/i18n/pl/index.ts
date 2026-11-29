@@ -124,6 +124,8 @@ export const translations: typeof enTranslations = {
       endpointNotFound: "Endpoint nie został znaleziony",
       configFailed: "Nie udało się zbudować odpowiedzi konfiguracyjnej",
       tokenMintFailed: "Nie udało się utworzyć tokenu wymiany",
+      invalidAuthToken:
+        "Token uwierzytelniania odrzucony. Przekaż ważny token sesji albo go pomiń.",
     },
     success: {
       configured: {

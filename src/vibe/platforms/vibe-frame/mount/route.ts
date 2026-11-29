@@ -16,7 +16,7 @@ export const { POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, locale, logger }) =>
-      VibeFrameConfigRepository.config({ data, locale, logger }),
+    handler: ({ data, user, locale, logger }) =>
+      VibeFrameConfigRepository.config({ data, user, locale, logger }),
   },
 });
