@@ -14,6 +14,7 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 import { NextResponse } from "next-vibe/ui/lib/request";
 
 import {
+  AUTH_TOKEN_COOKIE_NAME,
   CSRF_REJECTED_HEADER_NAME,
   CSRF_RETRY_HEADER_NAME,
   CSRF_TOKEN_COOKIE_NAME,
@@ -163,6 +164,8 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       if (!csrfCheck.valid) {
         const origin = request.headers.get("origin");
         const parsedOrigin = origin === null ? null : URL.parse(origin);
+        const referer = request.headers.get("referer");
+        const parsedReferer = referer === null ? null : URL.parse(referer);
         // Our own client always echoes the cookie, so a rejection means the
         // page could not read it (duplicate cookie, foreign frame/webview)
         // or the request was not ours: say which from the wire.
@@ -188,6 +191,15 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           hasCsrfHeader: request.headers.has(CSRF_TOKEN_HEADER_NAME),
           hasRequestId: request.headers.get(REQUEST_ID_HEADER_NAME) !== null,
           hasLeadCookie: request.cookies.has(LEAD_ID_COOKIE_NAME),
+          hasSessionCookie: request.cookies.has(AUTH_TOKEN_COOKIE_NAME),
+          refererRelation:
+            referer === null
+              ? "missing"
+              : parsedReferer === null
+                ? "invalid"
+                : parsedReferer.origin === request.nextUrl.origin
+                  ? "same-origin"
+                  : "different-origin",
           csrfRetry,
         });
         const { t: sharedT } = sharedScopedTranslation.scopedT(locale);
