@@ -355,10 +355,10 @@ export function SubscriptionListContainer({
         tone: "danger",
       };
     }
+    const why =
+      subscription.cancellationReason ?? subscription.cancellationTrigger;
+    const reason = why ? ` · ${tSubscription(why)}` : "";
     if (subscription.status === SubscriptionStatus.CANCELED) {
-      const reason = subscription.cancellationReason
-        ? ` · ${tSubscription(subscription.cancellationReason)}`
-        : "";
       return {
         text: `${t("widget.canceledOn", {
           date: subscription.canceledAt
@@ -370,11 +370,11 @@ export function SubscriptionListContainer({
     }
     if (subscription.cancelAtPeriodEnd || subscription.cancelAt) {
       return {
-        text: t("widget.endsOn", {
+        text: `${t("widget.endsOn", {
           date: subscription.cancelAt
             ? formatDate(subscription.cancelAt, locale, "PP")
             : periodEnd,
-        }),
+        })}${reason}`,
         tone: "warning",
       };
     }
@@ -794,6 +794,9 @@ export function SubscriptionListContainer({
                   ? [t("widget.estimatedCharge")]
                   : []),
                 nextStep(subscription).text,
+                ...(subscription.cancellationComment
+                  ? [`"${subscription.cancellationComment}"`]
+                  : []),
                 tPayment(subscription.provider),
                 subscription.id,
               ].join(" · ")}
@@ -856,6 +859,11 @@ export function SubscriptionListContainer({
                     {subscription.paymentFailedAt &&
                       ` · ${t("get.response.subscriptions.paymentFailedAt")} ${formatDate(subscription.paymentFailedAt, locale, "PP")}`}
                   </Span>
+                  {subscription.cancellationComment && (
+                    <Span className="text-xs italic text-muted-foreground [overflow-wrap:anywhere]">
+                      {`"${subscription.cancellationComment}"`}
+                    </Span>
+                  )}
                 </Div>
                 <Div className="flex min-w-0 flex-wrap items-center gap-2 @md:flex-nowrap">
                   <StatusPill

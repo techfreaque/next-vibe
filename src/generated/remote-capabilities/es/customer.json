@@ -12466,15 +12466,104 @@
         },
         "reason": {
           "type": "form_field",
-          "fieldType": "text",
-          "label": "Motivo de la cancelación",
-          "description": "Cuéntanos por qué cancelas",
+          "fieldType": "select",
+          "label": "¿Por qué cancelas?",
+          "description": "Opcional. Elige lo que más se acerque.",
+          "placeholder": "Elige un motivo",
+          "options": [
+            {
+              "value": "enums.cancellation.tooExpensive",
+              "label": "enums.cancellation.tooExpensive"
+            },
+            {
+              "value": "enums.cancellation.missingFeatures",
+              "label": "enums.cancellation.missingFeatures"
+            },
+            {
+              "value": "enums.cancellation.switchingService",
+              "label": "enums.cancellation.switchingService"
+            },
+            {
+              "value": "enums.cancellation.unused",
+              "label": "enums.cancellation.unused"
+            },
+            {
+              "value": "enums.cancellation.customerService",
+              "label": "enums.cancellation.customerService"
+            },
+            {
+              "value": "enums.cancellation.tooComplex",
+              "label": "enums.cancellation.tooComplex"
+            },
+            {
+              "value": "enums.cancellation.lowQuality",
+              "label": "enums.cancellation.lowQuality"
+            },
+            {
+              "value": "enums.cancellation.other",
+              "label": "enums.cancellation.other"
+            }
+          ],
           "schema": {
             "def": {
               "type": "optional",
               "innerType": {
                 "def": {
-                  "type": "string"
+                  "type": "enum",
+                  "entries": {
+                    "TOO_EXPENSIVE": "enums.cancellation.tooExpensive",
+                    "MISSING_FEATURES": "enums.cancellation.missingFeatures",
+                    "SWITCHING_SERVICE": "enums.cancellation.switchingService",
+                    "UNUSED": "enums.cancellation.unused",
+                    "CUSTOMER_SERVICE": "enums.cancellation.customerService",
+                    "TOO_COMPLEX": "enums.cancellation.tooComplex",
+                    "LOW_QUALITY": "enums.cancellation.lowQuality",
+                    "OTHER": "enums.cancellation.other"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "TOO_EXPENSIVE": "enums.cancellation.tooExpensive",
+                  "MISSING_FEATURES": "enums.cancellation.missingFeatures",
+                  "SWITCHING_SERVICE": "enums.cancellation.switchingService",
+                  "UNUSED": "enums.cancellation.unused",
+                  "CUSTOMER_SERVICE": "enums.cancellation.customerService",
+                  "TOO_COMPLEX": "enums.cancellation.tooComplex",
+                  "LOW_QUALITY": "enums.cancellation.lowQuality",
+                  "OTHER": "enums.cancellation.other"
+                },
+                "options": [
+                  "enums.cancellation.tooExpensive",
+                  "enums.cancellation.missingFeatures",
+                  "enums.cancellation.switchingService",
+                  "enums.cancellation.unused",
+                  "enums.cancellation.customerService",
+                  "enums.cancellation.tooComplex",
+                  "enums.cancellation.lowQuality",
+                  "enums.cancellation.other"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "comment": {
+          "type": "form_field",
+          "fieldType": "textarea",
+          "label": "¿Qué deberíamos arreglar?",
+          "description": "Opcional. Llega directo al equipo.",
+          "placeholder": "¿Qué te habría hecho quedarte?",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
                 },
                 "type": "string"
               }

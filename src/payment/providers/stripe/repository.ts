@@ -20,6 +20,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import Stripe from "stripe";
 
 import { productsRepository } from "@/products/repository-client";
+import { stripeCancellationDetails } from "@/subscription/cancellation-details";
 
 import { ensureCheckoutTransaction } from "../../checkout/transaction";
 import { paymentInvoices } from "../../db";
@@ -30,6 +31,7 @@ import {
 } from "../../enum";
 import { paymentEnv } from "../../env";
 import type {
+  CancelSubscriptionFeedback,
   CheckoutSessionParams,
   CheckoutSessionResult,
   CustomerResult,
@@ -453,6 +455,15 @@ export class StripeProvider implements PaymentProvider {
         webhookData.cancel_at_period_end = eventData.cancel_at_period_end;
       }
       if (
+        "cancellation_details" in eventData &&
+        typeof eventData.cancellation_details === "object" &&
+        eventData.cancellation_details
+      ) {
+        webhookData.cancellation = stripeCancellationDetails(
+          eventData.cancellation_details,
+        );
+      }
+      if (
         "current_period_start" in eventData &&
         typeof eventData.current_period_start === "number"
       ) {
@@ -807,6 +818,7 @@ export class StripeProvider implements PaymentProvider {
     logger: EndpointLogger,
     locale: CountryLanguage,
     atPeriodEnd: boolean,
+    feedback?: CancelSubscriptionFeedback,
   ): Promise<ResponseType<void>> {
     const { t: tCancel } = scopedTranslation.scopedT(locale);
     const stripeClient = StripeProvider.getStripe();
@@ -820,12 +832,31 @@ export class StripeProvider implements PaymentProvider {
       // "Cancel at period end" must not end the subscription now:
       // subscriptions.cancel ends it at once and the deleted webhook then
       // marks the row CANCELED while the user still has paid time left.
+      // The in-app reason goes to Stripe too, so the dashboard and the
+      // webhooks that follow carry the same cancellation_details.
+      const cancellationDetails =
+        feedback?.stripeFeedback || feedback?.comment
+          ? {
+              ...(feedback.stripeFeedback
+                ? { feedback: feedback.stripeFeedback }
+                : {}),
+              ...(feedback.comment ? { comment: feedback.comment } : {}),
+            }
+          : undefined;
       if (atPeriodEnd) {
         await stripeClient.subscriptions.update(subscriptionId, {
           cancel_at_period_end: true,
+          ...(cancellationDetails
+            ? { cancellation_details: cancellationDetails }
+            : {}),
         });
       } else {
-        await stripeClient.subscriptions.cancel(subscriptionId);
+        await stripeClient.subscriptions.cancel(
+          subscriptionId,
+          cancellationDetails
+            ? { cancellation_details: cancellationDetails }
+            : undefined,
+        );
       }
 
       logger.info("Canceled Stripe subscription", {

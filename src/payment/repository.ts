@@ -1446,6 +1446,7 @@ export class PaymentRepository {
         subscriptionId,
         logger,
         locale,
+        data.cancellation,
       );
     } catch (error) {
       if (typeof error === "object" && error && "id" in error) {

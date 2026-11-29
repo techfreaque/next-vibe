@@ -75,6 +75,14 @@ export const whopMembershipSchema = z.object({
   current_period_start: z.string().nullable().optional(),
   current_period_end: z.string().nullable().optional(),
   canceled_at: z.string().nullable().optional(),
+  // Why the member canceled: category, the account's own option label as
+  // the member saw it, and the free-text note.
+  cancel_option: z.string().nullable().optional(),
+  cancellation_reason: z.string().nullable().optional(),
+  feedback_option: z
+    .object({ label: z.string().nullable().optional() })
+    .nullable()
+    .optional(),
   billing_period_days: z.number().nullable().optional(),
   manage_url: z.string().nullable().optional(),
   metadata: metadataSchema,

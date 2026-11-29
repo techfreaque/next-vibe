@@ -36,6 +36,7 @@ import {
   PaymentProvider as PaymentProviderEnum,
 } from "../../enum";
 import type {
+  CancelSubscriptionFeedback,
   CheckoutSessionParams,
   CheckoutSessionResult,
   CustomerResult,
@@ -437,6 +438,7 @@ export class WhopProvider implements PaymentProvider {
     logger: EndpointLogger,
     locale: CountryLanguage,
     atPeriodEnd: boolean,
+    feedback?: CancelSubscriptionFeedback,
   ): Promise<ResponseType<void>> {
     const { t } = scopedTranslation.scopedT(locale);
     if (!isWhopConfigured()) {
@@ -450,7 +452,11 @@ export class WhopProvider implements PaymentProvider {
       method: "POST",
       path: `/memberships/${encodeURIComponent(subscriptionId)}/cancel`,
       schema: whopMembershipSchema,
-      body: { cancel_at_period_end: atPeriodEnd },
+      // `reason` is Whop's free-form note: the in-app reason travels along.
+      body: {
+        cancel_at_period_end: atPeriodEnd,
+        ...(feedback?.note ? { reason: feedback.note } : {}),
+      },
     });
     if (!result.ok) {
       logger.error("Whop membership cancel failed", {

@@ -91,6 +91,8 @@ export const translations: typeof enTranslations = {
         cancelAtPeriodEnd: "Zrušenie na konci obdobia",
         canceledAt: "Zrušené",
         cancellationReason: "Dôvod zrušenia",
+        cancellationTrigger: "Ukončené kvôli",
+        cancellationComment: "Komentár zákazníka",
         provider: "Poskytovateľ",
         providerSubscriptionId: "ID u poskytovateľa",
       },

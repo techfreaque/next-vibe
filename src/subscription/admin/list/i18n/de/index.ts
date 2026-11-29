@@ -84,6 +84,8 @@ export const translations: typeof enTranslations = {
         cancelAtPeriodEnd: "Kündigung zum Ende",
         canceledAt: "Gekündigt am",
         cancellationReason: "Kündigungsgrund",
+        cancellationTrigger: "Beendet durch",
+        cancellationComment: "Kommentar des Kunden",
         provider: "Anbieter",
         providerSubscriptionId: "Anbieter-ID",
       },

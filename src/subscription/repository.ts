@@ -44,13 +44,26 @@ import {
 } from "../payment/providers/availability";
 import { getCryptoMinimumUsd } from "../payment/providers/nowpayments/min-amounts";
 import { StripeProvider } from "../payment/providers/stripe/repository";
-import type { WebhookData } from "../payment/providers/types";
+import type {
+  WebhookCancellationDetails,
+  WebhookData,
+} from "../payment/providers/types";
 import { getEnvAvailability } from "../vibe/agent/env-availability";
 import { getAvailableChatModelCount } from "../vibe/agent/models/all-models";
 import type {
   SubscriptionCancelDeleteRequestOutput,
   SubscriptionCancelDeleteResponseOutput,
 } from "./cancel/definition";
+import {
+  clearCancellation,
+  recordProviderCancellation,
+  sendCancellationAlertOnce,
+  storeCancellation,
+} from "./cancellation";
+import {
+  stripeCancellationDetails,
+  toStripeFeedback,
+} from "./cancellation-details";
 import type {
   SubscriptionCreatePostRequestOutput,
   SubscriptionCreatePostResponseOutput,
@@ -62,6 +75,8 @@ import type { SubscriptionPlanValue, SubscriptionStatusValue } from "./enum";
 import {
   BillingInterval,
   BillingIntervalDB,
+  CancellationSource,
+  CancellationTrigger,
   SubscriptionPlan,
   SubscriptionStatus,
 } from "./enum";
@@ -1187,17 +1202,51 @@ export class SubscriptionRepository {
 
       const subscription = currentSubscription[0];
 
+      // Reason first: a provider webhook racing this request (and its churn
+      // alert) already finds it.
+      const comment = data.comment?.trim() || null;
+      await storeCancellation(
+        subscription.id,
+        {
+          reason: data.reason ?? null,
+          feedback: null,
+          comment,
+          trigger: CancellationTrigger.CUSTOMER_REQUEST,
+        },
+        CancellationSource.IN_APP,
+      );
+
       // If has provider subscription ID, cancel with provider
       if (subscription.providerSubscriptionId) {
         const provider = getPaymentProvider(subscription.provider);
+        const stripeFeedback = data.reason
+          ? toStripeFeedback(data.reason)
+          : undefined;
         const cancelResult = await provider.cancelSubscription(
           subscription.providerSubscriptionId,
           logger,
           locale,
           data.cancelAtPeriodEnd,
+          {
+            stripeFeedback,
+            comment: comment ?? undefined,
+            note:
+              [stripeFeedback, comment].filter(Boolean).join(": ") || undefined,
+          },
         );
 
         if (!cancelResult.success) {
+          // Nothing was canceled: put the previous reason fields back.
+          await db
+            .update(subscriptions)
+            .set({
+              cancellationReason: subscription.cancellationReason,
+              cancellationFeedback: subscription.cancellationFeedback,
+              cancellationComment: subscription.cancellationComment,
+              cancellationTrigger: subscription.cancellationTrigger,
+              cancellationSource: subscription.cancellationSource,
+            })
+            .where(eq(subscriptions.id, subscription.id));
           return cancelResult;
         }
       }
@@ -1228,6 +1277,8 @@ export class SubscriptionRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
+
+      await sendCancellationAlertOnce(subscription.id, logger);
 
       return success({
         success: true,
@@ -1469,6 +1520,12 @@ export class SubscriptionRepository {
             cancelAt: null,
             canceledAt: null,
             endedAt: null,
+            cancellationReason: null,
+            cancellationFeedback: null,
+            cancellationComment: null,
+            cancellationTrigger: null,
+            cancellationSource: null,
+            cancellationAlertedAt: null,
             paymentFailedAt: null,
             gracePeriodEndsAt: null,
             status: SubscriptionStatus.ACTIVE,
@@ -2013,6 +2070,7 @@ export class SubscriptionRepository {
     logger: EndpointLogger,
     // oxlint-disable-next-line no-unused-vars
     _locale: CountryLanguage,
+    cancellation?: WebhookCancellationDetails,
   ): Promise<void> {
     try {
       const [subscription] = await db
@@ -2047,6 +2105,10 @@ export class SubscriptionRepository {
           updatedAt: now,
         })
         .where(eq(subscriptions.providerSubscriptionId, subscriptionId));
+
+      // Reason + one churn alert (none if the at-period-end cancel already
+      // sent it).
+      await recordProviderCancellation(subscription.id, cancellation, logger);
 
       logger.debug("Subscription canceled successfully", {
         subscriptionId,
@@ -2096,6 +2158,7 @@ export class SubscriptionRepository {
           state.id,
           logger,
           locale,
+          state.cancellation,
         );
         return;
       }
@@ -2151,6 +2214,15 @@ export class SubscriptionRepository {
           updatedAt: now,
         })
         .where(eq(subscriptions.id, subscription.id));
+      if (cancelAtPeriodEnd) {
+        await recordProviderCancellation(
+          subscription.id,
+          state.cancellation,
+          logger,
+        );
+      } else if (status === "active" || status === "trialing") {
+        await clearCancellation(subscription.id);
+      }
       logger.debug("Provider subscription state applied", {
         subscriptionId: state.id,
         status,
@@ -2248,6 +2320,12 @@ export class SubscriptionRepository {
       // Update subscription with proper period information
       // Clear grace period fields when subscription is active again
       const isActive = status === SubscriptionStatus.ACTIVE;
+      // Scheduled end: cancel_at_period_end, or cancel_at (newer Stripe
+      // portals and API versions schedule the end via cancel_at only).
+      const canceling =
+        fullSubscription.cancel_at_period_end ||
+        Boolean(fullSubscription.cancel_at) ||
+        status === SubscriptionStatus.CANCELED;
       await db
         .update(subscriptions)
         .set({
@@ -2259,12 +2337,29 @@ export class SubscriptionRepository {
           cancelAt: fullSubscription.cancel_at
             ? new Date(fullSubscription.cancel_at * 1000)
             : null,
+          ...(canceling && !subscription.canceledAt
+            ? {
+                canceledAt: fullSubscription.canceled_at
+                  ? new Date(fullSubscription.canceled_at * 1000)
+                  : new Date(),
+              }
+            : {}),
           ...(isActive
             ? { paymentFailedAt: null, gracePeriodEndsAt: null }
             : {}),
           updatedAt: new Date(),
         })
         .where(eq(subscriptions.providerSubscriptionId, fullSubscription.id));
+
+      if (canceling) {
+        await recordProviderCancellation(
+          subscription.id,
+          stripeCancellationDetails(fullSubscription.cancellation_details),
+          logger,
+        );
+      } else if (isActive || status === SubscriptionStatus.TRIALING) {
+        await clearCancellation(subscription.id);
+      }
 
       logger.debug("Subscription updated successfully", {
         subscriptionId: fullSubscription.id,

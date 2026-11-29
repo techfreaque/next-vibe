@@ -91,6 +91,8 @@ export const translations: typeof enTranslations = {
         cancelAtPeriodEnd: "Annulation en fin de période",
         canceledAt: "Annulé le",
         cancellationReason: "Motif d'annulation",
+        cancellationTrigger: "Terminé par",
+        cancellationComment: "Commentaire du client",
         provider: "Prestataire",
         providerSubscriptionId: "ID chez le prestataire",
       },

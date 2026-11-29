@@ -89,6 +89,8 @@ export const translations = {
         cancelAtPeriodEnd: "Cancel at end",
         canceledAt: "Canceled at",
         cancellationReason: "Cancel reason",
+        cancellationTrigger: "Ended by",
+        cancellationComment: "Customer comment",
         provider: "Provider",
         providerSubscriptionId: "Provider ID",
       },

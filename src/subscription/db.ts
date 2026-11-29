@@ -15,6 +15,8 @@ import {
   BillingInterval,
   BillingIntervalDB,
   CancellationReasonDB,
+  CancellationSourceDB,
+  CancellationTriggerDB,
   SubscriptionPlanDB,
   SubscriptionStatus,
   SubscriptionStatusDB,
@@ -53,8 +55,24 @@ export const subscriptions = pgTable("subscriptions", {
   cancelAt: timestamp("cancel_at", { withTimezone: true }), // When subscription will be canceled (Stripe cancel_at)
   canceledAt: timestamp("canceled_at", { withTimezone: true }),
   endedAt: timestamp("ended_at", { withTimezone: true }),
+  // Why it was canceled: normalized category (Stripe feedback, Whop
+  // cancel_option or the in-app picker), the provider's raw value or own
+  // label, the customer's free text, and what ended it (Stripe reason).
   cancellationReason: text("cancellation_reason", {
     enum: CancellationReasonDB,
+  }),
+  cancellationFeedback: text("cancellation_feedback"),
+  cancellationComment: text("cancellation_comment"),
+  cancellationTrigger: text("cancellation_trigger", {
+    enum: CancellationTriggerDB,
+  }),
+  cancellationSource: text("cancellation_source", {
+    enum: CancellationSourceDB,
+  }),
+  // Set once the ops churn alert for the current cancellation went out;
+  // cleared when the subscription is reactivated.
+  cancellationAlertedAt: timestamp("cancellation_alerted_at", {
+    withTimezone: true,
   }),
 
   // Grace period for failed payments

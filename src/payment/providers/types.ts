@@ -53,6 +53,22 @@ export interface CreditPackCheckoutSession {
 }
 
 /**
+ * Why a subscription was canceled, as the provider reports it.
+ * Stripe: cancellation_details; Whop: cancel_option, feedback_option.label,
+ * cancellation_reason. Normalized in subscription/cancellation-details.ts.
+ */
+export interface WebhookCancellationDetails {
+  /** What ended it (Stripe reason, e.g. cancellation_requested, payment_failed) */
+  reason?: string;
+  /** Customer's category code (Stripe feedback / Whop cancel_option) */
+  feedback?: string;
+  /** Account-defined option label the customer picked (Whop) */
+  feedbackLabel?: string;
+  /** Customer's free text */
+  comment?: string;
+}
+
+/**
  * Base type for webhook data objects
  * All provider webhook data must have an id
  */
@@ -71,6 +87,8 @@ export interface WebhookData {
   customer?: string | null;
   status?: string;
   cancel_at_period_end?: boolean;
+  /** Subscription: why it was canceled (when the provider sends it) */
+  cancellation?: WebhookCancellationDetails;
   current_period_start?: number;
   current_period_end?: number;
   amount_total?: number | null;
@@ -107,6 +125,28 @@ export interface WebhookData {
    */
   invoice?: string;
 }
+
+/**
+ * The customer's in-app cancel reason, forwarded to the provider so its
+ * dashboard and later webhooks carry it too.
+ */
+export interface CancelSubscriptionFeedback {
+  /** Stripe cancellation_details.feedback value */
+  stripeFeedback?: StripeCancellationFeedbackValue;
+  /** Human readable reason (category label + comment) for free-text fields */
+  note?: string;
+  comment?: string;
+}
+
+export type StripeCancellationFeedbackValue =
+  | "customer_service"
+  | "low_quality"
+  | "missing_features"
+  | "other"
+  | "switched_service"
+  | "too_complex"
+  | "too_expensive"
+  | "unused";
 
 export interface WebhookEvent<T extends WebhookData = WebhookData> {
   id: string;
@@ -161,5 +201,6 @@ export interface PaymentProvider {
     logger: EndpointLogger,
     locale: CountryLanguage,
     atPeriodEnd: boolean,
+    feedback?: CancelSubscriptionFeedback,
   ): Promise<ResponseType<void>>;
 }

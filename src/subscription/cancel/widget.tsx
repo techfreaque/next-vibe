@@ -30,7 +30,8 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import type { JSX } from "react";
 import { useState } from "react";
@@ -131,9 +132,13 @@ export function SubscriptionCancelContainer({
         fieldName="cancelAtPeriodEnd"
         field={withValue(children.cancelAtPeriodEnd, undefined, null)}
       />
-      <TextFieldWidget
+      <SelectFieldWidget
         fieldName="reason"
         field={withValue(children.reason, undefined, null)}
+      />
+      <TextareaFieldWidget
+        fieldName="comment"
+        field={withValue(children.comment, undefined, null)}
       />
 
       {/* Submit Button — opens confirmation dialog */}

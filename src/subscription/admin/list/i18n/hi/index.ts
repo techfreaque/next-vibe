@@ -91,6 +91,8 @@ export const translations: typeof enTranslations = {
         cancelAtPeriodEnd: "अंत में रद्द करें",
         canceledAt: "रद्द करने का समय",
         cancellationReason: "रद्द करने की वजह",
+        cancellationTrigger: "किस कारण खत्म हुआ",
+        cancellationComment: "ग्राहक की टिप्पणी",
         provider: "प्रोवाइडर",
         providerSubscriptionId: "प्रोवाइडर ID",
       },

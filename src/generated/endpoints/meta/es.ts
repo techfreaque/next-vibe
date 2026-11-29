@@ -19599,6 +19599,8 @@ export const endpointsMeta: EndpointMeta[] = [
                 cancelAtPeriodEnd: false,
                 canceledAt: null,
                 cancellationReason: null,
+                cancellationTrigger: null,
+                cancellationComment: null,
                 provider: "enums.paymentProvider.stripe",
                 providerSubscriptionId: "sub_audit_example",
               },
@@ -19866,7 +19868,11 @@ export const endpointsMeta: EndpointMeta[] = [
     tags: ["suscripción", "Cancelación"],
     examples: {
       inputs: {
-        default: { cancelAtPeriodEnd: true, reason: "No longer needed" },
+        default: {
+          cancelAtPeriodEnd: true,
+          reason: "enums.cancellation.unused",
+          comment: "Not using it enough this month",
+        },
       },
       responses: {
         default: {

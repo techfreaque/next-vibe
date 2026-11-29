@@ -25,6 +25,8 @@
 
 import { z } from "zod";
 
+import { whopCancellationDetails } from "@/subscription/cancellation-details";
+
 import type { WebhookData, WebhookEvent } from "../types";
 import {
   whopDisputeSchema,
@@ -256,6 +258,7 @@ function mapMembership(envelope: WhopEnvelope): WhopMapResult {
         id: membership.id,
         status: membership.status,
         cancel_at_period_end: membership.cancel_at_period_end ?? undefined,
+        cancellation: whopCancellationDetails(membership),
         current_period_start: isoToSeconds(membership.current_period_start),
         current_period_end: isoToSeconds(membership.current_period_end),
         metadata: stringMetadata(membership.metadata),

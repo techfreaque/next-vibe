@@ -32,6 +32,7 @@ import { PaymentProvider } from "@/payment/enum";
 import {
   BillingInterval,
   CancellationReason,
+  CancellationTrigger,
   SubscriptionPlan,
   SubscriptionPlanOptions,
   SubscriptionStatus,
@@ -342,6 +343,18 @@ const { GET } = createEndpoint({
                     "get.response.subscriptions.cancellationReason" as const,
                   schema: z.enum(CancellationReason).nullable(),
                 }),
+                cancellationTrigger: responseField(scopedTranslation, {
+                  type: WidgetType.TEXT,
+                  content:
+                    "get.response.subscriptions.cancellationTrigger" as const,
+                  schema: z.enum(CancellationTrigger).nullable(),
+                }),
+                cancellationComment: responseField(scopedTranslation, {
+                  type: WidgetType.TEXT,
+                  content:
+                    "get.response.subscriptions.cancellationComment" as const,
+                  schema: z.string().nullable(),
+                }),
                 provider: responseField(scopedTranslation, {
                   type: WidgetType.TEXT,
                   label: "get.response.subscriptions.provider" as const,
@@ -573,6 +586,8 @@ const { GET } = createEndpoint({
               cancelAtPeriodEnd: false,
               canceledAt: null,
               cancellationReason: null,
+              cancellationTrigger: null,
+              cancellationComment: null,
               provider: PaymentProvider.STRIPE,
               providerSubscriptionId: "sub_audit_example",
             },

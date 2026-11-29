@@ -64,8 +64,60 @@ export const {
   TOO_EXPENSIVE: "enums.cancellation.tooExpensive",
   MISSING_FEATURES: "enums.cancellation.missingFeatures",
   SWITCHING_SERVICE: "enums.cancellation.switchingService",
-  TEMPORARY_PAUSE: "enums.cancellation.temporaryPause",
+  UNUSED: "enums.cancellation.unused",
+  CUSTOMER_SERVICE: "enums.cancellation.customerService",
+  TOO_COMPLEX: "enums.cancellation.tooComplex",
+  LOW_QUALITY: "enums.cancellation.lowQuality",
+  // Whop-only categories (cancel_option); never offered in our own picker
+  TECHNICAL_ISSUES: "enums.cancellation.technicalIssues",
+  BAD_EXPERIENCE: "enums.cancellation.badExperience",
   OTHER: "enums.cancellation.other",
+});
+
+/**
+ * Reasons offered in the in-app cancel picker: exactly Stripe's
+ * cancellation_details.feedback set (same values as CancellationReason), so
+ * the pick round-trips to Stripe.
+ */
+export const {
+  enum: CancellationPickerReason,
+  options: CancellationPickerReasonOptions,
+  Value: CancellationPickerReasonValue,
+} = createEnumOptions(scopedTranslation, {
+  TOO_EXPENSIVE: CancellationReason.TOO_EXPENSIVE,
+  MISSING_FEATURES: CancellationReason.MISSING_FEATURES,
+  SWITCHING_SERVICE: CancellationReason.SWITCHING_SERVICE,
+  UNUSED: CancellationReason.UNUSED,
+  CUSTOMER_SERVICE: CancellationReason.CUSTOMER_SERVICE,
+  TOO_COMPLEX: CancellationReason.TOO_COMPLEX,
+  LOW_QUALITY: CancellationReason.LOW_QUALITY,
+  OTHER: CancellationReason.OTHER,
+});
+
+/**
+ * What ended the subscription (Stripe cancellation_details.reason)
+ */
+export const {
+  enum: CancellationTrigger,
+  options: CancellationTriggerOptions,
+  Value: CancellationTriggerValue,
+} = createEnumOptions(scopedTranslation, {
+  CUSTOMER_REQUEST: "enums.cancellationTrigger.customerRequest",
+  PAYMENT_FAILED: "enums.cancellationTrigger.paymentFailed",
+  PAYMENT_DISPUTED: "enums.cancellationTrigger.paymentDisputed",
+  RETENTION_POLICY: "enums.cancellationTrigger.retentionPolicy",
+});
+
+/**
+ * Where the stored reason came from
+ */
+export const {
+  enum: CancellationSource,
+  options: CancellationSourceOptions,
+  Value: CancellationSourceValue,
+} = createEnumOptions(scopedTranslation, {
+  PROVIDER: "enums.cancellationSource.provider",
+  IN_APP: "enums.cancellationSource.inApp",
 });
 
 /**
@@ -99,6 +151,23 @@ export const CancellationReasonDB = [
   CancellationReason.TOO_EXPENSIVE,
   CancellationReason.MISSING_FEATURES,
   CancellationReason.SWITCHING_SERVICE,
-  CancellationReason.TEMPORARY_PAUSE,
+  CancellationReason.UNUSED,
+  CancellationReason.CUSTOMER_SERVICE,
+  CancellationReason.TOO_COMPLEX,
+  CancellationReason.LOW_QUALITY,
+  CancellationReason.TECHNICAL_ISSUES,
+  CancellationReason.BAD_EXPERIENCE,
   CancellationReason.OTHER,
+] as const;
+
+export const CancellationTriggerDB = [
+  CancellationTrigger.CUSTOMER_REQUEST,
+  CancellationTrigger.PAYMENT_FAILED,
+  CancellationTrigger.PAYMENT_DISPUTED,
+  CancellationTrigger.RETENTION_POLICY,
+] as const;
+
+export const CancellationSourceDB = [
+  CancellationSource.PROVIDER,
+  CancellationSource.IN_APP,
 ] as const;
