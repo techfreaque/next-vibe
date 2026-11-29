@@ -162,7 +162,7 @@ export class WebSearchRepository {
     // Failover: on error or empty results continue with the next provider
     // (explicit providers have a chain of one, so no failover there).
     let lastResult: ResponseType<WebSearchResponse> | null = null;
-    for (const providerConfig of chain) {
+    for (const [index, providerConfig] of chain.entries()) {
       logger.info("Web search dispatching", {
         provider: providerConfig.id,
         query: data.query.slice(0, 50),
@@ -179,9 +179,23 @@ export class WebSearchRepository {
 
       if (result.success && result.data.results.length === 0) {
         lastResult = result;
-        logger.warn("Web search provider returned no results, trying next", {
-          provider: providerConfig.id,
-        });
+        const nextProvider = chain[index + 1]?.id;
+        logger.warn(
+          nextProvider
+            ? "Web search provider returned no results, trying next"
+            : "Web search provider returned no results, chain exhausted",
+          {
+            provider: providerConfig.id,
+            phases: {
+              attempt: index + 1,
+              providerCount: chain.length,
+              nextProvider: nextProvider ?? null,
+              freshness: options.freshness ?? null,
+              includeNews: options.includeNews ?? false,
+              maxResults: options.maxResults ?? null,
+            },
+          },
+        );
         continue;
       }
       if (!result.success) {

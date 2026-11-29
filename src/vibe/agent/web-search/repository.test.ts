@@ -112,6 +112,27 @@ describe("web search settlement", () => {
     );
   });
 
+  it("records the next engine and distinguishes an exhausted empty-result chain", async () => {
+    stubEngine(SearchProvider.BRAVE, []);
+    stubEngine(SearchProvider.MOJEEK, []);
+    disableEngine(SearchProvider.YEP);
+    disableEngine(SearchProvider.KAGI);
+    const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
+    restores.push(() => warning.mockRestore());
+    const result = await run({}, Platform.AI);
+    expect(result.success).toBe(true);
+    expect(warning.mock.calls).toEqual([
+      ["Web search provider returned no results, trying next", expect.objectContaining({
+        provider: SearchProvider.BRAVE,
+        phases: expect.objectContaining({ attempt: 1, providerCount: 2, nextProvider: SearchProvider.MOJEEK }),
+      })],
+      ["Web search provider returned no results, chain exhausted", expect.objectContaining({
+        provider: SearchProvider.MOJEEK,
+        phases: expect.objectContaining({ attempt: 2, providerCount: 2, nextProvider: null }),
+      })],
+    ]);
+  });
+
   it("failover to Kagi bills the cost difference to Kagi", async () => {
     disableEngine(SearchProvider.BRAVE);
     disableEngine(SearchProvider.MOJEEK);
