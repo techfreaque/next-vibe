@@ -182,6 +182,7 @@ function logValidationFailure(
 ): void {
   const raw = call.rawArgs ?? call.args;
   const target = modelDispatchControls(call.toolName, raw).wrappedToolName;
+  const input = isPlainRecord(raw) ? raw["input"] : undefined;
   state.p.logger.warn("[AI Stream] Invalid model tool arguments", {
     model: state.p.model,
     toolName: loggedToolName(call.toolName),
@@ -190,6 +191,10 @@ function logValidationFailure(
     args: toolArgsForLog(raw),
     toolValidationTurnEvidence: {
       issues: safeToolIssues(issues, raw),
+      wrapperInputEncoding:
+        call.toolName === EXECUTE_TOOL_ALIAS
+          ? describeExecuteToolInputEncoding(input)
+          : undefined,
       apiProvider: state.p.modelConfig.apiProvider,
       providerModel: state.p.modelConfig.providerModel,
       offeredToolCount: Object.keys(state.p.tools ?? {}).length,

@@ -359,6 +359,23 @@ it.each([
   },
 );
 
+it("reports the encoding of an invalid wrapped string without storing its contents", async () => {
+  const invalid = { toolName: "rename-thread", input: "private plain text" };
+  const { loop, warnings } = makeRenameReplay([
+    { answer: "Hello!", args: invalid },
+    { args: rename },
+  ]);
+  await loop.run();
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    issueKind: "wrapper-input-not-object",
+    toolValidationTurnEvidence: { wrapperInputEncoding: "plain-text" },
+  });
+  expect(JSON.stringify(warning)).not.toContain("private plain text");
+});
+
 it("preserves a target validation error and lets the model correct an endLoop call", async () => {
   const missingTitle = { toolName: "rename-thread", callbackMode: "endLoop" };
   const { loop, replay, dispatch, stored } = makeRenameReplay([
