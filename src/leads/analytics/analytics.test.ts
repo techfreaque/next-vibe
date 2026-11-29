@@ -215,6 +215,22 @@ test("acquisition renders the response dimension in CLI and MCP breakdown header
   expect(data.dimensionUsed).toBe(LeadDimension.COUNTRY);
   expect(data.breakdown.map((row) => row.key)).toContain("BR");
 
+  const agentsReport = await AcquisitionReportRepository.getReport(
+    definition.GET.requestSchema.parse({
+      ...window,
+      dimension: LeadDimension.BOT_FAMILY,
+    }),
+    t,
+    logger,
+  );
+  expect(agentsReport.success).toBe(true);
+  if (agentsReport.success) {
+    expect(agentsReport.data.agents).toEqual(
+      agentsReport.data.breakdown.slice(0, 20),
+    );
+    expect(agentsReport.data.agents).toEqual(data.agents);
+  }
+
   for (const platform of [Platform.CLI, Platform.MCP]) {
     const output = await CliResultFormatter.renderWithEndpoint(
       data,

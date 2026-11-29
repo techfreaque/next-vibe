@@ -117,7 +117,7 @@ interface AcquisitionTotals {
 function segmentCte(
   win: AnalyticsWindow,
   filters: LeadSegmentFilters,
-  columns: SQL = sql`*`,
+  columns: SQL,
 ): SQL {
   return sql`seg AS (
     SELECT ${columns} FROM (${leadFactsSql(relevantLeadsCondition(win))}) f
@@ -413,6 +413,13 @@ export async function computeAcquisitionBreakdown(
   const crawlerFilter = crawlerDimKey
     ? crawlerVisitsCondition(filters)
     : sql`FALSE`;
+  // This CTE is reused by the lead and revenue aggregates. Keep only the
+  // selected dimension and the fields they both can need.
+  const segment = segmentCte(
+    win,
+    filters,
+    sql`${key} AS key, f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family`,
+  );
   const { rows } = await db.execute<
     QueryResultRow & {
       key: string | null;
@@ -425,7 +432,7 @@ export async function computeAcquisitionBreakdown(
       revenueUsd: number;
     }
   >(sql`
-    WITH ${segmentCte(win, filters)},
+    WITH ${segment},
     user_revenue AS (
       SELECT p.user_id, sum(${usdSql("p.amount", "p.currency")})::float8 AS usd
       FROM payment_transactions p
@@ -433,10 +440,9 @@ export async function computeAcquisitionBreakdown(
         AND ${w(sql`p.created_at`)}
       GROUP BY p.user_id
     ),
-    keyed AS (SELECT ${key} AS key, * FROM seg f),
     row_revenue AS (
       SELECT ru.key, coalesce(sum(ur.usd), 0)::float8 AS usd
-      FROM (SELECT DISTINCT key, user_id FROM keyed WHERE user_id IS NOT NULL) ru
+      FROM (SELECT DISTINCT key, user_id FROM seg WHERE user_id IS NOT NULL) ru
       JOIN user_revenue ur ON ur.user_id = ru.user_id
       GROUP BY ru.key
     ),
@@ -452,7 +458,7 @@ export async function computeAcquisitionBreakdown(
         count(*) FILTER (WHERE ${w(sql`f.created_at`)} AND ${isBot(sql`f.bot_family`)})::int AS "botLeads",
         count(DISTINCT f.user_id) FILTER (WHERE ${w(sql`f.signed_up_at`)})::int AS signups,
         count(DISTINCT f.user_id) FILTER (WHERE ${w(sql`f.first_paid_at`)})::int AS payers
-      FROM keyed f
+      FROM seg f
       LEFT JOIN visit_counts vc ON vc.lead_id = f.id
       GROUP BY 1
     ),
@@ -560,14 +566,38 @@ export class AcquisitionReportRepository {
     t: AcquisitionReportT,
     logger: EndpointLogger,
   ): Promise<ResponseType<AcquisitionReportResponseOutput>> {
+    const dimension = data.dimension ?? LeadDimension.CHANNEL;
+    let failedPhase: string | undefined;
+    const reportQuery = <T>(
+      phase: "window" | "core" | "breakdown" | "agents" | "coverage",
+      query: Promise<T>,
+    ): Promise<T> =>
+      query.catch((error) => {
+        failedPhase ??= phase;
+        return Promise.reject(error);
+      });
     try {
-      const win = await resolveLeadWindow(data);
-      const dimension = data.dimension ?? LeadDimension.CHANNEL;
-      const [core, breakdown, agents, dataCoverage] = await Promise.all([
-        computeAcquisitionCore(win, data),
+      const win = await reportQuery("window", resolveLeadWindow(data));
+      const coreQuery = reportQuery("core", computeAcquisitionCore(win, data));
+      const breakdownQuery = reportQuery(
+        "breakdown",
         computeAcquisitionBreakdown(win, data, dimension),
-        computeAcquisitionBreakdown(win, data, LeadDimension.BOT_FAMILY, 20),
-        coverage(),
+      );
+      const [core, breakdown, agents, dataCoverage] = await Promise.all([
+        coreQuery,
+        breakdownQuery,
+        dimension === LeadDimension.BOT_FAMILY
+          ? breakdownQuery.then((rows) => rows.slice(0, 20))
+          : reportQuery(
+              "agents",
+              computeAcquisitionBreakdown(
+                win,
+                data,
+                LeadDimension.BOT_FAMILY,
+                20,
+              ),
+            ),
+        reportQuery("coverage", coverage()),
       ]);
       return success({
         dimensionUsed: dimension,
@@ -579,7 +609,10 @@ export class AcquisitionReportRepository {
         coverage: dataCoverage,
       });
     } catch (error) {
-      logger.error("Acquisition report failed", parseError(error));
+      logger.error("Acquisition report failed", parseError(error), {
+        queryPhase: failedPhase ?? "window",
+        dimension,
+      });
       return fail({
         message: t("get.errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
