@@ -92,6 +92,41 @@ describe("Scrappey proxy failures", () => {
     ]);
   });
 
+  it("keeps the separate scraper request IDs and envelope statuses after a proxy refusal", async () => {
+    let attempts = 0;
+    const result = await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+      "https://example.test",
+      proxyResponse(() => {
+        attempts++;
+        return Response.json(
+          { status: "failed", solution: { verified: false, ...(attempts === 1 ? { statusCode: 407 } : {}) } },
+          { status: 500, headers: { "x-request-id": `scrape-${attempts}` } },
+        );
+      }),
+    );
+    expect(result.scraperAttempts).toMatchObject([
+      { mode: "browser", proxyRequestId: "scrape-1", proxyBodyStatus: "failed", targetStatusCode: 407 },
+      { mode: "request", proxyRequestId: "scrape-2", proxyBodyStatus: "failed", solutionVerified: false },
+    ]);
+  });
+
+  it("keeps a Bun socket code when no scraper headers arrived", async () => {
+    const result = await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+      "https://example.test",
+      Object.assign(
+        () =>
+          Promise.reject(
+            Object.assign(new Error("connection reset"), { code: "ECONNRESET" }),
+          ),
+        { preconnect: fetch.preconnect },
+      ),
+    );
+    expect(result.scraperAttempts?.map((attempt) => attempt.transportCode)).toEqual([
+      "ECONNRESET",
+      "ECONNRESET",
+    ]);
+  });
+
   it("falls back to plain-request mode when the browser run sends no headers", async () => {
     const bodies: string[] = [];
     const fetchImpl = Object.assign(

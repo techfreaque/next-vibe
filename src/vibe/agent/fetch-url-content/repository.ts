@@ -73,6 +73,8 @@ export interface ScrapeAttempt {
   bodyMs?: number;
   proxyBodyRead?: "complete" | "deadline" | "stream-error";
   solutionVerified?: boolean;
+  proxyRequestId?: string;
+  proxyBodyStatus?: string;
   transportCode?: string;
   failureStage?: "proxy-headers" | "proxy-body" | "proxy-status";
   upstreamStatus?: number;
@@ -94,6 +96,7 @@ type FetchResult<T> =
       bodyMs?: number;
       transportCode?: string;
       proxyBodyStatus?: string;
+      proxyRequestId?: string;
       proxyBodyRead?: "complete" | "deadline" | "stream-error";
       targetStatusCode?: number;
       solutionVerified?: boolean;
@@ -318,6 +321,21 @@ export function shouldRetryInRequestMode(failure: {
   return status === undefined || status < 300 || status >= 500;
 }
 
+function scraperTransportCode(error: Error): string | undefined {
+  for (const source of [error.cause, error]) {
+    if (
+      source &&
+      typeof source === "object" &&
+      "code" in source &&
+      typeof source.code === "string" &&
+      /^(?:E[A-Z0-9_]{2,32}|UND_ERR_[A-Z_]{1,32})$/.test(source.code)
+    ) {
+      return source.code;
+    }
+  }
+  return undefined;
+}
+
 class FetchUrlService {
   /**
    * Scrappey solves anti-bot pages in a real browser; ordinary pages (Google
@@ -489,6 +507,8 @@ class FetchUrlService {
             bodyMs: result.bodyMs,
             transportCode: result.transportCode,
             proxyBodyRead: result.proxyBodyRead,
+            proxyBodyStatus: result.proxyBodyStatus,
+            proxyRequestId: result.proxyRequestId,
             solutionVerified: result.solutionVerified,
             upstreamStatus: result.upstreamStatus,
             targetStatusCode: result.targetStatusCode,
@@ -562,6 +582,11 @@ class FetchUrlService {
           proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
           deadlineFired: signal.aborted,
           proxyBodyStatus: statusEvidence?.status,
+          // Keep the scraper's correlation ID with each failed mode. A retry
+          // is a separate request, even when both return HTTP 500.
+          proxyRequestId: response.headers
+            .get("x-request-id")
+            ?.match(/^[a-zA-Z0-9._:-]{1,128}$/)?.[0],
           proxyBodyRead,
           targetStatusCode: statusEvidence?.solution?.statusCode,
           solutionVerified: statusEvidence?.solution?.verified,
@@ -605,10 +630,8 @@ class FetchUrlService {
         error: `Failed to fetch from Scrappey: ${errorMessage}`,
         headersMs: headersAt === undefined ? undefined : Math.round(headersAt - proxyStartedAt),
         bodyMs: headersAt === undefined ? undefined : Math.round(performance.now() - headersAt),
-        transportCode: error instanceof Error && error.cause instanceof Error &&
-          "code" in error.cause && typeof error.cause.code === "string" &&
-          /^(?:E[A-Z0-9_]{2,32}|UND_ERR_[A-Z_]{1,32})$/.test(error.cause.code)
-            ? error.cause.code : undefined,
+        transportCode:
+          error instanceof Error ? scraperTransportCode(error) : undefined,
         proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
         deadlineFired: signal.aborted,
         isTimeout,
