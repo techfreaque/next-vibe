@@ -1,5 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
+import { aiToolPolicy } from "@/generated/endpoints/meta/ai-tool-policy";
+import { endpointsMeta } from "@/generated/endpoints/meta/en";
+
 import type { EndpointMeta } from "../../../core/definition/endpoints-meta";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
@@ -28,6 +31,21 @@ const tool: EndpointMeta = {
 };
 
 describe("tool navigation preferences", () => {
+  it("keeps the compact AI policy catalog in sync with the endpoint catalog", () => {
+    expect(aiToolPolicy).toEqual(
+      endpointsMeta.map(({ toolName, category, navigation, admin }) => ({
+        toolName,
+        category,
+        ...(navigation?.aiEnabled === undefined
+          ? {}
+          : { navigation: { aiEnabled: navigation.aiEnabled } }),
+        ...(admin?.configuredWhen === undefined
+          ? {}
+          : { admin: { configuredWhen: admin.configuredWhen } }),
+      })),
+    );
+  });
+
   it("merges sparse choices over the legacy list without replacing other surfaces", () => {
     const prefs = withToolPreference(
       withToolPreference(

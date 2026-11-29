@@ -1432,21 +1432,6 @@ export class ServerStartRepository {
         logger.warn("Email renderer warmup failed", {
           error: parseError(error).message,
         });
-      })
-      .then(async () => {
-        if (ServerStartRepository.nextServerShuttingDown) {
-          return undefined;
-        }
-        // Load the ~1 MB endpoint meta for the AI tool policy off the request
-        // path; otherwise the first chat request stalls the event loop.
-        const { prewarmAiToolPolicy } =
-          await import("../../../agent/chat/settings/ai-tool-policy");
-        return prewarmAiToolPolicy();
-      })
-      .catch((error) => {
-        logger.warn("AI tool policy warmup failed", {
-          error: parseError(error).message,
-        });
       });
   }
 

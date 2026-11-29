@@ -110,7 +110,7 @@ export function isToolPinnedByDefault(
 }
 
 export function isAiToolEnabled(
-  tool: EndpointMeta,
+  tool: Pick<EndpointMeta, "toolName" | "navigation">,
   category: ToolNavigationDefaults | undefined,
   preferences: ToolPreferences,
 ): boolean {

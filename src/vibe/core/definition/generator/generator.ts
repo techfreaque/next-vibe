@@ -58,6 +58,7 @@ export const generator: GeneratorDefinition = {
   output: [
     `${GENERATED_DIR}/endpoints/endpoint.ts`,
     `${GENERATED_DIR}/endpoints/endpoint-dev.ts`,
+    `${GENERATED_DIR}/endpoints/meta/ai-tool-policy.ts`,
     `${GENERATED_DIR}/endpoints/alias-map.ts`,
     `${GENERATED_DIR}/endpoints/alias-map-dev.ts`,
     `${GENERATED_DIR}/endpoints/hot-paths.ts`,

@@ -61,9 +61,8 @@ type EndpointMetaDraft = EndpointMeta & { canonicalName: string };
 // ─── Repository ──────────────────────────────────────────────────────────────
 
 /**
- * Generate per-locale endpoint metadata (default-pins.ts + en/de/pl.ts). Consumes
- * shared definition/route file lists; pre-translates via each endpoint's own
- * scopedTranslation. Byte-identical to the former tooling/generators/endpoints-meta.
+ * Generate per-locale endpoint metadata and the locale-independent pin and
+ * policy catalogs. Pre-translates via each endpoint's own scopedTranslation.
  */
 export async function generateEndpointsMeta(
   ctx: GeneratorContext,
@@ -164,6 +163,16 @@ class EndpointsMetaGenerator {
       const defaultPinsContent =
         EndpointsMetaGenerator.renderDefaultPins(loadedEndpoints);
       await writeGeneratedFile(defaultPinsFile, defaultPinsContent);
+      filesWritten++;
+
+      const aiToolPolicyFile = join(outputDir, "ai-tool-policy.ts");
+      await writeGeneratedFile(
+        aiToolPolicyFile,
+        EndpointsMetaGenerator.renderAiToolPolicy(
+          loadedEndpoints,
+          aiToolPolicyFile,
+        ),
+      );
       filesWritten++;
 
       // ── 5. Generate one file per locale ─────────────────────────────────
@@ -511,6 +520,39 @@ class EndpointsMetaGenerator {
 import type { EndpointMeta } from "${getRelativeImportPath(ENDPOINTS_META_MODULE, outputFile)}";
 
 export const endpointsMeta: EndpointMeta[] = ${entriesTs};
+`;
+  }
+
+  private static renderAiToolPolicy(
+    loaded: Array<{ definition: CreateApiEndpointAny }>,
+    outputFile: string,
+  ): string {
+    const entries = loaded.map(({ definition }) => {
+      const aiEnabled = definition.navigation?.aiEnabled;
+      const configuredWhen = definition.admin?.configuredWhen;
+      return {
+        toolName: getPreferredToolName(definition),
+        category: definition.category,
+        ...(aiEnabled === undefined ? {} : { navigation: { aiEnabled } }),
+        ...(configuredWhen === undefined ? {} : { admin: { configuredWhen } }),
+      };
+    });
+    const header = generateFileHeader(
+      "AUTO-GENERATED FILE - DO NOT EDIT",
+      "generators/endpoints-meta",
+      { entries: entries.length },
+    );
+
+    return `${header}
+
+import type { EndpointMeta } from "${getRelativeImportPath(ENDPOINTS_META_MODULE, outputFile)}";
+
+type AiToolPolicyEntry = Pick<
+  EndpointMeta,
+  "toolName" | "category" | "navigation" | "admin"
+>;
+
+export const aiToolPolicy: AiToolPolicyEntry[] = ${jsonToTs(entries)};
 `;
   }
 
