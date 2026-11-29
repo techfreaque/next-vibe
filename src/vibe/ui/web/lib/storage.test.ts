@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
 import type { EndpointLogger, LoggerMetadata } from "../../../logger/types";
 import {
+  createIndexedDbBackend,
   createLargeStorage,
   getLocalItem,
   type LargeStoreBackend,
@@ -182,6 +183,60 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       originQuotaBytes: 2,
       indexedDbStage: "transaction-abort",
     });
+  });
+
+  it("reports the request error before the transaction receives it", async () => {
+    const open = new EventTarget();
+    const request = new EventTarget();
+    const transaction = new EventTarget();
+    Object.assign(transaction, {
+      error: null,
+      objectStore: () => ({
+        put: () => {
+          queueMicrotask(() => {
+            request.dispatchEvent(new Event("error"));
+            transaction.dispatchEvent(new Event("error"));
+          });
+          return request;
+        },
+      }),
+    });
+    Object.assign(request, {
+      error: new DOMException("Write refused", "QuotaExceededError"),
+    });
+    Object.assign(open, {
+      result: Object.assign(new EventTarget(), {
+        objectStoreNames: { contains: () => true },
+        transaction: () => transaction,
+      }),
+    });
+    const original = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+    Object.defineProperty(globalThis, "indexedDB", {
+      configurable: true,
+      value: {
+        open: () => {
+          queueMicrotask(() => open.dispatchEvent(new Event("success")));
+          return open;
+        },
+      },
+    });
+    try {
+      const backend = createIndexedDbBackend();
+      const store = createLargeStorage(() => backend);
+      await store.setItem("incognito_messages", "{}", logger);
+      expect(calls).toHaveLength(1);
+      expect(calls[0]?.context).toMatchObject({
+        errorName: "QuotaExceededError",
+        errorMessage: "Write refused",
+        indexedDbStage: "write-request",
+      });
+    } finally {
+      if (original) {
+        Object.defineProperty(globalThis, "indexedDB", original);
+      } else {
+        Reflect.deleteProperty(globalThis, "indexedDB");
+      }
+    }
   });
 
   it("reports an IndexedDB open failure on reads and keeps legacy data readable", async () => {

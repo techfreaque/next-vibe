@@ -473,6 +473,7 @@ interface LargeStoreFailure {
     | "transaction-setup"
     | "transaction-error"
     | "transaction-abort"
+    | "write-request"
     | "read-request";
 }
 
@@ -498,7 +499,7 @@ function domError(
  * IndexedDB backend. Opens the database lazily; returns null from `open` when
  * IndexedDB is missing (SSR, some privacy modes) so callers use localStorage.
  */
-function createIndexedDbBackend(): LargeStoreBackend | null {
+export function createIndexedDbBackend(): LargeStoreBackend | null {
   if (typeof indexedDB === "undefined") {
     return null;
   }
@@ -599,11 +600,16 @@ function createIndexedDbBackend(): LargeStoreBackend | null {
       try {
         const tx = db.value.transaction(IDB_STORE, "readwrite");
         const store = tx.objectStore(IDB_STORE);
-        if (mode === "put") {
-          store.put(value, key);
-        } else {
-          store.delete(key);
-        }
+        const request = mode === "put" ? store.put(value, key) : store.delete(key);
+        // A request error bubbles to the transaction before tx.error is set.
+        // Preserve the actual DOMException instead of reporting UnknownError.
+        request.addEventListener("error", () =>
+          resolve({
+            ok: false,
+            error: domError(request.error, "indexedDB write request failed"),
+            stage: "write-request",
+          }),
+        );
         // Resolve on commit: QuotaExceededError surfaces as a transaction abort
         tx.addEventListener("complete", () =>
           resolve({ ok: true, value: true }),
