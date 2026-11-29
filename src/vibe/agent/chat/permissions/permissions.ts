@@ -566,8 +566,25 @@ export async function canViewThread(
   logger: EndpointLogger,
   locale: CountryLanguage,
   allFolders: Record<string, ChatFolder> = {},
+  messageRead?: "list-messages" | "subscribe-messages",
 ): Promise<boolean> {
   const userId = user.id;
+
+  const deny = (gate: "moderation" | "owner-only" | "view-role-required"): false => {
+    if (messageRead) {
+      // Both transports return their ordinary denial. Only server logs carry
+      // the policy and ownership relationship, without thread or viewer IDs.
+      logger.warn("[Chat] Thread message access denied", {
+        operation: messageRead,
+        gate,
+        rootFolder: thread.rootFolderId,
+        accountOwner: thread.userId === null ? "unassigned" : "different-account",
+        actor: user.isPublic ? "guest" : "authenticated",
+        hasParentFolder: thread.folderId !== null,
+      });
+    }
+    return false;
+  };
 
   // Owner can always view
   if (userId && isOwner(userId, thread.userId)) {
@@ -582,7 +599,7 @@ export async function canViewThread(
   // Auto-hidden (under review) or removed by moderation: only the owner and
   // admins (handled above) may still open it
   if (thread.moderationStatus !== ThreadModerationStatus.VISIBLE) {
-    return false;
+    return deny("moderation");
   }
 
   // Build folder map for inheritance
@@ -595,7 +612,10 @@ export async function canViewThread(
   const effectiveRoles = getEffectiveRoles(thread, "rolesView", folderMap);
 
   // Check if user has required role
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
+  if (await hasRolePermission(user, effectiveRoles, logger, locale)) {
+    return true;
+  }
+  return deny(effectiveRoles.length === 0 ? "owner-only" : "view-role-required");
 }
 
 /**
