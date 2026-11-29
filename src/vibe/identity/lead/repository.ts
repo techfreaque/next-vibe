@@ -32,7 +32,10 @@ import {
 import { parseError } from "../../core/utils/parse-error";
 import { sanitizeLeadUrlMetadata } from "../../core/utils/telemetry-url";
 import { db, describeAppPoolCheckouts, rawPool } from "../../database";
-import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
+import {
+  databaseFailureDiagnostics,
+  leadEmailUniqueViolation,
+} from "../../database/error-diagnostics";
 import { withTransaction } from "../../database/utils/repository-helpers";
 import type { EndpointLogger } from "../../logger/types";
 import { users } from "../user/db";
@@ -44,6 +47,7 @@ import {
   leads,
   userLeadLinks,
 } from "./db";
+import { leadEmailPeerQuery } from "./email-index-evidence";
 import type {
   BatchOperationScopeValue,
   LeadSortFieldValue,
@@ -1542,37 +1546,30 @@ export class LeadsRepository {
         },
       );
     } catch (error) {
-      const parsed = parseError(error);
-      const cause = parsed.cause instanceof Error ? parsed.cause : parsed;
-      if ("constraint" in cause && cause.constraint === "leads_email_unique") {
-        // A lead whose email already sits on another lead: the corrupt
-        // leads_email_unique index (prod 2026-11-27, 18 duplicate groups)
-        // rejects every later update of the second row. Name the twins for
-        // the repair. lower() keeps the lookup off the broken index.
-        const twins = await db
-          .execute<{ id: string }>(
-            sql`SELECT d.id, d.created_at FROM leads d JOIN leads l
-              ON lower(d.email) = lower(l.email)
-              WHERE l.id = ${data.leadId}::uuid AND d.email IS NOT NULL
-              ORDER BY d.created_at LIMIT 5`,
-          )
+      const leadEmailConflict =
+        error instanceof Error ? leadEmailUniqueViolation(error) : undefined;
+      if (leadEmailConflict) {
+        const peerEvidence = await db
+          .execute<{ hasPeer: boolean }>(leadEmailPeerQuery(data.leadId))
           .then(
-            ({ rows }) => rows.map((row) => row.id).join(","),
+            ({ rows }) => (rows[0]?.hasPeer ? "confirmed" : "no-peer"),
             () => "lookup-failed",
           );
         logger.error(
-          "Error recording engagement: lead blocked by a duplicate email (leads_email_unique needs dedupe + REINDEX)",
-          parsed,
+          "Error recording engagement: lead email index rejected the transaction",
           {
-            constraint: "leads_email_unique",
-            leadId: data.leadId,
-            duplicateLeadIds: twins,
+            ...leadEmailConflict,
+            peerEvidence,
             engagementType: data.engagementType,
+            transactionCommitted: false,
           },
         );
-      } else {
-        logger.error("Error recording engagement", parsed);
+        return fail({
+          message: t("leadsErrors.leadsEngagement.post.error.server.title"),
+          errorType: ErrorResponseTypes.DATABASE_ERROR,
+        });
       }
+      logger.error("Error recording engagement", parseError(error));
       return fail({
         message: t("leadsErrors.leadsEngagement.post.error.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,

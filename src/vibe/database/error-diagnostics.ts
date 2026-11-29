@@ -3,6 +3,26 @@ import { DatabaseError } from "pg";
 
 import { isTransientConnectError } from "./pool";
 
+export function leadEmailUniqueViolation(
+  error: Error,
+):
+  | { databaseCode: "23505"; constraint: "leads_email_unique" }
+  | undefined {
+  let cause: Error | undefined = error;
+  for (let depth = 0; cause && depth < 8; depth++) {
+    if (
+      "code" in cause &&
+      cause.code === "23505" &&
+      "constraint" in cause &&
+      cause.constraint === "leads_email_unique"
+    ) {
+      return { databaseCode: "23505", constraint: "leads_email_unique" };
+    }
+    cause = cause.cause instanceof Error ? cause.cause : undefined;
+  }
+  return undefined;
+}
+
 /** Drizzle errors include bound values in their messages. Report only the
  * operation and driver diagnostics on paths that handle identity data. */
 export function databaseFailureDiagnostics(error: Error): {

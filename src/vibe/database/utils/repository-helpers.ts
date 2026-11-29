@@ -6,6 +6,7 @@ import { DatabaseError } from "pg";
 import { parseError } from "../../core/utils/parse-error";
 import type { EndpointLogger } from "../../logger/types";
 import { db } from "..";
+import { leadEmailUniqueViolation } from "../error-diagnostics";
 
 /**
  * Transaction Utilities
@@ -29,7 +30,14 @@ export async function withTransaction<T>(
     if (error instanceof TransactionRollbackError && onRollback) {
       return onRollback();
     }
-    logger.error("Transaction error", parseError(error));
+    const leadEmailConflict =
+      error instanceof Error ? leadEmailUniqueViolation(error) : undefined;
+    logger.error(
+      "Transaction error",
+      leadEmailConflict
+        ? { ...leadEmailConflict, transactionCommitted: false }
+        : parseError(error),
+    );
     // Re-throw the error to maintain compatibility with Drizzle's transaction API
     // This is a low-level utility that must preserve the original error handling behavior
     // eslint-disable-next-line restricted/restricted-syntax -- Database transaction wrapper needs to propagate errors

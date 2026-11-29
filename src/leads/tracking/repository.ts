@@ -181,13 +181,22 @@ export class LeadTrackingRepository {
       );
 
       if (!result.success || !result.data) {
+        const databaseFailure =
+          !result.success &&
+          result.errorType.errorKey ===
+            ErrorResponseTypes.DATABASE_ERROR.errorKey;
         logger.warn(
           "[LeadTracking] recordEngagementInternal returned no data",
           {
-            leadId: data.leadId,
             engagementType: data.engagementType,
-            success: result.success,
-            error: result.success ? undefined : result.message,
+            outcome: result.success
+              ? "empty-success"
+              : databaseFailure
+                ? "database-failure"
+                : "rejected",
+            errorKey: result.success ? undefined : result.errorType.errorKey,
+            engagementCommitted: databaseFailure ? false : undefined,
+            campaignEngagementUpdateSkipped: Boolean(data.campaignId),
           },
         );
         return result.success

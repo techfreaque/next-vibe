@@ -18,7 +18,10 @@ import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
-import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import {
+  databaseFailureDiagnostics,
+  leadEmailUniqueViolation,
+} from "next-vibe/database/error-diagnostics";
 import { leads } from "next-vibe/identity/lead/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -614,7 +617,12 @@ async function processEnrollment(
             enrollmentId: enrollment.id,
             leadId,
             sendId,
-            ...databaseFailureDiagnostics(parseError(error)),
+            ...(leadEmailUniqueViolation(error) ??
+              databaseFailureDiagnostics(error)),
+            providerMailSent: true,
+            deliveryRecorded: true,
+            leadStampPersisted: false,
+            retryDelivery: false,
           });
         });
     }
