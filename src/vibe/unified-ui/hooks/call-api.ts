@@ -560,6 +560,7 @@ function reportApiFailure(
     errorKey,
     errorCode: noHttpResponse ? null : errorCode,
     failurePhase: diag.phase ?? null,
+    ...requestProgress(diag),
     // Translated, display-ready text (field list for validation errors)
     errorMessage: String(response.message).slice(0, 500),
     causeKey: response.cause?.errorType?.errorKey ?? null,
