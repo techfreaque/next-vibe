@@ -28,7 +28,12 @@ const modelsLabImageResponse = z.object({
       z.string().transform((url) => (url ? [url] : [])),
     ])
     .nullish(),
-  proxy_links: z.union([z.array(z.string()), z.string()]).nullish(),
+  // The optional proxy field can have a different shape. Keep using the
+  // documented output field when the proxy links cannot be read.
+  proxy_links: z
+    .union([z.array(z.string()), z.string()])
+    .nullish()
+    .catch(null),
   generationTime: z.number().nullish(),
   message: z.string().nullish().catch(null),
   code: z.string().nullish(),
@@ -189,6 +194,15 @@ export async function generateImageWithModelsLab(params: {
     const proxyUrl = typeof proxy === "string" ? proxy : proxy?.[0];
     const imageUrl = proxyUrl || response.output?.[0];
     if (!imageUrl) {
+      logger.error("[ModelsLab Image] Completed response has no image URL", {
+        providerModel,
+        streamFailureEvidence: {
+          submittedJobId: submittedJobId ?? null,
+          reportedJobId: extractModelsLabJobId(response.id) ?? null,
+          outputCount: response.output?.length ?? 0,
+          proxyCount: Array.isArray(proxy) ? proxy.length : Number(!!proxy),
+        },
+      });
       return fail({
         message: t("post.errors.noImageUrl"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,

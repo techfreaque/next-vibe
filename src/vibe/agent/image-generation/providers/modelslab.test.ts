@@ -246,6 +246,45 @@ test("continues a v6 job when the polling response has a string output", async (
   ]);
 });
 
+test("keeps a ModelsLab job with unusable optional proxy links", async () => {
+  const { result, calls } = run("z-image-base", [
+    mockResponse({
+      status: "processing",
+      id: 123,
+      proxy_links: { pending: true },
+    }),
+    mockResponse({ status: "success", output: [IMAGE], proxy_links: false }),
+  ]);
+  expect(await result).toMatchObject({
+    success: true,
+    data: { imageUrl: IMAGE, providerJobId: "123" },
+  });
+  expect(calls.map(({ url }) => url)).toEqual([
+    `${API}/v6/images/text2img`,
+    `${API}/v6/images/fetch/123`,
+  ]);
+});
+
+test("reports a completed ModelsLab job with no usable image link", async () => {
+  using error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { result } = run("z-image-base", [
+    mockResponse({ status: "success", id: 123, proxy_links: false }),
+  ]);
+  expect((await result).success).toBe(false);
+  expect(error).toHaveBeenCalledWith(
+    "[ModelsLab Image] Completed response has no image URL",
+    {
+      providerModel: "z-image-base",
+      streamFailureEvidence: {
+        submittedJobId: "123",
+        reportedJobId: "123",
+        outputCount: 0,
+        proxyCount: 0,
+      },
+    },
+  );
+});
+
 test("rejects success for a reported model different from the requested model", async () => {
   const { result } = run("gen4_image", [
     mockResponse({
