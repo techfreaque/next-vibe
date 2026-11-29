@@ -75,7 +75,7 @@ export function generateVisionEnumFileContent(
 
   const header = `/**
  * AUTO-GENERATED - do not edit manually.
- * Source: chatModelDefinitions inputs field.
+ * Source: chatModelDefinitions inputs and context windows.
  * Re-run: vibe update-all-model-prices or vibe gen
  */
 
@@ -83,6 +83,7 @@ export function generateVisionEnumFileContent(
 
   return [
     header,
+    `export const MAX_CHAT_CONTEXT_WINDOW = ${String(Math.max(...Object.values(chatDefs).map((model) => model.contextWindow)))};\n\n`,
     buildEnumBlock("ImageVisionModelId", imageEntries),
     "\n",
     buildEnumBlock("VideoVisionModelId", videoEntries),

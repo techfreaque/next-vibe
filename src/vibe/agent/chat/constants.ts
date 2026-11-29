@@ -15,7 +15,7 @@ import {
   DEFAULT_WEB_PINNED_IDS,
 } from "@/generated/endpoints/meta/default-pins";
 
-import { chatModelDefinitions } from "../ai-stream/models-definitions";
+import { MAX_CHAT_CONTEXT_WINDOW } from "../ai-stream/vision-models.generated";
 import {
   CORTEX_DELETE_ALIAS,
   CORTEX_EDIT_ALIAS,
@@ -55,9 +55,7 @@ const CHARS_PER_TOKEN = 3.5;
  * UI is the SELECTED model's own context window (getAgentMessageMaxLength).
  */
 export const AGENT_MESSAGE_LENGTH = Math.floor(
-  Math.max(
-    ...Object.values(chatModelDefinitions).map((def) => def.contextWindow),
-  ) * CHARS_PER_TOKEN,
+  MAX_CHAT_CONTEXT_WINDOW * CHARS_PER_TOKEN,
 );
 
 /**

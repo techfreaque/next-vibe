@@ -5,9 +5,17 @@
 import { describe, expect, it } from "bun:test";
 
 import { AGENT_MESSAGE_LENGTH } from "../../chat/constants";
+import { chatModelDefinitions } from "../models-definitions";
+import { MAX_CHAT_CONTEXT_WINDOW } from "../vision-models.generated";
 import { messageContentSchema } from "./message-content-schema";
 
 describe("messageContentSchema", () => {
+  it("uses the widest catalog window without loading the catalog in chat constants", () => {
+    expect(MAX_CHAT_CONTEXT_WINDOW).toBe(
+      Math.max(...Object.values(chatModelDefinitions).map((model) => model.contextWindow)),
+    );
+  });
+
   it("MCS-1: a string passes unchanged", () => {
     expect(messageContentSchema.parse("Hello")).toBe("Hello");
   });

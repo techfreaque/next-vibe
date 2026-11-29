@@ -1,8 +1,10 @@
 /**
  * AUTO-GENERATED - do not edit manually.
- * Source: chatModelDefinitions inputs field.
+ * Source: chatModelDefinitions inputs and context windows.
  * Re-run: vibe update-all-model-prices or vibe gen
  */
+
+export const MAX_CHAT_CONTEXT_WINDOW = 2000000;
 
 export enum ImageVisionModelId {
   GPT_5_5 = "gpt-55",
