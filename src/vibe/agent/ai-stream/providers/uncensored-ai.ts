@@ -16,6 +16,7 @@ import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import { logProviderRequest } from "./shared/debug-file-logger";
+import { indexPromptTools } from "./shared/prompt-tool-call-parser";
 import {
   type OpenAIResponse as StreamingChunk,
   processStreamingResponseWithToolCalls,
@@ -261,6 +262,7 @@ export function createUncensoredAI(
         false,
         normalizeStreamRole,
         allowTools,
+        parsedBody.tools,
       );
     }
 
@@ -276,7 +278,7 @@ export function createUncensoredAI(
     }
 
     // For streaming request with JSON response, convert to SSE format
-    return createStreamingResponse(jsonResponse, logger);
+    return createStreamingResponse(jsonResponse, logger, parsedBody.tools);
   };
 
   return {
@@ -363,6 +365,7 @@ interface OpenAIResponse {
 function createStreamingResponse(
   jsonResponse: OpenAIResponse,
   logger: EndpointLogger,
+  tools: OpenAITool[] | undefined,
 ): Response {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
@@ -375,7 +378,11 @@ function createStreamingResponse(
 
       for (const choice of jsonResponse.choices || []) {
         const content = choice.message?.content || "";
-        const { textContent, toolCalls } = parseToolCalls(content, logger);
+        const { textContent, toolCalls } = parseToolCalls(
+          content,
+          logger,
+          indexPromptTools(tools),
+        );
 
         // Send role chunk
         controller.enqueue(
@@ -425,7 +432,7 @@ function createStreamingResponse(
             type: "function",
             function: {
               name: tc.name,
-              arguments: JSON.stringify(tc.arguments),
+              arguments: tc.rawArguments ?? JSON.stringify(tc.arguments),
             },
           }));
 

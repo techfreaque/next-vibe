@@ -12,8 +12,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { isStreamAbort } from "../../repository/core/constants";
 import {
-  type OpenAIToolCall,
-  parseToolCalls,
+  indexPromptTools,
+  type PromptToolIndex,
+  scanToolCalls,
+} from "./prompt-tool-call-parser";
+import type {
+  OpenAITool,
+  OpenAIToolCall,
 } from "./tool-calling-prompt-engineering";
 
 /**
@@ -66,25 +71,25 @@ export const MAX_TOOL_CALL_MARKUP_CHARS = 80_000;
 
 /**
  * How far `content` (from `from` on) can be forwarded as visible text.
- * - `confirmed`: a `<tool_calls>` block starts at `end`; everything after it
- *   is tool markup and is held back for parsing.
- * - otherwise a trailing `<`, `<to`, ... that may still grow into the tag is
- *   held back from `end`; text before it is safe. A `<` that can no longer
- *   become the tag ("a < b", "<table>") is plain text and is forwarded.
+ * - `confirmed`: a tool-call block (`<tool_calls>`, or with `tools` any
+ *   format in prompt-tool-call-parser.ts naming an offered tool) starts at
+ *   `end`; everything after it is tool markup and is held back for parsing.
+ * - otherwise markup that may still become a call (a trailing `<to`, an
+ *   unclosed ```json fence starting with `{"name"`, a "Tool calls:" header)
+ *   is held back from `end`; text before it is safe. Anything that can no
+ *   longer become a call ("a < b", "<table>", a JSON answer) is plain text.
  */
 export function forwardableEnd(
   content: string,
   from: number,
+  tools: PromptToolIndex | null = null,
 ): { end: number; confirmed: boolean } {
-  const tagIndex = content.indexOf(TOOL_CALLS_TAG, from);
-  if (tagIndex !== -1) {
-    return { end: tagIndex, confirmed: true };
+  const scan = scanToolCalls(content, from, tools, false, null);
+  const block = scan.blocks[0];
+  if (block) {
+    return { end: block.start, confirmed: true };
   }
-  const lastLt = content.lastIndexOf("<");
-  if (lastLt >= from && TOOL_CALLS_TAG.startsWith(content.slice(lastLt))) {
-    return { end: lastLt, confirmed: false };
-  }
-  return { end: content.length, confirmed: false };
+  return { end: scan.holdFrom ?? content.length, confirmed: false };
 }
 
 /**
@@ -109,7 +114,11 @@ export async function processStreamingResponseWithToolCalls(
    *  the model echoed from history instead of emitting tool_calls chunks that
    *  would violate toolChoice="none" in the AI SDK. */
   allowToolCalls = true,
+  /** Tools offered on this request: non-canonical call formats only count
+   *  when they name one of these (no false positives on JSON answers). */
+  tools?: readonly OpenAITool[],
 ): Promise<Response> {
+  const toolIndex = indexPromptTools(tools);
   const encoder = new TextEncoder();
   const decoder = new TextDecoder();
 
@@ -130,6 +139,8 @@ export async function processStreamingResponseWithToolCalls(
   let toolMarkupStart = 0;
   /** Set when the markup cap cut the upstream read short. */
   let runawayCutOff = false;
+  /** Content length at the last scan (bounds rescans of a long held block). */
+  let lastScanLength = 0;
 
   const enqueueContent = (
     controller: ReadableStreamDefaultController,
@@ -161,12 +172,23 @@ export async function processStreamingResponseWithToolCalls(
       hasDetectedToolCalls,
     });
 
-    // Parse accumulated content for tool calls only when tool calls are allowed.
-    const parsedToolCalls = allowToolCalls
-      ? parseToolCalls(accumulatedContent, logger).toolCalls
-      : undefined;
+    // Decide everything still held back (a block that only closed in the
+    // finish chunk, or a candidate that turned out to be text).
+    const finalScan = scanToolCalls(
+      accumulatedContent,
+      hasDetectedToolCalls ? toolMarkupStart : forwardedUpTo,
+      toolIndex,
+      true,
+      allowToolCalls ? logger : null,
+    );
+    const firstBlock = finalScan.blocks[0];
+    if (!hasDetectedToolCalls && firstBlock) {
+      hasDetectedToolCalls = true;
+      toolMarkupStart = firstBlock.start;
+    }
+    const parsedToolCalls = finalScan.blocks.flatMap((block) => block.calls);
     const toolCalls =
-      allowToolCalls && parsedToolCalls && parsedToolCalls.length > 0
+      allowToolCalls && parsedToolCalls.length > 0
         ? parsedToolCalls
         : undefined;
 
@@ -276,7 +298,10 @@ export async function processStreamingResponseWithToolCalls(
                     type: "function",
                     function: {
                       name: tc.name,
-                      arguments: JSON.stringify(tc.arguments),
+                      // Unparseable string arguments go through as-is: the
+                      // AI SDK reports invalid tool input and the model retries.
+                      arguments:
+                        tc.rawArguments ?? JSON.stringify(tc.arguments),
                     },
                   },
                 ],
@@ -389,10 +414,23 @@ export async function processStreamingResponseWithToolCalls(
               let visibleEnd = forwardedUpTo;
               if (delta?.content) {
                 accumulatedContent += delta.content;
-                if (!hasDetectedToolCalls) {
+                // A long undecided block (e.g. a fenced call still streaming)
+                // only needs a rescan when a chunk could close it; rescanning
+                // it on every token is quadratic.
+                const heldChars =
+                  accumulatedContent.length -
+                  delta.content.length -
+                  forwardedUpTo;
+                const skipRescan =
+                  heldChars > 200 &&
+                  !/[>`}\]\n]/.test(delta.content) &&
+                  accumulatedContent.length - lastScanLength < 2_000;
+                if (!hasDetectedToolCalls && !skipRescan) {
+                  lastScanLength = accumulatedContent.length;
                   const { end, confirmed } = forwardableEnd(
                     accumulatedContent,
                     forwardedUpTo,
+                    toolIndex,
                   );
                   visibleEnd = end;
                   if (confirmed) {

@@ -204,7 +204,7 @@ describe("processStreamingResponseWithToolCalls", () => {
   it("reports the shape of rejected markup without its arguments", async () => {
     const warn = mock(() => undefined);
     const response = await processStreamingResponseWithToolCalls(
-      upstream(['<tool_calls>{"tool":"example","arguments":{"value":"private fixture"}}</tool_calls>'], "stop"),
+      upstream(['<tool_calls>{"arguments":{"value":"private fixture"}}</tool_calls>'], "stop"),
       { ...logger, warn }, "test", true,
     );
     await response.text();

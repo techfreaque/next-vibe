@@ -295,6 +295,7 @@ export function createPromptEngineeredProvider(
           }
         : undefined,
       allowTools,
+      tools,
     );
   };
 
