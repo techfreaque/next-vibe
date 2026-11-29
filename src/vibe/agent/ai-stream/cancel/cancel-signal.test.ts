@@ -7,6 +7,7 @@
  * client's 15s safety timeout (and a tool call possibly ran 31s after cancel).
  */
 
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -22,7 +23,7 @@ import {
   LocalStreamRuns,
 } from "../repository/core/local-stream-runs";
 import {
-  cancelIncognitoStream,
+  cancelRowlessStream,
   decideIncognitoReap,
   deliverStreamCancel,
 } from "./cancel-signal";
@@ -42,7 +43,11 @@ afterEach(() => {
   }
 });
 
-function registerRun(threadId: string): {
+function registerRun(
+  threadId: string,
+  rootFolderId: DefaultFolderId = DefaultFolderId.INCOGNITO,
+  ownerKey = LEAD_ID,
+): {
   controller: AbortController;
   deregister: () => void;
 } {
@@ -50,7 +55,8 @@ function registerRun(threadId: string): {
   const deregister = LocalStreamRuns.register({
     threadId,
     runId: `run-${threadId}`,
-    ownerKey: LEAD_ID,
+    ownerKey,
+    rootFolderId,
     controller,
   });
   cleanups.push(deregister);
@@ -140,6 +146,7 @@ describe("decideIncognitoReap", () => {
       threadId: "t",
       runId: "r",
       ownerKey: LEAD_ID,
+      rootFolderId: DefaultFolderId.INCOGNITO,
       registeredAt,
       controller,
     };
@@ -196,7 +203,7 @@ describe("decideIncognitoReap", () => {
   });
 });
 
-describe("cancelIncognitoStream", () => {
+describe("cancelRowlessStream", () => {
   it("does not emit when the aborted run finalizes in time", async () => {
     const threadId = crypto.randomUUID();
     const { controller, deregister } = registerRun(threadId);
@@ -206,7 +213,7 @@ describe("cancelIncognitoStream", () => {
     });
     let emitted = 0;
 
-    const result = cancelIncognitoStream({
+    const result = cancelRowlessStream({
       threadId,
       user: publicUser,
       logger,
@@ -227,7 +234,7 @@ describe("cancelIncognitoStream", () => {
     registerRun(threadId);
     let emitted = 0;
 
-    cancelIncognitoStream({
+    cancelRowlessStream({
       threadId,
       user: publicUser,
       logger,
@@ -243,9 +250,42 @@ describe("cancelIncognitoStream", () => {
     expect(emitted).toBe(1);
   });
 
+  it("uses the registered folder for a pending stored run that stopped after cancel", async () => {
+    const threadId = crypto.randomUUID();
+    const folders: DefaultFolderId[] = [];
+    cancelRowlessStream({
+      threadId,
+      user: publicUser,
+      logger,
+      emitFinished: (folder) => folders.push(folder),
+      deliver: noopDeliver,
+      reapDelayMs: 20,
+    });
+    registerRun(threadId, DefaultFolderId.PRIVATE).controller.abort();
+    await sleep(60);
+    expect(folders).toEqual([DefaultFolderId.PRIVATE]);
+  });
+
+  it("keeps a different owner's registered run and channel private", async () => {
+    const threadId = crypto.randomUUID();
+    const { controller } = registerRun(threadId, DefaultFolderId.PRIVATE, "other");
+    const folders: DefaultFolderId[] = [];
+    cancelRowlessStream({
+      threadId,
+      user: publicUser,
+      logger,
+      emitFinished: (folder) => folders.push(folder),
+      deliver: noopDeliver,
+      reapDelayMs: 20,
+    });
+    await sleep(60);
+    expect(controller.signal.aborted).toBe(false);
+    expect(folders).toEqual([DefaultFolderId.INCOGNITO]);
+  });
+
   it("emits the fallback when no local run owns the thread", async () => {
     let emitted = 0;
-    cancelIncognitoStream({
+    cancelRowlessStream({
       threadId: crypto.randomUUID(),
       user: publicUser,
       logger,
@@ -262,7 +302,7 @@ describe("cancelIncognitoStream", () => {
   it("does not unlock a newer stream started after the cancel", async () => {
     const threadId = crypto.randomUUID();
     let emitted = 0;
-    cancelIncognitoStream({
+    cancelRowlessStream({
       threadId,
       user: publicUser,
       logger,

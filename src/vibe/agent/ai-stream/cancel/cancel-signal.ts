@@ -16,6 +16,7 @@
 
 import "server-only";
 
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -36,9 +37,10 @@ export function deliverStreamCancel(
   user: JwtPayloadType,
   logger: EndpointLogger,
   deliver: typeof StreamControl.deliver = StreamControl.deliver,
+  ownerKey?: string,
 ): LocalCancelResult {
   deliver(threadId, "cancel", user, logger);
-  const local = LocalStreamRuns.cancel(threadId);
+  const local = LocalStreamRuns.cancel(threadId, ownerKey);
   if (local.run) {
     const requesterKey = user.isPublic ? user.leadId : user.id;
     logger.info("[Cancel] Local run aborted directly", {
@@ -90,32 +92,41 @@ export function decideIncognitoReap(params: {
 }
 
 /**
- * Cancel an incognito stream: deliver the cancel, then after the reap delay
+ * Cancel a stream without a thread row, then after the reap delay
  * emit stream-finished unless the run finalized or a newer stream took over.
  */
-export function cancelIncognitoStream(params: {
+export function cancelRowlessStream(params: {
   threadId: string;
   user: JwtPayloadType;
   logger: EndpointLogger;
-  /** Emits stream-finished (IDLE) on the thread's incognito messages channel. */
-  emitFinished: () => void;
+  emitFinished: (rootFolderId: DefaultFolderId) => void;
   deliver?: typeof StreamControl.deliver;
   reapDelayMs?: number;
 }): LocalCancelResult {
   const { threadId, user, logger, emitFinished } = params;
   const reapDelayMs = params.reapDelayMs ?? ORPHAN_REAP_DELAY_MS;
   const cancelledAt = Date.now();
-  const local = deliverStreamCancel(threadId, user, logger, params.deliver);
-  logger.info("[Cancel] Incognito cancel signal delivered", {
+  const ownerKey = user.isPublic ? user.leadId : user.id;
+  const local = deliverStreamCancel(
+    threadId,
+    user,
+    logger,
+    params.deliver,
+    ownerKey,
+  );
+  logger.info("[Cancel] Rowless cancel signal delivered", {
     threadId,
     localRun: local.run !== null,
   });
 
   setTimeout(() => {
     try {
+      const current = LocalStreamRuns.get(threadId);
+      const owned = current?.ownerKey === ownerKey ? current : null;
+      const rootFolderId = owned?.rootFolderId ?? DefaultFolderId.INCOGNITO;
       const decision = decideIncognitoReap({
         cancelled: local.run,
-        current: LocalStreamRuns.get(threadId),
+        current: owned,
         cancelledAt,
       });
       if (decision === "finalized" || decision === "newer-stream") {
@@ -123,10 +134,12 @@ export function cancelIncognitoStream(params: {
       }
       if (decision === "stuck-local") {
         logger.warn(
-          "[Cancel] Incognito run did not finalize after cancel - emitting stream-finished",
+          "[Cancel] Rowless run did not finalize after cancel - emitting stream-finished",
           {
             threadId,
-            runId: local.run?.runId ?? null,
+            runId: owned?.runId ?? null,
+            rootFolderId,
+            registeredAtCancel: local.run !== null,
             elapsedMs: Date.now() - cancelledAt,
             reapDelayMs,
           },
@@ -140,9 +153,9 @@ export function cancelIncognitoStream(params: {
           { threadId, reapDelayMs },
         );
       }
-      emitFinished();
+      emitFinished(rootFolderId);
     } catch (error) {
-      logger.error("[Cancel] Incognito reap failed", {
+      logger.error("[Cancel] Rowless reap failed", {
         threadId,
         error: error instanceof Error ? error.message : String(error),
       });

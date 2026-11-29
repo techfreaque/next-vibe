@@ -21,7 +21,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { cronTasks } from "next-vibe/tasks/cron/db";
 import { CronTaskStatus } from "next-vibe/tasks/enum";
 
-import { DefaultFolderId } from "../../../core/execution-context";
+import type { DefaultFolderId } from "../../../core/execution-context";
 import { chatMessages, chatThreads } from "../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../chat/enum";
 import { createMessagesEmitter } from "../../chat/threads/[threadId]/messages/emitter";
@@ -33,7 +33,7 @@ import {
   setStreamingStateAborting,
 } from "../repository/core/stream";
 import {
-  cancelIncognitoStream,
+  cancelRowlessStream,
   deliverStreamCancel,
   ORPHAN_REAP_DELAY_MS,
 } from "./cancel-signal";
@@ -160,20 +160,19 @@ export class cancelRepository {
         .limit(1);
 
       if (!thread) {
-        // Incognito (client-only) threads are never written to DB. The threadId
-        // itself is the ownership proof. Same delivery as a stored thread (hub
-        // signal + direct abort of a local run), and the same fallback: if the
-        // run has not finalized after the reap delay, emit the stream-finished
-        // the client waits for. No row = the local run registry is the truth.
-        cancelIncognitoStream({
+        // A stored thread can also be pending creation or already deleted.
+        // Only an owned local run can supply its original messages channel.
+        cancelRowlessStream({
           threadId,
           user,
           logger,
-          emitFinished: () => {
-            createMessagesEmitter(logger, user, {
-              threadId,
-              rootFolderId: DefaultFolderId.INCOGNITO,
-            })("stream-finished", {
+          emitFinished: (rootFolderId) => {
+            createMessagesEmitter(
+              logger,
+              user,
+              { threadId, rootFolderId },
+              { fanOut: false },
+            )("stream-finished", {
               responseData: { streamingState: ThreadStreamingState.IDLE },
             });
           },

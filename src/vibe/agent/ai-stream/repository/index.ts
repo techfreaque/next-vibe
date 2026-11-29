@@ -2005,6 +2005,7 @@ export class AiStreamRepository {
         LocalStreamRuns.register({
           threadId: threadResultThreadId,
           runId: toolExecutionContext.streamRunId ?? null,
+          rootFolderId: data.rootFolderId,
           ownerKey: user.isPublic ? user.leadId : user.id,
           controller: streamAbortController,
         });

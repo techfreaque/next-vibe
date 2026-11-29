@@ -21,6 +21,8 @@
 
 import "server-only";
 
+import type { DefaultFolderId } from "next-vibe/core/execution-context";
+
 import { AbortReason, StreamAbortError } from "./constants";
 
 /** One in-flight run (loop + finalization) of this process. */
@@ -30,6 +32,7 @@ export interface LocalStreamRun {
   runId: string | null;
   /** user id (signed in) or lead id (public) that started the run. */
   ownerKey: string;
+  rootFolderId: DefaultFolderId;
   registeredAt: number;
   controller: AbortController;
 }
@@ -77,9 +80,9 @@ export const LocalStreamRuns = {
   },
 
   /** Abort the local run of a thread with a user-cancel reason. */
-  cancel(threadId: string): LocalCancelResult {
+  cancel(threadId: string, ownerKey?: string): LocalCancelResult {
     const run = runs().get(threadId) ?? null;
-    if (!run) {
+    if (!run || (ownerKey !== undefined && ownerKey !== run.ownerKey)) {
       return { run: null, abortedNow: false };
     }
     if (run.controller.signal.aborted) {
