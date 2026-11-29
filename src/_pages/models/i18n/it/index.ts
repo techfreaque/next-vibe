@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   compareHub: {
     title: "Confronta i modelli IA",
     description:
-      "Confronta i modelli IA disponibili per prezzo, finestra di contesto, funzionalità e filtri sui contenuti.",
+      "Confronta modelli IA tradizionali, aperti e senza censura fianco a fianco: prezzo a messaggio, finestra di contesto, funzioni e filtri.",
   },
   meta: {
     category: "Modelli IA",
@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredFlat:
         "Chat IA senza censura con {{model}} online, senza installare nulla, o via API: circa {{credits}} crediti ({{money}}) a messaggio, contesto di {{context}}. {{hook}}",
       descriptionLegacy:
-        "{{model}} di {{lab}} è un modello precedente, ora sostituito da {{successor}}. Contesto di {{context}}, circa {{credits}} crediti a messaggio. Specifiche, prezzo e modello successivo.",
+        "{{model}} di {{lab}} è un modello precedente sostituito da {{successor}}. Contesto {{context}}, circa {{credits}} crediti a messaggio. Prezzo e successore.",
       descriptionLegacyNoSuccessor:
         "{{model}} di {{lab}} è un modello precedente. Contesto di {{context}}, circa {{credits}} crediti a messaggio. Specifiche, prezzo e alternative attuali.",
       titleUncensoredNamed: "Chat {{model}} online, prova gratis | {{appName}}",
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       hookPaid: "Paghi in crediti, messaggio per messaggio.",
       hookAdult: "{{hook}} Conferma dei 18 anni una volta sola.",
       descriptionShort:
-        "Chatta con {{model}} online o via API: circa {{credits}} crediti a messaggio, contesto di {{context}}. {{hook}}",
+        "Chatta con {{model}} online o via API: circa {{credits}} crediti a messaggio, finestra di contesto {{context}}. {{hook}}",
       descriptionUncensoredShort:
         "Chat IA senza censura con {{model}} online o via API: circa {{credits}} crediti a messaggio, contesto di {{context}}. {{hook}}",
       descriptionUncensoredNamed:
@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     media: {
       title: "{{model}} online: {{credits}} crediti per {{unit}} | {{appName}}",
       titleShort: "{{model}} online: {{credits}} crediti per {{unit}}",
-      titleMin: "{{model}} online",
+      titleMin: "Prova {{model}} online",
       titleNoPrice:
         "{{model}}: prezzo e uso dell’IA per {{type}} | {{appName}}",
       titleNoPriceShort: "{{model}}: prezzo e uso dell’IA per {{type}}",
@@ -93,6 +93,8 @@ export const translations: typeof enTranslations = {
       titleMin: "{{a}} e {{b}} a confronto",
       description:
         "{{a}} ({{tierA}}) e {{b}} ({{tierB}}) a confronto: circa {{moneyA}} contro {{moneyB}} a messaggio, contesto di {{contextA}} contro {{contextB}}. Quale scegliere, dati alla mano.",
+      descriptionMedium:
+        "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs {{moneyB}}/messaggio, contesto {{contextA}} vs {{contextB}}. Confronta su {{appName}}.",
       descriptionShort:
         "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs {{moneyB}}/messaggio, contesto {{contextA}} vs {{contextB}}.",
       imageAlt: "{{a}} e {{b}} a confronto su {{appName}}",

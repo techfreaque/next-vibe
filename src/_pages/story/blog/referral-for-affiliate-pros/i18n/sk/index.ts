@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Čím sa líšia provízie z predplatného AI?",
     description:
-      "Pre skúsených affiliate partnerov. Ako sa dlhodobé odmeny z predplatného AI líšia od bežných partnerských programov.",
+      "Pre skúsených affiliate partnerov: ako sa opakované 10 % odmeny z predplatného AI líšia od jednorazových partnerských programov.",
     category: "Partnerský program",
     imageAlt: "Graf rastu opakovaného príjmu v čase",
     keywords:

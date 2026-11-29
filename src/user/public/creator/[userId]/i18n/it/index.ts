@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "{{publicName}} - Profilo del Creatore",
     description:
-      "{{publicName}} costruisce competenze AI su {{appName}}. Esplora il loro lavoro e inizia una conversazione.",
+      "{{publicName}} crea skill IA su {{appName}}. Esplora le sue skill pubbliche, scopri i modelli usati e avvia una chat nel browser.",
     notFound: "Creatore Non Trovato - {{appName}}",
   },
 };

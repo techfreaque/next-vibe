@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   compareHub: {
     title: "Porovnajte modely AI",
     description:
-      "Porovnajte dostupné modely AI podľa ceny, kontextového okna, možností a filtrov obsahu.",
+      "Porovnajte bežné, otvorené a necenzurované modely AI vedľa seba: reálna cena za správu, kontextové okno, možnosti a úroveň filtrov.",
   },
   meta: {
     category: "Modely AI",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredNamedShort:
         "Četujte s {{model}} online alebo cez API: asi {{credits}} kreditov za správu, kontext {{context}}. {{hook}}",
       descriptionLegacyShort:
-        "{{model}} od {{lab}} je v archíve, nahradil ho {{successor}}. Kontext {{context}}, asi {{credits}} kreditov za správu.",
+        "{{model}} od {{lab}} je v archíve, nahradil ho {{successor}}. Kontext {{context}}, asi {{credits}} kreditov za správu. Pozri ceny.",
       descriptionLegacyNoSuccessorShort:
         "{{model}} od {{lab}} je v archíve. Kontext {{context}}, asi {{credits}} kreditov za správu. Aktuálne alternatívy.",
       imageAlt: "{{model}} na {{appName}}",
@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     media: {
       title: "{{model}} online: {{credits}} kreditov za {{unit}} | {{appName}}",
       titleShort: "{{model}} online: {{credits}} kreditov za {{unit}}",
-      titleMin: "{{model}} online",
+      titleMin: "{{model}} cez prehliadač",
       titleNoPrice: "{{model}}: {{type}} s AI, cena a použitie | {{appName}}",
       titleNoPriceShort: "{{model}}: {{type}} s AI, cena a použitie",
       description:
@@ -89,9 +89,11 @@ export const translations: typeof enTranslations = {
     compare: {
       title: "{{a}} vs. {{b}}: cena a kontext | {{appName}}",
       titleShort: "{{a}} vs. {{b}}: cena a kontext",
-      titleMin: "{{a}} vs. {{b}}",
+      titleMin: "{{a}} proti {{b}}",
       description:
         "{{a}} ({{tierA}}) vs. {{b}} ({{tierB}}): cena za správu asi {{moneyA}} vs. {{moneyB}}, kontext {{contextA}} vs. {{contextB}}. Ktorý si vybrať?",
+      descriptionMedium:
+        "{{a}} ({{tierA}}) vs. {{b}} ({{tierB}}): ~{{moneyA}} vs. {{moneyB}}/správa, kontext {{contextA}} vs. {{contextB}}. Porovnaj na {{appName}}.",
       descriptionShort:
         "{{a}} ({{tierA}}) vs. {{b}} ({{tierB}}): cena za správu asi {{moneyA}} vs. {{moneyB}}, kontext {{contextA}} vs. {{contextB}}.",
       imageAlt: "{{a}} vs. {{b}} na {{appName}}",

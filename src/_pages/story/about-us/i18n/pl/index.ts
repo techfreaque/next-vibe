@@ -5,15 +5,15 @@ export const translations: typeof enTranslations = {
     title: "O nas: {{appName}}",
     category: "O nas",
     description:
-      "Dowiedz się o misji {{appName}} w zakresie niecenzurowanych rozmów z AI",
+      "Poznaj zespół {{appName}}. Otwarta platforma niecenzurowanego czatu AI z modelami mainstreamowymi i abliterowanymi. Poziom filtru wybierasz sam.",
     imageAlt: "O {{appName}}",
     keywords: "o {{appName}}, niecenzurowana AI, misja AI, wartości AI",
     ogTitle: "O {{appName}}: Niecenzurowana platforma AI",
     ogDescription:
-      "Odkryj naszą misję demokratyzacji dostępu do niecenzurowanej AI",
+      "Poznaj zespół {{appName}}. Otwarta platforma niecenzurowanego czatu AI, w której sam wybierasz model i poziom filtru.",
     twitterTitle: "O {{appName}}",
     twitterDescription:
-      "Dowiedz się o naszej misji dotyczącej niecenzurowanych rozmów z AI",
+      "Poznaj zespół {{appName}}: otwarty, niecenzurowany czat AI stawiający prywatność i wolność słowa na pierwszym miejscu.",
   },
   hero: {
     eyebrow: "O {{appName}}",

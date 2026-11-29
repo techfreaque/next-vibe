@@ -6,6 +6,11 @@ export const translations: typeof enTranslations = {
     titlePlain: "{{name}} | {{appName}}",
     category: "Skills de IA",
     keywords: "skill de IA, {{name}}, {{appName}}, chat de IA sin censura",
+    descriptionSuffix:
+      "Chatea con {{name}} en tu navegador en {{appName}} con créditos gratis y sin registro.",
+    descriptionSuffixShort: "Prueba {{name}} en {{appName}} gratis.",
+    descriptionFallback:
+      "Chatea con {{name}}, una skill de IA en {{appName}}. Elige modelos convencionales o sin censura y empieza en tu navegador con créditos gratis.",
   },
   breadcrumb: {
     skills: "Skills",

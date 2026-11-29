@@ -2,14 +2,14 @@ export const translations = {
   compareHub: {
     title: "Compare AI models",
     description:
-      "Compare available AI models side by side. See how they differ in price, context, capabilities and content filters.",
+      "Compare mainstream, open and uncensored AI models side by side. Real per-message prices, context windows, capabilities and filter levels.",
   },
   meta: {
     category: "AI Models",
     index: {
       title: "{{count}} AI chat models: prices, context, filters | {{appName}}",
       description:
-        "Every AI model on {{appName}}: Claude, GPT, Gemini, Grok, DeepSeek, uncensored and abliterated chat, plus image, voice and video. Real prices, free credits.",
+        "Every AI model on {{appName}}: Claude, GPT, Gemini, Grok, DeepSeek, uncensored and abliterated chat, plus image, voice and video. Free credits.",
       imageAlt: "AI model directory on {{appName}}",
       keywords:
         "AI models, LLM comparison, uncensored AI, open source AI, AI pricing, {{appName}}",
@@ -89,6 +89,8 @@ export const translations = {
       titleMin: "{{a}} vs {{b}}",
       description:
         "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs ~{{moneyB}} per message, {{contextA}} vs {{contextB}} context. When to pick which, facts side by side.",
+      descriptionMedium:
+        "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs ~{{moneyB}}/msg, {{contextA}} vs {{contextB}} context. Compare on {{appName}}.",
       descriptionShort:
         "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs ~{{moneyB}} per message, {{contextA}} vs {{contextB}} context.",
       imageAlt: "{{a}} vs {{b}} on {{appName}}",

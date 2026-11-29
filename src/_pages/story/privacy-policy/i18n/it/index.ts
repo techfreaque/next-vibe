@@ -5,16 +5,16 @@ export const translations: typeof enTranslations = {
     title: "Informativa sulla privacy | {{appName}}",
     category: "Informazioni legali",
     description:
-      "Scopri come {{appName}} protegge la tua privacy e tratta i tuoi dati",
+      "Come {{appName}} tutela la tua privacy, gestisce chat e sessioni in incognito ed elenca tutti i fornitori IA e di pagamento utilizzati.",
     imageAlt: "Informativa sulla privacy",
     keywords:
       "informativa sulla privacy, protezione dei dati, privacy degli utenti, privacy {{appName}}",
     ogTitle: "Informativa sulla privacy | {{appName}}",
     ogDescription:
-      "Scopri come {{appName}} protegge la tua privacy e tratta i tuoi dati",
+      "Come {{appName}} tutela la tua privacy, gestisce chat e sessioni in incognito ed elenca tutti i fornitori IA e di pagamento utilizzati.",
     twitterTitle: "Informativa sulla privacy | {{appName}}",
     twitterDescription:
-      "Scopri come {{appName}} protegge la tua privacy e tratta i tuoi dati",
+      "Come {{appName}} tutela la tua privacy, gestisce chat e sessioni in incognito ed elenca tutti i fornitori IA e di pagamento utilizzati.",
   },
   printAriaLabel: "Stampa l’informativa sulla privacy",
   onThisPage: "In questa pagina",

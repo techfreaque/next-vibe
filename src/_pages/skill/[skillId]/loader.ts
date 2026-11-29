@@ -83,7 +83,63 @@ const MAX_PROMPTS = 4;
 /** Ensure copy pulled from skill data ends like a sentence. */
 function asSentence(text: string): string {
   const trimmed = text.trim();
-  return !trimmed || /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+  return !trimmed || /[.!?।…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+const SKILL_DESC_MIN = 120;
+const SKILL_DESC_MAX = 155;
+const SKILL_DESC_HARD_MAX = 160;
+
+function trimToBudget(text: string, maxChars: number): string {
+  if (text.length <= maxChars) {
+    return text;
+  }
+  const sliced = text.slice(0, maxChars - 1).trimEnd();
+  const lastSpace = sliced.lastIndexOf(" ");
+  const cut = lastSpace > maxChars * 0.6 ? sliced.slice(0, lastSpace) : sliced;
+  return `${cut.replace(/[,;:\-–\s]+$/, "")}.`;
+}
+
+export function buildSkillMetaDescription(input: {
+  description?: string | null;
+  tagline?: string | null;
+  suffix: string;
+  suffixShort: string;
+  fallback: string;
+}): string {
+  const summary = asSentence(input.description ?? "");
+  const tagline = asSentence(input.tagline ?? "");
+  const hasDistinctTagline =
+    tagline.length > 0 &&
+    !summary.toLowerCase().includes(tagline.toLowerCase());
+
+  let base = summary || tagline;
+  if (!base) {
+    return trimToBudget(input.fallback, SKILL_DESC_MAX);
+  }
+  if (summary && hasDistinctTagline && summary.length < SKILL_DESC_MIN) {
+    const withTagline = `${summary} ${tagline}`;
+    if (withTagline.length <= SKILL_DESC_MAX) {
+      base = withTagline;
+    }
+  }
+  if (base.length < SKILL_DESC_MIN) {
+    const withFullSuffix = `${base} ${input.suffix}`.trim();
+    if (withFullSuffix.length <= SKILL_DESC_MAX) {
+      return withFullSuffix;
+    }
+    const withShortSuffix = `${base} ${input.suffixShort}`.trim();
+    if (withShortSuffix.length <= SKILL_DESC_MAX) {
+      return withShortSuffix;
+    }
+    if (withFullSuffix.length <= SKILL_DESC_HARD_MAX) {
+      return withFullSuffix;
+    }
+    if (withShortSuffix.length <= SKILL_DESC_HARD_MAX) {
+      return withShortSuffix;
+    }
+  }
+  return trimToBudget(base, SKILL_DESC_MAX);
 }
 
 async function getVisitor(
@@ -182,23 +238,23 @@ export async function loadSkillPageMetadata({
   const { name, tagline, description } = skill;
   const displayName = name ?? "";
 
-  const summary = asSentence(description || tagline || displayName);
-  const taglineSentence = asSentence(tagline ?? "");
-  const combined = `${summary} ${taglineSentence}`.trim();
-  const metaDescription =
-    summary.length < 120 &&
-    taglineSentence &&
-    !summary.toLowerCase().includes(taglineSentence.toLowerCase()) &&
-    combined.length <= 160
-      ? combined
-      : summary;
+  const metaDescription = buildSkillMetaDescription({
+    description,
+    tagline,
+    suffix: t("meta.descriptionSuffix", { name: displayName, appName }),
+    suffixShort: t("meta.descriptionSuffixShort", {
+      name: displayName,
+      appName,
+    }),
+    fallback: t("meta.descriptionFallback", { name: displayName, appName }),
+  });
   return metadataGenerator(locale, {
     path: `skill/${encodeURIComponent(indexableId ?? baseSkillId)}`,
     title: tagline
       ? t("meta.title", { appName, name: displayName, tagline })
       : t("meta.titlePlain", { appName, name: displayName }),
     category: t("meta.category"),
-    description: metaDescription || t("hero.tryGeneric"),
+    description: metaDescription,
     image: `${configT("websiteUrl").replace(/\/+$/, "")}/og-image.jpg`,
     imageAlt: appName,
     keywords: [t("meta.keywords", { appName, name: displayName })],

@@ -4,14 +4,17 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Impressum: {{appName}}",
     category: "Rechtliches",
-    description: "Impressum und Anbieterkennzeichnung von {{appName}}",
+    description:
+      "Impressum und gesetzliche Anbieterkennzeichnung von {{appName}}: Betreiber, Anschrift in Deutschland, Kontakt, Urheberrecht und Streitbeilegung.",
     imageAlt: "Impressum",
     keywords:
       "Impressum, Anbieterkennzeichnung, Rechtliche Hinweise, {{appName}} Impressum",
     ogTitle: "Impressum: {{appName}}",
-    ogDescription: "Impressum und Anbieterkennzeichnung von {{appName}}",
+    ogDescription:
+      "Impressum und gesetzliche Anbieterkennzeichnung von {{appName}}: Betreiber, Anschrift in Deutschland, Kontakt, Urheberrecht und Streitbeilegung.",
     twitterTitle: "Impressum: {{appName}}",
-    twitterDescription: "Impressum und Anbieterkennzeichnung von {{appName}}",
+    twitterDescription:
+      "Impressum und gesetzliche Anbieterkennzeichnung von {{appName}}: Betreiber, Anschrift in Deutschland, Kontakt, Urheberrecht und Streitbeilegung.",
   },
   printAriaLabel: "Impressum drucken",
   onThisPage: "Auf dieser Seite",

@@ -4,14 +4,14 @@ export const translations: typeof enTranslations = {
   compareHub: {
     title: "KI-Modelle vergleichen",
     description:
-      "Vergleiche verfügbare KI-Modelle direkt nach Preis, Kontextfenster, Funktionen und Inhaltsfiltern.",
+      "Vergleiche Mainstream-, offene und unzensierte KI-Modelle direkt nebeneinander: Preise pro Nachricht, Kontextfenster, Funktionen und Filter.",
   },
   meta: {
     category: "KI-Modelle",
     index: {
       title: "{{count}} KI-Chatmodelle: Preise, Kontext, Filter | {{appName}}",
       description:
-        "Alle KI-Modelle auf {{appName}}: Claude, GPT, Gemini, Grok, DeepSeek, unzensierte und abliterierte Chats, plus Bild, Ton, Video. Echte Preise, Gratis-Credits.",
+        "Alle KI-Modelle auf {{appName}}: Claude, GPT, Gemini, Grok, DeepSeek, unzensierte und abliterierte Chats, plus Bild, Ton, Video. Gratis-Credits.",
       imageAlt: "KI-Modellverzeichnis auf {{appName}}",
       keywords:
         "KI-Modelle, LLM-Vergleich, unzensierte KI, Open-Source-KI, KI-Preise, {{appName}}",
@@ -93,6 +93,8 @@ export const translations: typeof enTranslations = {
       titleMin: "{{a}} vs. {{b}}",
       description:
         "{{a}} ({{tierA}}) vs. {{b}} ({{tierB}}): ~{{moneyA}} gegen ~{{moneyB}} pro Nachricht, {{contextA}} gegen {{contextB}} Kontext. Wann welches Modell passt, alle Fakten im Direktvergleich.",
+      descriptionMedium:
+        "{{a}} ({{tierA}}) vs. {{b}} ({{tierB}}): ~{{moneyA}} vs. ~{{moneyB}}/Nachricht, {{contextA}} vs. {{contextB}} Kontext. Vergleich auf {{appName}}.",
       descriptionShort:
         "{{a}} ({{tierA}}) vs. {{b}} ({{tierB}}): ~{{moneyA}} gegen ~{{moneyB}} pro Nachricht, {{contextA}} gegen {{contextB}} Kontext.",
       imageAlt: "{{a}} vs. {{b}} auf {{appName}}",

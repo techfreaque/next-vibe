@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     defaultTitle: "unbottled.ai: Unzensierter KI-Chat",
     category: "KI-Chat-Plattform",
     description:
-      "Erleben Sie wirklich unzensierte KI-Gespräche mit {{modelCount}} Modellen. Keine Filter, keine Einschränkungen, nur ehrliche KI.",
+      "Chatten Sie auf unbottled.ai mit {{modelCount}} Mainstream-, offenen und unzensierten KI-Modellen. Filterstufe frei wählbar, Gratis-Credits zum Start.",
     imageAlt: "unbottled.ai: Unzensierte KI-Chat-Plattform",
     keywords:
       "unzensierte KI, KI-Chat, GPT-4, Claude, Gemini, KI-Modelle, keine Filter, ehrliche KI, KI-Gespräche",

@@ -263,7 +263,7 @@ export const translations: typeof enTranslations = {
     overview: {
       title: "AI चैट प्राइसिंग: प्रति मैसेज पेमेंट | {{appName}}",
       description:
-        "हर महीने {{freeCredits}} तक फ़्री क्रेडिट। {{subPrice}} से प्लान, हर महीने {{subCredits}} क्रेडिट, {{maxCredits}} तक। {{modelCount}} मॉडल, मेनस्ट्रीम से अनसेंसर्ड तक।",
+        "हर महीने {{freeCredits}} तक फ़्री क्रेडिट। {{subPrice}} से प्लान, हर महीने {{subCredits}} से {{maxCredits}} क्रेडिट। {{modelCount}} मॉडल, मेनस्ट्रीम से अनसेंसर्ड तक, बिना लॉक-इन।",
     },
     buyCredits: {
       title: "AI प्लान और क्रेडिट पैक | {{appName}}",

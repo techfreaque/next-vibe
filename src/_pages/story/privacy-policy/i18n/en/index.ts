@@ -3,16 +3,16 @@ export const translations = {
     title: "Privacy Policy: {{appName}}",
     category: "Legal",
     description:
-      "Learn how {{appName}} protects your privacy and handles your data",
+      "How {{appName}} protects your privacy, stores chats, handles incognito sessions and lists every AI and payment provider we work with.",
     imageAlt: "Privacy Policy",
     keywords:
       "privacy policy, data protection, user privacy, {{appName}} privacy",
     ogTitle: "Privacy Policy: {{appName}}",
     ogDescription:
-      "Learn how {{appName}} protects your privacy and handles your data",
+      "How {{appName}} protects your privacy, stores chats, handles incognito sessions and lists every AI and payment provider we work with.",
     twitterTitle: "Privacy Policy: {{appName}}",
     twitterDescription:
-      "Learn how {{appName}} protects your privacy and handles your data",
+      "How {{appName}} protects your privacy, stores chats, handles incognito sessions and lists every AI and payment provider we work with.",
   },
   printAriaLabel: "Print privacy policy",
   onThisPage: "On this page",

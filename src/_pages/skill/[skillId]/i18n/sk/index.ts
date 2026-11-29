@@ -6,6 +6,11 @@ export const translations: typeof enTranslations = {
     titlePlain: "{{name}} | {{appName}}",
     category: "Zručnosti AI",
     keywords: "zručnosť AI, {{name}}, {{appName}}, necenzurovaný čet s AI",
+    descriptionSuffix:
+      "Četujte s {{name}} v prehliadači na {{appName}} s kreditmi zadarmo a bez registrácie.",
+    descriptionSuffixShort: "Vyskúšajte {{name}} zadarmo na {{appName}}.",
+    descriptionFallback:
+      "Četujte s {{name}}, vlastnou AI zručnosťou na {{appName}}. Vyberte si bežný alebo necenzurovaný model a začnite s kreditmi zadarmo.",
   },
   breadcrumb: {
     skills: "Zručnosti",

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Abliterované a necenzurované modely AI",
     description:
-      "Čo zmení abliterácia jazykového modelu, ako sa líši od doladenia bez cenzúry a ako porovnať upravený model s pôvodným.",
+      "Čo zmení abliterácia jazykového modelu, ako sa líši od doladenia bez cenzúry a ako porovnať upravený model s pôvodným na {{appName}}.",
     category: "Sprievodca modelmi",
     imageAlt: "Vysvetlenie troch druhov modelov AI bez cenzúry",
     keywords:

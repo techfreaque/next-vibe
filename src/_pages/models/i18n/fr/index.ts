@@ -95,6 +95,8 @@ export const translations: typeof enTranslations = {
       titleMin: "Comparatif {{a}} et {{b}}",
       description:
         "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}) : ~{{moneyA}} contre ~{{moneyB}} par message, contexte de {{contextA}} contre {{contextB}}. Lequel choisir, les faits côte à côte.",
+      descriptionMedium:
+        "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}) : ~{{moneyA}} vs {{moneyB}}/message, contexte {{contextA}} vs {{contextB}}. Comparatif sur {{appName}}.",
       descriptionShort:
         "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}) : ~{{moneyA}} vs {{moneyB}}/message, contexte {{contextA}} vs {{contextB}}.",
       imageAlt: "{{a}} vs {{b}} sur {{appName}}",

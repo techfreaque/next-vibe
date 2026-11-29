@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Novinky od {{appName}}",
     title: "Jeden e-mail mesačne. Len to, čo sa zmenilo.",
     description:
-      "Nové modely, nové funkcie a zadania, ktoré fungujú. Raz mesačne.",
+      "Jeden e-mail mesačne od {{appName}}: nové necenzurované aj bežné modely AI, novinky na platforme a overené prompty. Žiadny spam.",
     subtitle: "Nové modely, nové funkcie a zadania, ktoré fungujú.",
     heroDescription:
       "Nové modely hneď po vydaní, dôležité funkcie a nastavenia, ktoré prinášajú výsledky. Raz mesačne. Odber zrušíš jedným kliknutím.",

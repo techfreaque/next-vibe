@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Cortex, Dreamer a Autopilot: tvoja AI si pamätá",
     description:
-      "Trvalá pamäť, nočné spracovanie a úlohy na pozadí. Aj úpravy obrázkov, video a hudba. Nahlás chybu a získaj {{credits}} kred.",
+      "Trvalá pamäť, nočné spracovanie a úlohy na pozadí, plus úpravy obrázkov, video a hudba. Nahlás chybu a získaj {{credits}} kreditov.",
     category: "Novinky",
     imageAlt: "unbottled.ai: novinky v máji 2026",
     keywords:

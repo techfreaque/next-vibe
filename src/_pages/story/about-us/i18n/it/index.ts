@@ -5,15 +5,15 @@ export const translations: typeof enTranslations = {
     title: "Informazioni su di noi: {{appName}}",
     category: "Chi siamo",
     description:
-      "Scopri la missione di {{appName}} per fornire conversazioni AI non censurate",
+      "Scopri il team di {{appName}}: piattaforma open source per chat IA senza censura con modelli tradizionali e abliterated. Scegli tu il filtro.",
     imageAlt: "Informazioni su {{appName}}",
     keywords: "circa {{appName}}, non censurato AI, missione AI, valori AI",
     ogTitle: "Informazioni su {{appName}}: Piattaforma AI non censurata",
     ogDescription:
-      "Scopri la nostra missione per democratizzare l'accesso a AI non censurato",
+      "Scopri il team di {{appName}}: chat IA open source senza censura, pensata per la privacy e la libertà di scegliere ogni modello.",
     twitterTitle: "Informazioni su {{appName}}",
     twitterDescription:
-      "Scopri la nostra missione per conversazioni AI non censurate",
+      "Scopri il team di {{appName}}: piattaforma open source per chat IA senza censura con filtri scelti dall'utente.",
   },
   hero: {
     eyebrow: "Informazioni su {{appName}}",

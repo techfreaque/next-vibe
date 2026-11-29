@@ -5,13 +5,15 @@ export const translations: typeof enTranslations = {
     title: "O nás | {{appName}}",
     category: "O nás",
     description:
-      "Zisti, prečo {{appName}} sprístupňuje rozhovory s AI bez cenzúry.",
+      "Spoznaj tím za {{appName}}. Open-source platforma pre necenzurovaný čet s AI s bežnými aj abliterovanými modelmi. Úroveň filtra si volíš sám.",
     imageAlt: "O službe {{appName}}",
     keywords: "o {{appName}}, AI bez cenzúry, poslanie AI, hodnoty AI",
     ogTitle: "O službe {{appName}} | Platforma AI bez cenzúry",
-    ogDescription: "Zisti, ako sprístupňujeme AI bez cenzúry.",
+    ogDescription:
+      "Spoznaj tím za {{appName}}: open-source platforma pre AI bez cenzúry so súkromím na prvom mieste.",
     twitterTitle: "O službe {{appName}}",
-    twitterDescription: "Prečo chceme sprístupniť rozhovory s AI bez cenzúry.",
+    twitterDescription:
+      "Spoznaj tím za {{appName}}: open-source čet s AI, kde si model aj úroveň filtrovania vyberáš sám.",
   },
   hero: {
     eyebrow: "O službe {{appName}}",

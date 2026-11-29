@@ -3,15 +3,15 @@ export const translations = {
     title: "About Us: {{appName}}",
     category: "About",
     description:
-      "Learn about {{appName}}'s mission to provide uncensored AI conversations",
+      "Meet the team behind {{appName}}. Open-source, privacy-first uncensored AI chat with mainstream and abliterated models where you pick the filter.",
     imageAlt: "About {{appName}}",
     keywords: "about {{appName}}, uncensored AI, AI mission, AI values",
     ogTitle: "About {{appName}}: Uncensored AI Platform",
     ogDescription:
-      "Discover our mission to democratize access to uncensored AI",
+      "Meet the team behind {{appName}}. Open-source, privacy-first uncensored AI chat where you choose your own model and filter level.",
     twitterTitle: "About {{appName}}",
     twitterDescription:
-      "Learn about our mission for uncensored AI conversations",
+      "Meet the team behind {{appName}}: open-source uncensored AI chat where users choose their own models and filter level.",
   },
   hero: {
     eyebrow: "About {{appName}}",

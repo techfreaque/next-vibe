@@ -37,7 +37,7 @@ export async function generateMetadata({
     path: "story/newsletter",
     title,
     category: t("page.eyebrow", { appName }),
-    description: t("page.description"),
+    description: t("page.description", { appName }),
     image: `${envClient.NEXT_PUBLIC_APP_URL.replace(/\/+$/, "")}/og-image.jpg`,
     imageAlt: title,
     keywords: [t("page.eyebrow", { appName })],

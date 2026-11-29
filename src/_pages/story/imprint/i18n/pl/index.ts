@@ -4,14 +4,17 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Stopka redakcyjna: {{appName}}",
     category: "Prawne",
-    description: "Nota prawna i dane usługodawcy {{appName}}",
+    description:
+      "Nota prawna i obowiązkowe dane usługodawcy {{appName}}: operator, adres w Niemczech, dane kontaktowe, prawa autorskie oraz rozstrzyganie sporów.",
     imageAlt: "Stopka redakcyjna",
     keywords:
       "stopka redakcyjna, nota prawna, informacje o usługodawcy, {{appName}} prawne",
     ogTitle: "Stopka redakcyjna: {{appName}}",
-    ogDescription: "Nota prawna i dane usługodawcy {{appName}}",
+    ogDescription:
+      "Nota prawna i obowiązkowe dane usługodawcy {{appName}}: operator, adres w Niemczech, dane kontaktowe, prawa autorskie oraz rozstrzyganie sporów.",
     twitterTitle: "Stopka redakcyjna: {{appName}}",
-    twitterDescription: "Nota prawna i dane usługodawcy {{appName}}",
+    twitterDescription:
+      "Nota prawna i obowiązkowe dane usługodawcy {{appName}}: operator, adres w Niemczech, dane kontaktowe, prawa autorskie oraz rozstrzyganie sporów.",
   },
   printAriaLabel: "Drukuj stopkę",
   onThisPage: "Na tej stronie",

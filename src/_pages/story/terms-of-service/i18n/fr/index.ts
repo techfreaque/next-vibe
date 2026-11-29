@@ -5,16 +5,16 @@ export const translations: typeof enTranslations = {
     title: "Conditions d'utilisation : {{appName}}",
     category: "Juridique",
     description:
-      "Consultez les conditions générales d'utilisation de {{appName}}",
+      "Conditions d'utilisation de {{appName}} : abonnements, packs de crédits sans expiration, droit de rétractation de 14 jours et droit applicable.",
     imageAlt: "Conditions d'utilisation",
     keywords:
       "conditions d'utilisation, conditions générales, contrat d'utilisation, conditions {{appName}}",
     ogTitle: "Conditions d'utilisation : {{appName}}",
     ogDescription:
-      "Consultez les conditions générales d'utilisation de {{appName}}",
+      "Conditions d'utilisation de {{appName}} : abonnements, packs de crédits sans expiration, droit de rétractation de 14 jours et droit applicable.",
     twitterTitle: "Conditions d'utilisation : {{appName}}",
     twitterDescription:
-      "Consultez les conditions générales d'utilisation de {{appName}}",
+      "Conditions d'utilisation de {{appName}} : abonnements, packs de crédits sans expiration, droit de rétractation de 14 jours et droit applicable.",
   },
   printAriaLabel: "Imprimer les conditions d'utilisation",
   onThisPage: "Sur cette page",

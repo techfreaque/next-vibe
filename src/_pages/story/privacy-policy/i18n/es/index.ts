@@ -5,16 +5,16 @@ export const translations: typeof enTranslations = {
     title: "Política de privacidad | {{appName}}",
     category: "Información legal",
     description:
-      "Conoce cómo {{appName}} protege tu privacidad y trata tus datos",
+      "Cómo protege {{appName}} tu privacidad, guarda tus chats, gestiona el modo incógnito y detalla cada proveedor de IA y pagos que utilizamos.",
     imageAlt: "Política de privacidad",
     keywords:
       "política de privacidad, protección de datos, privacidad de usuarios, privacidad de {{appName}}",
     ogTitle: "Política de privacidad | {{appName}}",
     ogDescription:
-      "Conoce cómo {{appName}} protege tu privacidad y trata tus datos",
+      "Cómo protege {{appName}} tu privacidad, guarda tus chats, gestiona el modo incógnito y detalla cada proveedor de IA y pagos que utilizamos.",
     twitterTitle: "Política de privacidad | {{appName}}",
     twitterDescription:
-      "Conoce cómo {{appName}} protege tu privacidad y trata tus datos",
+      "Cómo protege {{appName}} tu privacidad, guarda tus chats, gestiona el modo incógnito y detalla cada proveedor de IA y pagos que utilizamos.",
   },
   printAriaLabel: "Imprimir la política de privacidad",
   onThisPage: "En esta página",

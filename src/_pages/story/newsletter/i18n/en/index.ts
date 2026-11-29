@@ -3,7 +3,8 @@ export const translations = {
   page: {
     eyebrow: "The {{appName}} newsletter",
     title: "One email a month. Only what changed.",
-    description: "New models, new features, prompts that work: monthly.",
+    description:
+      "One monthly email from {{appName}}: new uncensored and mainstream AI models, platform updates, and prompts that deliver. Zero spam.",
     subtitle: "New models, new features, prompts that work.",
     heroDescription:
       "New models the day they land, features worth knowing, setups that actually get results. Once a month. Unsubscribe in one click.",

@@ -5,16 +5,16 @@ export const translations: typeof enTranslations = {
     title: "Datenschutzrichtlinie: {{appName}}",
     category: "Rechtliches",
     description:
-      "Erfahren Sie, wie {{appName}} Ihre Privatsphäre schützt und mit Ihren Daten umgeht",
+      "Wie {{appName}} Ihre Privatsphäre schützt, Chats und Inkognito-Sitzungen behandelt und alle KI- und Zahlungsanbieter offenlegt.",
     imageAlt: "Datenschutzrichtlinie",
     keywords:
       "Datenschutzrichtlinie, Datenschutz, Benutzerdatenschutz, {{appName}} Datenschutz",
     ogTitle: "Datenschutzrichtlinie: {{appName}}",
     ogDescription:
-      "Erfahren Sie, wie {{appName}} Ihre Privatsphäre schützt und mit Ihren Daten umgeht",
+      "Wie {{appName}} Ihre Privatsphäre schützt, Chats und Inkognito-Sitzungen behandelt und alle KI- und Zahlungsanbieter offenlegt.",
     twitterTitle: "Datenschutzrichtlinie: {{appName}}",
     twitterDescription:
-      "Erfahren Sie, wie {{appName}} Ihre Privatsphäre schützt und mit Ihren Daten umgeht",
+      "Wie {{appName}} Ihre Privatsphäre schützt, Chats und Inkognito-Sitzungen behandelt und alle KI- und Zahlungsanbieter offenlegt.",
   },
   printAriaLabel: "Datenschutzrichtlinie drucken",
   onThisPage: "Auf dieser Seite",

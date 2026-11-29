@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   compareHub: {
     title: "Porównaj modele AI",
     description:
-      "Zestaw dostępne modele AI i porównaj ceny, długość kontekstu, możliwości oraz filtry treści.",
+      "Porównaj mainstreamowe, otwarte i niecenzurowane modele AI obok siebie. Zobacz realne ceny za wiadomość, kontekst, możliwości oraz filtry.",
   },
   meta: {
     category: "Modele AI",
@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     media: {
       title: "{{model}} online: {{credits}} kredytów za {{unit}} | {{appName}}",
       titleShort: "{{model}} online: {{credits}} kredytów za {{unit}}",
-      titleMin: "{{model}} online",
+      titleMin: "{{model}} w przeglądarce",
       titleNoPrice: "{{model}}: cena i użycie, {{type}} | {{appName}}",
       titleNoPriceShort: "{{model}}: cena i użycie, {{type}}",
       description:
@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
       titleMin: "{{a}} i {{b}} w porównaniu",
       description:
         "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs ~{{moneyB}} za wiadomość, kontekst {{contextA}} vs {{contextB}}. Kiedy wybrać który model, fakty obok siebie.",
+      descriptionMedium:
+        "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs ~{{moneyB}}/wiad., kontekst {{contextA}} vs {{contextB}}. Porównaj na {{appName}}.",
       descriptionShort:
         "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs ~{{moneyB}} za wiadomość, kontekst {{contextA}} vs {{contextB}}.",
       imageAlt: "{{a}} vs {{b}} na {{appName}}",

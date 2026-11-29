@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "El boletín {{appName}}",
     title: "Un correo electrónico al mes. Sólo lo que cambió.",
     description:
-      "Nuevos modelos, nuevas características, impulsos que funcionan mensualmente.",
+      "Un correo al mes de {{appName}}: nuevos modelos de IA sin censura y convencionales, mejoras de la plataforma y prompts que funcionan.",
     subtitle: "Nuevos modelos, nuevas características, impulsan ese trabajo.",
     heroDescription:
       "Nuevos modelos el día que aterrizan, características que valen la pena saber, configuraciones que realmente obtienen resultados. Una vez al mes. Descríbete en un clic.",

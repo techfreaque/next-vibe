@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "{{publicName}} | क्रिएटर प्रोफ़ाइल",
     description:
-      "{{publicName}} {{appName}} पर AI स्किल बनाते हैं। उनका काम देखें और बातचीत शुरू करें।",
+      "{{publicName}} {{appName}} पर कस्टम AI स्किल बनाते हैं। उनकी पब्लिक स्किल देखें, इस्तेमाल किए गए मॉडल जानें और सीधे ब्राउज़र में चैट शुरू करें।",
     notFound: "क्रिएटर नहीं मिला | {{appName}}",
   },
 };

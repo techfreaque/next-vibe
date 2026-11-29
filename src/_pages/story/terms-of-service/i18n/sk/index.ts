@@ -4,15 +4,17 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Podmienky používania | {{appName}}",
     category: "Právne informácie",
-    description: "Prečítajte si podmienky používania služby {{appName}}.",
+    description:
+      "Podmienky používania služby {{appName}}: predplatné, balíky kreditov bez expirácie, 14-dňové právo na odstúpenie a platné nemecké právo.",
     imageAlt: "Podmienky používania",
     keywords:
       "podmienky používania, zmluvné podmienky, podmienky služby {{appName}}",
     ogTitle: "Podmienky používania | {{appName}}",
-    ogDescription: "Prečítajte si podmienky používania služby {{appName}}.",
+    ogDescription:
+      "Podmienky používania služby {{appName}}: predplatné, balíky kreditov bez expirácie, 14-dňové právo na odstúpenie a platné nemecké právo.",
     twitterTitle: "Podmienky používania | {{appName}}",
     twitterDescription:
-      "Prečítajte si podmienky používania služby {{appName}}.",
+      "Podmienky používania služby {{appName}}: predplatné, balíky kreditov bez expirácie, 14-dňové právo na odstúpenie a platné nemecké právo.",
   },
   printAriaLabel: "Vytlačiť podmienky používania",
   onThisPage: "Na tejto stránke",

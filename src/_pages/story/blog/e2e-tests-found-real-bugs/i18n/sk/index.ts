@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Testovací robot odhalil osem bezpečnostných chýb",
     description:
-      "Testy v skutočnom prehliadači prešli každý koncový bod dostupný používateľom. Toto odhalili na reálnych stránkach.",
+      "Testy v skutočnom prehliadači prešli každý verejný koncový bod našej aplikácie. Pozrite si, aké skutočné chyby odhalili v praxi.",
     category: "Vývoj",
     imageAlt: "End-to-end testy aplikácie {{appName}} v reálnom prehliadači",
     keywords:

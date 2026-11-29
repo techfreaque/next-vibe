@@ -6,6 +6,11 @@ export const translations: typeof enTranslations = {
     titlePlain: "{{name}} | {{appName}}",
     category: "AI स्किल",
     keywords: "AI स्किल, {{name}}, {{appName}}, अनसेंसर्ड AI चैट",
+    descriptionSuffix:
+      "{{appName}} पर बिना साइन-अप फ़्री क्रेडिट के साथ ब्राउज़र में {{name}} से चैट करें।",
+    descriptionSuffixShort: "{{appName}} पर {{name}} फ़्री में आज़माएँ।",
+    descriptionFallback:
+      "{{appName}} पर {{name}} AI स्किल से चैट करें। मेनस्ट्रीम या अनसेंसर्ड मॉडल चुनें और फ़्री क्रेडिट के साथ सीधे ब्राउज़र में शुरू करें।",
   },
   breadcrumb: {
     skills: "स्किल",

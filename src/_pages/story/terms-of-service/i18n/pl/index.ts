@@ -4,14 +4,17 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Warunki korzystania z usługi: {{appName}}",
     category: "Prawne",
-    description: "Przeczytaj warunki i zasady korzystania z {{appName}}",
+    description:
+      "Regulamin {{appName}}: subskrypcje, bezterminowe pakiety kredytów, 14-dniowe prawo odstąpienia w UE, zasady korzystania i prawo niemieckie.",
     imageAlt: "Warunki korzystania z usługi",
     keywords:
       "warunki korzystania z usługi, regulamin, umowa użytkownika, warunki {{appName}}",
     ogTitle: "Warunki korzystania z usługi: {{appName}}",
-    ogDescription: "Przeczytaj warunki i zasady korzystania z {{appName}}",
+    ogDescription:
+      "Regulamin {{appName}}: subskrypcje, bezterminowe pakiety kredytów, 14-dniowe prawo odstąpienia w UE, zasady korzystania i prawo niemieckie.",
     twitterTitle: "Warunki korzystania z usługi: {{appName}}",
-    twitterDescription: "Przeczytaj warunki i zasady korzystania z {{appName}}",
+    twitterDescription:
+      "Regulamin {{appName}}: subskrypcje, bezterminowe pakiety kredytów, 14-dniowe prawo odstąpienia w UE, zasady korzystania i prawo niemieckie.",
   },
   printAriaLabel: "Drukuj warunki korzystania z usługi",
   onThisPage: "Na tej stronie",

@@ -837,7 +837,7 @@ export const translations: typeof enTranslations = {
     },
     janitorAi: {
       meta: {
-        title: "Alternativa a Janitor AI: {{appName}} vs Janitor AI (2026)",
+        title: "Alternativa a Janitor AI: {{appName}} a confronto (2026)",
         description:
           "{{appName}} vs Janitor AI. JLLM e {{modelCount}} modelli, limiti di contesto, regole per i contenuti per adulti, proxy, privacy e prezzi.",
         keywords:
@@ -995,7 +995,7 @@ export const translations: typeof enTranslations = {
     },
     freedomGpt: {
       meta: {
-        title: "Alternativa a FreedomGPT: {{appName}} vs FreedomGPT (2026)",
+        title: "Alternativa a FreedomGPT: {{appName}} a confronto (2026)",
         description:
           "{{appName}} contro FreedomGPT: Liberty e opzioni senza censura, regole sui contenuti, privacy, crediti, API e open source. Fatti con fonti, per entrambi.",
         keywords:
@@ -1072,7 +1072,7 @@ export const translations: typeof enTranslations = {
     },
     gabAi: {
       meta: {
-        title: "Alternativa a Gab AI: {{appName}} vs Gab AI (2026)",
+        title: "Alternativa a Gab AI: {{appName}} a confronto (2026)",
         description:
           "{{appName}} vs Gab AI: Arya, 214 modelli, divieto sui contenuti sessuali, privacy, crediti e API a confronto. Compriamo da Gab e diciamo dove vince ciascuno.",
         keywords:
@@ -1152,7 +1152,7 @@ export const translations: typeof enTranslations = {
     },
     uncensoredAi: {
       meta: {
-        title: "Alternativa a uncensored.ai: {{appName}} vs uncensored.ai",
+        title: "Alternativa a uncensored.ai: {{appName}} a confronto",
         description:
           "{{appName}} vs uncensored.ai: lo stesso modello UncensoredLM, un’app diversa. Limiti gratuiti, prezzo di Pro, API, privacy e media a confronto, con fonti.",
         keywords:

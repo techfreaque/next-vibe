@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     eyebrow: "Newsletter {{appName}}",
     title: "Jeden mail w miesiącu. Tylko konkrety.",
     description:
-      "Nowe modele, nowe funkcje, prompty, które działają: co miesiąc.",
+      "Jeden mail miesięcznie od {{appName}}: nowe niecenzurowane i mainstreamowe modele AI, nowości na platformie oraz sprawdzone prompty.",
     subtitle: "Nowe modele, nowe funkcje, prompty, które działają.",
     heroDescription:
       "Nowe modele w dniu premiery, funkcje warte uwagi, ustawienia, które dają wyniki. Raz w miesiącu. Wypis jednym kliknięciem.",

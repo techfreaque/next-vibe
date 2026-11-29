@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     defaultTitle: "unbottled.ai: अनसेंसर्ड AI चैट, बिना फ़िल्टर",
     category: "AI चैट प्लेटफ़ॉर्म",
     description:
-      "{{modelCount}} मॉडल के साथ सच में अनसेंसर्ड AI चैट। कोई फ़िल्टर नहीं, कोई रोक-टोक नहीं। सीधे और ईमानदार जवाब, हिंदी में भी।",
+      "unbottled.ai पर {{modelCount}} मेनस्ट्रीम, ओपन और अनसेंसर्ड AI मॉडल से चैट करें। हर चैट का फ़िल्टर आप चुनते हैं। शुरू करने के लिए फ़्री क्रेडिट।",
     imageAlt: "unbottled.ai: अनसेंसर्ड AI चैट प्लेटफ़ॉर्म",
     keywords:
       "अनसेंसर्ड AI, AI चैट, हिंदी में AI, फ़्री AI चैट, बिना फ़िल्टर AI, uncensored AI, GPT-4, Claude, Gemini, AI मॉडल",

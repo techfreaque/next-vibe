@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       title: "Nadaj tekstowi głos",
       metaTitle: "Zamiana tekstu na mowę AI: {{appName}}",
       metaDescription:
-        "Wklej tekst, wybierz głos, pobierz nagranie. Naturalne głosy AI w wielu językach od kilku dostawców. Płacisz za wynik.",
+        "Wklej tekst, wybierz głos i pobierz gotowe nagranie audio. Naturalne głosy AI w wielu językach od różnych dostawców. Płacisz za wynik.",
       description: "Wybierz głos, który przeczyta Twój tekst.",
       keywords: "tekst na mowę, głos AI, TTS",
     },

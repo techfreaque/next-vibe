@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "अनसेंसर्ड AI इमेज जनरेटर, हर इमेज की कीमत | {{appName}}",
     description:
-      "{{uncensoredCount}} अनसेंसर्ड AI इमेज जनरेटर, साथ में Flux, Seedream, GPT Image और Recraft: {{modelCount}} मॉडल, हर इमेज की असली कीमत, कोई ब्लर नहीं।",
+      "{{uncensoredCount}} अनसेंसर्ड AI इमेज जनरेटर, साथ में Flux, Seedream, GPT Image और Recraft: {{modelCount}} मॉडल, असली कीमत, कोई ब्लर या पाबंदी नहीं, सीधे ब्राउज़र में।",
     category: "मॉडल तुलना",
     imageAlt: "{{appName}}: अनसेंसर्ड AI इमेज जनरेटर की तुलना",
     keywords:

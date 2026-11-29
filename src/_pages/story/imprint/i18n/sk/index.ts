@@ -5,16 +5,16 @@ export const translations: typeof enTranslations = {
     title: "Právne informácie o prevádzkovateľovi | {{appName}}",
     category: "Právne informácie",
     description:
-      "Povinné právne informácie a údaje o prevádzkovateľovi služby {{appName}}.",
+      "Povinné právne informácie a údaje o prevádzkovateľovi služby {{appName}}: adresa v Nemecku, kontakt pre právne otázky a riešenie sporov.",
     imageAlt: "Právne informácie o prevádzkovateľovi",
     keywords:
       "právne informácie, údaje o prevádzkovateľovi, právne informácie služby {{appName}}",
     ogTitle: "Právne informácie o prevádzkovateľovi | {{appName}}",
     ogDescription:
-      "Povinné právne informácie a údaje o prevádzkovateľovi služby {{appName}}.",
+      "Povinné právne informácie a údaje o prevádzkovateľovi služby {{appName}}: adresa v Nemecku, kontakt pre právne otázky a riešenie sporov.",
     twitterTitle: "Právne informácie o prevádzkovateľovi | {{appName}}",
     twitterDescription:
-      "Povinné právne informácie a údaje o prevádzkovateľovi služby {{appName}}.",
+      "Povinné právne informácie a údaje o prevádzkovateľovi služby {{appName}}: adresa v Nemecku, kontakt pre právne otázky a riešenie sporov.",
   },
   printAriaLabel: "Vytlačiť právne informácie",
   onThisPage: "Na tejto stránke",

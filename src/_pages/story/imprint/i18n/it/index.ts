@@ -4,14 +4,17 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Note legali | {{appName}}",
     category: "Informazioni legali",
-    description: "Note legali e dati del gestore di {{appName}}",
+    description:
+      "Note legali e dati obbligatori del gestore di {{appName}}: titolare, sede in Germania, recapiti legali, copyright e risoluzione controversie.",
     imageAlt: "Note legali",
     keywords:
       "note legali, informazioni sul gestore, dati del fornitore, {{appName}}",
     ogTitle: "Note legali | {{appName}}",
-    ogDescription: "Note legali e dati del gestore di {{appName}}",
+    ogDescription:
+      "Note legali e dati obbligatori del gestore di {{appName}}: titolare, sede in Germania, recapiti legali, copyright e risoluzione controversie.",
     twitterTitle: "Note legali | {{appName}}",
-    twitterDescription: "Note legali e dati del gestore di {{appName}}",
+    twitterDescription:
+      "Note legali e dati obbligatori del gestore di {{appName}}: titolare, sede in Germania, recapiti legali, copyright e risoluzione controversie.",
   },
   printAriaLabel: "Stampa le note legali",
   onThisPage: "In questa pagina",

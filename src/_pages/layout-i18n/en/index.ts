@@ -4,7 +4,7 @@ export const translations = {
     defaultTitle: "unbottled.ai: Uncensored AI Chat",
     category: "AI Chat Platform",
     description:
-      "Experience truly uncensored AI conversations with {{modelCount}} models. No filters, no restrictions, just honest AI.",
+      "Chat with {{modelCount}} mainstream, open and uncensored AI models on unbottled.ai. You pick the filter level per chat. Free credits to start.",
     imageAlt: "unbottled.ai: Uncensored AI Chat Platform",
     keywords:
       "uncensored AI, AI chat, GPT-4, Claude, Gemini, AI models, no filters, honest AI, AI conversations",

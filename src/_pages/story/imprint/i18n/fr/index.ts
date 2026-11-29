@@ -5,16 +5,16 @@ export const translations: typeof enTranslations = {
     title: "Mentions légales : {{appName}}",
     category: "Juridique",
     description:
-      "Mentions légales et informations sur l'éditeur de {{appName}}",
+      "Mentions légales et coordonnées de l'éditeur de {{appName}} : exploitant, adresse en Allemagne, contact juridique, droits d'auteur et litiges.",
     imageAlt: "Mentions légales",
     keywords:
       "mentions légales, impressum, informations sur l'éditeur, {{appName}} juridique",
     ogTitle: "Mentions légales : {{appName}}",
     ogDescription:
-      "Mentions légales et informations sur l'éditeur de {{appName}}",
+      "Mentions légales et coordonnées de l'éditeur de {{appName}} : exploitant, adresse en Allemagne, contact juridique, droits d'auteur et litiges.",
     twitterTitle: "Mentions légales : {{appName}}",
     twitterDescription:
-      "Mentions légales et informations sur l'éditeur de {{appName}}",
+      "Mentions légales et coordonnées de l'éditeur de {{appName}} : exploitant, adresse en Allemagne, contact juridique, droits d'auteur et litiges.",
   },
   printAriaLabel: "Imprimer les mentions légales",
   onThisPage: "Sur cette page",

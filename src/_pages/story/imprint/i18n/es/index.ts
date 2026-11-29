@@ -4,14 +4,17 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Aviso legal | {{appName}}",
     category: "Información legal",
-    description: "Aviso legal y datos del operador de {{appName}}",
+    description:
+      "Aviso legal y datos obligatorios del operador de {{appName}}: titularidad, dirección en Alemania, contacto legal, propiedad intelectual y litigios.",
     imageAlt: "Aviso legal",
     keywords:
       "aviso legal, información del operador, datos del proveedor, {{appName}}",
     ogTitle: "Aviso legal | {{appName}}",
-    ogDescription: "Aviso legal y datos del operador de {{appName}}",
+    ogDescription:
+      "Aviso legal y datos obligatorios del operador de {{appName}}: titularidad, dirección en Alemania, contacto legal, propiedad intelectual y litigios.",
     twitterTitle: "Aviso legal | {{appName}}",
-    twitterDescription: "Aviso legal y datos del operador de {{appName}}",
+    twitterDescription:
+      "Aviso legal y datos obligatorios del operador de {{appName}}: titularidad, dirección en Alemania, contacto legal, propiedad intelectual y litigios.",
   },
   printAriaLabel: "Imprimir aviso legal",
   onThisPage: "En esta página",

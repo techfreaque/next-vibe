@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Profil autora {{publicName}}",
     description:
-      "{{publicName}} vytvára zručnosti AI na {{appName}}. Pozrite si ich a začnite četovať.",
+      "{{publicName}} tvorí vlastné AI zručnosti na {{appName}}. Prezrite si jeho verejné zručnosti, pozrite použité modely a začnite četovať online.",
     notFound: "Autor sa nenašiel | {{appName}}",
   },
 };

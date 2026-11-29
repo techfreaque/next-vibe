@@ -4,6 +4,11 @@ export const translations = {
     titlePlain: "{{name}} | {{appName}}",
     category: "AI Skills",
     keywords: "AI skill, {{name}}, {{appName}}, uncensored AI chat",
+    descriptionSuffix:
+      "Chat with {{name}} in your browser on {{appName}} with free credits, no sign-up.",
+    descriptionSuffixShort: "Try {{name}} on {{appName}} with free credits.",
+    descriptionFallback:
+      "Chat with {{name}}, a custom AI skill on {{appName}}. Pick mainstream or uncensored models and start in your browser with free credits.",
   },
   breadcrumb: {
     skills: "Skills",

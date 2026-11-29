@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Jeden kód, 13 platforiem | next-vibe",
     category: "Architektúra",
     description:
-      "Ako z troch súborov automaticky vznikne web, príkaz CLI, nástroj MCP, natívna obrazovka aj úloha cron.",
+      "Ako v next-vibe z troch súborov automaticky vznikne web, príkaz CLI, nástroj MCP, natívna obrazovka aj úloha cron bez duplicitného kódu.",
     imageAlt: "Architektúra Unified Surface v next-vibe",
     keywords:
       "next-vibe, Unified Surface, návrh koncových bodov, MCP, CLI, TypeScript, SaaS rámec, full-stack",

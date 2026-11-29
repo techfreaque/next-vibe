@@ -3,7 +3,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Zbuduj skill: Własna AI do wszystkiego",
     description:
-      "Zamień każdy workflow w wielokrotnego użytku skill AI. Otwórz stronę skillów lub poproś Theę w czacie. Bez kodu.",
+      "Zamień dowolny workflow w gotowy skill AI z własnym promptem, modelem i narzędziami. Stwórz go na {{appName}} lub poproś Theę w czacie.",
     category: "Skille",
     imageAlt: "Tworzenie własnego skilla AI na {{appName}}",
     keywords:

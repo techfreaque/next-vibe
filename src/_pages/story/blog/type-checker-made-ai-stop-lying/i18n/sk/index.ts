@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Kontrola typov, po ktorej mi AI prestala klamať | next-vibe",
     description:
-      "AI obchádzala typové chyby cez `any` a eslint-disable. Takto sme opravili spätnú väzbu v @next-vibe/checker.",
+      "AI obchádzala typové chyby cez any a eslint-disable. Takto sme v @next-vibe/checker uzavreli spätnú väzbu a vynútili prísne typy.",
     category: "TypeScript",
     imageAlt: "Kontrola typov, ktorá prinútila AI prestať klamať",
     keywords:

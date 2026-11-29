@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Nestranný četbot neexistuje. Porovnaj odpovede. | {{appName}}",
     description:
-      "Každý model má vlastné skreslenia. Porovnaj, ako bežné, abliterované a inak trénované modely rámcujú tú istú otázku.",
+      "Každý model má vlastné skreslenia. Porovnaj, ako bežné, abliterované a inak trénované modely odpovedajú na tú istú otázku.",
     category: "Návod",
     imageAlt: "Váhy porovnávajú odpovede viacerých četbotov",
     keywords:

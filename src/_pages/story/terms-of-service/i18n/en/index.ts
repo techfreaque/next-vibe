@@ -2,14 +2,17 @@ export const translations = {
   meta: {
     title: "Terms of Service: {{appName}}",
     category: "Legal",
-    description: "Read the terms and conditions for using {{appName}}",
+    description:
+      "Terms of Service for {{appName}}: subscriptions, non-expiring credit packs, 14-day EU withdrawal right, acceptable use, and German legal notice.",
     imageAlt: "Terms of Service",
     keywords:
       "terms of service, terms and conditions, user agreement, {{appName}} terms",
     ogTitle: "Terms of Service: {{appName}}",
-    ogDescription: "Read the terms and conditions for using {{appName}}",
+    ogDescription:
+      "Terms of Service for {{appName}}: subscriptions, non-expiring credit packs, 14-day EU withdrawal right, acceptable use, and German legal notice.",
     twitterTitle: "Terms of Service: {{appName}}",
-    twitterDescription: "Read the terms and conditions for using {{appName}}",
+    twitterDescription:
+      "Terms of Service for {{appName}}: subscriptions, non-expiring credit packs, 14-day EU withdrawal right, acceptable use, and German legal notice.",
   },
   printAriaLabel: "Print terms of service",
   onThisPage: "On this page",

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Alternatíva k OpenRouter: OpenAI a Anthropic | {{appName}}",
     description:
-      "Porovnaj {{appName}} s OpenRouter. Existujúce SDK OpenAI pripojíš k API pre četové ({{modelCount}}) aj multimediálne modely ({{mediaModelCount}}).",
+      "Porovnaj {{appName}} s OpenRouter: jedno API kompatibilné s OpenAI a Anthropic pre {{modelCount}} četových a {{mediaModelCount}} mediálnych modelov.",
     category: "Pre vývojárov",
     imageAlt: "{{appName}}: rôzne modely cez jedno API",
     keywords:

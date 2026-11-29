@@ -5,16 +5,16 @@ export const translations: typeof enTranslations = {
     title: "Zásady ochrany osobných údajov | {{appName}}",
     category: "Právne informácie",
     description:
-      "Zistite, ako služba {{appName}} chráni vaše súkromie a spracúva vaše údaje.",
+      "Ako {{appName}} chráni vaše súkromie, spracúva čety, inkognito relácie a akých poskytovateľov AI a platobných služieb využíva.",
     imageAlt: "Zásady ochrany osobných údajov",
     keywords:
       "ochrana osobných údajov, súkromie používateľov, spracúvanie údajov, súkromie v službe {{appName}}",
     ogTitle: "Zásady ochrany osobných údajov | {{appName}}",
     ogDescription:
-      "Zistite, ako služba {{appName}} chráni vaše súkromie a spracúva vaše údaje.",
+      "Ako {{appName}} chráni vaše súkromie, spracúva čety, inkognito relácie a akých poskytovateľov AI a platobných služieb využíva.",
     twitterTitle: "Zásady ochrany osobných údajov | {{appName}}",
     twitterDescription:
-      "Zistite, ako služba {{appName}} chráni vaše súkromie a spracúva vaše údaje.",
+      "Ako {{appName}} chráni vaše súkromie, spracúva čety, inkognito relácie a akých poskytovateľov AI a platobných služieb využíva.",
   },
   printAriaLabel: "Vytlačiť zásady ochrany osobných údajov",
   onThisPage: "Na tejto stránke",

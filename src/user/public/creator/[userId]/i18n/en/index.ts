@@ -93,7 +93,7 @@ export const translations = {
   meta: {
     title: "{{publicName}} - Creator Profile",
     description:
-      "{{publicName}} builds AI skills on {{appName}}. Explore their work and start a conversation.",
+      "{{publicName}} builds custom AI skills on {{appName}}. Browse their public skills, compare models, and start chatting in your browser.",
     notFound: "Creator Not Found - {{appName}}",
   },
 };

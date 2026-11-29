@@ -5,16 +5,16 @@ export const translations: typeof enTranslations = {
     title: "Politique de confidentialité : {{appName}}",
     category: "Juridique",
     description:
-      "Découvrez comment {{appName}} protège votre vie privée et traite vos données",
+      "Comment {{appName}} protège votre vie privée, gère vos discussions, le mode incognito et détaille chaque fournisseur d'IA et de paiement.",
     imageAlt: "Politique de confidentialité",
     keywords:
       "politique de confidentialité, protection des données, vie privée, confidentialité {{appName}}",
     ogTitle: "Politique de confidentialité : {{appName}}",
     ogDescription:
-      "Découvrez comment {{appName}} protège votre vie privée et traite vos données",
+      "Comment {{appName}} protège votre vie privée, gère vos discussions, le mode incognito et détaille chaque fournisseur d'IA et de paiement.",
     twitterTitle: "Politique de confidentialité : {{appName}}",
     twitterDescription:
-      "Découvrez comment {{appName}} protège votre vie privée et traite vos données",
+      "Comment {{appName}} protège votre vie privée, gère vos discussions, le mode incognito et détaille chaque fournisseur d'IA et de paiement.",
   },
   printAriaLabel: "Imprimer la politique de confidentialité",
   onThisPage: "Sur cette page",

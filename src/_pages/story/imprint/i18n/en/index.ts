@@ -2,13 +2,16 @@ export const translations = {
   meta: {
     title: "Legal Notice: {{appName}}",
     category: "Legal",
-    description: "Legal notice and provider details for {{appName}}",
+    description:
+      "Legal notice and statutory provider details for {{appName}}: operator identity, German business address, contact email, and dispute resolution info.",
     imageAlt: "Legal Notice",
     keywords: "imprint, legal notice, provider information, {{appName}} legal",
     ogTitle: "Legal Notice: {{appName}}",
-    ogDescription: "Legal notice and provider details for {{appName}}",
+    ogDescription:
+      "Legal notice and statutory provider details for {{appName}}: operator identity, German business address, contact email, and dispute resolution info.",
     twitterTitle: "Legal Notice: {{appName}}",
-    twitterDescription: "Legal notice and provider details for {{appName}}",
+    twitterDescription:
+      "Legal notice and statutory provider details for {{appName}}: operator identity, German business address, contact email, and dispute resolution info.",
   },
   printAriaLabel: "Print imprint",
   onThisPage: "On this page",

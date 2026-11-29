@@ -2,7 +2,7 @@ export const translations = {
   meta: {
     title: "Build a Skill: Custom AI for anything",
     description:
-      "Turn any workflow into a reusable AI skill. Use the skills page, or ask Thea in chat. No code required.",
+      "Turn any workflow into a reusable AI skill with its own prompt, model and tools. Build on {{appName}} or ask Thea in chat. No code needed.",
     category: "Skills",
     imageAlt: "Build a custom AI skill on {{appName}}",
     keywords:

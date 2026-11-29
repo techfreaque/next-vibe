@@ -4,14 +4,17 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Condiciones del servicio | {{appName}}",
     category: "Información legal",
-    description: "Consulta las condiciones de uso de {{appName}}",
+    description:
+      "Condiciones de uso de {{appName}}: suscripciones, paquetes de créditos sin caducidad, desistimiento de 14 días, cancelación y ley aplicable.",
     imageAlt: "Condiciones del servicio",
     keywords:
       "condiciones del servicio, términos y condiciones, acuerdo de usuario, condiciones de {{appName}}",
     ogTitle: "Condiciones del servicio | {{appName}}",
-    ogDescription: "Consulta las condiciones de uso de {{appName}}",
+    ogDescription:
+      "Condiciones de uso de {{appName}}: suscripciones, paquetes de créditos sin caducidad, desistimiento de 14 días, cancelación y ley aplicable.",
     twitterTitle: "Condiciones del servicio | {{appName}}",
-    twitterDescription: "Consulta las condiciones de uso de {{appName}}",
+    twitterDescription:
+      "Condiciones de uso de {{appName}}: suscripciones, paquetes de créditos sin caducidad, desistimiento de 14 días, cancelación y ley aplicable.",
   },
   printAriaLabel: "Imprimir las condiciones del servicio",
   onThisPage: "En esta página",

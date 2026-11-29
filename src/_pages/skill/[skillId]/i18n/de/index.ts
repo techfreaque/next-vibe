@@ -6,6 +6,12 @@ export const translations: typeof enTranslations = {
     titlePlain: "{{name}} | {{appName}}",
     category: "KI-Skills",
     keywords: "KI-Skill, {{name}}, {{appName}}, unzensierter KI-Chat",
+    descriptionSuffix:
+      "Chatte mit {{name}} direkt im Browser auf {{appName}}, mit Gratis-Credits und ohne Anmeldung.",
+    descriptionSuffixShort:
+      "Teste {{name}} auf {{appName}} mit Gratis-Credits.",
+    descriptionFallback:
+      "Chatte mit {{name}}, einem KI-Skill auf {{appName}}. Wähle Mainstream- oder unzensierte Modelle und starte gratis direkt im Browser.",
   },
   breadcrumb: {
     skills: "Skills",

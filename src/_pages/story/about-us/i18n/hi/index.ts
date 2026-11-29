@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "हमारे बारे में: {{appName}}",
     category: "हमारे बारे में",
     description:
-      "जानिए {{appName}} का मिशन: अनसेंसर्ड AI बातचीत, बिना किसी पॉलिसी टीम के बीच में आए",
+      "{{appName}} की टीम और मिशन जानिए। ओपन-सोर्स, प्राइवेसी-फ़र्स्ट अनसेंसर्ड AI चैट, मेनस्ट्रीम और abliterated मॉडल के साथ। फ़िल्टर आप चुनते हैं।",
     imageAlt: "{{appName}} के बारे में",
     keywords:
       "{{appName}} के बारे में, अनसेंसर्ड AI, AI मिशन, AI मूल्य, अभिव्यक्ति की आज़ादी",

@@ -91,12 +91,14 @@ function fitTitle(
 
 /** Google cuts snippets at ~160 characters. */
 const DESCRIPTION_MAX_CHARS = 160;
+/** Preferred upper bound to avoid truncation on Bing and mobile SERPs. */
+const DESCRIPTION_PREFERRED_MAX_CHARS = 155;
 /** Shorter snippets leave room Google fills with page text. */
 const DESCRIPTION_MIN_CHARS = 120;
 
 /**
- * First candidate (richest first) inside the 120-160 snippet window, else the
- * first that fits under 160, else the last (shortest).
+ * First candidate (richest first) inside the preferred 120-155 snippet window,
+ * else inside 120-160, else the first that fits under 160, else the last.
  */
 function fitDescription(
   first: TranslatedKeyType,
@@ -107,6 +109,11 @@ function fitDescription(
     (candidate) => candidate.length <= DESCRIPTION_MAX_CHARS,
   );
   return (
+    fitting.find(
+      (candidate) =>
+        candidate.length >= DESCRIPTION_MIN_CHARS &&
+        candidate.length <= DESCRIPTION_PREFERRED_MAX_CHARS,
+    ) ??
     fitting.find((candidate) => candidate.length >= DESCRIPTION_MIN_CHARS) ??
     fitting[0] ??
     candidates[candidates.length - 1] ??
@@ -340,6 +347,7 @@ export function compareMeta(
     ),
     description: fitDescription(
       t("meta.compare.description", vars),
+      t("meta.compare.descriptionMedium", vars),
       t("meta.compare.descriptionShort", vars),
     ),
   };

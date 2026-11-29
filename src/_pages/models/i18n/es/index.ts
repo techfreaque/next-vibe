@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   compareHub: {
     title: "Compara modelos de IA",
     description:
-      "Compara los modelos de IA disponibles por precio, ventana de contexto, capacidades y filtros de contenido.",
+      "Compara modelos de IA convencionales, abiertos y sin censura lado a lado: precio por mensaje, contexto, capacidades y filtros de contenido.",
   },
   meta: {
     category: "Modelos de IA",
@@ -39,7 +39,7 @@ export const translations: typeof enTranslations = {
       descriptionUncensoredFlat:
         "Chat de IA sin censura con {{model}} online, sin instalar nada, o por API: unos {{credits}} créditos ({{money}}) por mensaje, contexto de {{context}}. {{hook}}",
       descriptionLegacy:
-        "{{model}} de {{lab}} es un modelo anterior, reemplazado por {{successor}}. Contexto de {{context}} y unos {{credits}} créditos por mensaje. Especificaciones, precio y modelo sucesor.",
+        "{{model}} de {{lab}} es un modelo anterior reemplazado por {{successor}}. Contexto {{context}}, unos {{credits}} créditos por mensaje. Ver precio y sucesor.",
       descriptionLegacyNoSuccessor:
         "{{model}} de {{lab}} es un modelo anterior. Contexto de {{context}} y unos {{credits}} créditos por mensaje. Especificaciones, precio y alternativas actuales.",
       titleUncensoredNamed:
@@ -95,6 +95,8 @@ export const translations: typeof enTranslations = {
       titleMin: "{{a}} frente a {{b}}",
       description:
         "{{a}} ({{tierA}}) frente a {{b}} ({{tierB}}): unos {{moneyA}} frente a {{moneyB}} por mensaje, contexto de {{contextA}} frente a {{contextB}}. Cuándo elegir cada uno, datos lado a lado.",
+      descriptionMedium:
+        "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs {{moneyB}}/mensaje, contexto {{contextA}} vs {{contextB}}. Compara en {{appName}}.",
       descriptionShort:
         "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs {{moneyB}}/mensaje, contexto {{contextA}} vs {{contextB}}.",
       imageAlt: "{{a}} frente a {{b}} en {{appName}}",

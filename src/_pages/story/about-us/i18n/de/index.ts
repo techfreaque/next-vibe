@@ -5,15 +5,15 @@ export const translations: typeof enTranslations = {
     title: "Über uns: {{appName}}",
     category: "Über uns",
     description:
-      "Erfahren Sie mehr über die Mission von {{appName}} für unzensierte KI-Gespräche",
+      "Das Team hinter {{appName}}: Open-Source-Plattform für unzensierten KI-Chat mit Mainstream- und abliterierten Modellen. Den Filter wählst du.",
     imageAlt: "Über {{appName}}",
     keywords: "über {{appName}}, unzensierte KI, KI-Mission, KI-Werte",
     ogTitle: "Über {{appName}}: Unzensierte KI-Plattform",
     ogDescription:
-      "Entdecken Sie unsere Mission, den Zugang zu unzensierter KI zu demokratisieren",
+      "Das Team hinter {{appName}}: Open-Source-Plattform für unzensierten KI-Chat, bei der du Modell und Filterstufe selbst bestimmst.",
     twitterTitle: "Über {{appName}}",
     twitterDescription:
-      "Erfahren Sie mehr über unsere Mission für unzensierte KI-Gespräche",
+      "Das Team hinter {{appName}}: Open-Source-KI-Chat für Meinungsfreiheit, Datenschutz und selbst gewählte Filter.",
   },
   hero: {
     eyebrow: "Über {{appName}}",

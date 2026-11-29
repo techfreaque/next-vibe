@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   compareHub: {
     title: "एआई मॉडलों की तुलना करें",
     description:
-      "उपलब्ध एआई मॉडलों की कीमत, संदर्भ सीमा, क्षमताओं और सामग्री फ़िल्टरों की तुलना करें।",
+      "मेनस्ट्रीम, ओपन और अनसेंसर्ड AI मॉडल आमने-सामने तुलना करें। हर मैसेज की असली कीमत, कॉन्टेक्स्ट विंडो, क्षमताएँ और कंटेंट फ़िल्टर एक साथ देखें।",
   },
   meta: {
     category: "AI मॉडल",
@@ -87,9 +87,11 @@ export const translations: typeof enTranslations = {
     compare: {
       title: "{{a}} vs {{b}}: कीमत और कॉन्टेक्स्ट | {{appName}}",
       titleShort: "{{a}} vs {{b}}: कीमत और कॉन्टेक्स्ट",
-      titleMin: "{{a}} vs {{b}}",
+      titleMin: "{{a}} बनाम {{b}}",
       description:
         "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): हर मैसेज ~{{moneyA}} vs ~{{moneyB}}, कॉन्टेक्स्ट {{contextA}} vs {{contextB}}। कब कौन सा चुनें, तथ्य आमने-सामने।",
+      descriptionMedium:
+        "{{a}} ({{tierA}}) बनाम {{b}} ({{tierB}}): ~{{moneyA}} vs ~{{moneyB}}/मैसेज, कॉन्टेक्स्ट {{contextA}} vs {{contextB}}। {{appName}} पर तुलना।",
       descriptionShort:
         "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): हर मैसेज ~{{moneyA}} vs ~{{moneyB}}, कॉन्टेक्स्ट {{contextA}} vs {{contextB}}।",
       imageAlt: "{{appName}} पर {{a}} vs {{b}}",

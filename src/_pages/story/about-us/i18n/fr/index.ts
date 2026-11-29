@@ -5,15 +5,16 @@ export const translations: typeof enTranslations = {
     title: "À propos : {{appName}}",
     category: "À propos",
     description:
-      "Découvrez la mission de {{appName}} : des conversations IA sans censure",
+      "L'équipe derrière {{appName}} : plateforme open source de chat IA sans censure avec modèles grand public et abliterated. Vous choisissez le filtre.",
     imageAlt: "À propos de {{appName}}",
     keywords:
       "à propos de {{appName}}, IA non censurée, mission IA, valeurs IA",
     ogTitle: "À propos de {{appName}}, la plateforme d'IA non censurée",
     ogDescription:
-      "Notre mission : ouvrir à tous l'accès à une IA non censurée",
+      "L'équipe derrière {{appName}} : plateforme open source de chat IA sans censure, axée sur la confidentialité et votre libre choix.",
     twitterTitle: "À propos de {{appName}}",
-    twitterDescription: "Notre mission : des conversations IA sans censure",
+    twitterDescription:
+      "L'équipe derrière {{appName}} : chat IA sans censure et open source où vous choisissez vos modèles et vos filtres.",
   },
   hero: {
     eyebrow: "À propos de {{appName}}",

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "LLM bez cenzúry online. Bez GPU a inštalácie | {{appName}}",
     description:
-      "Koľko VRAM potrebujú lokálne modely, ktoré abliterované a necenzurované LLM fungujú v prehliadači a koľko stojí správa.",
+      "Koľko VRAM potrebujú lokálne modely, ktoré abliterované a necenzurované LLM pobežia v prehliadači bez GPU a koľko stojí správa.",
     category: "Sprievodca modelmi",
     imageAlt:
       "Jazykový model bez cenzúry beží online bez vlastnej grafickej karty",
