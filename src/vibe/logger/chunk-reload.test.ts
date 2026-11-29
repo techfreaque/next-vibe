@@ -152,6 +152,10 @@ describe("handleChunkLoadFailure", () => {
     const segmentChunk =
       "/_next/static/chunks/app/%5Blocale%5D/threads/page-94fac8c647f3d689.js";
     expect(describeUrl(segmentChunk)).toBe(segmentChunk);
+    const routeGroup = "/_next/static/chunks/app/%5Blocale%5D/user/(account)/referral/page-85c5ca321a78b0e7.js";
+    expect(chunkLoadDiagnostics(`Loading chunk 42 failed. (error: https://unbottled.ai${routeGroup})`)).toMatchObject({
+      chunkUrl: routeGroup,
+    });
     expect(
       describeUrl("/_next/static/chunks/app/(auth)/%5B...path%5D/page-0a1b2c3d4e5f6789.js"),
     ).toBe("/_next/static/chunks/app/(auth)/%5B...path%5D/page-0a1b2c3d4e5f6789.js");
@@ -274,6 +278,16 @@ describe("handleChunkLoadFailure", () => {
     ]);
     const now = spyOn(performance, "now").mockReturnValue(20_100);
     try {
+      byName.mockReturnValueOnce([]);
+      expect(resourceTiming(failed.name)).toMatchObject({
+        resourceFailureKind: "no-resource-timing",
+        otherResourceTimingsPresent: true,
+      });
+      byName.mockReturnValueOnce([new Sample("https://elsewhere.invalid/b.js", 0, 0)]);
+      expect(resourceTiming("https://elsewhere.invalid/b.js")).toMatchObject({
+        resourceTimingPhase: "cross-origin-timing-hidden",
+        resourceOrigin: "cross-origin",
+      });
       expect(resourceTiming(failed.name)).toMatchObject({
         nearbyAssetResponses: 2,
         nearbyAssetHttpErrors: 1,
@@ -413,6 +427,8 @@ describe("handleChunkLoadFailure", () => {
           buildIdAfter: "new-build",
           reloadRequestedAt: expect.any(Number),
           retriedAssetStatus: null,
+          retriedAssetMediaType: null,
+          retriedAssetDeliveryType: null,
           retriedAssetFailureKind: "no-resource-timing",
           recoveredByReload: navigationType === "reload" ? true : null,
           recoveryEvidence:

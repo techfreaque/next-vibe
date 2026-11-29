@@ -11,11 +11,20 @@ import {
   describeConnectionTiming,
   classifyResponseSource,
   describeResourceResponse,
+  responseMediaType,
   resourceSourceKind,
   resourceTiming,
 } from "./resource-diagnostics";
 
 describe("browser failure attribution", () => {
+  it("identifies cached script MIME mismatches without retaining arbitrary header text", () => {
+    expect(responseMediaType("text/html; charset=utf-8")).toBe("html");
+    expect(responseMediaType("application/javascript")).toBe("javascript");
+    expect(responseMediaType("image/png")).toBe("image");
+    expect(responseMediaType("text/private-value")).toBe("other");
+    expect(responseMediaType("")).toBeNull();
+  });
+
   it("distinguishes DNS, connection and TLS waits from masked phases", () => {
     expect(describeConnectionTiming({
       domainLookupStart: 11, domainLookupEnd: 31,

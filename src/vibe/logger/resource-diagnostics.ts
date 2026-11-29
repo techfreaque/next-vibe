@@ -94,6 +94,7 @@ export function urlExtension(raw: string | null | undefined): string | null {
 interface ResourceTimingEvidence {
   responseStatus: number | null;
   transferSize: number | null;
+  responseMediaType: "javascript" | "html" | "css" | "image" | "other" | null;
   resourceOrigin: "same-origin" | "cross-origin" | null;
   nextHopProtocol: string | null;
   deliveryType: string | null;
@@ -108,6 +109,7 @@ interface ResourceTimingEvidence {
   resourceStartedAtMs: number | null;
   resourceReportedAtMs: number;
   resourceTimingCandidateCount: number | null;
+  otherResourceTimingsPresent?: boolean;
   resourceTimingAgeMs: number | null;
   nearbyAssetResponses?: number;
   nearbyAssetHttpErrors?: number;
@@ -117,6 +119,7 @@ interface ResourceTimingEvidence {
   resourceFailureKind: string;
   resourceTimingPhase:
     | "unavailable"
+    | "cross-origin-timing-hidden"
     | "no-request-start"
     | "request"
     | "response";
@@ -336,6 +339,19 @@ export function describeConnectionTiming(
   };
 }
 
+/** A bounded MIME family can identify an HTML error page served for a script. */
+export function responseMediaType(
+  value: string | undefined,
+): ResourceTimingEvidence["responseMediaType"] {
+  const mime = value?.split(";")[0]?.trim().toLowerCase();
+  if (!mime) {return null;}
+  if (/^(?:application|text)\/(?:x-)?(?:java|ecma)script$/.test(mime))
+    {return "javascript";}
+  if (mime === "text/html" || mime === "application/xhtml+xml") {return "html";}
+  if (mime === "text/css") {return "css";}
+  return mime.startsWith("image/") ? "image" : "other";
+}
+
 /** Resource Timing records evidence that the generic browser error event lacks. */
 export function resourceTiming(
   raw: string | null | undefined,
@@ -344,6 +360,7 @@ export function resourceTiming(
   const empty: ResourceTimingEvidence = {
     responseStatus: null,
     transferSize: null,
+    responseMediaType: null,
     resourceOrigin: null,
     nextHopProtocol: null,
     deliveryType: null,
@@ -394,7 +411,10 @@ export function resourceTiming(
         ? candidates.at(-1)
         : undefined;
     empty.resourceTimingCandidateCount = candidates.length;
-    if (!(entry instanceof PerformanceResourceTiming)) {
+    if (!entry && candidates.length === 0 && fetchStartedAt === undefined) {
+      empty.otherResourceTimingsPresent = performance.getEntriesByType("resource").length > 0;
+    }
+    if (typeof PerformanceResourceTiming === "undefined" || !(entry instanceof PerformanceResourceTiming)) {
       return empty;
     }
     empty.resourceTimingInitiator = entry.initiatorType || null;
@@ -414,6 +434,11 @@ export function resourceTiming(
         : null;
     const evidence: ResourceTimingEvidence = {
       responseStatus,
+      responseMediaType: responseMediaType(
+        "contentType" in entry && typeof entry.contentType === "string"
+          ? entry.contentType
+          : undefined,
+      ),
       ...(sameOrigin && fetchStartedAt === undefined
         ? nearbyAssetEvidence(entry, resource.origin)
         : {}),
@@ -443,7 +468,9 @@ export function resourceTiming(
           ? "response"
           : entry.requestStart > 0
             ? "request"
-            : "no-request-start",
+            : sameOrigin
+              ? "no-request-start"
+              : "cross-origin-timing-hidden",
       proxyTimingStage: sameOrigin
         ? readProxyTimingStage(
             entry.serverTiming?.find(({ name }) => name === PROXY_TIMING_METRIC)
@@ -486,7 +513,7 @@ export function chunkLoadDiagnostics(
   chunkFailKind?: string;
 } {
   const match =
-    /Loading (?:CSS )?chunk (\S+) failed(?:\.?\s*\((\w+): ([^)\s]+)\))?/i.exec(
+    /Loading (?:CSS )?chunk (\S+) failed(?:\.?\s*\((\w+): (\S+)\))?/i.exec(
       message ?? "",
     );
   const moduleUrl =

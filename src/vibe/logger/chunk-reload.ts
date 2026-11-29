@@ -237,6 +237,9 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
       const retriedAsset = resourceTiming(previous.chunkUrl);
       const context = {
         retriedAssetStatus: retriedAsset.responseStatus,
+        retriedAssetMediaType: retriedAsset.responseMediaType,
+        retriedAssetDeliveryType: retriedAsset.deliveryType,
+        retriedAssetEdgeTimingNode: retriedAsset.edgeTimingNode,
         retriedAssetFailureKind: retriedAsset.resourceFailureKind,
         retriedAssetEdgeRequestId: retriedAsset.edgeRequestId,
         source: previous.source,
