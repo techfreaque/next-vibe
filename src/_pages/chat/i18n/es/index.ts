@@ -971,7 +971,7 @@ export const translations: typeof enTranslations = {
       publicExplanation:
         "El Foro Público es un espacio abierto donde la gente y AI hablan libremente. Tú decides lo que lees. Sólo eliminamos lo que rompe la ley o nuestros términos. Compartir ideas, cuestionar perspectivas, unir discusiones sin censura.",
       incognitoExplanation:
-        "El modo Incognito mantiene tus conversaciones completamente privadas y locales. Sus chats se almacenan sólo en su navegador y nunca se envían a nuestros servidores (los medios generados se almacenan temporalmente por razones técnicas): ni siquiera están vinculados a su cuenta.",
+        "El historial de incógnito se queda en tu navegador. El historial no se vincula a tu cuenta. Tus mensajes pasan por nuestro servidor hasta el proveedor de IA para que pueda responderte. Nunca guardamos esos mensajes. Los archivos que genera la IA se guardan temporalmente por motivos técnicos.",
       requiresAccount:
         "Para acceder a {{folderName}}, necesita crear una cuenta o registrarse.",
       loginButton: "Iniciar sesión",
@@ -1877,7 +1877,7 @@ export const translations: typeof enTranslations = {
       },
       incognito: {
         name: "Incognito",
-        suffix: "Privacidad del tráfico cero",
+        suffix: "Historial solo en tu navegador",
       },
       shared: {
         name: "Compartida",
@@ -1892,8 +1892,8 @@ export const translations: typeof enTranslations = {
       name: "Incognito",
       suffix: "Folder",
       description:
-        "Verdadera privacidad. Historia almacenada sólo en el dispositivo. Los mensajes enviados para el procesamiento AI se eliminan inmediatamente de los servidores (los medios generados se almacenan temporalmente por razones técnicas). Pregunte a cualquier cosa sin dejar rastro.",
-      note: "No cuenta • No almacenamiento de servidor • Máxima privacidad",
+        "El historial de incógnito se queda en tu navegador. Tus mensajes pasan por nuestro servidor hasta el proveedor de IA para que pueda responderte. Nunca guardamos esos mensajes. Los archivos que genera la IA se guardan temporalmente por motivos técnicos. No necesitas una cuenta.",
+      note: "Sin cuenta • Historial solo en tu navegador",
     },
     publicFolder: {
       name: "Público",

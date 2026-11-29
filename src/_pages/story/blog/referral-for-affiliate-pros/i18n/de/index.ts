@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       "Zahlen bereits für mehrere KI-Tools. Wollen weniger Einschränkungen. Hoher ARPU, hohe Retention, empfehlen weiter in ihren Communities. Beste Zielgruppe.",
     group2Title: "Datenschutzbewusste Nutzer",
     group2Body:
-      "Signal-User, VPN-Abonnenten, Self-Hoster. Der Open-Source- und Privacy-by-Architecture-Ansatz konvertiert gut. Sie misstrauen geschlossenen Plattformen.",
+      "Signal-Nutzer, VPN-Abonnenten und Leute, die selbst hosten. Open Source und ein Inkognito-Verlauf, der im Browser bleibt, sprechen diese Zielgruppe an. Geschlossenen Plattformen misstraut sie.",
     group3Title: "Content-Creator",
     group3Body:
       "Autoren, YouTuber, Blogger, die KI für Entwürfe, Recherche, Skripte nutzen. Profitieren von unzensierten Modellen für Fiction, Grenzfälle oder kontroverse Themen.",

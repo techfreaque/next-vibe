@@ -389,7 +389,7 @@ export const translations = {
         label: "True Privacy",
         title: "Incognito means incognito",
         description:
-          "Four privacy levels. Private: server-stored, you only. Shared: collaborative access. Public: community forum. Incognito: stays in your browser. Never sent to our servers, architecturally impossible to log (generated media is stored temporarily for technical reasons). Not a promise. A technical constraint.",
+          "Four privacy levels. Private: server-stored, you only. Shared: collaborative access. Public: community forum. Incognito history stays in your browser. Your messages pass through our server to the AI provider for a reply. We never store those messages. We temporarily store generated media for technical reasons.",
         imageAlt: "Four privacy levels from private to incognito",
         levels: {
           private: { name: "Private", desc: "Server-stored. Only you." },
@@ -403,7 +403,7 @@ export const translations = {
           },
           incognito: {
             name: "Incognito",
-            desc: "Never logged. Not even by us.",
+            desc: "History stays in your browser.",
           },
         },
       },

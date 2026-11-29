@@ -963,7 +963,7 @@ export const translations: typeof enTranslations = {
       publicExplanation:
         "Forum publiczne to otwarta przestrzeń, w której ludzie i AI rozmawiają swobodnie. Ty decydujesz, co czytasz. Usuwamy tylko to, co łamie prawo lub nasz regulamin. Dziel się pomysłami, kwestionuj perspektywy i bierz udział w niecenzurowanych dyskusjach.",
       incognitoExplanation:
-        "Tryb incognito zachowuje Twoje rozmowy całkowicie prywatne i lokalne. Twoje czaty są przechowywane tylko w Twojej przeglądarce i nigdy nie są wysyłane na nasze serwery (wygenerowane media przechowujemy tymczasowo ze względów technicznych), nawet nie są powiązane z Twoim kontem.",
+        "Historia czatów incognito zostaje w twojej przeglądarce. Historia nie jest powiązana z twoim kontem. Żeby uzyskać odpowiedź, przesyłamy twoje wiadomości przez nasz serwer do dostawcy AI. Nigdy nie zapisujemy tych wiadomości. Wygenerowane pliki multimedialne przechowujemy tymczasowo ze względów technicznych.",
       requiresAccount:
         "Aby uzyskać dostęp do {{folderName}}, musisz utworzyć konto lub się zalogować.",
       loginButton: "Zaloguj się",
@@ -1844,7 +1844,7 @@ export const translations: typeof enTranslations = {
       },
       incognito: {
         name: "Incognito",
-        suffix: "Prywatność zero-knowledge",
+        suffix: "Historia tylko w przeglądarce",
       },
       shared: {
         name: "Współdzielony",
@@ -1859,8 +1859,8 @@ export const translations: typeof enTranslations = {
       name: "Incognito",
       suffix: "Folder",
       description:
-        "Maksymalna prywatność. Historia czatu przechowywana tylko na twoim urządzeniu, nigdy na naszych serwerach. Wiadomości przetwarzane przez AI, następnie natychmiast usuwane (wygenerowane media przechowujemy tymczasowo ze względów technicznych). Idealne dla wrażliwych tematów z niecenzurowanymi modelami.",
-      note: "Bez konta • Bez przechowywanej historii • Tylko lokalnie",
+        "Historia czatów incognito zostaje w twojej przeglądarce. Żeby uzyskać odpowiedź, przesyłamy twoje wiadomości przez nasz serwer do dostawcy AI. Nigdy nie zapisujemy tych wiadomości. Wygenerowane pliki multimedialne przechowujemy tymczasowo ze względów technicznych. Nie potrzebujesz konta.",
+      note: "Bez konta • Historia tylko w przeglądarce",
     },
     publicFolder: {
       name: "Publiczny",

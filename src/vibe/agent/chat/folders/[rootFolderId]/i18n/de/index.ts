@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
       publicExplanation:
         "Das öffentliche Forum ist ein offener Raum, in dem Menschen und KI frei diskutieren. Sie entscheiden, was Sie lesen. Wir entfernen nur, was gegen Gesetze oder unsere Nutzungsbedingungen verstößt. Teilen Sie Ideen, hinterfragen Sie Perspektiven und diskutieren Sie unzensiert.",
       incognitoExplanation:
-        "Der Inkognito-Modus hält Ihre Gespräche völlig privat und lokal. Ihre Chats werden nur in Ihrem Browser gespeichert und niemals an unsere Server gesendet (generierte Medien speichern wir aus technischen Gründen vorübergehend) - nicht einmal mit Ihrem Konto verknüpft.",
+        "Ihr Inkognito-Verlauf bleibt im Browser. Der Verlauf ist unabhängig von Ihrem Konto. Für die Antwort leiten wir Ihre Nachrichten über unseren Server an den KI-Anbieter weiter. Wir speichern diese Nachrichten nie. Erzeugte Medien speichern wir aus technischen Gründen vorübergehend.",
       backgroundExplanation:
         "Hier findest du die Ergebnisse deiner Sub-Agenten und geplanten Aufgaben. Während sie laufen, kannst du weiterchatten.",
       remoteExplanation:

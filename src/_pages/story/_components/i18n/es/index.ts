@@ -395,7 +395,7 @@ export const translations: typeof enTranslations = {
         label: "Verdadera privacidad",
         title: "Incognito significa incógnito",
         description:
-          "Cuatro niveles de privacidad. Solo tú accedes a los chats privados guardados en el servidor. Los compartidos permiten colaborar. Los públicos aparecen en el foro de la comunidad. Los chats de incógnito permanecen en el navegador. Nuestros servidores nunca los reciben, así que no podemos registrarlos. Por razones técnicas, los archivos multimedia generados se almacenan temporalmente.",
+          "Cuatro niveles de privacidad. Privado: guardado en el servidor, solo para ti. Compartido: acceso colaborativo. Público: foro de la comunidad. El historial de incógnito se queda en tu navegador. Tus mensajes pasan por nuestro servidor hasta el proveedor de IA para que pueda responderte. Nunca guardamos esos mensajes. Los archivos que genera la IA se guardan temporalmente por motivos técnicos.",
         imageAlt: "Cuatro niveles de privacidad desde privado a incognito",
         levels: {
           private: { name: "Privadas", desc: "Servidor-establecido. Sólo tú." },
@@ -409,7 +409,7 @@ export const translations: typeof enTranslations = {
           },
           incognito: {
             name: "Incognito",
-            desc: "Nunca he iniciado sesión. Ni siquiera por nosotros.",
+            desc: "Historial solo en tu navegador.",
           },
         },
       },

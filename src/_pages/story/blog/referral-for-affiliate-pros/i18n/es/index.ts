@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       "Ya paga por múltiples herramientas AI. Quieren menos restricciones. Alto ARPU, alta retención, referirse a otros en sus comunidades. El mejor objetivo.",
     group2Title: "Usuarios conscientes de la privacidad",
     group2Body:
-      "Usuarios de señales, suscriptores VPN, auto-hosters. El ángulo de incognito-por-arquitectura de código abierto convierte bien. Ellos desconfian plataformas cerradas.",
+      "Usuarios de Signal y de VPN, y personas que alojan sus propios servicios. Les atraen el código abierto y un historial de incógnito que se queda en el navegador. Desconfían de las plataformas cerradas.",
     group3Title: "Creadores de contenidos",
     group3Body:
       "Escritores, YouTubers, bloggers que usan AI para proyectos, investigación, scripts. Benefíciese de modelos no censurados para ficción, casos de borde o temas controvertidos.",

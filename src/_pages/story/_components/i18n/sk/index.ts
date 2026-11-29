@@ -396,7 +396,7 @@ export const translations: typeof enTranslations = {
         label: "Súkromie pod tvojou kontrolou",
         title: "Inkognito znamená inkognito",
         description:
-          "Štyri úrovne súkromia. Súkromný čet je na serveri a vidíš ho iba ty. Do zdieľaného môžeš pozvať ďalších. Verejný je súčasťou komunitného fóra. Čet v režime inkognito zostáva v prehliadači. Na naše servery sa neposiela, takže ho nemôžeme zaznamenať. Vygenerované médiá sa z technických dôvodov ukladajú dočasne.",
+          "Štyri úrovne súkromia. Súkromný čet je na serveri a vidíš ho iba ty. Do zdieľaného môžeš pozvať ďalších. Verejný je súčasťou komunitného fóra. História četov v režime inkognito zostáva v tvojom prehliadači. Tvoje správy prechádzajú cez náš server k poskytovateľovi AI, aby ti mohol odpovedať. Tieto správy nikdy neukladáme. Vygenerované médiá z technických dôvodov ukladáme dočasne.",
         imageAlt: "Štyri úrovne súkromia od súkromného četu po režim inkognito",
         levels: {
           private: {
@@ -413,7 +413,7 @@ export const translations: typeof enTranslations = {
           },
           incognito: {
             name: "Inkognito",
-            desc: "Čet sa nezaznamenáva. Ani u nás.",
+            desc: "História len v prehliadači.",
           },
         },
       },

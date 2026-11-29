@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
       publicExplanation:
         "Forum publiczne to otwarta przestrzeń, w której ludzie i AI rozmawiają swobodnie. Ty decydujesz, co czytasz. Usuwamy tylko to, co łamie prawo lub nasz regulamin. Dziel się pomysłami, kwestionuj perspektywy i bierz udział w niecenzurowanych dyskusjach.",
       incognitoExplanation:
-        "Tryb incognito zachowuje Twoje rozmowy całkowicie prywatne i lokalne. Twoje czaty są przechowywane tylko w Twojej przeglądarce i nigdy nie są wysyłane na nasze serwery (wygenerowane media przechowujemy tymczasowo ze względów technicznych) - nawet nie są powiązane z Twoim kontem.",
+        "Historia czatów incognito zostaje w twojej przeglądarce. Historia nie jest powiązana z twoim kontem. Żeby uzyskać odpowiedź, przesyłamy twoje wiadomości przez nasz serwer do dostawcy AI. Nigdy nie zapisujemy tych wiadomości. Wygenerowane pliki multimedialne przechowujemy tymczasowo ze względów technicznych.",
       backgroundExplanation:
         "Dłuższe zadania nie muszą blokować Twojej rozmowy. Wątki w tle to miejsce, gdzie Twoje podagenty i zaplanowane agenty w tle działają samodzielnie i zwracają gotowe wyniki.",
       remoteExplanation:

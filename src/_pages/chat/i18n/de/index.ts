@@ -968,7 +968,7 @@ export const translations: typeof enTranslations = {
       publicExplanation:
         "Das öffentliche Forum ist ein offener Raum, in dem Menschen und KI frei diskutieren. Sie entscheiden, was Sie lesen. Wir entfernen nur, was gegen Gesetze oder unsere Nutzungsbedingungen verstößt. Teilen Sie Ideen, hinterfragen Sie Perspektiven und diskutieren Sie unzensiert.",
       incognitoExplanation:
-        "Der Inkognito-Modus hält Ihre Gespräche völlig privat und lokal. Ihre Chats werden nur in Ihrem Browser gespeichert und niemals an unsere Server gesendet (generierte Medien speichern wir aus technischen Gründen vorübergehend): nicht einmal mit Ihrem Konto verknüpft.",
+        "Dein Inkognito-Verlauf bleibt im Browser. Der Verlauf ist unabhängig von deinem Konto. Für die Antwort leiten wir deine Nachrichten über unseren Server an den KI-Anbieter weiter. Wir speichern diese Nachrichten nie. Erzeugte Medien speichern wir aus technischen Gründen vorübergehend.",
       requiresAccount:
         "Um auf {{folderName}} zuzugreifen, müssen Sie ein Konto erstellen oder sich anmelden.",
       loginButton: "Anmelden",
@@ -1876,7 +1876,7 @@ export const translations: typeof enTranslations = {
       },
       incognito: {
         name: "Inkognito",
-        suffix: "Zero-Knowledge-Privatsphäre",
+        suffix: "Verlauf nur im Browser",
       },
       shared: {
         name: "Geteilt",
@@ -1891,8 +1891,8 @@ export const translations: typeof enTranslations = {
       name: "Inkognito",
       suffix: "Ordner",
       description:
-        "Maximale Privatsphäre. Chat-Verlauf nur auf deinem Gerät gespeichert, nie auf unseren Servern. Nachrichten von KI verarbeitet, dann sofort verworfen (generierte Medien speichern wir aus technischen Gründen vorübergehend). Perfekt für sensible Themen mit unzensierten Modellen.",
-      note: "Kein Konto • Kein Verlauf gespeichert • Nur lokal",
+        "Dein Inkognito-Verlauf bleibt im Browser. Für die Antwort leiten wir deine Nachrichten über unseren Server an den KI-Anbieter weiter. Wir speichern diese Nachrichten nie. Erzeugte Medien speichern wir aus technischen Gründen vorübergehend. Kein Konto nötig.",
+      note: "Kein Konto nötig • Verlauf nur im Browser",
     },
     publicFolder: {
       name: "Öffentlich",

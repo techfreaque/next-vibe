@@ -973,7 +973,7 @@ export const translations: typeof enTranslations = {
       publicExplanation:
         "Il Forum pubblico è uno spazio aperto dove le persone e AI parlano liberamente. Tu decidi quello che leggi. Togliamo solo ciò che infrange la legge o i nostri termini. Condividi idee, sfide prospettive, unisciti a discussioni non censurate.",
       incognitoExplanation:
-        "La modalità Incognito mantiene le vostre conversazioni completamente private e locali. Le tue chat vengono memorizzate solo nel tuo browser e non vengono mai inviate ai nostri server (i supporti generati vengono memorizzati temporaneamente per motivi tecnici): nemmeno legati al tuo account.",
+        "La cronologia in incognito resta nel tuo browser. La cronologia è separata dal tuo account. I tuoi messaggi passano dal nostro server al fornitore di IA per ottenere una risposta. Non salviamo mai quei messaggi. Conserviamo temporaneamente i file multimediali generati per motivi tecnici.",
       requiresAccount:
         "Per accedere a {{folderName}}, è necessario creare un account o accedere.",
       loginButton: "Accedi",
@@ -1887,7 +1887,7 @@ export const translations: typeof enTranslations = {
       },
       incognito: {
         name: "Incognito",
-        suffix: "Zero-trace privacy",
+        suffix: "Cronologia solo nel browser",
       },
       shared: {
         name: "Condividi",
@@ -1902,8 +1902,8 @@ export const translations: typeof enTranslations = {
       name: "Incognito",
       suffix: "Cartella",
       description:
-        "La vera privacy. Storia memorizzata solo sul dispositivo. I messaggi inviati per l'elaborazione AI poi cancellati immediatamente dai server (i supporti generati vengono memorizzati temporaneamente per motivi tecnici). Chiedi qualcosa senza lasciare una traccia.",
-      note: "Nessun account • Nessuna archiviazione server • Massima privacy",
+        "La cronologia in incognito resta nel tuo browser. I tuoi messaggi passano dal nostro server al fornitore di IA per ottenere una risposta. Non salviamo mai quei messaggi. Conserviamo temporaneamente i file multimediali generati per motivi tecnici. Non serve un account.",
+      note: "Senza account • Cronologia solo nel browser",
     },
     publicFolder: {
       name: "Pubblico",

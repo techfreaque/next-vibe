@@ -397,7 +397,7 @@ export const translations: typeof enTranslations = {
         label: "Echte Privatsphäre",
         title: "Inkognito heißt inkognito",
         description:
-          "Vier Privatsphäre-Stufen. Privat: server-gespeichert, nur du. Geteilt: kollaborativer Zugriff. Öffentlich: Community-Forum. Inkognito: bleibt in deinem Browser, nie an unsere Server gesendet, architekturbedingt unmöglich zu loggen (generierte Medien speichern wir aus technischen Gründen vorübergehend). Kein Versprechen. Eine technische Einschränkung.",
+          "Vier Privatsphäre-Stufen. Privat: auf dem Server gespeichert, nur du. Geteilt: gemeinsamer Zugriff. Öffentlich: Community-Forum. Dein Inkognito-Verlauf bleibt im Browser. Für die Antwort leiten wir deine Nachrichten über unseren Server an den KI-Anbieter weiter. Wir speichern diese Nachrichten nie. Erzeugte Medien speichern wir aus technischen Gründen vorübergehend.",
         imageAlt: "Vier Privatsphäre-Stufen von privat bis inkognito",
         levels: {
           private: { name: "Privat", desc: "Server-gespeichert. Nur du." },
@@ -411,7 +411,7 @@ export const translations: typeof enTranslations = {
           },
           incognito: {
             name: "Inkognito",
-            desc: "Nie geloggt. Auch nicht von uns.",
+            desc: "Verlauf nur im Browser.",
           },
         },
       },

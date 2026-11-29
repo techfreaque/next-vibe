@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       "Ils paient déjà plusieurs outils d'IA. Ils veulent moins de restrictions. Revenu par utilisateur élevé, forte rétention, ils parrainent leur entourage. La meilleure cible.",
     group2Title: "Utilisateurs soucieux de leur vie privée",
     group2Body:
-      "Utilisateurs de Signal, abonnés VPN, adeptes de l'auto-hébergement. L'angle open source et incognito par conception convertit bien. Ils se méfient des plateformes fermées.",
+      "Les utilisateurs de Signal, les abonnés à un VPN et les adeptes de l’auto-hébergement. Le code ouvert et un historique incognito qui reste dans le navigateur les intéressent. Ils se méfient des plateformes fermées.",
     group3Title: "Créateurs de contenu",
     group3Body:
       "Auteurs, YouTubeurs, blogueurs qui utilisent l'IA pour leurs brouillons, leurs recherches, leurs scripts. Les modèles non censurés les servent pour la fiction, les cas limites ou les sujets sensibles.",

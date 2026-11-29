@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
       publicExplanation:
         "Il Forum pubblico è uno spazio aperto in cui persone e IA parlano liberamente. Decidi tu cosa leggere. Rimuoviamo solo ciò che viola la legge o i nostri termini. Condividi idee, metti in discussione prospettive e partecipa a discussioni senza censura.",
       incognitoExplanation:
-        "La modalità incognito mantiene le tue conversazioni completamente private e locali. Le tue chat restano solo nel browser e non vengono mai inviate ai nostri server (i media generati vengono conservati temporaneamente per motivi tecnici), senza alcun legame con il tuo account.",
+        "La cronologia in incognito resta nel tuo browser. La cronologia è separata dal tuo account. I tuoi messaggi passano dal nostro server al fornitore di IA per ottenere una risposta. Non salviamo mai quei messaggi. Conserviamo temporaneamente i file multimediali generati per motivi tecnici.",
       backgroundExplanation:
         "Le attività lunghe non dovrebbero bloccare la tua chat. I thread in background sono lo spazio in cui i tuoi sub-agenti e agenti pianificati lavorano in autonomia e riportano i risultati.",
       remoteExplanation:

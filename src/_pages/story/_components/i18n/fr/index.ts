@@ -397,7 +397,7 @@ export const translations: typeof enTranslations = {
         label: "Vraie confidentialité",
         title: "Incognito veut dire incognito",
         description:
-          "Quatre niveaux de confidentialité. Privé : stocké sur le serveur, pour vous seul. Partagé : accès collaboratif. Public : forum communautaire. Incognito : reste dans votre navigateur, jamais envoyé à nos serveurs, impossible à enregistrer par conception (les médias générés sont stockés temporairement pour des raisons techniques). Pas une promesse. Une contrainte technique.",
+          "Quatre niveaux de confidentialité. Privé : stocké sur le serveur, pour vous seul. Partagé : accès collaboratif. Public : forum communautaire. L’historique du mode incognito reste dans votre navigateur. Vos messages transitent par notre serveur jusqu’au fournisseur d’IA pour qu’il puisse vous répondre. Nous ne conservons jamais ces messages. Nous conservons temporairement les médias générés pour des raisons techniques.",
         imageAlt: "Quatre niveaux de confidentialité, de privé à incognito",
         levels: {
           private: {
@@ -414,7 +414,7 @@ export const translations: typeof enTranslations = {
           },
           incognito: {
             name: "Incognito",
-            desc: "Jamais enregistré. Pas même par nous.",
+            desc: "Historique limité à votre navigateur.",
           },
         },
       },

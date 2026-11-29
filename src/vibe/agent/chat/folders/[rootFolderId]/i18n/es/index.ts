@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
       publicExplanation:
         "El Foro público es un espacio abierto donde personas e IA conversan libremente. Tú decides qué leer. Solo eliminamos lo que infringe la ley o nuestras condiciones. Comparte ideas, cuestiona puntos de vista y participa en debates sin censura.",
       incognitoExplanation:
-        "El modo incógnito mantiene tus conversaciones completamente privadas y locales. Tus chats se guardan solo en tu navegador y nunca se envían a nuestros servidores (los archivos generados se almacenan temporalmente por motivos técnicos), sin vincularse a tu cuenta.",
+        "El historial de incógnito se queda en tu navegador. El historial no se vincula a tu cuenta. Tus mensajes pasan por nuestro servidor hasta el proveedor de IA para que pueda responderte. Nunca guardamos esos mensajes. Los archivos que genera la IA se guardan temporalmente por motivos técnicos.",
       backgroundExplanation:
         "Las tareas largas no deberían bloquear tu chat. Los hilos en segundo plano son donde tus subagentes y agentes programados trabajan por su cuenta y te informan al terminar.",
       remoteExplanation:

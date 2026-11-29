@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
       "Już płacą za wiele narzędzi AI. Chcą mniej ograniczeń. Wysoki ARPU, wysoka retencja, polecają innym w swoich społecznościach. Najlepsza grupa docelowa.",
     group2Title: "Użytkowników dbających o prywatność",
     group2Body:
-      "Użytkownicy Signala, subskrybenci VPN, self-hosterzy. Kąt open source i prywatności przez architekturę dobrze konwertuje. Nieufają zamkniętym platformom.",
+      "Użytkownicy Signala i VPN oraz osoby, które samodzielnie hostują swoje usługi. Cenią otwarty kod i historię czatów incognito, która zostaje w przeglądarce. Nie ufają zamkniętym platformom.",
     group3Title: "Twórców treści",
     group3Body:
       "Pisarze, YouTuberzy, blogerzy używający AI do szkiców, badań, skryptów. Korzystają z niecenzurowanych modeli do fikcji, trudnych tematów lub kontrowersyjnych kwestii.",

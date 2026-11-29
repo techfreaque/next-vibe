@@ -398,7 +398,7 @@ export const translations: typeof enTranslations = {
         label: "La vera privacy",
         title: "Incognito significa incognito",
         description:
-          "Quattro livelli di privacy. Privato: server-stored, solo tu. Condivisione: accesso collaborativo. Pubblico: forum della comunità. Incognito: soggiorna nel tuo browser, mai inviato ai nostri server, architettonicamente impossibile da registrare (i media generati vengono memorizzati temporaneamente per motivi tecnici). Non una promessa. Un vincolo tecnico.",
+          "Quattro livelli di privacy. Privato: salvato sul server, solo per te. Condiviso: accesso collaborativo. Pubblico: forum della community. La cronologia in incognito resta nel tuo browser. I tuoi messaggi passano dal nostro server al fornitore di IA per ottenere una risposta. Non salviamo mai quei messaggi. Conserviamo temporaneamente i file multimediali generati per motivi tecnici.",
         imageAlt: "Quattro livelli di privacy da privato a incognito",
         levels: {
           private: { name: "Privato", desc: "Restaurato dal server. Solo tu." },
@@ -412,7 +412,7 @@ export const translations: typeof enTranslations = {
           },
           incognito: {
             name: "Incognito",
-            desc: "Mai registrato. Neanche da noi.",
+            desc: "Cronologia solo nel browser.",
           },
         },
       },

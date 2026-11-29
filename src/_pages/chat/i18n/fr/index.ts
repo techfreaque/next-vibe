@@ -970,7 +970,7 @@ export const translations: typeof enTranslations = {
       publicExplanation:
         "Le forum public est un espace ouvert où humains et IA dialoguent librement. Vous choisissez ce que vous lisez. Nous ne retirons que ce qui enfreint la loi ou nos conditions d'utilisation. Partagez vos idées, confrontez les points de vue, participez à des discussions non censurées.",
       incognitoExplanation:
-        "Le mode incognito garde vos conversations totalement privées et locales. Vos discussions sont stockées uniquement dans votre navigateur et ne sont jamais envoyées à nos serveurs (les médias générés sont conservés temporairement pour des raisons techniques). Elles ne sont même pas liées à votre compte.",
+        "L’historique du mode incognito reste dans votre navigateur. Cet historique est indépendant de votre compte. Vos messages transitent par notre serveur jusqu’au fournisseur d’IA pour qu’il puisse vous répondre. Nous ne conservons jamais ces messages. Nous conservons temporairement les médias générés pour des raisons techniques.",
       requiresAccount:
         "Pour accéder à {{folderName}}, créez un compte ou connectez-vous.",
       loginButton: "Se connecter",
@@ -1866,7 +1866,7 @@ export const translations: typeof enTranslations = {
       },
       incognito: {
         name: "Incognito",
-        suffix: "Aucune trace",
+        suffix: "Historique dans le navigateur",
       },
       shared: {
         name: "Partagé",
@@ -1881,8 +1881,8 @@ export const translations: typeof enTranslations = {
       name: "Incognito",
       suffix: "Dossier",
       description:
-        "Une vraie confidentialité. L'historique reste sur votre appareil. Les messages sont envoyés pour le traitement IA puis supprimés immédiatement des serveurs (les médias générés sont conservés temporairement pour des raisons techniques). Posez n'importe quelle question sans laisser de trace.",
-      note: "Sans compte • Aucun stockage serveur • Confidentialité maximale",
+        "L’historique du mode incognito reste dans votre navigateur. Vos messages transitent par notre serveur jusqu’au fournisseur d’IA pour qu’il puisse vous répondre. Nous ne conservons jamais ces messages. Nous conservons temporairement les médias générés pour des raisons techniques. Aucun compte nécessaire.",
+      note: "Sans compte • Historique limité à votre navigateur",
     },
     publicFolder: {
       name: "Public",

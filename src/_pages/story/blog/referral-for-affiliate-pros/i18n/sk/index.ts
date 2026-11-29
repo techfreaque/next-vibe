@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
       "Už platia za viaceré nástroje AI a chcú menej obmedzení. Zvyknú zostať dlhšie, míňajú viac a odporúčajú službu ďalej vo svojich komunitách. Tu sa oslovovanie oplatí najviac.",
     group2Title: "Používatelia, ktorým záleží na súkromí",
     group2Body:
-      "Používatelia Signalu, zákazníci VPN a ľudia s vlastným hostingom. Zaujme ich otvorený kód a súkromný anonymný režim. Uzavretým platformám dôverujú menej.",
+      "Používatelia Signalu a VPN aj ľudia, ktorí si svoje služby hostujú sami. Osloví ich otvorený kód a história v režime inkognito, ktorá zostáva v prehliadači. Uzavretým platformám nedôverujú.",
     group3Title: "Tvorcovia obsahu",
     group3Body:
       "Autori, tvorcovia na YouTube a blogeri používajú AI na koncepty, výskum či scenáre. Modely bez cenzúry sa im hodia pri beletrii, náročných zadaniach alebo sporných témach.",

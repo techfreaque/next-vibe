@@ -961,7 +961,7 @@ export const translations: typeof enTranslations = {
       publicExplanation:
         "Verejné fórum je otvorené pre ľudí aj AI. Ty rozhoduješ, čo si prečítaš. Odstraňujeme iba obsah, ktorý porušuje zákon alebo naše podmienky. Podeľ sa o nápady, spochybni zaužívané názory alebo sa zapoj do diskusie bez cenzúry.",
       incognitoExplanation:
-        "Rozhovory v režime inkognito zostávajú v tvojom prehliadači. Neukladajú sa na naše servery a nespájajú sa s tvojím účtom. Vygenerované médiá z technických dôvodov ukladáme dočasne.",
+        "História četov v režime inkognito zostáva v tvojom prehliadači. História sa nespája s tvojím účtom. Tvoje správy prechádzajú cez náš server k poskytovateľovi AI, aby ti mohol odpovedať. Tieto správy nikdy neukladáme. Vygenerované médiá z technických dôvodov ukladáme dočasne.",
       requiresAccount:
         "Priečinok {{folderName}} otvoríš po registrácii alebo prihlásení.",
       loginButton: "Prihlásiť sa",
@@ -1850,7 +1850,7 @@ export const translations: typeof enTranslations = {
       },
       incognito: {
         name: "Inkognito",
-        suffix: "História len v zariadení",
+        suffix: "História len v prehliadači",
       },
       shared: {
         name: "Zdieľané",
@@ -1865,8 +1865,8 @@ export const translations: typeof enTranslations = {
       name: "Inkognito",
       suffix: "Priečinok",
       description:
-        "História zostáva iba v tvojom zariadení. Správy odošleme na spracovanie modelom AI a hneď ich odstránime zo serverov. Vygenerované médiá z technických dôvodov ukladáme dočasne. Pýtaj sa bez uloženia histórie na server.",
-      note: "Bez účtu • Bez ukladania histórie na serveri • Najviac súkromia",
+        "História četov v režime inkognito zostáva v tvojom prehliadači. Tvoje správy prechádzajú cez náš server k poskytovateľovi AI, aby ti mohol odpovedať. Tieto správy nikdy neukladáme. Vygenerované médiá z technických dôvodov ukladáme dočasne. Účet nepotrebuješ.",
+      note: "Bez účtu • História len v prehliadači",
     },
     publicFolder: {
       name: "Verejné",

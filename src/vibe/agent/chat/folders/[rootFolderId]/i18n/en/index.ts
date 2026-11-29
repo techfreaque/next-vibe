@@ -78,7 +78,7 @@ export const translations = {
       publicExplanation:
         "The Public Forum is an open space where people and AI talk freely. You decide what you read. We only remove what breaks the law or our terms. Share ideas, challenge perspectives, join uncensored discussions.",
       incognitoExplanation:
-        "Incognito mode keeps your conversations completely private and local. Your chats are stored only in your browser and never sent to our servers (generated media is stored temporarily for technical reasons) - not even tied to your account.",
+        "Incognito history stays in your browser. It is separate from your account. Your messages pass through our server to the AI provider for a reply. We never store those messages. We temporarily store generated media for technical reasons.",
       backgroundExplanation:
         "Your sub-agents and scheduled agents post their results here. You can keep chatting while they work.",
       remoteExplanation: "Find chats from your connected instances here.",

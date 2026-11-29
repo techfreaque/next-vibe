@@ -959,7 +959,7 @@ export const translations = {
       publicExplanation:
         "The Public Forum is an open space where people and AI talk freely. You decide what you read. We only remove what breaks the law or our terms. Share ideas, challenge perspectives, join uncensored discussions.",
       incognitoExplanation:
-        "Incognito conversations stay in your browser. They never reach our servers or get tied to your account. We store generated media temporarily for technical reasons.",
+        "Incognito history stays in your browser. It is separate from your account. Your messages pass through our server to the AI provider for a reply. We never store those messages. We temporarily store generated media for technical reasons.",
       requiresAccount:
         "To access {{folderName}}, you need to create an account or sign in.",
       loginButton: "Login",
@@ -1842,7 +1842,7 @@ export const translations = {
       },
       incognito: {
         name: "Incognito",
-        suffix: "Zero-trace privacy",
+        suffix: "Browser-only history",
       },
       shared: {
         name: "Shared",
@@ -1857,8 +1857,8 @@ export const translations = {
       name: "Incognito",
       suffix: "Folder",
       description:
-        "True privacy. History stored only on your device. Messages sent for AI processing then immediately deleted from servers (generated media is stored temporarily for technical reasons). Ask anything without leaving a trace.",
-      note: "No account • No server storage • Maximum privacy",
+        "Incognito history stays in your browser. Your messages pass through our server to the AI provider for a reply. We never store those messages. We temporarily store generated media for technical reasons. No account needed.",
+      note: "No account needed • History stays in your browser",
     },
     publicFolder: {
       name: "Public",

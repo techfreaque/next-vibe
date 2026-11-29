@@ -60,7 +60,7 @@ export const translations = {
       "Already paying for multiple AI tools. Want fewer restrictions. High ARPU, high retention, refer others in their communities. Best target.",
     group2Title: "Privacy-conscious users",
     group2Body:
-      "Signal users, VPN subscribers, self-hosters. The open-source, incognito-by-architecture angle converts well. They distrust closed platforms.",
+      "Signal users, VPN subscribers, and people who self-host. Open source and incognito history that stays in the browser appeal to this group. They distrust closed platforms.",
     group3Title: "Content creators",
     group3Body:
       "Writers, YouTubers, bloggers who use AI for drafts, research, scripts. Benefit from uncensored models for fiction, edge cases, or controversial topics.",

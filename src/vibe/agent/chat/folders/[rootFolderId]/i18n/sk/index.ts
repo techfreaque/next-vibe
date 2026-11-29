@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
       publicExplanation:
         "Verejné fórum je otvorený priestor na rozhovory ľudí aj AI. Sami rozhodujete, čo si prečítate. Odstraňujeme len obsah, ktorý porušuje zákon alebo naše podmienky. Podeľte sa o nápady, spochybnite zaužívané názory alebo sa zapojte do diskusie bez cenzúry.",
       incognitoExplanation:
-        "V režime inkognito sa vaše konverzácie ukladajú len v prehliadači. Neposielajú sa na naše servery a nepriraďujú sa k účtu. Vygenerované médiá sa z technických dôvodov ukladajú dočasne.",
+        "História četov v režime inkognito zostáva v vašom prehliadači. História sa nespája s vaším účtom. Vaše správy prechádzajú cez náš server k poskytovateľovi AI, aby vám mohol odpovedať. Tieto správy nikdy neukladáme. Vygenerované médiá z technických dôvodov ukladáme dočasne.",
       backgroundExplanation:
         "Dlhšie úlohy nemusia blokovať váš čet. V konverzáciách na pozadí bežia vaši podagenti a naplánovaní agenti na pozadí, ktorí po dokončení nahlásia výsledky.",
       remoteExplanation:
