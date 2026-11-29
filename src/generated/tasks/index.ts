@@ -4,7 +4,7 @@
  *
  * Implements: spec.md unified task registry requirements
  * Task files: 30
- * Task runner files: 2
+ * Task runner files: 3
  */
 
 /* eslint-disable prettier/prettier */
@@ -42,8 +42,9 @@ import { tasks as taskModule26 } from "../../vibe/database/health/task";
 import { tasks as taskModule27 } from "../../vibe/dataflow/task";
 import { tasks as taskModule28 } from "../../vibe/logger/error-monitor/cleanup/task";
 import { tasks as taskModule29 } from "../../vibe/tasks/watchdog/task";
-import { taskRunners as runnerModule30 } from "../../vibe/tasks/dev-watcher/task-runner";
-import { taskRunners as runnerModule31 } from "../../vibe/tasks/pulse/task-runner";
+import { taskRunners as runnerModule30 } from "../../vibe/logger/error-monitor/alert/task-runner";
+import { taskRunners as runnerModule31 } from "../../vibe/tasks/dev-watcher/task-runner";
+import { taskRunners as runnerModule32 } from "../../vibe/tasks/pulse/task-runner";
 
 const allTasks: Task[] = [
   ...taskModule0,
@@ -78,6 +79,7 @@ const allTasks: Task[] = [
   ...taskModule29,
   ...runnerModule30,
   ...runnerModule31,
+  ...runnerModule32,
 ];
 
 const cronTasks = allTasks.filter(

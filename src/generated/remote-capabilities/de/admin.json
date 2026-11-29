@@ -678664,6 +678664,30 @@
           },
           "schemaType": "primitive"
         },
+        "VIBE_DEV_QUICK_LOGIN": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Show the Dev Quick Login buttons (seeded test users) on the login page of a development server. The desktop installer sets it to false: an installed copy signs in with its own admin login.",
+          "description": "Show the Dev Quick Login buttons (seeded test users) on the login page of a development server. The desktop installer sets it to false: an installed copy signs in with its own admin login.",
+          "placeholder": "",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "VIBE_SETUP_STATE": {
           "type": "form_field",
           "fieldType": "select",

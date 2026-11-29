@@ -112,6 +112,11 @@ import {
   loggerEnvSchema,
 } from "../../vibe/logger/env";
 import {
+  errorLogAlertEnv,
+  errorLogAlertEnvExamples,
+  errorLogAlertEnvSchema,
+} from "../../vibe/logger/error-monitor/alert/env";
+import {
   cliEnv,
   cliEnvExamples,
   cliEnvSchema,
@@ -277,6 +282,11 @@ export const envModules: Record<
     schema: loggerEnvSchema,
     examples: loggerEnvExamples,
   },
+  errorLogAlert: {
+    env: errorLogAlertEnv,
+    schema: errorLogAlertEnvSchema,
+    examples: errorLogAlertEnvExamples,
+  },
   cli: { env: cliEnv, schema: cliEnvSchema, examples: cliEnvExamples },
   headless: {
     env: headlessClientEnv,
@@ -337,6 +347,7 @@ export const envSchema = apiKeysEnvSchema
   .merge(databaseEnvSchema)
   .merge(identityEnvSchema)
   .merge(loggerEnvSchema)
+  .merge(errorLogAlertEnvSchema)
   .merge(cliEnvSchema)
   .merge(headlessClientEnvSchema)
   .merge(serverSystemEnvSchema)
