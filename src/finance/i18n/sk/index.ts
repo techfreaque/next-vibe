@@ -154,6 +154,9 @@ export const translations: typeof enTranslations = {
     explained:
       "Účtovná evidencia vysvetľuje nárast spotreby u poskytovateľa {{provider}}.",
     unexplained: "Možné zneužitie kľúča poskytovateľa {{provider}}.",
+    underRecorded: "Evidencia vykazuje príliš nízke náklady na {{provider}}.",
+    estimateGap:
+      "Poskytovateľ vykázal náklady o {{gap}} vyššie, než uvádza evidencia. Evidencia zahŕňa odhadované náklady vo výške {{estimated}}.",
     cap: "Výdavky za {{hours}} h: {{spend}} ({{rate}}/h, limit {{cap}}/h).",
     drain:
       "Hodinové výdavky {{rate}}/h sú {{ratio}}-násobkom priebežného priemeru {{baseline}}/h za posledných {{coveredHours}} h s dostupnými údajmi. Povolený násobok: {{limit}}.",

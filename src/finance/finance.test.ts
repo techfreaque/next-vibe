@@ -67,6 +67,7 @@ import {
   DEFAULT_THRESHOLDS,
   detectDayAnomalies,
   detectProviderAnomalies,
+  formatProviderSpendAlert,
   isDuplicateAlert,
   type LedgerUsageBreakdown,
   minorToUsd,
@@ -313,6 +314,51 @@ describe("detectProviderAnomalies", () => {
     expect(out[0]?.message).toContain("Possible key compromise: OpenRouter");
     expect(out[0]?.severity).toBe(AlertSeverity.CRITICAL);
     expect(out[0]?.metadata.spendBasis).toBe("provider-api");
+  });
+
+  it.each([
+    { estimate: 2.46, underRecorded: true },
+    { estimate: 0.01, underRecorded: false },
+  ])("distinguishes the OpenUncensored drain when $$estimate is estimated", ({
+    estimate,
+    underRecorded,
+  }) => {
+    const alerts = detectProviderAnomalies({
+      ...base,
+      provider: FinanceSource.OPEN_UNCENSORED,
+      providerLabel: "OpenUncensored",
+      spendUsd: 3.58,
+      elapsedHours: 1.02,
+      trailing: baselineAt(0.1),
+      ledgerUsage: {
+        upstreamCostUsd: 2.486761983,
+        estimatedUpstreamCostUsd: estimate,
+        billedCredits: 321.3,
+        calls: 30,
+        packCredits: 321.3,
+        freeCredits: 0,
+        walletCount: 1,
+        topWallets: [],
+      },
+    });
+    const alert = alerts.find((a) => a.type === FinanceAlertType.BALANCE_DRAIN);
+    expect(alert).toMatchObject({
+      severity: AlertSeverity.CRITICAL,
+      metadata: { ledgerUnderRecorded: underRecorded, ledgerShortfallUsd: 1.09 },
+    });
+    expect(alert?.message).toContain(
+      underRecorded
+        ? "Ledger under-records provider cost: OpenUncensored."
+        : "Possible key compromise: OpenUncensored.",
+    );
+    expect(alert?.dedupKey.endsWith(":ledger-under-recorded")).toBe(
+      underRecorded,
+    );
+    if (alert) {
+      expect(formatProviderSpendAlert(alert.type, alert.metadata, t)).toBe(
+        alert.message,
+      );
+    }
   });
 
   it.each([
@@ -1253,6 +1299,7 @@ describe("finance ingest (mocked externals)", () => {
       calls: 0,
       billedCredits: 0,
       upstreamCostUsd: 0,
+      estimatedUpstreamCostUsd: 0,
       packCredits: 0,
       freeCredits: 0,
       walletCount: 0,
@@ -1715,7 +1762,8 @@ describe("finance ingest (mocked externals)", () => {
           metadata: {
             cost: 500,
             apiProvider: ApiProvider.OPENROUTER,
-            upstreamCostUsd: 4.04,
+            upstreamCostUsd: 3.54,
+            fallbackCostUsd: 0.5,
           },
         },
         {
@@ -1743,6 +1791,15 @@ describe("finance ingest (mocked externals)", () => {
           metadata: { cost: 1000, apiProvider: ApiProvider.OPENROUTER },
         },
       ]);
+      const ledger = await defaultFinanceDeps.usageLedger.usageBreakdown(
+        [ApiProvider.OPENROUTER],
+        start,
+        NOW,
+      );
+      expect(ledger).toMatchObject({
+        upstreamCostUsd: expect.closeTo(6.04),
+        estimatedUpstreamCostUsd: expect.closeTo(2.5),
+      });
       await seedPreviousReading(100);
       openRouterUsage = 106.04;
 

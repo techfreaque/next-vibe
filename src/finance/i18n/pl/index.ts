@@ -149,6 +149,9 @@ export const translations: typeof enTranslations = {
   spendAlert: {
     explained: "Rejestr rozliczeń wyjaśnia wzrost użycia: {{provider}}.",
     unexplained: "Możliwe przejęcie klucza API: {{provider}}.",
+    underRecorded: "Rejestr zaniża koszty dostawcy {{provider}}.",
+    estimateGap:
+      "Dostawca wykazał koszty o {{gap}} wyższe niż w rejestrze. Rejestr obejmuje {{estimated}} szacowanych kosztów.",
     cap: "Wydano {{spend}} w ciągu {{hours}} godz. ({{rate}}/godz., limit {{cap}}/godz.).",
     drain:
       "Koszt {{rate}}/godz. stanowi {{ratio}}-krotność średniej {{baseline}}/godz. z {{coveredHours}} godz. pomiaru (limit: {{limit}} razy).",

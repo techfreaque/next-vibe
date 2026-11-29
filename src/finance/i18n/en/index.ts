@@ -147,6 +147,9 @@ export const translations = {
   spendAlert: {
     explained: "Usage spike explained by ledger: {{provider}}.",
     unexplained: "Possible key compromise: {{provider}}.",
+    underRecorded: "Ledger under-records provider cost: {{provider}}.",
+    estimateGap:
+      "The provider reported {{gap}} more in costs than the ledger shows. The ledger includes {{estimated}} in estimated costs.",
     cap: "{{spend}} spent in {{hours}}h ({{rate}}/h, cap {{cap}}/h).",
     drain:
       "Spending {{rate}}/h is {{ratio}}x the trailing average of {{baseline}}/h over {{coveredHours}}h of covered data (limit {{limit}}x).",

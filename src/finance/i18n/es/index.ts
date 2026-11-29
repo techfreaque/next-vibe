@@ -153,6 +153,9 @@ export const translations: typeof enTranslations = {
   spendAlert: {
     explained: "El registro de uso explica el pico en {{provider}}.",
     unexplained: "Posible compromiso de la clave de API de {{provider}}.",
+    underRecorded: "El registro subestima el costo de {{provider}}.",
+    estimateGap:
+      "El proveedor informó costos {{gap}} mayores que los del registro, que incluye {{estimated}} en costos estimados.",
     cap: "Se gastaron {{spend}} en {{hours}} h ({{rate}}/h, tope de {{cap}}/h).",
     drain:
       "El gasto de {{rate}}/h equivale a {{ratio}} veces el promedio reciente de {{baseline}}/h en {{coveredHours}} h con datos (límite: {{limit}} veces).",

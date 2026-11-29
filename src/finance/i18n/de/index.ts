@@ -152,6 +152,9 @@ export const translations: typeof enTranslations = {
   spendAlert: {
     explained: "Das Ledger erklärt die Nutzungsspitze bei {{provider}}.",
     unexplained: "API-Schlüssel möglicherweise kompromittiert: {{provider}}.",
+    underRecorded: "Das Ledger erfasst zu niedrige Kosten für {{provider}}.",
+    estimateGap:
+      "Die gemeldeten Anbieterkosten liegen {{gap}} über dem Ledgerwert. Darin sind Kostenschätzungen von {{estimated}} enthalten.",
     cap: "Ausgaben von {{spend}} in {{hours}} Std. ({{rate}}/Std., Limit {{cap}}/Std.).",
     drain:
       "Die Ausgaben von {{rate}}/Std. liegen beim {{ratio}}-Fachen des bisherigen Schnitts von {{baseline}}/Std. über {{coveredHours}} erfasste Stunden (Limit: {{limit}}-fach).",

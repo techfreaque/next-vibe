@@ -262,6 +262,7 @@ export const defaultFinanceDeps: FinanceDeps = {
       const legacyIds = legacyModelIdsForProviders(apiProviders);
       const upstream = sql`(${creditTransactions.metadata}->>'upstreamCostUsd')::numeric`;
       const fallback = sql`(${creditTransactions.metadata}->>'fallbackCostUsd')::numeric`;
+      const fromBilledCredits = sql`-${creditTransactions.amount} * ${listedCreditsToProviderCostUsd(1)}::numeric`;
       const where = and(
         eq(creditTransactions.type, CreditTransactionType.USAGE),
         lt(creditTransactions.amount, 0),
@@ -282,7 +283,12 @@ export const defaultFinanceDeps: FinanceDeps = {
           upstreamCostUsd: sql<number>`coalesce(sum(case
             when ${upstream} is not null or ${fallback} is not null
               then coalesce(${upstream}, 0) + coalesce(${fallback}, 0)
-            else -${creditTransactions.amount} * ${listedCreditsToProviderCostUsd(1)}::numeric
+            else ${fromBilledCredits}
+          end), 0)`,
+          estimatedUpstreamCostUsd: sql<number>`coalesce(sum(case
+            when ${upstream} is not null or ${fallback} is not null
+              then coalesce(${fallback}, 0)
+            else ${fromBilledCredits}
           end), 0)`,
         })
         .from(creditTransactions)
@@ -318,6 +324,7 @@ export const defaultFinanceDeps: FinanceDeps = {
       return {
         calls: Number(totals?.calls ?? 0),
         upstreamCostUsd: Number(totals?.upstreamCostUsd ?? 0),
+        estimatedUpstreamCostUsd: Number(totals?.estimatedUpstreamCostUsd ?? 0),
         billedCredits: round2(billedCredits),
         packCredits: round2(billedCredits - freeCredits),
         freeCredits: round2(freeCredits),

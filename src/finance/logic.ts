@@ -510,6 +510,8 @@ export interface LedgerUsageBreakdown {
   billedCredits: number;
   /** Recorded provider costs plus estimates for rows without recorded costs. */
   upstreamCostUsd: number;
+  /** Portion of upstreamCostUsd derived from fallback rates or billed credits. */
+  estimatedUpstreamCostUsd?: number;
   /** Part of billedCredits paid from packs (purchased, subscription, earned, bonus). */
   packCredits: number;
   /** Part of billedCredits paid from the free allowance. */
@@ -599,7 +601,10 @@ const providerSpendAlertMetadata = z.object({
   spendBasis: z.literal("provider-api"),
   providerLabel: z.string(),
   ledgerExplained: z.boolean(),
+  ledgerUnderRecorded: z.boolean().optional(),
   ledgerUpstreamCostUsd: z.number().nullable(),
+  ledgerEstimatedUpstreamCostUsd: z.number().optional(),
+  ledgerShortfallUsd: z.number().optional(),
   topWallets: z.string(),
   spendUsd: z.number(),
   elapsedHours: z.number(),
@@ -640,7 +645,9 @@ function providerSpendAlertMessage(
 ): string {
   const lead = facts.ledgerExplained
     ? t("spendAlert.explained", { provider: facts.providerLabel })
-    : t("spendAlert.unexplained", { provider: facts.providerLabel });
+    : facts.ledgerUnderRecorded
+      ? t("spendAlert.underRecorded", { provider: facts.providerLabel })
+      : t("spendAlert.unexplained", { provider: facts.providerLabel });
   const detail =
     type === FinanceAlertType.SPEND_SPIKE
       ? t("spendAlert.cap", {
@@ -660,11 +667,20 @@ function providerSpendAlertMessage(
     facts.ledgerUpstreamCostUsd === null
       ? ""
       : ` ${t("spendAlert.ledgerCost", { cost: money(facts.ledgerUpstreamCostUsd) })}`;
+  const estimate =
+    facts.ledgerUnderRecorded &&
+    facts.ledgerShortfallUsd !== undefined &&
+    facts.ledgerEstimatedUpstreamCostUsd !== undefined
+      ? ` ${t("spendAlert.estimateGap", {
+          gap: money(facts.ledgerShortfallUsd),
+          estimated: money(facts.ledgerEstimatedUpstreamCostUsd),
+        })}`
+      : "";
   const wallets =
     facts.ledgerExplained && facts.topWallets
       ? ` ${t("spendAlert.topWallets", { wallets: facts.topWallets })}`
       : "";
-  return `${lead} ${detail}${ledger}${wallets}`;
+  return `${lead} ${detail}${ledger}${estimate}${wallets}`;
 }
 
 /**
@@ -713,6 +729,17 @@ export function detectProviderAnomalies(input: {
     ledgerCost >=
       input.spendUsd * (1 - FINANCE_CONFIG.providerLedgerTolerance) &&
     ledgerCost <= input.spendUsd * (1 + FINANCE_CONFIG.providerLedgerTolerance);
+  const estimatedCost = input.ledgerUsage?.estimatedUpstreamCostUsd ?? 0;
+  const ledgerShortfall = input.spendUsd - (ledgerCost ?? 0);
+  // A small amount of estimated traffic cannot explain an arbitrarily large drain.
+  const ledgerUnderRecorded =
+    !ledgerExplained &&
+    ledgerCost !== null &&
+    ledgerCost > 0 &&
+    (input.ledgerUsage?.calls ?? 0) > 0 &&
+    (input.ledgerUsage?.billedCredits ?? 0) > 0 &&
+    ledgerShortfall > 0 &&
+    ledgerShortfall <= estimatedCost;
   const spendFacts = {
     provider: input.provider,
     spendUsd: round2(input.spendUsd),
@@ -729,7 +756,10 @@ export function detectProviderAnomalies(input: {
     spendBasis: "provider-api",
     providerLabel: input.providerLabel,
     ledgerExplained,
+    ledgerUnderRecorded,
     ledgerUpstreamCostUsd: ledgerCost,
+    ledgerEstimatedUpstreamCostUsd: round2(estimatedCost),
+    ledgerShortfallUsd: round2(Math.max(0, ledgerShortfall)),
     topWallets: input.ledgerUsage ? describeTopWallets(input.ledgerUsage) : "",
     hourlySpendCapUsd: th.hourlySpendCapUsd,
     drainRatio:
@@ -744,13 +774,17 @@ export function detectProviderAnomalies(input: {
   const severity =
     ledger?.severity ??
     (ledgerExplained ? AlertSeverity.WARNING : AlertSeverity.CRITICAL);
+  const dedupSubject =
+    ledgerUnderRecorded && input.spendBasis === "provider-api"
+      ? `${input.provider}:ledger-under-recorded`
+      : input.provider;
   const lead = `Usage spike on ${input.providerLabel} (estimated from our own credit ledger).`;
   if (perHour > th.hourlySpendCapUsd) {
     out.push({
       type: FinanceAlertType.SPEND_SPIKE,
       severity,
       subject: input.provider,
-      dedupKey: `${FinanceAlertType.SPEND_SPIKE}:${input.provider}`,
+      dedupKey: `${FinanceAlertType.SPEND_SPIKE}:${dedupSubject}`,
       message: ledger
         ? `${lead} ${money(input.spendUsd)} estimated upstream cost in ${input.elapsedHours.toFixed(1)}h (${money(perHour)}/h, cap ${money(th.hourlySpendCapUsd)}/h). ${ledger.detail}`
         : providerSpendAlertMessage(
@@ -770,7 +804,7 @@ export function detectProviderAnomalies(input: {
       type: FinanceAlertType.BALANCE_DRAIN,
       severity,
       subject: input.provider,
-      dedupKey: `${FinanceAlertType.BALANCE_DRAIN}:${input.provider}`,
+      dedupKey: `${FinanceAlertType.BALANCE_DRAIN}:${dedupSubject}`,
       message: ledger
         ? `${lead} Estimated spend ${money(perHour)}/h is ${(perHour / trailingPerHour).toFixed(1)}x the trailing average of ${money(trailingPerHour)}/h over ${input.trailing.coveredHours.toFixed(1)}h of covered data (limit ${th.drainMultiplier}x). ${ledger.detail}`
         : providerSpendAlertMessage(
