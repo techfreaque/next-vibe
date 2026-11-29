@@ -345,9 +345,16 @@ export class ExecuteToolGuards {
       // Usually the model asking for a tool it is not allowed, but this is
       // also how a platform-instructed call blocked by a whitelist shows up
       // (the rename-thread bug) - keep it visible at warn.
+      const { FOLDER_DENIED_TOOL_IDS } =
+        await import("../../agent/chat/config");
+      const canonicalToolName = getPreferredName(toolName);
       logger.warn("[RouteExecute] execute-tool denied by permission cascade", {
         toolName,
-        canonicalToolName: getPreferredName(toolName),
+        canonicalToolName,
+        folderDeniesTarget: (
+          FOLDER_DENIED_TOOL_IDS[toolExecutionContext.rootFolderId] ?? []
+        ).some((id) => getPreferredName(id) === canonicalToolName),
+        headless: toolExecutionContext.headless === true,
         reason: permissionBlock,
         rootFolderId: toolExecutionContext.rootFolderId,
         isPublic: user.isPublic,

@@ -7,10 +7,14 @@
  */
 
 import { describe, expect, it } from "bun:test";
-import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { EXECUTE_TOOL_ALIAS } from "next-vibe/execute-tool/constants";
 import { ExecuteToolGuards } from "next-vibe/execute-tool/repository/guards";
 
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { cortexFragment } from "../cortex/system-prompt";
 import { CORTEX_READ_ALIAS } from "../cortex/constants";
 import { IMAGE_GEN_ALIAS } from "../image-generation/constants";
 import {
@@ -24,6 +28,27 @@ const incognito = {
 };
 
 describe("incognito tool permissions", () => {
+  it.each([DefaultFolderId.INCOGNITO, DefaultFolderId.PUBLIC])(
+    "omits Cortex tool instructions for authenticated headless runs in %s",
+    async (rootFolderId) => {
+      const prompt = await cortexFragment.build({
+        user: { isPublic: false, id: crypto.randomUUID(), leadId: crypto.randomUUID(), roles: [UserPermissionRole.CUSTOMER] },
+        locale: "en-US",
+        logger: createEndpointLogger(false, "en-US"),
+        rootFolderId,
+        subFolderId: null,
+        skillId: null,
+        isIncognito: false,
+        isExposedFolder: rootFolderId === DefaultFolderId.PUBLIC,
+        headless: true,
+        subAgentDepth: 0,
+        toolExecutionContext: rootlessToolExecutionContext(),
+      });
+      expect(prompt).toContain("private folder");
+      expect(prompt).not.toContain(CORTEX_READ_ALIAS);
+    },
+  );
+
   it("lets the AI call execute-tool and media tools", () => {
     expect(
       ExecuteToolGuards.checkToolPermission(EXECUTE_TOOL_ALIAS, incognito),

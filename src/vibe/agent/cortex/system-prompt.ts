@@ -85,8 +85,8 @@ export const cortexFragment: SystemPromptFragment = {
   placement: "trailing",
   priority: 190,
   build: async (params) => {
-    const { user, logger, isIncognito, locale, headless, rootFolderId } =
-      params;
+    const { user, logger, locale, rootFolderId } = params;
+    const isIncognito = params.isIncognito || rootFolderId === "incognito";
 
     const { country } = getLanguageAndCountryFromLocale(locale);
     const countryInfo = languageConfig.countryInfo[country];
@@ -111,14 +111,13 @@ export const cortexFragment: SystemPromptFragment = {
     };
 
     const isPublicFolder = rootFolderId === "public";
-    const blockCortex =
-      !userId || (!headless && (isIncognito || isPublicFolder));
+    const blockCortex = !userId || isIncognito || isPublicFolder;
 
     if (blockCortex) {
       let unavailableNote: string;
       if (isIncognito && userId) {
         unavailableNote =
-          "Not available in incognito - nothing leaves the browser by design. Switch to your private folder to access memories and tasks.";
+          "Cortex tools are disabled in incognito. Continue with the conversation. Switch to your private folder to access memories and tasks.";
       } else if (isIncognito) {
         unavailableNote =
           "Not available in incognito. Create a free account and use the private folder to get persistent memory across conversations.";
