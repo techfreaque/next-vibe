@@ -580,6 +580,11 @@ export class AiStreamRepository {
           .where(and(favoriteIdCondition, eq(chatFavorites.userId, userId)))
           .limit(1);
 
+        if (!invokingFavorite && data.skill === favoriteIdOverride) {
+          // Legacy pulse rows stored the same skill slug in both fields.
+          // Prefer an owned favorite when one exists, otherwise use the skill.
+          effectiveFavoriteId = undefined;
+        }
         if (invokingFavorite?.subAgentFavoriteId) {
           effectiveFavoriteId = invokingFavorite.subAgentFavoriteId;
           const [overrideFav] = await db

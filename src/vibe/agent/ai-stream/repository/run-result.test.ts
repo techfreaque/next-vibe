@@ -1,14 +1,14 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { DefaultFolderId, makeHeadlessContext } from "next-vibe/core/execution-context";
+import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation } from "../stream/i18n";
 import type { HeadlessAiStreamResult } from "./setup/setup";
 
 const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg) }));
 let shapeRunResult: typeof import("./run-result").shapeRunResult;
 
 const { t } = scopedTranslation.scopedT("en-US");
@@ -22,6 +22,8 @@ const turn: HeadlessAiStreamResult = {
 };
 
 beforeAll(async () => {
+  const originalDatabase = { ...(await import("next-vibe/database")) };
+  mock.module("next-vibe/database", () => ({ ...originalDatabase, db: drizzle(pg) }));
   ({ shapeRunResult } = await import("./run-result"));
   await pg.exec(`
     CREATE TABLE chat_messages (id text, role text, content text, metadata jsonb);
@@ -49,6 +51,39 @@ function result(
     t,
   });
 }
+
+it("uses the explicit skill for a missing legacy favorite and preserves an owned favorite", async () => {
+  const { AiStreamRepository } = await import("./index");
+  const modality = await import("./core/modality-resolver");
+  const resolve = spyOn(modality, "resolveModelSkill").mockResolvedValue(
+    fail({ message: t("headless.errors.favoriteNotFound"), errorType: ErrorResponseTypes.NOT_FOUND }),
+  );
+  const userId = crypto.randomUUID();
+  const invoke = () => AiStreamRepository.runAndWait({
+    data: {
+      prompt: "fixture",
+      skill: "thea-dreamer",
+      favoriteId: "thea-dreamer",
+      rootFolderId: DefaultFolderId.INCOGNITO,
+      excludeMemories: true,
+      appendThreadId: undefined,
+      subFolderId: undefined,
+    },
+    user: { isPublic: false, id: userId, leadId: crypto.randomUUID(), roles: [] },
+    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    locale: "en-US", logger, t,
+  });
+  try {
+    await pg.exec("CREATE TABLE chat_favorites (user_id uuid, slug text, sub_agent_favorite_id uuid)");
+    await invoke();
+    expect(resolve.mock.calls.at(-1)?.[0]).toMatchObject({ skill: "thea-dreamer", favoriteId: undefined });
+    await pg.query("INSERT INTO chat_favorites (user_id, slug) VALUES ($1, 'thea-dreamer')", [userId]);
+    await invoke();
+    expect(resolve.mock.calls.at(-1)?.[0]).toMatchObject({ skill: undefined, favoriteId: "thea-dreamer" });
+  } finally {
+    resolve.mockRestore();
+  }
+});
 
 it("propagates empty provider failures in new, append and incognito runs even with a committed continuation ID", async () => {
   for (const mode of ["none", "new", "append"] as const) {
