@@ -47,7 +47,7 @@ describe("DbHealthRepository.check DB latency", () => {
   });
 
   it.skipIf(process.platform !== "linux")(
-    "retains the warning and recovers RSS when the runtime memory sampler fails",
+    "retains the warning and recovers RSS and heap when the memory sampler fails",
     async () => {
       const unavailable = Object.assign(
         (): never => expect.unreachable("Failed to get memory usage"),
@@ -66,7 +66,7 @@ describe("DbHealthRepository.check DB latency", () => {
             ),
           ).toBe(true);
           expect(res.data.rssMb).toBeGreaterThan(0);
-          expect(res.data.heapUsedMb).toBe(0);
+          expect(res.data.heapUsedMb).toBeGreaterThan(0);
         }
       } finally {
         memory.mockRestore();

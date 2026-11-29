@@ -8,6 +8,7 @@ import "server-only";
 import { existsSync, readFileSync } from "node:fs";
 import { statfs } from "node:fs/promises";
 import { freemem, totalmem } from "node:os";
+import { getHeapStatistics } from "node:v8";
 
 import type { ResponseType } from "../../core/route/response.schema";
 import {
@@ -137,7 +138,14 @@ export class DbHealthRepository {
         return null;
       }
     })();
-    const heapUsedMb = nodeMem ? Math.round(nodeMem.heapUsed / 1024 / 1024) : 0;
+    const heapUsedBytes = nodeMem?.heapUsed ?? ((): number | null => {
+      try {
+        return getHeapStatistics().used_heap_size;
+      } catch {
+        return null;
+      }
+    })();
+    const heapUsedMb = Math.round((heapUsedBytes ?? 0) / 1024 / 1024);
     const procRssMb = nodeMem ? null : readProcessRssMb();
     const rssMb = nodeMem
       ? Math.round(nodeMem.rss / 1024 / 1024)
@@ -210,6 +218,11 @@ export class DbHealthRepository {
         dbResponseMs,
         memoryUsedPct,
         processMemoryAvailable: nodeMem !== null,
+        heapSource: nodeMem
+          ? "runtime"
+          : heapUsedBytes === null
+            ? "unavailable"
+            : "heap-statistics",
         rssSource: nodeMem
           ? "runtime"
           : procRssMb !== null
