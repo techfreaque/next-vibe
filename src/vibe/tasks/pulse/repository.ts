@@ -902,6 +902,13 @@ export class PulseHealthRepository {
                     message: logMessage,
                     taskId: dbTask.id,
                     routeId: dbTask.routeId,
+                    errorKey: typedResult.errorType.errorKey,
+                    causeErrorKey: typedResult.cause?.errorType.errorKey,
+                    status: finalStatus,
+                    durationMs: finalDurationMs,
+                    timeoutMs,
+                    cancelReason,
+                    retriesExhausted: decision.exhausted,
                   },
                 );
                 if (
