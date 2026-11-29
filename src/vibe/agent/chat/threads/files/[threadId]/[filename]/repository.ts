@@ -157,6 +157,8 @@ export class ChatFileRepository {
             isPublic: user.isPublic,
             hasFileLeadId: !!fileMetadata.leadId,
             hasFileUploadedBy: !!fileMetadata.uploadedBy,
+            hasCallerLeadId: Boolean(user.leadId),
+            ownershipRule: user.isPublic ? "lead-only" : "account-or-lead",
             isSkillAvatarNamespace,
             fileMimeType: fileMetadata.mimeType,
             storageType: agentEnv.CHAT_STORAGE_TYPE,
@@ -272,6 +274,9 @@ export class ChatFileRepository {
       }
     } catch (error) {
       logger.error("File not found", {
+        operation: "read-content",
+        storageType: agentEnv.CHAT_STORAGE_TYPE,
+        errorType: error instanceof Error ? error.name : null,
         errorMessage: error instanceof Error ? error.message : String(error),
         threadId: data.threadId,
         filename: data.filename,
@@ -319,6 +324,15 @@ export class ChatFileRepository {
             ? { "Content-Disposition": attachmentDisposition(downloadName) }
             : {}),
         }));
+      if (source && !response) {
+        logger.error("File not found in object storage", {
+          storageType: agentEnv.CHAT_STORAGE_TYPE,
+          operation: "serve-content",
+          hasRange: request.headers.has("range"),
+          method: request.method,
+          fileMimeType: source.contentType,
+        });
+      }
       return response ? createStreamingResponse(response) : notFound();
     }
     const result = await ChatFileRepository.getFile(

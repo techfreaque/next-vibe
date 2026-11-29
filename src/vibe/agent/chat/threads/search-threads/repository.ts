@@ -13,6 +13,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatThreads } from "../../db";
@@ -33,6 +34,7 @@ export class SearchThreadsRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<ResponseType<ThreadSearchGetResponseOutput>> {
+    let stage = "full-text-search";
     try {
       const {
         query,
@@ -94,6 +96,7 @@ export class SearchThreadsRepository {
         .offset(offset);
 
       // Get total count for pagination
+      stage = "count-results";
       const [countResult] = await db
         .select({ count: sql<number>`count(*)` })
         .from(chatThreads)
@@ -102,6 +105,7 @@ export class SearchThreadsRepository {
       const totalResults = countResult?.count ?? 0;
 
       // Format results
+      stage = "format-results";
       const formattedResults = results.map((result) => ({
         id: result.id,
         threadTitle: result.title,
@@ -118,7 +122,13 @@ export class SearchThreadsRepository {
         totalResults,
       });
     } catch (error) {
-      logger.error("Failed to search threads", parseError(error));
+      logger.error("Failed to search threads", {
+        ...databaseFailureDiagnostics(error instanceof Error ? error : parseError(error)),
+        stage,
+        page: params.pagination?.page ?? 1,
+        limit: params.pagination?.limit ?? 20,
+        sortBy: params.sortBy ?? "relevance",
+      });
       const { t } = scopedTranslation.scopedT(locale);
       return fail({
         message: t("get.errors.server.title"),
