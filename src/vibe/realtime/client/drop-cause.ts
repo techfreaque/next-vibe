@@ -25,6 +25,8 @@ const DEVICE_RESUME_WINDOW_MS = 15_000;
 
 export type WsDropCause =
   | "server-restart"
+  | "heartbeat-timeout"
+  | "handshake-timeout"
   | "handshake-failed"
   | "browser-offline"
   | "network-change"
@@ -38,6 +40,7 @@ export type WsDropCause =
 
 export interface WsDropEvidence {
   code: number;
+  handshakeTimedOut?: boolean;
   wasClean: boolean;
   online: boolean;
   hiddenAtClose: boolean;
@@ -58,8 +61,13 @@ export function classifyWsDrop(drop: WsDropEvidence): WsDropCause {
   if (drop.code === WS_SERVICE_RESTART_CODE) {
     return "server-restart";
   }
+  // The hub sends 4002 when its inbound heartbeat deadline expires. The
+  // browser can receive that frame even if the closing handshake fails.
+  if (drop.code === 4002) {
+    return "heartbeat-timeout";
+  }
   if (drop.connectedForMs === null) {
-    return "handshake-failed";
+    return drop.handshakeTimedOut ? "handshake-timeout" : "handshake-failed";
   }
   if (!drop.online) {
     return "browser-offline";

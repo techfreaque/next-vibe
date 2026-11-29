@@ -211,6 +211,7 @@ interface DropInfo {
   online: boolean;
   /** Tab was hidden when the socket closed (mobile background, frozen tab). */
   hiddenAtClose: boolean;
+  backgroundParkScheduled: boolean;
   channelCount: number;
   /** null = the socket never opened (handshake/upgrade failed) */
   connectedForMs: number | null;
@@ -755,6 +756,7 @@ function connect(logger: EndpointLogger): void {
         wasClean: event.wasClean,
         online: isOnline(),
         hiddenAtClose: !isTabVisible(),
+        backgroundParkScheduled: parkTimer !== null,
         channelCount: channels.size,
         connectedForMs:
           socketOpenedAt === null ? null : closedAt - socketOpenedAt,

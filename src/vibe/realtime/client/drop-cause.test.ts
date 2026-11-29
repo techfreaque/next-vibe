@@ -32,6 +32,13 @@ describe("classifyWsDrop", () => {
     expect(classifyWsDrop({ ...base, msSinceNetworkChange: 2_000 })).toBe("network-change");
   });
 
+  it("recognizes explicit hub timeouts and client upgrade deadlines", () => {
+    expect(classifyWsDrop({ ...base, code: 4002 })).toBe("heartbeat-timeout");
+    expect(
+      classifyWsDrop({ ...base, connectedForMs: null, handshakeTimedOut: true }),
+    ).toBe("handshake-timeout");
+  });
+
   it("splits hidden tabs by whether timers were suspended", () => {
     expect(
       classifyWsDrop({ ...base, hiddenAtClose: true, maxReconnectTimerOverrunMs: 276_257 }),

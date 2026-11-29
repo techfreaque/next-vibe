@@ -176,7 +176,12 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     WrappedSocket.sockets[3]?.open();
     expect(errors.at(-1)).toMatchObject({
       message: "[WS Client] Connection lost",
-      context: { hiddenAtClose: true, recovered: true, noticeableDownMs: 0 },
+      context: {
+        hiddenAtClose: true,
+        backgroundParkScheduled: true,
+        recovered: true,
+        noticeableDownMs: 0,
+      },
     });
     expect(errors).toHaveLength(1);
     expect(warnings).toEqual([]);
