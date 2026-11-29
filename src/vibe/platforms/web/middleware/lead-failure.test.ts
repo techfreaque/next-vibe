@@ -2,11 +2,17 @@ import { afterEach, expect, it, type Mock, mock, spyOn } from "bun:test";
 import { DrizzleQueryError } from "drizzle-orm";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
-import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
+import {
+  AUTH_TOKEN_COOKIE_NAME,
+  CSRF_TOKEN_COOKIE_NAME,
+  CSRF_TOKEN_HEADER_NAME,
+  LEAD_ID_COOKIE_NAME,
+} from "@/env/constants";
 import * as geo from "@/leads/geo/lookup";
 import { CHROME_131_CRAWLER_UA } from "@/leads/growth/chrome-131-crawler";
 import { proxy } from "@/proxy";
 
+import { coreEnv } from "../../../core/env";
 import { defaultLocale } from "../../../core/i18n/core/config";
 import { errorResponseSchema } from "../../../core/route/error-response.schema";
 import * as leadDatabase from "../../../identity/lead/database-deadline";
@@ -60,16 +66,32 @@ it("reports missing and malformed API lead cookies without logging credentials",
     warn,
   });
   const path = `/api/${defaultLocale}/credits`;
-  const missing = await middleware(request(path), options);
-  const malformed = await middleware(
-    request(
-      path,
-      "GET",
-      `${LEAD_ID_COOKIE_NAME}=malformed-cookie; ${AUTH_TOKEN_COOKIE_NAME}=session-cookie`,
-    ),
-    options,
+  const missingRequest = request(path);
+  missingRequest.headers.delete("cookie");
+  missingRequest.headers.set("sec-fetch-site", "cross-site");
+  missingRequest.headers.set("sec-fetch-mode", "cors");
+  missingRequest.headers.set("origin", "https://other.example.test");
+  missingRequest.headers.set("user-agent", "Googlebot");
+  const missing = await middleware(missingRequest, options);
+  const malformedRequest = request(
+    path,
+    "GET",
+    `${LEAD_ID_COOKIE_NAME}=malformed-cookie; ${AUTH_TOKEN_COOKIE_NAME}=session-cookie; ${CSRF_TOKEN_COOKIE_NAME}=csrf-cookie`,
   );
+  malformedRequest.headers.set(CSRF_TOKEN_HEADER_NAME, "csrf-header");
+  malformedRequest.headers.set("sec-fetch-site", "unrecognized-site");
+  malformedRequest.headers.set("sec-fetch-mode", "unrecognized-mode");
+  malformedRequest.headers.set(
+    "referer",
+    new URL("/story?ref=private", coreEnv.NEXT_PUBLIC_APP_URL).href,
+  );
+  const malformed = await middleware(malformedRequest, options);
   expect([missing.status, malformed.status]).toEqual([401, 401]);
+  expect(missing.headers.get("x-request-id")).toBe(requestId);
+  expect(malformed.headers.get("x-request-id")).toBe(requestId);
+  expect(missing.headers.get("access-control-allow-origin")).toBe(
+    "https://other.example.test",
+  );
   expect(warn.mock.calls).toEqual([
     [
       "API identity rejected in middleware",
@@ -78,7 +100,15 @@ it("reports missing and malformed API lead cookies without logging credentials",
         path,
         method: "GET",
         reason: "missing",
+        cookieHeaderPresent: false,
         sessionCookiePresent: false,
+        csrfCookiePresent: false,
+        csrfHeaderPresent: false,
+        fetchSite: "cross-site",
+        fetchMode: "cors",
+        originMatchesPublicApp: false,
+        refererMatchesPublicApp: null,
+        browserAutomation: "other-crawler",
       },
     ],
     [
@@ -88,7 +118,15 @@ it("reports missing and malformed API lead cookies without logging credentials",
         path,
         method: "GET",
         reason: "malformed",
+        cookieHeaderPresent: true,
         sessionCookiePresent: true,
+        csrfCookiePresent: true,
+        csrfHeaderPresent: true,
+        fetchSite: null,
+        fetchMode: null,
+        originMatchesPublicApp: null,
+        refererMatchesPublicApp: true,
+        browserAutomation: null,
       },
     ],
   ]);

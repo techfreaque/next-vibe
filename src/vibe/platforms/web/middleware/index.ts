@@ -9,6 +9,7 @@ import { NextResponse as NextResponseClass } from "next-vibe/ui/lib/request";
 import {
   AUTH_TOKEN_COOKIE_NAME,
   CSRF_TOKEN_COOKIE_NAME,
+  CSRF_TOKEN_HEADER_NAME,
   LEAD_ID_COOKIE_NAME,
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
@@ -18,6 +19,7 @@ import { repairMangledStorageUrl } from "../../../agent/chat/storage/storage-url
 import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { canonicalSeoLocale } from "../../../core/i18n/core/seo-locales";
+import { matchesAppOrigin } from "../../../core/route/csrf";
 import { parseError } from "../../../core/utils/parse-error";
 import { Environment, VibeMode } from "../../../env/env-util";
 import { SetupStatusRepository } from "../../../env/settings/setup-status";
@@ -34,7 +36,10 @@ import {
   updateLeadLocale,
   UUID_REGEX,
 } from "../../../identity/middleware/lead-id/index";
-import { sanitizeRoutePath } from "../../../logger/client-context";
+import {
+  identifyBrowserAutomation,
+  sanitizeRoutePath,
+} from "../../../logger/client-context";
 import { createEndpointLogger } from "../../../logger/server";
 import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 import { VIBE_FRAME_MOUNT_API_PATH } from "../../vibe-frame/mount/constants";
@@ -425,17 +430,42 @@ export async function middleware(
       }
 
       // All other API routes with a malformed or missing leadId: auth error
+      const requestId = readEdgeRequestId(
+        request.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+      );
+      const fetchSite = request.headers.get("sec-fetch-site");
+      const fetchMode = request.headers.get("sec-fetch-mode");
       createEndpointLogger(false, locale).warn(
         "API identity rejected in middleware",
         {
-          requestId: readEdgeRequestId(
-            request.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
-          ),
+          requestId,
           path: sanitizeRoutePath(path),
           method: request.method,
           reason:
             leadIdCheck === LeadIdCheckResult.MISSING ? "missing" : "malformed",
+          cookieHeaderPresent: request.headers.has("cookie"),
           sessionCookiePresent: request.cookies.has(AUTH_TOKEN_COOKIE_NAME),
+          csrfCookiePresent: request.cookies.has(CSRF_TOKEN_COOKIE_NAME),
+          csrfHeaderPresent: request.headers.has(CSRF_TOKEN_HEADER_NAME),
+          fetchSite:
+            ["same-origin", "same-site", "cross-site", "none"].find(
+              (value) => value === fetchSite,
+            ) ?? null,
+          fetchMode:
+            ["cors", "navigate", "no-cors", "same-origin", "websocket"].find(
+              (value) => value === fetchMode,
+            ) ?? null,
+          originMatchesPublicApp: matchesAppOrigin(
+            request.headers.get("origin"),
+            coreEnv.NEXT_PUBLIC_APP_URL,
+          ),
+          refererMatchesPublicApp: matchesAppOrigin(
+            request.headers.get("referer"),
+            coreEnv.NEXT_PUBLIC_APP_URL,
+          ),
+          browserAutomation: identifyBrowserAutomation(
+            request.headers.get("user-agent") ?? "",
+          ),
         },
       );
       const origin = request.headers.get("origin") ?? "*";
@@ -449,6 +479,7 @@ export async function middleware(
           headers: {
             "Access-Control-Allow-Origin": origin,
             "Access-Control-Allow-Credentials": "true",
+            ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
           },
         },
       );
