@@ -3,7 +3,7 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
-import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";
+import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { BotFamily } from "@/leads/analytics/enum";
 import * as geo from "@/leads/geo/lookup";
 import * as crawlerVisitsModule from "@/leads/growth/crawler-visits";
@@ -21,6 +21,7 @@ import {
 } from "../../../platforms/web/middleware/public-document";
 import * as leadOps from "../../lead/middleware-ops";
 import { UserPermissionRole } from "../../roles/enum";
+import { createLeadId } from ".";
 import {
   clearVerifiedCrawlerCache,
   type CrawlerDnsResolver,
@@ -271,6 +272,27 @@ describe("verifyCrawler", () => {
 });
 
 describe("lead-id middleware verified crawler bypass", () => {
+  it("provisions the lead when a cold geo lookup exceeds its budget", async () => {
+    const geoLookup = Promise.withResolvers<string | null>();
+    spyOn(geo, "geoCountryForIp").mockReturnValue(geoLookup.promise);
+    const leadId = "00000000-0000-4000-8000-000000000123";
+    const provision = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
+      leadId,
+    );
+
+    const response = await createLeadId(
+      new NextRequest("https://example.test/api/en-US/vibe/help-tool", {
+        method: "POST",
+        headers: { "x-forwarded-for": "192.0.2.1" },
+      }),
+      defaultLocale,
+    );
+    geoLookup.resolve("US");
+
+    expect(response.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
+    expect(provision.mock.calls[0]?.[0].geoCountry).toBeNull();
+  });
+
   it("serves full SSR public and crawlable app pages without lead creation or cookie, and records bot visits", async () => {
     const createSpy = spyOn(leadOps, "createAnonymousLead").mockRejectedValue(
       new Error("Lead creation must not run for verified crawlers"),
@@ -428,6 +450,6 @@ describe("leadless public user safety for credits and media history", () => {
       page: 1,
       limit: 12,
     });
-    expect(history).toEqual({ items: [], totalCount: 0 });
+    expect(history).toEqual({ items: [], nextCursor: null, totalCount: 0 });
   });
 });

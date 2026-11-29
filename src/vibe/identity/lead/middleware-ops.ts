@@ -327,6 +327,7 @@ async function linkLeadsByIp(
         error instanceof Error ? error : parseError(error),
       ),
       stage: "insert-select-links",
+      transactional,
       elapsedMs: Math.round(performance.now() - startedAt),
     });
     if (transactional) {

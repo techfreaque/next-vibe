@@ -215,6 +215,7 @@ function leadlessPublicDocument(): NextResponse {
 }
 
 type LeadCreationStage = "crawler-policy" | "geo" | "provision";
+const GUEST_GEO_BUDGET_MS = 150;
 
 export function leadFailureResponse(
   request: NextRequest,
@@ -264,6 +265,9 @@ export function leadFailureResponse(
       path: sanitizeRoutePath(request.nextUrl.pathname),
       status,
       renderWithoutLead: renderPublic,
+      lookupHadExistingLeadCookie: request.cookies.has(LEAD_ID_COOKIE_NAME),
+      fetchMode: request.headers.get("sec-fetch-mode"),
+      flight: request.headers.get("rsc") === "1",
     },
   );
   if (renderPublic) {
@@ -308,6 +312,7 @@ export async function recordAttributionWithinBudget(
   logger: EndpointLogger,
   deadlineMs: number,
 ): Promise<void> {
+  const budgetRemainingAtStartMs = Math.round(deadlineMs - performance.now());
   try {
     await withinGuestBudget(
       recordAttributionTouch(request, leadId, logger),
@@ -322,6 +327,8 @@ export async function recordAttributionWithinBudget(
       requestId:
         requestId && UUID_REGEX.test(requestId) ? requestId : undefined,
       budgetOverrunMs: Math.max(0, Math.round(performance.now() - deadlineMs)),
+      budgetRemainingAtStartMs,
+      requestAborted: request.signal.aborted,
     });
   }
 }
@@ -394,6 +401,19 @@ export async function createLeadId(
     }
 
     stage = "geo";
+    // A cold geo cache is optional profile data. Reserve the lead budget for
+    // identity provisioning, even when the geo table is slow to load.
+    const geoCountry = await withinGuestBudget(
+      geoCountryForIp(ipAddress, logger),
+      Math.min(deadlineMs, performance.now() + GUEST_GEO_BUDGET_MS),
+    ).catch((error: Error) => {
+      logger.warn("Guest geo lookup did not finish before lead provisioning", {
+        ...databaseFailureDiagnostics(parseError(error)),
+        budgetMs: GUEST_GEO_BUDGET_MS,
+        remainingLeadBudgetMs: Math.round(deadlineMs - performance.now()),
+      });
+      return null;
+    });
     const clientInfo = {
       userAgent: userAgent || undefined,
       referer: request.headers.get("referer") || undefined,
@@ -401,10 +421,7 @@ export async function createLeadId(
       acceptLanguage: primaryAcceptLanguage(
         request.headers.get("accept-language"),
       ),
-      geoCountry: await withinGuestBudget(
-        geoCountryForIp(ipAddress, logger),
-        deadlineMs,
-      ),
+      geoCountry,
     };
     // The insert itself uses a bounded transaction, so a timed-out checkout
     // cannot later create an identity after we have returned the document.

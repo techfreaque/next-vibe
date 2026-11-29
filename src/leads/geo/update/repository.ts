@@ -332,9 +332,11 @@ export class GeoUpdateRepository {
     t: GeoT,
   ): Promise<ResponseType<GeoUpdatePostResponseOutput>> {
     let stage = "readRelease";
+    let activeReleaseVersion: string | null = null;
     try {
       const stored = await storedRelease();
       let release = stored;
+      activeReleaseVersion = release?.version ?? null;
       let status: (typeof GeoUpdateStatus)[keyof typeof GeoUpdateStatus] =
         GeoUpdateStatus.CURRENT;
       const candidates = geoReleaseCandidates(new Date());
@@ -352,6 +354,7 @@ export class GeoUpdateRepository {
           if (file) {
             stage = "storeRelease";
             release = await storeGeoRelease(version, file);
+            activeReleaseVersion = release.version;
             status = GeoUpdateStatus.UPDATED;
             logger.info("Geo IP table updated", { ...release });
             break;
@@ -381,6 +384,8 @@ export class GeoUpdateRepository {
       const cause = parsed.cause instanceof Error ? parsed.cause : parsed;
       logger.error("Geo IP update failed", {
         stage,
+        forceRefresh: data.force,
+        activeReleaseVersion,
         errorName: parsed.name,
         databaseCode: cause instanceof DatabaseError ? cause.code : undefined,
         constraint:
