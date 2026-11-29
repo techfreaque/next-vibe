@@ -410,6 +410,8 @@ describe("request id propagation", () => {
           errorCode: null,
           responseReceived: false,
           failurePhase: "fetch",
+          fetchToHeadersMs: null,
+          headersToReportMs: null,
           networkFailureKind: "early-failure",
           requestStartedAtMs: 1_795_407_002_300,
           documentEdgeRequestId: null,

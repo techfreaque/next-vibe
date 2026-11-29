@@ -66,6 +66,8 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   // single stuck unread-count poll on 2026-11-13). The latest value is still
   // stored on the row; occurrences are counted instead of split.
   "durationMs",
+  "fetchToHeadersMs",
+  "headersToReportMs",
   "offlineMs",
   "elapsedMs",
   "cancelAckMs",

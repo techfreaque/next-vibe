@@ -227,6 +227,8 @@ interface CallDiagnostics {
   /** Kept in memory solely to find the browser timing for a failed fetch. */
   fetchUrl?: string;
   fetchStartedAt?: number;
+  headersReceivedAt?: number;
+  initiatingPage?: string;
   /**
    * What the client actually put on the wire (JSON chars / multipart parts),
    * so a server that saw an empty body is provably a transit loss.
@@ -317,6 +319,18 @@ function browserOnline(): boolean {
 let previousTransportFailure:
   | { requestId: string; reportedAt: number }
   | undefined;
+
+/** Distinguish navigation during a call from a failure on the initiating page.
+ * Keep both paths in the browser and report only the comparison.
+ */
+function requestProgress(diag: CallDiagnostics): Record<string, LoggerMetadata> {
+  return {
+    pageChangedSinceStart: diag.initiatingPage === undefined ? null : diag.initiatingPage !== getCurrentPathname(),
+    fetchToHeadersMs: diag.headersReceivedAt !== undefined && diag.fetchStartedAt !== undefined
+      ? Math.max(0, diag.headersReceivedAt - diag.fetchStartedAt) : null,
+    headersToReportMs: diag.headersReceivedAt !== undefined ? Math.max(0, Date.now() - diag.headersReceivedAt) : null,
+  };
+}
 
 /** Context for a fetch that threw (no HTTP response at all). */
 function networkFailureContext(
@@ -509,6 +523,7 @@ function reportApiFailure(
     errorKey,
     errorCode: noHttpResponse ? null : errorCode,
     failurePhase: diag.phase ?? null,
+    ...requestProgress(diag),
     // Translated, display-ready text (field list for validation errors)
     errorMessage: String(response.message).slice(0, 500),
     causeKey: response.cause?.errorType?.errorKey ?? null,
@@ -582,6 +597,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       requestId,
       retryOf,
       visibilityAtStart: currentVisibility(),
+      initiatingPage: platform.isBrowser ? getCurrentPathname() : undefined,
       startedAt: Date.now(),
     };
     const result = await callApiInner(
@@ -870,6 +886,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     diag.fetchStartedAt = Date.now();
     // oxlint-disable-next-line restricted/no-raw-fetch
     let response = await fetch(url, options);
+    diag.headersReceivedAt = Date.now();
     diag.status = response.status;
     // CSRF race: a parallel response (first visit, or the 1-day cookie expired
     // in an idle tab) stamped a new token after we read the cookie, so this
@@ -889,6 +906,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         response = await fetch(url, options);
       }
     }
+    diag.headersReceivedAt = Date.now();
     diag.status = response.status;
     diag.redirected = response.redirected;
     diag.via = response.headers.get("via");
@@ -916,6 +934,8 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       const h = response.headers;
       const body = await readNonJsonBodyPreview(response);
       logger.error("callApi: non-JSON response", {
+        ...requestProgress(diag),
+        fetchTimingCandidate: { ...resourceTiming(diag.fetchUrl, diag.fetchStartedAt) },
         endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
         status: response.status,
         contentType: h.get("content-type"),
