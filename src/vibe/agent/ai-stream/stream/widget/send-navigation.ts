@@ -11,7 +11,8 @@ export function ownsSendNavigation(
   provisionalThreadId: string | null,
 ): boolean {
   return (
-    current.activeThreadId === (provisionalThreadId ?? original.activeThreadId) &&
+    current.activeThreadId ===
+      (provisionalThreadId ?? original.activeThreadId) &&
     current.currentRootFolderId === original.currentRootFolderId &&
     current.currentSubFolderId === original.currentSubFolderId
   );

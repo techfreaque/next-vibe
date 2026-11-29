@@ -138,13 +138,15 @@ export class DbHealthRepository {
         return null;
       }
     })();
-    const heapUsedBytes = nodeMem?.heapUsed ?? ((): number | null => {
-      try {
-        return getHeapStatistics().used_heap_size;
-      } catch {
-        return null;
-      }
-    })();
+    const heapUsedBytes =
+      nodeMem?.heapUsed ??
+      ((): number | null => {
+        try {
+          return getHeapStatistics().used_heap_size;
+        } catch {
+          return null;
+        }
+      })();
     const heapUsedMb = Math.round((heapUsedBytes ?? 0) / 1024 / 1024);
     const procRssMb = nodeMem ? null : readProcessRssMb();
     const rssMb = nodeMem

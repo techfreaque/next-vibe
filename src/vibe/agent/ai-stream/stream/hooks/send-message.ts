@@ -452,7 +452,10 @@ export async function sendMessage(
       },
       {
         logger,
-        startStream: (data) => startStream(data, (reason) => { failure = reason; }),
+        startStream: (data) =>
+          startStream(data, (reason) => {
+            failure = reason;
+          }),
         currentRootFolderId,
         currentSubFolderId,
         user,
@@ -540,7 +543,11 @@ export async function sendMessage(
       if (preNavigationUrl && getCurrentUrl() === optimisticNavigationUrl) {
         silentReplaceState(preNavigationUrl);
       }
-      return { success: false, createdThreadId: createdThreadIdForNewThread, failure };
+      return {
+        success: false,
+        createdThreadId: createdThreadIdForNewThread,
+        failure,
+      };
     }
 
     return {

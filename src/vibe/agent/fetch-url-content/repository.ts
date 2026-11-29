@@ -628,8 +628,14 @@ class FetchUrlService {
       return {
         ok: false,
         error: `Failed to fetch from Scrappey: ${errorMessage}`,
-        headersMs: headersAt === undefined ? undefined : Math.round(headersAt - proxyStartedAt),
-        bodyMs: headersAt === undefined ? undefined : Math.round(performance.now() - headersAt),
+        headersMs:
+          headersAt === undefined
+            ? undefined
+            : Math.round(headersAt - proxyStartedAt),
+        bodyMs:
+          headersAt === undefined
+            ? undefined
+            : Math.round(performance.now() - headersAt),
         transportCode:
           error instanceof Error ? scraperTransportCode(error) : undefined,
         proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),

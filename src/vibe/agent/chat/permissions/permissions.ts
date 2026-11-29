@@ -570,7 +570,9 @@ export async function canViewThread(
 ): Promise<boolean> {
   const userId = user.id;
 
-  const deny = (gate: "moderation" | "owner-only" | "view-role-required"): false => {
+  const deny = (
+    gate: "moderation" | "owner-only" | "view-role-required",
+  ): false => {
     if (messageRead) {
       // Both transports return their ordinary denial. Only server logs carry
       // the policy and ownership relationship, without thread or viewer IDs.
@@ -578,7 +580,8 @@ export async function canViewThread(
         operation: messageRead,
         gate,
         rootFolder: thread.rootFolderId,
-        accountOwner: thread.userId === null ? "unassigned" : "different-account",
+        accountOwner:
+          thread.userId === null ? "unassigned" : "different-account",
         actor: user.isPublic ? "guest" : "authenticated",
         hasParentFolder: thread.folderId !== null,
       });
@@ -615,7 +618,9 @@ export async function canViewThread(
   if (await hasRolePermission(user, effectiveRoles, logger, locale)) {
     return true;
   }
-  return deny(effectiveRoles.length === 0 ? "owner-only" : "view-role-required");
+  return deny(
+    effectiveRoles.length === 0 ? "owner-only" : "view-role-required",
+  );
 }
 
 /**

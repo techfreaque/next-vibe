@@ -10,7 +10,10 @@ import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
 import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 
 import type { DefaultFolderId } from "../../../../core/execution-context";
-import { useChatNavigationStore, useChatNavigationStoreApi } from "../../../chat/hooks/use-chat-navigation-store";
+import {
+  useChatNavigationStore,
+  useChatNavigationStoreApi,
+} from "../../../chat/hooks/use-chat-navigation-store";
 import { useChatInputStore } from "../hooks/input-store";
 import type { SendMessageResult } from "../hooks/send-message";
 import {
@@ -18,7 +21,6 @@ import {
   saveDraft,
   saveDraftAttachments,
 } from "../hooks/use-input-autosave";
-
 import { ownsSendNavigation } from "./send-navigation";
 
 // Utility functions
@@ -179,7 +181,11 @@ export function useInputHandlers({
         // Restore input so the user can resend without retyping.
         // The optimistic user message was already removed from chat by addErrorMessageToChat.
         const current = navigationStore.getState();
-        const ownsComposer = ownsSendNavigation(current, preNavSnapshot, result.createdThreadId);
+        const ownsComposer = ownsSendNavigation(
+          current,
+          preNavSnapshot,
+          result.createdThreadId,
+        );
         if (ownsComposer) {
           useChatInputStore.getState().setIsSubmitting(false);
           useChatInputStore.getState().setInput(currentInput);
@@ -192,7 +198,11 @@ export function useInputHandlers({
         await saveDraftAttachments(draftKey, currentAttachments, logger);
 
         if (result.createdThreadId) {
-          const ownsThread = ownsSendNavigation(navigationStore.getState(), preNavSnapshot, result.createdThreadId);
+          const ownsThread = ownsSendNavigation(
+            navigationStore.getState(),
+            preNavSnapshot,
+            result.createdThreadId,
+          );
           if (ownsThread) {
             setNavigation(preNavSnapshot);
           }
@@ -216,7 +226,9 @@ export function useInputHandlers({
             // (metadata only keeps plain objects), so this reached the server
             // as a bare "[client] Chat" with no useful detail.
             logger.warn(
-              ownsThread ? "Stream failed - reverted navigation store to pre-send state" : "Stream failed after the active thread changed",
+              ownsThread
+                ? "Stream failed - reverted navigation store to pre-send state"
+                : "Stream failed after the active thread changed",
               revert,
             );
           }
@@ -302,7 +314,14 @@ export function useInputHandlers({
         );
 
         if (!result.success) {
-          if (result.createdThreadId && ownsSendNavigation(navigationStore.getState(), preNavSnapshot, result.createdThreadId)) {
+          if (
+            result.createdThreadId &&
+            ownsSendNavigation(
+              navigationStore.getState(),
+              preNavSnapshot,
+              result.createdThreadId,
+            )
+          ) {
             setNavigation(preNavSnapshot);
           }
         }

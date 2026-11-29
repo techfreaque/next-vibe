@@ -196,7 +196,9 @@ export function describeAppendAnchor(
   if (count === 0) {
     return `${location}/empty-parent`;
   }
-  const wrapper = parent.querySelector?.(':scope > font[style*="vertical-align"]');
+  const wrapper = parent.querySelector?.(
+    ':scope > font[style*="vertical-align"]',
+  );
   const children = count === 1 ? "one-child" : "multiple-children";
   return `${location}/${children}/${wrapper ? "direct-font-wrapper" : "no-direct-font-wrapper"}`;
 }
@@ -209,7 +211,9 @@ function record(
 ): void {
   occurrences += 1;
   const appendAnchorEvidence =
-    resolution === "appended" ? describeAppendAnchor(parent, target.parentNode !== null) : null;
+    resolution === "appended"
+      ? describeAppendAnchor(parent, target.parentNode !== null)
+      : null;
   if (occurrences > 1) {
     const path = sanitizeTelemetryUrl(window.location.pathname) ?? "/";
     summaryPath ??= path;
@@ -279,7 +283,8 @@ function armSummary(): void {
       parentNode: "summary",
       targetNode: laterSamples.join(" | ").slice(0, 300),
       targetActualParent: null,
-      appendAnchorEvidence: [...laterAppendEvidence].toSorted().join(",") || null,
+      appendAnchorEvidence:
+        [...laterAppendEvidence].toSorted().join(",") || null,
       targetExtensionMarkers: [...laterTargetMarkers].join(","),
       occurrence: occurrences,
       path: summaryPath ?? "/",

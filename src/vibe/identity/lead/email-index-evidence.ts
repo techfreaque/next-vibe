@@ -1,4 +1,4 @@
-import { sql, type SQL } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 
 /** Byte equality prevents the suspect text index from answering this probe. */
 export function leadEmailPeerQuery(leadId: string): SQL {

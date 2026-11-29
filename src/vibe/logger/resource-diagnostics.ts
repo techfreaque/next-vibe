@@ -344,11 +344,18 @@ export function responseMediaType(
   value: string | undefined,
 ): ResourceTimingEvidence["responseMediaType"] {
   const mime = value?.split(";")[0]?.trim().toLowerCase();
-  if (!mime) {return null;}
-  if (/^(?:application|text)\/(?:x-)?(?:java|ecma)script$/.test(mime))
-    {return "javascript";}
-  if (mime === "text/html" || mime === "application/xhtml+xml") {return "html";}
-  if (mime === "text/css") {return "css";}
+  if (!mime) {
+    return null;
+  }
+  if (/^(?:application|text)\/(?:x-)?(?:java|ecma)script$/.test(mime)) {
+    return "javascript";
+  }
+  if (mime === "text/html" || mime === "application/xhtml+xml") {
+    return "html";
+  }
+  if (mime === "text/css") {
+    return "css";
+  }
   return mime.startsWith("image/") ? "image" : "other";
 }
 
@@ -412,9 +419,13 @@ export function resourceTiming(
         : undefined;
     empty.resourceTimingCandidateCount = candidates.length;
     if (!entry && candidates.length === 0 && fetchStartedAt === undefined) {
-      empty.otherResourceTimingsPresent = performance.getEntriesByType("resource").length > 0;
+      empty.otherResourceTimingsPresent =
+        performance.getEntriesByType("resource").length > 0;
     }
-    if (typeof PerformanceResourceTiming === "undefined" || !(entry instanceof PerformanceResourceTiming)) {
+    if (
+      typeof PerformanceResourceTiming === "undefined" ||
+      !(entry instanceof PerformanceResourceTiming)
+    ) {
       return empty;
     }
     empty.resourceTimingInitiator = entry.initiatorType || null;

@@ -73,23 +73,37 @@ export function describeWsUpgradeOrigin(
 } {
   const origin = headers.get("origin");
   const parsed = origin === null ? null : URL.parse(origin);
-  if (!parsed || (parsed.protocol !== "https:" && parsed.protocol !== "http:")) {
+  if (
+    !parsed ||
+    (parsed.protocol !== "https:" && parsed.protocol !== "http:")
+  ) {
     return {
-      originRelation: origin === null ? "absent" : origin === "null" ? "opaque" : "invalid-or-non-web",
+      originRelation:
+        origin === null
+          ? "absent"
+          : origin === "null"
+            ? "opaque"
+            : "invalid-or-non-web",
       originHostMatchesUpgradeHost: null,
     };
   }
   // Reverse proxies may rewrite the upstream host. Compare to the ingress
   // host when it is available, including any non-default port.
-  const host = headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
-    headers.get("host") || requestUrl.host;
+  const host =
+    headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+    headers.get("host") ||
+    requestUrl.host;
   const upgradeUrl = URL.parse(`${parsed.protocol}//${host}`);
   const publicUrl = URL.parse(publicAppUrl);
   return {
     originRelation: !publicUrl
       ? "public-origin-unavailable"
-      : parsed.origin === publicUrl.origin ? "public-app" : "other-web-origin",
-    originHostMatchesUpgradeHost: upgradeUrl ? parsed.host === upgradeUrl.host : null,
+      : parsed.origin === publicUrl.origin
+        ? "public-app"
+        : "other-web-origin",
+    originHostMatchesUpgradeHost: upgradeUrl
+      ? parsed.host === upgradeUrl.host
+      : null,
   };
 }
 

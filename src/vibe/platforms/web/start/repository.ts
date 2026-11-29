@@ -1090,7 +1090,9 @@ export class ServerStartRepository {
             windowHostCpuStealPct,
             stallHostCpuStealPct,
           );
-          const lagSuffix = hostCpuStealEvidence ? " while the host stole CPU" : "";
+          const lagSuffix = hostCpuStealEvidence
+            ? " while the host stole CPU"
+            : "";
           // Shared context for every lag level: when, how big the heap was
           // (a full GC on a large heap is one candidate), what ran.
           const lagContext = {

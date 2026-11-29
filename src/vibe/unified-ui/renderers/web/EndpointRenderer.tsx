@@ -486,9 +486,9 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
             const selector = escaped
               ? `[name="${escaped}"], [id="${escaped}"], [aria-invalid="true"]`
               : '[aria-invalid="true"]';
-            const targets = Array.from(
-              scope?.querySelectorAll<HTMLElement>(selector) ?? [],
-            ).filter(
+            const targets = [
+              ...(scope?.querySelectorAll<HTMLElement>(selector) ?? []),
+            ].filter(
               (control) =>
                 control.getAttribute("aria-hidden") !== "true" &&
                 control.getClientRects().length > 0 &&

@@ -133,7 +133,10 @@ export function useAIStream(): UseAIStreamReturn {
    * Streaming state is tracked by the framework via WS events - not here.
    */
   const startStream = useCallback(
-    async (data: AiStreamPostRequestOutput, onFailure?: (failure: StreamFailure) => void): Promise<boolean> => {
+    async (
+      data: AiStreamPostRequestOutput,
+      onFailure?: (failure: StreamFailure) => void,
+    ): Promise<boolean> => {
       const threadId = data.threadId ?? "";
 
       // Uncensored model without the one-time 18+ consent: hold the send and
@@ -287,8 +290,14 @@ export function useAIStream(): UseAIStreamReturn {
             ? "Stream request got a non-API response"
             : "Stream request rejected by server";
         onFailure?.({
-          stage: isBrowserNetworkLoss ? "transport" : isNonApiResponse ? "non-api-response" : "server-rejection",
-          requestId: attempt.requestId, errorKey: errorType.errorKey, errorCode: errorType.errorCode,
+          stage: isBrowserNetworkLoss
+            ? "transport"
+            : isNonApiResponse
+              ? "non-api-response"
+              : "server-rejection",
+          requestId: attempt.requestId,
+          errorKey: errorType.errorKey,
+          errorCode: errorType.errorCode,
         });
         const activeThreadId = data.threadId;
         const errorMessageId =

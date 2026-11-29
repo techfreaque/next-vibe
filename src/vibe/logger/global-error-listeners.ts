@@ -441,14 +441,15 @@ function inlineElseScriptEvidence(column: number): {
 } {
   let inlineScriptCount = 0;
   let inlineScriptsWithElseAtColumn = 0;
-  const scripts = querySelector("html")?.querySelectorAll<HTMLScriptElement>(
-    "script",
-  );
+  const scripts =
+    querySelector("html")?.querySelectorAll<HTMLScriptElement>("script");
   for (const script of scripts ?? []) {
     if (
       script.src ||
       (script.type &&
-        !/^(module|text\/javascript|application\/javascript)$/i.test(script.type))
+        !/^(module|text\/javascript|application\/javascript)$/i.test(
+          script.type,
+        ))
     ) {
       continue;
     }
@@ -482,9 +483,8 @@ function crossOriginScriptOrigins(): string {
         break;
       }
     }
-    const scripts = querySelector("html")?.querySelectorAll<HTMLScriptElement>(
-      "script[src]",
-    );
+    const scripts =
+      querySelector("html")?.querySelectorAll<HTMLScriptElement>("script[src]");
     for (const script of scripts ?? []) {
       if (origins.size >= 8) {
         break;

@@ -600,7 +600,8 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
       try {
         const tx = db.value.transaction(IDB_STORE, "readwrite");
         const store = tx.objectStore(IDB_STORE);
-        const request = mode === "put" ? store.put(value, key) : store.delete(key);
+        const request =
+          mode === "put" ? store.put(value, key) : store.delete(key);
         // A request error bubbles to the transaction before tx.error is set.
         // Preserve the actual DOMException instead of reporting UnknownError.
         request.addEventListener("error", () =>

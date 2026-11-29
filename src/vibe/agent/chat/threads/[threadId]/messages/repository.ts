@@ -948,7 +948,15 @@ export class MessagesRepository {
 
       // Check read permission using permission system
       if (
-        !(await canViewThread(user, thread, folder, logger, locale, undefined, "list-messages"))
+        !(await canViewThread(
+          user,
+          thread,
+          folder,
+          logger,
+          locale,
+          undefined,
+          "list-messages",
+        ))
       ) {
         return fail({
           message: t("get.errors.forbidden.title"),

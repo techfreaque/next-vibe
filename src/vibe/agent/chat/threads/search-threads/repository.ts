@@ -123,7 +123,9 @@ export class SearchThreadsRepository {
       });
     } catch (error) {
       logger.error("Failed to search threads", {
-        ...databaseFailureDiagnostics(error instanceof Error ? error : parseError(error)),
+        ...databaseFailureDiagnostics(
+          error instanceof Error ? error : parseError(error),
+        ),
         stage,
         page: params.pagination?.page ?? 1,
         limit: params.pagination?.limit ?? 20,

@@ -5,9 +5,7 @@ import { isTransientConnectError } from "./pool";
 
 export function leadEmailUniqueViolation(
   error: Error,
-):
-  | { databaseCode: "23505"; constraint: "leads_email_unique" }
-  | undefined {
+): { databaseCode: "23505"; constraint: "leads_email_unique" } | undefined {
   let cause: Error | undefined = error;
   for (let depth = 0; cause && depth < 8; depth++) {
     if (
