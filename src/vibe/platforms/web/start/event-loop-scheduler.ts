@@ -106,32 +106,70 @@ export function threadSchedulerDelta(
   };
 }
 
+/** The kernel reads complete asynchronously and counters are rounded to milliseconds. */
+export function schedulerStallBounds(
+  scheduler: ReturnType<typeof threadSchedulerDelta>,
+  stallMs: number,
+  outsideStallMs: number,
+):
+  | {
+      maxOutsideStallMs: number;
+      minOffCpuMs: number;
+      minRunnableWaitMs?: number;
+    }
+  | undefined {
+  if (!scheduler) {
+    return undefined;
+  }
+  return {
+    maxOutsideStallMs: outsideStallMs,
+    minOffCpuMs: Math.max(
+      0,
+      Math.floor(stallMs - scheduler.stallThreadCpuMs - 0.5),
+    ),
+    minRunnableWaitMs:
+      scheduler.stallRunQueueMs === undefined
+        ? undefined
+        : Math.max(
+            0,
+            Math.floor(scheduler.stallRunQueueMs - outsideStallMs - 0.5),
+          ),
+  };
+}
+
 /** Attribute elapsed time using only the counters the kernel actually reported. */
 export function describeSchedulerEvidence(
   scheduler: ReturnType<typeof threadSchedulerDelta>,
   stallMs: number,
-  scheduledTickMs = 0,
+  outsideStallMs = 0,
 ): string {
   if (!scheduler) {
     return "no-scheduler-sample";
   }
   const cpuMs = scheduler.stallThreadCpuMs;
   const waitMs = scheduler.stallRunQueueMs ?? 0;
-  // Kernel counters cover the scheduled interval as well as its delay. Only
-  // attribute a majority if it survives excluding the ordinary tick period.
-  if (cpuMs - scheduledTickMs >= stallMs / 2 && cpuMs > waitMs) {
+  // A sample covers the normal tick and time spent reading after the stall.
+  if (cpuMs - 0.5 - outsideStallMs >= stallMs / 2 && cpuMs > waitMs) {
     return "main-thread-cpu";
   }
-  if (waitMs - scheduledTickMs >= stallMs / 2 && waitMs > cpuMs) {
+  if (waitMs - 0.5 - outsideStallMs >= stallMs / 2 && waitMs > cpuMs) {
     return "main-thread-runnable-wait";
   }
   // Even if the entire scheduled interval was idle, at least this much
   // of the delay elapsed off CPU and outside the measured runnable wait.
   if (
     scheduler.stallRunQueueMs !== undefined &&
-    stallMs - cpuMs - waitMs > stallMs / 2
+    stallMs - cpuMs - waitMs - 1 > stallMs / 2
   ) {
     return "outside-cpu-and-runnable-wait";
+  }
+  const bounds = schedulerStallBounds(scheduler, stallMs, outsideStallMs);
+  if (
+    bounds &&
+    bounds.minOffCpuMs > stallMs / 2 &&
+    (bounds.minRunnableWaitMs ?? 0) > 0
+  ) {
+    return "mostly-off-cpu-with-runnable-wait";
   }
   return "no-dominant-scheduler-counter";
 }

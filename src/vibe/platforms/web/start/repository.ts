@@ -101,6 +101,7 @@ import {
   readCpuThrottleSample,
   readHostCpuSample,
   readThreadSchedulerSample,
+  schedulerStallBounds,
   threadSchedulerDelta,
 } from "./event-loop-scheduler";
 import type { ServerStartT } from "./i18n";
@@ -868,6 +869,7 @@ export class ServerStartRepository {
         scheduler: Promise<{
           counters: ReturnType<typeof threadSchedulerDelta>;
           sampleIntervalMs: number | undefined;
+          outsideStallMs: number | undefined;
           beforeReadMs: number | undefined;
           afterReadMs: number;
           afterStartedAfterStall: boolean;
@@ -897,6 +899,12 @@ export class ServerStartRepository {
             startedAt,
             endedAt,
           );
+          // A counter delta bounds this delay only when both reads bracket it.
+          const beforeStall =
+            previousSchedulerSample &&
+            previousSchedulerSample.readStartedAt +
+              previousSchedulerSample.readElapsedMs <=
+              now - stallMs;
           worstStall = {
             ms: stallMs,
             startedAt,
@@ -904,6 +912,7 @@ export class ServerStartRepository {
             scheduler: nextSchedulerSample.then((sample) => ({
               counters:
                 previousSchedulerSample &&
+                beforeStall &&
                 previousSchedulerSample.readElapsedMs < STALL_TICK_MS &&
                 sample.readStartedAt >= now &&
                 sample.readElapsedMs < STALL_TICK_MS
@@ -917,6 +926,17 @@ export class ServerStartRepository {
                 Math.round(
                   sample.readStartedAt - previousSchedulerSample.readStartedAt,
                 ),
+              outsideStallMs:
+                previousSchedulerSample &&
+                beforeStall &&
+                sample.readStartedAt >= now
+                  ? Math.ceil(
+                      sample.readStartedAt +
+                        sample.readElapsedMs -
+                        previousSchedulerSample.readStartedAt -
+                        stallMs,
+                    )
+                  : undefined,
               beforeReadMs: previousSchedulerSample
                 ? Math.round(previousSchedulerSample.readElapsedMs)
                 : undefined,
@@ -1107,11 +1127,19 @@ export class ServerStartRepository {
             schedulerBeforeReadMs: scheduler?.beforeReadMs,
             schedulerAfterReadMs: scheduler?.afterReadMs,
             schedulerAfterStartedAfterStall: scheduler?.afterStartedAfterStall,
+            schedulerStallBounds:
+              stall && scheduler?.outsideStallMs !== undefined
+                ? schedulerStallBounds(
+                    scheduler.counters,
+                    stall.ms,
+                    scheduler.outsideStallMs,
+                  )
+                : undefined,
             schedulerEvidence: stall
               ? describeSchedulerEvidence(
                   scheduler?.counters,
                   stall.ms,
-                  STALL_TICK_MS,
+                  scheduler?.outsideStallMs,
                 )
               : "no-timer-sample",
             stallStartedAt: stall

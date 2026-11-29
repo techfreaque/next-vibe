@@ -39,6 +39,7 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "stallMs",
   "stallStartedAt",
   "stallEndedAt",
+  "schedulerStallBounds",
   "stallTaskOverlaps",
   "tickerSamples",
   "maxTickerDelayMs",

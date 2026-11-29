@@ -7,6 +7,7 @@ import {
   hostCpuStealPercent,
   parseHostCpuSample,
   readThreadSchedulerSample,
+  schedulerStallBounds,
   threadSchedulerDelta,
 } from "./event-loop-scheduler";
 
@@ -60,6 +61,18 @@ describe("describeSchedulerEvidence", () => {
         50,
       ),
     ).toBe("outside-cpu-and-runnable-wait");
+  });
+
+  it("bounds runnable wait without assigning the whole sampled interval to the stall", () => {
+    // 94 ms of timer delay, 144 ms between read starts and 22 ms for the trailing read.
+    const counters = { stallThreadCpuMs: 18, stallRunQueueMs: 90 };
+    expect(schedulerStallBounds(counters, 94, 72)).toEqual({
+      maxOutsideStallMs: 72, minOffCpuMs: 75, minRunnableWaitMs: 17,
+    });
+    expect(describeSchedulerEvidence(counters, 94, 72)).toBe("mostly-off-cpu-with-runnable-wait");
+    // All 90 ms of runnable wait could have fallen outside a shorter stall.
+    expect(describeSchedulerEvidence(counters, 70, 90)).toBe("no-dominant-scheduler-counter");
+    expect(schedulerStallBounds(undefined, 94, 72)).toBeUndefined();
   });
 
   it("keeps ambiguous or unavailable scheduler evidence explicit", () => {
