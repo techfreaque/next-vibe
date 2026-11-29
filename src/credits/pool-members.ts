@@ -18,9 +18,9 @@
  * Check ownership before expanding each distinct lead. A blocked neighbor
  * can enter the work table once, but it cannot extend the walk or enter the
  * result. This keeps ownership checks proportional to leads in a dense graph.
- * OFFSET 0 keeps ownership checks local to each lead. Joining the two edge
- * directions as a relation lets PostgreSQL choose a hash join for skewed
- * graphs and indexed edge lookups for sparse graphs.
+ * Account walks look up both directions for each admitted lead so they can
+ * use the endpoint indexes without scanning unrelated IP links. Guest walks
+ * can use a hash join over both directions for large IP components.
  */
 
 import "server-only";
@@ -75,13 +75,16 @@ export function userPoolLeadIdsSql(
       CROSS JOIN LATERAL (
         SELECT pl.lead_id WHERE ${canShare} OFFSET 0
       ) admitted
-      JOIN (
-        SELECT ll.lead_id_1 AS source, ll.lead_id_2 AS lead_id
-        FROM ${leadLeadLinks} ll WHERE ll.link_reason <> 'ip_match'
+      CROSS JOIN LATERAL (
+        SELECT ll.lead_id_2 AS lead_id
+        FROM ${leadLeadLinks} ll
+        WHERE ll.lead_id_1 = admitted.lead_id AND ll.link_reason <> 'ip_match'
         UNION ALL
-        SELECT ll.lead_id_2 AS source, ll.lead_id_1 AS lead_id
-        FROM ${leadLeadLinks} ll WHERE ll.link_reason <> 'ip_match'
-      ) nxt ON nxt.source = admitted.lead_id
+        SELECT ll.lead_id_1 AS lead_id
+        FROM ${leadLeadLinks} ll
+        WHERE ll.lead_id_2 = admitted.lead_id AND ll.link_reason <> 'ip_match'
+        OFFSET 0
+      ) nxt
     )
     SELECT eligible.lead_id FROM pool_leads pl
     CROSS JOIN LATERAL (

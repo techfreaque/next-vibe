@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, expect, it } from "bun:test";
-
 import { PGlite } from "@electric-sql/pglite";
+import { afterAll, beforeAll, expect, it } from "bun:test";
 import { fillPlaceholders, type SQL, sql } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 
@@ -67,15 +66,21 @@ it("keeps all account seeds and follows only strong links through eligible leads
   expect(await members(userPoolLeadIdsSql(id(22)))).toEqual([]);
 });
 
-it("binds a guest pool placeholder inside the wallet query", async () => {
-  const statement = dialect.sqlToQuery(sql`
+it.each([
+  { pool: "guest", leadIds: guestPoolLeadIdsSql, owner: 3, wallets: [3, 6] },
+  { pool: "account", leadIds: userPoolLeadIdsSql, owner: 20, wallets: [3, 9] },
+])(
+  "binds a $pool pool placeholder inside the wallet query",
+  async ({ leadIds, owner, wallets }) => {
+    const statement = dialect.sqlToQuery(sql`
     SELECT lead_id FROM credit_wallets
-    WHERE lead_id IN (${guestPoolLeadIdsSql(sql.placeholder("lead"))})
+    WHERE lead_id IN (${leadIds(sql.placeholder("owner"))})
     ORDER BY lead_id
   `);
-  const result = await pg.query<{ lead_id: string }>(
-    statement.sql,
-    fillPlaceholders(statement.params, { lead: id(3) }),
-  );
-  expect(result.rows).toEqual([{ lead_id: id(3) }, { lead_id: id(6) }]);
-});
+    const result = await pg.query<{ lead_id: string }>(
+      statement.sql,
+      fillPlaceholders(statement.params, { owner: id(owner) }),
+    );
+    expect(result.rows.map((row) => row.lead_id)).toEqual(wallets.map(id));
+  },
+);
