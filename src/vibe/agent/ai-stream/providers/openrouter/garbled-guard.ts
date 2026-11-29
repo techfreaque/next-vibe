@@ -428,6 +428,12 @@ async function* guardStream(
           toolCallForwarded,
           terminalForwarded,
           retrying: canRetry,
+          streamFailureEvidence: {
+            fallbackEnabled: allowFallback,
+            servingHostKnown: host !== undefined,
+            mayReplaceVisible: opts.replaceAfterRelease,
+            heldOutputChars: heldChars,
+          },
         });
         if (host !== undefined && canRetry) {
           attempt.abort();

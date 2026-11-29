@@ -483,6 +483,11 @@ async function* transformEvents(
             heldToolCalls: pending.size,
             retrying: canRetry,
             alreadyRetried: retried,
+            streamFailureEvidence: {
+              enabled: retry !== undefined,
+              upstreamAborted: retry?.signal?.aborted ?? false,
+              mayReplaceVisible: retry?.replaceVisible ?? false,
+            },
           },
         );
         if (!canRetry || !retry) {

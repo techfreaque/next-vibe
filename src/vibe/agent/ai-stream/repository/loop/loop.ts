@@ -1282,6 +1282,12 @@ export class StreamLoop implements StreamLoopState {
         providerStepEvidence: {
           sawVisibleText: this.p.ctx.stepHasAnswerText,
           waitingToolResults: this.p.ctx.pendingToolMessages.size,
+          providerRequestCount: this.p.ctx.providerJobIds.length,
+          maxOutputTokens: this.p.ctx.creditBudgetOutputTokens,
+          stepElapsedMs:
+            this.p.ctx.stepPricingStartedAt === undefined
+              ? null
+              : Date.now() - this.p.ctx.stepPricingStartedAt,
         },
         initialPromptToolHistory:
           this.lastPromptStep > 0

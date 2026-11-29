@@ -245,6 +245,8 @@ export async function processStreamingResponseWithToolCalls(
           visibleOutputChars: toolMarkupStart,
           finishReason,
           runawayCutOff,
+          upstreamUsageReceived: usage !== undefined,
+          hasCodeFence: body.includes("```"),
         });
       }
     }
@@ -328,46 +330,26 @@ export async function processStreamingResponseWithToolCalls(
       }
 
       const reader = response.body.getReader();
+      let sawDoneMarker = false;
+      let malformedEvents = 0;
 
       try {
         while (true) {
           const { done, value } = await reader.read();
-          if (done) {
-            // If we finished reading but never got the final chunk sent, send it now
-            if (hasFinished && finishReason && !hasSentFinalChunks) {
-              sendFinalChunks(controller);
-            }
-            if (!hasFinished) {
-              // The AI SDK then fails the step with "Response stream ended
-              // without a finish reason." (prod 2026-11-26, Uncensored LM):
-              // record how far the upstream got before it closed.
-              logger.warn(
-                `[${providerName}] Upstream stream closed without a finish reason`,
-                {
-                  model,
-                  accumulatedChars: accumulatedContent.length,
-                  forwardedChars: forwardedUpTo,
-                  toolMarkupDetected: hasDetectedToolCalls,
-                  usageReceived: usage !== undefined,
-                  bufferedTailChars: buffer.length,
-                },
-              );
-            }
-            break;
-          }
-
-          // Append to buffer and split by newlines
-          buffer += decoder.decode(value, { stream: true });
+          // Process an unterminated final event at EOF as well.
+          buffer += done
+            ? decoder.decode()
+            : decoder.decode(value, { stream: true });
+          const bufferedTailChars = done ? buffer.length : 0;
           const lines = buffer.split("\n");
-
-          // Keep the last incomplete line in the buffer
-          buffer = lines.pop() || "";
+          buffer = done ? "" : (lines.pop() ?? "");
 
           for (const line of lines) {
             if (!line.startsWith("data: ")) {
               continue;
             }
-            if (line === "data: [DONE]") {
+            if (line.trimEnd() === "data: [DONE]") {
+              sawDoneMarker = true;
               continue;
             }
 
@@ -484,6 +466,7 @@ export async function processStreamingResponseWithToolCalls(
                 break;
               }
             } catch (error) {
+              malformedEvents += 1;
               logger.error(
                 `[${providerName}] Failed to parse SSE chunk`,
                 parseError(error),
@@ -494,6 +477,27 @@ export async function processStreamingResponseWithToolCalls(
             }
           }
           if (runawayCutOff) {
+            break;
+          }
+          if (done) {
+            if (hasFinished && finishReason && !hasSentFinalChunks) {
+              sendFinalChunks(controller);
+            }
+            if (!hasFinished) {
+              logger.warn(
+                `[${providerName}] Upstream stream closed without a finish reason`,
+                {
+                  model,
+                  accumulatedChars: accumulatedContent.length,
+                  forwardedChars: forwardedUpTo,
+                  toolMarkupDetected: hasDetectedToolCalls,
+                  usageReceived: usage !== undefined,
+                  bufferedTailChars,
+                  sawDoneMarker,
+                  streamFailureEvidence: { malformedEvents },
+                },
+              );
+            }
             break;
           }
         }
@@ -515,10 +519,12 @@ export async function processStreamingResponseWithToolCalls(
             parseError(error),
           );
           controller.error(error);
+          return;
         }
       } finally {
-        controller.close();
+        reader.releaseLock();
       }
+      controller.close();
     },
   });
 

@@ -348,6 +348,7 @@ export function createOpenUncensored(
         response.headers,
         await response.text(),
       );
+      const requestId = response.headers.get("x-request-id") ?? "";
       logger.error("[OpenUncensored] API Error", {
         status: response.status,
         statusText: response.statusText,
@@ -357,6 +358,10 @@ export function createOpenUncensored(
         // Which model/host OpenUncensored tried, for routing complaints.
         ouModel: response.headers.get("x-ou-model"),
         ouProvider: response.headers.get("x-ou-provider"),
+        requestId: /^[a-z0-9_.:-]{1,128}$/i.test(requestId)
+          ? requestId
+          : undefined,
+        requestAborted: init?.signal?.aborted ?? false,
         retryAfter: response.headers.get("retry-after"),
       });
       return upstreamErrorResponse(response, upstreamError);

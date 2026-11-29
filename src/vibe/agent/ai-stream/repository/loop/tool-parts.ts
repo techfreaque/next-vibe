@@ -173,6 +173,9 @@ function logValidationFailure(
     args: toolArgsForLog(raw),
     toolValidationTurnEvidence: {
       issues: safeToolIssues(issues, raw),
+      apiProvider: state.p.modelConfig.apiProvider,
+      providerModel: state.p.modelConfig.providerModel,
+      offeredToolCount: Object.keys(state.p.tools ?? {}).length,
       answerVisible: state.p.ctx.turnHasAnswerText,
       completedSteps: state.p.ctx.tokenStepCount,
       forcedAnswerStep: state.p.ctx.forcedAnswerStepUsed,
@@ -1052,6 +1055,9 @@ async function executeFallbackTool(
           fallbackToolOffer: {
             included: Object.hasOwn(state.p.tools ?? {}, toolName),
             count: Object.keys(state.p.tools ?? {}).length,
+            apiProvider: state.p.modelConfig.apiProvider,
+            providerModel: state.p.modelConfig.providerModel,
+            finishedSteps: state.p.ctx.tokenStepCount,
           },
           argsShape: describeToolArgShape(args),
           // Top-level key names only (never values): shows whether the model

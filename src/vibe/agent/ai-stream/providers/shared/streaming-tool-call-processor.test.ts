@@ -139,6 +139,17 @@ describe("forwardableEnd", () => {
 });
 
 describe("processStreamingResponseWithToolCalls", () => {
+  it("keeps the finish reason when the final event lacks a line break", async () => {
+    const result = await run(
+      new Response(
+        'data: {"id":"x","choices":[{"index":0,"delta":{"content":"Answer"}}]}\r\n\r\n' +
+          'data: {"id":"x","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}',
+      ),
+    );
+    expect(result.text).toBe("Answer");
+    expect(result.finishReason).toBe("stop");
+  });
+
   it("releases text after a < split across chunks", async () => {
     const result = await run(upstream(["x <", " 5 and done."], "stop"));
     expect(result.text).toBe("x < 5 and done.");

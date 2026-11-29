@@ -291,6 +291,14 @@ export class StreamErrorCatchHandler {
           error: error instanceof Error ? error : (error as JSONValue),
           model,
           providerErrorText: ctx.lastProviderErrorText,
+          streamFailureEvidence: {
+            providerRequestIds: ctx.providerJobIds.filter((id) =>
+              /^[a-z0-9_.:-]{1,128}$/i.test(id),
+            ),
+            streamedChars: ctx.currentAssistantContent.length,
+            completedSteps: ctx.tokenStepCount,
+            finishFailure: ctx.providerFailureFinishReason,
+          },
           threadId,
           user,
           lastParentId: ctx.lastParentId,
@@ -733,6 +741,12 @@ export class StreamErrorHandler {
     model: ChatModelId;
     /** The upstream error part that preceded the failure (if any) */
     providerErrorText: string | null;
+    streamFailureEvidence: {
+      providerRequestIds: readonly string[];
+      streamedChars: number;
+      completedSteps: number;
+      finishFailure: "error" | "content-filter" | null;
+    };
     threadId: string;
     user: JwtPayloadType;
     lastParentId: string | null;
@@ -770,6 +784,7 @@ export class StreamErrorHandler {
       providerError: providerErrorText,
       providerErrorKey: providerKey,
       sawProviderErrorPart: providerErrorText !== null,
+      streamFailureEvidence: params.streamFailureEvidence,
       threadId,
       userId: user.isPublic ? null : user.id,
       leadId: user.leadId,

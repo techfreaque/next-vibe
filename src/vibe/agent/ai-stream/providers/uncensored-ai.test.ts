@@ -61,7 +61,14 @@ it("retries a rejected pre-stream concurrency limit through the SDK", async () =
   expect(send).toHaveBeenCalledTimes(2);
   expect(warn).toHaveBeenCalledWith(
     "[UncensoredAI] Upstream concurrency limit rejected request",
-    { proxyStatus: 400, upstreamStatus: 429, hasRetryAfter: true },
+    {
+      proxyStatus: 400,
+      upstreamStatus: 429,
+      model: "uncensored-lm",
+      stream: true,
+      streamFailureEvidence: { retryAfterSeconds: null, retryAfterMs: 1 },
+      hasRetryAfter: true,
+    },
   );
 });
 

@@ -357,6 +357,16 @@ export async function complete(
   const providerErrorText = state.p.ctx.lastProviderErrorText;
   const providerFailed = finishReason === "error" || providerErrorText !== null;
   const providerKey = providerErrorTranslationKey(providerErrorText);
+  const providerStepEvidence = {
+    requestIds: state.p.ctx.providerJobIds.filter((id) =>
+      /^[a-z0-9_.:-]{1,128}$/i.test(id),
+    ),
+    answerTextStreamed: state.p.ctx.turnHasAnswerText,
+    inputTokens: finalInputTokens,
+    outputTokens: finalOutputTokens,
+    cachedInputTokens: finalCachedInputTokens,
+    maxOutputTokens: state.p.ctx.creditBudgetOutputTokens,
+  };
   if (finishReason === "error") {
     // The provider's error part (if any) was already logged where it arrived,
     // classified transient (warn) vs real (error). Only a finishReason=error
@@ -376,6 +386,7 @@ export async function complete(
             : null,
         providerErrorPartReceived: providerErrorText !== null,
         providerFailureKey: providerKey,
+        providerStepEvidence,
         apiProvider: modelConfig.apiProvider,
         providerModel: modelConfig.providerModel,
         offeredToolCount: Object.keys(state.p.tools ?? {}).length,
@@ -413,6 +424,7 @@ export async function complete(
           ? filterRawFinishReason
           : null,
       providerRequestIds: state.p.ctx.providerJobIds.join(","),
+      providerStepEvidence,
       providerError: state.p.ctx.lastProviderErrorText,
       partialOutputChars: state.p.ctx.currentAssistantContent.length,
       emptyStream: !(
@@ -621,6 +633,9 @@ export async function complete(
           reasoningTokens,
           creditCost: actualCreditCost,
           creditCostBeforeMarkupWaiver: fullCreditCost,
+          providerStepEvidence,
+          stepLimitReached: ctx.reachedTurnStepLimit,
+          forcedAnswerStep: ctx.forcedAnswerStepUsed,
         });
       }
       const errorKey = providerFailed
@@ -664,6 +679,7 @@ export async function complete(
       maxOutputTokens: ctx.creditBudgetOutputTokens,
       configuredOutputModalities: modelConfig.outputs,
       loopStopped: ctx.creditBudgetStopped,
+      providerStepEvidence,
     };
     if (pausedAt !== null) {
       logger.debug(

@@ -185,14 +185,24 @@ export function createUncensoredAI(
 
     if (!response.ok) {
       if (await isWrappedConcurrencyRefusal(response)) {
+        const retryAfter = response.headers.get("retry-after") ?? "";
+        const retryAfterMs = response.headers.get("retry-after-ms") ?? "";
         logger.warn(
           "[UncensoredAI] Upstream concurrency limit rejected request",
           {
             proxyStatus: response.status,
             upstreamStatus: 429,
-            hasRetryAfter:
-              response.headers.has("retry-after") ||
-              response.headers.has("retry-after-ms"),
+            model: parsedBody.model,
+            stream: parsedBody.stream === true,
+            streamFailureEvidence: {
+              retryAfterSeconds: /^\d{1,9}$/.test(retryAfter)
+                ? Number(retryAfter)
+                : null,
+              retryAfterMs: /^\d{1,9}$/.test(retryAfterMs)
+                ? Number(retryAfterMs)
+                : null,
+            },
+            hasRetryAfter: retryAfter.length > 0 || retryAfterMs.length > 0,
           },
         );
         return new Response(response.body, {
