@@ -208,6 +208,7 @@ export class ToolExecutionContextImpl {
   // Timing: requestStartTime set just before AI model call; streamStartTime set on first token
   requestStartTime: number | null = null;
   stepPricingStartedAt?: number;
+  activeProviderRequestId: string | null = null;
   streamStartTime: number | null = null;
 
   /**

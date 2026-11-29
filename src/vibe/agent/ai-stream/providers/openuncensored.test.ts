@@ -54,6 +54,39 @@ const BILLING_ROUTE = chatModelOptionsPool.find(
     option.apiProvider === ApiProvider.OPENUNCENSORED,
 );
 
+it.each([
+  ["req_cutoff_fixture", "req_cutoff_fixture"],
+  ["invalid request id", null],
+])("attaches a bounded request ID before a cancelled stream can finish", async (header, expected) => {
+  const abort = new AbortController();
+  const encoder = new TextEncoder();
+  const provider = createOpenUncensored(
+    logger,
+    fakeFetch([], () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('data: {"choices":[{"index":0,"delta":{"content":"partial"}}]}\n\n'));
+        abort.signal.addEventListener("abort", () => controller.close(), { once: true });
+      },
+    }), {
+      headers: { "content-type": "text/event-stream", "x-request-id": header ?? "" },
+    })),
+  );
+  const result = streamText({ model: provider.chat("glm-fixture"), prompt: "fixture", abortSignal: abort.signal });
+  let opened = false;
+  let finishedStep = false;
+  for await (const part of result.fullStream) {
+    if (part.type === "text-start") {
+      opened = true;
+      expect(part.providerMetadata?.[ApiProvider.OPENUNCENSORED]?.["requestId"]).toBe(expected);
+      abort.abort();
+    } else if (part.type === "finish-step") {
+      finishedStep = true;
+    }
+  }
+  expect(opened).toBe(true);
+  expect(finishedStep).toBe(false);
+});
+
 describe("readOpenUncensoredCostUsd", () => {
   it("reads ou.cost_usd, ignores missing or zero costs", () => {
     expect(readOpenUncensoredCostUsd({ ou: { cost_usd: 0.000021 } })).toBe(

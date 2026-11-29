@@ -606,6 +606,7 @@ export class StreamLoop implements StreamLoopState {
     // Record the time the request is sent to the model - used for true TTFT calculation
     ctx.requestStartTime = Date.now();
     ctx.stepPricingStartedAt = ctx.requestStartTime;
+    ctx.activeProviderRequestId = null;
 
     // Some models (e.g. gpt-5-image via OpenRouter) reject the temperature
     // parameter. Only send it when the model explicitly supports it.
@@ -693,6 +694,7 @@ export class StreamLoop implements StreamLoopState {
             },
             prepareStep: (): PreparedStep => {
               ctx.stepPricingStartedAt = Date.now();
+              ctx.activeProviderRequestId = null;
               ctx.creditBudgetOutputTokens =
                 nextStep?.maxOutputTokens ?? initialMaxOutputTokens ?? null;
               return nextStep ?? {};
@@ -844,6 +846,18 @@ export class StreamLoop implements StreamLoopState {
       logger,
       toolExecutionContext,
     } = this.p;
+
+    if (
+      this.p.modelConfig.apiProvider === ApiProvider.OPENUNCENSORED &&
+      (part.type === "text-start" ||
+        part.type === "reasoning-start" ||
+        part.type === "tool-input-start")
+    ) {
+      const requestId =
+        part.providerMetadata?.[ApiProvider.OPENUNCENSORED]?.["requestId"];
+      ctx.activeProviderRequestId =
+        typeof requestId === "string" ? requestId : null;
+    }
 
     // Output of the request in flight sizes its hold once tools start
     // running (a nested sub-agent must not find the whole pool held).

@@ -484,6 +484,7 @@ export class AbortErrorHandler {
                   budgetOutputTokens: ctx.creditBudgetOutputTokens,
                   completedUpstreamCostUsd: ctx.upstreamCostUsd,
                   completedFallbackCostUsd: ctx.upstreamFallbackCostUsd,
+                  interruptedProviderRequestId: ctx.activeProviderRequestId,
                 },
                 // Join keys for a per-request comparison with the provider's
                 // own generation stats (earlier steps of the same turn) and

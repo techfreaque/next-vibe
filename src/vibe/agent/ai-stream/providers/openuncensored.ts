@@ -215,6 +215,10 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     const model = headers.get("x-ou-model")?.trim() || this.modelId;
     const hostPrice = host ? this.lookupHostPrice(model, host) : undefined;
     const { logger } = this;
+    const requestIdHeader = headers.get("x-request-id") ?? "";
+    const requestId = /^[a-z0-9_.:-]{1,128}$/i.test(requestIdHeader)
+      ? requestIdHeader
+      : null;
     let outputChars = 0;
 
     return {
@@ -226,6 +230,25 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               outputChars += part.delta.length;
             } else if (part.type === "tool-call") {
               outputChars += part.toolName.length + part.input.length;
+            }
+            if (
+              part.type === "text-start" ||
+              part.type === "reasoning-start" ||
+              part.type === "tool-input-start"
+            ) {
+              // An interrupted step never reaches finish. Make the response
+              // header available as soon as its first output block opens.
+              controller.enqueue({
+                ...part,
+                providerMetadata: {
+                  ...part.providerMetadata,
+                  [ApiProvider.OPENUNCENSORED]: {
+                    ...part.providerMetadata?.[ApiProvider.OPENUNCENSORED],
+                    requestId,
+                  },
+                },
+              });
+              return;
             }
             if (part.type !== "finish") {
               controller.enqueue(part);
