@@ -414,7 +414,16 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
                   requestId: call.requestId ?? null,
                   status: error.errorType.errorCode,
                   isPublicUser: user.isPublic,
-                  [REFUSAL_DETAIL_LOG_KEY]: { message: error.message },
+                  [REFUSAL_DETAIL_LOG_KEY]: {
+                    message: error.message,
+                    responseKind:
+                      error.errorType.errorCode === 202
+                        ? "challenge-required"
+                        : answeredByCall
+                          ? "endpoint-refusal"
+                          : "submission-callback",
+                    hasRequestId: call.requestId !== undefined,
+                  },
                 },
               );
             }

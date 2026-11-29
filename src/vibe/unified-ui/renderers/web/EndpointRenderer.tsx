@@ -398,6 +398,7 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
   const handleWidgetSubmit = useCallback((): void => {
     if (onSubmit) {
       const focused = globalThis.document?.activeElement;
+      const activeForm = focused?.closest("form") ?? null;
       const activationControl =
         focused &&
         (focused.localName === "button" || focused.localName === "input") &&
@@ -468,35 +469,51 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
                 .slice(0, 1000),
             },
           };
-          logger.warn(
-            blocked < STUCK_SUBMIT_THRESHOLD
-              ? "Form validation blocked submit"
-              : "Form validation blocked submit repeatedly",
-            context,
-          );
           // Never block silently: bring the first visible invalid field into
           // view, or explain the problem when the invalid field is not shown.
           // Runs after React painted the field errors (aria-invalid).
-          const revealInvalidField = (): void => {
-            const doc = globalThis.document;
+          const revealInvalidField = (): string => {
+            if (activeForm && !activeForm.isConnected) {
+              return "form-unmounted";
+            }
+            const scope = activeForm ?? globalThis.document;
             const escaped = firstInvalidField
-              ? (globalThis.CSS?.escape(firstInvalidField) ?? firstInvalidField)
+              ? globalThis.CSS?.escape(firstInvalidField)
               : undefined;
-            const namedField = escaped
-              ? doc?.querySelector<HTMLElement>(
-                  `[name="${escaped}"]:not([aria-hidden="true"])`,
-                )
-              : null;
-            const target = namedField?.getClientRects().length
-              ? namedField
-              : doc?.querySelector<HTMLElement>('[aria-invalid="true"]');
-            if (target && target.getClientRects().length > 0) {
+            // Radix controls can expose a hidden named input and a visible
+            // button whose id identifies the field. Skip hidden controls and
+            // prefer the control for the first error inside this form.
+            const selector = escaped
+              ? `[name="${escaped}"], [id="${escaped}"], [aria-invalid="true"]`
+              : '[aria-invalid="true"]';
+            const targets = Array.from(
+              scope?.querySelectorAll<HTMLElement>(selector) ?? [],
+            ).filter(
+              (control) =>
+                control.getAttribute("aria-hidden") !== "true" &&
+                control.getClientRects().length > 0 &&
+                !control.matches(":disabled") &&
+                control.matches(
+                  "input,button,select,textarea,[tabindex],[contenteditable=true]",
+                ),
+            );
+            const namedField = targets.find(
+              (control) =>
+                control.id === firstInvalidField ||
+                control.getAttribute("name") === firstInvalidField,
+            );
+            const target = namedField ?? targets[0];
+            if (target) {
               target.scrollIntoView({ block: "center" });
               target.focus({ preventScroll: true });
-              return;
+              return target === target.ownerDocument.activeElement
+                ? namedField
+                  ? "first-field-focused"
+                  : "alternative-field-focused"
+                : "focus-declined";
             }
             if (!firstInvalidField) {
-              return;
+              return "no-field";
             }
             const rootName = firstInvalidField.split(".")[0];
             const invalidField = extractAllFields(endpoint.fields).find(
@@ -515,8 +532,20 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
                       .t(invalidField.label)
                   : "",
             });
+            return "form-alert";
           };
-          globalThis.setTimeout(revealInvalidField, 50);
+          globalThis.setTimeout(() => {
+            const validationFeedback = revealInvalidField();
+            logger.warn(
+              blocked < STUCK_SUBMIT_THRESHOLD
+                ? "Form validation blocked submit"
+                : "Form validation blocked submit repeatedly",
+              {
+                ...context,
+                refusalDetail: { ...context.refusalDetail, validationFeedback },
+              },
+            );
+          }, 50);
         },
       )();
     }
