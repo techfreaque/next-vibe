@@ -227,7 +227,10 @@ export function CreditsOverview({
                       <Span className="shrink-0 font-mono text-xs tabular-nums text-muted-foreground">
                         {tSub(
                           "subscription.overview.costs.features.costFormat",
-                          { value: feature.value, unit: creditsUnit },
+                          {
+                            value: feature.value,
+                            unit: creditsUnit,
+                          },
                         )}
                       </Span>
                     </Div>

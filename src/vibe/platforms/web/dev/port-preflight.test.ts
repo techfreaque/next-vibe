@@ -1,6 +1,5 @@
-import { dirname } from "node:path";
-
 import { describe, expect, it } from "bun:test";
+import { dirname } from "node:path";
 
 import { isVibeDevProcess, preflightDevPorts } from "./port-preflight";
 
@@ -10,36 +9,23 @@ describe("development port owner detection", () => {
     expect(isVibeDevProcess("vibe-dev")).toBe(true);
     expect(
       isVibeDevProcess(
-        [
-          "bun",
-          "/other checkout/src/vibe-runtime.ts",
-          "dev",
-          "--port=3000",
-        ].join("\0"),
+        ["bun", "/other checkout/src/vibe-runtime.ts", "dev", "--port=3000"].join("\0"),
       ),
     ).toBe(true);
   });
 
   it("recognizes launch flags, aliases and Windows paths", () => {
+    expect(isVibeDevProcess("bun /other/vibe-runtime.ts --hermes --locale en-US d")).toBe(true);
     expect(
-      isVibeDevProcess("bun /other/vibe-runtime.ts --hermes --locale en-US d"),
-    ).toBe(true);
-    expect(
-      isVibeDevProcess(
-        '"C:\\Program Files\\bun.exe" "C:\\Other checkout\\vibe-runtime.ts" dev',
-      ),
+      isVibeDevProcess('"C:\\Program Files\\bun.exe" "C:\\Other checkout\\vibe-runtime.ts" dev'),
     ).toBe(true);
   });
 
   it("rejects unrelated processes and non-dev Vibe commands", () => {
-    expect(isVibeDevProcess("next-server (v16.0.0)", "next-server")).toBe(
-      false,
-    );
+    expect(isVibeDevProcess("next-server (v16.0.0)", "next-server")).toBe(false);
     expect(isVibeDevProcess("bun /repo/vibe-runtime.ts start")).toBe(false);
     expect(isVibeDevProcess("bun /repo/vibe-runtime.ts check dev")).toBe(false);
-    expect(isVibeDevProcess("bun server.ts /repo/vibe-runtime.ts dev")).toBe(
-      false,
-    );
+    expect(isVibeDevProcess("bun server.ts /repo/vibe-runtime.ts dev")).toBe(false);
     expect(isVibeDevProcess("python /repo/vibe-runtime.ts dev")).toBe(false);
     expect(isVibeDevProcess("bun /repo/vibe-runtime.ts.bak dev")).toBe(false);
     expect(isVibeDevProcess("vibe-dev-helper")).toBe(false);
@@ -107,11 +93,7 @@ describe("development port owner detection", () => {
       const reader = child.stdout.getReader();
       try {
         const { value } = await reader.read();
-        const ports = new TextDecoder()
-          .decode(value)
-          .trim()
-          .split(" ")
-          .map(Number);
+        const ports = new TextDecoder().decode(value).trim().split(" ").map(Number);
         const messages: string[] = [];
         expect(
           await preflightDevPorts(ports, (message) => {

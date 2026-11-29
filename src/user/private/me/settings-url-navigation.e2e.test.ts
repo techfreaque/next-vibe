@@ -70,9 +70,7 @@ describe("E2E: settings inline views use the URL", () => {
 
       // Open the inline view: URL carries it
       await automationRow.click();
-      await page.waitForURL(
-        (url) => viewParam(url.href) === CHAT_SETTINGS_VIEW,
-      );
+      await page.waitForURL((url) => viewParam(url.href) === CHAT_SETTINGS_VIEW);
       expect(new URL(page.url()).searchParams.get("section")).toBe(
         "automation",
       );
@@ -85,9 +83,7 @@ describe("E2E: settings inline views use the URL", () => {
 
       // Forward -> view again
       await page.goForward();
-      await page.waitForURL(
-        (url) => viewParam(url.href) === CHAT_SETTINGS_VIEW,
-      );
+      await page.waitForURL((url) => viewParam(url.href) === CHAT_SETTINGS_VIEW);
       await automationRow.waitFor({ state: "hidden" });
 
       // Reload keeps the view

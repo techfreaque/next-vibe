@@ -55,9 +55,9 @@ describe("widget navigation URL state", () => {
     expect(search.get("section")).toBeNull();
     expect(search.get(NAV_VIEW_PARAM)).not.toBeNull();
     expect(search.get("query")).toBe("abc");
-    expect(buildViewUrl("/p", "?view=old&section=a", ["section"], null)).toBe(
-      "/p",
-    );
+    expect(
+      buildViewUrl("/p", "?view=old&section=a", ["section"], null),
+    ).toBe("/p");
   });
 
   it("never turns pickers or callback flows into page links", () => {

@@ -28,7 +28,10 @@ import "server-only";
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type { JwtPayloadType, JWTPublicPayloadType } from "next-vibe/identity/auth/types";
+import type {
+  JwtPayloadType,
+  JWTPublicPayloadType,
+} from "next-vibe/identity/auth/types";
 import {
   type UserPermissionRoleValue,
   UserRole,

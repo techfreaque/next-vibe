@@ -822,7 +822,9 @@ export class ThreadsRepository {
           pinned: false,
           rolesView: [],
           rolesManage: [],
-          rolesCreateThread: [...DEFAULT_FOLDER_CONFIGS.public.rolesCreateThread],
+          rolesCreateThread: [
+            ...DEFAULT_FOLDER_CONFIGS.public.rolesCreateThread,
+          ],
           rolesPost: [],
           rolesModerate: [],
           rolesAdmin: [],
