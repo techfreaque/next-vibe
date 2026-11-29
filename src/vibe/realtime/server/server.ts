@@ -630,9 +630,7 @@ export function startWebSocketServer(
         const handshakeStartedAt = performance.now();
         const clientRetry = url.searchParams.get("retry") === "1";
         const retryStartedAt =
-          requestId && clientRetry
-            ? Date.now()
-            : undefined;
+          requestId && clientRetry ? Date.now() : undefined;
         const clientReportedDropCause =
           url.searchParams.get("restart") === "1"
             ? "server-restart"
@@ -644,7 +642,9 @@ export function startWebSocketServer(
           });
         }
         const auth = await authenticateWsRequest(req, logger);
-        const authElapsedMs = Math.round(performance.now() - handshakeStartedAt);
+        const authElapsedMs = Math.round(
+          performance.now() - handshakeStartedAt,
+        );
 
         if (!auth) {
           const cookieHeader = req.headers.get("cookie") ?? "";
@@ -684,7 +684,11 @@ export function startWebSocketServer(
                 entry.trimStart().startsWith(`${LEAD_ID_COOKIE_NAME}=`),
               ),
             userAgent,
-            ...describeWsUpgradeOrigin(req.headers, url, coreEnv.NEXT_PUBLIC_APP_URL),
+            ...describeWsUpgradeOrigin(
+              req.headers,
+              url,
+              coreEnv.NEXT_PUBLIC_APP_URL,
+            ),
             ip,
             verifiedCrawler: verifiedCrawler?.id ?? null,
             // A retry of an earlier upgrade from the same tab (the browser
@@ -1016,9 +1020,19 @@ export function startWebSocketServer(
           : diagnoseWsClose(ws.data, code, reason, Date.now(), heartbeatLagMs);
         unsubscribeFromAll(ws as ServerWebSocket<WsConnectionData>);
         if (diagnosis?.kind === "idle-timeout") {
-          // A reasonless 1006 can indicate an idle timeout or a network drop.
-          // Keep that distinction and correlate with the browser close log.
-          logger.warn(
+          // A healthy browser socket that previously answered pings and then
+          // stopped answering (device slept / lost signal without TCP FIN) is
+          // normal keepalive reaping, same as a reasonless drop. Keep
+          // never-answered pings, backpressured writes, server lag, silent
+          // windows, and remote connectors at warn.
+          const cleanClientSleep =
+            diagnosis.meta.idleEvidence === "heartbeat-timeout" &&
+            diagnosis.meta.heartbeatDelivery === "previously-answered" &&
+            diagnosis.meta.lastPingBackpressured === false &&
+            (diagnosis.meta.heartbeatLagMs ?? 0) < 1000 &&
+            !diagnosis.meta.connector;
+          const logFn = cleanClientSleep ? logger.info : logger.warn;
+          logFn(
             diagnosis.meta.idleEvidence === "silent-window"
               ? "[WS] Socket closed after inactivity without a close reason"
               : "[WS] Closed idle socket - client stopped answering pings",

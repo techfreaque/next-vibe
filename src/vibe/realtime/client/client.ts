@@ -310,23 +310,37 @@ function reportDrop(
   dropReported = true;
   stopDropCheck();
   const plannedRestart = pendingDrop?.code === WS_SERVICE_RESTART_CODE;
+  const dropCause = pendingDrop
+    ? classifyWsDrop({ ...pendingDrop, maxReconnectTimerOverrunMs })
+    : null;
   const seamless =
     plannedRestart &&
     dropReportTrigger === "reconnected" &&
     currentNoticeableDownMs() < FIRST_RESTART_HANDSHAKE_MS &&
     failedHandshakesDuringDrop === 0;
-  const log = seamless ? logger.info : logger.error;
+  // The device slept (or the tab was frozen) and the first handshake after
+  // wake restored the socket with replay before the user could notice: the
+  // same recovery as a planned restart. Any failed handshake, a second
+  // attempt or a visible outage stays an error.
+  const seamlessWakeRecovery =
+    !seamless &&
+    dropReportTrigger === "reconnected" &&
+    failedHandshakesDuringDrop === 0 &&
+    dropReconnectCount <= 1 &&
+    currentNoticeableDownMs() < FIRST_RESTART_HANDSHAKE_MS &&
+    (dropCause === "device-suspended" || dropCause === "detected-on-resume");
+  const log = seamless || seamlessWakeRecovery ? logger.info : logger.error;
   log(
     seamless
       ? "[WS Client] Planned reconnect after server restart"
-      : "[WS Client] Connection lost",
+      : seamlessWakeRecovery
+        ? "[WS Client] Reconnected after sleep/resume"
+        : "[WS Client] Connection lost",
     {
       ...pendingDrop,
       ...recovery,
       plannedRestart,
-      dropCause: pendingDrop
-        ? classifyWsDrop({ ...pendingDrop, maxReconnectTimerOverrunMs })
-        : null,
+      dropCause,
       offlineMs: Date.now() - disconnectedAt,
       noticeableDownMs: currentNoticeableDownMs(),
       attempts: dropReconnectCount,
@@ -947,11 +961,18 @@ if (typeof document !== "undefined") {
     lastFrameAt = null;
     socket?.close(1000, "pagehide");
   });
-  addWindowListener("pageshow", () => {
+  addWindowListener("pageshow", (event) => {
     pageUnloading = false;
     updateDropVisibility();
     refreshHandshakeDeadline();
-    resumeReconnect();
+    if ("persisted" in event && event.persisted) {
+      // BFCache restore (back_forward): give the browser a brief beat to wake
+      // its network stack so the first /ws handshake does not race into a 100ms
+      // 1006 close.
+      setTimeout(resumeReconnect, 150);
+    } else {
+      resumeReconnect();
+    }
   });
   addDocumentListener("visibilitychange", () => {
     lastVisibilityChangeAt = Date.now();
