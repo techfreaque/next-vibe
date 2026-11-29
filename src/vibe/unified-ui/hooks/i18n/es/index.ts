@@ -181,6 +181,10 @@ export const translations: typeof enTranslations = {
   },
   apiUtils: {
     errors: {
+      uploadRejected:
+        "La carga es demasiado grande. Quita o reduce algunos archivos y vuelve a intentarlo.",
+      netFreeBlocked:
+        "NetFree bloqueó esta solicitud. Contacta con el administrador de tu red.",
       // Bare labels - kept placeholder-free for generic rendering.
       http_error: "Error HTTP",
       validation_error: "Error de validación",

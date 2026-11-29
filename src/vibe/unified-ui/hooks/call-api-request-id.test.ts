@@ -178,8 +178,93 @@ describe("request id propagation", () => {
     );
   });
 
+  it("reports a verified NetFree block without exposing the block URL", async () => {
+    const { callApi } = await import("./call-api");
+    const rows: LogRow[] = [];
+    queuedResponses.push(
+      new Response(
+        '{"blockByNetFree":true,"blockUrl":"https://filter.example/blocked/fixture"}',
+        { status: 418, headers: { "content-type": "text/html" } },
+      ),
+    );
+
+    try {
+      const result = await callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(result).toMatchObject({
+        success: false,
+        message: "NetFree blocked this request. Contact your network administrator.",
+      });
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "error",
+          message: "callApi: non-JSON response",
+          metadata: expect.arrayContaining([
+            expect.objectContaining({ status: 418, networkFilter: "netfree" }),
+          ]),
+        }),
+      );
+      expect(JSON.stringify(rows)).not.toContain("filter.example");
+    } finally {
+      queuedResponses.length = 0;
+    }
+  });
+
   afterAll(() => {
     globalThis.fetch = originalFetch;
+  });
+
+  it("reports an edge upload rejection with the request body size", async () => {
+    const { callApi } = await import("./call-api");
+    const rows: LogRow[] = [];
+    const request = { engagementType: EngagementTypes.WEBSITE_VISIT };
+    queuedResponses.push(
+      new Response("Request Entity Too Large", { status: 413 }),
+    );
+
+    try {
+      const result = await callApi<CreateApiEndpointAny>(
+        trackingDefinition.POST,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        request,
+        undefined,
+      );
+      expect(result).toMatchObject({
+        success: false,
+        message: "The server rejected this upload as too large. Remove or shrink files and try again.",
+      });
+      expect(rows).toContainEqual(
+        expect.objectContaining({
+          level: "error",
+          message: "callApi: non-JSON response",
+          metadata: expect.arrayContaining([
+            expect.objectContaining({
+              status: 413,
+              requestBodyKind: "json",
+              requestBodySize: JSON.stringify(request).length,
+            }),
+          ]),
+        }),
+      );
+    } finally {
+      queuedResponses.length = 0;
+    }
   });
 
   it("sends the CSRF cookie header for a visit POST and omits it for a read", async () => {

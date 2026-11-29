@@ -180,6 +180,10 @@ export const translations: typeof enTranslations = {
   },
   apiUtils: {
     errors: {
+      uploadRejected:
+        "I file da caricare sono troppo grandi. Rimuovine o riducine alcuni e riprova.",
+      netFreeBlocked:
+        "NetFree ha bloccato questa richiesta. Contatta l’amministratore della rete.",
       // Bare labels - kept placeholder-free for generic rendering.
       http_error: "Errore HTTP",
       validation_error: "Errore di convalida",

@@ -177,6 +177,10 @@ export const translations: typeof enTranslations = {
   },
   apiUtils: {
     errors: {
+      uploadRejected:
+        "अपलोड बहुत बड़ा है। कुछ फ़ाइलें हटाएँ या उनका आकार घटाकर फिर कोशिश करें।",
+      netFreeBlocked:
+        "NetFree ने यह अनुरोध रोक दिया। अपने नेटवर्क व्यवस्थापक से संपर्क करें।",
       http_error: "HTTP एरर",
       validation_error: "वैलिडेशन एरर",
       internal_error: "आंतरिक एरर",

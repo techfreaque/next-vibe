@@ -184,9 +184,11 @@ function buildBody<TEndpoint extends CreateApiEndpointAny>(
  * text) for the failure log: the <title> and the first 200 chars of visible
  * text, with long tokens and emails redacted. Never throws.
  */
-async function readNonJsonBodyPreview(
-  response: Response,
-): Promise<{ title: string | null; snippet: string | null }> {
+async function readNonJsonBodyPreview(response: Response): Promise<{
+  title: string | null;
+  snippet: string | null;
+  networkFilter?: "netfree";
+}> {
   try {
     const raw = (await response.text()).slice(0, 20_000);
     const title = /<title[^>]*>([^<]{0,200})<\/title>/i.exec(raw)?.[1]?.trim();
@@ -198,6 +200,12 @@ async function readNonJsonBodyPreview(
       .replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, "[email]")
       .trim()
       .slice(0, 200);
+    if (
+      response.status === 418 &&
+      /^\{\s*"blockByNetFree"\s*:\s*true\s*,\s*"blockUrl"\s*:\s*"/.test(snippet)
+    ) {
+      return { title: null, snippet: null, networkFilter: "netfree" };
+    }
     return { title: title || null, snippet: snippet || null };
   } catch {
     // Body unreadable: the headers in the log still identify the sender
@@ -979,6 +987,8 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         },
         endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
         status: response.status,
+        requestBodyKind: diag.requestBody?.kind ?? null,
+        requestBodySize: diag.requestBody?.size ?? null,
         contentType: h.get("content-type"),
         redirected: response.redirected,
         finalUrl: response.url || null,
@@ -995,16 +1005,20 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         hasVibeCors: h.has("access-control-allow-credentials"),
         bodyTitle: body.title,
         bodySnippet: body.snippet,
+        networkFilter: body.networkFilter,
         retryOfRequestId: diag.retryOf ?? null,
       });
       diag.alreadyLogged = true;
       if (!response.redirected && response.status === 404) {
         diag.unexpectedHttpError = true;
       }
+      const { t } = hooksTranslation.scopedT(locale);
       return fail({
-        message: hooksTranslation
-          .scopedT(locale)
-          .t("apiUtils.errors.httpStatus", { status: response.status, url }),
+        message: body.networkFilter
+          ? t("apiUtils.errors.netFreeBlocked")
+          : response.status === 413
+            ? t("apiUtils.errors.uploadRejected")
+            : t("apiUtils.errors.httpStatus", { status: response.status, url }),
         errorType: ErrorResponseTypes.HTTP_ERROR,
       });
     }

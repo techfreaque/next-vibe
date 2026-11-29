@@ -181,6 +181,10 @@ export const translations: typeof enTranslations = {
   },
   apiUtils: {
     errors: {
+      uploadRejected:
+        "Przesyłane pliki są za duże. Usuń lub zmniejsz pliki i spróbuj ponownie.",
+      netFreeBlocked:
+        "NetFree zablokował to żądanie. Skontaktuj się z administratorem sieci.",
       http_error: "Błąd HTTP",
       validation_error: "Błąd walidacji",
       internal_error: "Błąd wewnętrzny",

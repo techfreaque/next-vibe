@@ -179,6 +179,10 @@ export const translations: typeof enTranslations = {
   },
   apiUtils: {
     errors: {
+      uploadRejected:
+        "Nahrávané súbory sú príliš veľké. Odstráň alebo zmenši súbory a skús to znova.",
+      netFreeBlocked:
+        "NetFree zablokoval túto požiadavku. Kontaktuj správcu siete.",
       // Bare labels - kept placeholder-free for generic rendering.
       http_error: "Chyba HTTP",
       validation_error: "Chyba overenia údajov",

@@ -180,6 +180,10 @@ export const translations: typeof enTranslations = {
   },
   apiUtils: {
     errors: {
+      uploadRejected:
+        "Le transfert est trop volumineux. Retirez ou réduisez des fichiers, puis réessayez.",
+      netFreeBlocked:
+        "NetFree a bloqué cette requête. Contactez votre administrateur réseau.",
       http_error: "Erreur HTTP",
       validation_error: "Erreur de validation",
       internal_error: "Erreur interne",

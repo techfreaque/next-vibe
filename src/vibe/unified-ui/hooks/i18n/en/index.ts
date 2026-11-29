@@ -176,6 +176,10 @@ export const translations = {
   },
   apiUtils: {
     errors: {
+      uploadRejected:
+        "The server rejected this upload as too large. Remove or shrink files and try again.",
+      netFreeBlocked:
+        "NetFree blocked this request. Contact your network administrator.",
       // Bare labels - kept placeholder-free for generic rendering.
       http_error: "HTTP Error",
       validation_error: "Validation Error",
