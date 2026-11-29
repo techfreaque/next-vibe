@@ -2,8 +2,11 @@ import { describe, expect, test } from "bun:test";
 
 import {
   copyCatalogSearchParams,
+  matchesDirectoryPath,
   parseToolsInitialState,
   readEndpointSearchParams,
+  withEndpointSearchParams,
+  writeCatalogFilter,
 } from "@/_pages/tools/initial-state";
 import {
   readWorkspaceCompanyCookie,
@@ -187,6 +190,47 @@ describe("admin catalog", () => {
     expect(filterCatalogCategory(tools, "finance", "Invoices", true)).toEqual([
       catalogItem,
     ]);
+  });
+
+  test("identifies a directory by its primary, secondary and full route names", () => {
+    for (const alias of ["task-list", "cron-list", "vibe/tasks/cron/tasks/GET"]) {
+      expect(matchesDirectoryPath(`/en-US/tools/${alias}`, "task-list")).toBe(true);
+    }
+    expect(matchesDirectoryPath("/en-US/tools/cron-get", "task-list")).toBe(false);
+    expect(matchesDirectoryPath("/en-US/account", "task-list")).toBe(false);
+  });
+
+  test("replaces cleared directory filters while retaining catalog search and pagination", () => {
+    const prior = new URLSearchParams("q=leads&p=2&arg.filters.q=old&arg.tags[]=stale&email=legacy");
+    const next = withEndpointSearchParams(prior, { "filters.q": "new", page: "4" });
+    expect(readEndpointSearchParams(next)).toEqual({ "filters.q": "new", page: "4" });
+    expect(parseToolsInitialState(next)).toMatchObject({ query: "leads", page: 2 });
+    next.set("inst", "preview");
+    writeCatalogFilter(next, "all");
+    next.delete("inst");
+    writeCatalogFilter(next, "webPinned");
+    expect(parseToolsInitialState(next).statsFilter).toBe("webPinned");
+  });
+
+  test("restores Favorites after paging, opening a tool and reloading", () => {
+    const url = new URLSearchParams("catalog=all&p=2&arg.id=sample");
+    writeCatalogFilter(url, "webPinned");
+    expect(url.get("sf")).toBe("webPinned");
+    expect(parseToolsInitialState(copyCatalogSearchParams(url))).toMatchObject({
+      statsFilter: "webPinned",
+      page: 2,
+    });
+
+    writeCatalogFilter(url, "web");
+    expect(parseToolsInitialState(url).statsFilter).toBe("web");
+    url.delete("catalog");
+    url.set("q", "credit");
+    writeCatalogFilter(url, "webPinned");
+    expect(parseToolsInitialState(url).statsFilter).toBe("webPinned");
+    url.delete("q");
+    writeCatalogFilter(url, "webPinned");
+    expect(url.has("sf")).toBe(false);
+    expect(parseToolsInitialState(url).statsFilter).toBe("webPinned");
   });
 
   test("retains catalog filters independently of endpoint arguments and accepts legacy links", () => {

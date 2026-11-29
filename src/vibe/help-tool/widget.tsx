@@ -115,6 +115,9 @@ import {
   copyCatalogSearchParams,
   parseToolsInitialState,
   readEndpointSearchParams,
+  toolAliasFromPathname,
+  withEndpointSearchParams,
+  writeCatalogFilter,
 } from "@/_pages/tools/initial-state";
 import {
   ToolCompanyContext,
@@ -210,12 +213,6 @@ const recentToolsSchema = z.array(z.string());
 const subscribeToHydration = (): (() => void) => () => undefined;
 
 type StatsFilter = NonNullable<HelpGetRequestInput["statsFilter"]>;
-
-function toolAliasFromPathname(pathname: string): string {
-  const segments = pathname.split("/");
-  const mount = segments.indexOf(ADMIN_ENDPOINTS_PATH);
-  return mount === -1 ? "" : segments.slice(mount + 1).join("/");
-}
 
 function splitToolInputs(
   endpoint: CreateApiEndpointAny,
@@ -750,10 +747,10 @@ export function HelpToolsWidget(): JSX.Element {
       entry: { alias: string; params: Record<string, string> } | null,
     ): string => {
       if (entry) {
-        const sp = copyCatalogSearchParams(effectiveSearchRef.current);
-        for (const [k, v] of Object.entries(entry.params)) {
-          sp.set(`arg.${k}`, v);
-        }
+        const sp = withEndpointSearchParams(
+          effectiveSearchRef.current,
+          entry.params,
+        );
         const path = `/${locale}/${ADMIN_ENDPOINTS_PATH}/${entry.alias}`;
         // Update effective refs eagerly so other reads see the new state.
         effectivePathnameRef.current = path;
@@ -1256,11 +1253,7 @@ export function HelpToolsWidget(): JSX.Element {
         sp.set("sub", path[1]);
       }
       const nextFilter = filter ?? form.getValues("statsFilter") ?? "webPinned";
-      if (nextFilter === "webPinned" && !path[0]) {
-        sp.delete("sf");
-      } else {
-        sp.set("sf", nextFilter);
-      }
+      writeCatalogFilter(sp, nextFilter);
       form.setValue("category", path[0], { shouldDirty: true });
       form.setValue("subCategory", path[1], { shouldDirty: true });
       form.setValue("statsFilter", nextFilter, { shouldDirty: true });
@@ -1921,10 +1914,7 @@ export function HelpToolsWidget(): JSX.Element {
         const newPath = `/${locale}/${ADMIN_ENDPOINTS_PATH}/${endpointToUrlSegment(endpointDef)}`;
         setSelectedAdminEndpoint(endpointDef, args);
         urlNavStack?._clearStack();
-        const sp = copyCatalogSearchParams(effectiveSearchRef.current);
-        for (const [key, value] of Object.entries(args)) {
-          sp.set(`arg.${key}`, value);
-        }
+        const sp = withEndpointSearchParams(effectiveSearchRef.current, args);
         writeSilentUrl(newPath, sp, true);
       },
     }),
@@ -1987,14 +1977,6 @@ export function HelpToolsWidget(): JSX.Element {
       } else {
         sp.delete("q");
       }
-      if (
-        values.statsFilter &&
-        (values.statsFilter !== "webPinned" || sp.has("cat"))
-      ) {
-        sp.set("sf", values.statsFilter);
-      } else {
-        sp.delete("sf");
-      }
       if (values.includeProdOnly) {
         sp.set("prod", "1");
       } else {
@@ -2010,6 +1992,7 @@ export function HelpToolsWidget(): JSX.Element {
       } else {
         sp.delete("inst");
       }
+      writeCatalogFilter(sp, values.statsFilter);
       if (values.page && values.page > 1) {
         sp.set("p", String(values.page));
       } else {
@@ -2060,15 +2043,14 @@ export function HelpToolsWidget(): JSX.Element {
         const sp = copyCatalogSearchParams(effectiveSearchRef.current);
         if (instanceId) {
           sp.set("inst", instanceId);
-          sp.set("sf", newFilter);
         } else {
           sp.delete("inst");
-          sp.delete("sf");
         }
         sp.delete("cat");
         sp.delete("sub");
         sp.delete("p");
         sp.delete("catalog");
+        writeCatalogFilter(sp, newFilter);
         setShowDirectory(false);
         form.setValue("category", undefined, { shouldDirty: true });
         form.setValue("subCategory", undefined, { shouldDirty: true });
@@ -2096,7 +2078,11 @@ export function HelpToolsWidget(): JSX.Element {
   const handleProdToggle = useCallback(
     (checked: boolean): void => {
       form.setValue("includeProdOnly", checked || undefined);
-      syncFilterParamsToUrl({ includeProdOnly: checked || undefined });
+      form.setValue("page", undefined);
+      syncFilterParamsToUrl({
+        includeProdOnly: checked || undefined,
+        page: undefined,
+      });
       setTimeout(triggerRefetch, 50);
     },
     [form, syncFilterParamsToUrl, triggerRefetch],
@@ -2111,11 +2097,13 @@ export function HelpToolsWidget(): JSX.Element {
             ? UserPermissionRole.CUSTOMER
             : undefined;
       form.setValue("viewAsRole", mapped);
+      form.setValue("page", undefined);
       if (mapped) {
         form.setValue("statsFilter", "web", { shouldDirty: true });
       }
       syncFilterParamsToUrl({
         viewAsRole: mapped,
+        page: undefined,
         ...(mapped && { statsFilter: "web" }),
       });
       setTimeout(triggerRefetch, 50);
@@ -2130,7 +2118,8 @@ export function HelpToolsWidget(): JSX.Element {
         shouldDirty: true,
         shouldTouch: true,
       });
-      syncFilterParamsToUrl({ statsFilter: filter });
+      form.setValue("page", undefined);
+      syncFilterParamsToUrl({ statsFilter: filter, page: undefined });
       setTimeout(triggerRefetch, 50);
     },
     [form, syncFilterParamsToUrl, triggerRefetch],
@@ -2140,7 +2129,7 @@ export function HelpToolsWidget(): JSX.Element {
 
   // Shared filter chips — shown in non-admin (modal) mode only
   const filterChips = (
-    <Div className="flex items-center gap-1.5 px-4 pt-4">
+    <Div className="flex min-w-0 flex-wrap items-center gap-1.5 px-4 pt-4">
       {(
         [
           {
@@ -2174,6 +2163,7 @@ export function HelpToolsWidget(): JSX.Element {
           type="button"
           variant="ghost"
           size="sm"
+          aria-pressed={statsFilter === key}
           onClick={() => handleStatsFilterChange(key)}
           className={cn(
             "h-7 px-2.5 gap-1.5 text-xs rounded-full transition-all border",

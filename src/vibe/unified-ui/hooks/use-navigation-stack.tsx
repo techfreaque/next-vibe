@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, type ReactNode, useContext, useState } from "react";
+import {
+  type Context,
+  createContext,
+  type ReactNode,
+  useContext,
+  useState,
+} from "react";
 import { createStore, type StoreApi, useStore } from "zustand";
 
 import type { NavigationStackEntry } from "../../core/definition/endpoint";
@@ -252,11 +258,16 @@ type NavigationStackStoreInstance = ReturnType<
   typeof createNavigationStackStore
 >;
 
-/**
- * Context for the navigation stack store
- */
-const NavigationStackContext =
-  createContext<NavigationStackStoreInstance | null>(null);
+declare global {
+  var __vibeNavigationStackContext:
+    | Context<NavigationStackStoreInstance | null>
+    | undefined;
+}
+
+// A hot-reloaded consumer must keep the context used by the mounted provider.
+// Each provider still owns its own navigation store.
+const NavigationStackContext = (globalThis.__vibeNavigationStackContext ??=
+  createContext<NavigationStackStoreInstance | null>(null));
 
 /**
  * Provider component that creates and provides a navigation stack store

@@ -7,6 +7,14 @@ import {
 } from "./use-url-nav-stack";
 
 describe("admin tool URL inputs", () => {
+  it("restores cleared directory multi-selects even when a previous filter was persisted", () => {
+    const schema = z.object({ filters: z.object({ tags: z.array(z.string()) }) });
+    const data = { filters: { tags: [] } };
+    expect(serializeNavigationData(data)).toEqual({});
+    const saved = serializeNavigationData(data, { preserveEmptyArrays: true });
+    expect(deserializeNavigationData(saved, schema)).toEqual(data);
+  });
+
   it("round-trips nested action defaults in a tool URL", () => {
     const schema = z.object({
       details: z.object({

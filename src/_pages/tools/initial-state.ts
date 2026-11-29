@@ -3,6 +3,7 @@
  * render the same filtered view.
  */
 
+import { getPreferredName } from "next-vibe/core/core-utils/path";
 import type { HelpGetRequestInput } from "next-vibe/help-tool/definition";
 import { parseSidebarPathFromSearch } from "next-vibe/help-tool/sidebar-path";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -50,6 +51,20 @@ const FILTER_PARAM_KEYS = [
   "catalog",
 ];
 
+export function toolAliasFromPathname(pathname: string): string {
+  const segments = pathname.split("/");
+  const mount = segments.indexOf("tools");
+  return mount === -1 ? "" : segments.slice(mount + 1).join("/");
+}
+
+export function matchesDirectoryPath(pathname: string, alias: string): boolean {
+  const segment = toolAliasFromPathname(pathname);
+  return (
+    !!segment &&
+    getPreferredName(segment.replaceAll("/", "_")) === getPreferredName(alias)
+  );
+}
+
 export function copyCatalogSearchParams(
   source: URLSearchParams,
 ): URLSearchParams {
@@ -61,6 +76,17 @@ export function copyCatalogSearchParams(
     }
   }
   return filters;
+}
+
+export function withEndpointSearchParams(
+  source: URLSearchParams,
+  args: Record<string, string>,
+): URLSearchParams {
+  const params = copyCatalogSearchParams(source);
+  for (const [key, value] of Object.entries(args)) {
+    params.set(`arg.${key}`, value);
+  }
+  return params;
 }
 
 export function readEndpointSearchParams(
@@ -78,11 +104,35 @@ export function readEndpointSearchParams(
   return args;
 }
 
+function defaultCatalogFilter(search: SearchParamsReader): StatsFilter {
+  if (search.get("inst")) {
+    return "all";
+  }
+  const [category] = parseSidebarPathFromSearch(search);
+  return category || search.get("q") || search.get("catalog") === "all"
+    ? "web"
+    : "webPinned";
+}
+
+export function writeCatalogFilter(
+  search: URLSearchParams,
+  filter: StatsFilter | undefined,
+): void {
+  if (
+    filter &&
+    (filter !== "webPinned" || filter !== defaultCatalogFilter(search))
+  ) {
+    search.set("sf", filter);
+  } else {
+    search.delete("sf");
+  }
+}
+
 export function parseToolsInitialState(
   searchParams: SearchParamsReader,
 ): Partial<HelpGetRequestInput> {
   const state: Partial<HelpGetRequestInput> = {
-    statsFilter: "webPinned",
+    statsFilter: defaultCatalogFilter(searchParams),
     catalogNavigation: true,
   };
 
@@ -117,13 +167,6 @@ export function parseToolsInitialState(
   if (category) {
     state.category = category;
     state.subCategory = subCategory;
-  }
-  if (!isStatsFilter(sf)) {
-    state.statsFilter = inst
-      ? "all"
-      : category || q || searchParams.get("catalog") === "all"
-        ? "web"
-        : "webPinned";
   }
 
   const page = positiveInt(searchParams.get("p"));

@@ -30,6 +30,7 @@ function appendNavigationData(
   data: Record<string, WidgetData>,
   params: Record<string, string>,
   prefix: string,
+  preserveEmptyArrays: boolean,
 ): void {
   for (const [name, value] of Object.entries(data)) {
     const key = `${prefix}${name}`;
@@ -43,24 +44,25 @@ function appendNavigationData(
       params[key] = String(value);
     } else if (
       Array.isArray(value) &&
-      value.length > 0 &&
+      (value.length > 0 || preserveEmptyArrays) &&
       value.every((item) => typeof item === "string")
     ) {
       // Multi-selects use a distinct argument key, so literal search strings
       // that look like JSON are still restored as strings.
       params[`${key}[]`] = JSON.stringify(value);
     } else if (value && typeof value === "object" && !Array.isArray(value)) {
-      appendNavigationData(value, params, `${key}.`);
+      appendNavigationData(value, params, `${key}.`, preserveEmptyArrays);
     }
   }
 }
 
 export function serializeNavigationData(
   data: NavigationStackEntry["params"]["data"],
+  { preserveEmptyArrays = false }: { preserveEmptyArrays?: boolean } = {},
 ): Record<string, string> {
   const params: Record<string, string> = {};
   if (data) {
-    appendNavigationData(data, params, "");
+    appendNavigationData(data, params, "", preserveEmptyArrays);
   }
   return params;
 }
