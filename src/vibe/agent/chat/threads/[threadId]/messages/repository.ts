@@ -184,8 +184,10 @@ export class MessagesRepository {
     // the trailing UUID so the DB lookup works regardless of the slug prefix.
     const UUID_SUFFIX =
       /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const uuidMatch = rawThreadId.match(UUID_SUFFIX);
-    const threadId = uuidMatch ? uuidMatch[0] : rawThreadId;
+    const threadId = rawThreadId.match(UUID_SUFFIX)?.[0];
+    if (!threadId) {
+      return { kind: "deny" };
+    }
 
     const [thread] = await db
       .select()

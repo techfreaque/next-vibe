@@ -44,6 +44,7 @@ mock.module("../../database", () => ({
   jsonbBool: (): SQL => sql.raw("false"),
   pgliteClient: pg,
   rawPool: undefined,
+  retryPgliteOperation: <T>(operation: () => PromiseLike<T>) => operation(),
   supportsAdvancedSql: false,
   trackPendingDbWork: (): void => undefined,
 }));
@@ -196,6 +197,21 @@ describe("WebSocket browser session authorization", () => {
         defaultLocale,
       ),
     ).toEqual({ allowed: true });
+    for (const [threadId, expected] of [
+      ["chat", { allowed: false, reason: "resource-denied" }],
+      [`fixture-${THREAD}`, { allowed: true }],
+    ] as const) {
+      const params = { threadId };
+      expect(
+        await authorizeWsChannel(
+          roleless.user,
+          buildWsChannel(messages, params, messageRequest, logger),
+          { ...messageDescriptor, urlPathParams: params },
+          logger,
+          defaultLocale,
+        ),
+      ).toEqual(expected);
+    }
     await db
       .update(chatThreads)
       .set({ moderationStatus: ThreadModerationStatus.REMOVED })
