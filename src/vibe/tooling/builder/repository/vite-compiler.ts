@@ -119,29 +119,54 @@ function patchBunSpawnForWindowsRunnerBug(): void {
   Bun.spawnSync = (options): SyncSubprocess =>
     originalSpawnSync({ ...options, cmd: fixCmd(options.cmd) });
 
-  // Same bug, one step earlier: before `resolveBunPath()` produces the argv[0]
-  // fixed above, it probes `execSync("which bun")`. Outside Git Bash (a cmd
-  // console, the desktop shortcut) Windows has no `which`, so the child shell
-  // prints an error onto the dev server's output before the caught exception
-  // falls back to "bun". Runtime interception cannot stop that probe:
-  // env-runner binds `execSync` via an ESM named import, which under Bun does
-  // not see mutations of the `node:child_process` exports object. So the probe
-  // is removed at the source instead: resolveBunPath() runs inside a Bun
-  // process, where the answer is simply `process.execPath` — insert that
-  // short-circuit into the installed file, idempotently, before the imports
-  // evaluate it. If upstream reshapes the function, the marker line is
-  // absent and the file is left untouched (the argv[0] fix above still
-  // covers the fallback path).
+  // The `which bun` probe that runs one step earlier is removed at the source
+  // by patchEnvRunnerBunPath() (all platforms).
+}
+
+/**
+ * env-runner's bun-process runner (Nitro's dev worker spawner, selected via
+ * `NITRO_DEV_RUNNER=bun-process` below) does not spawn the worker with the
+ * bun that runs the dev server. Its `resolveBunPath()` returns
+ * `~/.bun/bin/bun` whenever that file exists, else `which bun`, else "bun".
+ * The parent and worker then talk over Bun's IPC channel (`Bun.spawn({ ipc })`
+ * / `process.send`), whose default "advanced" serialization is a
+ * structured-clone wire format that is NOT compatible across Bun versions:
+ * a 1.4.x parent and a 1.3.x worker (or the reverse) fail the very first
+ * message with `TypeError: Unable to deserialize data.`, the worker's
+ * `disconnect` handler exits 0, Nitro retries 3 times and every page 503s.
+ * That is exactly what happens when `vibe dev` runs on a bun that is not
+ * `~/.bun/bin/bun` (installer-bundled bun, custom BUN_INSTALL, CI image with
+ * an older global bun).
+ *
+ * The worker must always be the same binary as the parent, and inside a Bun
+ * process the answer is simply `process.execPath` (also removes the
+ * `which bun` probe, which on Windows outside Git Bash prints an error onto
+ * the dev server's output). Runtime interception cannot do it: env-runner
+ * binds `execSync`/`existsSync` via ESM named imports, which under Bun do not
+ * see mutations of the module exports. So the short-circuit is inserted into
+ * the installed file, idempotently, before nitro imports evaluate it. Both
+ * the unminified (<= 0.3.10) and minified (0.3.11) shapes are handled; if
+ * upstream reshapes the function, the file is left untouched.
+ */
+function patchEnvRunnerBunPath(): void {
   try {
     const runnerPath = resolvePackagePath("env-runner/runners/bun-process");
     const source = readFileSync(runnerPath, "utf8");
-    const shortCircuit = "if (_isBun) return _bunPath = process.execPath;";
-    const marker = "if (_bunPath) return _bunPath;";
-    if (!source.includes(shortCircuit) && source.includes(marker)) {
-      writeFileSync(
-        runnerPath,
-        source.replace(marker, `${marker}\n\t${shortCircuit}`),
+    if (source.includes("process.execPath")) {
+      return;
+    }
+    const patched = source
+      .replace(
+        "if (_bunPath) return _bunPath;",
+        "if (_bunPath) return _bunPath;\n\tif (_isBun) return _bunPath = process.execPath;",
+      )
+      .replace(
+        /function \w+\(\)\{if\((\w+)\)return \1;(?=let \w+=\[\w+\(\w+\(\),`\.bun`)/,
+        (match: string, cache: string): string =>
+          `${match}if(typeof Bun<"u")return ${cache}=process.execPath;`,
       );
+    if (patched !== source) {
+      writeFileSync(runnerPath, patched);
     }
   } catch {
     // env-runner not installed or not resolvable — nothing to patch.
@@ -1604,6 +1629,7 @@ class ViteCompiler {
       if (process.platform === "win32") {
         patchBunSpawnForWindowsRunnerBug();
       }
+      patchEnvRunnerBunPath();
       patchNitroWorkerStaleReload();
       restoreNitroWorkerEntryErrors();
 
