@@ -396,6 +396,27 @@ it("preserves a target validation error and lets the model correct an endLoop ca
   expect(stored.mock.calls[0]?.[0].toolCall.args).toEqual(missingTitle);
 });
 
+it("classifies a rejected nested wrapper by the repaired envelope", async () => {
+  const badArgs = {
+    input: {
+      toolName: "rename-thread",
+      input: { title: "Weekend plans", callbackMode: "endLoop" },
+    },
+  };
+  const { loop, warnings } = makeRenameReplay([
+    { answer: "Hello!", args: badArgs },
+    { args: rename },
+  ]);
+  await loop.run();
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    targetToolName: "rename-thread",
+    issueKind: "wrapper-callback-inside-input",
+  });
+});
+
 it.each(["Hello!", "<think>Pick a title.</think>"])(
   "bounds rejected rename repairs when the model first writes %s",
   async (answer) => {

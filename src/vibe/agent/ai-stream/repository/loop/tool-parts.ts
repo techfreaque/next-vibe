@@ -133,11 +133,11 @@ function validationIssueKind(toolName: string, raw: WidgetData): string {
       ? "arguments-empty"
       : "arguments-rejected";
   }
-  const target = raw["toolName"];
+  const normalized = normalizeExecuteToolArgs(raw);
+  const target = normalized["toolName"];
   if (typeof target !== "string" || target.length === 0) {
     return "wrapper-target-missing";
   }
-  const normalized = normalizeExecuteToolArgs(raw);
   if (
     Object.keys(normalized).some(
       (key) =>
