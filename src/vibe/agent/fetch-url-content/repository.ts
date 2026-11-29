@@ -76,7 +76,11 @@ export interface ScrapeAttempt {
   proxyRequestId?: string;
   proxyBodyStatus?: string;
   transportCode?: string;
-  failureStage?: "proxy-headers" | "proxy-body" | "proxy-status";
+  failureStage?:
+    | "proxy-headers"
+    | "proxy-body"
+    | "proxy-status"
+    | "target-status";
   upstreamStatus?: number;
   targetStatusCode?: number;
   error?: string;
@@ -101,7 +105,7 @@ type FetchResult<T> =
       targetStatusCode?: number;
       solutionVerified?: boolean;
       deadlineFired?: boolean;
-      failureStage?: "proxy-headers" | "proxy-body" | "proxy-status";
+      failureStage?: ScrapeAttempt["failureStage"];
       /** The caller's input was unfetchable (bad URL, scraper answered 4xx). */
       isCallerError?: boolean;
     };
@@ -376,7 +380,7 @@ class FetchUrlService {
       };
     }
 
-    const scrappeyResult = await this.fetchFromScrappey(url, fetchImpl);
+    const scrappeyResult = await this.fetchFromScrappey(url, fetchImpl, false);
 
     if (!scrappeyResult.ok) {
       return scrappeyResult;
@@ -427,7 +431,7 @@ class FetchUrlService {
     if (!validateResult.ok) {
       return validateResult;
     }
-    const result = await this.fetchFromScrappey(url, fetchImpl);
+    const result = await this.fetchFromScrappey(url, fetchImpl, true);
     if (!result.ok) {
       return result;
     }
@@ -454,6 +458,7 @@ class FetchUrlService {
   private async fetchFromScrappey(
     url: string,
     fetchImpl: typeof globalThis.fetch,
+    allowTargetErrorHtml: boolean,
   ): Promise<FetchResult<ScrappeyResponse>> {
     const attempts: ScrapeAttempt[] = [];
     const first = await this.timedScrappeyAttempt(
@@ -461,6 +466,7 @@ class FetchUrlService {
       "browser",
       this.BROWSER_DEADLINE_MS,
       fetchImpl,
+      allowTargetErrorHtml,
       attempts,
     );
     if (first.ok || !shouldRetryInRequestMode(first)) {
@@ -471,6 +477,7 @@ class FetchUrlService {
       "request",
       this.REQUEST_MODE_DEADLINE_MS,
       fetchImpl,
+      allowTargetErrorHtml,
       attempts,
     );
     return { ...second, scraperAttempts: attempts };
@@ -481,11 +488,18 @@ class FetchUrlService {
     mode: ScrapeMode,
     deadlineMs: number,
     fetchImpl: typeof globalThis.fetch,
+    allowTargetErrorHtml: boolean,
     attempts: ScrapeAttempt[],
   ): Promise<FetchResult<ScrappeyResponse>> {
     const startedAt = performance.now();
     const signal = AbortSignal.timeout(deadlineMs);
-    const result = await this.requestScrappey(url, signal, fetchImpl, mode);
+    const result = await this.requestScrappey(
+      url,
+      signal,
+      fetchImpl,
+      mode,
+      allowTargetErrorHtml,
+    );
     attempts.push(
       result.ok
         ? {
@@ -523,6 +537,7 @@ class FetchUrlService {
     signal: AbortSignal,
     fetchImpl: typeof globalThis.fetch,
     mode: ScrapeMode,
+    allowTargetErrorHtml: boolean,
   ): Promise<FetchResult<ScrappeyResponse>> {
     const apiUrl = `${this.SCRAPPEY_API_URL}?key=${agentEnv.SCRAPPEY_API_KEY}`;
     const proxyStartedAt = performance.now();
@@ -546,6 +561,9 @@ class FetchUrlService {
       headersAt = performance.now();
       const headersMs = Math.round(headersAt - proxyStartedAt);
       upstreamStatus = response.status;
+      const proxyRequestId = response.headers
+        .get("x-request-id")
+        ?.match(/^[a-zA-Z0-9._:-]{1,128}$/)?.[0];
 
       if (!response.ok) {
         // Error bodies can contain the proxy IP and location or the scraped
@@ -584,9 +602,7 @@ class FetchUrlService {
           proxyBodyStatus: statusEvidence?.status,
           // Keep the scraper's correlation ID with each failed mode. A retry
           // is a separate request, even when both return HTTP 500.
-          proxyRequestId: response.headers
-            .get("x-request-id")
-            ?.match(/^[a-zA-Z0-9._:-]{1,128}$/)?.[0],
+          proxyRequestId,
           proxyBodyRead,
           targetStatusCode: statusEvidence?.solution?.statusCode,
           solutionVerified: statusEvidence?.solution?.verified,
@@ -601,6 +617,29 @@ class FetchUrlService {
 
       const data = (await response.json()) as ScrappeyResponse;
 
+      const targetStatusCode =
+        proxyStatusSchema.safeParse(data).data?.solution?.statusCode;
+      if (
+        targetStatusCode !== undefined &&
+        targetStatusCode >= 400 &&
+        (!allowTargetErrorHtml || !data.solution?.response)
+      ) {
+        return {
+          ok: false,
+          // eslint-disable-next-line i18next/no-literal-string
+          error: `Target HTTP ${targetStatusCode}.`,
+          upstreamStatus,
+          headersMs,
+          bodyMs: Math.round(performance.now() - headersAt),
+          proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
+          deadlineFired: signal.aborted,
+          proxyRequestId,
+          proxyBodyRead: "complete",
+          targetStatusCode,
+          failureStage: "target-status",
+        };
+      }
+
       if (!data.solution?.response) {
         return {
           ok: false,
@@ -609,7 +648,7 @@ class FetchUrlService {
           upstreamStatus,
           headersMs,
           bodyMs: Math.round(performance.now() - headersAt),
-          targetStatusCode: data.solution?.statusCode,
+          targetStatusCode,
           proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
           deadlineFired: signal.aborted,
           failureStage: "proxy-body",

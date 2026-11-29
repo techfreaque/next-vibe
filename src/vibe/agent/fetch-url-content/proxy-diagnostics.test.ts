@@ -183,6 +183,76 @@ describe("Scrappey proxy failures", () => {
     ]);
   });
 
+  it.each([521, 522])(
+    "rejects target HTTP %i even when request mode returns HTML in a successful proxy response",
+    async (targetStatusCode) => {
+      let attempts = 0;
+      const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+        "https://example.test",
+        proxyResponse(() => {
+          attempts++;
+          return attempts === 1
+            ? Response.json({ solution: { statusCode: 407 } }, { status: 500 })
+            : Response.json(
+                { solution: { statusCode: targetStatusCode, response: "<p>Gateway error</p>" } },
+                { headers: { "x-request-id": "request-mode-fixture" } },
+              );
+        }),
+      );
+
+      expect(result).toMatchObject({
+        ok: false,
+        upstreamStatus: 200,
+        targetStatusCode,
+        failureStage: "target-status",
+        proxyRequestId: "request-mode-fixture",
+      });
+      expect(result.scraperAttempts).toMatchObject([
+        { mode: "browser", ok: false, targetStatusCode: 407 },
+        { mode: "request", ok: false, targetStatusCode },
+      ]);
+    },
+  );
+
+  it("records a target 403 as a refusal and skips the second scrape", async () => {
+    let attempts = 0;
+    const result = await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+      "https://example.test",
+      proxyResponse(() => {
+        attempts++;
+        return Response.json({ solution: { statusCode: 403 } });
+      }),
+    );
+
+    expect(attempts).toBe(1);
+    expect(result).toMatchObject({
+      ok: false,
+      targetStatusCode: 403,
+      failureStage: "target-status",
+    });
+  });
+
+  it("retains HTTP error HTML for raw page classifiers", async () => {
+    const result =
+      await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+        "https://example.test",
+        proxyResponse(() =>
+          Response.json({
+            solution: {
+              currentUrl: "https://example.test",
+              response: "<p>Forbidden</p>",
+              statusCode: 403,
+            },
+          }),
+        ),
+      );
+
+    expect(result).toMatchObject({
+      ok: true,
+      data: { html: "<p>Forbidden</p>", statusCode: 403 },
+    });
+  });
+
   it("does not re-send a target refusal or our own key/quota failure", () => {
     expect(shouldRetryInRequestMode({ upstreamStatus: 500, targetStatusCode: 404 })).toBe(false);
     expect(shouldRetryInRequestMode({ upstreamStatus: 500, targetStatusCode: 429 })).toBe(false);
