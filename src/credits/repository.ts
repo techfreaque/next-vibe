@@ -213,6 +213,9 @@ export interface CreditHoldGrant {
   granted: number;
   /** Spendable credits not held by other in-flight requests of the pool. */
   available: number;
+  /** Same locked snapshot used to decide this request's grant. */
+  spendable: number;
+  reserved: number;
 }
 
 export interface CreditTransactionOutput {
@@ -3174,6 +3177,8 @@ export class CreditRepository {
         holdId: outcome.holdId,
         granted: outcome.granted,
         available: outcome.available,
+        spendable: outcome.spendable,
+        reserved: outcome.reserved,
       });
     } catch (error) {
       logger.error(

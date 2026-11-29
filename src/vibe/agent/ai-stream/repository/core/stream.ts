@@ -154,6 +154,13 @@ export class ToolExecutionContextImpl {
   turnStepOffset = 0;
   /** Affordability calculation for the step that the budget stopped. */
   creditBudgetNextStep: {
+    /** The locked pool snapshot when the turn estimate allowed another call. */
+    poolRefusal?: {
+      turnRemainingCredits: number;
+      poolSpendableCredits: number;
+      poolReservedCredits: number;
+      poolAvailableCredits: number;
+    };
     inputTokens: number;
     requiredCredits: number;
     remainingCredits: number;

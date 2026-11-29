@@ -115,7 +115,13 @@ function makeToolLoop(params: {
     CreditRepository,
     "reserveModelRequest",
   ).mockImplementation(async ({ desired }) =>
-    success({ holdId: crypto.randomUUID(), granted: desired, available: desired }),
+    success({
+      holdId: crypto.randomUUID(),
+      granted: desired,
+      available: desired,
+      spendable: desired,
+      reserved: 0,
+    }),
   );
   const release = spyOn(
     CreditRepository,
@@ -540,6 +546,7 @@ it.each([
     expect(warn).toHaveBeenCalledWith(
       "[AI Stream] Turn cut short by the remaining balance",
       expect.objectContaining({
+        balanceEvidence: expect.objectContaining({ gate: "turn-budget" }),
         budgetNextInputTokens: refusedStep.inputTokens,
         budgetNextRequiredCredits: refusedStep.requiredCredits,
         budgetNextRemainingCredits: refusedStep.remainingCredits,
@@ -729,6 +736,8 @@ it("bounds a request's output by its hold when other requests hold the rest", as
       holdId: crypto.randomUUID(),
       granted: minimum + 1,
       available: minimum + 1,
+      spendable: minimum + 1,
+      reserved: 0,
     }),
   );
 
@@ -749,7 +758,7 @@ it("refuses the first request before inference when other requests hold the bala
     creditBalance: 100_000,
   });
   reserve.mockResolvedValue(
-    success({ holdId: null, granted: 0, available: 0.4 }),
+    success({ holdId: null, granted: 0, available: 0.4, spendable: 5, reserved: 4.6 }),
   );
 
   const refusal = await loop.run();
@@ -773,16 +782,31 @@ it("ends the loop when a later request's hold is refused and bills the finished 
         holdId: crypto.randomUUID(),
         granted: desired,
         available: desired,
+        spendable: desired,
+        reserved: 0,
       }),
     )
-    .mockResolvedValue(success({ holdId: null, granted: 0, available: 0 }));
+    .mockResolvedValue(success({ holdId: null, granted: 0, available: 0, spendable: 10, reserved: 10 }));
   const info = spyOn(loop.p.logger, "info");
+  const warn = spyOn(loop.p.logger, "warn");
 
   await loop.run();
 
   expect(replay).toHaveBeenCalledTimes(1);
   expect(loop.p.ctx.creditBudgetStopped).toBe(true);
   expect(loop.p.ctx.creditBudgetNextStep?.remainingCredits).toBe(0);
+  expect(warn).toHaveBeenCalledWith(
+    "[AI Stream] Turn cut short by the remaining balance",
+    expect.objectContaining({
+      balanceEvidence: expect.objectContaining({
+        gate: "pool-reservation",
+        poolSpendableCredits: 10,
+        poolReservedCredits: 10,
+        poolAvailableCredits: 0,
+        turnRemainingCredits: expect.any(Number),
+      }),
+    }),
+  );
   expect(info).toHaveBeenCalledWith(
     "[AI Stream] Credits held by other requests cannot pay another step - ending loop",
     expect.objectContaining({ remainingCredits: 0 }),

@@ -317,15 +317,19 @@ export class StreamLoop implements StreamLoopState {
         });
         return null;
       }
-      const remainingCredits = Math.min(
-        this.remainingCredits(),
-        held.availableCredits,
-      );
+      const turnRemainingCredits = this.remainingCredits();
+      const remainingCredits = Math.min(turnRemainingCredits, held.availableCredits);
       ctx.creditBudgetStopped = true;
       ctx.creditBudgetNextStep = {
         inputTokens,
         requiredCredits: held.requiredCredits,
         remainingCredits,
+        poolRefusal: {
+          turnRemainingCredits,
+          poolSpendableCredits: held.spendable,
+          poolReservedCredits: held.reserved,
+          poolAvailableCredits: held.availableCredits,
+        },
       };
       logger.info(
         "[AI Stream] Credits held by other requests cannot pay another step - ending loop",

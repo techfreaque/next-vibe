@@ -93,7 +93,13 @@ export type RequestHoldOutcome =
   /** Reserved: run the request with this cap (tighter when held elsewhere). */
   | { kind: "granted"; cap: AffordableCap }
   /** Other requests of the pool hold the credits this one needs. */
-  | { kind: "refused"; requiredCredits: number; availableCredits: number }
+  | {
+      kind: "refused";
+      requiredCredits: number;
+      availableCredits: number;
+      spendable: number;
+      reserved: number;
+    }
   /** The hold could not be read or written (fail closed). */
   | { kind: "failed"; message: TranslatedKeyType };
 
@@ -163,12 +169,14 @@ export class TurnCreditHolds {
     if (!result.success) {
       return { kind: "failed", message: result.message };
     }
-    const { holdId, granted, available } = result.data;
+    const { holdId, granted, available, spendable, reserved } = result.data;
     if (holdId === null) {
       return {
         kind: "refused",
         requiredCredits: minimum,
         availableCredits: available,
+        spendable,
+        reserved,
       };
     }
     holds.push(holdId);
@@ -197,6 +205,8 @@ export class TurnCreditHolds {
         kind: "refused",
         requiredCredits: cap.requiredCredits,
         availableCredits: available,
+        spendable,
+        reserved,
       };
     }
     logger.debug("[AI Stream] Request output bounded by its credit hold", {

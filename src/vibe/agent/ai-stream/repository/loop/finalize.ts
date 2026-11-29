@@ -583,6 +583,12 @@ export async function complete(
           ctx.creditBudgetNextStep?.remainingCredits ?? null,
         outputCapped: ctx.creditBudgetCapped,
         balanceEvidence: {
+          gate: ctx.creditBudgetNextStep?.poolRefusal
+            ? "pool-reservation"
+            : ctx.creditBudgetStopped
+              ? "turn-budget"
+              : "output-cap",
+          ...ctx.creditBudgetNextStep?.poolRefusal,
           spendableCreditsAtStart: state.p.creditBalance,
           creditsAlreadyDeducted: ctx.dbWriter.totalCreditsDeducted,
           lastReportedPromptTokens: ctx.lastStepInputTokens,
