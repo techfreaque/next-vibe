@@ -44,7 +44,9 @@ interface MutationExecutorOptions<TRequest, TResponse, TUrlVariables> {
 // A dynamic import resolves after registration, which is exactly why lazily
 // imported widgets already got their .cli.tsx counterparts.
 async function loadCallApi(): Promise<typeof CallApiFn> {
-  const mod = await import("./call-api");
+  // Keep the runtime import for the CLI override. On Next, package the client
+  // with its caller so starting a mutation needs no second chunk download.
+  const mod = await import(/* webpackMode: "eager" */ "./call-api");
   return mod.callApi;
 }
 
@@ -227,6 +229,8 @@ export async function executeMutation<TEndpoint extends CreateApiEndpointAny>({
       phase,
       requestId,
       priorErrorKey,
+      clientModuleLoaded: phase !== "load-client",
+      statusSource: "client-error-envelope",
       errorKey: errorResponse.errorType.errorKey,
       status: errorResponse.errorType.errorCode,
     });

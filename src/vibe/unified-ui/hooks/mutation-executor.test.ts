@@ -92,7 +92,7 @@ it("reports an onError callback failure without invoking the callback twice", as
       debug: () => undefined,
       vibe: () => undefined,
     },
-    requestData: { page: 1, pageSize: 20 },
+    requestData: { page: 1, pageSize: 20, dateFrom: new Date("2026-01-01T00:00:00Z"), dateTo: new Date("2026-01-31T00:00:00Z") },
     pathParams: { accountId: "00000000-0000-4000-8000-0000000000aa" },
     locale: "en-GLOBAL",
     user: {
@@ -111,7 +111,7 @@ it("reports an onError callback failure without invoking the callback twice", as
   expect(error).toHaveBeenCalledWith(
     "Mutation failed",
     expect.any(Error),
-    expect.objectContaining({ phase: "on-error", requestId, status: 500 }),
+    expect.objectContaining({ phase: "on-error", requestId, status: 500, clientModuleLoaded: true, statusSource: "client-error-envelope" }),
   );
 });
 
@@ -144,7 +144,7 @@ it("reports a caught browser chunk failure to recovery without replaying the mut
         vibe: mock(),
         isDebugEnabled: false,
       },
-      requestData: { page: 1, pageSize: 20 },
+      requestData: { page: 1, pageSize: 20, dateFrom: new Date("2026-01-01T00:00:00Z"), dateTo: new Date("2026-01-31T00:00:00Z") },
       pathParams: { accountId: "00000000-0000-4000-8000-0000000000aa" },
       user: {
         isPublic: false,
