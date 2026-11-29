@@ -104,7 +104,7 @@ describe("validateCsrf", () => {
     }
   });
 
-  it("rejects cross-site requests carrying session cookies, even with a token or bearer", () => {
+  it("rejects cross-site requests carrying session cookies without a proven same-origin token", () => {
     const crossSite: Record<string, string>[] = [
       { cookie: SESSION_COOKIES, "sec-fetch-site": "cross-site" },
       {
@@ -116,13 +116,43 @@ describe("validateCsrf", () => {
         "sec-fetch-site": "cross-site",
         authorization: "Bearer junk",
       },
+      {
+        cookie: SESSION_COOKIES,
+        "sec-fetch-site": "cross-site",
+        [CSRF_TOKEN_HEADER_NAME]: TOKEN,
+        origin: "https://evil.example",
+      },
+      {
+        cookie: SESSION_COOKIES,
+        "sec-fetch-site": "cross-site",
+        [CSRF_TOKEN_HEADER_NAME]: "b".repeat(32),
+        origin: "https://unbottled.ai",
+      },
     ];
     for (const headers of crossSite) {
-      expect(validateCsrf(req(headers), Methods.POST)).toEqual({
+      expect(
+        validateCsrf(req(headers), Methods.POST, "https://unbottled.ai"),
+      ).toEqual({
         valid: false,
         reason: "csrf_cross_site",
       });
     }
+  });
+
+  it("accepts a rewritten cross-site header when double-submit token and public Origin both match", () => {
+    expect(
+      validateCsrf(
+        req({
+          cookie: SESSION_COOKIES,
+          "sec-fetch-site": "cross-site",
+          "sec-fetch-mode": "navigate",
+          origin: "https://unbottled.ai",
+          [CSRF_TOKEN_HEADER_NAME]: TOKEN,
+        }),
+        Methods.POST,
+        "https://unbottled.ai",
+      ),
+    ).toEqual({ valid: true, checked: true });
   });
 
   it("allows cross-site requests without our cookies (embed mount call)", () => {

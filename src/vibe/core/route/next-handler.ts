@@ -159,13 +159,27 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         logger.info("API transport entered handler", traceContext);
       }
       // CSRF double-submit validation for mutating browser requests
-      const csrfCheck = validateCsrf(request, endpoint.method);
+      const csrfCheck = validateCsrf(
+        request,
+        endpoint.method,
+        coreEnv.NEXT_PUBLIC_APP_URL,
+      );
       const csrfRetry = request.headers.get(CSRF_RETRY_HEADER_NAME) === "1";
       if (!csrfCheck.valid) {
         const origin = request.headers.get("origin");
         const parsedOrigin = origin === null ? null : URL.parse(origin);
         const referer = request.headers.get("referer");
         const parsedReferer = referer === null ? null : URL.parse(referer);
+        const originMatchesPublicApp = matchesAppOrigin(
+          origin,
+          coreEnv.NEXT_PUBLIC_APP_URL,
+        );
+        const refererMatchesPublicApp = matchesAppOrigin(
+          referer,
+          coreEnv.NEXT_PUBLIC_APP_URL,
+        );
+        const cookieToken = request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value;
+        const headerToken = request.headers.get(CSRF_TOKEN_HEADER_NAME);
         // Our own client always echoes the cookie, so a rejection means the
         // page could not read it (duplicate cookie, foreign frame/webview)
         // or the request was not ours: say which from the wire.
@@ -177,17 +191,12 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
             request.headers.get("cookie"),
             CSRF_TOKEN_COOKIE_NAME,
           ),
+          csrfTokenMatched: Boolean(cookieToken && headerToken === cookieToken),
           secFetchSite: request.headers.get("sec-fetch-site"),
           secFetchMode: request.headers.get("sec-fetch-mode"),
           hasOrigin: origin !== null,
-          originMatchesPublicApp: matchesAppOrigin(
-            origin,
-            coreEnv.NEXT_PUBLIC_APP_URL,
-          ),
-          refererMatchesPublicApp: matchesAppOrigin(
-            referer,
-            coreEnv.NEXT_PUBLIC_APP_URL,
-          ),
+          originMatchesPublicApp,
+          refererMatchesPublicApp,
           handlerMatchesPublicApp: matchesAppOrigin(
             request.nextUrl.origin,
             coreEnv.NEXT_PUBLIC_APP_URL,
@@ -197,7 +206,8 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
               ? "missing"
               : parsedOrigin === null
                 ? "opaque-or-invalid"
-                : parsedOrigin.origin === request.nextUrl.origin
+                : originMatchesPublicApp === true ||
+                    parsedOrigin.origin === request.nextUrl.origin
                   ? "same-origin"
                   : "different-origin",
           hasCsrfHeader: request.headers.has(CSRF_TOKEN_HEADER_NAME),
@@ -209,7 +219,8 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
               ? "missing"
               : parsedReferer === null
                 ? "invalid"
-                : parsedReferer.origin === request.nextUrl.origin
+                : refererMatchesPublicApp === true ||
+                    parsedReferer.origin === request.nextUrl.origin
                   ? "same-origin"
                   : "different-origin",
           csrfRetry,

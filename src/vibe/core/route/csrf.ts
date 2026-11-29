@@ -84,26 +84,39 @@ export type CsrfCheckResult =
 export function validateCsrf(
   request: Pick<NextRequest, "headers" | "cookies">,
   method: Methods,
+  appUrl?: string,
 ): CsrfCheckResult {
   if (!MUTATING_METHODS.has(method)) {
     return { valid: true, checked: false };
   }
   const fetchSite = request.headers.get("sec-fetch-site");
+  const cookieToken = request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value;
+  const headerToken = request.headers.get(CSRF_TOKEN_HEADER_NAME);
+  const tokenMatched = Boolean(cookieToken && headerToken === cookieToken);
   if (
     fetchSite === "cross-site" &&
     (request.cookies.has(AUTH_TOKEN_COOKIE_NAME) ||
       request.cookies.has(LEAD_ID_COOKIE_NAME))
   ) {
+    // Some privacy extensions/proxies rewrite Sec-Fetch-Site to "cross-site"
+    // on same-origin fetches. A genuine cross-site caller can neither read our
+    // SameSite=Strict CSRF cookie nor send our public Origin, so a matching
+    // double-submit token paired with our own Origin proves same-origin JS.
+    if (
+      tokenMatched &&
+      appUrl !== undefined &&
+      matchesAppOrigin(request.headers.get("origin"), appUrl) === true
+    ) {
+      return { valid: true, checked: true };
+    }
     return { valid: false, reason: "csrf_cross_site" };
   }
   if (request.headers.get("authorization")?.startsWith(BEARER_PREFIX)) {
     return { valid: true, checked: false };
   }
-  const cookieToken = request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value;
   if (!cookieToken) {
     return { valid: true, checked: false };
   }
-  const headerToken = request.headers.get(CSRF_TOKEN_HEADER_NAME);
   const reason: CsrfReason | null = !headerToken
     ? "csrf_header_missing"
     : headerToken !== cookieToken
