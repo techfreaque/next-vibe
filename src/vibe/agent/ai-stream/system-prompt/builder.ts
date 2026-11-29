@@ -212,6 +212,12 @@ export async function buildSystemPrompt(
 
 // ─── Message metadata ([Context:] lines) ─────────────────────────────────────
 
+// History entries in a turn share one timezone. Keep the last formatter so
+// each message only formats its date, while bounding retention across users.
+let timestampFormatter:
+  | { timezone: string; formatter: Intl.DateTimeFormat }
+  | undefined;
+
 /**
  * Format absolute timestamp for message metadata
  * CACHE-STABLE: Returns absolute timestamp that never changes
@@ -231,15 +237,20 @@ export function formatAbsoluteTimestamp(
     );
     return "unknown";
   }
-  const formatter = new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-    timeZone: timezone,
-  });
-  return formatter.format(date);
+  if (timestampFormatter?.timezone !== timezone) {
+    timestampFormatter = {
+      timezone,
+      formatter: new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+        timeZone: timezone,
+      }),
+    };
+  }
+  return timestampFormatter.formatter.format(date);
 }
 
 /**

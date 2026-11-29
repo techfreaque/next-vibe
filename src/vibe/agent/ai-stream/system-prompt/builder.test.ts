@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
@@ -6,7 +6,13 @@ import {
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { buildSystemPrompt, type SystemPromptParams } from "./builder";
+import { buildSystemPrompt, formatAbsoluteTimestamp, type SystemPromptParams } from "./builder";
+
+// Prompt rendering uses the model catalog without any remote inference connections.
+mock.module("next-vibe/remote-connection/inference-state", () => ({
+  getInstanceInferenceState: async () => ({ hasSystem: false, forceSystem: false }),
+  invalidateInstanceInferenceState: () => undefined,
+}));
 
 const params: SystemPromptParams = {
   toolExecutionContext: rootlessToolExecutionContext(),
@@ -31,6 +37,14 @@ const params: SystemPromptParams = {
     videoGenCapabilities: null,
   },
 };
+
+it("formats successive history timestamps in the current turn's timezone", () => {
+  const winter = new Date("2026-11-29T03:00:00Z");
+  const summer = new Date("2026-06-29T03:15:00Z");
+  expect(formatAbsoluteTimestamp(winter, "Europe/Vienna", params.logger)).toBe("Nov 29, 04:00");
+  expect(formatAbsoluteTimestamp(summer, "Europe/Vienna", params.logger)).toBe("Jun 29, 05:15");
+  expect(formatAbsoluteTimestamp(winter, "UTC", params.logger)).toBe("Nov 29, 03:00");
+});
 
 describe("system prompt tool availability", () => {
   it("asks a tool-free image model for native output without advertising tools", async () => {
