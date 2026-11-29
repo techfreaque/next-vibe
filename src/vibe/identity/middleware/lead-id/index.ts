@@ -229,7 +229,11 @@ export function leadFailureResponse(
   const details = databaseFailureDiagnostics(error);
   const renderPublic = !!details.driverFailure && canRenderWithoutLead(request);
   const status = renderPublic ? 200 : details.driverFailure ? 503 : 500;
-  const requestId = request.headers.get(REQUEST_ID_HEADER_NAME);
+  const incomingRequestId = request.headers.get(REQUEST_ID_HEADER_NAME);
+  const requestId =
+    incomingRequestId && /^[A-Za-z0-9_-]{8,64}$/.test(incomingRequestId)
+      ? incomingRequestId
+      : undefined;
   const databaseDeadline =
     error instanceof GuestLeadDatabaseDeadlineError ? error : undefined;
   const budgetOverrunMs = Math.round(performance.now() - deadlineMs);
@@ -247,8 +251,8 @@ export function leadFailureResponse(
               ? "lookup"
               : "other-query"
           : (creationStage ?? operation),
-      requestId:
-        requestId && UUID_REGEX.test(requestId) ? requestId : undefined,
+      requestId,
+      requestAborted: request.signal.aborted,
       elapsedMs: budgetOverrunMs + GUEST_LEAD_DB_BUDGET_MS,
       budgetOverrunMs: Math.max(0, budgetOverrunMs),
       databaseDeadlinePhase: databaseDeadline?.phase,
@@ -278,6 +282,7 @@ export function leadFailureResponse(
     headers: {
       "Cache-Control": "no-store",
       "Server-Timing": leadFailureTimingHeader(creationStage ?? "lookup"),
+      ...(requestId ? { [REQUEST_ID_HEADER_NAME]: requestId } : {}),
       ...(status === 503 ? { "Retry-After": "5" } : {}),
     },
   };

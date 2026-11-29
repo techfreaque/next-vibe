@@ -191,6 +191,9 @@ it("limits public fallback to anonymous read-only documents and keeps real DB er
     expect(response.headers.get("Server-Timing")).toBe(
       status === 200 ? null : 'vibe-lead;desc="provision"',
     );
+    if (status !== 200) {
+      expect(response.headers.get("x-request-id")).toBe(requestId);
+    }
     expect(response.headers.get("Cache-Control")).toBe(
       status === 200 ? "private, no-store" : "no-store",
     );
