@@ -253,14 +253,20 @@ describe("framing and headers", () => {
 describe("cancellation", () => {
   it("stops reading the upstream when the client cancels a chunked body", async () => {
     cancelled = false;
-    const res = await proxy("/api/endless");
+    const error = mock<EndpointLogger["error"]>();
+    const res = await proxy("/api/endless", undefined, {
+      logger: { ...logger, error },
+    });
     const reader = res.body?.getReader();
     await reader?.read();
+    const pendingRead = reader?.read();
     await reader?.cancel();
+    expect((await pendingRead)?.done).toBe(true);
     for (let i = 0; i < 80 && !cancelled; i++) {
       await Bun.sleep(25);
     }
     expect(cancelled).toBe(true);
+    expect(error).not.toHaveBeenCalled();
   });
 
   it("aborts the upstream when the client leaves a native-passthrough body", async () => {
@@ -411,7 +417,12 @@ describe("error cases", () => {
       expect(failed).toBe(true);
       expect(error).toHaveBeenCalledWith(
         "[Proxy] Upstream response failed mid-body",
-        expect.objectContaining({ method: "GET", status: 200 }),
+        expect.objectContaining({
+          method: "GET",
+          status: 200,
+          transport: "native-fetch",
+          clientAborted: false,
+        }),
       );
     } finally {
       dying.close();

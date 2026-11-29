@@ -637,10 +637,14 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
       async pull(streamController): Promise<void> {
         try {
           const { done, value } = await reader.read();
+          // cancel() can run while this pull awaits the upstream.
+          if (finished) {
+            return;
+          }
           if (done) {
+            streamController.close();
             finished = true;
             endTracking(inFlight);
-            streamController.close();
             return;
           }
           if (tracked) {
@@ -648,6 +652,9 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
           }
           streamController.enqueue(value);
         } catch (error) {
+          if (finished) {
+            return;
+          }
           finished = true;
           endTracking(inFlight);
           // Upstream died mid-body: the browser gets a truncated response
@@ -659,6 +666,8 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
             path: url.pathname,
             method: req.method,
             status,
+            transport: "native-fetch",
+            clientAborted: req.signal.aborted,
             error: err.message,
             errorCode:
               error instanceof Error && "code" in error
@@ -1070,6 +1079,8 @@ async function forwardHttpRequest(
                           path: url.pathname,
                           method: req.method,
                           status: proxyRes.statusCode,
+                          transport: "node-http",
+                          clientAborted: req.signal.aborted,
                           error: err.message,
                           errorCode:
                             "code" in err ? String(err.code) : undefined,
