@@ -229,6 +229,8 @@ beforeAll(async () => {
     INSERT INTO lead_lead_links (lead_id_1, lead_id_2, link_reason) VALUES
       ('${id(1)}', '${id(2)}', 'ip_match'),
       ('${id(1)}', '${id(3)}', 'ip_match');
+    INSERT INTO user_lead_links (user_id, lead_id, link_reason) VALUES
+      ('${id(901)}', '${id(3)}', 'manual');
     INSERT INTO lead_engagements (lead_id, engagement_type, timestamp, created_at) VALUES
       ('${id(1)}', '${EngagementTypes.WEBSITE_VISIT}', '${nowTs}', '${nowTs}'),
       ('${id(3)}', '${EngagementTypes.WEBSITE_VISIT}', '${nowTs}', '${nowTs}'),
@@ -271,7 +273,11 @@ test("leads list hides is_bot leads by default and shows them with includeBots o
   );
   // linkedLeadsCount excludes the flagged Googlebot lead linked to id(1)
   const lead1 = defaultResult.data.response.leads.find((l) => l.id === id(1));
+  const lead2 = defaultResult.data.response.leads.find((l) => l.id === id(2));
   expect(lead1?.linkedLeadsCount).toBe(1);
+  expect(lead2?.linkedLeadsCount).toBe(1);
+  expect(lead1?.hasLinkedUser).toBe(false);
+  expect(lead2?.hasLinkedUser).toBe(false);
   // countsByStatus excludes the flagged Meta IN_CONTACT lead
   expect(defaultResult.data.countsByStatus?.inContact).toBe(0);
   expect(defaultResult.data.countsByStatus?.websiteUser).toBe(2);
@@ -289,6 +295,7 @@ test("leads list hides is_bot leads by default and shows them with includeBots o
     expect(withBots.data.countsByStatus?.inContact).toBe(1);
     const botRow = withBots.data.response.leads.find((l) => l.id === id(3));
     expect(botRow?.isBot).toBe(true);
+    expect(botRow?.hasLinkedUser).toBe(true);
   }
 
   // Opt-in via traffic=BOTS or botFamily=GOOGLE shows matching bots
