@@ -10,7 +10,11 @@ import {
   CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
   FOREIGN_SOURCE_FINGERPRINT_IGNORE_KEYS,
 } from "./error-monitor/client-log/fingerprint-keys";
-import { SERVER_LOG_FINGERPRINT_IGNORE_KEYS } from "./server";
+import {
+  logSecurityRejection,
+  SECURITY_REJECTION_MESSAGE,
+} from "./security-event";
+import { createEndpointLogger, SERVER_LOG_FINGERPRINT_IGNORE_KEYS } from "./server";
 import type { LoggerMetadata } from "./types";
 
 interface UpsertedRow {
@@ -182,6 +186,40 @@ describe("persistErrorLog", () => {
     expect(upserts.filter((row) => row.message === message).some((row) =>
       JSON.stringify(row.metadata).includes("req_fixture_1"),
     )).toBe(true);
+  });
+
+  it("persists HTTP and WebSocket rejections as one incident with the latest evidence", async () => {
+    const logger = {
+      ...createEndpointLogger(false, "en-US"),
+      warn: (message: string, ...metadata: LoggerMetadata[]): void => {
+        persistErrorLog("warn", message, undefined, metadata, "en-US");
+      },
+    };
+    logSecurityRejection(logger, {
+      endpoint: "test/HTTP",
+      reason: "unsafe-request-key",
+      keys: ["constructor"],
+      ip: "192.0.2.1",
+    });
+    logSecurityRejection(logger, {
+      endpoint: "/ws",
+      reason: "invalid-frame",
+      keys: ["descriptor.method"],
+      ip: "198.51.100.1",
+    });
+    await settle(1300);
+    expect(fingerprintsFor(SECURITY_REJECTION_MESSAGE).size).toBe(1);
+    expect(occurrencesFor(SECURITY_REJECTION_MESSAGE)).toBe(2);
+    expect(
+      upserts.findLast((row) => row.message === SECURITY_REJECTION_MESSAGE)?.metadata,
+    ).toContainEqual({
+      securityRejectionDetail: {
+        endpoint: "/ws",
+        reason: "invalid-frame",
+        keys: ["descriptor.method"],
+        ip: "198.51.100.1",
+      },
+    });
   });
 
   it("keeps different status codes and endpoints apart", async () => {

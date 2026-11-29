@@ -13,6 +13,7 @@ import {
   LEAD_ID_COOKIE_NAME,
 } from "@/env/constants";
 
+import { hasLoggedSecurityRejection } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { V1_API_PATH_REGEX } from "../../platforms/web/middleware/utils";
@@ -232,6 +233,7 @@ export function wrapErrorResponse(
   endpoint?: CreateApiEndpointAny | null,
   /** The incoming request - adds caller context (page, auth, client) to the log. */
   request?: NextRequest | null,
+  securityRejectionLogged = false,
 ): NextResponse<ErrorResponseType> {
   // Build clean error chain
   const { logChain, humanReadable } = buildErrorChain(error);
@@ -250,7 +252,9 @@ export function wrapErrorResponse(
     publicRoleDenial: error.publicRoleDenial === true,
   };
   const logMeta = { ...classMeta, ...requestMeta };
-  if (error.expected) {
+  if (securityRejectionLogged || hasLoggedSecurityRejection(error)) {
+    logger.debug("API security rejection response", classMeta);
+  } else if (error.expected) {
     // A benign, expected 4xx - a logged-out visitor's /me probe, or a public
     // caller hitting a role-gated endpoint. Not a fault; kept at debug so real
     // auth drops (a logged-IN user wrongly seen as public) stay visible at warn.

@@ -59,8 +59,14 @@ function hasOwnKey(target: ParsedObject | MergedObject, key: string): boolean {
  * merge or `obj[key] = value` copy would turn it into a prototype swap.
  * (`constructor` / `prototype` as JSON keys are ordinary own data.)
  */
-function dropUnsafeJsonKeys<T>(key: string, value: T): T | undefined {
-  return key === "__proto__" ? undefined : value;
+function dropUnsafeJsonKeys(onUnsafeKey?: (key: string) => void) {
+  return <T>(key: string, value: T): T | undefined => {
+    if (key === "__proto__") {
+      onUnsafeKey?.(key);
+      return undefined;
+    }
+    return value;
+  };
 }
 
 /**
@@ -98,14 +104,17 @@ function detachPrototypes(root: MergedValue): void {
  * Try to parse a value as JSON or coerce to appropriate type
  * Handles JSON objects/arrays, booleans, and numbers
  */
-function tryParseValue(value: string): ParsedValue {
+function tryParseValue(
+  value: string,
+  onUnsafeKey?: (key: string) => void,
+): ParsedValue {
   // Check if value looks like JSON (starts with { or [)
   if (
     (value.startsWith("{") && value.endsWith("}")) ||
     (value.startsWith("[") && value.endsWith("]"))
   ) {
     try {
-      return JSON.parse(value, dropUnsafeJsonKeys) as
+      return JSON.parse(value, dropUnsafeJsonKeys(onUnsafeKey)) as
         | ParsedObject
         | ParsedArray;
     } catch {
@@ -149,6 +158,7 @@ function tryParseValue(value: string): ParsedValue {
 export function parseSearchParams(
   searchParams: URLSearchParams,
   requestSchema?: z.ZodType,
+  onUnsafeKey?: (key: string) => void,
 ): ParsedObject {
   const result: ParsedObject = {};
 
@@ -159,6 +169,7 @@ export function parseSearchParams(
     // expected object" with the value sitting right there (prod 2026-11-14).
     const key = rawKey.replace(/\[([^\]\d][^\]]*)\]/g, ".$1");
     if (hasUnsafeKeySegment(key)) {
+      onUnsafeKey?.(rawKey);
       continue;
     }
     // Handle bracket notation for arrays: name[0], name[1], etc.
@@ -177,8 +188,8 @@ export function parseSearchParams(
             if (part) {
               if (
                 !hasOwnKey(current, part) ||
-                (!Array.isArray(current[part]) &&
-                  typeof current[part] !== "object")
+                typeof current[part] !== "object" ||
+                current[part] === null
               ) {
                 current[part] = {};
               }
@@ -194,7 +205,7 @@ export function parseSearchParams(
               current[lastPart] = [];
             }
             const arr = current[lastPart] as ParsedValue[];
-            arr[index] = tryParseValue(value);
+            arr[index] = tryParseValue(value, onUnsafeKey);
           }
         } else {
           if (
@@ -204,7 +215,7 @@ export function parseSearchParams(
             result[arrayKey] = [];
           }
           const arr = result[arrayKey] as ParsedValue[];
-          arr[index] = tryParseValue(value);
+          arr[index] = tryParseValue(value, onUnsafeKey);
         }
       }
     } else if (key.includes(".")) {
@@ -228,13 +239,13 @@ export function parseSearchParams(
 
       const lastPart = parts.at(-1);
       if (lastPart) {
-        current[lastPart] = tryParseValue(value);
+        current[lastPart] = tryParseValue(value, onUnsafeKey);
       }
     } else {
       // Simple key-value pair - try to parse as appropriate type
       result[key] = isStringQueryField(requestSchema, key)
         ? value
-        : tryParseValue(value);
+        : tryParseValue(value, onUnsafeKey);
     }
   }
 
@@ -250,6 +261,7 @@ export function parseSearchParams(
 function parseFormData(
   // eslint-disable-next-line restricted/restricted-syntax, @typescript-eslint/no-explicit-any -- Infrastructure: FormData type compatibility between Next.js and web standards
   formData: any,
+  onUnsafeKey?: (key: string) => void,
 ): Record<
   string,
   | string
@@ -281,6 +293,7 @@ function parseFormData(
   for (const [rawKey, value] of formData.entries()) {
     const key = rawKey.endsWith("[]") ? rawKey.slice(0, -2) : rawKey;
     if (hasUnsafeKeySegment(key)) {
+      onUnsafeKey?.(rawKey);
       continue;
     }
     if (key !== rawKey) {
@@ -344,7 +357,7 @@ function parseFormData(
               index
             ] =
               typeof value === "string"
-                ? (tryParseValue(value) as string)
+                ? (tryParseValue(value, onUnsafeKey) as string)
                 : value;
           }
         } else {
@@ -358,7 +371,7 @@ function parseFormData(
             index
           ] =
             typeof value === "string"
-              ? (tryParseValue(value) as string)
+              ? (tryParseValue(value, onUnsafeKey) as string)
               : value;
         }
       }
@@ -393,7 +406,9 @@ function parseFormData(
         const lastProp = propParts.at(-1);
         if (lastProp) {
           current[lastProp] =
-            typeof value === "string" ? tryParseValue(value) : value;
+            typeof value === "string"
+              ? tryParseValue(value, onUnsafeKey)
+              : value;
         }
       }
     } else if (key.includes(".")) {
@@ -492,6 +507,7 @@ function deepMerge(target: MergedObject, source: MergedObject): MergedObject {
 export async function parseRequestBody(
   request: NextRequest,
   logger: EndpointLogger,
+  onUnsafeKey?: (key: string) => void,
 ): Promise<
   Record<
     string,
@@ -540,11 +556,11 @@ export async function parseRequestBody(
         receivedCharacters = dataField.length;
         const jsonData = JSON.parse(
           dataField,
-          dropUnsafeJsonKeys,
+          dropUnsafeJsonKeys(onUnsafeKey),
         ) as MergedObject;
 
         bodyStage = "merge-multipart";
-        const fileFields = parseFormData(formData);
+        const fileFields = parseFormData(formData, onUnsafeKey);
         delete fileFields["data"];
         const merged = deepMerge(jsonData, fileFields);
 
@@ -569,7 +585,7 @@ export async function parseRequestBody(
       }
 
       // Standard FormData parsing (dot notation only)
-      const fields = parseFormData(formData);
+      const fields = parseFormData(formData, onUnsafeKey);
       detachPrototypes(fields);
       return fields;
     }
@@ -582,6 +598,7 @@ export async function parseRequestBody(
       const fields: Record<string, string> = {};
       for (const [key, value] of params.entries()) {
         if (key === "__proto__") {
+          onUnsafeKey?.(key);
           continue;
         }
         fields[key] = value;
@@ -616,7 +633,7 @@ export async function parseRequestBody(
 
     // Parse the JSON body
     bodyStage = "decode-json";
-    const body = JSON.parse(bodyText, dropUnsafeJsonKeys) as Record<
+    const body = JSON.parse(bodyText, dropUnsafeJsonKeys(onUnsafeKey)) as Record<
       string,
       | string
       | number

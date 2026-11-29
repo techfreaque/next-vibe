@@ -382,10 +382,10 @@ type WsChannelAccess =
         | "channel-format"
         | "descriptor-missing"
         | "endpoint-missing"
-        | "descriptor-mismatch"
         | "resolver-missing"
         | "resource-denied";
     }
+  | { allowed: false; reason: "descriptor-mismatch"; canonical: string }
   | {
       allowed: false;
       reason: "endpoint-permission";
@@ -425,9 +425,6 @@ export async function authorizeWsChannel(
   }
 
   if (!channel.startsWith("ws-")) {
-    logger.warn("[WS] Channel subscription denied — unknown format", {
-      channel,
-    });
     return { allowed: false, reason: "channel-format" };
   }
 
@@ -435,12 +432,6 @@ export async function authorizeWsChannel(
   // back out of the channel string; the descriptor is the source of truth and
   // the channel is re-derived from it server-side (anti-spoof).
   if (!descriptor) {
-    logger.warn(
-      "[WS] Channel subscription denied — endpoint channel without descriptor",
-      {
-        channel,
-      },
-    );
     return { allowed: false, reason: "descriptor-missing" };
   }
 
@@ -449,10 +440,6 @@ export async function authorizeWsChannel(
     (c) => c.key === descriptorKey(descriptor.endpointPath, descriptor.method),
   );
   if (!match) {
-    logger.warn("[WS] Channel subscription denied — no matching endpoint", {
-      channel,
-      descriptor: descriptorKey(descriptor.endpointPath, descriptor.method),
-    });
     return { allowed: false, reason: "endpoint-missing" };
   }
   const { entry } = match;
@@ -467,14 +454,7 @@ export async function authorizeWsChannel(
     logger,
   );
   if (canonical !== channel) {
-    logger.warn(
-      "[WS] Channel subscription denied — channel/descriptor mismatch",
-      {
-        requested: channel,
-        canonical,
-      },
-    );
-    return { allowed: false, reason: "descriptor-mismatch" };
+    return { allowed: false, reason: "descriptor-mismatch", canonical };
   }
 
   const { permissionsRegistry } =

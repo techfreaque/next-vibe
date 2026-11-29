@@ -261,13 +261,22 @@ const clientMessageSchema = z.discriminatedUnion("type", [
  * the trust boundary for inbound frames: the descriptor (used to rebuild +
  * authorize endpoint channels) is structurally validated here, not cast.
  */
-export function parseWsClientMessage(raw: string): WsClientMessage | null {
+export function parseWsClientMessage(
+  raw: string,
+  onInvalidKeys?: (keys: readonly string[]) => void,
+): WsClientMessage | null {
   try {
     const result = clientMessageSchema.safeParse(JSON.parse(raw));
-    return result.success ? result.data : null;
+    if (result.success) {
+      return result.data;
+    }
+    onInvalidKeys?.(result.error.issues.slice(0, 20).map((issue) =>
+      issue.path.length ? issue.path.join(".") : "frame",
+    ));
   } catch {
-    return null;
+    onInvalidKeys?.(["frame"]);
   }
+  return null;
 }
 
 // ============================================================================

@@ -37,6 +37,10 @@ import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { verifyCrawler } from "../../identity/middleware/lead-id/verified-crawler";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import {
+  logSecurityRejection,
+  securityClientIp,
+} from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { isWebSocketDrainActive } from "../../platforms/web/drain";
 import {
@@ -432,6 +436,8 @@ interface WsConnectionDataWithProxy extends WsConnectionData {
     Awaited<ReturnType<typeof authenticateWsRequest>>
   >["source"];
   guestIdentityRefreshSent?: boolean;
+  securityIp?: string | null;
+  browserHandshake?: boolean;
   proxyWs?: WebSocket;
 }
 
@@ -628,6 +634,11 @@ export function startWebSocketServer(
             ? suppliedRequestId
             : undefined;
 
+        const browserHandshake = req.headers.has("origin");
+        const securityIp = securityClientIp(
+          req.headers,
+          bunServer.requestIP(req)?.address,
+        );
         const handshakeStartedAt = performance.now();
         const clientRetry = url.searchParams.get("retry") === "1";
         const retryStartedAt =
@@ -725,12 +736,26 @@ export function startWebSocketServer(
             upgradeLocale,
           );
           if (!access.allowed) {
-            logger.warn("[WS] Upgrade channel denied", {
-              requestId,
-              channel,
-              socketAuthSource,
-              denial: access,
-            });
+            if (
+              access.reason === "channel-format" ||
+              (!browserHandshake && access.reason === "descriptor-missing")
+            ) {
+              logSecurityRejection(logger, {
+                endpoint: "/ws",
+                reason: access.reason,
+                keys: ["channel"],
+                ip: securityIp,
+                requestId,
+              });
+            } else {
+              logger.warn("[WS] Upgrade channel denied", {
+                requestId,
+                channel,
+                socketAuthSource,
+                denial: access,
+                ip: securityIp,
+              });
+            }
             return new Response("Forbidden", { status: 403 });
           }
         }
@@ -767,6 +792,8 @@ export function startWebSocketServer(
             connectorInstanceId,
             requestId,
             selfHub: selfHub || undefined,
+            browserHandshake,
+            securityIp,
             userAgent: req.headers.get("user-agent") ?? undefined,
           } satisfies WsConnectionDataWithProxy,
         });
@@ -890,12 +917,26 @@ export function startWebSocketServer(
         try {
           const rawStr =
             typeof raw === "string" ? raw : new TextDecoder().decode(raw);
-          const msg = parseWsClientMessage(rawStr);
+          let invalidKeys: readonly string[] = [];
+          const msg = parseWsClientMessage(rawStr, (keys) => {
+            invalidKeys = keys;
+          });
           ws.data.lastInboundFrame = msg?.type ?? "malformed";
           if (!msg) {
-            logger.warn("[WS] Ignored malformed client message", {
-              rawPreview: rawStr.slice(0, 200),
-            });
+            if (ws.data.browserHandshake) {
+              logger.warn("[WS] Ignored malformed client message", {
+                invalidKeys,
+                requestId: ws.data.requestId,
+              });
+            } else {
+              logSecurityRejection(logger, {
+                endpoint: "/ws",
+                reason: "invalid-frame",
+                keys: invalidKeys,
+                ip: ws.data.securityIp ?? null,
+                requestId: ws.data.requestId,
+              });
+            }
             return;
           }
 
@@ -909,6 +950,24 @@ export function startWebSocketServer(
               msg.locale,
             );
             if (!access.allowed) {
+              const malformed =
+                access.reason === "channel-format" ||
+                access.reason === "descriptor-missing" ||
+                access.reason === "endpoint-missing" ||
+                access.reason === "descriptor-mismatch";
+              if (
+                access.reason === "channel-format" ||
+                (!ws.data.browserHandshake && malformed)
+              ) {
+                logSecurityRejection(logger, {
+                  endpoint: "/ws",
+                  reason: access.reason,
+                  keys: msg.descriptor ? ["channel", "descriptor"] : ["channel"],
+                  ip: ws.data.securityIp ?? null,
+                  requestId: ws.data.requestId,
+                });
+                return;
+              }
               const identity = describeSubscribeIdentity(
                 ws.data.user,
                 msg.channel,
@@ -958,6 +1017,7 @@ export function startWebSocketServer(
                   denial: access,
                   isPublic: ws.data.user.isPublic,
                   socketAuthSource: ws.data.socketAuthSource,
+                  ip: ws.data.securityIp,
                   connectorInstanceId: ws.data.connectorInstanceId,
                   ...identity,
                   guestIdentityRefreshRequested:

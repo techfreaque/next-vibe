@@ -84,6 +84,19 @@ describe("parseRequestBody diagnostic privacy", () => {
     };
   }
 
+  it("reports removed keys through the parser without including their values", async () => {
+    const { logger } = captureDiagnostics();
+    const keys: string[] = [];
+    const request = new NextRequest(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: '{"nested":{"__proto__":"private","name":"kept"}}',
+    });
+    const body = await parseRequestBody(request, logger, (key) => keys.push(key));
+    expect(body).toEqual({ nested: { name: "kept" } });
+    expect(keys).toEqual(["__proto__"]);
+  });
+
   it("logs only safe metadata for malformed JSON and multipart JSON", async () => {
     const badJson = '{unquoted-private-narration: "synthetic-secret"}';
     const multipart = new FormData();

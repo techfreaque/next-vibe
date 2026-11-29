@@ -36,6 +36,7 @@ import {
 import type { WidgetData } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { logRejectedAuthorityKeys } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
 import { scopedTranslation as executeToolScopedTranslation } from "../i18n";
@@ -202,6 +203,29 @@ export class RouteExecutionExecutor {
       if (keyAudit) {
         const unknownKeys = keyAudit.unknownKeys.join(", ");
         const expectedKeys = keyAudit.expectedKeys.join(", ");
+        const rejected =
+          isEveryKeyUnknown(keyAudit) && params.platform !== Platform.CRON
+            ? fail({
+                message: tExecuteTool("errors.unknownInputKeys.noneReached", {
+                  toolName: effectiveToolName,
+                  unknownKeys,
+                  expectedKeys,
+                }),
+                errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              })
+            : null;
+        if (
+          rejected &&
+          params.platform === Platform.NEXT_API &&
+          logRejectedAuthorityKeys(
+            params.logger,
+            effectiveToolName,
+            keyAudit.unknownKeys,
+            rejected,
+          )
+        ) {
+          return rejected;
+        }
         // The CLI user and the AI model read the returned error inline.
         const logUnknown =
           isCliPlatform(params.platform) || params.platform === Platform.AI
@@ -215,15 +239,8 @@ export class RouteExecutionExecutor {
         });
         // Not one argument reaches the target: running it would use defaults
         // only. Stored cron inputs keep running (their target validates).
-        if (isEveryKeyUnknown(keyAudit) && params.platform !== Platform.CRON) {
-          return fail({
-            message: tExecuteTool("errors.unknownInputKeys.noneReached", {
-              toolName: effectiveToolName,
-              unknownKeys,
-              expectedKeys,
-            }),
-            errorType: ErrorResponseTypes.VALIDATION_ERROR,
-          });
+        if (rejected) {
+          return rejected;
         }
       }
 

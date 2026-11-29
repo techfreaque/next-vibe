@@ -12,6 +12,7 @@ import {
 import { Environment } from "next-vibe/env/env-util";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 import { NextResponse } from "next-vibe/ui/lib/request";
+import { z } from "zod";
 
 import {
   AUTH_TOKEN_COOKIE_NAME,
@@ -23,6 +24,12 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 
+import {
+  isAuthorityKey,
+  logSecurityRejection,
+  securityClientIp,
+  setHttpSecurityContext,
+} from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
 import { Platform } from "../../platforms/platforms";
 import { trackInFlightRequest } from "../../platforms/web/in-flight-requests";
@@ -140,6 +147,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
     const urlPathParams = resolvedParams as T["types"]["UrlVariablesOutput"];
     const requestId = resolveRequestId(request);
     const logger = createEndpointLogger(false, locale, { requestId });
+    setHttpSecurityContext(logger, request.headers);
     const traceStartedAt = TRANSPORT_TRACE_ENDPOINTS.has(endpointPath)
       ? Date.now()
       : null;
@@ -183,7 +191,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         // Our own client always echoes the cookie, so a rejection means the
         // page could not read it (duplicate cookie, foreign frame/webview)
         // or the request was not ours: say which from the wire.
-        logger.warn("[CSRF] Mutating request rejected", {
+        const csrfDetails = {
           reason: csrfCheck.reason,
           endpoint: endpoint.path.join("/"),
           method: endpoint.method,
@@ -224,7 +232,21 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
                   ? "same-origin"
                   : "different-origin",
           csrfRetry,
-        });
+        };
+        const securityRejection =
+          csrfCheck.reason === "csrf_cross_site" &&
+          originMatchesPublicApp === false &&
+          refererMatchesPublicApp !== true;
+        if (securityRejection) {
+          logSecurityRejection(logger, {
+            endpoint: endpointPath,
+            reason: csrfCheck.reason,
+            keys: ["origin", "sec-fetch-site"],
+            ip: securityClientIp(request.headers),
+          });
+        } else {
+          logger.warn("[CSRF] Mutating request rejected", csrfDetails);
+        }
         const { t: sharedT } = sharedScopedTranslation.scopedT(locale);
         const csrfResponse = wrapErrorResponse(
           // `errorTypes.forbidden` is the generic ErrorResponseTypes label and
@@ -239,6 +261,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           locale,
           endpoint,
           request,
+          securityRejection,
         );
         // Machine-readable marker: callApi re-reads the cookie and retries
         // once (a parallel response re-stamped the token between its cookie
@@ -304,13 +327,56 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       // Extract raw request data WITHOUT validation
       // genericHandler will handle all validation
       traceStage = "request-body";
+      const unsafeKeys = new Set<string>();
+      const recordUnsafeKey = (key: string): void => {
+        if (unsafeKeys.size < 20) {
+          unsafeKeys.add(key);
+        }
+      };
       const requestData =
         endpoint.method === Methods.GET
           ? parseSearchParams(
               request.nextUrl.searchParams,
               endpoint.requestSchema,
+              recordUnsafeKey,
             )
-          : await parseRequestBody(request, logger);
+          : await parseRequestBody(request, logger, recordUnsafeKey);
+      const requestSchema = endpoint.requestSchema;
+      const authorityKeys =
+        requestSchema instanceof z.ZodObject &&
+        typeof requestData === "object" &&
+        requestData !== null &&
+        !Array.isArray(requestData)
+          ? Object.keys(requestData).filter(
+              (key) =>
+                isAuthorityKey(key) &&
+                !Object.hasOwn(requestSchema.shape, key),
+            )
+          : [];
+      if (unsafeKeys.size > 0 || authorityKeys.length > 0) {
+        logSecurityRejection(logger, {
+          endpoint: endpointPath,
+          reason: unsafeKeys.size > 0
+            ? "unsafe-request-key"
+            : "unexpected-authority-keys",
+          keys: [...unsafeKeys, ...authorityKeys],
+          ip: securityClientIp(request.headers),
+        });
+        const { t } = sharedScopedTranslation.scopedT(locale);
+        const response = wrapErrorResponse(
+          fail({
+            message: t("errorTypes.validation_error"),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          }),
+          logger,
+          locale,
+          endpoint,
+          request,
+          true,
+        );
+        responseStatus = response.status;
+        return response;
+      }
 
       // Call shared generic handler (does auth, permissions, validation, business logic, email, SMS)
       traceStage = "endpoint";
