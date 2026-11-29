@@ -49,10 +49,14 @@ function PaymentResultBanner({
   // Whop appends its own `payment` (pay_ id) and `status` to the return
   // URL; a failed or canceled Whop checkout must not show "success".
   const whopStatus = searchParams.get("status");
+  const paymentParam = searchParams.get("payment");
+  const providerReturnStatus =
+    whopStatus === "failed" || whopStatus === "canceled" ? whopStatus : null;
+  const hasProviderPaymentReference = paymentParam?.startsWith("pay_") ?? false;
+  const checkoutProvider =
+    providerReturnStatus || hasProviderPaymentReference ? "whop" : null;
   const paymentStatus =
-    whopStatus === "failed" || whopStatus === "canceled"
-      ? "canceled"
-      : searchParams.get("payment");
+    providerReturnStatus === null ? paymentParam : "canceled";
   const paymentType =
     searchParams.get("type") === "credits" ? "credits" : "subscription";
   const logger = useLogger();
@@ -66,9 +70,19 @@ function PaymentResultBanner({
         operation: "checkoutReturn",
         paymentStatus,
         paymentType,
+        checkoutProvider,
+        providerReturnStatus,
+        hasProviderPaymentReference,
       });
     }
-  }, [logger, paymentStatus, paymentType]);
+  }, [
+    logger,
+    paymentStatus,
+    paymentType,
+    checkoutProvider,
+    providerReturnStatus,
+    hasProviderPaymentReference,
+  ]);
 
   if (paymentStatus !== "success" && paymentStatus !== "canceled") {
     return null;
