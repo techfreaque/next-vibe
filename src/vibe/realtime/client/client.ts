@@ -217,6 +217,13 @@ interface DropInfo {
   handshakeMs: number;
   handshakeTimedOut: boolean;
   handshakeContext: ReturnType<typeof readHandshakeContext>;
+  socketErrorPhase: "handshake" | "connected" | null;
+  lastValidFrame:
+    | "event"
+    | "batch"
+    | "subscribed"
+    | "guest-identity-changed"
+    | null;
   acknowledgedChannels: number;
   sinceLastFrameMs: number | null;
   msSinceVisibilityChange: number | null;
@@ -239,6 +246,7 @@ let lastFailedHandshakeCode: number | null = null;
 let lastFailedHandshakeContext:
   | (ReturnType<typeof readHandshakeContext> & {
       timedOut: boolean;
+      socketErrorPhase: DropInfo["socketErrorPhase"];
     })
   | null = null;
 let maxReconnectTimerOverrunMs = 0;
@@ -659,6 +667,8 @@ function connect(logger: EndpointLogger): void {
   const connectStartedAt = Date.now();
   const handshakeContext = readHandshakeContext();
   const ws = new WebSocket(url);
+  let socketErrorPhase: DropInfo["socketErrorPhase"] = null;
+  let lastValidFrame: DropInfo["lastValidFrame"] = null;
   sharedWs = ws;
   pendingHandshake = {
     requestId,
@@ -686,6 +696,7 @@ function connect(logger: EndpointLogger): void {
       });
       return;
     }
+    lastValidFrame = "type" in frame ? frame.type : "event";
     if (!("type" in frame)) {
       dispatch(frame, logger);
     } else if (frame.type === "batch") {
@@ -722,7 +733,11 @@ function connect(logger: EndpointLogger): void {
       lastFailedHandshakeRequestId = requestId;
       lastFailedHandshakeMs = closedAt - connectStartedAt;
       lastFailedHandshakeCode = event.code;
-      lastFailedHandshakeContext = { ...handshakeContext, timedOut };
+      lastFailedHandshakeContext = {
+        ...handshakeContext,
+        timedOut,
+        socketErrorPhase,
+      };
     }
     // Keep the first close of the episode. Recovery, the report timer, or
     // pagehide reports it once, even when several reconnects fail.
@@ -746,6 +761,8 @@ function connect(logger: EndpointLogger): void {
         handshakeMs: (socketOpenedAt ?? closedAt) - connectStartedAt,
         handshakeTimedOut: timedOut,
         handshakeContext,
+        socketErrorPhase,
+        lastValidFrame,
         acknowledgedChannels:
           socketOpenedAt === null
             ? 0
@@ -845,8 +862,12 @@ function connect(logger: EndpointLogger): void {
     }
   });
   ws.addEventListener("message", handleMessage);
+  ws.addEventListener("error", () => {
+    if (sharedWs === ws) {
+      socketErrorPhase = openedAt === null ? "handshake" : "connected";
+    }
+  });
   ws.addEventListener("close", handleClose);
-  // onerror is followed by onclose, which triggers reconnect.
 }
 
 function refreshHandshakeDeadline(): void {

@@ -89,6 +89,16 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     const { preWarmChannel, subscribeToChannel } = await import("./client");
     preWarmChannel("test", "en-US", logger);
     TestSocket.sockets[0]?.open();
+    TestSocket.sockets[0]?.dispatchEvent(
+      new MessageEvent("message", {
+        data: JSON.stringify({
+          type: "subscribed",
+          channel: "test",
+          cursor: 0,
+          complete: true,
+        }),
+      }),
+    );
     jest.advanceTimersByTime(250);
     TestSocket.sockets[0]?.drop(1012, "server drain");
     expect(errors).toEqual([]);
@@ -120,6 +130,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
           dropCause: "server-restart",
           attempts: 1,
           failedHandshakesDuringDrop: 0,
+          lastValidFrame: "subscribed",
           maxReconnectTimerOverrunMs: 0,
           offlineMs: 500,
           recovered: true,
@@ -135,8 +146,10 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       value: false,
     });
     fakeWindow.dispatchEvent(new Event("offline"));
+    TestSocket.sockets[1]?.dispatchEvent(new Event("error"));
     TestSocket.sockets[1]?.drop(1006, "offline");
     jest.advanceTimersByTime(1000);
+    TestSocket.sockets[2]?.dispatchEvent(new Event("error"));
     TestSocket.sockets[2]?.drop(1006, "retry failed");
     jest.advanceTimersByTime(19_000);
     // Hidden tab, failed upgrade: no background retry loop and no deadline
@@ -164,6 +177,8 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         ).searchParams.get("requestId"),
         lastFailedHandshakeMs: 0,
         lastFailedHandshakeCode: 1006,
+        lastFailedHandshakeContext: { socketErrorPhase: "handshake" },
+        socketErrorPhase: "connected",
         reconnectRequestId: new URL(
           TestSocket.sockets[3]?.url ?? "",
         ).searchParams.get("requestId"),
