@@ -30,6 +30,7 @@ import { z } from "zod";
 
 import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 
+import { coreEnv } from "../../core/env";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { CountryLanguageValues } from "../../core/i18n/core/config";
 import { parseError } from "../../core/utils/parse-error";
@@ -67,6 +68,7 @@ import {
   authorizeWsChannel,
   describeGuestLeadMismatch,
   describeSubscribeIdentity,
+  describeWsUpgradeOrigin,
   isRequestedUidLinkedLead,
 } from "./ws-channel-auth";
 import { closeSockets, terminateStragglers } from "./ws-drain-sweep";
@@ -682,7 +684,7 @@ export function startWebSocketServer(
                 entry.trimStart().startsWith(`${LEAD_ID_COOKIE_NAME}=`),
               ),
             userAgent,
-            origin: req.headers.get("origin") ?? undefined,
+            ...describeWsUpgradeOrigin(req.headers, url, coreEnv.NEXT_PUBLIC_APP_URL),
             ip,
             verifiedCrawler: verifiedCrawler?.id ?? null,
             // A retry of an earlier upgrade from the same tab (the browser

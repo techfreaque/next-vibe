@@ -31,6 +31,7 @@ import {
   authorizeWsChannel,
   describeGuestLeadMismatch,
   describeSubscribeIdentity,
+  describeWsUpgradeOrigin,
 } from "./ws-channel-auth";
 
 const pg = new PGlite();
@@ -65,6 +66,39 @@ const guest: JWTPublicPayloadType = {
   leadId: LEAD,
   roles: [UserPermissionRole.PUBLIC],
 };
+
+describe("WebSocket upgrade origin evidence", () => {
+  const backend = new URL("http://localhost:4000/ws");
+  const app = "https://app.example";
+  it("separates a foreign origin from a page on the ingress host", () => {
+    const headers = new Headers({
+      origin: "https://another.example",
+      "x-forwarded-host": "app.example",
+    });
+    expect(describeWsUpgradeOrigin(headers, backend, app)).toEqual({
+      originRelation: "other-web-origin",
+      originHostMatchesUpgradeHost: false,
+    });
+    headers.set("x-forwarded-host", "another.example:443");
+    expect(describeWsUpgradeOrigin(headers, backend, app)).toEqual({
+      originRelation: "other-web-origin",
+      originHostMatchesUpgradeHost: true,
+    });
+    headers.set("origin", app);
+    expect(describeWsUpgradeOrigin(headers, backend, app).originRelation).toBe("public-app");
+  });
+
+  it("retains absent and opaque origins without inferring a host", () => {
+    expect(describeWsUpgradeOrigin(new Headers(), backend, app)).toEqual({
+      originRelation: "absent",
+      originHostMatchesUpgradeHost: null,
+    });
+    expect(describeWsUpgradeOrigin(new Headers({ origin: "null" }), backend, app)).toEqual({
+      originRelation: "opaque",
+      originHostMatchesUpgradeHost: null,
+    });
+  });
+});
 
 describe("WebSocket guest authentication", () => {
   it("identifies an upgrade carrying only a lead cookie as a guest", async () => {
