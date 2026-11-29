@@ -3370,6 +3370,12 @@ export class CreditRepository {
           poolId: pool.poolId,
           feature,
           rolledBack: true,
+          shortfall: Math.max(0, amount - availableForFullCharge),
+          restriction: paidOnly
+            ? "paid-model"
+            : clusterLimited
+              ? "shared-allowance"
+              : "wallet-balance",
         });
         return fail({
           message: paidOnly

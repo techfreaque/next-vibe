@@ -181,6 +181,7 @@ export class PublicCapRepository {
           limitLeft: used === undefined ? null : roundCredits(limit - used),
           overLimitBy:
             used === undefined ? null : roundCredits(used + event.cost - limit),
+          resetAt: PublicCapRepository.nextReset().toISOString(),
           ...event.evidence,
         },
       },

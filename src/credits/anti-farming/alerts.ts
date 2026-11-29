@@ -144,7 +144,16 @@ export async function maybeSendBurstAlert(
         });
       }
     }
-    logger.warn("Anti-farming burst alert", { eventsInWindow, sent });
+    logger.warn("Anti-farming burst alert", {
+      eventsInWindow,
+      threshold: BURST_ALERT_THRESHOLD,
+      windowMinutes: BURST_ALERT_WINDOW_MINUTES,
+      networkCount: new Set(rows.map(({ subnet }) => subnet).filter(Boolean))
+        .size,
+      dominantKind: rows[0]?.kind,
+      dominantBucketEvents: Number(rows[0]?.events ?? 0),
+      sent,
+    });
     return sent;
   } catch (error) {
     logger.error("Anti-farming burst alert check failed", parseError(error));
