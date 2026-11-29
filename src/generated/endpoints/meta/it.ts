@@ -31365,9 +31365,15 @@ export const endpointsMeta: EndpointMeta[] = [
     tags: ["Costruzione di elettroni"],
     examples: {
       inputs: {
-        default: { viBuild: true, generate: true, platform: "current" },
-        packageOnly: { viBuild: false, generate: false, platform: "current" },
-        allPlatforms: { viBuild: true, generate: true, platform: "all" },
+        default: { viBuild: true, generate: true, target: "current" },
+        packageOnly: { viBuild: false, generate: false, target: "current" },
+        allPlatforms: { viBuild: true, generate: true, target: "all" },
+        installer: {
+          viBuild: false,
+          generate: false,
+          target: "linux",
+          app: "installer",
+        },
       },
       responses: {
         default: {
@@ -31384,6 +31390,11 @@ export const endpointsMeta: EndpointMeta[] = [
           success: true,
           output: "✅ Electron app packaged for all platforms",
           duration: 120000,
+        },
+        installer: {
+          success: true,
+          output: "✅ Desktop installer packaged",
+          duration: 60000,
         },
       },
     },
