@@ -509,6 +509,7 @@ async function upsertErrorLog(row: PendingRow): Promise<void> {
           stackTrace: row.stackTrace,
           metadata: row.metadata,
           resolved: false,
+          // The generated last_seen follows this timestamp on every recurrence.
           createdAt: sql`now()`,
         },
       });

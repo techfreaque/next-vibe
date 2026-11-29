@@ -1,0 +1,1 @@
+ALTER TABLE "error_logs" ADD COLUMN "last_seen" timestamp GENERATED ALWAYS AS ("created_at") STORED NOT NULL;

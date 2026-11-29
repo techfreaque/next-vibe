@@ -5,6 +5,7 @@
  * Cleaned up by a daily task (6-month / 100K row retention).
  */
 
+import { sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -63,8 +64,13 @@ export const errorLogs = pgTable(
     /** When this error was first seen (set on INSERT, never updated) */
     firstSeen: timestamp("first_seen").defaultNow().notNull(),
 
-    /** When this error was last seen (updated on each upsert) */
+    /** When this error was last seen (updated on each upsert). */
     createdAt: timestamp("created_at").defaultNow().notNull(),
+
+    /** Also tracks recurrences written by older app instances during rollout. */
+    lastSeen: timestamp("last_seen")
+      .generatedAlwaysAs(sql`"created_at"`)
+      .notNull(),
     /** Log level */
     level: text("level", {
       enum: ["error", "warn"],
