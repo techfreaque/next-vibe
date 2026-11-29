@@ -119,7 +119,7 @@ export function queryKeysForLog(searchParams: URLSearchParams): string[] {
  * values, no body, no cookie/token values. Query KEYS are kept: the 2026-11-29
  * outage came from a `?__proto__[x]=` key and no log could show it.
  */
-function describeRequestForLog(request: NextRequest): {
+export function describeRequestForLog(request: NextRequest): {
   method: string;
   path: string;
   queryKeys: string[];

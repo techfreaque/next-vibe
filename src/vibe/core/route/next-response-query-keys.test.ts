@@ -1,14 +1,21 @@
 import { describe, expect, it, mock, spyOn } from "bun:test";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
 import { NextRequest } from "next-vibe/ui/lib/request";
+import { z } from "zod";
 
 import summaryDefinitions from "@/users/summary/definition";
 
-import { SECURITY_REJECTION_MESSAGE } from "../../logger/security-event";
+import {
+  SECURITY_REJECTION_MESSAGE,
+  setHttpSecurityContext,
+} from "../../logger/security-event";
 import * as serverLogger from "../../logger/server";
+import { Platform } from "../../platforms/platforms";
+import { Methods } from "../definition/enums";
 import { createNextHandler } from "./next-handler";
 
-import { queryKeysForLog } from "./next-response";
+import { describeRequestForLog, queryKeysForLog } from "./next-response";
+import { validateHandlerRequestData } from "./request-validator";
 import { success } from "./response.schema";
 
 describe("queryKeysForLog", () => {
@@ -31,6 +38,57 @@ describe("queryKeysForLog", () => {
     expect(keys).toHaveLength(30);
     expect(keys.every((key) => key.length <= 80)).toBe(true);
   });
+});
+
+it("links a rejected request schema to the HTTP caller without recording values", () => {
+  const locale = "en-US";
+  const error = mock(() => undefined);
+  const logger = { ...serverLogger.createEndpointLogger(false, locale), error };
+  const request = new NextRequest(
+    "https://example.test/api/en-US/users/summary?page=-1&token=fixture-secret",
+    {
+      headers: {
+        authorization: "Bearer fixture-credential",
+        "sec-fetch-site": "same-origin",
+        "user-agent": "fixture curl/1.0",
+      },
+    },
+  );
+  setHttpSecurityContext(logger, request.headers, () =>
+    describeRequestForLog(request),
+  );
+
+  const result = validateHandlerRequestData(
+    {
+      requestSchema: z.object({ page: z.number().positive() }),
+      requestUrlPathParamsSchema: z.object({}),
+    },
+    {
+      method: Methods.GET,
+      requestData: { page: -1 },
+      urlParameters: {},
+      locale,
+      endpointPath: "users/summary/GET",
+    },
+    logger,
+    Platform.NEXT_API,
+    summaryDefinitions.GET,
+  );
+
+  expect(result.success).toBe(false);
+  expect(error).toHaveBeenCalledWith(
+    "Validation error details",
+    expect.objectContaining({
+      httpValidationDetail: expect.objectContaining({
+        auth: "bearer",
+        client: "script",
+        fetchSite: "same-origin",
+        queryKeys: ["page", "token"],
+      }),
+    }),
+  );
+  expect(JSON.stringify(error.mock.calls)).not.toContain("fixture-secret");
+  expect(JSON.stringify(error.mock.calls)).not.toContain("fixture-credential");
 });
 
 it("answers a request with an unsafe key once and skips the endpoint handler", async () => {

@@ -48,7 +48,11 @@ import { matchesAppOrigin, validateCsrf } from "./csrf";
 import { ErrorResponseError } from "./error-response-error";
 import { type ApiHandlerOptions, createGenericHandler } from "./handler";
 import { parseRequestBody, parseSearchParams } from "./next-request-parser";
-import { wrapErrorResponse, wrapSuccessResponse } from "./next-response";
+import {
+  describeRequestForLog,
+  wrapErrorResponse,
+  wrapSuccessResponse,
+} from "./next-response";
 import {
   ErrorResponseTypes,
   fail,
@@ -147,7 +151,9 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
     const urlPathParams = resolvedParams as T["types"]["UrlVariablesOutput"];
     const requestId = resolveRequestId(request);
     const logger = createEndpointLogger(false, locale, { requestId });
-    setHttpSecurityContext(logger, request.headers);
+    setHttpSecurityContext(logger, request.headers, () =>
+      describeRequestForLog(request),
+    );
     const traceStartedAt = TRANSPORT_TRACE_ENDPOINTS.has(endpointPath)
       ? Date.now()
       : null;

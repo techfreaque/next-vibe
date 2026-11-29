@@ -18,7 +18,10 @@ import {
   type NewErrorLog,
 } from "./error-monitor/db";
 import { REFUSAL_DETAIL_LOG_KEY } from "./refusal-detail";
-import { SECURITY_REJECTION_DETAIL_KEY } from "./security-event";
+import {
+  HTTP_VALIDATION_DETAIL_KEY,
+  SECURITY_REJECTION_DETAIL_KEY,
+} from "./security-event";
 import { serializeLogValue } from "./serialize";
 import { sanitizeLogText } from "./telemetry-privacy";
 import { type ErrorLogLevel, type LoggerMetadata } from "./types";
@@ -136,6 +139,7 @@ const BASE_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   // keeps the latest detail and counts occurrences.
   REFUSAL_DETAIL_LOG_KEY,
   SECURITY_REJECTION_DETAIL_KEY,
+  HTTP_VALIDATION_DETAIL_KEY,
 ]);
 
 /**

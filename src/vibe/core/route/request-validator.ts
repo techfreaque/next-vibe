@@ -8,6 +8,7 @@ import "server-only";
 
 import type { z } from "zod";
 
+import { httpValidationEvidence } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import {
   isAgentPlatform,
@@ -134,6 +135,11 @@ export function validateHandlerRequestData<
       return localeResult;
     }
     const validatedLocale = localeResult.data;
+    const logEvidence =
+      platform === Platform.NEXT_API
+        ? (): ReturnType<typeof httpValidationEvidence> =>
+            httpValidationEvidence(logger)
+        : undefined;
 
     const urlValidation = validateData(
       context.urlParameters,
@@ -143,6 +149,7 @@ export function validateHandlerRequestData<
       `${context.endpointPath}/url-params`,
       validatedLocale,
       endpointDefinition,
+      logEvidence,
     );
     if (!urlValidation.success) {
       const logUrl =
@@ -197,6 +204,7 @@ export function validateHandlerRequestData<
       context.endpointPath,
       validatedLocale,
       endpointDefinition,
+      logEvidence,
     );
     if (!requestValidation.success) {
       const logReq =

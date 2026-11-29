@@ -1,9 +1,10 @@
 import { isIP } from "node:net";
 
 import type { ErrorResponseType } from "../core/route/response.schema";
-import type { EndpointLogger } from "./types";
+import type { EndpointLogger, LoggerMetadata } from "./types";
 
 export const SECURITY_REJECTION_DETAIL_KEY = "securityRejectionDetail";
+export const HTTP_VALIDATION_DETAIL_KEY = "httpValidationDetail";
 export const SECURITY_REJECTION_MESSAGE =
   "[Security] Malformed or unauthorized input rejected";
 
@@ -49,15 +50,28 @@ export function logSecurityRejection(
 
 const httpRejectionContext = new WeakMap<
   EndpointLogger,
-  { ip: string | null }
+  { ip: string | null; describeRequest?: () => LoggerMetadata }
 >();
 const loggedRejections = new WeakSet<ErrorResponseType>();
 
 export function setHttpSecurityContext(
   logger: EndpointLogger,
   headers: Headers,
+  describeRequest?: () => LoggerMetadata,
 ): void {
-  httpRejectionContext.set(logger, { ip: securityClientIp(headers) });
+  httpRejectionContext.set(logger, {
+    ip: securityClientIp(headers),
+    describeRequest,
+  });
+}
+
+export function httpValidationEvidence(logger: EndpointLogger): {
+  [HTTP_VALIDATION_DETAIL_KEY]?: LoggerMetadata;
+} {
+  const describeRequest = httpRejectionContext.get(logger)?.describeRequest;
+  return describeRequest
+    ? { [HTTP_VALIDATION_DETAIL_KEY]: describeRequest() }
+    : {};
 }
 
 /** These are internal authorization fields. A route can explicitly declare one. */
@@ -80,7 +94,7 @@ export function logRejectedAuthorityKeys(
     endpoint,
     reason: "unexpected-authority-keys",
     keys: unknownKeys.filter(isAuthorityKey),
-    ...context,
+    ip: context.ip,
   });
   loggedRejections.add(error);
   return error;

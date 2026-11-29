@@ -4,7 +4,7 @@ import hindiZodLocale from "zod/v4/locales/hi.js";
 import slovakZodLocale from "zod/v4/locales/sk.js";
 
 import { sanitizeLogText } from "../../logger/telemetry-privacy";
-import type { EndpointLogger } from "../../logger/types";
+import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import type { Platform } from "../../platforms/platforms";
 import { isAgentPlatform, isCliPlatform } from "../../platforms/platforms";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
@@ -50,6 +50,7 @@ export function validateData<TSchema extends z.ZodType>(
    * response payloads), where an example command would be misleading.
    */
   endpoint?: CreateApiEndpointAny | null,
+  logEvidence?: () => Record<string, LoggerMetadata>,
 ): ResponseType<z.infer<TSchema>> {
   if (isEmptyObjectSchema(schema)) {
     return { success: true, data: {} as z.infer<TSchema> };
@@ -107,6 +108,7 @@ export function validateData<TSchema extends z.ZodType>(
           .slice(0, MAX_LOGGED_ISSUES)
           .map((e: ZodIssue) => summarizeIssueForLog(e)),
         formattedErrors,
+        ...logEvidence?.(),
       });
       // The CLI is the only surface with room for the example command and the
       // --interactive hint; every other surface gets the compact field list.
