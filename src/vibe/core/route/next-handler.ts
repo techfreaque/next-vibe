@@ -317,6 +317,9 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       const result = await genericHandler({
         data: requestData as T["types"]["RequestOutput"],
         urlPathParams,
+        // Explicit own key: the handler authenticates from the request. A
+        // missing key would let a polluted Object.prototype.user skip auth.
+        user: undefined,
         locale,
         logger,
         platform: Platform.NEXT_API,

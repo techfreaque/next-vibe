@@ -97,14 +97,31 @@ function userAgentFamily(userAgent: string | null): string {
     : family;
 }
 
+const MAX_LOGGED_QUERY_KEYS = 30;
+const MAX_LOGGED_QUERY_KEY_LENGTH = 80;
+
+/** Distinct query-string key names (never values), bounded for the log row. */
+export function queryKeysForLog(searchParams: URLSearchParams): string[] {
+  const keys = new Set<string>();
+  for (const key of searchParams.keys()) {
+    keys.add(key.slice(0, MAX_LOGGED_QUERY_KEY_LENGTH));
+    if (keys.size === MAX_LOGGED_QUERY_KEYS) {
+      break;
+    }
+  }
+  return [...keys];
+}
+
 /**
  * Request context for an API error log line: enough to find the caller (which
  * page fired it, logged in or not, which client) without secrets - no query
- * strings, no body, no cookie/token values.
+ * values, no body, no cookie/token values. Query KEYS are kept: the 2026-11-29
+ * outage came from a `?__proto__[x]=` key and no log could show it.
  */
 function describeRequestForLog(request: NextRequest): {
   method: string;
   path: string;
+  queryKeys: string[];
   referer: string | null;
   auth: "bearer" | "cookie" | "none";
   hasLeadCookie: boolean;
@@ -116,6 +133,7 @@ function describeRequestForLog(request: NextRequest): {
   return {
     method: request.method,
     path: sanitizeTelemetryUrl(request.nextUrl.pathname) ?? "/",
+    queryKeys: queryKeysForLog(request.nextUrl.searchParams),
     referer: sanitizeTelemetryUrl(request.headers.get("referer")),
     auth: request.headers.get("authorization")
       ? "bearer"
@@ -261,6 +279,7 @@ export function wrapErrorResponse(
         refusalDetail: {
           chain: logChain.join("\n"),
           path: requestMeta?.path ?? null,
+          queryKeys: requestMeta?.queryKeys ?? null,
           referer: requestMeta?.referer ?? null,
           client: requestMeta?.client ?? null,
           hasLeadCookie: requestMeta?.hasLeadCookie ?? null,
@@ -297,6 +316,7 @@ export function wrapErrorResponse(
         refusalDetail: {
           chain: logChain.join("\n"),
           path: requestMeta?.path ?? null,
+          queryKeys: requestMeta?.queryKeys ?? null,
           referer: requestMeta?.referer ?? null,
           client: requestMeta?.client ?? null,
           hasLeadCookie: requestMeta?.hasLeadCookie ?? null,

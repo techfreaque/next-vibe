@@ -59,6 +59,7 @@ import { UserDetailLevel } from "../user/enum";
 import { UserRepository } from "../user/repository";
 import { type AuthContext } from "./base-auth-handler";
 import { getPlatformAuthHandler } from "./factory";
+import { parseTrustedJwtPayload } from "./trusted-payload";
 import type {
   InferUserType,
   JwtPayloadType,
@@ -951,10 +952,27 @@ export class AuthRepository {
       // Get platform-specific storage handler
       const authHandler = getPlatformAuthHandler(context.platform);
 
-      // If JWT payload provided directly (e.g., from CLI), use it
-      if (context.jwtPayload) {
+      // If JWT payload provided directly (e.g., from CLI), use it. Only an OWN
+      // property counts: an inherited one (polluted Object.prototype) would let
+      // a request impersonate any user id with that user's real DB roles.
+      const providedPayload = Object.hasOwn(context, "jwtPayload")
+        ? context.jwtPayload
+        : undefined;
+      if (providedPayload !== undefined) {
+        const trusted = parseTrustedJwtPayload(providedPayload);
+        if (!trusted.ok) {
+          logger.error("Refused malformed provided JWT payload", {
+            platform: context.platform,
+            reason: trusted.reason,
+          });
+          const { t } = scopedTranslation.scopedT(context.locale);
+          return fail({
+            message: t("errors.session_retrieval_failed"),
+            errorType: ErrorResponseTypes.UNAUTHORIZED,
+          });
+        }
         logger.debug("Using provided JWT payload");
-        return success(context.jwtPayload);
+        return success(trusted.payload);
       }
 
       // API-key surface (/api/<locale>/v1/*): keys authenticate here and

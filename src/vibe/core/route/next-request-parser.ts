@@ -64,6 +64,37 @@ function dropUnsafeJsonKeys<T>(key: string, value: T): T | undefined {
 }
 
 /**
+ * Re-parent every plain object of parsed request data onto a null prototype,
+ * in place. Zod reads each schema key with `input[key]`, so on a normal object
+ * a polluted Object.prototype would fill every MISSING optional field of every
+ * request (mass assignment across all users). With no prototype, a missing key
+ * stays missing. Files and other class instances are left alone. Iterative, so
+ * deeply nested JSON cannot overflow the stack.
+ */
+function detachPrototypes(root: MergedValue): void {
+  const pending: MergedValue[] = [root];
+  while (pending.length > 0) {
+    const value = pending.pop();
+    if (typeof value !== "object" || value === null) {
+      continue;
+    }
+    if (Array.isArray(value)) {
+      for (const item of value) {
+        pending.push(item);
+      }
+      continue;
+    }
+    if (Object.getPrototypeOf(value) !== Object.prototype) {
+      continue;
+    }
+    Object.setPrototypeOf(value, null);
+    for (const child of Object.values(value)) {
+      pending.push(child);
+    }
+  }
+}
+
+/**
  * Try to parse a value as JSON or coerce to appropriate type
  * Handles JSON objects/arrays, booleans, and numbers
  */
@@ -207,6 +238,7 @@ export function parseSearchParams(
     }
   }
 
+  detachPrototypes(result);
   return result;
 }
 
@@ -516,6 +548,7 @@ export async function parseRequestBody(
         delete fileFields["data"];
         const merged = deepMerge(jsonData, fileFields);
 
+        detachPrototypes(merged);
         logger.debug("Parsed mixed FormData + JSON request", {
           jsonFieldCount: Object.keys(jsonData).length,
           multipartFieldCount: Object.keys(fileFields).length,
@@ -536,7 +569,9 @@ export async function parseRequestBody(
       }
 
       // Standard FormData parsing (dot notation only)
-      return parseFormData(formData);
+      const fields = parseFormData(formData);
+      detachPrototypes(fields);
+      return fields;
     }
 
     // Handle application/x-www-form-urlencoded (e.g. RFC 8058 one-click
@@ -551,6 +586,7 @@ export async function parseRequestBody(
         }
         fields[key] = value;
       }
+      detachPrototypes(fields);
       return fields;
     }
 
@@ -573,7 +609,9 @@ export async function parseRequestBody(
           pathname: sanitizeTelemetryUrl(request.nextUrl.pathname),
         });
       }
-      return {};
+      const empty = {};
+      detachPrototypes(empty);
+      return empty;
     }
 
     // Parse the JSON body
@@ -586,6 +624,7 @@ export async function parseRequestBody(
       | null
       | Record<string, string | number | boolean | null>
     >;
+    detachPrototypes(body);
     return body;
   } catch {
     // Decoder exceptions may include raw input, field names or filenames.
@@ -598,6 +637,8 @@ export async function parseRequestBody(
     });
     // If parsing fails, return empty object
     // genericHandler will handle validation errors
-    return {};
+    const empty = {};
+    detachPrototypes(empty);
+    return empty;
   }
 }

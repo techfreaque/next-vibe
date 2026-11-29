@@ -249,7 +249,7 @@ describe("request parsing never pollutes prototypes", () => {
     });
     const body = await parseRequestBody(req, silentLogger);
     expect(body).toEqual({ name: "ok", nested: {} });
-    expect(Object.getPrototypeOf(body)).toBe(Object.prototype);
+    expect(Object.getPrototypeOf(body)).toBe(null);
     assertClean();
   });
 
@@ -280,7 +280,107 @@ describe("request parsing never pollutes prototypes", () => {
     });
     const body = await parseRequestBody(req, silentLogger);
     expect(body).toEqual({ "List-Unsubscribe": "One-Click" });
-    expect(Object.getPrototypeOf(body)).toBe(Object.prototype);
+    expect(Object.getPrototypeOf(body)).toBe(null);
     assertClean();
+  });
+});
+
+/**
+ * Hardening after the 2026-11-29 outage: even if Object.prototype IS polluted
+ * (some other bug, some dependency), parsed request data must not pick up the
+ * inherited value. Zod reads `input[key]` per schema key, so a normal object
+ * would fill every missing optional field of every request.
+ */
+describe("parsed request data has no prototype to inherit from", () => {
+  const schema = z.object({
+    name: z.string(),
+    role: z.string().optional(),
+    nested: z.object({ isAdmin: z.boolean().optional() }).optional(),
+  });
+  const url = "https://example.test/api/en-US/vibe/env/settings";
+  const silentLogger: EndpointLogger = {
+    isDebugEnabled: false,
+    debug: () => undefined,
+    error: () => undefined,
+    info: () => undefined,
+    warn: () => undefined,
+    vibe: () => undefined,
+  };
+
+  function withPollution<T>(run: () => T): T {
+    Object.defineProperty(Object.prototype, "role", {
+      value: "enums.userRole.admin",
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
+    Object.defineProperty(Object.prototype, "isAdmin", {
+      value: true,
+      enumerable: true,
+      configurable: true,
+      writable: true,
+    });
+    try {
+      return run();
+    } finally {
+      Reflect.deleteProperty(Object.prototype, "role");
+      Reflect.deleteProperty(Object.prototype, "isAdmin");
+    }
+  }
+
+  it("query data: missing optional fields stay missing under pollution", () => {
+    const parsed = parseSearchParams(
+      new URLSearchParams("name=ok&nested.x=1"),
+    );
+    expect(Object.getPrototypeOf(parsed)).toBe(null);
+    const result = withPollution(() => schema.safeParse(parsed));
+    expect(result.success).toBe(true);
+    expect(result.data?.role).toBeUndefined();
+    expect(result.data?.nested?.isAdmin).toBeUndefined();
+  });
+
+  it("query JSON values are detached too", () => {
+    const parsed = parseSearchParams(
+      new URLSearchParams(`name=ok&nested={"x":1}`),
+    );
+    const result = withPollution(() => schema.safeParse(parsed));
+    expect(result.data?.nested?.isAdmin).toBeUndefined();
+  });
+
+  it("JSON body: missing optional fields stay missing under pollution", async () => {
+    const req = new NextRequest(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: "ok", nested: {} }),
+    });
+    const body = await parseRequestBody(req, silentLogger);
+    const result = withPollution(() => schema.safeParse(body));
+    expect(result.success).toBe(true);
+    expect(result.data?.role).toBeUndefined();
+    expect(result.data?.nested?.isAdmin).toBeUndefined();
+  });
+
+  it("multipart body keeps files intact while detaching objects", async () => {
+    const multipart = new FormData();
+    multipart.set("data", JSON.stringify({ name: "ok", nested: {} }));
+    multipart.set("fileUpload.file", new File(["fixture"], "a.csv"));
+    const req = new NextRequest(url, { method: "POST", body: multipart });
+    const body = await parseRequestBody(req, silentLogger);
+    expect(Object.getPrototypeOf(body)).toBe(null);
+    const upload = body["fileUpload"];
+    expect(
+      typeof upload === "object" && upload !== null && "file" in upload
+        ? upload.file instanceof File
+        : false,
+    ).toBe(true);
+    const result = withPollution(() => schema.safeParse(body));
+    expect(result.data?.role).toBeUndefined();
+  });
+
+  it("the same input on a normal object WOULD inherit (control)", () => {
+    const result = withPollution(() =>
+      schema.safeParse({ name: "ok", nested: {} }),
+    );
+    expect(result.data?.role).toBe("enums.userRole.admin");
   });
 });

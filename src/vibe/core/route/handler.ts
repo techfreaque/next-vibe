@@ -12,8 +12,12 @@ import type { z } from "zod";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
+import { parseTrustedJwtPayload } from "../../identity/auth/trusted-payload";
 import type { UserRoleValue } from "../../identity/roles/enum";
-import { filterUserPermissionRoles } from "../../identity/roles/enum";
+import {
+  filterUserPermissionRoles,
+  UserPermissionRole,
+} from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import {
@@ -34,6 +38,7 @@ import {
 import { permissionsRegistry } from "../permissions/registry";
 import type { WidgetData } from "../utils/json";
 import { parseError } from "../utils/parse-error";
+import { checkPrototypeIntegrity } from "../utils/prototype-guard";
 import {
   type MessagingHandlerOptions,
   type MessagingMethodConfig,
@@ -260,31 +265,66 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
 ): GenericHandlerReturnType<T> {
   const { endpoint, handler, requestDefaults, fieldDefaults } = options;
 
-  const genericHandler: GenericHandlerReturnType<T> = async ({
-    data,
-    urlPathParams,
-    user: providedUser,
-    locale,
-    logger,
-    platform,
-    request,
-    cronTaskId,
-    toolExecutionContext,
-  }): Promise<HandlerResponse<T["types"]["ResponseOutput"]>> => {
+  const genericHandler: GenericHandlerReturnType<T> = async (
+    params,
+  ): Promise<HandlerResponse<T["types"]["ResponseOutput"]>> => {
+    const {
+      data,
+      urlPathParams,
+      locale,
+      logger,
+      platform,
+      request,
+      cronTaskId,
+      toolExecutionContext,
+    } = params;
+    // A provided user skips authentication, so it must be an OWN property:
+    // destructuring a missing `user` reads Object.prototype.user, and one
+    // polluting request would run every later request as that identity
+    // (prod outage 2026-11-29).
+    const providedUser = Object.hasOwn(params, "user")
+      ? params.user
+      : undefined;
+
     // For inline endpoints (`createEndpoint` from create.ts) this resolves to a
     // pass-through that returns the key unchanged - their copy IS the key.
     const { t } = endpoint.scopedTranslation.scopedT(locale);
     const { t: tCredits } = creditsScopedTranslation.scopedT(locale);
 
+    // 0. A polluted Object.prototype can fill any optional field on any object
+    // (identity, roles, request data). Fail closed until the renderer restarts.
+    if (!checkPrototypeIntegrity(logger)) {
+      return fail({
+        message: sharedScopedTranslation
+          .scopedT(locale)
+          .t("errors.authenticationFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+
     // 1. Authenticate user - call authRepository directly if user not provided
     let user: InferJwtPayloadTypeFromRoles<T["allowedRoles"]>;
-    if (providedUser) {
+    if (providedUser !== undefined) {
+      const trusted = parseTrustedJwtPayload(providedUser);
+      if (!trusted.ok) {
+        logger.error("[Generic Handler] Refused malformed provided user", {
+          routePath: `${endpoint.path.join("/")}/${endpoint.method}`,
+          platform,
+          reason: trusted.reason,
+        });
+        return fail({
+          message: sharedScopedTranslation
+            .scopedT(locale)
+            .t("errors.authenticationFailed"),
+          errorType: ErrorResponseTypes.UNAUTHORIZED,
+        });
+      }
       user = providedUser as InferJwtPayloadTypeFromRoles<T["allowedRoles"]>;
     } else {
       const { AuthRepository } = await import("../../identity/auth/repository");
       const authUser = await AuthRepository.getAuthMinimalUser(
         endpoint.allowedRoles,
-        { platform, locale, request },
+        { platform, locale, request, jwtPayload: undefined },
         logger,
       );
 
@@ -318,6 +358,24 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       return resolveEndpointAccessDenial(accessValidation.denial, locale);
     }
 
+    // Audit trail for admin HTTP requests: admin GETs leave no DB row, so
+    // without this an admin read (or a hijacked admin identity) is invisible.
+    if (
+      request &&
+      !user.isPublic &&
+      filterUserPermissionRoles(user.roles).includes(UserPermissionRole.ADMIN)
+    ) {
+      logger.info("[Audit] Admin request", {
+        routePath: `${endpoint.path.join("/")}/${endpoint.method}`,
+        userId: user.isPublic ? null : user.id,
+        platform,
+        ip:
+          request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+          request.headers.get("x-real-ip")?.trim() ||
+          null,
+      });
+    }
+
     // 3. Validate request data using request validator
     // Build a role- and platform-filtered schema so fields gated by `visibleFor`
     // or `hiddenForPlatforms` are stripped - schema-level security guarantee.
@@ -348,6 +406,16 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       });
       if (patch && Object.keys(patch).length > 0) {
         resolvedData = { ...data, ...patch } as typeof data;
+        // Keep the parser's null prototype (see next-request-parser
+        // detachPrototypes): Zod must never read a missing field from
+        // Object.prototype.
+        if (
+          typeof data === "object" &&
+          data !== null &&
+          Object.getPrototypeOf(data) === null
+        ) {
+          Object.setPrototypeOf(resolvedData, null);
+        }
       }
     }
 

@@ -642,8 +642,8 @@ export function generateSchemaForUsage<F, Usage extends FieldUsage>(
     if (!userRoles) {
       return true; // no caller context - static build, skip enforcement
     }
-    if (childField.visibleFor.length === 0) {
-      return false; // explicitly empty → no one sees it
+    if (childField.visibleFor.length === 0 || !Array.isArray(userRoles)) {
+      return false; // explicitly empty (or malformed roles) → no one sees it
     }
     return childField.visibleFor.some((role) => userRoles.includes(role));
   };
@@ -1140,7 +1140,7 @@ function isFieldHidden(
   // visibleFor check
   if (field.visibleFor !== undefined) {
     if (userRoles) {
-      if (field.visibleFor.length === 0) {
+      if (field.visibleFor.length === 0 || !Array.isArray(userRoles)) {
         return true;
       }
       if (!field.visibleFor.some((role) => userRoles.includes(role))) {

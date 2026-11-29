@@ -107,6 +107,11 @@ function isPlatformMarker(
 export function filterUserPermissionRoles(
   roles: readonly UserRoleValue[],
 ): (typeof UserPermissionRoleValue)[] {
+  // A non-array (string roles from a malformed or injected payload) carries
+  // no permission roles: never iterate a string's characters as roles.
+  if (!Array.isArray(roles)) {
+    return [];
+  }
   return roles.filter(isUserPermissionRole);
 }
 

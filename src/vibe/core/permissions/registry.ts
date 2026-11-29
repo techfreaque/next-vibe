@@ -250,9 +250,15 @@ class PermissionsRegistry implements IPermissionsRegistry {
       };
     }
 
+    // Own property only: an `{}` options object must not pick up an inherited
+    // `clientRoute` (polluted Object.prototype) and widen to client roles.
+    const clientRoute =
+      options !== undefined &&
+      Object.hasOwn(options, "clientRoute") &&
+      options.clientRoute === true;
     const hasPermission = this.checkRolePermission(
       endpoint.allowedRoles,
-      options?.clientRoute ? endpoint.allowedClientRoles : undefined,
+      clientRoute ? endpoint.allowedClientRoles : undefined,
       user,
       platform,
     );
@@ -263,7 +269,7 @@ class PermissionsRegistry implements IPermissionsRegistry {
           cause: "insufficientRoles",
           userId: user.isPublic ? null : user.id,
           requiredRoles: endpoint.allowedRoles,
-          userRoles: user.roles ?? [],
+          userRoles: Array.isArray(user.roles) ? user.roles : [],
         },
       };
     }
@@ -301,6 +307,18 @@ class PermissionsRegistry implements IPermissionsRegistry {
       permissionRoles.includes(UserPermissionRole.PUBLIC)
     ) {
       return true;
+    }
+
+    // Identity fields must be own properties with the right shape. A string
+    // `roles` would turn `includes` into a substring match ("...admin" passes),
+    // and an inherited one comes from a polluted Object.prototype. Deny both.
+    if (
+      !Object.hasOwn(user, "roles") ||
+      !Array.isArray(user.roles) ||
+      !Object.hasOwn(user, "isPublic") ||
+      typeof user.isPublic !== "boolean"
+    ) {
+      return false;
     }
 
     if (user.isPublic && permissionRoles.includes(UserPermissionRole.PUBLIC)) {

@@ -168,4 +168,28 @@ export async function register(): Promise<void> {
 
   process.once("SIGTERM", () => onSignal("SIGTERM"));
   process.once("SIGINT", () => onSignal("SIGINT"));
+
+  // 3. PROTOTYPE POLLUTION TRIPWIRE (outage 2026-11-29). A polluted
+  //    Object.prototype breaks every page render and can inject identity into
+  //    any object. The generic handler already refuses every request; here the
+  //    renderer stops accepting (the Bun proxy's renderer probe and the HA
+  //    readiness check fail, so the edge sends traffic to the peer), drains
+  //    and exits, and `vibe start` spawns a clean child.
+  const [
+    { startPrototypeTripwire },
+    { createEndpointLogger },
+    { defaultLocale },
+  ] = await Promise.all([
+    import("@/vibe/core/utils/prototype-guard"),
+    import("@/vibe/logger/server"),
+    import("@/vibe/core/i18n/core/config"),
+  ]);
+  startPrototypeTripwire({
+    logger: createEndpointLogger(false, defaultLocale),
+    onPolluted: () => {
+      if (process.env["NODE_ENV"] === "production") {
+        onSignal("SIGTERM");
+      }
+    },
+  });
 }
