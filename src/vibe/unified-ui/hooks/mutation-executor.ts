@@ -19,6 +19,9 @@ import type { callApi as CallApiFn } from "./call-api";
 import { scopedTranslation as hooksTranslation } from "./i18n";
 
 interface MutationExecutorOptions<TRequest, TResponse, TUrlVariables> {
+  /** Permit one transport retry when this particular payload only reads. */
+  retryReadOnlyTransport?: boolean;
+
   onSuccess?: (context: {
     requestData: TRequest;
     urlPathParams: TUrlVariables;
@@ -180,6 +183,7 @@ export async function executeMutation<TEndpoint extends CreateApiEndpointAny>({
         requestId = id;
         onRequestId?.(id);
       },
+      { retryReadOnlyTransport: options.retryReadOnlyTransport },
     );
 
     if (!response.success) {

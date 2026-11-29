@@ -324,12 +324,22 @@ let previousTransportFailure:
 /** Distinguish navigation during a call from a failure on the initiating page.
  * Keep both paths in the browser and report only the comparison.
  */
-function requestProgress(diag: CallDiagnostics): Record<string, LoggerMetadata> {
+function requestProgress(
+  diag: CallDiagnostics,
+): Record<string, LoggerMetadata> {
   return {
-    pageChangedSinceStart: diag.initiatingPage === undefined ? null : diag.initiatingPage !== getCurrentPathname(),
-    fetchToHeadersMs: diag.headersReceivedAt !== undefined && diag.fetchStartedAt !== undefined
-      ? Math.max(0, diag.headersReceivedAt - diag.fetchStartedAt) : null,
-    headersToReportMs: diag.headersReceivedAt !== undefined ? Math.max(0, Date.now() - diag.headersReceivedAt) : null,
+    pageChangedSinceStart:
+      diag.initiatingPage === undefined
+        ? null
+        : diag.initiatingPage !== getCurrentPathname(),
+    fetchToHeadersMs:
+      diag.headersReceivedAt !== undefined && diag.fetchStartedAt !== undefined
+        ? Math.max(0, diag.headersReceivedAt - diag.fetchStartedAt)
+        : null,
+    headersToReportMs:
+      diag.headersReceivedAt !== undefined
+        ? Math.max(0, Date.now() - diag.headersReceivedAt)
+        : null,
   };
 }
 
@@ -342,7 +352,9 @@ export function describePreRequestFailure(
   if (!noRequestStart) {
     return undefined;
   }
-  return previous?.noRequestStart && fetchStartedAt !== undefined && fetchStartedAt < previous.reportedAt
+  return previous?.noRequestStart &&
+    fetchStartedAt !== undefined &&
+    fetchStartedAt < previous.reportedAt
     ? "overlapping-no-request-start"
     : "single-no-request-start";
 }
@@ -355,12 +367,20 @@ function networkFailureContext(
   const reportedAt = Date.now();
   const previous = previousTransportFailure;
   const sincePrevious = previous ? reportedAt - previous.reportedAt : -1;
-  const nearby = typeof document !== "undefined" && sincePrevious >= 0 && sincePrevious <= 2000
-    ? previous : undefined;
+  const nearby =
+    typeof document !== "undefined" &&
+    sincePrevious >= 0 &&
+    sincePrevious <= 2000
+      ? previous
+      : undefined;
   const timing = resourceTiming(diag.fetchUrl, diag.fetchStartedAt);
   const noRequestStart = timing.responseSource === "never-sent";
   if (typeof document !== "undefined") {
-    previousTransportFailure = { requestId: diag.requestId, reportedAt, noRequestStart };
+    previousTransportFailure = {
+      requestId: diag.requestId,
+      reportedAt,
+      noRequestStart,
+    };
   }
   const visibilityAtFailure = currentVisibility();
   const online = browserOnline();
@@ -371,7 +391,11 @@ function networkFailureContext(
     requestDocumentEdgeTimingNode: documentEdgeTimingNode,
     requestStartedAtMs: diag.startedAt,
     previousTransportFailureRequestId: nearby?.requestId,
-    preRequestFailure: describePreRequestFailure(noRequestStart, diag.fetchStartedAt, nearby),
+    preRequestFailure: describePreRequestFailure(
+      noRequestStart,
+      diag.fetchStartedAt,
+      nearby,
+    ),
     fetchTimingCandidate: { ...timing },
     visibilityAtStart: diag.visibilityAtStart ?? null,
     visibilityAtFailure,
@@ -595,6 +619,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
   requestData: TEndpoint["types"]["RequestOutput"],
   pathParams: TEndpoint["types"]["UrlVariablesOutput"],
   onRequestId?: (requestId: string) => void,
+  { retryReadOnlyTransport = false }: { retryReadOnlyTransport?: boolean } = {},
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
   let retryOf: string | undefined;
   let pendingHidden:
@@ -706,10 +731,13 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       diag.thrown !== undefined &&
       diag.thrown.name !== "AbortError" &&
       isBrowserNetworkLossMessage(diag.thrown.message);
+    const retryableReadFailure =
+      endpoint.method === Methods.GET
+        ? interruptedResponse || diag.unexpectedHttpError
+        : retryReadOnlyTransport && interruptedResponse;
     if (
       retryOf === undefined &&
-      endpoint.method === Methods.GET &&
-      (interruptedResponse || diag.unexpectedHttpError) &&
+      retryableReadFailure &&
       currentVisibility() === "visible" &&
       browserOnline()
     ) {
@@ -945,7 +973,9 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       const body = await readNonJsonBodyPreview(response);
       logger.error("callApi: non-JSON response", {
         ...requestProgress(diag),
-        fetchTimingCandidate: { ...resourceTiming(diag.fetchUrl, diag.fetchStartedAt) },
+        fetchTimingCandidate: {
+          ...resourceTiming(diag.fetchUrl, diag.fetchStartedAt),
+        },
         endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
         status: response.status,
         contentType: h.get("content-type"),

@@ -92,6 +92,13 @@ export function SignupConfirmationStep({
       if (busyRef.current) {
         return;
       }
+      const statusPoll =
+        background &&
+        Boolean(data.pendingId) &&
+        !data.token &&
+        !data.code &&
+        !data.resend &&
+        !data.newEmail;
       const generation = ++revision.current;
       if (!background) {
         busyRef.current = true;
@@ -106,9 +113,10 @@ export function SignupConfirmationStep({
           user,
           locale,
           logger: withLogContext(logger, {
-            signupStatusPoll: background && Boolean(data.pendingId) && !data.token,
+            signupStatusPoll: statusPoll,
             signupStatusKnown: hasStatus.current,
           }),
+          options: { retryReadOnlyTransport: statusPoll },
         });
         if (revision.current !== generation) {
           return;

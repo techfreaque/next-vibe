@@ -16,8 +16,8 @@ import {
   mock,
   spyOn,
 } from "bun:test";
-import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
+import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import * as cookies from "next-vibe/ui/lib/cookies";
 
 import ledgerDefinition from "@/chart-of-accounts/ledger/[accountId]/definition";
@@ -28,6 +28,7 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 import trackingDefinition from "@/leads/tracking/definition";
+import signupDefinition from "@/user/public/signup/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
@@ -224,10 +225,18 @@ describe("request id propagation", () => {
   it("distinguishes overlapping same-origin pre-request failures from sequential retries", async () => {
     const { describePreRequestFailure } = await import("./call-api");
     const first = { reportedAt: 9_000, noRequestStart: true };
-    expect(describePreRequestFailure(true, 900, first)).toBe("overlapping-no-request-start");
-    expect(describePreRequestFailure(true, 9_000, first)).toBe("single-no-request-start");
-    expect(describePreRequestFailure(true, 900, undefined)).toBe("single-no-request-start");
-    expect(describePreRequestFailure(true, 900, { ...first, noRequestStart: false })).toBe("single-no-request-start");
+    expect(describePreRequestFailure(true, 900, first)).toBe(
+      "overlapping-no-request-start",
+    );
+    expect(describePreRequestFailure(true, 9_000, first)).toBe(
+      "single-no-request-start",
+    );
+    expect(describePreRequestFailure(true, 900, undefined)).toBe(
+      "single-no-request-start",
+    );
+    expect(
+      describePreRequestFailure(true, 900, { ...first, noRequestStart: false }),
+    ).toBe("single-no-request-start");
     expect(describePreRequestFailure(false, 900, first)).toBeUndefined();
   });
 
@@ -263,33 +272,50 @@ describe("request id propagation", () => {
   });
 
   it("correlates an unconfirmed onboarding write with the transport error", async () => {
-    const { trackOnboarding } = await import("../../agent/ai-stream/stream/widget/selector/selector-onboarding/track");
+    const { trackOnboarding } =
+      await import("../../agent/ai-stream/stream/widget/selector/selector-onboarding/track");
     const location = await import("next-vibe/ui/lib/location");
     const dom = await import("next-vibe/ui/lib/dom");
-    const url = spyOn(location, "getCurrentUrl").mockReturnValue("https://app.example/en-US");
-    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue("visible");
+    const url = spyOn(location, "getCurrentUrl").mockReturnValue(
+      "https://app.example/en-US",
+    );
+    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
+      "visible",
+    );
     const rows: LogRow[] = [];
     const logger = recordingLogger(rows);
     const report = Promise.withResolvers<void>();
     try {
       fetchFailures = 1;
-      trackOnboarding({
-        ...logger,
-        warn: (message, ...metadata): void => {
-          logger.warn(message, ...metadata);
-          if (message === "Onboarding tracking write unconfirmed") {
-            report.resolve();
-          }
+      trackOnboarding(
+        {
+          ...logger,
+          warn: (message, ...metadata): void => {
+            logger.warn(message, ...metadata);
+            if (message === "Onboarding tracking write unconfirmed") {
+              report.resolve();
+            }
+          },
         },
-      }, "shown", { mode: "full" });
+        "shown",
+        { mode: "full" },
+      );
       await report.promise;
-      const transport = rows.find((row) => row.message === "Endpoint transport failed: leads/tracking/POST");
+      const transport = rows.find(
+        (row) =>
+          row.message === "Endpoint transport failed: leads/tracking/POST",
+      );
       const id = transport ? requestIdsOf(transport)[0] : undefined;
       expect(id).toBeDefined();
-      expect(rows.at(-1)?.metadata).toContainEqual(expect.objectContaining({
-        requestId: id, firstRequestId: id, attempts: 1,
-        errorCodeSource: "endpoint-error-envelope", errorCode: 500,
-      }));
+      expect(rows.at(-1)?.metadata).toContainEqual(
+        expect.objectContaining({
+          requestId: id,
+          firstRequestId: id,
+          attempts: 1,
+          errorCodeSource: "endpoint-error-envelope",
+          errorCode: 500,
+        }),
+      );
     } finally {
       fetchFailures = 0;
       url.mockRestore();
@@ -347,11 +373,11 @@ describe("request id propagation", () => {
         },
         "en-GLOBAL",
         {
-        page: 1,
-        pageSize: 20,
-        dateFrom: new Date("2026-01-01T00:00:00Z"),
-        dateTo: new Date("2026-01-31T00:00:00Z"),
-      },
+          page: 1,
+          pageSize: 20,
+          dateFrom: new Date("2026-01-01T00:00:00Z"),
+          dateTo: new Date("2026-01-31T00:00:00Z"),
+        },
         { accountId: "00000000-0000-4000-8000-0000000000aa" },
       );
       expect(result.success).toBe(false);
@@ -548,11 +574,11 @@ describe("request id propagation", () => {
         },
         "en-GLOBAL",
         {
-        page: 1,
-        pageSize: 20,
-        dateFrom: new Date("2026-01-01T00:00:00Z"),
-        dateTo: new Date("2026-01-31T00:00:00Z"),
-      },
+          page: 1,
+          pageSize: 20,
+          dateFrom: new Date("2026-01-01T00:00:00Z"),
+          dateTo: new Date("2026-01-31T00:00:00Z"),
+        },
         { accountId: "00000000-0000-0000-0000-0000000000aa" },
       );
       expect(ledgerResult.success).toBe(false);
@@ -578,77 +604,211 @@ describe("request id propagation", () => {
     }
   });
 
-  it.each([true, false])("preserves the original hidden failure when recovery succeeds=%s", async (recovers) => {
-    const originalDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
-    const originalOnline = Object.getOwnPropertyDescriptor(navigator, "onLine");
-    const waiting = Promise.withResolvers<void>();
-    const events = new EventTarget();
-    const doc = {
-      visibilityState: "hidden",
-      addEventListener(type: string, fn: EventListener): void {
-        events.addEventListener(type, fn);
-        waiting.resolve();
-      },
-      removeEventListener: events.removeEventListener.bind(events),
-    };
-    Object.defineProperty(globalThis, "document", { configurable: true, value: doc });
-    Object.defineProperty(navigator, "onLine", { configurable: true, value: true });
-    const started = 1_795_454_400_000;
-    const suspended = 12 * 60 * 60 * 1000;
-    const clock = spyOn(Date, "now").mockReturnValue(started);
+  it("retries only opted-in signup status reads and logs the interrupted request", async () => {
+    const documentDescriptor = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const navigatorDescriptor = Object.getOwnPropertyDescriptor(
+      navigator,
+      "onLine",
+    );
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { visibilityState: "visible" },
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: true,
+    });
     try {
-      const { callApi } = await import("./call-api");
+      const { executeMutation } = await import("./mutation-executor");
       const rows: LogRow[] = [];
-      const before = sentHeaders.length;
-      fetchFailures = recovers ? 1 : 2;
-      if (recovers) {
-        queuedResponses.push(Response.json({ success: true, data: creditsDefinition.GET.examples.responses?.default }));
-      }
-      const pending = callApi<CreateApiEndpointAny>(
-        creditsDefinition.GET,
-        recordingLogger(rows),
-        { isPublic: true, leadId: "00000000-0000-4000-8000-000000000002", roles: [] },
-        "en-GLOBAL",
-        undefined,
-        undefined,
-      );
-      await waiting.promise;
-      clock.mockReturnValue(started + suspended);
-      doc.visibilityState = "visible";
-      events.dispatchEvent(new Event("visibilitychange"));
-      expect((await pending).success).toBe(recovers);
-      const ids = sentHeaders.slice(before).map((headers) => headers[REQUEST_ID_HEADER_NAME]);
+      const pendingId = "00000000-0000-4000-8000-000000000001";
+      const user: JWTPublicPayloadType = {
+        isPublic: true,
+        leadId: "00000000-0000-4000-8000-000000000002",
+        roles: [],
+      };
+      const ids: string[] = [];
+      const options = { retryReadOnlyTransport: true };
+      const run = (
+        requestData: typeof signupDefinition.PATCH.types.RequestOutput,
+        settings?: typeof options,
+      ): ReturnType<typeof executeMutation<typeof signupDefinition.PATCH>> =>
+        executeMutation({
+          endpoint: signupDefinition.PATCH,
+          logger: recordingLogger(rows),
+          user,
+          locale: "en-GLOBAL",
+          requestData,
+          pathParams: undefined,
+          options: settings,
+          onRequestId: (id) => {
+            ids.push(id);
+          },
+        });
+
+      fetchFailures = 1;
+      const statusData = {
+        address: "fixture@example.test",
+        message: "Check your email.",
+      };
+      queuedResponses.push(Response.json({ success: true, data: statusData }));
+      const beforeStatus = sentHeaders.length;
+      const status = await run({ pendingId }, options);
+      expect(status).toMatchObject({ success: true, data: statusData });
+      expect(sentHeaders.length - beforeStatus).toBe(2);
       expect(ids).toHaveLength(2);
-      const failures = rows.filter((row) => row.message === "Endpoint transport failed: credits/GET");
-      expect(failures).toHaveLength(recovers ? 1 : 2);
-      expect(failures[0]?.metadata).toContainEqual(
+      expect(ids[0]).not.toBe(ids[1]);
+      expect(rows).toContainEqual(
         expect.objectContaining({
-          requestId: ids[0],
-          hiddenTabRecoveryRequestId: ids[1],
-          hiddenTabRecovered: recovers,
-          waitedForVisibleMs: suspended,
-          visibilityAtFailure: "hidden",
-          networkFailureKind: "page-hidden",
-          durationMs: 0,
+          level: "error",
+          message: "Endpoint transport failed: user/public/signup/PATCH",
+          metadata: expect.arrayContaining([
+            expect.objectContaining({
+              requestId: ids[0],
+              failurePhase: "fetch",
+            }),
+          ]),
         }),
       );
-      if (!recovers) {
-        expect(failures[1]?.metadata).toContainEqual(
-          expect.objectContaining({
-            retryOfRequestId: ids[0],
-            visibilityAtFailure: "visible",
-            previousTransportFailureRequestId: undefined,
-          }),
-        );
-      }
+
+      refusalStatus = 409;
+      const beforeRefusal = sentHeaders.length;
+      const refusal = await run({ pendingId }, options);
+      expect(refusal.errorType?.errorKey).toBe("errorTypes.conflict");
+      expect(sentHeaders.length - beforeRefusal).toBe(1);
+
+      fetchFailures = 1;
+      const beforeCode = sentHeaders.length;
+      const code = await run({ pendingId, code: "123456" });
+      expect(code.success).toBe(false);
+      expect(sentHeaders.length - beforeCode).toBe(1);
     } finally {
-      clock.mockRestore();
       fetchFailures = 0;
+      refusalStatus = null;
       queuedResponses.length = 0;
-      Object.defineProperty(globalThis, "document", originalDocument ?? { configurable: true, value: undefined });
-      Object.defineProperty(navigator, "onLine", originalOnline ?? { configurable: true, value: undefined });
+      Object.defineProperty(
+        globalThis,
+        "document",
+        documentDescriptor ?? { configurable: true, value: undefined },
+      );
+      Object.defineProperty(
+        navigator,
+        "onLine",
+        navigatorDescriptor ?? { configurable: true, value: undefined },
+      );
     }
   });
+
+  it.each([true, false])(
+    "preserves the original hidden failure when recovery succeeds=%s",
+    async (recovers) => {
+      const originalDocument = Object.getOwnPropertyDescriptor(
+        globalThis,
+        "document",
+      );
+      const originalOnline = Object.getOwnPropertyDescriptor(
+        navigator,
+        "onLine",
+      );
+      const waiting = Promise.withResolvers<void>();
+      const events = new EventTarget();
+      const doc = {
+        visibilityState: "hidden",
+        addEventListener(type: string, fn: EventListener): void {
+          events.addEventListener(type, fn);
+          waiting.resolve();
+        },
+        removeEventListener: events.removeEventListener.bind(events),
+      };
+      Object.defineProperty(globalThis, "document", {
+        configurable: true,
+        value: doc,
+      });
+      Object.defineProperty(navigator, "onLine", {
+        configurable: true,
+        value: true,
+      });
+      const started = 1_795_454_400_000;
+      const suspended = 12 * 60 * 60 * 1000;
+      const clock = spyOn(Date, "now").mockReturnValue(started);
+      try {
+        const { callApi } = await import("./call-api");
+        const rows: LogRow[] = [];
+        const before = sentHeaders.length;
+        fetchFailures = recovers ? 1 : 2;
+        if (recovers) {
+          queuedResponses.push(
+            Response.json({
+              success: true,
+              data: creditsDefinition.GET.examples.responses?.default,
+            }),
+          );
+        }
+        const pending = callApi<CreateApiEndpointAny>(
+          creditsDefinition.GET,
+          recordingLogger(rows),
+          {
+            isPublic: true,
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          "en-GLOBAL",
+          undefined,
+          undefined,
+        );
+        await waiting.promise;
+        clock.mockReturnValue(started + suspended);
+        doc.visibilityState = "visible";
+        events.dispatchEvent(new Event("visibilitychange"));
+        expect((await pending).success).toBe(recovers);
+        const ids = sentHeaders
+          .slice(before)
+          .map((headers) => headers[REQUEST_ID_HEADER_NAME]);
+        expect(ids).toHaveLength(2);
+        const failures = rows.filter(
+          (row) => row.message === "Endpoint transport failed: credits/GET",
+        );
+        expect(failures).toHaveLength(recovers ? 1 : 2);
+        expect(failures[0]?.metadata).toContainEqual(
+          expect.objectContaining({
+            requestId: ids[0],
+            hiddenTabRecoveryRequestId: ids[1],
+            hiddenTabRecovered: recovers,
+            waitedForVisibleMs: suspended,
+            visibilityAtFailure: "hidden",
+            networkFailureKind: "page-hidden",
+            durationMs: 0,
+          }),
+        );
+        if (!recovers) {
+          expect(failures[1]?.metadata).toContainEqual(
+            expect.objectContaining({
+              retryOfRequestId: ids[0],
+              visibilityAtFailure: "visible",
+              previousTransportFailureRequestId: undefined,
+            }),
+          );
+        }
+      } finally {
+        clock.mockRestore();
+        fetchFailures = 0;
+        queuedResponses.length = 0;
+        Object.defineProperty(
+          globalThis,
+          "document",
+          originalDocument ?? { configurable: true, value: undefined },
+        );
+        Object.defineProperty(
+          navigator,
+          "onLine",
+          originalOnline ?? { configurable: true, value: undefined },
+        );
+      }
+    },
+  );
 
   it("server adopts a well-formed client id and mints one otherwise", async () => {
     const { resolveRequestId } = await import("../../core/route/next-handler");
