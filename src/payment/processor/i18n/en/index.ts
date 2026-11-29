@@ -103,6 +103,7 @@ export const translations = {
       failed: "Failed",
       canceled: "Canceled",
       refunded: "Refunded",
+      expired: "Expired",
     },
     view: {
       transactions: "Transactions",

@@ -5016,6 +5016,7 @@ export const translations: typeof enTranslations = {
       leadAttribution: "लीड एट्रिब्यूशन",
       creditWall: "क्रेडिट ख़त्म",
       consentDeclined: "18+ सहमति अस्वीकार",
+      checkoutOpened: "चेकआउट खोला",
     },
     leadStatus: {
       new: "नया",

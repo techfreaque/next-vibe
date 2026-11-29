@@ -208,5 +208,38 @@ export const translations: typeof enTranslations = {
       "Visa, Mastercard, Apple Pay, Google Pay alebo bitcoin, ether a ďalšie",
     cryptoAmountBelowMinimum:
       "Táto suma je pod minimom pre kryptomeny. Pridaj balík alebo vyber väčší plán.",
+    providerFailedError:
+      "Platba kartou teraz neodpovedá. Skús to o minútu znova alebo zaplať kryptom.",
+  },
+  retry: {
+    failedTitle: "Platba neprešla",
+    pendingTitle: "Checkout nie je dokončený",
+    nothingCharged: "Nič sa nestiahlo.",
+    pendingBody: "Pokračuj tam, kde si skončil, alebo zaplať inak.",
+    reason: {
+      funds: "Podľa banky nie je na karte dosť peňazí.",
+      bankDeclined: "Tvoja banka platbu zamietla.",
+      notAllowed:
+        "Tvoja karta blokuje tento druh nákupu. Online alebo zahraničné platby bývajú vypnuté v aplikácii banky.",
+      security:
+        "Banka platbu zastavila z bezpečnostných dôvodov. Potvrď ju v aplikácii banky alebo použi inú kartu.",
+      cardDetails:
+        "Údaje karty neprešli. Skontroluj číslo, dátum platnosti a CVC.",
+      other: "Platba bola zamietnutá.",
+    },
+    retryCard: "Skúsiť znova kartou",
+    retryCardHint:
+      "Iná karta, PayPal alebo Google Pay fungujú na tej istej stránke.",
+    payCrypto: "Zaplatiť kryptom",
+    payCryptoHint:
+      "Bitcoin, USDT, Ethereum a viac ako 100 mincí. Bez banky medzi tým.",
+    localMethods:
+      "Karta stále nejde? Kde to Whop podporuje, tá istá stránka ponúka pri balíkoch lokálne metódy ako M-Pesa, UPI, PIX alebo GCash.",
+    planMethods:
+      "Plány sa obnovujú každé obdobie, preto potrebujú kartu, PayPal alebo krypto.",
+    seePlans: "Pozrieť plány",
+    seePacks: "Kúpiť kredity",
+    dismiss: "Teraz nie",
+    opening: "Otvára sa checkout",
   },
 };

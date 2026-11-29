@@ -69,6 +69,7 @@ const paymentStatusVariants: Record<
   [PaymentStatus.FAILED]: "danger",
   [PaymentStatus.CANCELED]: "muted",
   [PaymentStatus.REFUNDED]: "muted",
+  [PaymentStatus.EXPIRED]: "muted",
 };
 
 const STATUSES = [

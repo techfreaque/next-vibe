@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import {
   ErrorResponseTypes,
   fail,
@@ -537,13 +537,17 @@ export class PaymentRepository {
           break;
         }
         case "checkout.session.async_payment_failed":
-          await this.handleCheckoutSessionExpired(eventData, logger);
+          await this.handleCheckoutSessionExpired(
+            eventData,
+            logger,
+            PaymentStatus.FAILED,
+          );
           break;
         case "payment_intent.succeeded":
           await this.handlePaymentSucceeded(eventData, logger);
           break;
         case "payment_intent.payment_failed":
-          await this.handlePaymentFailed(eventData, logger);
+          await this.handlePaymentFailed(eventData, logger, provider);
           break;
         case "invoice.payment_succeeded":
         case "invoice.paid": {
@@ -591,7 +595,11 @@ export class PaymentRepository {
           await this.handleSubscriptionUpdated(eventData, logger);
           break;
         case "checkout.session.expired":
-          await this.handleCheckoutSessionExpired(eventData, logger);
+          await this.handleCheckoutSessionExpired(
+            eventData,
+            logger,
+            PaymentStatus.EXPIRED,
+          );
           break;
         case "charge.refunded":
         case "charge.dispute.created":
@@ -759,32 +767,58 @@ export class PaymentRepository {
     }
   }
 
+  /**
+   * A charge attempt failed (card declined, bank refused, Radar block). Marks
+   * the checkout row failed and keeps the provider's decline code + reason,
+   * so the funnel can tell "declined" from "never paid". Whop keys the row by
+   * checkout session (the payment id is only stored once paid); Stripe by
+   * payment intent. A later successful retry on the same checkout still
+   * completes it (checkout completion ignores the failed status).
+   */
   private static async handlePaymentFailed(
     data: WebhookData,
     logger: EndpointLogger,
+    provider: typeof PaymentProviderValue,
   ): Promise<void> {
     try {
       const paymentIntentId = data.id;
+      const rowMatch = data.checkoutSessionId
+        ? or(
+            eq(paymentTransactions.providerPaymentIntentId, paymentIntentId),
+            and(
+              eq(paymentTransactions.provider, provider),
+              eq(paymentTransactions.providerSessionId, data.checkoutSessionId),
+            ),
+          )
+        : eq(paymentTransactions.providerPaymentIntentId, paymentIntentId);
 
-      // Update transaction status
-      await db
+      const updated = await db
         .update(paymentTransactions)
         .set({
           status: PaymentStatus.FAILED,
+          failureCode: data.failureCode?.slice(0, 100) ?? null,
+          failureMessage: data.failureMessage?.slice(0, 500) ?? null,
           updatedAt: new Date(),
         })
         .where(
           and(
-            eq(paymentTransactions.providerPaymentIntentId, paymentIntentId),
+            rowMatch,
             inArray(paymentTransactions.status, [
               PaymentStatus.PENDING,
               PaymentStatus.PROCESSING,
+              PaymentStatus.EXPIRED,
+              // A second declined attempt on the same checkout updates the reason.
+              PaymentStatus.FAILED,
             ]),
           ),
-        );
+        )
+        .returning({ id: paymentTransactions.id });
 
-      logger.debug("Payment failed processed", {
+      logger.info("Payment failed processed", {
         paymentIntentId,
+        checkoutSessionId: data.checkoutSessionId ?? null,
+        failureCode: data.failureCode ?? null,
+        rowsUpdated: updated.length,
       });
     } catch (error) {
       logger.error("Failed to process payment failed", {
@@ -1084,11 +1118,14 @@ export class PaymentRepository {
   }
 
   /**
-   * Handle checkout.session.expired - clean up PENDING transactions.
+   * checkout.session.expired (never paid: EXPIRED) and
+   * async_payment_failed (a delayed method failed: FAILED) close a still
+   * open checkout row.
    */
   private static async handleCheckoutSessionExpired(
     data: WebhookData,
     logger: EndpointLogger,
+    status: typeof PaymentStatus.EXPIRED | typeof PaymentStatus.FAILED,
   ): Promise<void> {
     try {
       const sessionId = data.id;
@@ -1096,7 +1133,7 @@ export class PaymentRepository {
       await db
         .update(paymentTransactions)
         .set({
-          status: PaymentStatus.FAILED,
+          status,
           updatedAt: new Date(),
         })
         .where(
@@ -1109,8 +1146,9 @@ export class PaymentRepository {
           ),
         );
 
-      logger.info("Checkout session expired - marked transaction as failed", {
+      logger.info("Checkout session closed without payment", {
         sessionId,
+        status,
       });
     } catch (error) {
       logger.error("Failed to process expired checkout session", {

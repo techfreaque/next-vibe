@@ -105,6 +105,7 @@ export const translations: typeof enTranslations = {
       failed: "Failed",
       canceled: "Cancelado",
       refunded: "Reembolsos",
+      expired: "Caducado",
     },
     view: {
       transactions: "Transacciones",

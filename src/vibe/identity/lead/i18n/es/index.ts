@@ -5206,6 +5206,7 @@ export const translations: typeof enTranslations = {
       leadAttribution: "Atribución del lead",
       creditWall: "Sin créditos",
       consentDeclined: "Consentimiento +18 rechazado",
+      checkoutOpened: "Checkout abierto",
     },
     leadStatus: {
       new: "Nuevo",

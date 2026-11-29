@@ -127766,7 +127766,8 @@
                               "FORM_SUBMIT": "enums.engagementTypes.formSubmit",
                               "LEAD_ATTRIBUTION": "enums.engagementTypes.leadAttribution",
                               "CREDIT_WALL": "enums.engagementTypes.creditWall",
-                              "CONSENT_DECLINED": "enums.engagementTypes.consentDeclined"
+                              "CONSENT_DECLINED": "enums.engagementTypes.consentDeclined",
+                              "CHECKOUT_OPENED": "enums.engagementTypes.checkoutOpened"
                             }
                           },
                           "type": "enum",
@@ -127777,7 +127778,8 @@
                             "FORM_SUBMIT": "enums.engagementTypes.formSubmit",
                             "LEAD_ATTRIBUTION": "enums.engagementTypes.leadAttribution",
                             "CREDIT_WALL": "enums.engagementTypes.creditWall",
-                            "CONSENT_DECLINED": "enums.engagementTypes.consentDeclined"
+                            "CONSENT_DECLINED": "enums.engagementTypes.consentDeclined",
+                            "CHECKOUT_OPENED": "enums.engagementTypes.checkoutOpened"
                           },
                           "options": [
                             "enums.engagementTypes.emailOpen",
@@ -127786,7 +127788,8 @@
                             "enums.engagementTypes.formSubmit",
                             "enums.engagementTypes.leadAttribution",
                             "enums.engagementTypes.creditWall",
-                            "enums.engagementTypes.consentDeclined"
+                            "enums.engagementTypes.consentDeclined",
+                            "enums.engagementTypes.checkoutOpened"
                           ]
                         }
                       },
@@ -251428,7 +251431,8 @@
                           "SUCCEEDED": "enums.paymentStatus.succeeded",
                           "FAILED": "enums.paymentStatus.failed",
                           "CANCELED": "enums.paymentStatus.canceled",
-                          "REFUNDED": "enums.paymentStatus.refunded"
+                          "REFUNDED": "enums.paymentStatus.refunded",
+                          "EXPIRED": "enums.paymentStatus.expired"
                         }
                       },
                       "type": "enum",
@@ -251438,7 +251442,8 @@
                         "SUCCEEDED": "enums.paymentStatus.succeeded",
                         "FAILED": "enums.paymentStatus.failed",
                         "CANCELED": "enums.paymentStatus.canceled",
-                        "REFUNDED": "enums.paymentStatus.refunded"
+                        "REFUNDED": "enums.paymentStatus.refunded",
+                        "EXPIRED": "enums.paymentStatus.expired"
                       },
                       "options": [
                         "enums.paymentStatus.pending",
@@ -251446,7 +251451,8 @@
                         "enums.paymentStatus.succeeded",
                         "enums.paymentStatus.failed",
                         "enums.paymentStatus.canceled",
-                        "enums.paymentStatus.refunded"
+                        "enums.paymentStatus.refunded",
+                        "enums.paymentStatus.expired"
                       ]
                     },
                     "provider": {
@@ -251621,7 +251627,8 @@
                         "SUCCEEDED": "enums.paymentStatus.succeeded",
                         "FAILED": "enums.paymentStatus.failed",
                         "CANCELED": "enums.paymentStatus.canceled",
-                        "REFUNDED": "enums.paymentStatus.refunded"
+                        "REFUNDED": "enums.paymentStatus.refunded",
+                        "EXPIRED": "enums.paymentStatus.expired"
                       }
                     },
                     "type": "enum",
@@ -251631,7 +251638,8 @@
                       "SUCCEEDED": "enums.paymentStatus.succeeded",
                       "FAILED": "enums.paymentStatus.failed",
                       "CANCELED": "enums.paymentStatus.canceled",
-                      "REFUNDED": "enums.paymentStatus.refunded"
+                      "REFUNDED": "enums.paymentStatus.refunded",
+                      "EXPIRED": "enums.paymentStatus.expired"
                     },
                     "options": [
                       "enums.paymentStatus.pending",
@@ -251639,7 +251647,8 @@
                       "enums.paymentStatus.succeeded",
                       "enums.paymentStatus.failed",
                       "enums.paymentStatus.canceled",
-                      "enums.paymentStatus.refunded"
+                      "enums.paymentStatus.refunded",
+                      "enums.paymentStatus.expired"
                     ]
                   },
                   "provider": {
@@ -285005,6 +285014,10 @@
             {
               "value": "enums.paymentStatus.refunded",
               "label": "enums.paymentStatus.refunded"
+            },
+            {
+              "value": "enums.paymentStatus.expired",
+              "label": "enums.paymentStatus.expired"
             }
           ],
           "includeInCacheKey": true,
@@ -285020,7 +285033,8 @@
                     "SUCCEEDED": "enums.paymentStatus.succeeded",
                     "FAILED": "enums.paymentStatus.failed",
                     "CANCELED": "enums.paymentStatus.canceled",
-                    "REFUNDED": "enums.paymentStatus.refunded"
+                    "REFUNDED": "enums.paymentStatus.refunded",
+                    "EXPIRED": "enums.paymentStatus.expired"
                   }
                 },
                 "type": "enum",
@@ -285030,7 +285044,8 @@
                   "SUCCEEDED": "enums.paymentStatus.succeeded",
                   "FAILED": "enums.paymentStatus.failed",
                   "CANCELED": "enums.paymentStatus.canceled",
-                  "REFUNDED": "enums.paymentStatus.refunded"
+                  "REFUNDED": "enums.paymentStatus.refunded",
+                  "EXPIRED": "enums.paymentStatus.expired"
                 },
                 "options": [
                   "enums.paymentStatus.pending",
@@ -285038,7 +285053,8 @@
                   "enums.paymentStatus.succeeded",
                   "enums.paymentStatus.failed",
                   "enums.paymentStatus.canceled",
-                  "enums.paymentStatus.refunded"
+                  "enums.paymentStatus.refunded",
+                  "enums.paymentStatus.expired"
                 ]
               }
             },
@@ -285494,7 +285510,8 @@
                       "SUCCEEDED": "enums.paymentStatus.succeeded",
                       "FAILED": "enums.paymentStatus.failed",
                       "CANCELED": "enums.paymentStatus.canceled",
-                      "REFUNDED": "enums.paymentStatus.refunded"
+                      "REFUNDED": "enums.paymentStatus.refunded",
+                      "EXPIRED": "enums.paymentStatus.expired"
                     }
                   },
                   "type": "enum",
@@ -285504,7 +285521,8 @@
                     "SUCCEEDED": "enums.paymentStatus.succeeded",
                     "FAILED": "enums.paymentStatus.failed",
                     "CANCELED": "enums.paymentStatus.canceled",
-                    "REFUNDED": "enums.paymentStatus.refunded"
+                    "REFUNDED": "enums.paymentStatus.refunded",
+                    "EXPIRED": "enums.paymentStatus.expired"
                   },
                   "options": [
                     "enums.paymentStatus.pending",
@@ -285512,7 +285530,8 @@
                     "enums.paymentStatus.succeeded",
                     "enums.paymentStatus.failed",
                     "enums.paymentStatus.canceled",
-                    "enums.paymentStatus.refunded"
+                    "enums.paymentStatus.refunded",
+                    "enums.paymentStatus.expired"
                   ]
                 },
                 "usage": {
@@ -286370,7 +286389,8 @@
                               "SUCCEEDED": "enums.paymentStatus.succeeded",
                               "FAILED": "enums.paymentStatus.failed",
                               "CANCELED": "enums.paymentStatus.canceled",
-                              "REFUNDED": "enums.paymentStatus.refunded"
+                              "REFUNDED": "enums.paymentStatus.refunded",
+                              "EXPIRED": "enums.paymentStatus.expired"
                             }
                           },
                           "type": "enum",
@@ -286380,7 +286400,8 @@
                             "SUCCEEDED": "enums.paymentStatus.succeeded",
                             "FAILED": "enums.paymentStatus.failed",
                             "CANCELED": "enums.paymentStatus.canceled",
-                            "REFUNDED": "enums.paymentStatus.refunded"
+                            "REFUNDED": "enums.paymentStatus.refunded",
+                            "EXPIRED": "enums.paymentStatus.expired"
                           },
                           "options": [
                             "enums.paymentStatus.pending",
@@ -286388,7 +286409,8 @@
                             "enums.paymentStatus.succeeded",
                             "enums.paymentStatus.failed",
                             "enums.paymentStatus.canceled",
-                            "enums.paymentStatus.refunded"
+                            "enums.paymentStatus.refunded",
+                            "enums.paymentStatus.expired"
                           ]
                         },
                         "count": {
@@ -286418,7 +286440,8 @@
                             "SUCCEEDED": "enums.paymentStatus.succeeded",
                             "FAILED": "enums.paymentStatus.failed",
                             "CANCELED": "enums.paymentStatus.canceled",
-                            "REFUNDED": "enums.paymentStatus.refunded"
+                            "REFUNDED": "enums.paymentStatus.refunded",
+                            "EXPIRED": "enums.paymentStatus.expired"
                           }
                         },
                         "type": "enum",
@@ -286428,7 +286451,8 @@
                           "SUCCEEDED": "enums.paymentStatus.succeeded",
                           "FAILED": "enums.paymentStatus.failed",
                           "CANCELED": "enums.paymentStatus.canceled",
-                          "REFUNDED": "enums.paymentStatus.refunded"
+                          "REFUNDED": "enums.paymentStatus.refunded",
+                          "EXPIRED": "enums.paymentStatus.expired"
                         },
                         "options": [
                           "enums.paymentStatus.pending",
@@ -286436,7 +286460,8 @@
                           "enums.paymentStatus.succeeded",
                           "enums.paymentStatus.failed",
                           "enums.paymentStatus.canceled",
-                          "enums.paymentStatus.refunded"
+                          "enums.paymentStatus.refunded",
+                          "enums.paymentStatus.expired"
                         ]
                       },
                       "count": {
@@ -337051,6 +337076,165 @@
                 },
                 "type": "number",
                 "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "unpaidCheckout": {
+          "type": "text",
+          "label": "Paiement non terminé",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "status": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "pending": "pending",
+                          "failed": "failed"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "pending": "pending",
+                        "failed": "failed"
+                      },
+                      "options": ["pending", "failed"]
+                    },
+                    "kind": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "subscription": "subscription",
+                          "credits": "credits"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "subscription": "subscription",
+                        "credits": "credits"
+                      },
+                      "options": ["subscription", "credits"]
+                    },
+                    "provider": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.paymentProvider.stripe": "enums.paymentProvider.stripe",
+                          "enums.paymentProvider.nowpayments": "enums.paymentProvider.nowpayments",
+                          "enums.paymentProvider.whop": "enums.paymentProvider.whop"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.paymentProvider.stripe": "enums.paymentProvider.stripe",
+                        "enums.paymentProvider.nowpayments": "enums.paymentProvider.nowpayments",
+                        "enums.paymentProvider.whop": "enums.paymentProvider.whop"
+                      },
+                      "options": [
+                        "enums.paymentProvider.stripe",
+                        "enums.paymentProvider.nowpayments",
+                        "enums.paymentProvider.whop"
+                      ]
+                    },
+                    "planId": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "enums.plan.subscription": "enums.plan.subscription",
+                              "enums.plan.plus": "enums.plan.plus",
+                              "enums.plan.pro": "enums.plan.pro",
+                              "enums.plan.ultra": "enums.plan.ultra"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "enums.plan.subscription": "enums.plan.subscription",
+                            "enums.plan.plus": "enums.plan.plus",
+                            "enums.plan.pro": "enums.plan.pro",
+                            "enums.plan.ultra": "enums.plan.ultra"
+                          },
+                          "options": [
+                            "enums.plan.subscription",
+                            "enums.plan.plus",
+                            "enums.plan.pro",
+                            "enums.plan.ultra"
+                          ]
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "billingInterval": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "enums.billing.monthly": "enums.billing.monthly",
+                              "enums.billing.yearly": "enums.billing.yearly"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "enums.billing.monthly": "enums.billing.monthly",
+                            "enums.billing.yearly": "enums.billing.yearly"
+                          },
+                          "options": [
+                            "enums.billing.monthly",
+                            "enums.billing.yearly"
+                          ]
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "quantity": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "failureCode": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "createdAt": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
               }
             },
             "type": "optional"

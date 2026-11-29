@@ -1164,6 +1164,7 @@ export const translations = {
       failed: "Failed",
       canceled: "Canceled",
       refunded: "Refunded",
+      expired: "Expired",
     },
     paymentMethodType: {
       card: "Credit/Debit Card",

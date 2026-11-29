@@ -64,6 +64,10 @@ export const whopPaymentSchema = z.object({
   variant_id: z.string().nullable().optional(),
   product_id: z.string().nullable().optional(),
   checkout_configuration_id: z.string().nullable().optional(),
+  // Latest failed attempt: normalized code ("insufficient_funds",
+  // "bank_declined", ...) and Whop's plain-words reason.
+  decline_code: z.string().nullable().optional(),
+  failure_message: z.string().nullable().optional(),
   metadata: metadataSchema,
 });
 export type WhopPayment = z.infer<typeof whopPaymentSchema>;

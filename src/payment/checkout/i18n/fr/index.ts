@@ -209,5 +209,39 @@ export const translations: typeof enTranslations = {
       "Visa, Mastercard, Apple Pay, Google Pay ou Bitcoin, Ethereum et plus encore",
     cryptoAmountBelowMinimum:
       "Ce montant est sous le minimum crypto. Ajoutez un pack ou choisissez un plan plus grand.",
+    providerFailedError:
+      "Le paiement par carte ne répond pas pour le moment. Réessayez dans une minute ou payez en crypto.",
+  },
+  retry: {
+    failedTitle: "Votre paiement n'est pas passé",
+    pendingTitle: "Votre paiement n'est pas terminé",
+    nothingCharged: "Rien n'a été débité.",
+    pendingBody: "Reprenez là où vous vous êtes arrêté ou payez autrement.",
+    reason: {
+      funds:
+        "Votre banque indique que la carte n'est pas suffisamment approvisionnée.",
+      bankDeclined: "Votre banque a refusé le paiement.",
+      notAllowed:
+        "Votre carte bloque ce type d'achat. Les paiements en ligne ou à l'étranger sont souvent désactivés dans l'appli bancaire.",
+      security:
+        "Votre banque l'a bloqué par sécurité. Validez-le dans votre appli bancaire ou utilisez une autre carte.",
+      cardDetails:
+        "Les données de la carte n'ont pas été acceptées. Vérifiez le numéro, la date d'expiration et le CVC.",
+      other: "Le paiement a été refusé.",
+    },
+    retryCard: "Réessayer par carte",
+    retryCardHint:
+      "Une autre carte, PayPal ou Google Pay fonctionnent sur la même page.",
+    payCrypto: "Payer en crypto",
+    payCryptoHint:
+      "Bitcoin, USDT, Ethereum et plus de 100 cryptos. Sans banque au milieu.",
+    localMethods:
+      "La carte échoue encore ? Là où Whop le permet, la même page propose des moyens locaux pour les packs, comme M-Pesa, UPI, PIX ou GCash.",
+    planMethods:
+      "Les plans se renouvellent à chaque période, ils demandent donc une carte, PayPal ou la crypto.",
+    seePlans: "Voir les plans",
+    seePacks: "Acheter des crédits",
+    dismiss: "Plus tard",
+    opening: "Ouverture du paiement",
   },
 };

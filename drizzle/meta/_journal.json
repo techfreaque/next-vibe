@@ -1570,6 +1570,13 @@
       "when": 1795981700935,
       "tag": "20261129194820_subscription_cancellation_reasons",
       "breakpoints": true
+    },
+    {
+      "idx": 224,
+      "version": "7",
+      "when": 1795983485622,
+      "tag": "20261129201805_payment_failure_reason",
+      "breakpoints": true
     }
   ]
 }

@@ -34,6 +34,10 @@ import {
 import { createTrackingContext } from "../messenger/providers/email/smtp-client/components/tracking_context.email";
 import { scopedTranslation as checkoutScopedTranslation } from "../payment/checkout/i18n";
 import { SubscriptionCheckoutRepository } from "../payment/checkout/repository";
+import {
+  findUnpaidCheckout,
+  type UnpaidCheckout,
+} from "../payment/checkout/unpaid";
 import { paymentTransactions } from "../payment/db";
 import { PaymentProvider, type PaymentProviderValue } from "../payment/enum";
 import { getPaymentProvider } from "../payment/providers";
@@ -431,7 +435,30 @@ export class SubscriptionRepository {
       checkoutProviders: await getCheckoutProviders(logger),
       nowPaymentsAcceptsCards: nowPaymentsAcceptsCards(),
       cryptoMinUsd: await getCryptoMinimumUsd(logger),
+      unpaidCheckout: await SubscriptionRepository.readUnpaidCheckout(
+        userId,
+        logger,
+      ),
     });
+  }
+
+  /** Retry-screen data; a failed read only hides the screen. */
+  private static async readUnpaidCheckout(
+    userId: string | undefined,
+    logger: EndpointLogger,
+  ): Promise<UnpaidCheckout | undefined> {
+    if (!userId) {
+      return undefined;
+    }
+    try {
+      return (await findUnpaidCheckout(userId)) ?? undefined;
+    } catch (error) {
+      logger.error("Failed to read unpaid checkout", {
+        error: parseError(error),
+        userId,
+      });
+      return undefined;
+    }
   }
 
   private static async readSubscription(

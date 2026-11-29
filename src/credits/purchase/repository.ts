@@ -22,8 +22,15 @@ import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { openCheckoutWithFallback } from "../../payment/checkout/open";
+import { recordCheckoutOpened } from "../../payment/checkout/opened-event";
+import type { PaymentProviderValue } from "../../payment/enum";
 import { getPaymentProvider } from "../../payment/providers";
-import { checkCheckoutProviderAvailable } from "../../payment/providers/availability";
+import {
+  checkCheckoutProviderAvailable,
+  getCheckoutProviders,
+} from "../../payment/providers/availability";
+import type { CheckoutSessionResult } from "../../payment/providers/types";
 import type {
   CreditsPurchasePostRequestOutput,
   CreditsPurchasePostResponseOutput,
@@ -48,6 +55,7 @@ export class CreditPurchaseRepository {
   static async createCheckoutSession(
     data: CreditsPurchasePostRequestOutput,
     userId: string,
+    leadId: string,
     locale: CountryLanguage,
     logger: EndpointLogger,
     t: CreditsPurchaseT,
@@ -97,34 +105,6 @@ export class CreditPurchaseRepository {
         return unavailable;
       }
 
-      const provider = getPaymentProvider(data.provider);
-
-      logger.debug("Using payment provider", {
-        providerKey: data.provider,
-        providerName: provider.name,
-        requestedProvider: data.provider,
-      });
-
-      logger.debug("About to ensure customer");
-
-      // Ensure customer exists with provider
-      const customerResult = await provider.ensureCustomer(
-        userId,
-        user.email,
-        user.publicName,
-        logger,
-        locale,
-      );
-
-      logger.debug("Customer result", {
-        success: customerResult.success,
-      });
-
-      if (!customerResult.success) {
-        return customerResult;
-      }
-
-      const customer = customerResult.data;
       const country = getCountryFromLocale(locale);
 
       // Get product and calculate totals based on quantity
@@ -148,52 +128,84 @@ export class CreditPurchaseRepository {
       // Generate secure callback token for redirect verification
       const callbackToken = this.generateCallbackToken();
 
-      // Create checkout session using provider abstraction
-      // Note: We calculate total on our side and send as single line item to Stripe
-      logger.debug("About to create checkout session", {
-        userId,
-        productId: packProductId,
-        interval: "one_time",
-        country,
-        customerId: customerResult.data.customerId,
-        quantity: data.quantity,
-        totalAmount,
-        totalCredits,
-      });
-
-      const session = await provider.createCheckoutSession(
-        {
+      // One provider attempt: customer + session. A card provider that
+      // refuses falls back to the other enabled one (openCheckoutWithFallback).
+      const openWith = async (
+        providerName: typeof PaymentProviderValue,
+      ): Promise<ResponseType<CheckoutSessionResult>> => {
+        const provider = getPaymentProvider(providerName);
+        const customerResult = await provider.ensureCustomer(
           userId,
-          productId: packProductId,
-          interval: "one_time",
-          country,
+          user.email,
+          user.publicName,
+          logger,
           locale,
-          successUrl: `${envClient.NEXT_PUBLIC_APP_URL}/${locale}/subscription/overview?cbtoken=${callbackToken}&payment=success&type=credits`,
-          cancelUrl: `${envClient.NEXT_PUBLIC_APP_URL}/${locale}/subscription/overview?payment=canceled&type=credits`,
-          metadata: {
+        );
+        if (!customerResult.success) {
+          return customerResult;
+        }
+        logger.debug("About to create checkout session", {
+          userId,
+          provider: providerName,
+          productId: packProductId,
+          country,
+          quantity: data.quantity,
+          totalAmount,
+          totalCredits,
+        });
+        // We calculate the total on our side and send it as one line item.
+        return provider.createCheckoutSession(
+          {
             userId,
-            type: "credit_pack",
             productId: packProductId,
-            quantity: data.quantity.toString(),
-            totalAmount: totalAmount.toString(),
-            totalCredits: totalCredits.toString(),
+            interval: "one_time",
+            country,
+            locale,
+            successUrl: `${envClient.NEXT_PUBLIC_APP_URL}/${locale}/subscription/overview?cbtoken=${callbackToken}&payment=success&type=credits`,
+            cancelUrl: `${envClient.NEXT_PUBLIC_APP_URL}/${locale}/subscription/overview?payment=canceled&type=credits`,
+            metadata: {
+              userId,
+              type: "credit_pack",
+              productId: packProductId,
+              quantity: data.quantity.toString(),
+              totalAmount: totalAmount.toString(),
+              totalCredits: totalCredits.toString(),
+            },
           },
-        },
-        customer.customerId,
-        logger,
-        callbackToken,
+          customerResult.data.customerId,
+          logger,
+          callbackToken,
+          locale,
+        );
+      };
+
+      const opened = await openCheckoutWithFallback({
+        requested: data.provider,
+        available: await getCheckoutProviders(logger),
+        open: openWith,
         locale,
-      );
-
-      logger.debug("Checkout session result", {
-        success: session.success,
+        logger,
       });
-
-      if (!session.success) {
-        return session;
+      if (!opened.success) {
+        return opened;
       }
 
-      const sessionData = session.data;
+      await recordCheckoutOpened(
+        {
+          leadId,
+          userId,
+          kind: "credit_pack",
+          provider: opened.data.provider,
+          requestedProvider: data.provider,
+          productId: packProductId,
+          interval: "one_time",
+          quantity: data.quantity,
+          sessionId: opened.data.data.sessionId,
+        },
+        logger,
+      );
+
+      const sessionData = opened.data.data;
 
       return success({
         checkoutUrl: sessionData.checkoutUrl,

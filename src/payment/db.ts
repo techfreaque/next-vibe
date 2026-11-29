@@ -94,6 +94,15 @@ export const paymentTransactions = pgTable("payment_transactions", {
     .notNull()
     .default(CheckoutMode.PAYMENT),
   metadata: jsonb("metadata"),
+  /**
+   * Why the latest charge attempt on this checkout failed: the provider's
+   * normalized decline code (Whop `decline_code`, Stripe `decline_code` or
+   * error `code`, e.g. "insufficient_funds") and its plain-words message.
+   * Null while nothing failed; kept when a retry on the same checkout
+   * succeeds later (declined first, then paid).
+   */
+  failureCode: text("failure_code"),
+  failureMessage: text("failure_message"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });

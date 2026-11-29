@@ -1,0 +1,83 @@
+/**
+ * checkout.opened: a provider checkout was opened for a buyer (plan or
+ * credit pack). Stored as a lead engagement so the funnel reads
+ * pricing visit -> checkout opened -> paid per lead, and abandoned checkouts
+ * split into "never attempted a payment" (row expired, no failure code) and
+ * "declined" (failure code on the row). Best effort: a failed write is
+ * logged and never blocks the checkout.
+ */
+
+import "server-only";
+
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { db } from "next-vibe/database";
+import { leadEngagements } from "next-vibe/identity/lead/db";
+import { EngagementTypes } from "next-vibe/identity/lead/enum";
+import type { EndpointLogger } from "next-vibe/logger/types";
+
+import type { PaymentProviderValue } from "../enum";
+
+/** Metadata keys of a CHECKOUT_OPENED engagement (analytics read them). */
+export const CHECKOUT_OPENED_META = {
+  kind: "kind",
+  provider: "provider",
+  requestedProvider: "requestedProvider",
+  productId: "productId",
+  planId: "planId",
+  interval: "interval",
+  quantity: "quantity",
+  sessionId: "sessionId",
+  userId: "userId",
+} as const;
+
+export interface CheckoutOpenedEvent {
+  leadId: string;
+  userId: string;
+  kind: "subscription" | "credit_pack";
+  provider: typeof PaymentProviderValue;
+  requestedProvider: typeof PaymentProviderValue;
+  productId: string;
+  planId?: string;
+  interval: string;
+  quantity?: number;
+  sessionId: string;
+}
+
+export function checkoutOpenedMetadata(
+  event: CheckoutOpenedEvent,
+): Record<string, string | number | boolean> {
+  const meta: Record<string, string | number | boolean> = {
+    [CHECKOUT_OPENED_META.kind]: event.kind,
+    [CHECKOUT_OPENED_META.provider]: event.provider,
+    [CHECKOUT_OPENED_META.requestedProvider]: event.requestedProvider,
+    [CHECKOUT_OPENED_META.productId]: event.productId,
+    [CHECKOUT_OPENED_META.interval]: event.interval,
+    [CHECKOUT_OPENED_META.sessionId]: event.sessionId,
+    [CHECKOUT_OPENED_META.userId]: event.userId,
+  };
+  if (event.planId) {
+    meta[CHECKOUT_OPENED_META.planId] = event.planId;
+  }
+  if (event.quantity !== undefined) {
+    meta[CHECKOUT_OPENED_META.quantity] = event.quantity;
+  }
+  return meta;
+}
+
+export async function recordCheckoutOpened(
+  event: CheckoutOpenedEvent,
+  logger: EndpointLogger,
+): Promise<void> {
+  try {
+    await db.insert(leadEngagements).values({
+      leadId: event.leadId,
+      engagementType: EngagementTypes.CHECKOUT_OPENED,
+      metadata: checkoutOpenedMetadata(event),
+    });
+  } catch (error) {
+    logger.error("Failed to record checkout.opened", parseError(error), {
+      leadId: event.leadId,
+      sessionId: event.sessionId,
+    });
+  }
+}

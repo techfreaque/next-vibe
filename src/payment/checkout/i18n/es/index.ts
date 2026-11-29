@@ -208,5 +208,38 @@ export const translations: typeof enTranslations = {
       "Visa, Mastercard, Apple Pay, Google Pay o Bitcoin, Ethereum y más",
     cryptoAmountBelowMinimum:
       "Este importe no llega al mínimo para cripto. Añade un paquete o elige un plan mayor.",
+    providerFailedError:
+      "El pago con tarjeta no responde ahora mismo. Inténtalo en un minuto o paga con cripto.",
+  },
+  retry: {
+    failedTitle: "Tu pago no se completó",
+    pendingTitle: "Tu checkout no está terminado",
+    nothingCharged: "No se ha cobrado nada.",
+    pendingBody: "Sigue donde lo dejaste o paga de otra forma.",
+    reason: {
+      funds: "Tu banco indica que la tarjeta no tiene fondos suficientes.",
+      bankDeclined: "Tu banco rechazó el pago.",
+      notAllowed:
+        "Tu tarjeta bloquea este tipo de compra. Los pagos online o internacionales suelen estar desactivados en la app del banco.",
+      security:
+        "Tu banco lo frenó por seguridad. Apruébalo en la app del banco o usa otra tarjeta.",
+      cardDetails:
+        "Los datos de la tarjeta no pasaron. Revisa el número, la fecha de caducidad y el CVC.",
+      other: "El pago fue rechazado.",
+    },
+    retryCard: "Reintentar con tarjeta",
+    retryCardHint:
+      "Otra tarjeta, PayPal o Google Pay funcionan en la misma página.",
+    payCrypto: "Pagar con cripto",
+    payCryptoHint:
+      "Bitcoin, USDT, Ethereum y más de 100 monedas. Sin banco de por medio.",
+    localMethods:
+      "¿La tarjeta sigue fallando? Donde Whop lo permite, la misma página ofrece métodos locales para paquetes, como M-Pesa, UPI, PIX o GCash.",
+    planMethods:
+      "Los planes se renuevan cada periodo, así que necesitan tarjeta, PayPal o cripto.",
+    seePlans: "Ver planes",
+    seePacks: "Comprar créditos",
+    dismiss: "Ahora no",
+    opening: "Abriendo el checkout",
   },
 };

@@ -205,5 +205,37 @@ export const translations = {
       "Visa, Mastercard, Apple Pay, Google Pay, or Bitcoin, Ethereum and more",
     cryptoAmountBelowMinimum:
       "This amount is below the crypto minimum. Add a pack or pick a bigger plan.",
+    providerFailedError:
+      "Card checkout is not responding right now. Try again in a minute or pay with crypto.",
+  },
+  retry: {
+    failedTitle: "Your payment didn't go through",
+    pendingTitle: "Your checkout isn't finished",
+    nothingCharged: "Nothing was charged.",
+    pendingBody: "Pick up where you left off, or pay another way.",
+    reason: {
+      funds: "Your bank says the card has insufficient funds.",
+      bankDeclined: "Your bank declined the payment.",
+      notAllowed:
+        "Your card blocks this kind of purchase. Online or international payments are often switched off in the bank app.",
+      security:
+        "Your bank stopped it as a security check. Approve it in your bank app or use another card.",
+      cardDetails:
+        "The card details did not go through. Check the number, expiry date and CVC.",
+      other: "The payment was declined.",
+    },
+    retryCard: "Try again by card",
+    retryCardHint: "Another card, PayPal or Google Pay work on the same page.",
+    payCrypto: "Pay with crypto",
+    payCryptoHint:
+      "Bitcoin, USDT, Ethereum and 100+ coins. No bank in between.",
+    localMethods:
+      "Card keeps failing? Where Whop supports it, the same page offers local methods for packs, like M-Pesa, UPI, PIX or GCash.",
+    planMethods:
+      "Plans renew every period, so they need a card, PayPal or crypto.",
+    seePlans: "See plans",
+    seePacks: "Buy credits",
+    dismiss: "Not now",
+    opening: "Opening checkout",
   },
 };

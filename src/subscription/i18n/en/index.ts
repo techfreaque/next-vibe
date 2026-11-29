@@ -453,6 +453,7 @@ export const translations = {
     checkoutProviders: "Available Payment Methods",
     nowPaymentsAcceptsCards: "Crypto Checkout Takes Cards",
     cryptoMinUsd: "Crypto Minimum (USD)",
+    unpaidCheckout: "Unfinished Checkout",
     trialStart: "Trial Start Date",
     trialEnd: "Trial End Date",
     success: "Operation successful",

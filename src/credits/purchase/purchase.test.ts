@@ -111,6 +111,7 @@ describe("pack pricing", () => {
 describe("pack purchase requires a live plan", () => {
   let testUser: TestUser;
   let userId: string;
+  let leadId: string;
 
   beforeAll(async () => {
     const created = await createTestUser(
@@ -122,6 +123,7 @@ describe("pack purchase requires a live plan", () => {
     }
     testUser = created.data;
     userId = created.data.user.id;
+    leadId = created.data.user.leadId;
   });
 
   afterAll(async () => {
@@ -135,6 +137,7 @@ describe("pack purchase requires a live plan", () => {
       const res = await CreditPurchaseRepository.createCheckoutSession(
         { quantity: 1, productId: ProductIds.CREDIT_PACK, provider },
         userId,
+        leadId,
         "en-US",
         logger,
         purchaseT,
@@ -187,6 +190,7 @@ describe("pack purchase requires a live plan", () => {
         const res = await CreditPurchaseRepository.createCheckoutSession(
           { quantity: 2, productId, provider },
           userId,
+          leadId,
           "en-US",
           logger,
           purchaseT,

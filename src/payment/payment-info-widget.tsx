@@ -34,6 +34,7 @@ const STATUS_VARIANT: Record<typeof PaymentStatusValue, StatusPillVariant> = {
   [PaymentStatus.FAILED]: "danger",
   [PaymentStatus.CANCELED]: "muted",
   [PaymentStatus.REFUNDED]: "muted",
+  [PaymentStatus.EXPIRED]: "muted",
 };
 
 export function PaymentInfoWidget(): JSX.Element {

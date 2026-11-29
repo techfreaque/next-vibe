@@ -209,5 +209,38 @@ export const translations: typeof enTranslations = {
       "Visa, Mastercard, Apple Pay, Google Pay oder Bitcoin, Ethereum u.v.m.",
     cryptoAmountBelowMinimum:
       "Der Betrag liegt unter dem Krypto-Minimum. Nimm ein Paket mehr oder einen größeren Plan.",
+    providerFailedError:
+      "Die Kartenzahlung antwortet gerade nicht. Versuch es in einer Minute erneut oder zahl mit Krypto.",
+  },
+  retry: {
+    failedTitle: "Deine Zahlung ist nicht durchgegangen",
+    pendingTitle: "Dein Checkout ist nicht abgeschlossen",
+    nothingCharged: "Es wurde nichts abgebucht.",
+    pendingBody: "Mach dort weiter, wo du aufgehört hast, oder zahl anders.",
+    reason: {
+      funds: "Laut deiner Bank ist die Karte nicht ausreichend gedeckt.",
+      bankDeclined: "Deine Bank hat die Zahlung abgelehnt.",
+      notAllowed:
+        "Deine Karte sperrt diese Art von Kauf. Online- oder Auslandszahlungen sind in der Banking-App oft ausgeschaltet.",
+      security:
+        "Deine Bank hat die Zahlung zur Sicherheit gestoppt. Gib sie in deiner Banking-App frei oder nimm eine andere Karte.",
+      cardDetails:
+        "Die Kartendaten wurden nicht akzeptiert. Prüf Nummer, Ablaufdatum und CVC.",
+      other: "Die Zahlung wurde abgelehnt.",
+    },
+    retryCard: "Erneut mit Karte zahlen",
+    retryCardHint:
+      "Andere Karte, PayPal oder Google Pay gehen auf derselben Seite.",
+    payCrypto: "Mit Krypto zahlen",
+    payCryptoHint:
+      "Bitcoin, USDT, Ethereum und über 100 weitere Coins. Ohne Bank dazwischen.",
+    localMethods:
+      "Karte klappt nicht? Wo Whop es unterstützt, bietet dieselbe Seite für Pakete lokale Zahlarten wie M-Pesa, UPI, PIX oder GCash.",
+    planMethods:
+      "Pläne verlängern sich jede Periode, deshalb brauchen sie Karte, PayPal oder Krypto.",
+    seePlans: "Pläne ansehen",
+    seePacks: "Credits kaufen",
+    dismiss: "Später",
+    opening: "Checkout wird geöffnet",
   },
 };

@@ -76,6 +76,7 @@ import {
 } from "@/products/repository-client";
 
 import { CheckoutCardTip } from "../checkout-card-tip";
+import { CheckoutRetry } from "../checkout-retry";
 import subscriptionDefinitions from "../definition";
 import {
   BillingInterval,
@@ -368,6 +369,10 @@ export function SubscriptionCreateContainer(): JSX.Element {
   }, [packValue?.checkoutUrl]);
   const packError =
     packResponse?.success === false ? packResponse.message : null;
+
+  const checkoutRetry = isAuthenticated ? (
+    <CheckoutRetry locale={locale} user={user} logger={logger} />
+  ) : null;
 
   const cardTip = currentSubscription?.recentCardAuthFailure ? (
     <CheckoutCardTip
@@ -841,12 +846,14 @@ export function SubscriptionCreateContainer(): JSX.Element {
         </Div>
       ) : offerState.mode === "topUp" ? (
         <>
+          {checkoutRetry}
           {cardTip}
           {packCard}
           {planPicker}
         </>
       ) : (
         <>
+          {checkoutRetry}
           {cardTip}
           {planPicker}
           <Div

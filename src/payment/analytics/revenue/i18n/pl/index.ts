@@ -234,6 +234,7 @@ export const translations: typeof enTranslations = {
       failed: "Nieudana",
       canceled: "Anulowana",
       refunded: "Zwrócona",
+      expired: "Wygasła",
     },
     plan: {
       subscription: "Starter",

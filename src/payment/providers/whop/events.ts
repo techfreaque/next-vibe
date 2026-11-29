@@ -12,6 +12,7 @@
  * | payment.succeeded (subscription_cycle) | invoice.paid                  |
  * | payment.failed (subscription_cycle)    | invoice.payment_failed        |
  * | payment.failed (first / one-time)      | payment_intent.payment_failed |
+ * |   (keyed by checkout session, carries decline_code + failure_message)  |
  * | membership.updated / activated /       | provider.subscription.state   |
  * |   deactivated / cancel_at_period_end_changed                           |
  * | refund.created / refund.updated        | charge.refunded               |
@@ -158,13 +159,22 @@ function mapPayment(
   const membershipId = payment.membership_id ?? undefined;
 
   if (envelope.type === "payment.failed") {
+    const failure = {
+      failureCode: payment.decline_code ?? undefined,
+      failureMessage: payment.failure_message ?? undefined,
+    };
     if (isRenewal(payment) && membershipId) {
       return {
         kind: "event",
         event: {
           id: `whop_${envelope.id}`,
           type: "invoice.payment_failed",
-          data: { id: payment.id, subscription: membershipId, metadata },
+          data: {
+            id: payment.id,
+            subscription: membershipId,
+            metadata,
+            ...failure,
+          },
         },
       };
     }
@@ -173,7 +183,12 @@ function mapPayment(
       event: {
         id: `whop_${envelope.id}`,
         type: "payment_intent.payment_failed",
-        data: { id: payment.id, metadata },
+        data: {
+          id: payment.id,
+          checkoutSessionId: payment.checkout_configuration_id ?? undefined,
+          metadata,
+          ...failure,
+        },
       },
     };
   }

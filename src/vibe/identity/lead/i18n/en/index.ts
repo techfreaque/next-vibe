@@ -5046,6 +5046,7 @@ export const translations = {
       leadAttribution: "Lead Attribution",
       creditWall: "Out of credits",
       consentDeclined: "18+ consent declined",
+      checkoutOpened: "Checkout opened",
     },
     leadStatus: {
       new: "New",

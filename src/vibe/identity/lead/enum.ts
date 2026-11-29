@@ -21,6 +21,8 @@ export const {
   CREDIT_WALL: "enums.engagementTypes.creditWall",
   /** The 18+ consent dialog for an uncensored model was closed without agreeing */
   CONSENT_DECLINED: "enums.engagementTypes.consentDeclined",
+  /** checkout.opened: a payment provider checkout was opened (payment/checkout/opened-event.ts) */
+  CHECKOUT_OPENED: "enums.engagementTypes.checkoutOpened",
 });
 
 /**
@@ -565,6 +567,7 @@ export const EngagementTypesDB = [
   EngagementTypes.LEAD_ATTRIBUTION,
   EngagementTypes.CREDIT_WALL,
   EngagementTypes.CONSENT_DECLINED,
+  EngagementTypes.CHECKOUT_OPENED,
 ] as const;
 
 export const LeadStatusDB = [

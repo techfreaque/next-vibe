@@ -279,6 +279,7 @@ export const translations: typeof enTranslations = {
       leadAttribution: "Przypisanie leada",
       creditWall: "Brak kredytów",
       consentDeclined: "Odmowa zgody 18+",
+      checkoutOpened: "Otwarto checkout",
     },
     emailCampaignStage: {
       notStarted: "Nie rozpocz\u0119to",

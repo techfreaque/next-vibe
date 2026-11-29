@@ -561,6 +561,27 @@ export class StripeProvider implements PaymentProvider {
       ) {
         webhookData.amount_refunded = eventData.amount_refunded;
       }
+      // Failed payment intent / charge: why the bank or Radar refused it.
+      if (
+        "last_payment_error" in eventData &&
+        typeof eventData.last_payment_error === "object" &&
+        eventData.last_payment_error
+      ) {
+        const lastError = eventData.last_payment_error;
+        webhookData.failureCode =
+          lastError.decline_code ?? lastError.code ?? undefined;
+        webhookData.failureMessage = lastError.message ?? undefined;
+      } else if (
+        "failure_code" in eventData &&
+        typeof eventData.failure_code === "string"
+      ) {
+        webhookData.failureCode = eventData.failure_code;
+        webhookData.failureMessage =
+          "failure_message" in eventData &&
+          typeof eventData.failure_message === "string"
+            ? eventData.failure_message
+            : undefined;
+      }
       if ("charge" in eventData) {
         const charge = eventData.charge;
         if (typeof charge === "string" && charge.length > 0) {

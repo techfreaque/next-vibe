@@ -10,9 +10,6 @@ import {
 } from "next-vibe/ui/components/alert";
 import { Container } from "next-vibe/ui/components/container";
 import { CheckCircle } from "next-vibe/ui/components/icons/CheckCircle";
-import { XCircle } from "next-vibe/ui/components/icons/XCircle";
-import { Link } from "next-vibe/ui/components/link";
-import { Span } from "next-vibe/ui/components/span";
 import { H1 } from "next-vibe/ui/components/typography";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import { useRouter, useSearchParams } from "next-vibe/ui/hooks/use-navigation";
@@ -27,7 +24,7 @@ import { CreditsTabHeaderContent } from "@/credits/credits-tab-header";
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 import { CreditsOverview } from "@/credits/widget";
 import { FREE_CREDIT_SIGNED_IN_TOTAL } from "@/products/constants";
-import { scopedTranslation as subscriptionScopedTranslation } from "@/subscription/i18n";
+import { CheckoutRetry } from "@/subscription/checkout-retry";
 
 import { scopedTranslation } from "../i18n";
 
@@ -39,12 +36,13 @@ interface Props {
 
 function PaymentResultBanner({
   locale,
+  user,
 }: {
   locale: CountryLanguage;
+  user: JwtPayloadType;
 }): JSX.Element | null {
   const searchParams = useSearchParams();
   const { t } = scopedTranslation.scopedT(locale);
-  const { t: subscriptionT } = subscriptionScopedTranslation.scopedT(locale);
 
   // Whop appends its own `payment` (pay_ id) and `status` to the return
   // URL; a failed or canceled Whop checkout must not show "success".
@@ -84,40 +82,34 @@ function PaymentResultBanner({
     hasProviderPaymentReference,
   ]);
 
-  if (paymentStatus !== "success" && paymentStatus !== "canceled") {
-    return null;
+  if (paymentStatus !== "success") {
+    if (user.isPublic) {
+      return null;
+    }
+    // Declined, canceled, or back without paying: our own retry screen
+    // (it also shows for an unfinished checkout without any URL status).
+    return (
+      <CheckoutRetry
+        locale={locale}
+        user={user}
+        logger={logger}
+        returnStatus={
+          paymentStatus === "canceled"
+            ? providerReturnStatus === "failed"
+              ? "failed"
+              : "canceled"
+            : null
+        }
+        returnKind={paymentType}
+      />
+    );
   }
 
-  const isSuccess = paymentStatus === "success";
   return (
-    <Alert
-      variant={isSuccess ? "success" : "warning"}
-      icon={isSuccess ? CheckCircle : XCircle}
-      className="mx-4 mb-2"
-    >
-      <AlertTitle>
-        {t(`subscription.payment.${paymentStatus}.title`)}
-      </AlertTitle>
+    <Alert variant="success" icon={CheckCircle} className="mx-4 mb-2">
+      <AlertTitle>{t("subscription.payment.success.title")}</AlertTitle>
       <AlertDescription>
-        {t(`subscription.payment.${paymentStatus}.${paymentType}`)}
-        {!isSuccess && (
-          <Span className="mt-2 block">
-            {subscriptionT("checkoutTip.body")}{" "}
-            {subscriptionT("checkoutTip.other")}
-          </Span>
-        )}
-        {!isSuccess && (
-          <Link
-            href={`/${locale}/subscription/buy`}
-            className="mt-2 block w-fit font-medium underline"
-          >
-            {t(
-              paymentType === "credits"
-                ? "subscription.tabs.buy"
-                : "subscription.tabs.plans",
-            )}
-          </Link>
-        )}
+        {t(`subscription.payment.success.${paymentType}`)}
       </AlertDescription>
     </Alert>
   );
@@ -142,7 +134,7 @@ export function OverviewPageClient({
   return (
     <Container className="max-w-6xl px-0 py-4 sm:px-2 sm:py-8 lg:px-2">
       <H1 className="mx-4 mb-4 text-2xl font-semibold">{t("meta.category")}</H1>
-      <PaymentResultBanner locale={locale} />
+      <PaymentResultBanner locale={locale} user={user} />
       <CreditsOverview
         user={user}
         locale={locale}

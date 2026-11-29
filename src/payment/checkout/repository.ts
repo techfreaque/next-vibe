@@ -26,14 +26,20 @@ import {
   SUBSCRIPTION_TIER_PRODUCT_IDS,
 } from "../../products/repository-client";
 import { BillingInterval } from "../../subscription/enum";
-import { PaymentProvider } from "../enum";
+import { PaymentProvider, type PaymentProviderValue } from "../enum";
 import { getPaymentProvider } from "../providers";
-import { checkCheckoutProviderAvailable } from "../providers/availability";
+import {
+  checkCheckoutProviderAvailable,
+  getCheckoutProviders,
+} from "../providers/availability";
+import type { CheckoutSessionResult } from "../providers/types";
 import type {
   CheckoutRequestOutput,
   CheckoutResponseOutput,
 } from "./definition";
 import type { PaymentCheckoutT } from "./i18n";
+import { openCheckoutWithFallback } from "./open";
+import { recordCheckoutOpened } from "./opened-event";
 
 /**
  * Subscription Checkout Repository
@@ -71,14 +77,6 @@ export class SubscriptionCheckoutRepository {
       if (unavailable) {
         return unavailable;
       }
-
-      // Get payment provider from request data or default to stripe
-      logger.debug("Step 3: Getting payment provider");
-      const provider = getPaymentProvider(data.provider);
-      logger.debug("Step 4: Payment provider retrieved", {
-        providerName: provider.name,
-        requestedProvider: data.provider,
-      });
 
       // Check if user already has an active subscription
       logger.debug("Step 5: Checking for existing subscription");
@@ -133,19 +131,6 @@ export class SubscriptionCheckoutRepository {
         });
       }
 
-      // Ensure customer exists with provider
-      const customerResult = await provider.ensureCustomer(
-        user.id,
-        userResult.data.email || "",
-        userResult.data.publicName || "",
-        logger,
-        locale,
-      );
-
-      if (!customerResult.success) {
-        return customerResult;
-      }
-
       const country = getCountryFromLocale(locale);
 
       // Map billing interval to payment interval
@@ -185,39 +170,81 @@ export class SubscriptionCheckoutRepository {
 
       // Generate callback token for webhook verification
       const callbackToken = crypto.randomUUID();
+      const userData = userResult.data;
 
-      // Create checkout session using provider abstraction
-      const session = await provider.createCheckoutSession(
-        {
-          userId: user.id,
-          productId: tierProductId,
-          interval,
-          country,
+      // One provider attempt: customer + session. A card provider that
+      // refuses falls back to the other enabled one (openCheckoutWithFallback).
+      const openWith = async (
+        providerName: typeof PaymentProviderValue,
+      ): Promise<ResponseType<CheckoutSessionResult>> => {
+        const provider = getPaymentProvider(providerName);
+        const customerResult = await provider.ensureCustomer(
+          user.id,
+          userData.email || "",
+          userData.publicName || "",
+          logger,
           locale,
-          successUrl: `${envClient.NEXT_PUBLIC_APP_URL}/${locale}/subscription/overview?cbtoken=${callbackToken}&payment=success&type=subscription&session_id={CHECKOUT_SESSION_ID}`,
-          cancelUrl: `${envClient.NEXT_PUBLIC_APP_URL}/${locale}/subscription/overview?payment=canceled&type=subscription`,
-          metadata: {
-            type: "subscription",
+        );
+        if (!customerResult.success) {
+          return customerResult;
+        }
+        return provider.createCheckoutSession(
+          {
             userId: user.id,
-            planId: data.planId,
-            billingInterval: data.billingInterval,
             productId: tierProductId,
             interval,
-            provider: data.provider || PaymentProvider.STRIPE,
+            country,
+            locale,
+            successUrl: `${envClient.NEXT_PUBLIC_APP_URL}/${locale}/subscription/overview?cbtoken=${callbackToken}&payment=success&type=subscription&session_id={CHECKOUT_SESSION_ID}`,
+            cancelUrl: `${envClient.NEXT_PUBLIC_APP_URL}/${locale}/subscription/overview?payment=canceled&type=subscription`,
+            metadata: {
+              type: "subscription",
+              userId: user.id,
+              planId: data.planId,
+              billingInterval: data.billingInterval,
+              productId: tierProductId,
+              interval,
+              provider: providerName,
+            },
           },
-        },
-        customerResult.data.customerId,
-        logger,
-        callbackToken,
-        locale,
-      );
+          customerResult.data.customerId,
+          logger,
+          callbackToken,
+          locale,
+        );
+      };
 
-      if (!session.success) {
-        return session;
+      const requestedProvider = data.provider || PaymentProvider.STRIPE;
+      const opened = await openCheckoutWithFallback({
+        requested: requestedProvider,
+        available: await getCheckoutProviders(logger),
+        open: openWith,
+        locale,
+        logger,
+      });
+      if (!opened.success) {
+        return opened;
       }
+      const session = opened.data;
+
+      await recordCheckoutOpened(
+        {
+          leadId: user.leadId,
+          userId: user.id,
+          kind: "subscription",
+          provider: session.provider,
+          requestedProvider,
+          productId: tierProductId,
+          planId: data.planId,
+          interval,
+          sessionId: session.data.sessionId,
+        },
+        logger,
+      );
 
       logger.debug("Subscription checkout session created successfully", {
         sessionId: session.data.sessionId,
+        provider: session.provider,
         userId: user.id,
       });
 

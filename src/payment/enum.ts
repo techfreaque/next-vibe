@@ -36,6 +36,8 @@ export const {
   FAILED: "enums.paymentStatus.failed",
   CANCELED: "enums.paymentStatus.canceled",
   REFUNDED: "enums.paymentStatus.refunded",
+  /** Checkout opened but never paid within the expiry window (expire-pending task). */
+  EXPIRED: "enums.paymentStatus.expired",
 });
 
 /**
@@ -164,6 +166,7 @@ export const PaymentStatusDB = [
   PaymentStatus.FAILED,
   PaymentStatus.CANCELED,
   PaymentStatus.REFUNDED,
+  PaymentStatus.EXPIRED,
 ] as const;
 
 export const PaymentMethodTypeDB = [

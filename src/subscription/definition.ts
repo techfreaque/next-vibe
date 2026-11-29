@@ -16,7 +16,13 @@ import { responseField } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
 import { PaymentProvider, PaymentProviderDB } from "../payment/enum";
-import { BillingInterval, SubscriptionPlan, SubscriptionStatus } from "./enum";
+import {
+  BillingInterval,
+  BillingIntervalDB,
+  SubscriptionPlan,
+  SubscriptionPlanDB,
+  SubscriptionStatus,
+} from "./enum";
 import { scopedTranslation } from "./i18n";
 
 const SubscriptionOverviewContainer = lazyWidget(() =>
@@ -147,6 +153,25 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "response.cryptoMinUsd",
         schema: z.number().optional(),
+      }),
+      // The latest checkout of the last 24 h that did not go through
+      // (pending = came back without paying, failed = declined), not followed
+      // by a paid one. The buy pages show a retry screen for it.
+      unpaidCheckout: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "response.unpaidCheckout",
+        schema: z
+          .object({
+            status: z.enum(["pending", "failed"]),
+            kind: z.enum(["subscription", "credits"]),
+            provider: z.enum(PaymentProviderDB),
+            planId: z.enum(SubscriptionPlanDB).optional(),
+            billingInterval: z.enum(BillingIntervalDB).optional(),
+            quantity: z.number().optional(),
+            failureCode: z.string().optional(),
+            createdAt: z.string(),
+          })
+          .optional(),
       }),
       provider: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

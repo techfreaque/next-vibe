@@ -1181,6 +1181,7 @@ export const translations: typeof enTranslations = {
       failed: "Sfigato",
       canceled: "Annullamento",
       refunded: "Rimborso",
+      expired: "Scaduto",
     },
     paymentMethodType: {
       card: "Carta di credito/debito",

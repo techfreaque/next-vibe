@@ -2,9 +2,10 @@
  * Payments Checkouts - Repository
  * Server-only. DB access.
  * Checkouts (pack and new-subscription purchases) started per bucket, by
- * outcome. A checkout row is created when the user opens checkout; Stripe
- * marks it failed when the session expires (24 h) or the charge is declined,
- * so "abandoned" is mostly people who left, not gateway errors. Renewals are
+ * outcome. A checkout row is created when the user opens checkout. It turns
+ * failed when a charge is declined (failure_code holds why) and expired when
+ * nothing was paid within 24 h (Stripe session expiry or the
+ * payment-expire-pending task), so "abandoned" counts both. Renewals are
  * not checkouts and are excluded, as are setup sessions and admin accounts.
  * Checkouts from the last 24 h can still be pending (in "started" only).
  */
@@ -39,7 +40,7 @@ import { CheckoutOutcome, type CheckoutOutcomeValue } from "./enum";
 const OUTCOME_SQL: Record<typeof CheckoutOutcomeValue, SQL> = {
   [CheckoutOutcome.STARTED]: sql`TRUE`,
   [CheckoutOutcome.PAID]: paidStatusSql("pt"),
-  [CheckoutOutcome.ABANDONED]: sql`pt.status = ${PaymentStatus.FAILED}`,
+  [CheckoutOutcome.ABANDONED]: sql`pt.status IN (${PaymentStatus.FAILED}, ${PaymentStatus.EXPIRED})`,
 };
 
 export class QueryPaymentsCheckoutsRepository {

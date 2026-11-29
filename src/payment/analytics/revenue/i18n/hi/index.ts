@@ -299,6 +299,7 @@ export const translations: typeof enTranslations = {
       failed: "फ़ेल",
       canceled: "रद्द",
       refunded: "रिफ़ंड हुए",
+      expired: "एक्सपायर्ड",
     },
     plan: {
       subscription: "Starter",

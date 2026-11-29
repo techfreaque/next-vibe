@@ -47,6 +47,20 @@ interface StripeAccountState {
 
 let stripeAccountState: StripeAccountState | null = null;
 
+/**
+ * A live checkout just failed with Stripe's account-level refusal ("Your
+ * account cannot currently make live charges"): take Stripe off checkout
+ * for one TTL without waiting for the next account check.
+ */
+export function markStripeChargesDisabled(logger: EndpointLogger): void {
+  if (stripeAccountState?.chargesEnabled !== false) {
+    logger.warn("Stripe refused a live charge: card checkout off", {
+      retryAfterMs: ACCOUNT_CHECK_TTL_MS,
+    });
+  }
+  stripeAccountState = { chargesEnabled: false, checkedAt: Date.now() };
+}
+
 /** Drops the cached Stripe account state (tests, manual re-check). */
 export function resetCheckoutAvailabilityCache(): void {
   stripeAccountState = null;

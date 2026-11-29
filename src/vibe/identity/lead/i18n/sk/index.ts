@@ -5089,6 +5089,7 @@ export const translations: typeof enTranslations = {
       leadAttribution: "Priradenie zdroja kontaktu",
       creditWall: "Kredity sa minuli",
       consentDeclined: "Vek 18+ nepotvrdený",
+      checkoutOpened: "Checkout otvorený",
     },
     leadStatus: {
       new: "Nový",

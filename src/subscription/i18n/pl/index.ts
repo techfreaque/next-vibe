@@ -456,6 +456,7 @@ export const translations: typeof enTranslations = {
     checkoutProviders: "Dostępne metody płatności",
     nowPaymentsAcceptsCards: "Checkout krypto przyjmuje karty",
     cryptoMinUsd: "Minimalna kwota krypto (USD)",
+    unpaidCheckout: "Niedokończony checkout",
     trialStart: "Początek okresu próbnego",
     trialEnd: "Koniec okresu próbnego",
     success: "Operacja pomyślna",

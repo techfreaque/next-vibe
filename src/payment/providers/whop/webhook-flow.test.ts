@@ -28,7 +28,7 @@ import {
 } from "../../../subscription/enum";
 import { subscriptionRenewalSessionKey } from "../../../subscription/renewal-key";
 import { paymentTransactions } from "../../db";
-import { PaymentProvider, PaymentStatus } from "../../enum";
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "../../enum";
 import { PaymentRepository } from "../../repository";
 import { getWhopCredentials } from "./config";
 import { encodeWhopSignatureHeaders, signWhopPayload } from "./signature";
@@ -176,6 +176,98 @@ it.skipIf(!secret)(
         amount: "10.00",
         currency: "USD",
       });
+    } finally {
+      await deleteTestUser(userId);
+    }
+  },
+);
+
+it.skipIf(!secret)(
+  "stores the decline reason on the checkout row, a later retry still pays it",
+  async () => {
+    await pgliteReady;
+    const created = await createTestUser(
+      `whop-declined-${crypto.randomUUID()}@example.test`,
+    );
+    expect(created.success).toBe(true);
+    if (!created.success) {
+      return;
+    }
+    const userId = created.data.user.id;
+    const checkoutId = `ch_${crypto.randomUUID().replaceAll("-", "")}`;
+    const metadata = {
+      userId,
+      type: "credit_pack",
+      productId: "credit_pack",
+      quantity: "1",
+      totalAmount: "5",
+      totalCredits: "500",
+      provider: PaymentProvider.WHOP,
+    };
+    const rowFor = async (): Promise<
+      typeof paymentTransactions.$inferSelect | undefined
+    > => {
+      const [row] = await db
+        .select()
+        .from(paymentTransactions)
+        .where(
+          and(
+            eq(paymentTransactions.provider, PaymentProvider.WHOP),
+            eq(paymentTransactions.providerSessionId, checkoutId),
+          ),
+        );
+      return row;
+    };
+    try {
+      await db.insert(paymentTransactions).values({
+        userId,
+        providerSessionId: checkoutId,
+        amount: "5.00",
+        currency: "USD",
+        provider: PaymentProvider.WHOP,
+        mode: CheckoutMode.PAYMENT,
+        metadata,
+      });
+      const declined = await deliver("payment.failed", {
+        id: `pay_${crypto.randomUUID().replaceAll("-", "")}`,
+        status: "open",
+        billing_reason: "one_time",
+        currency: "usd",
+        total: money("5.00"),
+        checkout_configuration_id: checkoutId,
+        decline_code: "bank_declined",
+        failure_message: "Your bank has declined this transaction.",
+        metadata,
+      });
+      expect(declined.success, JSON.stringify(declined)).toBe(true);
+      expect(await rowFor()).toMatchObject({
+        status: PaymentStatus.FAILED,
+        failureCode: "bank_declined",
+        failureMessage: "Your bank has declined this transaction.",
+      });
+
+      // The buyer tried another card on the same Whop checkout.
+      const paymentId = `pay_${crypto.randomUUID().replaceAll("-", "")}`;
+      const paid = await deliver("payment.succeeded", {
+        id: paymentId,
+        status: "paid",
+        substatus: "succeeded",
+        billing_reason: "one_time",
+        currency: "usd",
+        total: money("5.00"),
+        paid_at: new Date().toISOString(),
+        created_at: new Date().toISOString(),
+        membership_id: null,
+        checkout_configuration_id: checkoutId,
+        metadata,
+      });
+      expect(paid.success, JSON.stringify(paid)).toBe(true);
+      expect(await rowFor()).toMatchObject({
+        status: PaymentStatus.SUCCEEDED,
+        providerPaymentIntentId: paymentId,
+        failureCode: "bank_declined",
+      });
+      expect(await packsFor(checkoutId)).toEqual([500]);
     } finally {
       await deleteTestUser(userId);
     }

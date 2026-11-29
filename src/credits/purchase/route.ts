@@ -18,6 +18,7 @@ export const { POST, tools } = endpointsHandler({
       CreditPurchaseRepository.createCheckoutSession(
         data,
         user.id,
+        user.leadId,
         locale,
         logger,
         t,

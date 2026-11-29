@@ -102,6 +102,7 @@ export const translations: typeof enTranslations = {
       failed: "फ़ेल",
       canceled: "रद्द",
       refunded: "रिफ़ंड हुआ",
+      expired: "एक्सपायर्ड",
     },
     view: {
       transactions: "ट्रांज़ैक्शन",

@@ -106,6 +106,7 @@ export const translations: typeof enTranslations = {
       failed: "Sfigato",
       canceled: "Annullamento",
       refunded: "Rimborso",
+      expired: "Scaduto",
     },
     view: {
       transactions: "Transazioni",

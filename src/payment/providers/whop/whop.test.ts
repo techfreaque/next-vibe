@@ -286,6 +286,25 @@ describe("Whop webhook mapping", () => {
     );
   });
 
+  it("carries the checkout session and decline reason on a failed first payment", () => {
+    const result = mapWhopWebhook(
+      envelope("payment.failed", {
+        id: "pay_declined",
+        billing_reason: "one_time",
+        checkout_configuration_id: "ch_declined",
+        decline_code: "insufficient_funds",
+        failure_message: "Your card has insufficient funds.",
+      }),
+      noRelated,
+    );
+    expect(result.kind === "event" && result.event.data).toMatchObject({
+      id: "pay_declined",
+      checkoutSessionId: "ch_declined",
+      failureCode: "insufficient_funds",
+      failureMessage: "Your card has insufficient funds.",
+    });
+  });
+
   it("maps membership.updated onto the provider subscription state", () => {
     const result = mapWhopWebhook(
       envelope("membership.updated", {

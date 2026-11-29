@@ -13662,6 +13662,165 @@
           },
           "schemaType": "primitive"
         },
+        "unpaidCheckout": {
+          "type": "text",
+          "label": "Niedokończony checkout",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "status": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "pending": "pending",
+                          "failed": "failed"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "pending": "pending",
+                        "failed": "failed"
+                      },
+                      "options": ["pending", "failed"]
+                    },
+                    "kind": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "subscription": "subscription",
+                          "credits": "credits"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "subscription": "subscription",
+                        "credits": "credits"
+                      },
+                      "options": ["subscription", "credits"]
+                    },
+                    "provider": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "enums.paymentProvider.stripe": "enums.paymentProvider.stripe",
+                          "enums.paymentProvider.nowpayments": "enums.paymentProvider.nowpayments",
+                          "enums.paymentProvider.whop": "enums.paymentProvider.whop"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "enums.paymentProvider.stripe": "enums.paymentProvider.stripe",
+                        "enums.paymentProvider.nowpayments": "enums.paymentProvider.nowpayments",
+                        "enums.paymentProvider.whop": "enums.paymentProvider.whop"
+                      },
+                      "options": [
+                        "enums.paymentProvider.stripe",
+                        "enums.paymentProvider.nowpayments",
+                        "enums.paymentProvider.whop"
+                      ]
+                    },
+                    "planId": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "enums.plan.subscription": "enums.plan.subscription",
+                              "enums.plan.plus": "enums.plan.plus",
+                              "enums.plan.pro": "enums.plan.pro",
+                              "enums.plan.ultra": "enums.plan.ultra"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "enums.plan.subscription": "enums.plan.subscription",
+                            "enums.plan.plus": "enums.plan.plus",
+                            "enums.plan.pro": "enums.plan.pro",
+                            "enums.plan.ultra": "enums.plan.ultra"
+                          },
+                          "options": [
+                            "enums.plan.subscription",
+                            "enums.plan.plus",
+                            "enums.plan.pro",
+                            "enums.plan.ultra"
+                          ]
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "billingInterval": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "enums.billing.monthly": "enums.billing.monthly",
+                              "enums.billing.yearly": "enums.billing.yearly"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "enums.billing.monthly": "enums.billing.monthly",
+                            "enums.billing.yearly": "enums.billing.yearly"
+                          },
+                          "options": [
+                            "enums.billing.monthly",
+                            "enums.billing.yearly"
+                          ]
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "quantity": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "failureCode": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "createdAt": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "provider": {
           "type": "text",
           "label": "Dostawca płatności",

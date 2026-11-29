@@ -124,6 +124,16 @@ export interface WebhookData {
    * first invoice) or invoice payment (`invoice_payment.paid`)
    */
   invoice?: string;
+  /**
+   * Failed payment: the checkout session it was attempted on, when the
+   * provider reports it (Whop `checkout_configuration_id`). Our checkout row
+   * is keyed by the session, the payment id is only known once paid.
+   */
+  checkoutSessionId?: string;
+  /** Failed payment: normalized decline code, e.g. "insufficient_funds". */
+  failureCode?: string;
+  /** Failed payment: the provider's plain-words failure reason. */
+  failureMessage?: string;
 }
 
 /**
