@@ -34,8 +34,10 @@ import {
   or,
   sql,
 } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import { isPrivateAddress } from "next-vibe/core/utils/ssrf-guard";
 import { db } from "next-vibe/database";
+import { Environment } from "next-vibe/env/env-util";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { ipPoolKey, ipSubnetKey } from "next-vibe/identity/lead/ip-key";
 import { users } from "next-vibe/identity/user/db";
@@ -540,10 +542,19 @@ export async function grandfatheredUnverifiedCap({
 /**
  * Claim today's guest budget for a NEW guest pool (its first lead).
  * Returns false when the subnet already started its daily quota of guest pools.
+ *
+ * In production every real guest arrives through the edge proxy with a client
+ * IP. A guest lead without one was minted outside the middleware (the route
+ * handler replacing a well-formed but unknown lead cookie) and has no subnet
+ * budget and no IP pool, so it gets no free credits. On 2026-11-29 a scripted
+ * client sent a fresh random lead cookie per request and got 20 free credits
+ * per call (68 pools, 1,360 credits granted in 40 minutes).
  */
 export async function claimGuestPool(
   leadId: string,
   logger: EndpointLogger,
+  production: boolean = coreEnv.NODE_ENV === Environment.PRODUCTION &&
+    !coreEnv.IS_PREVIEW_MODE,
 ): Promise<boolean> {
   const [lead] = await db
     .select({ ip: leadIp, isBot: leads.isBot })
@@ -555,7 +566,15 @@ export async function claimGuestPool(
   }
   const subnet = ipSubnetKey(lead?.ip ?? null);
   if (!subnet) {
-    return true;
+    if (!production) {
+      // Local runs have no proxy, so dev guests never carry an IP
+      return true;
+    }
+    logger.warn("Guest pool without a client IP gets no free credits", {
+      leadId,
+    });
+    await recordAntiFarmingEvent({ kind: "subnet_guest_limit" }, logger);
+    return false;
   }
   return await claimSlot(
     {

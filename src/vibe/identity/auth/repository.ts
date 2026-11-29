@@ -17,10 +17,14 @@ import { db } from "next-vibe/database";
 import { Environment, VibeMode } from "next-vibe/env/env-util";
 import { scopedTranslation } from "next-vibe/identity/auth/i18n";
 import { identityEnv } from "next-vibe/identity/env";
+import { primaryAcceptLanguage } from "next-vibe/identity/lead/accept-language";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { LeadAuthRepository } from "next-vibe/identity/lead/device-auth";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
-import { validateLeadIdExists } from "next-vibe/identity/lead/middleware-ops";
+import {
+  createAnonymousLead,
+  validateLeadIdExists,
+} from "next-vibe/identity/lead/middleware-ops";
 import type { UserRoleValue } from "next-vibe/identity/roles/enum";
 import { cookies, headers } from "next-vibe/ui/lib/headers";
 
@@ -32,6 +36,7 @@ import {
   BEARER_LEAD_ID_SEPARATOR,
   LEAD_ID_COOKIE_NAME,
 } from "@/env/constants";
+import { clientIpFromHeaders } from "@/leads/geo/lookup";
 
 import { coreEnv } from "../../core/env";
 import type { CountryLanguage } from "../../core/i18n/core/config";
@@ -597,13 +602,55 @@ export class AuthRepository {
    * @param logger - Logger for debugging
    * @returns leadId or null if creation fails
    */
+  /**
+   * Client identity of the current request for lead provisioning. Null outside
+   * a request, or when it has neither an IP nor a user agent.
+   */
+  private static async requestClientInfo(): Promise<{
+    ipAddress: string | undefined;
+    userAgent: string | undefined;
+    referer: string | undefined;
+    acceptLanguage: string | null;
+  } | null> {
+    try {
+      const requestHeaders = await headers();
+      const ipAddress = clientIpFromHeaders(requestHeaders);
+      const userAgent = requestHeaders.get("user-agent") || undefined;
+      if (!ipAddress && !userAgent) {
+        return null;
+      }
+      return {
+        ipAddress,
+        userAgent,
+        referer: requestHeaders.get("referer") || undefined,
+        acceptLanguage: primaryAcceptLanguage(
+          requestHeaders.get("accept-language"),
+        ),
+      };
+    } catch {
+      return null;
+    }
+  }
+
   private static async getLeadIdForPublicUser(
     locale: CountryLanguage,
     logger: EndpointLogger,
   ): Promise<string> {
     try {
-      // Always create a new lead for public users
-      // Platform handlers are responsible for checking/storing lead IDs
+      // A request carries its client identity: mint through the same path as
+      // the middleware (IP, user agent, ipKey, same-IP guest pool). A bare
+      // insert gave every rotated/forged cookie a fresh, unpooled lead with a
+      // full guest allowance (2026-11-29: 312 IP-less leads in 40 min).
+      const clientInfo = await AuthRepository.requestClientInfo();
+      if (clientInfo) {
+        const leadId = await createAnonymousLead(clientInfo, locale, logger);
+        logger.debug("Created public lead from request", { leadId });
+        return leadId;
+      }
+
+      // No request context (or neither IP nor user agent): the reuse query in
+      // createAnonymousLead would then match ANY recent guest, so keep a bare,
+      // separate lead.
       const { language, country } = getLanguageAndCountryFromLocale(locale);
       const [insertedPublicLead] = await db
         .insert(leads)

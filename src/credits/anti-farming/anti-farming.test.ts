@@ -8,7 +8,7 @@
  * Requires the dev DB, like the other credits repository tests.
  */
 
-import { eq, inArray, like, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, like, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -17,6 +17,7 @@ import {
   leads,
   userLeadLinks,
 } from "next-vibe/identity/lead/db";
+import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
 import { createAnonymousLead } from "next-vibe/identity/lead/middleware-ops";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
@@ -41,7 +42,7 @@ import {
 } from "./config";
 import { antiFarmingEvents, freePoolClaims } from "./db";
 import { ipPoolKey, ipSubnetKey } from "./ip";
-import { signupCarryoverGrantKey } from "./quota";
+import { claimGuestPool, signupCarryoverGrantKey } from "./quota";
 
 const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -531,6 +532,51 @@ describe("grandfathered accounts", () => {
       const verified = await balance(user);
       expect(verified.free).toBe(accountBase);
       expect(verified.status).toBe(FreeCreditsStatus.ACTIVE);
+    },
+    TIMEOUT_MS,
+  );
+});
+
+describe("guest leads without a client IP", () => {
+  it(
+    "production: no free guest pool (forged lead cookie farming, 2026-11-29)",
+    async () => {
+      const startedAt = new Date();
+      // What the route handler mints for an unknown lead cookie: no IP, no UA
+      const [lead] = await db
+        .insert(leads)
+        .values({
+          email: null,
+          businessName: "",
+          status: LeadStatus.NEW,
+          source: LeadSource.WEBSITE,
+          country: "GLOBAL",
+          language: "en",
+        })
+        .returning({ id: leads.id });
+      const leadId = lead.id;
+      createdLeadIds.push(leadId);
+
+      expect(await claimGuestPool(leadId, logger, true)).toBe(false);
+      const claims = await db
+        .select({ id: freePoolClaims.id })
+        .from(freePoolClaims)
+        .where(eq(freePoolClaims.poolKey, `lead:${leadId}`));
+      expect(claims).toHaveLength(0);
+      const events = await db
+        .delete(antiFarmingEvents)
+        .where(
+          and(
+            eq(antiFarmingEvents.kind, "subnet_guest_limit"),
+            isNull(antiFarmingEvents.subnet),
+            gte(antiFarmingEvents.createdAt, startedAt),
+          ),
+        )
+        .returning({ id: antiFarmingEvents.id });
+      expect(events.length).toBeGreaterThan(0);
+
+      // Local runs have no proxy: dev guests keep their free pool
+      expect(await claimGuestPool(leadId, logger, false)).toBe(true);
     },
     TIMEOUT_MS,
   );
