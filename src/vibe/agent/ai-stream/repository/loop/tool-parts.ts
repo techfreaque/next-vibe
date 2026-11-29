@@ -137,7 +137,24 @@ function validationIssueKind(toolName: string, raw: WidgetData): string {
   if (typeof target !== "string" || target.length === 0) {
     return "wrapper-target-missing";
   }
-  const input = raw["input"];
+  const normalized = normalizeExecuteToolArgs(raw);
+  if (
+    Object.keys(normalized).some(
+      (key) =>
+        !["toolName", "input", "instanceId", "callbackMode"].includes(key),
+    )
+  ) {
+    return "wrapper-unknown-field";
+  }
+  const input = normalized["input"];
+  if (
+    target !== EXECUTE_TOOL_ALIAS &&
+    !target.endsWith(`__${EXECUTE_TOOL_ALIAS}`) &&
+    isPlainRecord(input) &&
+    Object.hasOwn(input, "callbackMode")
+  ) {
+    return "wrapper-callback-inside-input";
+  }
   if (input === undefined) {
     return Object.keys(raw).length === 1
       ? "wrapper-only-target"

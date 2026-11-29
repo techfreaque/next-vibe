@@ -308,6 +308,10 @@ it("ends a visible answer plus a successful rename in one model step", async () 
 it.each([
   {
     toolName: "rename-thread",
+    input: { title: "sample-secret", callbackMode: "endLoop" },
+  },
+  {
+    toolName: "rename-thread",
     input: { name: "sample-secret" },
     endloop: true,
   },
@@ -330,13 +334,14 @@ it.each([
       errorCode: 400,
       errorKey: "errorTypes.validation_error",
     });
-    const badKey = "endloop" in badArgs ? "endloop" : "name";
+    const nestedMode = "callbackMode" in badArgs.input;
+    const badKey = nestedMode ? "callbackMode" : "endloop" in badArgs ? "endloop" : "name";
     expect(first?.error?.message).toContain(badKey);
     const { messages: secondPrompt } = z
       .object({ messages: z.array(z.json()) })
       .parse(JSON.parse(requestBodies[1] ?? "{}"));
     expect(JSON.stringify(secondPrompt)).toContain("sample-secret");
-    expect(JSON.stringify(secondPrompt)).toContain("Unknown key");
+    expect(JSON.stringify(secondPrompt)).toContain(nestedMode ? "Misplaced callbackMode" : "Unknown key");
     const warning = warnings.mock.calls.find(
       ([message]) => message === "[AI Stream] Invalid model tool arguments",
     );
@@ -344,6 +349,11 @@ it.each([
       model: loop.p.model,
       toolName: "execute-tool",
       targetToolName: "rename-thread",
+      issueKind: nestedMode
+        ? "wrapper-callback-inside-input"
+        : "endloop" in badArgs
+          ? "wrapper-unknown-field"
+          : "target-input-rejected",
     });
     expect(JSON.stringify(warning)).not.toContain("sample-secret");
   },
