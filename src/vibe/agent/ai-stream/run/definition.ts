@@ -37,12 +37,12 @@ import { DefaultFolderId } from "../../../core/execution-context";
 import { SKILL_CREATOR_ID } from "../../skills/constants";
 import { ChatModelId, ChatModelIdOptions, getChatModelById } from "../models";
 import { scopedTranslation } from "../stream/i18n";
-import { AI_RUN_ALIAS } from "./constants";
+import { AI_RUN_ALIAS, hasAiRunModelSource } from "./constants";
 const AiRunWidget = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.AiRunWidget })),
 );
 
-const { POST } = createEndpoint({
+const { POST: runPost } = createEndpoint({
   scopedTranslation,
   method: Methods.POST,
   path: ["vibe", "agent", "ai-stream", "run"],
@@ -587,6 +587,20 @@ const { POST } = createEndpoint({
     },
   },
 });
+
+const modelSourceIssue = {
+  path: ["skill"],
+  message: "headless.errors.missingModelOrSkill",
+};
+
+const POST: typeof runPost = {
+  ...runPost,
+  requestSchema: runPost.requestSchema.refine(
+    hasAiRunModelSource,
+    modelSourceIssue,
+  ),
+  formSchema: runPost.formSchema.refine(hasAiRunModelSource, modelSourceIssue),
+};
 
 export const endpoints = { POST };
 

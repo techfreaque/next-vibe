@@ -66,6 +66,7 @@ import {
 import { SkillsRepository } from "../../skills/repository";
 import type { VideoGenModelSelection } from "../../video-generation/models";
 import { getChatModelById } from "../models";
+import { hasAiRunModelSource } from "../run/constants";
 import type {
   AiStreamRunPostRequestOutput,
   AiStreamRunPostResponseOutput,
@@ -426,6 +427,21 @@ export class AiStreamRepository {
     t: AiStreamT;
     toolExecutionContext: ToolExecutionContext;
   }): Promise<ResponseType<AiStreamRunPostResponseOutput>> {
+    // Generic dispatch regenerates a role-filtered schema. Validate its output
+    // before any pre-call can execute, including on direct repository calls.
+    if (!hasAiRunModelSource(data)) {
+      logger.warn("[AiStreamRun] Missing model, favorite or skill", {
+        preCallCount: data.preCalls?.length ?? 0,
+        hasParentToolCall: Boolean(toolExecutionContext.callerToolCallId),
+        isCron: Boolean(toolExecutionContext.cronTaskId),
+        isPublic: user.isPublic,
+      });
+      return fail({
+        message: aiStreamT("headless.errors.missingModelOrSkill"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      });
+    }
+
     const prompt = data.prompt;
     const subAgentDepth = toolExecutionContext.subAgentDepth ?? 0;
     const runPreCalls = data.preCalls;
