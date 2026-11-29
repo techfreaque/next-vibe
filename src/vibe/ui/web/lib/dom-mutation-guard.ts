@@ -156,6 +156,7 @@ const SUMMARY_SAMPLE_LIMIT = 5;
 let installed = false;
 let occurrences = 0;
 let summaryArmed = false;
+let summaryPath: string | undefined;
 const laterOperations = new Map<string, number>();
 const laterSamples: string[] = [];
 const laterMutationSamples: string[] = [];
@@ -189,12 +190,14 @@ function record(
 ): void {
   occurrences += 1;
   if (occurrences > 1) {
+    const path = sanitizeTelemetryUrl(window.location.pathname) ?? "/";
+    summaryPath ??= path;
     const kind = `${operation}:${resolution}`;
     laterOperations.set(kind, (laterOperations.get(kind) ?? 0) + 1);
     if (laterSamples.length < SUMMARY_SAMPLE_LIMIT) {
       laterSamples.push(describeNode(target));
       laterMutationSamples.push(
-        `${kind}: ${parent.nodeName} > ${target.nodeName} > ${target.parentNode?.nodeName ?? "detached"}`,
+        `${kind}: ${parent.nodeName} > ${target.nodeName} > ${target.parentNode?.nodeName ?? "detached"} @ ${path}`,
       );
       const markers = getMutationTargetMarkers(target);
       if (markers) {
@@ -253,7 +256,7 @@ function armSummary(): void {
       targetActualParent: null,
       targetExtensionMarkers: [...laterTargetMarkers].join(","),
       occurrence: occurrences,
-      path: sanitizeTelemetryUrl(window.location.pathname) ?? "/",
+      path: summaryPath ?? "/",
       summary: true,
       operations: [...laterOperations.entries()]
         .map(([kind, count]) => `${kind}=${count}`)
@@ -261,6 +264,7 @@ function armSummary(): void {
       mutationSamples: laterMutationSamples.join(" | ").slice(0, 450),
     };
     laterOperations.clear();
+    summaryPath = undefined;
     laterSamples.length = 0;
     laterMutationSamples.length = 0;
     laterTargetMarkers.clear();
