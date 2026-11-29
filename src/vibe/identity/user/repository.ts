@@ -8,6 +8,7 @@ import "server-only";
 import { and, eq, not } from "drizzle-orm";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
+import { ErrorResponseError } from "../../core/route/error-response-error";
 import {
   ErrorResponseTypes,
   fail,
@@ -16,6 +17,7 @@ import {
 } from "../../core/route/response.schema";
 import { parseError } from "../../core/utils/parse-error";
 import { db } from "../../database";
+import { databaseFailureDiagnostics } from "../../database/error-diagnostics";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { scopedTranslation as authScopedTranslation } from "../auth/i18n";
@@ -118,11 +120,26 @@ export class UserRepository {
         logger,
       )) as ResponseType<UserType<T>>;
     } catch (error) {
-      logger.error("Error getting authenticated user", parseError(error));
+      if (error instanceof ErrorResponseError) {
+        logger.error("Error getting authenticated user", {
+          errorKey: error.errorResponse.errorType.errorKey,
+          roles: options.roles ?? [UserRole.CUSTOMER],
+          detailLevel: options.detailLevel ?? UserDetailLevel.MINIMAL,
+        });
+        return error.errorResponse;
+      }
+      const parsedError = parseError(error);
+      logger.error("Error getting authenticated user", {
+        ...databaseFailureDiagnostics(
+          error instanceof Error ? error : parsedError,
+        ),
+        roles: options.roles ?? [UserRole.CUSTOMER],
+        detailLevel: options.detailLevel ?? UserDetailLevel.MINIMAL,
+      });
       const { t } = userScopedTranslation.scopedT(locale);
       return fail({
         message: t("errors.auth_retrieval_failed", {
-          error: parseError(error).message,
+          error: parsedError.message,
         }),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
@@ -220,12 +237,18 @@ export class UserRepository {
 
       return success(completeUser) as ResponseType<ExtendedUserType<T>>;
     } catch (error) {
-      logger.error("Error getting user by ID", parseError(error));
+      const parsedError = parseError(error);
+      logger.error("Error getting user by ID", {
+        ...databaseFailureDiagnostics(
+          error instanceof Error ? error : parsedError,
+        ),
+        detailLevel,
+      });
       const { t } = userScopedTranslation.scopedT(locale);
       return fail({
         message: t("errors.id_lookup_failed", {
           userId,
-          error: parseError(error).message,
+          error: parsedError.message,
         }),
         errorType: ErrorResponseTypes.DATABASE_ERROR,
       });
