@@ -248,6 +248,47 @@ describe("OpenUncensored chat model", () => {
     });
   });
 
+  it("records which tariffs and request to reconcile when the router names itself", async () => {
+    const body = [
+      { choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: "stop" }] },
+      { choices: [], usage: USAGE },
+    ].map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("");
+    const provider = createOpenUncensored(
+      logger,
+      fakeFetch([], ({ url }) =>
+        url.endsWith("/chat/completions")
+          ? new Response(`${body}data: [DONE]\n\n`, {
+              headers: {
+                "content-type": "text/event-stream",
+                "x-ou-provider": "openuncensored",
+                "x-ou-upstream-model": "glm-5.3-abliterated",
+                "x-request-id": "req_fixture123",
+              },
+            })
+          : Response.json({
+              id: "glm-5.3-uncensored",
+              providers: [
+                { name: "uncensuredai", status: "online", pricing: { input_per_mtok: 0.39, output_per_mtok: 1.32 } },
+                { name: "refuseless", status: "online", pricing: { input_per_mtok: 1, output_per_mtok: 2 } },
+              ],
+            }),
+      ),
+    );
+    const result = streamText({ model: provider.chat("glm-5.3-uncensored"), prompt: "Hi" });
+    expect(await result.text).toBe("Hi");
+    expect(readStepUpstreamCost(await result.providerMetadata)).toMatchObject({
+      costUsd: null,
+      provider: "openuncensored",
+      reportedUsage: {
+        hostPriceStatus: "router-name-unlisted",
+        catalogHosts: ["uncensuredai", "refuseless"],
+        upstreamModelHeader: "glm-5.3-abliterated",
+        providerRequestId: "req_fixture123",
+        estimatedOutput: false,
+      },
+    });
+  });
+
   it("keeps delivered text billable when the usage chunk is missing", async () => {
     if (!BILLING_ROUTE) {
       expect.unreachable("missing OpenUncensored GLM 5.3 route");

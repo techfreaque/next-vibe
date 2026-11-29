@@ -10,6 +10,7 @@ import {
   CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
   FOREIGN_SOURCE_FINGERPRINT_IGNORE_KEYS,
 } from "./error-monitor/client-log/fingerprint-keys";
+import { SERVER_LOG_FINGERPRINT_IGNORE_KEYS } from "./server";
 import type { LoggerMetadata } from "./types";
 
 interface UpsertedRow {
@@ -163,6 +164,24 @@ describe("persistErrorLog", () => {
         .filter((r) => r.message.startsWith("API Error: User "))
         .reduce((sum, r) => sum + r.occurrences, 0),
     ).toBe(3);
+  });
+
+  it("counts missing-cost warnings by cause while retaining the latest invoice evidence", async () => {
+    const message = "[AI Stream] Upstream cost missing for step - billing fallback price";
+    for (const [i, reason] of ["router-name-unlisted", "router-name-unlisted", "tariff-missing"].entries()) {
+      persistErrorLog("warn", message, {
+        model: "glm-5.3-uncensored",
+        upstreamCostEvidence: reason,
+        cacheWriteTokens: i,
+        reportedUsage: { inputTokens: i + 12, providerRequestId: `req_fixture_${i}` },
+      }, [], "en-US", { fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS });
+    }
+    await settle(1300);
+    expect(fingerprintsFor(message).size).toBe(2);
+    expect(occurrencesFor(message)).toBe(3);
+    expect(upserts.filter((row) => row.message === message).some((row) =>
+      JSON.stringify(row.metadata).includes("req_fixture_1"),
+    )).toBe(true);
   });
 
   it("keeps different status codes and endpoints apart", async () => {

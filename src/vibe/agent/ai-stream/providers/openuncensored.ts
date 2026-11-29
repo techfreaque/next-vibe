@@ -53,6 +53,26 @@ type StreamPart =
 
 type HostPriceLookup = Awaited<ReturnType<typeof fetchOpenUncensoredHostPrice>>;
 
+/** Only bounded routing identifiers from the provider may enter billing logs. */
+function missingPriceEvidence(
+  headers: Headers,
+  lookup: HostPriceLookup | undefined,
+): {
+  providerRequestId: string | null;
+  upstreamModelHeader: string | null;
+  catalogHosts: string[] | null;
+} {
+  const id = headers.get("x-request-id") ?? "";
+  const upstreamModel = headers.get("x-ou-upstream-model") ?? "";
+  return {
+    providerRequestId: /^[a-z0-9_.:-]{1,128}$/i.test(id) ? id : null,
+    upstreamModelHeader: /^[a-z0-9_./:-]{1,160}$/i.test(upstreamModel)
+      ? upstreamModel
+      : null,
+    catalogHosts: lookup && "catalogHosts" in lookup ? lookup.catalogHosts ?? null : null,
+  };
+}
+
 class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   constructor(
     modelId: string,
@@ -161,6 +181,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       hostPriceStatus: lookup?.status ?? "host-header-missing",
       catalogModel: lookup?.catalogModel ?? null,
       responseModelLookup: lookup?.responseModelLookup ?? null,
+      ...(rates ? {} : missingPriceEvidence(headers, lookup)),
       cost,
     };
     if (cost !== null) {
@@ -265,6 +286,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               hostPriceStatus: lookup?.status ?? "host-header-missing",
               catalogModel: lookup?.catalogModel ?? null,
               responseModelLookup: lookup?.responseModelLookup ?? null,
+              ...(rates ? {} : missingPriceEvidence(headers, lookup)),
               cost,
             };
             if (estimatedOutput) {

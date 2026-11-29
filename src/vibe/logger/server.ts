@@ -157,7 +157,13 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "parserFailureKind",
   "upstreamResponseKind",
   "imageTransportCounts",
-  "upstreamCostEvidence",
+  // The reason belongs in the fingerprint. The nested usage sample repeats
+  // token counts and carries the provider's per-request reconciliation ID.
+  "reportedUsage",
+  "requestStartedAt",
+  "cacheWriteTokens",
+  "hourWriteTokens",
+  "listedUsd",
   "dispatchedArgsShape",
   "balanceEvidence",
   "providerStepEvidence",

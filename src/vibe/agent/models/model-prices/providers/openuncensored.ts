@@ -174,7 +174,12 @@ export async function fetchOpenUncensoredHostPrice(
   | { rates: PricedHost; status: "found" }
   | {
       rates: undefined;
-      status: "catalog-unavailable" | "host-unlisted" | "tariff-missing";
+      status:
+        | "catalog-unavailable"
+        | "router-name-unlisted"
+        | "host-unlisted"
+        | "tariff-missing";
+      catalogHosts?: string[];
     }
 > {
   const lookup = await fetchModelCatalog(providerModel, fetchImpl);
@@ -185,7 +190,20 @@ export async function fetchOpenUncensoredHostPrice(
     (entry) => entry?.name.toLowerCase() === hostName.toLowerCase(),
   );
   if (!host) {
-    return { rates: undefined, status: "host-unlisted" };
+    // The router may name itself even when the catalog lists several
+    // different tariffs. None of those tariffs identifies this request.
+    return {
+      rates: undefined,
+      status:
+        hostName.toLowerCase() === "openuncensored"
+          ? "router-name-unlisted"
+          : "host-unlisted",
+      catalogHosts: (lookup.model.providers ?? [])
+        .flatMap((entry) =>
+          entry && /^[a-z0-9_.-]{1,64}$/i.test(entry.name) ? [entry.name] : [],
+        )
+        .slice(0, 16),
+    };
   }
   const rates = readHostPrice(host);
   return rates
