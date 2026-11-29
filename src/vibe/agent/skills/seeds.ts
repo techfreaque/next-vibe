@@ -4,13 +4,16 @@
  */
 
 import { eq } from "drizzle-orm";
+import { coreEnv } from "next-vibe/core/env";
 import { db } from "next-vibe/database";
+import { Environment } from "next-vibe/env/env-util";
 import { identityEnv } from "next-vibe/identity/env";
 import { users } from "next-vibe/identity/user/db";
 import { formatDatabase } from "next-vibe/logger/formatters";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ensureUniqueSlug, generateSlug } from "../chat/slugify";
+import { TEST_SKILL_NAME_PREFIX } from "./constants";
 import type { SkillVariantData } from "./db";
 import { customSkills, type NewCustomSkill } from "./db";
 import {
@@ -24,7 +27,7 @@ import {
 
 export const priority = 40;
 
-const TEST_SKILL_MARKER = "[TEST SKILL]";
+const TEST_SKILL_MARKER = TEST_SKILL_NAME_PREFIX;
 
 /**
  * Test skills seeded for the admin user to test creator/skill page layouts
@@ -179,6 +182,12 @@ This skill has 999 votes. Test that the verified badge renders correctly, vote c
 ];
 
 export async function dev(logger: EndpointLogger): Promise<void> {
+  // Test skills are UI-preview fixtures: never create them on a production
+  // build, even if the dev seed set is invoked there by mistake.
+  if (coreEnv.NODE_ENV === Environment.PRODUCTION) {
+    logger.warn("Skipping test skill seeds in production");
+    return;
+  }
   try {
     // Find the admin user (index 0 = first dev seed user)
     const adminEmail = identityEnv.VIBE_ADMIN_USER_EMAIL;

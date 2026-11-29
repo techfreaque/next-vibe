@@ -48,3 +48,6 @@ export function tool(
 ): SkillToolConfigItem {
   return { toolId, requiresConfirmation };
 }
+
+/** Name prefix of dev-only UI-preview skills; never indexable or public. */
+export const TEST_SKILL_NAME_PREFIX = "[TEST SKILL]" as const;

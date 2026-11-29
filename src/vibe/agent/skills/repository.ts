@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, count, eq, inArray, ne, or, sql } from "drizzle-orm";
+import { and, count, eq, inArray, ne, notLike, or, sql } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import {
@@ -76,7 +76,7 @@ import {
   type Skill,
   type SkillVariant,
 } from "./config";
-import { NO_SKILL_ID } from "./constants";
+import { NO_SKILL_ID, TEST_SKILL_NAME_PREFIX } from "./constants";
 import createSkillDefinitions, {
   type SkillCreateRequestOutput,
   type SkillCreateResponseOutput,
@@ -1340,6 +1340,9 @@ export class SkillsRepository {
       eq(customSkills.ownershipType, SkillOwnershipType.PUBLIC),
       eq(customSkills.status, SkillStatus.PUBLISHED),
       eq(customSkills.isDeleted, false),
+      // UI-preview fixtures ("[TEST SKILL] ...") are never indexable, in
+      // sitemap, IndexNow or canonical page resolution, whatever the env.
+      notLike(customSkills.name, `${TEST_SKILL_NAME_PREFIX}%`),
     );
   }
 
