@@ -36,6 +36,7 @@ import type {
   SmtpAccountOverride,
   SmtpAttachment,
   SmtpSelectionCriteria,
+  SmtpSendParams,
   SmtpSendResult,
 } from "../repository";
 import { SmtpSendingRepository } from "../sending/repository";
@@ -58,6 +59,7 @@ interface SendEmailParams {
   campaignId?: string;
   selectionCriteriaOverride?: SmtpSelectionCriteria;
   skipRateLimitCheck?: boolean;
+  singleAttempt?: SmtpSendParams["singleAttempt"];
   attachments?: SmtpAttachment[];
   /** Admin test sends only: deliver through this exact account. */
   accountOverride?: SmtpAccountOverride;
@@ -150,6 +152,7 @@ export class EmailSendingRepository {
           senderName: params.senderName ?? configT("appName"),
           selectionCriteria,
           skipRateLimitCheck: params.skipRateLimitCheck,
+          singleAttempt: params.singleAttempt,
           leadId: params.leadId,
           campaignId: params.campaignId,
           attachments: params.attachments,

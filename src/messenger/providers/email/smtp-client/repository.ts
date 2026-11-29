@@ -72,6 +72,8 @@ export interface SmtpSendParams {
   senderName: string;
   selectionCriteria: SmtpSelectionCriteria;
   skipRateLimitCheck?: boolean;
+  /** Submit once through a matching campaign account using this exact sender. */
+  singleAttempt?: { fromEmail: string };
   leadId?: string;
   campaignId?: string;
   attachments?: SmtpAttachment[];
@@ -211,6 +213,7 @@ export class SmtpRepository {
       const primaryAccount = await this.getSmtpAccountWithCriteria(
         data.selectionCriteria,
         logger,
+        data.singleAttempt?.fromEmail,
       );
       if (!primaryAccount) {
         const isLeadCampaign =
@@ -236,6 +239,15 @@ export class SmtpRepository {
           }),
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
+      }
+
+      if (data.singleAttempt) {
+        return await SmtpRepository.performEmailSend(
+          data,
+          primaryAccount,
+          logger,
+          t,
+        );
       }
 
       const primaryResult = await SmtpRepository.attemptEmailSendWithRetry(
@@ -434,6 +446,7 @@ export class SmtpRepository {
   private static async getSmtpAccountWithCriteria(
     selectionCriteria: SmtpSelectionCriteria,
     logger: EndpointLogger,
+    requiredFromEmail?: string,
   ): Promise<SmtpAccountShape | null> {
     try {
       const sqlConditions = [...SmtpRepository.SMTP_ACTIVE_CONDITIONS];
@@ -447,7 +460,11 @@ export class SmtpRepository {
         );
       }
 
-      if (isLeadCampaign) {
+      if (requiredFromEmail) {
+        sqlConditions.push(
+          eq(messengerAccounts.smtpFromEmail, requiredFromEmail),
+        );
+      } else if (isLeadCampaign) {
         if (selectionCriteria?.emailJourneyVariant) {
           sqlConditions.push(
             sql`${messengerAccounts.emailJourneyVariants} @> ${JSON.stringify([selectionCriteria.emailJourneyVariant])}`,
@@ -501,6 +518,9 @@ export class SmtpRepository {
         );
 
       if (rows.length === 0) {
+        if (requiredFromEmail) {
+          return null;
+        }
         if (isLeadCampaign) {
           logger.error(
             "No SMTP accounts match lead campaign criteria - strict matching required",
