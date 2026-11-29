@@ -22,6 +22,7 @@ import {
 import { parseAspectRatio } from "../aspect-ratio";
 import { ImageSize } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { classifyImageProviderError } from "../provider-error";
 
 /**
  * Venice.ai image generation via its OpenAI-compatible endpoint.
@@ -205,9 +206,18 @@ export async function generateWithVenice(params: {
       };
     }
     if (!response.ok || data.error) {
-      const errorMsg = errorMessageOf(data, response.status);
+      const providerMessage = errorMessageOf(data, response.status);
+      const promptPolicy = /^your prompt violates the content policy\b/i.test(providerMessage);
+      const policyAuthority = promptPolicy && /\bvenice(?:\.ai)? or the model provider\b/i.test(providerMessage)
+        ? "venice-or-model-provider" : null;
+      // A refusal can echo user text after the reason. The repository
+      // classifies this stable reason when constructing the localized result.
+      const errorMsg = promptPolicy ? "Prompt violates the provider content policy" : providerMessage;
       logger.error("[Venice Images] API error", {
         error: errorMsg,
+        failureKind: classifyImageProviderError(`${errorMsg} (HTTP ${String(response.status)})`),
+        reportedPolicySubject: promptPolicy ? "prompt" : null,
+        reportedPolicyAuthority: policyAuthority,
         status: response.status,
         model: providerModel,
         size: apiSize,
