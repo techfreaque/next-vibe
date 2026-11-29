@@ -11,6 +11,7 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -165,9 +166,14 @@ export async function startEnableBankingConsent(
     return { status: "forbidden" };
   }
 
+  let stage = "lookup-consent-limit";
   try {
     const cap = await consentLimit(request, bank, psu);
     if (!cap) {
+      logger.warn("[EnableBanking] Consent limit unavailable", {
+        bankCountry: bank.country,
+        accountType: psu,
+      });
       return { status: "unavailable" };
     }
     const current = now();
@@ -176,6 +182,7 @@ export async function startEnableBankingConsent(
         Math.min(maxConsentDays * secondsPerDay, cap) * 1000,
     );
     const { state, digest } = createConsentState(secret);
+    stage = "authorize-consent";
     const url = await authorizeConsent(request, {
       bank,
       psu,
@@ -184,9 +191,14 @@ export async function startEnableBankingConsent(
       requestedUntil,
     });
     if (!url) {
+      logger.warn("[EnableBanking] Authorization URL unavailable", {
+        bankCountry: bank.country,
+        accountType: psu,
+      });
       return { status: "unavailable" };
     }
 
+    stage = "store-attempt";
     await db.insert(enableBankingAttempts).values({
       id: randomUUID(),
       nonceDigest: digest,
@@ -205,7 +217,13 @@ export async function startEnableBankingConsent(
       url,
       ledgerAccountName: `${account.code} · ${account.name}`,
     };
-  } catch {
+  } catch (error) {
+    logger.error("[EnableBanking] Consent start failed", {
+      stage,
+      bankCountry: bank.country,
+      accountType: psu,
+      ...(error instanceof Error ? databaseFailureDiagnostics(error) : {}),
+    });
     return { status: "unavailable" };
   }
 }
