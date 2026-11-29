@@ -449,7 +449,7 @@ export const translations: typeof enTranslations = {
     heading: "Weiterlesen",
     landings: {
       uncensored: {
-        title: "Unzensierte KI: alle ungefilterten Modelle auf einen Blick",
+        title: "Unzensierte KI: alle Modelle, die antworten, auf einen Blick",
         excerpt:
           "Alle unzensierten Modelle auf einen Blick: Kontext, Preis pro Nachricht und direkter Chat-Link.",
       },

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte KI zum Schreiben: Romane ohne Filter | {{appName}}",
+    title: "Unzensierter KI-Textgenerator für Geschichten | {{appName}}",
     description:
-      "Unzensierte KI für Romane, düstere Fiktion und Erwachsenenszenen. Welche Modelle ungeschönt schreiben, wie viele Seiten sie behalten, was eine Szene kostet.",
+      "Unzensierte KI für Romane, dunkle Fiktion und Erwachsenenszenen. Welche Modelle ungeschönt schreiben, wie viele Seiten sie behalten, was eine Szene kostet.",
     category: "Schreib-Guide",
     imageAlt: "Eine unzensierte KI schreibt eine düstere Romanszene",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Schreib-Guide",
     readTime: "8 Min. Lesezeit",
-    title: "Unzensierte KI zum Schreiben. Ihre Geschichte, ungeschönt.",
+    title: "Unzensierter KI-Geschichtenschreiber. Ihre Geschichte, ungeschönt.",
     subtitle:
       "{{count}} unzensierte Modelle, die Schurken, Gewalt und Erwachsenenszenen ohne Umschweife schreiben, und wie viele Seiten Ihres Manuskripts jedes davon behält. Live aus unserem Modellregister.",
   },
@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
     bestLink: "Das beste unzensierte LLM, ausgewählt nach Aufgabe",
     jailbreakLink:
       "Warum ChatGPT-Jailbreaks für Fiktion immer wieder scheitern",
-    chatLink: "Unzensierter KI-Chat im Browser",
+    chatLink: "Unzensierte KI-Modelle im Browser, mit Preis pro Nachricht",
   },
   cta: {
     title: "Schreiben Sie das Kapitel, vor dem Sie sich drücken.",

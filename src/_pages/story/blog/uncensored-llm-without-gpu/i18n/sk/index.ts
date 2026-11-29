@@ -152,7 +152,7 @@ export const translations: typeof enTranslations = {
       q: "Sú abliterované modely naozaj bez cenzúry?",
       a: "Prestanú odmietať otázky, no ponechajú si tréning aj svetonázor pôvodného modelu. {{ownModel}} sa trénoval na knihách a dokumentoch zakázaných na bežnom internete, preto zastáva odlišné politické názory.",
     },
-    chatLink: "Čet s AI bez cenzúry v prehliadači",
+    chatLink: "Modely AI bez cenzúry v prehliadači, s cenou za správu",
     platformsLink:
       "Porovnanie platforiem AI bez cenzúry vrátane nástrojov na lokálne spustenie",
   },

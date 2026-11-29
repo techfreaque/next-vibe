@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Miglior LLM senza censura 2026: scelto per compito | {{appName}}",
     description:
-      "Il miglior LLM senza censura per ragionare, programmare, narrativa dark e opinioni controcorrente. GLM 5.3 Uncensored contro DeepSeek V4.1 Flash Uncensored.",
+      "Il miglior LLM senza censura per ragionamento, codice, narrativa NSFW e opinioni controcorrente. GLM 5.3 Uncensored contro DeepSeek V4.1 Flash Uncensored.",
     category: "Guida ai modelli",
     imageAlt: "I migliori LLM senza censura, ordinati per compito",
     keywords:
@@ -56,7 +56,8 @@ export const translations: typeof enTranslations = {
       body: "Indicato per coding e ragionamento, senza i rifiuti che bloccano ricerca sulla sicurezza, scraping o domande di reverse engineering che gli assistenti mainstream evitano.",
     },
     fiction: {
-      title: "{{number}}. Il migliore per roleplay e narrativa dark: {{model}}",
+      title:
+        "{{number}}. Il migliore per roleplay, NSFW e narrativa dark: {{model}}",
       body: "Calibrato per il roleplay, anche dark. Resta nel personaggio, scrive la scena violenta o esplicita e non interrompe la storia per fare la morale.",
     },
     viewpoint: {
@@ -136,6 +137,10 @@ export const translations: typeof enTranslations = {
     roleplay: {
       q: "Qual è il miglior modello senza censura per il roleplay?",
       a: "Un modello calibrato per il roleplay dark: resta nel personaggio e scrive le scene dure. Per personaggi politici o tabù, {{ownModel}} porta una visione del mondo che i modelli mainstream non hanno.",
+    },
+    nsfw: {
+      q: "Qual è il miglior LLM per scrivere contenuti NSFW?",
+      a: "Per roleplay NSFW e narrativa per adulti, {{fictionModel}}: resta nel personaggio e scrive le scene esplicite senza giri di parole invece di sfumare al nero. Per una storia lunga, scegli un modello con una finestra di contesto ampia, così ricorda la trama. Ogni modello senza censura chiede una conferma una tantum dei 18 anni.",
     },
     coding: {
       q: "Qual è il miglior modello senza censura per programmare?",

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Meilleur LLM non censuré 2026 : choisi par tâche | {{appName}}",
     description:
-      "Le meilleur LLM non censuré pour raisonner, coder, la fiction sombre ou les avis à contre-courant. GLM 5.3 Uncensored contre DeepSeek V4.1 Flash Uncensored.",
+      "Le meilleur LLM sans censure pour raisonner, coder, la fiction NSFW ou les avis à contre-courant. GLM 5.3 Uncensored contre DeepSeek V4.1 Flash Uncensored.",
     category: "Guide des modèles",
     imageAlt: "Les meilleurs LLM non censurés, classés par tâche",
     keywords:
@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     },
     fiction: {
       title:
-        "{{number}}. Le meilleur pour le jeu de rôle et la fiction sombre : {{model}}",
+        "{{number}}. Le meilleur pour le jeu de rôle, le NSFW et la fiction sombre : {{model}}",
       body: "Réglé pour le jeu de rôle, y compris le jeu de rôle sombre. Reste dans son personnage, écrit la scène violente ou explicite et ne casse pas l'histoire pour faire la morale.",
     },
     viewpoint: {
@@ -137,6 +137,10 @@ export const translations: typeof enTranslations = {
     roleplay: {
       q: "Quel est le meilleur modèle non censuré pour le jeu de rôle ?",
       a: "Un modèle réglé pour le jeu de rôle sombre : il reste dans son personnage et écrit les scènes dures. Pour les personnages politiques ou tabous, {{ownModel}} apporte une vision du monde que les modèles grand public n'ont pas.",
+    },
+    nsfw: {
+      q: "Quel est le meilleur LLM pour écrire du NSFW ?",
+      a: "Pour le jeu de rôle NSFW et la fiction pour adultes, {{fictionModel}} : il reste dans son personnage et écrit les scènes explicites franchement au lieu de couper au noir. Pour une longue histoire, choisissez un modèle avec une grande fenêtre de contexte pour qu'il retienne l'intrigue. Chaque modèle sans censure demande une confirmation unique de majorité (18+).",
     },
     coding: {
       q: "Quel est le meilleur modèle non censuré pour coder ?",

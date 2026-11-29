@@ -9,6 +9,33 @@ Disallow: /*/api/
 Disallow: /*/tools/
 Disallow: /*/tools$
 
+# AI search, assistant and training crawlers are welcome: citations in
+# ChatGPT, Claude, Perplexity, Copilot, Gemini and others bring us users.
+# A named group replaces the * group for that crawler, so the rules repeat.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: anthropic-ai
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bingbot
+User-agent: DuckAssistBot
+User-agent: MistralAI-User
+User-agent: CCBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /*/api/
+Disallow: /*/tools/
+Disallow: /*/tools$
+
 Sitemap: https://unbottled.ai/sitemap.xml
 
 # Site map for AI assistants (llmstxt.org): https://unbottled.ai/llms.txt
+# Full version with every model and price: https://unbottled.ai/llms-full.txt

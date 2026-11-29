@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "ChatGPT sin censura: la alternativa sin filtros | {{appName}}",
+    title: "ChatGPT sin restricciones: lo que funciona | {{appName}}",
     description:
-      "Compara alternativas a ChatGPT con menos rechazos, como {{appName}}, Venice, NanoGPT y opciones locales. Revisa los modelos, los límites y la privacidad.",
+      "¿Existe un ChatGPT sin restricciones? No, pero los modelos sin censura responden lo que GPT rechaza. Compara {{appName}}, Venice, NanoGPT y apps locales.",
     category: "Guía",
-    imageAlt: "{{appName}}: una alternativa a ChatGPT sin filtros",
+    imageAlt: "{{appName}}: alternativas a ChatGPT sin restricciones",
     keywords:
       "ChatGPT sin censura, ChatGPT sin filtros, alternativa a ChatGPT, alternativa a ChatGPT sin censura, ChatGPT sin restricciones, IA sin censura, chat de IA sin filtros, UncensoredLM, IA sin censura para política, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
@@ -14,21 +14,21 @@ export const translations: typeof enTranslations = {
     backToBlog: "Volver al blog",
     category: "Guía",
     readTime: "7 min de lectura",
-    title: "Alternativas a ChatGPT con menos rechazos",
+    title: "¿Existe un ChatGPT sin restricciones?",
     subtitle:
-      "Compara modelos convencionales, abiertos y sin censura en {{appName}}. Descubre cómo cambia la conversación al elegir otro modelo y cuánto cuesta cada opción.",
+      "No. Pero los modelos sin censura responden lo que GPT rechaza, en el mismo chat. Compara modelos convencionales, abiertos y sin censura en {{appName}} y lo que cuesta cada uno.",
   },
   intro: {
-    lead: "ChatGPT usa las medidas de seguridad de OpenAI. GPT las conserva también en {{appName}}. Si buscas un chat con menos restricciones, elige otro modelo. Aun así, puede rechazar una solicitud o equivocarse.",
+    lead: "No. ChatGPT y todos los modelos GPT conservan las salvaguardas de OpenAI, en la app, en la API y en {{appName}}, y los prompts de jailbreak dejan de funcionar con la siguiente actualización. Para respuestas sin esas restricciones, cambia a un modelo de la categoría sin censura. Aun así, puede rechazar una solicitud o equivocarse.",
     p2: "En {{appName}} puedes elegir entre {{modelCount}} modelos de chat de tres categorías. Todos usan el mismo saldo de créditos.",
   },
   exists: {
-    title: "¿Hay un ChatGPT sin filtros?",
+    title: "Por qué GPT conserva sus salvaguardas en todas partes",
     p1: "ChatGPT usa las medidas de seguridad de OpenAI. Al elegir GPT en {{appName}}, esas medidas siguen vigentes.",
     p2: "Para chatear con menos restricciones, elige un modelo de la categoría sin censura en {{appName}}. Puedes empezar desde el navegador, sin crear una cuenta.",
   },
   tiers: {
-    title: '¿Qué significa "sin filtros"?',
+    title: '¿Qué significa realmente "sin censura"?',
     intro: "Cada modelo tiene un nivel de contenido. Hay tres.",
     mainstream:
       "Convencionales ({{count}} modelos). Se aplican las medidas de seguridad del proveedor.",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     vendorRefusals:
       "Al cambiar de modelo en {{appName}}, eliges cuál responde. Se siguen aplicando las medidas de seguridad del modelo elegido.",
     twoKinds:
-      "Algunos modelos sin censura usan la ablación o el ajuste fino para reducir los rechazos. UncensoredLM se entrenó con libros y documentos prohibidos en el internet convencional. Por eso expresa opiniones políticas que se apartan de la corriente dominante. Contrasta sus afirmaciones con tus fuentes.",
+      "Algunos modelos sin censura usan la abliteración o el ajuste fino para reducir los rechazos. UncensoredLM está entrenado con libros y documentos prohibidos en el internet convencional, lo que da como resultado un modelo con opiniones políticas contrarias. Contrasta sus afirmaciones con tus fuentes.",
     modelsLink: "Revisa cada modelo según su nivel de filtro",
   },
   switch: {
@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     guideLink: "Lee la guía de cada modelo sin censura",
   },
   privacy: {
-    title: "¿Es privado un chat de IA sin filtros?",
+    title: "¿Es privado un chat de IA sin censura?",
     intro: "Depende de la carpeta. Esto es exactamente lo que pasa.",
     incognito:
       "Los chats de incógnito viven en el almacenamiento local de tu navegador. La conversación no se guarda en nuestros servidores (los archivos generados se guardan un tiempo por motivos técnicos). Borra los datos del navegador y desaparece.",
@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
   limits: {
     title: "¿Cuáles son las pegas?",
     intro:
-      "Sin filtros también hay contrapartidas. Conócelas antes de cambiarte.",
+      "Sin censura también hay contrapartidas. Conócelas antes de cambiarte.",
     smaller:
       "La mayoría de los modelos sin censura son más pequeños que los modelos punteros. Varios están hechos para conversar y para ficción, no para análisis exigentes. UncensoredLM está hecho para respuestas francas, no para programar. En el razonamiento más difícil y en tareas largas de código, los mejores modelos convencionales siguen ganando.",
     tools:

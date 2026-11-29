@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modèles abliterated et IA non censurée",
+    title: "Modèles abliterated vs sans censure : la différence",
     description:
       "Découvrez ce que l’abliteration change dans un modèle de langage, en quoi elle diffère du fine-tuning et comment comparer une variante à son modèle de base.",
     category: "Guide des modèles",
@@ -14,14 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Retour au blog",
     category: "Guide des modèles",
     readTime: "8 min de lecture",
-    title:
-      "Qu’est-ce qui distingue les modèles abliterated des autres modèles non censurés ?",
+    title: "Modèles abliterated vs sans censure : quelle différence ?",
     subtitle:
       "Voyez comment la modification des poids peut agir sur les refus, le style et la précision. Comparez l’abliteration, le fine-tuning et l’approche suivie pour {{ownName}}.",
   },
   intro: {
-    lead: "Un LLM abliterated est un modèle de langage dont les poids ont été modifiés pour qu’il oppose moins souvent un refus. Il dérive d’un modèle existant et peut garder une partie de ses connaissances et de son style.",
-    p2: "« Non censuré » est un terme plus large. Il regroupe des modèles abliterated, des modèles affinés pour répondre plus librement et des modèles entraînés à proposer un autre point de vue, comme {{ownName}}.",
+    lead: "Abliterated, c’est une façon de rendre un modèle sans censure. L’abliteration modifie les poids d’un modèle grand public pour supprimer la direction qui déclenche les refus : ses connaissances, son style et sa vision du monde restent familiers. Sans censure est le terme générique : il couvre aussi les modèles affinés pour répondre librement et ceux entraînés sur d’autres contenus.",
+    p2: "Cette troisième sorte, c’est {{ownName}}. UncensoredLM est entraîné sur des livres et des documents bannis de l’internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant.",
   },
   online: {
     title: "Essayer un modèle abliterated en ligne",

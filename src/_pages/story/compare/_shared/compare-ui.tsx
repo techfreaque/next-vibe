@@ -22,6 +22,8 @@ import { configScopedTranslation } from "@/env/i18n";
 
 import { ArticleList, ArticleScroll } from "../../_shared/article";
 import { CardLink, CONTAINER } from "../../_shared/marketing";
+import { UNCENSORED_AI_FAQ_PATH } from "../../blog/topics";
+import { scopedTranslation as faqScopedTranslation } from "../../uncensored-ai-faq/i18n";
 import { scopedTranslation } from "../i18n";
 import { LINK_CLASS, type TableRowData } from "./compare-data";
 import {
@@ -189,6 +191,10 @@ export function CompareLinks({
           label={t("links.hub")}
         />
       )}
+      <CardLink
+        href={`/${locale}${UNCENSORED_AI_FAQ_PATH}`}
+        label={faqScopedTranslation.scopedT(locale).t("linkLabel")}
+      />
       {VERSUS_KEYS.filter((key) => key !== exclude).map((key) => (
         <CardLink
           key={key}

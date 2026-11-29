@@ -129,11 +129,12 @@ export const translations: typeof enTranslations = {
         "Das beste unzensierte LLM. Nach Aufgabe gewählt, nicht nach Hype.",
       category: "Modell-Guide",
       excerpt:
-        "Ein Sieger je Aufgabe: Denken, Alltag, Code, dunkle Fiktion, Gegenpositionen und Bilder. Dazu GLM 5.3 Uncensored gegen DeepSeek V4.1 Flash Uncensored, mit Live-Preisen.",
+        "Ein Sieger je Aufgabe: Denken, Alltag, Code, NSFW und dunkle Fiktion, Gegenpositionen und Bilder. Dazu GLM 5.3 Uncensored gegen DeepSeek V4.1 Flash Uncensored, mit Live-Preisen.",
       readTime: "8 Min. Lesezeit",
     },
     uncensoredWriter: {
-      title: "Unzensierte KI zum Schreiben. Ihre Geschichte, ungeschönt.",
+      title:
+        "Unzensierter KI-Geschichtenschreiber. Ihre Geschichte, ungeschönt.",
       category: "Schreib-Guide",
       excerpt:
         "Die Modelle, die Schurken, Gewalt und Erwachsenenszenen geradeheraus schreiben, wie viele Manuskriptseiten jedes behält und ein Szene-für-Szene-Ablauf, mit dem das Buch fertig wird.",
@@ -226,7 +227,7 @@ export const translations: typeof enTranslations = {
     },
     abliteratedExplained: {
       title:
-        "Abliteriert, nachtrainiert oder mit eigenem Weltbild. Drei Arten unzensierter KI.",
+        "Abliterierte vs. unzensierte Modelle: drei Arten unzensierter KI.",
       category: "Modell-Guide",
       excerpt:
         "Was jede Methode verändert und was sie unangetastet lässt, welches unserer unzensierten Modelle welche Art ist, drei Modelle neben ihren unzensierten Versionen und ein Zehn-Minuten-Test zum Unterscheiden.",
@@ -272,10 +273,11 @@ export const translations: typeof enTranslations = {
       readTime: "11 Min. Lesezeit",
     },
     chatgptAlternative: {
-      title: "ChatGPT-Alternative ohne Filter. Den Filtergrad bestimmst du.",
+      title:
+        "Gibt es ein ChatGPT ohne Einschränkungen? Nein. Das hier funktioniert.",
       category: "Ratgeber",
       excerpt:
-        "Mainstream-Modelle behalten ihre Filter überall. Hier stehen offene und unzensierte Modelle daneben, und du wählst pro Nachricht. Was sich ändert, was es kostet und wann ChatGPT trotzdem besser passt.",
+        "GPT behält die Schutzmechanismen von OpenAI überall, Jailbreaks inklusive. Unzensierte Modelle stehen im selben Chat daneben, und du wählst pro Nachricht. Was sich ändert, was es kostet, wann ChatGPT trotzdem gewinnt.",
       readTime: "7 Min. Lesezeit",
     },
     codingTools: {

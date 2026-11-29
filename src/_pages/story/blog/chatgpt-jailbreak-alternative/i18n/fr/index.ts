@@ -136,7 +136,8 @@ export const translations: typeof enTranslations = {
     },
     alternativeLink: "Une alternative à ChatGPT sans filtre : notre sélection",
     refusalLink: "Quelle IA répond vraiment ? L'indice des refus",
-    chatLink: "Chat IA non censuré dans votre navigateur",
+    chatLink:
+      "Modèles d'IA sans censure dans votre navigateur, avec prix par message",
   },
   cta: {
     title: "Oubliez le jailbreak. Posez la question.",

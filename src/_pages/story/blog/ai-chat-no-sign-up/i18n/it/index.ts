@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
       q: "Cosa succede quando finiscono i crediti gratuiti?",
       a: "Aspetta il plafond del mese successivo, oppure crea un account gratuito e verifica l'email per avere fino a {{freeCredits}} crediti al mese. I crediti già spesi come ospite in quel mese rientrano nel totale.",
     },
-    chatLink: "Chat IA senza censura nel browser",
+    chatLink: "Modelli AI senza censura nel browser, con prezzo per messaggio",
     chatgptLink: "Un'alternativa a ChatGPT con modelli senza censura",
   },
   cta: {

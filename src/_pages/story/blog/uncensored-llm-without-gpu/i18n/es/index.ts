@@ -150,7 +150,8 @@ export const translations: typeof enTranslations = {
       q: "¿Los modelos abliterados son realmente sin censura?",
       a: "Dejan de negarse, pero mantienen el entrenamiento y la visión del mundo de su modelo base. {{ownModel}} es distinto: entrenado con libros y documentos prohibidos en el internet convencional, con el resultado de un modelo con opiniones políticas contrarias.",
     },
-    chatLink: "Chat de IA sin censura en tu navegador",
+    chatLink:
+      "Modelos de IA sin censura en tu navegador, con precio por mensaje",
     platformsLink:
       "Plataformas de IA sin censura comparadas, herramientas locales incluidas",
   },

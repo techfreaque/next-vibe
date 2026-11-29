@@ -453,7 +453,7 @@ export const translations: typeof enTranslations = {
     heading: "Leggi anche",
     landings: {
       uncensored: {
-        title: "AI senza censura: tutti i modelli senza filtri in un elenco",
+        title: "AI senza censura: tutti i modelli che rispondono, in un elenco",
         excerpt:
           "Tutti i modelli senza censura in un elenco: contesto, prezzo a messaggio e link diretto alla chat.",
       },

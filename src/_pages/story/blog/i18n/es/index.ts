@@ -128,11 +128,12 @@ export const translations: typeof enTranslations = {
       title: "El mejor LLM sin censura. Elegido por tarea, no por hype.",
       category: "Guía de modelos",
       excerpt:
-        "Un ganador por tarea: razonamiento, chat diario, código, ficción oscura, opiniones contrarias e imágenes. Además, GLM 5.3 Uncensored frente a DeepSeek V4.1 Flash Uncensored, con precios en vivo.",
+        "Un ganador por tarea: razonamiento, chat diario, código, ficción NSFW y oscura, opiniones contrarias e imágenes. Además, GLM 5.3 Uncensored frente a DeepSeek V4.1 Flash Uncensored, con precios en vivo.",
       readTime: "8 min de lectura",
     },
     uncensoredWriter: {
-      title: "Una IA para escribir sin censura. Tu historia, sin rebajas.",
+      title:
+        "Un escritor de historias con IA sin censura. Tu historia, sin rebajas.",
       category: "Guía de escritura",
       excerpt:
         "Los modelos que escriben villanos, violencia y escenas adultas sin rodeos, cuántas páginas de manuscrito retiene cada uno y un método escena a escena para terminar el libro.",
@@ -225,7 +226,7 @@ export const translations: typeof enTranslations = {
     },
     abliteratedExplained: {
       title:
-        "Tres tipos de IA sin censura: abliteración, ajuste fino y una visión del mundo propia.",
+        "Modelos abliterados vs sin censura: tres tipos de IA sin censura.",
       category: "Guía de modelos",
       excerpt:
         "Qué cambia con cada método, cómo se hicieron nuestros modelos, tres comparaciones de originales y versiones sin censura y una prueba de diez minutos para distinguirlos.",
@@ -271,10 +272,11 @@ export const translations: typeof enTranslations = {
       readTime: "11 min de lectura",
     },
     chatgptAlternative: {
-      title: "Una alternativa a ChatGPT sin filtros. Tú eliges el nivel.",
+      title:
+        "¿Existe un ChatGPT sin restricciones? No. Esto es lo que funciona.",
       category: "Guía",
       excerpt:
-        "Los modelos convencionales conservan sus filtros. Aquí los tienes junto a los modelos abiertos y sin censura. Tú eliges con cada mensaje. Qué cambia, cuánto cuesta y cuándo sigue conviniendo ChatGPT.",
+        "GPT conserva las salvaguardas de OpenAI en todas partes, con jailbreaks o sin ellos. Los modelos sin censura están a su lado en el mismo chat y eliges con cada mensaje. Qué cambia, cuánto cuesta y cuándo gana ChatGPT.",
       readTime: "7 min de lectura",
     },
     codingTools: {

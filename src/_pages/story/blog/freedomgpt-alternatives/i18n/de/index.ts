@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
       "Preis: {{guestCredits}} Gratis-Credits im Monat ohne Konto, {{freeCredits}} mit Konto, {{maxCredits}} mit Newsletter. Tarife ab {{subPrice}} im Monat. Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung freigeschaltet.",
     open: "Open Source: Die gesamte Plattform liegt auf GitHub und wird aktiv entwickelt. Wer eine eigene Instanz will, hostet sie selbst.",
     weak: "Wo wir schwächer sind: kein pauschaler All-in-Tarif, und Video kostet auch bei uns spürbar Credits. Der kontolose Gratis-Einstieg von FreedomGPT ist so einfach wie unserer.",
-    hubLink: "Unzensierter KI-Chat: alle Modelle mit Kontext und Preis",
+    hubLink: "Unzensierte KI: alle unzensierten Modelle mit Kontext und Preis",
     abliteratedLink: "Abliterierte Modelle direkt im Browser nutzen",
     libertyLink: "FreedomGPT Liberty bei {{appName}} ansehen",
     ownLink: "{{ownModel}} ansehen",

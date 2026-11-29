@@ -32,6 +32,8 @@ const ALL: AgentEnvAvailability = {
   claudeCode: true,
   voice: true,
   braveSearch: true,
+  mojeekSearch: true,
+  yepSearch: true,
   kagiSearch: true,
   anySearch: true,
   uncensoredAI: true,
@@ -61,10 +63,14 @@ interface RobotsRule {
   pattern: string;
 }
 
-/** Rules of the `User-agent: *` group. */
-function parseRobots(text: string): RobotsRule[] {
+/**
+ * Rules of the group that names `agent` (Google semantics: consecutive
+ * User-agent lines share one group; "*" is the fallback group).
+ */
+function parseRobots(text: string, agent = "*"): RobotsRule[] {
   const rules: RobotsRule[] = [];
-  let inStarGroup = false;
+  let inGroup = false;
+  let lastWasAgent = false;
   for (const raw of text.split("\n")) {
     const line = raw.replace(/#.*$/, "").trim();
     const match = /^([A-Za-z-]+)\s*:\s*(.*)$/.exec(line);
@@ -74,15 +80,33 @@ function parseRobots(text: string): RobotsRule[] {
     const key = (match[1] ?? "").toLowerCase();
     const value = (match[2] ?? "").trim();
     if (key === "user-agent") {
-      inStarGroup = value === "*";
-    } else if (inStarGroup && (key === "allow" || key === "disallow")) {
-      if (value) {
-        rules.push({ allow: key === "allow", pattern: value });
-      }
+      const named = value.toLowerCase() === agent.toLowerCase();
+      inGroup = lastWasAgent ? inGroup || named : named;
+      lastWasAgent = true;
+      continue;
+    }
+    lastWasAgent = false;
+    if (inGroup && (key === "allow" || key === "disallow") && value) {
+      rules.push({ allow: key === "allow", pattern: value });
     }
   }
   return rules;
 }
+
+/** Crawlers behind ChatGPT, Claude, Perplexity, Copilot and Gemini answers. */
+const AI_CRAWLERS = [
+  "GPTBot",
+  "OAI-SearchBot",
+  "ChatGPT-User",
+  "ClaudeBot",
+  "Claude-SearchBot",
+  "Claude-User",
+  "PerplexityBot",
+  "Perplexity-User",
+  "Google-Extended",
+  "Applebot-Extended",
+  "Bingbot",
+] as const;
 
 function patternRegex(pattern: string): RegExp {
   const anchored = pattern.endsWith("$");
@@ -111,14 +135,19 @@ function isAllowed(rules: readonly RobotsRule[], path: string): boolean {
   return best === null || best.allow;
 }
 
-const rules = parseRobots(
-  readFileSync(join(process.cwd(), "public", "robots.txt"), "utf8"),
+const robotsText = readFileSync(
+  join(process.cwd(), "public", "robots.txt"),
+  "utf8",
 );
+const rules = parseRobots(robotsText);
 
 describe("robots.txt rules", () => {
   test("every sitemap URL is crawlable", () => {
     const skillPages = SkillsRepository.listPublicDefaultSkillIds().map(
-      (id) => ({ id, updatedAt: null }),
+      (id) => ({
+        id,
+        updatedAt: null,
+      }),
     );
     const urls = listSitemapUrls(ALL, skillPages, BASE);
     expect(urls.length).toBeGreaterThan(100);
@@ -158,6 +187,32 @@ describe("robots.txt rules", () => {
         path,
         allowed: false,
       });
+    }
+  });
+
+  test("AI crawlers get their own group with the same rules plus llms.txt", () => {
+    const disallowed = (list: readonly RobotsRule[]): string[] =>
+      list.filter((rule) => !rule.allow).map((rule) => rule.pattern);
+    for (const agent of AI_CRAWLERS) {
+      const agentRules = parseRobots(robotsText, agent);
+      expect({ agent, disallowed: disallowed(agentRules) }).toEqual({
+        agent,
+        disallowed: disallowed(rules),
+      });
+      for (const path of [
+        "/llms.txt",
+        "/llms-full.txt",
+        "/en-GLOBAL/story/uncensored-ai",
+        "/en-GLOBAL/story/uncensored-ai-faq",
+        "/de-DE/models",
+      ]) {
+        expect({ agent, path, allowed: isAllowed(agentRules, path) }).toEqual({
+          agent,
+          path,
+          allowed: true,
+        });
+      }
+      expect(isAllowed(agentRules, "/en-US/tools/agent/chat")).toBe(false);
     }
   });
 

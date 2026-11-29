@@ -483,8 +483,8 @@ export const translations: typeof enTranslations = {
         "{{count}} plateformes, plus nous. Les vrais prix tirés de leurs propres pages tarifs, la façon dont chacune filtre, ce que deviennent vos chats et pour qui chacune est faite. Chaque info a sa source.",
     },
     intro: {
-      lead: "Chaque site d'IA sans censure se dit le plus privé, le plus libre, le moins filtré. La moitié interdit pourtant les contenus pour adultes. Certains s'entraînent sur vos chats. L'un d'eux vous vend un jeton crypto. Les pages marketing ne vous diront pas lesquels.",
-      p2: "Nous avons consulté les tarifs, politiques et documentations officielles. Dernières vérifications le {{date}}. Chaque fiche indique sa date et ses sources.",
+      lead: "La meilleure plateforme d'IA sans censure dépend de l'usage. Pour beaucoup de modèles sans censure et grand public, plus les médias, dans un seul chat : {{appName}}. Pour un chat axé sur la confidentialité : Venice ou NanoGPT. Pour le jeu de rôle communautaire : Janitor AI ou SillyTavern. Pour un compagnon : Kindroid ou Nomi. Pour une confidentialité totale : un modèle local avec Ollama ou LM Studio.",
+      p2: "Chaque site d'IA sans censure se dit le plus privé et le moins censuré. La moitié interdit pourtant les contenus pour adultes, et certains s'entraînent sur vos chats. Nous avons donc lu les tarifs, politiques et documentations officielles. Dernières vérifications le {{date}}. Chaque fiche indique sa date et ses sources.",
       disclosure:
         "Transparence : {{appName}} fait partie des plateformes de cette page, et nous achetons chez plusieurs des autres. Venice, uncensored.ai, NanoGPT, FreedomGPT, Gab AI et OpenRouter servent une partie de nos modèles via leurs API. Nous disons où, chiffres en direct à l'appui. Pas de notes, pas d'étoiles : des faits et des sources, à vous de juger.",
     },

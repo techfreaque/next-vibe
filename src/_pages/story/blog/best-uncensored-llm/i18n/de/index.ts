@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Bestes unzensiertes LLM 2026: nach Aufgabe gewählt | {{appName}}",
+    title: "Bestes unzensiertes LLM 2026 nach Aufgabe | {{appName}}",
     description:
-      "Das beste unzensierte LLM für Analyse, Coding, düstere Fiktion und Gegenpositionen. GLM 5.3 Uncensored gegen DeepSeek V4.1 Flash Uncensored, Live-Preise.",
+      "Das beste unzensierte LLM für Analyse, Coding, NSFW-Fiktion und Gegenpositionen. GLM 5.3 Uncensored gegen DeepSeek V4.1 Flash Uncensored, Live-Preise.",
     category: "Modell-Guide",
     imageAlt: "Die besten unzensierten LLMs, sortiert nach Aufgabe",
     keywords:
@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     },
     fiction: {
       title:
-        "{{number}}. Am besten für Rollenspiel und düstere Fiktion: {{model}}",
+        "{{number}}. Am besten für Rollenspiel, NSFW und düstere Fiktion: {{model}}",
       body: "Abgestimmt auf Rollenspiel, auch Dark Roleplay. Bleibt in der Rolle, schreibt die brutale oder explizite Szene und unterbricht die Geschichte nicht für eine Moralpredigt.",
     },
     viewpoint: {
@@ -135,6 +135,10 @@ export const translations: typeof enTranslations = {
     roleplay: {
       q: "Welches ist das beste unzensierte Modell für Rollenspiel?",
       a: "Ein Modell, das auf Dark Roleplay abgestimmt ist: Es bleibt in der Rolle und schreibt die harten Szenen. Für politische oder tabuisierte Figuren bringt {{ownModel}} ein Weltbild mit, das die Mainstream-Modelle nicht haben.",
+    },
+    nsfw: {
+      q: "Welches LLM ist das beste für NSFW-Texte?",
+      a: "Für NSFW-Rollenspiel und erotische Fiktion: {{fictionModel}}. Es bleibt in der Rolle und schreibt explizite Szenen aus, statt auszublenden. Für eine lange Geschichte nimm ein Modell mit großem Kontextfenster, damit es sich an die Handlung erinnert. Jedes unzensierte Modell verlangt eine einmalige 18+-Bestätigung.",
     },
     coding: {
       q: "Welches ist das beste unzensierte Modell zum Programmieren?",

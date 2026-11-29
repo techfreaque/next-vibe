@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatíva k ChatGPT bez filtrov | {{appName}}",
+    title: "ChatGPT bez obmedzení: čo naozaj funguje | {{appName}}",
     description:
-      "Alternatívy k ChatGPT, ktoré odmietajú menej: {{appName}}, Venice, NanoGPT aj lokálne aplikácie. Porovnaj modely, limity a súkromie, ktoré ponúkajú.",
+      "Existuje ChatGPT bez obmedzení? Nie, ale modely bez cenzúry odpovedia aj tam, kde GPT odmietne. Porovnaj {{appName}}, Venice, NanoGPT a lokálne aplikácie.",
     category: "Príručka",
-    imageAlt: "{{appName}}: alternatíva k ChatGPT bez filtrov",
+    imageAlt: "{{appName}}: alternatívy k ChatGPT bez obmedzení",
     keywords:
       "alternatíva k ChatGPT, ChatGPT bez filtrov, alternatíva k ChatGPT bez cenzúry, ChatGPT bez obmedzení, AI čet bez filtrov, AI bez cenzúry, UncensoredLM, AI bez cenzúry pre politiku, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
@@ -14,21 +14,21 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Príručka",
     readTime: "Čítanie na 7 minút",
-    title: "Alternatívy k ChatGPT, ktoré menej odmietajú",
+    title: "Existuje ChatGPT bez obmedzení?",
     subtitle:
-      "Porovnaj bežné, otvorené a necenzurované modely AI na {{appName}}. Zisti, čo v čete zmení prepnutie modelu a koľko ktorá možnosť stojí.",
+      "Nie. Modely bez cenzúry však v tom istom čete odpovedia aj tam, kde GPT odmietne. Porovnaj bežné, otvorené a necenzurované modely na {{appName}} aj ich ceny.",
   },
   intro: {
-    lead: "ChatGPT používa ochranné opatrenia OpenAI. Modely GPT si ich zachovávajú aj na {{appName}}. Ak chceš čet s menším počtom obmedzení, vyber iný model. Aj ten môže zadanie odmietnuť alebo sa zmýliť.",
+    lead: "Nie. ChatGPT aj každý model GPT si ponechávajú ochranné opatrenia OpenAI v aplikácii, cez API aj na {{appName}}, a jailbreakové prompty po ďalšej aktualizácii prestanú fungovať. Ak chceš odpovede bez týchto obmedzení, prepni na model z úrovne bez cenzúry. Aj ten môže zadanie odmietnuť alebo sa zmýliť.",
     p2: "Na {{appName}} môžeš vyberať z četovacích modelov ({{modelCount}}) v troch kategóriách obsahu. Všetky čerpajú z jedného zostatku.",
   },
   exists: {
-    title: "Existuje ChatGPT bez filtrov?",
+    title: "Prečo si GPT ponecháva ochranné opatrenia všade",
     p1: "ChatGPT používa ochranné opatrenia OpenAI. Keď na {{appName}} vyberieš GPT, stále dostaneš model GPT s filtrami poskytovateľa.",
     p2: "Ak chceš vyskúšať menej obmedzený čet, vyber na {{appName}} iný model z kategórie bez cenzúry. Môžeš začať v prehliadači ako hosť.",
   },
   tiers: {
-    title: "Čo v skutočnosti znamená „bez filtrov“?",
+    title: "Čo v skutočnosti znamená „bez cenzúry“?",
     intro: "Každý model má jednu z troch úrovní filtrov.",
     mainstream:
       "Bežné modely ({{count}}). Platia ochranné opatrenia poskytovateľa.",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     vendorRefusals:
       "Keď na {{appName}} prepneš model, odpovie iný model. Jeho vlastné ochranné opatrenia stále platia.",
     twoKinds:
-      "Niektoré modely bez cenzúry odmietajú menej vďaka metóde abliteration alebo doladeniu. UncensoredLM trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu. Preto má odlišné politické názory. Jeho faktické tvrdenia porovnaj so svojimi zdrojmi.",
+      "Niektoré modely bez cenzúry odmietajú menej vďaka metóde abliteration alebo doladeniu. UncensoredLM je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu, a preto má protichodné politické názory. Jeho faktické tvrdenia porovnaj so svojimi zdrojmi.",
     modelsLink: "Prehliadať modely podľa úrovne filtrov",
   },
   switch: {
@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     guideLink: "Prečítať príručku ku všetkým modelom bez cenzúry",
   },
   privacy: {
-    title: "Je čet s AI bez filtrov súkromný?",
+    title: "Je čet s AI bez cenzúry súkromný?",
     intro: "Záleží na priečinku. Takto fungujú jednotlivé možnosti.",
     incognito:
       "Čety v režime inkognito zostávajú v miestnom úložisku prehliadača. Konverzácia sa neukladá na naše servery. Vygenerované médiá dočasne ukladáme z technických dôvodov. Vymazaním údajov prehliadača stratíš históriu.",
@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
   },
   limits: {
     title: "Aké sú nevýhody?",
-    intro: "Menej filtrov prináša aj obmedzenia. Zváž ich pred prechodom.",
+    intro: "AI bez cenzúry má aj svoje nevýhody. Zváž ich pred prechodom.",
     smaller:
       "Väčšina modelov bez cenzúry je menšia než špičkové modely. Viaceré sú určené na čet a fikciu, preto sú slabšie pri ťažkej analýze. UncensoredLM je určený na priame odpovede a pri programovaní je slabší. Špičkové bežné modely sú stále vhodnejšie na najťažšie uvažovanie a dlhé programátorské úlohy.",
     tools:

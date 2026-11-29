@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "अनसेंसर्ड AI राइटर: डार्क फ़िक्शन, लंबे ड्राफ़्ट | {{appName}}",
+    title: "अनसेंसर्ड AI स्टोरी राइटर और टेक्स्ट जनरेटर | {{appName}}",
     description:
       "नॉवेल, डार्क फ़िक्शन और एडल्ट सीन के लिए अनसेंसर्ड AI राइटर। कौन से मॉडल बिना नरमी लिखते हैं, हर एक कितने पेज याद रखता है, एक सीन की कीमत क्या है।",
     category: "राइटिंग गाइड",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "राइटिंग गाइड",
     readTime: "8 मिनट पढ़ें",
-    title: "अनसेंसर्ड AI राइटर। आपकी कहानी, बिना काट-छाँट।",
+    title: "अनसेंसर्ड AI स्टोरी राइटर। आपकी कहानी, बिना काट-छाँट।",
     subtitle:
       "{{count}} अनसेंसर्ड मॉडल जो विलेन, हिंसा और एडल्ट सीन सीधे लिखते हैं, साथ में यह भी कि हर मॉडल आपकी पांडुलिपि के कितने पेज याद रखता है। सीधे हमारी मॉडल रजिस्ट्री से लाइव।",
   },
@@ -153,7 +153,7 @@ export const translations: typeof enTranslations = {
     bestLink: "सबसे अच्छा अनसेंसर्ड LLM, काम के हिसाब से",
     jailbreakLink:
       "फ़िक्शन के लिए ChatGPT को jailbreak करना बार-बार क्यों फ़ेल होता है",
-    chatLink: "आपके ब्राउज़र में अनसेंसर्ड AI चैट",
+    chatLink: "ब्राउज़र में अनसेंसर्ड AI मॉडल, हर मैसेज की कीमत के साथ",
   },
   cta: {
     title: "वह चैप्टर लिखें जिसे आप टालते आ रहे हैं।",

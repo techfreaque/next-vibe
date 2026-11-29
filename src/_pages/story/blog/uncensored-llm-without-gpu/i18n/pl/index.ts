@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
       q: "Czy abliterowane modele są naprawdę nieocenzurowane?",
       a: "Przestają odmawiać, ale zachowują trening i światopogląd modelu bazowego. {{ownModel}} jest inny: trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi.",
     },
-    chatLink: "Nieocenzurowany czat AI w przeglądarce",
+    chatLink: "Modele AI bez cenzury w przeglądarce, z ceną za wiadomość",
     platformsLink:
       "Porównanie platform AI bez cenzury, z narzędziami lokalnymi",
   },

@@ -45,6 +45,7 @@ import { formatNumber, tierName } from "../../models/_shared/model-format";
 import { listMediaFacts } from "../../models/_shared/model-media-facts";
 import { scopedTranslation as abliteratedChatTranslation } from "../../story/abliterated-ai-chat/i18n";
 import { listBlogPostCards } from "../../story/blog/posts-cards";
+import { UNCENSORED_AI_FAQ_PATH } from "../../story/blog/topics";
 import {
   COMPARE_HUB_PATH,
   PLATFORMS,
@@ -53,6 +54,9 @@ import {
 } from "../../story/compare/_shared/platforms";
 import { scopedTranslation as compareScopedTranslation } from "../../story/compare/i18n";
 import { scopedTranslation as uncensoredChatTranslation } from "../../story/uncensored-ai/i18n";
+import { listFaqAnswers } from "../../story/uncensored-ai-faq/faq-data";
+import { loadUncensoredFaqData } from "../../story/uncensored-ai-faq/faq-loader";
+import { scopedTranslation as faqTranslation } from "../../story/uncensored-ai-faq/i18n";
 import { sitemapLocales } from "../sitemap.xml/build-sitemap";
 import { scopedTranslation } from "./i18n";
 
@@ -132,6 +136,7 @@ export async function buildLlmsTxt(
   );
   const price = (amount: number, currency: typeof pack.currency): string =>
     wholePrice(formatCurrency(amount, currency, locale));
+  const faqData = await loadUncensoredFaqData(locale);
 
   const facts = [
     t("facts.models", {
@@ -174,7 +179,23 @@ export async function buildLlmsTxt(
       subPrice: price(subscription.price, subscription.currency),
     }),
     t("facts.uncensored"),
+    ...(faqData.models.length > 0
+      ? [
+          t("facts.uncensoredLineup", {
+            count: faqData.models.length,
+            models: faqData.models
+              .map((model) =>
+                t("facts.lineupItem", {
+                  name: model.name,
+                  credits: formatNumber(model.creditsPerMessage, locale),
+                }),
+              )
+              .join(", "),
+          }),
+        ]
+      : []),
     t("facts.openSource", { repoUrl: GITHUB_REPO_URL }),
+    t("facts.selfHost", { url: page("/story/self-host") }),
     t("facts.referral", {
       direct: Math.round(REFERRAL_CONFIG.DIRECT_PERCENTAGE * 100),
       upline: Math.round(REFERRAL_CONFIG.UPLINE_PERCENTAGE * 100),
@@ -198,7 +219,14 @@ export async function buildLlmsTxt(
   const { t: studioT } = studioTranslation.scopedT(locale);
   const { t: chatT } = uncensoredChatTranslation.scopedT(locale);
   const { t: abliteratedT } = abliteratedChatTranslation.scopedT(locale);
+  const { t: faqT } = faqTranslation.scopedT(locale);
+  const faqUrl = page(UNCENSORED_AI_FAQ_PATH);
+  const answers = listFaqAnswers(faqData).map(
+    ({ anchor, question, answer }) =>
+      `### ${question}\n\n${answer} [${t("answers.more")}](${faqUrl}#${anchor})`,
+  );
   const pages = [
+    link(faqT("linkLabel"), faqUrl, faqT("card")),
     link(chatT("title"), page("/story/uncensored-ai"), chatT("description")),
     link(
       abliteratedT("title"),
@@ -285,6 +313,9 @@ export async function buildLlmsTxt(
     t("intro"),
     `## ${t("facts.heading")}`,
     facts.map((fact) => `- ${fact}`).join("\n"),
+    `## ${t("answers.heading")}`,
+    t("answers.intro"),
+    ...answers,
     `## ${t("pages.heading")}`,
     pages.join("\n"),
     `## ${t("compare.heading")}`,

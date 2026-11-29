@@ -38,6 +38,7 @@ import type { StatusGetResponseOutput } from "@/newsletter/status/definition";
 import { Logo } from "../../_components/logo";
 import { SITE_CONTAINER } from "../constants";
 import { scopedTranslation as investTranslation } from "../invest/i18n";
+import { scopedTranslation as faqTranslation } from "../uncensored-ai-faq/i18n";
 import { FeaturedOn } from "./featured-on";
 import { scopedTranslation } from "./i18n";
 
@@ -71,6 +72,7 @@ const Footer: React.FC<FooterProps> = ({
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t: investT } = investTranslation.scopedT(locale);
+  const { t: faqT } = faqTranslation.scopedT(locale);
   const currentYear = getCurrentYear();
 
   return (
@@ -144,6 +146,15 @@ const Footer: React.FC<FooterProps> = ({
                 >
                   <Brain className="h-4 w-4" />
                   {t("footer.platform.featuresAbliterated")}
+                </Link>
+              </Li>
+              <Li>
+                <Link
+                  href={`/${locale}/story/uncensored-ai-faq`}
+                  className="hover:text-foreground transition-colors flex items-center gap-2"
+                >
+                  <Info className="h-4 w-4" />
+                  {faqT("footerLabel")}
                 </Link>
               </Li>
               <Li>

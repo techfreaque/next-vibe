@@ -31,6 +31,7 @@ const publicPages = new Set([
   "story/self-host",
   "story/terms-of-service",
   "story/uncensored-ai",
+  "story/uncensored-ai-faq",
 ]);
 
 export function isPublicDocumentPath(

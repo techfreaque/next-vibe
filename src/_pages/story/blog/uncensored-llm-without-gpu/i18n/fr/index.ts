@@ -150,7 +150,8 @@ export const translations: typeof enTranslations = {
       q: "Les modèles abliterated sont-ils vraiment non censurés ?",
       a: "Ils cessent de refuser, mais gardent l'entraînement et la vision du monde de leur modèle de base. {{ownModel}} est différent : entraîné sur des livres et des documents bannis de l'internet grand public, avec pour résultat un modèle aux opinions politiques à contre-courant.",
     },
-    chatLink: "Chat IA non censuré dans votre navigateur",
+    chatLink:
+      "Modèles d'IA sans censure dans votre navigateur, avec prix par message",
     platformsLink:
       "Plateformes d'IA non censurées comparées, outils locaux compris",
   },

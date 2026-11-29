@@ -2,8 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title:
-      "AI na písanie bez cenzúry: temná beletria a dlhé rukopisy | {{appName}}",
+    title: "Generátor príbehov a textov s AI bez cenzúry | {{appName}}",
     description:
       "AI na romány, temnú beletriu a scény pre dospelých. Ktoré modely nezjemňujú dej, koľko strán spracujú a koľko stojí jedna scéna.",
     category: "Sprievodca písaním",
@@ -15,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Sprievodca písaním",
     readTime: "8 min čítania",
-    title: "AI na písanie bez cenzúry. Príbeh zostane taký, ako ho chceš.",
+    title:
+      "AI na písanie príbehov bez cenzúry. Príbeh zostane taký, ako ho chceš.",
     subtitle:
       "Modely bez cenzúry ({{count}}) píšu monológy zloduchov, násilie aj scény pre dospelých bez prikrášľovania. Z registra zistíš, koľko strán rukopisu každý udrží v kontexte.",
   },
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
     bestLink: "Najlepšie LLM bez cenzúry podľa úlohy",
     jailbreakLink:
       "Prečo obchádzanie obmedzení ChatGPT pri písaní beletrie stále zlyháva",
-    chatLink: "Čet s AI bez cenzúry v prehliadači",
+    chatLink: "Modely AI bez cenzúry v prehliadači, s cenou za správu",
   },
   cta: {
     title: "Napíš kapitolu, ktorú odkladáš.",

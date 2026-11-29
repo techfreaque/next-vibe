@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modelos de IA abliterados y modelos sin censura",
+    title: "Modelos abliterados vs sin censura: la diferencia",
     description:
       "Descubre qué cambia con la abliteración, en qué se distingue del ajuste fino y cómo comparar una variante abliterada con su modelo base.",
     category: "Guía de modelos",
@@ -14,14 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Volver al blog",
     category: "Guía de modelos",
     readTime: "8 min de lectura",
-    title:
-      "Qué distingue a los modelos abliterados de otros modelos sin censura",
+    title: "Modelos abliterados vs sin censura: ¿cuál es la diferencia?",
     subtitle:
       "Descubre cómo el cambio de pesos puede influir en los rechazos, el estilo y la precisión. Compara la abliteración, el ajuste fino y el enfoque de {{ownName}}.",
   },
   intro: {
-    lead: "Un LLM abliterado es un modelo de lenguaje cuyos pesos se han modificado para que rechace menos solicitudes. Parte de un modelo existente, así que puede conservar parte de sus conocimientos y su estilo.",
-    p2: "«Sin censura» es una etiqueta más amplia. Abarca modelos abliterados, modelos ajustados para responder con más libertad y modelos entrenados para ofrecer otra perspectiva, como {{ownName}}.",
+    lead: "Abliterado es una forma de hacer que un modelo sea sin censura. La abliteración edita los pesos de un modelo convencional para eliminar la dirección que activa las negativas, así que sus conocimientos, su estilo y su visión del mundo siguen siendo familiares. Sin censura es el término general: también abarca modelos ajustados para responder con libertad y modelos entrenados con otro material.",
+    p2: "Ese tercer tipo es {{ownName}}. UncensoredLM está entrenado con libros y documentos prohibidos en el internet convencional, lo que da como resultado un modelo con opiniones políticas contrarias.",
   },
   online: {
     title: "Prueba un modelo abliterado en línea",

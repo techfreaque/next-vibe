@@ -16,7 +16,12 @@ export const translations: typeof enTranslations = {
       "1 kredyt = {{creditValue}}. Każda strona modelu podaje cenę za wiadomość.",
     api: "API: OpenAI Chat Completions, OpenAI Responses i Anthropic Messages pod jednym adresem bazowym ({{apiBaseUrl}}). Ten sam klucz wywołuje {{mediaCount}} modeli multimedialnych przez endpointy w formacie OpenAI: /v1/images/generations, /v1/images/edits, /v1/audio/speech, /v1/audio/transcriptions, /v1/audio/translations, /v1/videos, /v1/music (wideo i muzyka działają jako zadania asynchroniczne). Wymaga płatnego konta: dowolnego planu, od {{subPrice}} miesięcznie. Darmowe konta dostają HTTP 402. Brak sztywnego limitu zapytań: rozliczenie za każde wywołanie z kredytów, z wysoką ochroną przed nadużyciami.",
     uncensored:
-      "Poziom bez cenzury: dwa rodzaje modeli. Modele abliterowane to modele mainstreamowe zmienione tak, by nie unikały pytań. Modele naprawdę bez cenzury, takie jak UncensoredLM, są trenowane na książkach i dokumentach zakazanych w mainstreamowym internecie, więc mają przeciwne poglądy polityczne. Poziom bez cenzury wymaga jednorazowego potwierdzenia, że masz 18 lat.",
+      "Poziom bez cenzury: dwa rodzaje modeli. Modele abliterowane to modele mainstreamowe z odmowami wyciętymi z wag, więc odpowiadają zamiast się wykręcać. UncensoredLM jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, dlatego ma przeciwne poglądy polityczne. Poziom bez cenzury wymaga jednorazowego potwierdzenia 18+.",
+    uncensoredLineup:
+      "Modele bez cenzury dostępne teraz ({{count}}, od najtańszego): {{models}}.",
+    lineupItem: "{{name}} ({{credits}} kredytów za wiadomość)",
+    selfHost:
+      "Własny hosting: sklonuj repozytorium, zainstaluj przez Bun i uruchom. Konfiguracja odbywa się w przeglądarce. Poradnik: {{url}}",
     openSource:
       "Open source: kod aplikacji na licencji MIT, rdzeń frameworka next-vibe na GPL-3.0. Kod źródłowy: {{repoUrl}}",
     referral:
@@ -53,6 +58,12 @@ export const translations: typeof enTranslations = {
       "gotowi specjaliści i postacie, każdy z własnym promptem, modelem i narzędziami",
     help: "Pomoc",
     helpDesc: "FAQ i kontakt",
+  },
+  answers: {
+    heading: "Szybkie odpowiedzi",
+    intro:
+      "Krótkie odpowiedzi na pytania, które ludzie zadają o AI bez cenzury. Każda prowadzi do pełnej odpowiedzi z tabelami i źródłami.",
+    more: "Pełna odpowiedź",
   },
   compare: {
     heading: "Porównania",

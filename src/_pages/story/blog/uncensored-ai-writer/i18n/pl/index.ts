@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI bez cenzury do pisania: fikcja bez filtrów | {{appName}}",
+    title: "Generator opowiadań i tekstów AI bez cenzury | {{appName}}",
     description:
       "AI bez cenzury do powieści, mrocznej fikcji i scen dla dorosłych. Które modele piszą bez łagodzenia, ile stron rękopisu pamiętają i ile kosztuje scena.",
     category: "Poradnik pisarski",
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Poradnik pisarski",
     readTime: "8 min czytania",
-    title: "AI do pisania bez cenzury. Twoja historia, bez wygładzania.",
+    title:
+      "AI do pisania opowiadań bez cenzury. Twoja historia, bez wygładzania.",
     subtitle:
       "{{count}} nieocenzurowanych modeli, które piszą złoczyńców, przemoc i sceny dla dorosłych wprost, oraz ile stron twojego rękopisu każdy z nich pamięta. Prosto z naszego rejestru modeli.",
   },
@@ -156,7 +157,7 @@ export const translations: typeof enTranslations = {
     },
     bestLink: "Najlepszy nieocenzurowany LLM, wybrany według zadania",
     jailbreakLink: "Dlaczego jailbreak ChatGPT do fikcji ciągle zawodzi",
-    chatLink: "Nieocenzurowany czat AI w przeglądarce",
+    chatLink: "Modele AI bez cenzury w przeglądarce, z ceną za wiadomość",
   },
   cta: {
     title: "Napisz rozdział, który odkładasz od miesięcy.",

@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
       q: "Co się dzieje, gdy skończą mi się darmowe kredyty?",
       a: "Poczekaj na pulę z kolejnego miesiąca albo załóż darmowe konto i potwierdź mail, a dostaniesz do {{freeCredits}} kredytów miesięcznie. Kredyty wydane w tym miesiącu jako gość wliczają się do tej sumy.",
     },
-    chatLink: "Nieocenzurowany czat AI w przeglądarce",
+    chatLink: "Modele AI bez cenzury w przeglądarce, z ceną za wiadomość",
     chatgptLink: "Alternatywa dla ChatGPT z nieocenzurowanymi modelami",
   },
   cta: {

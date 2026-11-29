@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "ChatGPT bez cenzury: alternatywa bez filtrów | {{appName}}",
+    title: "ChatGPT bez ograniczeń: co naprawdę działa | {{appName}}",
     description:
-      "Porównaj alternatywy dla ChatGPT z mniejszą liczbą odmów, w tym {{appName}}, Venice, NanoGPT i aplikacje lokalne. Sprawdź modele, limity i prywatność.",
+      "Czy istnieje ChatGPT bez ograniczeń? Nie, ale modele bez cenzury odpowiadają, gdy GPT odmawia. Porównaj {{appName}}, Venice, NanoGPT i aplikacje lokalne.",
     category: "Poradnik",
-    imageAlt: "{{appName}}: alternatywa dla ChatGPT bez filtrów",
+    imageAlt: "{{appName}}: alternatywy dla ChatGPT bez ograniczeń",
     keywords:
       "alternatywa dla ChatGPT, alternatywa dla ChatGPT bez filtrów, niecenzurowany ChatGPT, ChatGPT bez ograniczeń, ChatGPT bez cenzury, czat AI bez filtrów, niecenzurowana AI, UncensoredLM, niecenzurowana AI do polityki, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
@@ -14,21 +14,21 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Poradnik",
     readTime: "7 min czytania",
-    title: "Alternatywy dla ChatGPT z mniejszą liczbą odmów",
+    title: "Czy istnieje ChatGPT bez ograniczeń?",
     subtitle:
-      "Porównaj popularne modele, modele otwarte i modele bez cenzury w {{appName}}. Sprawdź, jak zmiana modelu wpływa na rozmowę i ile kosztują poszczególne opcje.",
+      "Nie. Ale modele bez cenzury odpowiadają tam, gdzie GPT odmawia, w tym samym czacie. Porównaj modele mainstreamowe, otwarte i bez cenzury w {{appName}} oraz ich ceny.",
   },
   intro: {
-    lead: "ChatGPT korzysta z zabezpieczeń OpenAI. GPT w {{appName}} również je zachowuje. Jeśli szukasz czatu z mniejszą liczbą ograniczeń, wybierz inny model. On też może odmówić odpowiedzi albo się pomylić.",
+    lead: "Nie. ChatGPT i każdy model GPT zachowują zabezpieczenia OpenAI: w aplikacji, w API i w {{appName}}, a prompty jailbreak przestają działać po kolejnej aktualizacji. Jeśli chcesz odpowiedzi bez tych ograniczeń, przejdź na model z poziomu bez cenzury. On też może odmówić albo się pomylić.",
     p2: "W {{appName}} masz do wyboru {{modelCount}} modeli w trzech kategoriach. Wszystkie korzystają z tego samego salda kredytów.",
   },
   exists: {
-    title: "Czy istnieje ChatGPT bez filtrów?",
+    title: "Dlaczego GPT wszędzie zachowuje swoje zabezpieczenia",
     p1: "ChatGPT korzysta z zabezpieczeń OpenAI. Jeśli wybierzesz GPT w {{appName}}, nadal obowiązują zabezpieczenia dostawcy.",
     p2: "Aby wypróbować czat z mniejszą liczbą ograniczeń, wybierz w {{appName}} model z kategorii bez cenzury. Możesz zacząć jako gość w przeglądarce.",
   },
   tiers: {
-    title: "Co właściwie znaczy „bez filtrów”?",
+    title: "Co właściwie znaczy „bez cenzury”?",
     intro: "Każdy model ma poziom treści. Są trzy.",
     mainstream: "Popularne ({{count}}). Obowiązują zabezpieczenia dostawcy.",
     open: "Otwarte ({{count}}). To, na jakie pytania dostaniesz odpowiedź, zależy od modelu.",
@@ -37,7 +37,7 @@ export const translations: typeof enTranslations = {
     vendorRefusals:
       "Gdy zmieniasz model w {{appName}}, wybierasz, który model odpowie. Nadal obowiązują zabezpieczenia wybranego modelu.",
     twoKinds:
-      "W niektórych modelach bez cenzury abliteracja lub dostrajanie ogranicza liczbę odmów. UncensoredLM trenowano na książkach i dokumentach zakazanych w głównym nurcie internetu. Dlatego model przedstawia poglądy polityczne odbiegające od głównego nurtu. Sprawdzaj jego twierdzenia w źródłach.",
+      "W niektórych modelach bez cenzury abliteracja lub dostrajanie ogranicza liczbę odmów. UncensoredLM jest trenowany na książkach i dokumentach zakazanych w głównym nurcie internetu, dlatego ma przeciwne poglądy polityczne. Sprawdzaj jego twierdzenia w źródłach.",
     modelsLink: "Zobacz wszystkie modele według poziomu filtra",
   },
   switch: {
@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
     guideLink: "Przeczytaj przewodnik po wszystkich modelach niecenzurowanych",
   },
   privacy: {
-    title: "Czy czat AI bez filtrów jest prywatny?",
+    title: "Czy czat AI bez cenzury jest prywatny?",
     intro: "Zależy od folderu. Oto dokładnie, co się dzieje.",
     incognito:
       "Czaty incognito są zapisane w pamięci lokalnej twojej przeglądarki. Rozmowa nie trafia do zapisu na naszych serwerach (wygenerowane media przechowujemy tymczasowo ze względów technicznych). Wyczyścisz dane przeglądarki i jej nie ma.",
@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
   },
   limits: {
     title: "Jakie są minusy?",
-    intro: "Brak filtrów ma swoją cenę. Poznaj ją, zanim się przesiądziesz.",
+    intro: "Brak cenzury ma swoją cenę. Poznaj ją, zanim się przesiądziesz.",
     smaller:
       "Większość modeli niecenzurowanych jest mniejsza od modeli z czołówki. Kilka powstało do rozmowy i fikcji, nie do ciężkiej analizy. UncensoredLM jest od szczerych odpowiedzi, nie od kodu. Przy najtrudniejszym rozumowaniu i długich zadaniach programistycznych najlepsze modele mainstreamowe wciąż wygrywają.",
     tools:

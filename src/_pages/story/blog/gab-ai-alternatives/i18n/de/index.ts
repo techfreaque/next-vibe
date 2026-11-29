@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
       "Preis: {{guestCredits}} Gratis-Credits im Monat ohne Konto, {{freeCredits}} mit Konto, {{maxCredits}} mit Newsletter. Tarife ab {{subPrice}} im Monat. Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung freigeschaltet.",
     api: "API: dieselben Modelle über OpenAI- und Anthropic-kompatible Endpunkte. Jeder Tarif ab {{apiSubPrice}} im Monat schaltet sie frei.",
     weak: "Wo wir schwächer sind: kein Pauschaltarif, jede Nachricht kostet Credits je nach Modell, und Gab listet {{gabModels}} Modelle, wir betreiben {{modelCount}}. Gabs Credit-Pakete funktionieren ohne Abo; unsere stocken einen aktiven Tarif auf und verfallen nie.",
-    hubLink: "Unzensierter KI-Chat: alle Modelle mit Kontext und Preis",
+    hubLink: "Unzensierte KI: alle unzensierten Modelle mit Kontext und Preis",
     abliteratedLink: "Abliterierte Modelle direkt im Browser nutzen",
     ownLink: "{{ownModel}} ansehen",
     aryaLink: "Gab AI Arya bei {{appName}} ansehen",

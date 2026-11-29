@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
       "Cena: každý mesiac {{guestCredits}} kreditov zdarma bez účtu alebo {{freeCredits}} s bezplatným účtom, {{maxCredits}} pri odbere noviniek. Predplatné od {{subPrice}} mesačne. Stačí raz potvrdiť vek 18+ a modely bez cenzúry sa odomknú.",
     open: "Otvorený kód: celú platformu nájdeš na GitHube a ďalej ju aktívne vyvíjame. Môžeš si spustiť vlastnú inštanciu.",
     weak: "V čom máme obmedzenia: neponúkame paušál na všetko a aj u nás video stojí kredity. FreedomGPT si môžeš vyskúšať bezplatne a bez účtu rovnako ľahko ako našu službu.",
-    hubLink: "Čet s AI bez cenzúry: všetky modely, kontext a ceny",
+    hubLink: "AI bez cenzúry: všetky modely bez cenzúry s kontextom a cenou",
     abliteratedLink: "Abliterované modely dostupné v prehliadači",
     libertyLink: "Pozrieť FreedomGPT Liberty na {{appName}}",
     ownLink: "Pozrieť model {{ownModel}}",

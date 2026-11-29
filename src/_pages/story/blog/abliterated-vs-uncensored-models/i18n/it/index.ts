@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modelli IA abliterati e modelli senza censura",
+    title: "Modelli abliterati vs senza censura: la differenza",
     description:
       "Scopri cosa cambia con l’abliterazione, come si distingue dal fine-tuning e come confrontare una variante abliterata con il suo modello di base.",
     category: "Guida ai modelli",
@@ -14,14 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Torna al blog",
     category: "Guida ai modelli",
     readTime: "8 minuti di lettura",
-    title:
-      "Come si distinguono i modelli abliterati dagli altri modelli senza censura?",
+    title: "Modelli abliterati vs senza censura: qual è la differenza?",
     subtitle:
       "Scopri come la modifica dei pesi può influire sui rifiuti, sullo stile e sulla precisione. Confronta l’abliterazione, il fine-tuning e l’approccio di {{ownName}}.",
   },
   intro: {
-    lead: "Un LLM abliterated è un modello linguistico i cui pesi sono stati modificati per ridurre i rifiuti appresi. Deriva da un modello esistente, quindi può conservarne parte delle conoscenze e dello stile.",
-    p2: "«Senza censura» è una definizione più ampia. Comprende i modelli abliterated, quelli sottoposti a fine-tuning per rispondere più liberamente e quelli addestrati per offrire un altro punto di vista, come {{ownName}}.",
+    lead: "Abliterato è un modo per rendere un modello senza censura. L’abliterazione modifica i pesi di un modello mainstream per eliminare la direzione che fa scattare i rifiuti, così conoscenze, stile e visione del mondo restano familiari. Senza censura è il termine ombrello: comprende anche i modelli con fine-tuning per rispondere liberamente e quelli addestrati su materiale diverso.",
+    p2: "Quel terzo tipo è {{ownName}}. UncensoredLM è addestrato su libri e documenti banditi dall’internet mainstream, e il risultato è un modello con opinioni politiche controcorrente.",
   },
   online: {
     title: "Prova un modello abliterated online",

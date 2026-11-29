@@ -128,11 +128,11 @@ export const translations: typeof enTranslations = {
       title: "Najlepší LLM bez cenzúry podľa úlohy",
       category: "Sprievodca modelmi",
       excerpt:
-        "Výber modelov na uvažovanie, bežný čet, programovanie, temnú beletriu, odlišné názory a obrázky. Priame porovnanie GLM 5.3 Uncensored a DeepSeek V4.1 Flash Uncensored s aktuálnymi cenami.",
+        "Výber modelov na uvažovanie, bežný čet, programovanie, NSFW a temnú beletriu, odlišné názory a obrázky. Priame porovnanie GLM 5.3 Uncensored a DeepSeek V4.1 Flash Uncensored s aktuálnymi cenami.",
       readTime: "8 min čítania",
     },
     uncensoredWriter: {
-      title: "Písanie s AI bez cenzúry: príbeh vedieš ty",
+      title: "AI na písanie príbehov bez cenzúry: príbeh vedieš ty",
       category: "Písanie",
       excerpt:
         "Modely, ktoré zvládnu zloduchov, násilie aj scény pre dospelých. Zisti, koľko strán rukopisu si každý udrží v kontexte a ako pracovať na knihe scénu po scéne.",
@@ -224,7 +224,7 @@ export const translations: typeof enTranslations = {
     },
     abliteratedExplained: {
       title:
-        "Abliterácia, doladenie alebo vlastný svetonázor: tri cesty k AI bez cenzúry",
+        "Abliterované modely a modely bez cenzúry: tri druhy AI bez cenzúry",
       category: "Sprievodca modelmi",
       excerpt:
         "Čo jednotlivé metódy menia, ktoré naše modely ich používajú a ako sa tri modely správajú vedľa svojich verzií bez cenzúry. Pridali sme desaťminútový test na rozlíšenie.",
@@ -267,10 +267,10 @@ export const translations: typeof enTranslations = {
       readTime: "11 min čítania",
     },
     chatgptAlternative: {
-      title: "Alternatíva k ChatGPT s voľbou filtrov",
+      title: "Existuje ChatGPT bez obmedzení? Nie. Toto funguje.",
       category: "Návod",
       excerpt:
-        "Bežné modely si ochranné pravidlá ponechajú aj u nás. Vedľa nich máš otvorené modely a modely bez cenzúry. Vyberáš pre každú správu. Čo sa zmení, koľko to stojí a kedy je lepší ChatGPT?",
+        "GPT si ochranné opatrenia OpenAI ponechá všade, jailbreaky nepomôžu. Modely bez cenzúry máš hneď vedľa v tom istom čete a vyberáš pre každú správu. Čo sa zmení, koľko to stojí a kedy ChatGPT stále vyhráva.",
       readTime: "7 min čítania",
     },
     codingTools: {

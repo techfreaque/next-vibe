@@ -1,8 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "AI senza censura: la chat senza filtri nel tuo browser",
-  metaTitle: "AI senza censura: chat senza filtri, gratis | {{appName}}",
+  title: "AI senza censura: modelli che rispondono, nel tuo browser",
+  metaTitle: "AI senza censura: chat online gratis | {{appName}}",
   description:
     "AI senza censura, senza filtri né registrazione. Modelli abliterati e davvero senza censura nel browser, crediti gratis per gli ospiti. Confronta i costi.",
   keywords:
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       a: "I modelli abliterati sono modelli mainstream a cui sono stati tolti i rifiuti. Stesso addestramento, stessa visione del mondo: rispondono e basta. {{model}} è il vero modello senza censura: addestrato su libri e documenti banditi dall’internet mainstream, con il risultato di opinioni politiche controcorrente. La scheda di ogni modello indica a quale tipo appartiene.",
     },
     filters: {
-      q: "Esiste un’IA davvero senza limiti?",
+      q: "Cosa significa qui chat AI senza censura?",
       a: "Qui scegli un modello della categoria senza censura. I modelli più diffusi, come GPT, mantengono i propri filtri. Anche un modello senza censura può rifiutare una richiesta o sbagliare. Verifica tu i fatti importanti.",
     },
     privacy: {

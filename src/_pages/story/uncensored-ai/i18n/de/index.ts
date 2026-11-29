@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "KI ohne Zensur: unzensierter KI-Chat im Browser",
   metaTitle: "Unzensierter KI-Chat online, gratis testen | {{appName}}",
   description:
-    "Unzensierte KI ohne Filter und ohne Anmeldung. Abliterierte und echt unzensierte Modelle im Browser, Gratis-Credits für Gäste. Kosten vergleichen, loschatten.",
+    "Unzensierte KI ohne Anmeldung. Abliterierte und echt unzensierte Modelle im Browser, Gratis-Credits für Gäste. Kosten vergleichen, loschatten.",
   keywords:
     "KI ohne Zensur, unzensierte KI, KI ohne Filter, ChatGPT ohne Filter, KI ohne Einschränkungen, unzensierter KI-Chat, KI-Chatbot ohne Zensur, abliterierte KI",
   intro:
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       a: "Abliterierte Modelle sind Mainstream-Modelle, denen die Verweigerung herausgeschnitten wurde. Gleiches Training, gleiches Weltbild, sie antworten einfach. {{model}} ist die echt unzensierte Sorte: trainiert mit Büchern und Dokumenten, die aus dem Mainstream-Internet verbannt wurden. Das Ergebnis ist ein Modell mit politischen Gegenpositionen. Welche Sorte ein Modell ist, steht auf seiner Karte.",
     },
     filters: {
-      q: "Gibt es KI ganz ohne Einschränkungen?",
+      q: "Was bedeutet unzensierter KI-Chat hier?",
       a: "Hier wählst du ein Modell aus der Kategorie „Unzensiert“. Gängige Modelle wie GPT behalten ihre eigenen Filter. Auch ein unzensiertes Modell kann eine Anfrage ablehnen oder falsch antworten. Prüf wichtige Fakten selbst.",
     },
     privacy: {
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
   compare: "Plattformen für unzensierten KI-Chat vergleichen",
   benchmark: "Antworten verschiedener Modelle auf dieselben Testfragen ansehen",
   breadcrumb: "Unzensierte KI",
-  guidesTitle: "Ratgeber: KI ohne Filter und Zensur",
+  guidesTitle: "Ratgeber: unzensierte KI",
   guidesIntro:
     "Welches Modell zu welcher Aufgabe passt, was Abliteration an einem Modell ändert und wie du ohne GPU und ohne Konto chattest oder eine API nutzt.",
   comparisons: "Direktvergleiche",

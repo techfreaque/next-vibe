@@ -2,7 +2,7 @@ export const translations = {
   meta: {
     title: "Best Uncensored LLM 2026: Picked by Job | {{appName}}",
     description:
-      "The best uncensored LLM for reasoning, chat, coding, dark fiction and contrary views. GLM 5.3 Uncensored vs DeepSeek V4.1 Flash Uncensored, live prices.",
+      "The best uncensored LLM for reasoning, chat, coding, NSFW fiction and contrary views. GLM 5.3 Uncensored vs DeepSeek V4.1 Flash Uncensored, live prices.",
     category: "Model Guide",
     imageAlt: "The best uncensored LLMs, ranked by job",
     keywords:
@@ -53,7 +53,7 @@ export const translations = {
       body: "Tagged for coding and reasoning, without the refusals that block security research, scraping or reverse engineering questions mainstream assistants dodge.",
     },
     fiction: {
-      title: "{{number}}. Best for roleplay and dark fiction: {{model}}",
+      title: "{{number}}. Best for roleplay, NSFW and dark fiction: {{model}}",
       body: "Tuned for roleplay, including dark roleplay. Stays in character, writes the violent or explicit scene, and does not break the story to moralize.",
     },
     viewpoint: {
@@ -131,6 +131,10 @@ export const translations = {
     roleplay: {
       q: "What is the best uncensored model for roleplay?",
       a: "A model tuned for dark roleplay: it stays in character and writes the hard scenes. For political or taboo characters, {{ownModel}} brings a worldview the mainstream models do not have.",
+    },
+    nsfw: {
+      q: "What is the best LLM for NSFW writing?",
+      a: "For NSFW roleplay and adult fiction, {{fictionModel}}: it stays in character and writes explicit scenes straight instead of fading to black. For a long story, pick a model with a large context window so it remembers the plot. Every uncensored model asks for a one-time 18+ confirmation.",
     },
     coding: {
       q: "What is the best uncensored model for coding?",

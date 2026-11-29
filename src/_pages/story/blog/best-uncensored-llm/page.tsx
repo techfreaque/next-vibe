@@ -135,10 +135,11 @@ const FAQ_KEYS: readonly (
   | "best"
   | "free"
   | "roleplay"
+  | "nsfw"
   | "coding"
   | "quality"
   | "api"
-)[] = ["best", "free", "roleplay", "coding", "quality", "api"];
+)[] = ["best", "free", "roleplay", "nsfw", "coding", "quality", "api"];
 
 interface JobPick {
   key: JobKey;
@@ -230,6 +231,10 @@ export function TanstackPage({
     cheapestModel: cheapest?.name ?? "",
     cheapestPrice: cheapest?.messagePrice ?? "",
     topModel: topPick?.name ?? "",
+    fictionModel:
+      picks.find((pick) => pick.key === "fiction")?.row.name ??
+      topPick?.name ??
+      "",
   };
   const faq = FAQ_KEYS.map((key) => ({
     key,

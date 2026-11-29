@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "ChatGPT जेलब्रेक प्रॉम्प्ट बार-बार टूटते हैं? यह आज़माएँ | {{appName}}",
+    title: "ChatGPT जेलब्रेक टूटते रहते हैं? यह आज़माएँ | {{appName}}",
     description:
       "ChatGPT जेलब्रेक प्रॉम्प्ट के विकल्पों की तुलना करें, {{appName}} और Venice से लेकर LM Studio और Ollama तक। मॉडल, प्राइवेसी और लागत एक जगह देखें।",
     category: "मॉडल गाइड",
@@ -135,7 +135,7 @@ export const translations: typeof enTranslations = {
     },
     alternativeLink: "बिना फ़िल्टर ChatGPT का विकल्प: मॉडल पिक",
     refusalLink: "कौन सा AI सच में जवाब देता है? Refusal Index",
-    chatLink: "ब्राउज़र में अनसेंसर्ड AI चैट",
+    chatLink: "ब्राउज़र में अनसेंसर्ड AI मॉडल, हर मैसेज की कीमत के साथ",
   },
   cta: {
     title: "जेलब्रेक छोड़ें। सीधे सवाल पूछें।",

@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "Abliterated vs. Uncensored AI Models",
+    title: "Abliterated vs Uncensored Models: The Difference",
     description:
       "Learn what abliteration changes in a language model, how it differs from uncensored fine-tuning, and how to compare a variant with its base model.",
     category: "Model Guide",
@@ -12,13 +12,13 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Model Guide",
     readTime: "8 min read",
-    title: "How abliterated models differ from other uncensored models",
+    title: "Abliterated vs uncensored models: what is the difference?",
     subtitle:
       "See what happens to refusals, writing style, and accuracy when model weights change. Compare abliteration, fine-tuning, and the approach behind {{ownName}}.",
   },
   intro: {
-    lead: "An abliterated LLM is a language model whose weights have been edited to reduce learned refusals. It starts from an existing model, so its knowledge and writing style may still feel familiar.",
-    p2: "Uncensored is a broader label. It can cover models edited through abliteration, models fine-tuned to answer more freely, and models trained to offer a different perspective, such as {{ownName}}.",
+    lead: "Abliterated is one way to make a model uncensored. Abliteration edits a mainstream model’s weights to remove the direction that triggers refusals, so its knowledge, writing style and worldview stay familiar. Uncensored is the umbrella term: it also covers fine-tunes trained to answer freely and models trained on different material.",
+    p2: "That third kind is {{ownName}}. UncensoredLM is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
   },
   online: {
     title: "Try an abliterated model online",

@@ -481,8 +481,8 @@ export const translations: typeof enTranslations = {
         "{{count}} platform, plus my. Prawdziwe ceny z ich własnych cenników, jak każda filtruje, co dzieje się z Twoimi czatami i dla kogo jest. Każdy fakt ma źródło.",
     },
     intro: {
-      lead: "Każda strona z AI bez cenzury nazywa się najbardziej prywatną, najbardziej wolną, najmniej filtrowaną. Połowa i tak zakazuje treści dla dorosłych. Niektóre trenują na Twoich czatach. Jedna sprzedaje Ci token. Strony marketingowe nie powiedzą Ci, która.",
-      p2: "Sprawdziliśmy oficjalne cenniki, zasady i dokumentację. Najnowsze sprawdzenie: {{date}}. Każda karta podaje datę i źródła.",
+      lead: "Najlepsza platforma AI bez cenzury zależy od zadania. Wiele modeli bez cenzury i mainstreamowych plus multimedia w jednym czacie: {{appName}}. Czat nastawiony na prywatność: Venice albo NanoGPT. Roleplay ze społecznością: Janitor AI albo SillyTavern. Towarzysz AI: Kindroid albo Nomi. Pełna prywatność: lokalny model z Ollama albo LM Studio.",
+      p2: "Każda strona z AI bez cenzury nazywa się najbardziej prywatną i najmniej cenzurowaną. Połowa i tak zakazuje treści dla dorosłych, a niektóre trenują na Twoich czatach. Dlatego sprawdziliśmy oficjalne cenniki, zasady i dokumentację. Najnowsze sprawdzenie: {{date}}. Każda karta podaje datę i źródła.",
       disclosure:
         "Jawnie: {{appName}} jest jedną z platform na tej stronie i kupujemy od kilku pozostałych. Venice, uncensored.ai, NanoGPT, FreedomGPT, Gab AI i OpenRouter dostarczają część naszych modeli przez swoje API. Mówimy gdzie, z liczbami na żywo. Bez ocen, bez gwiazdek: fakty i źródła, oceniasz Ty.",
     },

@@ -1,6 +1,6 @@
 export const translations = {
-  title: "Uncensored AI: unfiltered models in your browser",
-  metaTitle: "Uncensored AI: unfiltered models, no sign-up | {{appName}}",
+  title: "Uncensored AI: models that answer, in your browser",
+  metaTitle: "Uncensored AI: models that answer, no sign-up | {{appName}}",
   description:
     "Try an uncensored AI chatbot in your browser with free guest credits. Compare models by context window and estimated cost, or start chatting right away.",
   keywords:
@@ -40,7 +40,7 @@ export const translations = {
       a: "Abliterated models are mainstream models with the refusals cut out. Same training, same worldview, they just answer. {{model}} is the truly uncensored kind: trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions. Each model card shows which kind it is.",
     },
     filters: {
-      q: "What does unfiltered AI chat mean here?",
+      q: "What does uncensored AI chat mean here?",
       a: "You choose a model from the uncensored tier. Mainstream models such as GPT keep their own filters. An uncensored model can still decline a request or give an incorrect answer.",
     },
     privacy: {

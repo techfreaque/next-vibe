@@ -16,7 +16,12 @@ export const translations: typeof enTranslations = {
       "1 crédit = {{creditValue}}. Chaque page de modèle indique son prix par message.",
     api: "API : formats OpenAI chat completions, OpenAI Responses et Anthropic Messages sur une seule URL de base ({{apiBaseUrl}}). La même clé appelle {{mediaCount}} modèles média via des endpoints au format OpenAI : /v1/images/generations, /v1/images/edits, /v1/audio/speech, /v1/audio/transcriptions, /v1/audio/translations, /v1/videos, /v1/music (vidéo et musique en tâches asynchrones). Elle nécessite un compte payant : n'importe quelle formule, dès {{subPrice}} par mois. Les comptes gratuits reçoivent HTTP 402. Aucune limite de débit fixe : facturation à la requête sur vos crédits, avec une protection anti-abus généreuse.",
     uncensored:
-      "Niveau non censuré : deux types de modèles. Les modèles abliterés sont des modèles grand public modifiés pour ne plus esquiver les questions. Les modèles véritablement non censurés, comme UncensoredLM, sont entraînés sur des livres et des documents bannis de l'internet grand public, d'où des opinions politiques à contre-courant. Le niveau non censuré demande une confirmation unique de majorité (18+).",
+      "Niveau sans censure : deux types de modèles. Les modèles abliterés sont des modèles grand public dont les refus ont été retirés des poids, ils répondent donc au lieu d'esquiver. UncensoredLM est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui en fait un modèle aux opinions politiques à contre-courant. Le niveau sans censure demande une confirmation unique de majorité (18+).",
+    uncensoredLineup:
+      "Modèles sans censure disponibles maintenant ({{count}}, du moins cher au plus cher) : {{models}}.",
+    lineupItem: "{{name}} ({{credits}} crédits par message)",
+    selfHost:
+      "Auto-hébergement : clonez le dépôt, installez avec Bun et lancez-le. La configuration se fait dans le navigateur. Guide : {{url}}",
     openSource:
       "Open source : le code de l'application est sous licence MIT, le cœur du framework next-vibe sous GPL-3.0. Code source : {{repoUrl}}",
     referral:
@@ -54,6 +59,12 @@ export const translations: typeof enTranslations = {
       "spécialistes et personnages prêts à l'emploi, chacun avec son prompt, son modèle et ses outils",
     help: "Aide",
     helpDesc: "FAQ et contact",
+  },
+  answers: {
+    heading: "Réponses rapides",
+    intro:
+      "Des réponses courtes aux questions qu'on se pose sur l'IA sans censure. Chacune renvoie à la réponse complète, avec tableaux et sources.",
+    more: "Réponse complète",
   },
   compare: {
     heading: "Comparatifs",

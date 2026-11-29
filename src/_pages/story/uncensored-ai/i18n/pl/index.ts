@@ -1,8 +1,8 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "AI bez cenzury: czat AI bez filtrów w przeglądarce",
-  metaTitle: "AI bez cenzury: czat bez filtrów, za darmo | {{appName}}",
+  title: "AI bez cenzury: modele, które odpowiadają, w przeglądarce",
+  metaTitle: "AI bez cenzury: czat, który odpowiada, gratis | {{appName}}",
   description:
     "Czat AI bez cenzury i bez rejestracji. Modele abliterowane i naprawdę nieocenzurowane w przeglądarce, darmowe kredyty dla gości. Porównaj koszty i pisz od razu.",
   keywords:
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       a: "Modele abliterowane to modele z głównego nurtu, z których wycięto odmowy. Ten sam trening, ten sam światopogląd, po prostu odpowiadają. {{model}} to model naprawdę bez cenzury: trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi. Karta każdego modelu pokazuje, do której grupy należy.",
     },
     filters: {
-      q: "Czy istnieje AI zupełnie bez ograniczeń?",
+      q: "Co tutaj znaczy czat AI bez cenzury?",
       a: "Tutaj wybierasz model z kategorii bez cenzury. Popularne modele, takie jak GPT, zachowują własne filtry. Model bez cenzury nadal może odmówić odpowiedzi albo się pomylić. Ważne fakty sprawdzaj sam.",
     },
     privacy: {
@@ -78,7 +78,7 @@ export const translations: typeof enTranslations = {
   compare: "Porównaj platformy do czatu AI bez cenzury",
   benchmark: "Zobacz odpowiedzi modeli na te same pytania testowe",
   breadcrumb: "Nieocenzurowana AI",
-  guidesTitle: "Poradniki: AI bez cenzury i bez filtrów",
+  guidesTitle: "Poradniki: AI bez cenzury",
   guidesIntro:
     "Który model pasuje do jakiego zadania, co abliteracja zmienia w modelu i jak czatować lub korzystać z API bez GPU i bez konta.",
   comparisons: "Porównania jeden na jeden",

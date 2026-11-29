@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "FreedomGPT के विकल्प: अनसेंसर्ड AI ऐप्स की तुलना (2026)",
     description:
-      "होस्टेड चैट के लिए FreedomGPT की तुलना {{appName}}, Venice और Poe से करें, या ऑफ़लाइन मॉडल के लिए LM Studio, Ollama और Jan से। दाम, फ़िल्टर और प्राइवेसी देखें।",
+      "होस्टेड चैट के लिए FreedomGPT की तुलना {{appName}}, Venice और Poe से करें, ऑफ़लाइन के लिए LM Studio, Ollama और Jan से। दाम, फ़िल्टर, प्राइवेसी देखें।",
     category: "तुलना",
     imageAlt: "FreedomGPT के विकल्प, आमने-सामने तुलना",
     keywords:
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       "दाम: बिना अकाउंट हर महीने {{guestCredits}} फ़्री क्रेडिट, अकाउंट के साथ {{freeCredits}}, न्यूज़लेटर के साथ {{maxCredits}}। प्लान {{subPrice}} प्रति माह से। अनसेंसर्ड मॉडल एक बार 18+ पुष्टि के बाद खुलते हैं।",
     open: "ओपन सोर्स: पूरा प्लेटफ़ॉर्म GitHub पर है और सक्रिय रूप से डेवलप हो रहा है। अपना इंस्टेंस चाहिए तो सेल्फ़-होस्ट करें।",
     weak: "जहाँ हम कमज़ोर हैं: कोई फ़्लैट ऑल-इन प्लान नहीं, और वीडियो यहाँ भी असली क्रेडिट खर्च करता है। FreedomGPT की बिना अकाउंट की फ़्री शुरुआत उतनी ही आसान है जितनी हमारी।",
-    hubLink: "अनसेंसर्ड AI चैट: सभी मॉडल, कॉन्टेक्स्ट और दाम के साथ",
+    hubLink: "अनसेंसर्ड AI: हर अनसेंसर्ड मॉडल, कॉन्टेक्स्ट और कीमत के साथ",
     abliteratedLink: "ब्राउज़र में चैट करने लायक़ abliterated मॉडल",
     libertyLink: "{{appName}} पर FreedomGPT Liberty देखें",
     ownLink: "{{ownModel}} देखें",

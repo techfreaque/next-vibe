@@ -450,7 +450,8 @@ export const translations: typeof enTranslations = {
     heading: "Czytaj dalej",
     landings: {
       uncensored: {
-        title: "AI bez cenzury: wszystkie modele bez filtrów w jednym miejscu",
+        title:
+          "AI bez cenzury: wszystkie modele, które odpowiadają, w jednym miejscu",
         excerpt:
           "Wszystkie modele bez cenzury w jednym miejscu: kontekst, cena za wiadomość i bezpośredni link do czatu.",
       },

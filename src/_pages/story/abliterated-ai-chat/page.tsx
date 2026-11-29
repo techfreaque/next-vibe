@@ -27,10 +27,15 @@ import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 import { buildBreadcrumbTrail } from "../_shared/breadcrumbs";
 import { CardLink, Cta, PageHero, PageSection } from "../_shared/marketing";
 import { GuideCardGrid } from "../blog/guide-links";
-import { HUB_GUIDES, TOPIC_HUB_PATHS } from "../blog/topics";
+import {
+  HUB_GUIDES,
+  TOPIC_HUB_PATHS,
+  UNCENSORED_AI_FAQ_PATH,
+} from "../blog/topics";
 import { CompareInlineLinks } from "../compare/_shared/compare-ui";
 import { COMPARE_HUB_PATH } from "../compare/_shared/platforms";
 import { scopedTranslation as uncensoredScopedTranslation } from "../uncensored-ai/i18n";
+import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
 import { scopedTranslation } from "./i18n";
 
 export const revalidate = 3600;
@@ -112,6 +117,7 @@ export function TanstackPage({
   worldviewModel,
 }: PageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: faqT } = faqScopedTranslation.scopedT(locale);
   const { t: uncensoredT } = uncensoredScopedTranslation.scopedT(locale);
   const crumbs = [
     { name: uncensoredT("breadcrumb"), path: TOPIC_HUB_PATHS.uncensored },
@@ -270,6 +276,10 @@ export function TanstackPage({
           <CardLink
             href={`/${locale}${TOPIC_HUB_PATHS.uncensored}`}
             label={t("allModels")}
+          />
+          <CardLink
+            href={`/${locale}${UNCENSORED_AI_FAQ_PATH}`}
+            label={faqT("linkLabel")}
           />
           <CardLink
             href={`/${locale}${COMPARE_HUB_PATH}`}

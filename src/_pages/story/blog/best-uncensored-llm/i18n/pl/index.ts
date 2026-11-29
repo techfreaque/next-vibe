@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Najlepszy nieocenzurowany LLM 2026: według zadania | {{appName}}",
+    title: "Najlepszy LLM bez cenzury 2026 według zadania | {{appName}}",
     description:
-      "Najlepszy nieocenzurowany LLM do analizy, kodu, mrocznej fikcji i niewygodnych poglądów. GLM 5.3 Uncensored kontra DeepSeek V4.1 Flash Uncensored, ceny na żywo.",
+      "Najlepszy nieocenzurowany LLM do analizy, kodu, fikcji NSFW i niewygodnych poglądów. GLM 5.3 Uncensored vs DeepSeek V4.1 Flash Uncensored, ceny na żywo.",
     category: "Przewodnik po modelach",
     imageAlt: "Najlepsze nieocenzurowane LLM-y według zadania",
     keywords:
@@ -56,7 +56,8 @@ export const translations: typeof enTranslations = {
       body: "Oznaczony do kodu i rozumowania, bez odmów, które blokują badania bezpieczeństwa, scraping czy pytania o inżynierię wsteczną, przed którymi uciekają mainstreamowi asystenci.",
     },
     fiction: {
-      title: "{{number}}. Najlepszy do roleplayu i mrocznej fikcji: {{model}}",
+      title:
+        "{{number}}. Najlepszy do roleplayu, NSFW i mrocznej fikcji: {{model}}",
       body: "Dostrojony do roleplayu, także mrocznego. Trzyma się postaci, pisze brutalną albo dosadną scenę i nie przerywa historii, żeby moralizować.",
     },
     viewpoint: {
@@ -134,6 +135,10 @@ export const translations: typeof enTranslations = {
     roleplay: {
       q: "Jaki jest najlepszy nieocenzurowany model do roleplayu?",
       a: "Model dostrojony do mrocznego roleplayu: trzyma się postaci i pisze trudne sceny. Do postaci politycznych albo tabu {{ownModel}} wnosi światopogląd, którego nie mają modele z głównego nurtu.",
+    },
+    nsfw: {
+      q: "Jaki LLM jest najlepszy do pisania treści NSFW?",
+      a: "Do roleplayu NSFW i fikcji dla dorosłych: {{fictionModel}}. Trzyma się postaci i pisze sceny erotyczne wprost, zamiast urywać je w kluczowym momencie. Do długiej historii wybierz model z dużym oknem kontekstu, żeby pamiętał fabułę. Każdy model bez cenzury wymaga jednorazowego potwierdzenia 18+.",
     },
     coding: {
       q: "Jaki jest najlepszy nieocenzurowany model do programowania?",

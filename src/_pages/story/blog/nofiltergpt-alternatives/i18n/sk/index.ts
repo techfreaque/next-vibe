@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       "Cena: Mesačne {{guestCredits}} kred. bez účtu alebo {{freeCredits}} s účtom, {{maxCredits}} pri odbere noviniek. Plány od {{subPrice}} mesačne. K aktívnemu plánu si dokúpiš kredity, ktoré nevypršia.",
     api: "API: Rovnaké modely ponúkame cez koncové body kompatibilné s OpenAI aj Anthropicom. Odomkne ich každý plán od {{apiSubPrice}} mesačne.",
     weak: "Kde máme slabinu: Neponúkame neobmedzený paušál. Každá správa stojí kredity podľa vybraného modelu.",
-    hubLink: "Čet s AI bez cenzúry: všetky modely, ich kontext a ceny",
+    hubLink: "AI bez cenzúry: všetky modely bez cenzúry s kontextom a cenou",
     ownLink: "Pozrieť si {{ownModel}}",
   },
   list: {

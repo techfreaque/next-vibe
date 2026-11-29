@@ -16,7 +16,12 @@ export const translations: typeof enTranslations = {
       "1 Credit = {{creditValue}}. Jede Modellseite nennt den Preis pro Nachricht.",
     api: "API: OpenAI Chat Completions, OpenAI Responses und Anthropic Messages auf einer Basis-URL ({{apiBaseUrl}}). Derselbe Schlüssel ruft {{mediaCount}} Medienmodelle über Endpunkte im OpenAI-Format auf: /v1/images/generations, /v1/images/edits, /v1/audio/speech, /v1/audio/transcriptions, /v1/audio/translations, /v1/videos, /v1/music (Video und Musik laufen als asynchrone Jobs). Voraussetzung ist ein bezahltes Konto: ein beliebiger Tarif, ab {{subPrice}} im Monat. Kostenlose Konten erhalten HTTP 402. Kein festes Ratenlimit: Die Nutzung wird pro Anfrage aus dem Guthaben abgerechnet, mit großzügigem Missbrauchsschutz.",
     uncensored:
-      "Unzensierte Stufe: zwei Arten von Modellen. Abliterierte Modelle sind Mainstream-Modelle, die so verändert wurden, dass sie Fragen nicht mehr ausweichen. Echt unzensierte Modelle wie UncensoredLM sind mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind, und vertreten deshalb politische Gegenpositionen. Die unzensierte Stufe erfordert eine einmalige Bestätigung, dass du volljährig bist.",
+      "Unzensierte Stufe: zwei Arten von Modellen. Abliterierte Modelle sind Mainstream-Modelle, deren Verweigerungen aus den Gewichten herausgeschnitten wurden: Sie antworten, statt auszuweichen. UncensoredLM ist mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt wurden, und vertritt deshalb politische Gegenpositionen. Die unzensierte Stufe erfordert eine einmalige 18+-Bestätigung.",
+    uncensoredLineup:
+      "Unzensierte Modelle, gerade live ({{count}}, günstigste zuerst): {{models}}.",
+    lineupItem: "{{name}} ({{credits}} Credits pro Nachricht)",
+    selfHost:
+      "Selbst hosten: Repository klonen, mit Bun installieren und starten. Die Einrichtung läuft im Browser. Anleitung: {{url}}",
     openSource:
       "Open Source: Der App-Code steht unter MIT-Lizenz, der Kern des next-vibe-Frameworks unter GPL-3.0. Quellcode: {{repoUrl}}",
     referral:
@@ -53,6 +58,12 @@ export const translations: typeof enTranslations = {
       "fertige Spezialisten und Charaktere, jeder mit eigenem Prompt, Modell und Tools",
     help: "Hilfe",
     helpDesc: "FAQ und Kontakt",
+  },
+  answers: {
+    heading: "Kurze Antworten",
+    intro:
+      "Kurze Antworten auf die häufigsten Fragen zu unzensierter KI. Jede verlinkt auf die vollständige Antwort mit Tabellen und Quellen.",
+    more: "Vollständige Antwort",
   },
   compare: {
     heading: "Vergleiche",

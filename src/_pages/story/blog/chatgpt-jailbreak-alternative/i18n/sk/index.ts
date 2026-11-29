@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
     },
     alternativeLink: "Alternatíva k ChatGPT bez filtrov: výber modelov",
     refusalLink: "Ktorá AI naozaj odpovie? Index odmietania",
-    chatLink: "Čet s AI bez cenzúry v prehliadači",
+    chatLink: "Modely AI bez cenzúry v prehliadači, s cenou za správu",
   },
   cta: {
     title: "Polož otázku priamo.",

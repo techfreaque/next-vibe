@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modele AI abliterowane a modele bez cenzury",
+    title: "Modele abliterowane a bez cenzury: na czym polega różnica",
     description:
       "Dowiedz się, co abliteracja zmienia w modelu językowym, czym różni się od dostrajania i jak porównać zmodyfikowany model z wersją bazową.",
     category: "Przewodnik po modelach",
@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Przewodnik po modelach",
     readTime: "8 min czytania",
-    title: "Czym modele abliterowane różnią się od innych modeli bez cenzury?",
+    title: "Modele abliterowane a modele bez cenzury: czym się różnią?",
     subtitle:
       "Sprawdź, jak zmiana wag wpływa na odmowy, styl i trafność odpowiedzi. Porównaj abliterację, dostrajanie i metodę użytą w modelu {{ownName}}.",
   },
   intro: {
-    lead: "Abliterowany LLM to model językowy, którego wagi zmieniono tak, by rzadziej odmawiał odpowiedzi. Powstaje z istniejącego modelu, więc część wiedzy i styl pisania mogą brzmieć znajomo.",
-    p2: "„Bez cenzury” to szersze pojęcie. Obejmuje modele abliterowane, modele dostrojone do swobodniejszych odpowiedzi oraz modele trenowane tak, by pokazywały inną perspektywę, jak {{ownName}}.",
+    lead: "Abliteracja to jeden ze sposobów, by model był bez cenzury. Zmienia wagi mainstreamowego modelu i usuwa kierunek, który wywołuje odmowy, więc wiedza, styl pisania i światopogląd zostają znajome. „Bez cenzury” to pojęcie nadrzędne: obejmuje też fine-tune’y wytrenowane do swobodnych odpowiedzi i modele trenowane na innym materiale.",
+    p2: "Ten trzeci rodzaj to {{ownName}}. UncensoredLM jest trenowany na książkach i dokumentach zakazanych w głównym nurcie internetu, dlatego ma przeciwne poglądy polityczne.",
   },
   online: {
     title: "Wypróbuj abliterowany model online",

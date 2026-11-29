@@ -450,7 +450,8 @@ export const translations: typeof enTranslations = {
     heading: "Čítaj ďalej",
     landings: {
       uncensored: {
-        title: "AI bez cenzúry: všetky nefiltrované modely na jednom mieste",
+        title:
+          "AI bez cenzúry: všetky modely, ktoré odpovedajú, na jednom mieste",
         excerpt:
           "Všetky modely bez cenzúry na jednom mieste. Kontextové okno, cena za správu a priamy odkaz na chat.",
       },

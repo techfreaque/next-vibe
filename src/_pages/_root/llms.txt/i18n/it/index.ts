@@ -2,25 +2,30 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   summary:
-    "{{appName}} è una piattaforma di chat AI con modelli di chat {{modelCount}} da laboratori {{providerCount}}: mainstream, aperto e non censurato. Scegli il livello di filtro per chat. Paga per uso con crediti. Open source e self-hostable.",
+    "{{appName}} è una piattaforma di chat AI con {{modelCount}} modelli di chat da {{providerCount}} laboratori: mainstream, open e senza censura. Scegli il livello di contenuto per ogni chat. Paghi a consumo con i crediti. Open source e self-hostable.",
   intro:
-    "Chat, immagine, video, musica, voce e modelli di trascrizione su un unico saldo di credito. Usali nel browser, dalla riga di comando, come server MCP o tramite OpenAI e Anthropic compatibili API. Costruito su next-vibe, un framework open source TypeScript dove una definizione endpoint diventa il web UI, il comando CLI, lo strumento AI e lo strumento MCP.",
+    "Modelli di chat, immagini, video, musica, voce e trascrizione con un unico saldo di crediti. Usali nel browser, da riga di comando, come server MCP o tramite un'API compatibile con OpenAI e Anthropic. Costruito su next-vibe, un framework TypeScript open source in cui una sola definizione di endpoint diventa interfaccia web, comando CLI, strumento AI e strumento MCP.",
   facts: {
     heading: "Fatti chiave",
     models:
-      "Modelli: modelli di chat {{modelCount}} (Green {{mainstream}}, {{open}} open, {{uncensored}} uncensored) da laboratori {{providerCount}}, oltre a immagini {{mediaCount}}, video, musica, linguaggio e modelli di trascrizione.",
-    free: "Crediti gratuiti ogni mese: {{guest}} senza un account, {{signedIn}} con un account gratuito, {{max}} con un account gratuito e un abbonamento alla newsletter confermato. Non c'e' bisogno di una carta.",
+      "Modelli: {{modelCount}} modelli di chat ({{mainstream}} mainstream, {{open}} open, {{uncensored}} senza censura) da {{providerCount}} laboratori, più {{mediaCount}} modelli di immagini, video, musica, voce e trascrizione.",
+    free: "Crediti gratuiti ogni mese: {{guest}} senza account, {{signedIn}} con un account gratuito, {{max}} con un account gratuito e l'iscrizione alla newsletter confermata. Nessuna carta richiesta.",
     paid: "Piani a pagamento: {{plans}}. Ogni piano è disponibile anche con fatturazione annuale al prezzo di 11 mesi (Starter: {{subYearPrice}} all’anno). Gli abbonati possono ricaricare con un pacchetto da {{packCredits}} crediti per {{packPrice}}, pagato una sola volta. I crediti del pacchetto non scadono mai.",
-    planItem: "{{name}} {{price}} al mese per i crediti {{credits}}",
+    planItem: "{{name}}: {{price}} al mese per {{credits}} crediti",
     credit:
-      "1 credito = {{creditValue}}. Ogni pagina del modello elenca il suo prezzo per messaggio.",
-    api: "API: Completamenti di chat OpenAI, Risposte OpenAI e formati di messaggi Anthropic su una base URL ({{apiBaseUrl}}). La stessa chiave chiama i modelli di media {{mediaCount}} attraverso gli endpoint OpenAI -format: /v1/images/generations, /v1/images/edits, /v1/audio/speech, /v1/audio/transcriptions, /v1/audio/translations, /v1/videos, /v1/music (video e musica funzionano come lavori asincroni). Ha bisogno di un conto a pagamento: qualsiasi piano, da {{subPrice}} al mese. Conti gratuiti ottengono HTTP 402. Nessun limite fisso di richieste: l'utilizzo viene scalato per chiamata dai tuoi crediti, con un'ampia protezione anti-abuso.",
+      "1 credito = {{creditValue}}. Ogni pagina modello indica il prezzo per messaggio.",
+    api: "API: formati OpenAI Chat Completions, OpenAI Responses e Anthropic Messages su un unico URL di base ({{apiBaseUrl}}). La stessa chiave chiama {{mediaCount}} modelli media tramite endpoint in formato OpenAI: /v1/images/generations, /v1/images/edits, /v1/audio/speech, /v1/audio/transcriptions, /v1/audio/translations, /v1/videos, /v1/music (video e musica girano come job asincroni). Serve un account a pagamento: qualsiasi piano, da {{subPrice}} al mese. Gli account gratuiti ricevono HTTP 402. Nessun limite fisso di richieste: ogni richiesta viene scalata dai tuoi crediti, con un'ampia protezione anti-abuso.",
     uncensored:
-      "Tier non censurato: due tipi di modelli. Modelli abliterati sono modelli mainstream modificati in modo da smettere di fare domande. Modelli veramente non censurati come UncensoredLM sono formati su libri e documenti vietati da internet mainstream, che dà loro opinioni politiche contrarie. Il livello non censurato ha bisogno di una conferma di una volta 18+.",
+      "Livello senza censura: due tipi di modelli. I modelli abliterati sono modelli mainstream a cui sono stati tolti i rifiuti dai pesi, quindi rispondono invece di eludere. UncensoredLM è addestrato su libri e documenti banditi dall'internet mainstream, e il risultato è un modello con opinioni politiche controcorrente. Il livello senza censura richiede una conferma una tantum di maggiore età (18+).",
+    uncensoredLineup:
+      "Modelli senza censura disponibili ora ({{count}}, dal più economico): {{models}}.",
+    lineupItem: "{{name}} ({{credits}} crediti per messaggio)",
+    selfHost:
+      "Self-hosting: clona il repository, installa con Bun e avvialo. La configurazione avviene nel browser. Guida: {{url}}",
     openSource:
-      "Open source: il codice dell'app è autorizzato da MIT, il core framework next-vibe è GPL-3.0. Codice sorgente: {{repoUrl}}",
+      "Open source: il codice dell'app è con licenza MIT, il core del framework next-vibe è GPL-3.0. Codice sorgente: {{repoUrl}}",
     referral:
-      "Programma di riferimento: {{direct}} % commissione ricorrente sui pagamenti rifatti, più un pool {{upline}}% condiviso attraverso i livelli di upline {{levels}}. Pagato come crediti o BTC / USDC, pagamento minimo {{minPayout}}.",
+      "Programma referral: {{direct}}% di commissione ricorrente sui pagamenti dei referral, più un pool del {{upline}}% condiviso su {{levels}} livelli superiori. Pagamento in crediti o in BTC/USDC, pagamento minimo {{minPayout}}.",
     languages:
       "Lingue del sito: inglese ({{en}}), tedesco ({{de}}), polacco ({{pl}}), francese ({{fr}}), italiano ({{it}}), spagnolo ({{es}}), slovacco ({{sk}}) e hindi ({{hi}}).",
   },
@@ -28,36 +33,42 @@ export const translations: typeof enTranslations = {
     heading: "Pagine principali",
     models: "Modelli",
     modelsDesc:
-      "ogni modello con prezzo per messaggio, finestra di contesto, confronto di livello e testa a testa",
-    pricing: "Prezzo",
-    pricingDesc: "crediti gratuiti, i quattro piani e i pacchetti di ricarica",
-    api: "Documenti API",
+      "ogni modello con prezzo per messaggio, finestra di contesto, livello di contenuto e confronti testa a testa",
+    pricing: "Prezzi",
+    pricingDesc: "crediti gratuiti, i quattro piani e il pacchetto di ricarica",
+    api: "Documentazione API",
     apiDesc:
-      "base URL, autenticazione, chat e endpoint multimediali, campioni di codice",
+      "URL di base, autenticazione, endpoint chat e media, esempi di codice",
     blog: "Blog",
-    blogDesc: "guide, comparazioni di modelli e note di costruzione",
+    blogDesc: "guide, confronti tra modelli e note di sviluppo",
     partners: "Partner",
-    partnersDesc: "programma per creatori, newsletter e directory",
-    earn: "Programma di riferimento",
-    earnDesc: "come funzionano le commissioni e i pagamenti",
-    selfHost: "Self-host",
-    selfHostDesc: "eseguire la propria istanza sul proprio hardware",
-    framework: "Quadro next-vibe",
+    partnersDesc: "programma per creator, newsletter e directory",
+    earn: "Programma referral",
+    earnDesc: "come funzionano commissioni e pagamenti",
+    selfHost: "Self-hosting",
+    selfHostDesc: "esegui la tua istanza sul tuo hardware",
+    framework: "Framework next-vibe",
     frameworkDesc: "lo stack open source dietro {{appName}}",
-    refusalIndex: "Indice di rifrazione",
+    refusalIndex: "Indice dei rifiuti",
     refusalIndexDesc:
-      "le stesse domande a ogni modello, ogni settimana: chi risponde, chi siepi, chi rifiuta",
+      "le stesse domande a ogni modello, ogni settimana: chi risponde, chi tergiversa, chi rifiuta",
     skills: "Skill",
     skillsDesc:
-      "specialisti e personaggi pronti, ognuno con il proprio prompt, modello e strumenti",
+      "specialisti e personaggi pronti all'uso, ognuno con il proprio prompt, modello e strumenti",
     help: "Aiuto",
-    helpDesc: "FAQ e contatto",
+    helpDesc: "FAQ e contatti",
+  },
+  answers: {
+    heading: "Risposte rapide",
+    intro:
+      "Risposte brevi alle domande che le persone fanno sull'AI senza censura. Ognuna rimanda alla risposta completa con tabelle e fonti.",
+    more: "Risposta completa",
   },
   compare: {
     heading: "Confronti",
   },
   blog: {
-    heading: "Blog post",
+    heading: "Articoli del blog",
   },
   optional: {
     heading: "Facoltativo",
@@ -65,27 +76,27 @@ export const translations: typeof enTranslations = {
     fullDesc: "questo file più l'elenco completo dei modelli",
     sitemap: "Mappa del sito",
     sitemapDesc: "ogni pagina pubblica in ogni lingua",
-    about: "Informazioni su di noi",
+    about: "Chi siamo",
     privacy: "Informativa sulla privacy",
     terms: "Termini di servizio",
-    imprint: "Imprint",
+    imprint: "Note legali",
   },
   full: {
     chatHeading: "Modelli di chat",
     chatIntro:
-      "Modelli di chat attuali. Il prezzo per messaggio è per un normale giro di chat (token di ingresso {{inputTokens}}, token di uscita {{outputTokens}}) sul fornitore più economico.",
+      "Modelli di chat attuali. Il prezzo per messaggio si riferisce a un normale turno di chat ({{inputTokens}} token di input, {{outputTokens}} token di output) sul fornitore più economico.",
     chatLine:
-      "{{lab}}, {{tier}}, contesto di token {{context}}, circa crediti {{credits}} per messaggio",
-    legacyHeading: "Modelli di chat più vecchi, ancora disponibili",
+      "{{lab}}, {{tier}}, contesto di {{context}} token, circa {{credits}} crediti per messaggio",
+    legacyHeading: "Modelli di chat precedenti, ancora disponibili",
     legacySuccessor: "sostituito da {{successor}}",
-    mediaHeading: "Modelli multimediali",
+    mediaHeading: "Modelli media",
     mediaLine: "{{lab}}, {{type}}",
     mediaTypes: {
-      image: "generazione immagine",
-      video: "generazione video",
-      audio: "generazione musicale",
-      tts: "testo a discorso",
-      stt: "discorso al testo",
+      image: "generazione di immagini",
+      video: "generazione di video",
+      audio: "generazione di musica",
+      tts: "sintesi vocale",
+      stt: "trascrizione vocale",
     },
   },
 };

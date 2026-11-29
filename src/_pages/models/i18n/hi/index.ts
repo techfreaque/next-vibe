@@ -435,7 +435,7 @@ export const translations: typeof enTranslations = {
     heading: "और पढ़ें",
     landings: {
       uncensored: {
-        title: "अनसेंसर्ड AI: बिना फ़िल्टर वाले सभी मॉडल एक जगह",
+        title: "अनसेंसर्ड AI: जवाब देने वाले सभी मॉडल, एक लिस्ट में",
         excerpt:
           "हर अनसेंसर्ड मॉडल एक लिस्ट में: कॉन्टेक्स्ट, हर मैसेज की कीमत और सीधा चैट लिंक।",
       },

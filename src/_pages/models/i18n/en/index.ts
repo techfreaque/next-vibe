@@ -438,7 +438,7 @@ export const translations = {
     heading: "Read more",
     landings: {
       uncensored: {
-        title: "Uncensored AI: every unfiltered model in one list",
+        title: "Uncensored AI: every model that answers, in one list",
         excerpt:
           "Every uncensored model in one list: context, price per message and a direct chat link.",
       },

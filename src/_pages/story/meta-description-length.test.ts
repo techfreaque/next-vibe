@@ -22,6 +22,7 @@ import { scopedTranslation as veniceT } from "./blog/venice-ai-alternatives/i18n
 import { VERSUS_KEYS } from "./compare/_shared/platforms";
 import { scopedTranslation as compareT } from "./compare/i18n";
 import { scopedTranslation as refusalT } from "./refusal-index/i18n";
+import { scopedTranslation as faqT } from "./uncensored-ai-faq/i18n";
 
 /** Google truncates snippets past ~160 rendered characters. */
 const DESC_MAX = 160;
@@ -47,6 +48,7 @@ function descriptions(locale: CountryLanguage): Record<string, string> {
     help: helpT.scopedT(locale).t("meta.contact.description", stats),
     skills: skillsT.scopedT(locale).t("meta.description", stats),
     refusalIndex: refusalT.scopedT(locale).t("meta.description", stats),
+    uncensoredFaq: faqT.scopedT(locale).t("meta.description", stats),
     azure: azureT.scopedT(locale).t("meta.description", stats),
     bedrock: bedrockT.scopedT(locale).t("meta.description", stats),
     bestLlm: bestLlmT.scopedT(locale).t("meta.description", stats),

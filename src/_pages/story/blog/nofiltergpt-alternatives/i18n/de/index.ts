@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       "Preis: {{guestCredits}} Gratis-Credits im Monat ohne Konto, {{freeCredits}} mit Konto, {{maxCredits}} mit Newsletter. Tarife ab {{subPrice}} im Monat. Credit-Pakete stocken einen aktiven Tarif auf und verfallen nie.",
     api: "API: dieselben Modelle über OpenAI- und Anthropic-kompatible Endpunkte. Jeder Tarif ab {{apiSubPrice}} im Monat schaltet sie frei.",
     weak: "Wo wir schwächer sind: kein pauschaler Unbegrenzt-Tarif. Jede Nachricht kostet Credits, der Preis hängt vom gewählten Modell ab.",
-    hubLink: "Unzensierter KI-Chat: alle Modelle mit Kontext und Preis",
+    hubLink: "Unzensierte KI: alle unzensierten Modelle mit Kontext und Preis",
     ownLink: "{{ownModel}} ansehen",
   },
   list: {

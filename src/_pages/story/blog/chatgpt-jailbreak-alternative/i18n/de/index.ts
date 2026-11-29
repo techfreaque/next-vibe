@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
     },
     alternativeLink: "ChatGPT-Alternative ohne Filter: unsere Modellwahl",
     refusalLink: "Welche KI antwortet wirklich? Der Verweigerungs-Index",
-    chatLink: "Unzensierter KI-Chat im Browser",
+    chatLink: "Unzensierte KI-Modelle im Browser, mit Preis pro Nachricht",
   },
   cta: {
     title: "Kein Jailbreak. Einfach fragen.",

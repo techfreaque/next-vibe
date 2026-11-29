@@ -130,11 +130,12 @@ export const translations: typeof enTranslations = {
         "Le meilleur LLM non censuré. Choisi par tâche, pas par effet de mode.",
       category: "Guide des modèles",
       excerpt:
-        "Un gagnant par usage : raisonnement, chat du quotidien, code, fiction sombre, avis à contre-courant et images. Plus GLM 5.3 Uncensored face à DeepSeek V4.1 Flash Uncensored, prix en direct.",
+        "Un gagnant par usage : raisonnement, chat du quotidien, code, fiction NSFW et sombre, avis à contre-courant et images. Plus GLM 5.3 Uncensored face à DeepSeek V4.1 Flash Uncensored, prix en direct.",
       readTime: "8 min de lecture",
     },
     uncensoredWriter: {
-      title: "Une IA d'écriture sans censure. Votre histoire, sans fard.",
+      title:
+        "Une IA sans censure pour écrire vos histoires. Votre récit, sans fard.",
       category: "Guide d'écriture",
       excerpt:
         "Les modèles qui écrivent méchants, violence et scènes adultes sans détour, combien de pages de manuscrit chacun retient, et une méthode scène par scène pour finir le livre.",
@@ -228,7 +229,7 @@ export const translations: typeof enTranslations = {
     },
     abliteratedExplained: {
       title:
-        "Abliteré, fine-tuné ou doté de sa propre vision du monde. Trois sortes d'IA non censurée.",
+        "Modèles abliterés vs sans censure : trois sortes d'IA sans censure.",
       category: "Guide des modèles",
       excerpt:
         "Ce que change chaque méthode et ce qu'elle laisse intact, lequel de nos modèles non censurés relève de quelle sorte, trois modèles face à leur version non censurée et un test de dix minutes pour les distinguer.",
@@ -272,10 +273,10 @@ export const translations: typeof enTranslations = {
     },
     chatgptAlternative: {
       title:
-        "Une alternative à ChatGPT sans filtres. C'est vous qui réglez le niveau.",
+        "Existe-t-il un ChatGPT sans restrictions ? Non. Voici ce qui marche.",
       category: "Guide",
       excerpt:
-        "Les modèles grand public gardent leurs filtres partout. Ici, ils côtoient des modèles open source et non censurés, et vous choisissez à chaque message. Ce qui change, ce que ça coûte, et quand ChatGPT reste le meilleur choix.",
+        "GPT garde les protections d'OpenAI partout, jailbreaks compris. Les modèles sans censure sont juste à côté, dans le même chat, et vous choisissez à chaque message. Ce qui change, ce que ça coûte, quand ChatGPT gagne encore.",
       readTime: "7 min de lecture",
     },
     codingTools: {

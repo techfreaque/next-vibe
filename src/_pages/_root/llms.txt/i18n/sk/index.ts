@@ -16,7 +16,12 @@ export const translations: typeof enTranslations = {
       "1 kredit = {{creditValue}}. Cenu za správu nájdeš na stránke každého modelu.",
     api: "API: OpenAI Chat Completions, OpenAI Responses a Anthropic Messages používajú spoločnú základnú adresu {{apiBaseUrl}}. S rovnakým kľúčom máš prístup k {{mediaCount}} multimediálnym modelom cez koncové body vo formáte OpenAI: /v1/images/generations, /v1/images/edits, /v1/audio/speech, /v1/audio/transcriptions, /v1/audio/translations, /v1/videos a /v1/music. Video a hudba sa spracúvajú asynchrónne. Prístup odomkne platený plán od {{subPrice}} mesačne alebo nákup kreditov. Pri pokuse použiť iba bezplatné kredity vráti API stav HTTP 402. Bez pevného limitu požiadaviek: spotreba sa účtuje za každé volanie z kreditov, s veľkorysou ochranou proti zneužitiu.",
     uncensored:
-      "Necenzurovaná úroveň zahŕňa dva druhy modelov. Modely s odstráneným mechanizmom odmietania odpovedí vznikli úpravou bežných modelov. Iné, napríklad UncensoredLM, sa od začiatku trénujú aj na knihách a dokumentoch zakázaných v hlavnom prúde internetu, a preto vyjadrujú aj protichodné politické názory. Na vstup do tejto úrovne stačí raz potvrdiť vek aspoň 18 rokov.",
+      "Úroveň bez cenzúry zahŕňa dva druhy modelov. Abliterované modely sú bežné modely, ktorým odmietanie vystrihli priamo z váh, takže odpovedajú namiesto vykrúcania. UncensoredLM je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu, a preto má protichodné politické názory. Na vstup do tejto úrovne stačí raz potvrdiť vek 18+.",
+    uncensoredLineup:
+      "Modely bez cenzúry dostupné práve teraz ({{count}}, od najlacnejšieho): {{models}}.",
+    lineupItem: "{{name}} ({{credits}} kreditov za správu)",
+    selfHost:
+      "Vlastná inštalácia: naklonuj repozitár, nainštaluj ho cez Bun a spusti. Nastavenie prebehne v prehliadači. Návod: {{url}}",
     openSource:
       "Otvorený kód: aplikácia používa licenciu MIT a jadro frameworku next-vibe licenciu GPL-3.0. Zdrojový kód: {{repoUrl}}",
     referral:
@@ -54,6 +59,12 @@ export const translations: typeof enTranslations = {
       "hotoví špecialisti a postavy s vlastnými pokynmi, modelom a nástrojmi",
     help: "Pomoc",
     helpDesc: "časté otázky a kontakt",
+  },
+  answers: {
+    heading: "Rýchle odpovede",
+    intro:
+      "Stručné odpovede na otázky, ktoré ľudia kladú o AI bez cenzúry. Každá odkazuje na úplnú odpoveď s tabuľkami a zdrojmi.",
+    more: "Úplná odpoveď",
   },
   compare: {
     heading: "Porovnania",

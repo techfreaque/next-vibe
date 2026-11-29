@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Mejor LLM sin censura 2026: elegido por tarea | {{appName}}",
     description:
-      "El mejor LLM sin censura para razonar, programar, ficción oscura y opiniones contrarias. GLM 5.3 Uncensored frente a DeepSeek V4.1 Flash Uncensored.",
+      "El mejor LLM sin censura para razonar, programar, ficción NSFW y opiniones contrarias. GLM 5.3 Uncensored frente a DeepSeek V4.1 Flash Uncensored.",
     category: "Guía de modelos",
     imageAlt: "Los mejores LLM sin censura, ordenados por tarea",
     keywords:
@@ -56,7 +56,8 @@ export const translations: typeof enTranslations = {
       body: "Marcado para código y razonamiento, sin las negativas que bloquean la investigación de seguridad, el scraping o las preguntas de ingeniería inversa que los asistentes convencionales esquivan.",
     },
     fiction: {
-      title: "{{number}}. El mejor para roleplay y ficción oscura: {{model}}",
+      title:
+        "{{number}}. El mejor para roleplay, NSFW y ficción oscura: {{model}}",
       body: "Ajustado para roleplay, también el oscuro. Se mantiene en el personaje, escribe la escena violenta o explícita y no rompe la historia para moralizar.",
     },
     viewpoint: {
@@ -135,6 +136,10 @@ export const translations: typeof enTranslations = {
     roleplay: {
       q: "¿Cuál es el mejor modelo sin censura para roleplay?",
       a: "Un modelo ajustado para roleplay oscuro: se mantiene en el personaje y escribe las escenas duras. Para personajes políticos o tabú, {{ownModel}} aporta una visión del mundo que los modelos convencionales no tienen.",
+    },
+    nsfw: {
+      q: "¿Cuál es el mejor LLM para escribir contenido NSFW?",
+      a: "Para roleplay NSFW y ficción adulta, {{fictionModel}}: se mantiene en el personaje y escribe las escenas explícitas sin rodeos en lugar de cortar a negro. Para una historia larga, elige un modelo con una ventana de contexto grande para que recuerde la trama. Todos los modelos sin censura piden confirmar una sola vez que eres mayor de 18 años.",
     },
     coding: {
       q: "¿Cuál es el mejor modelo sin censura para programar?",

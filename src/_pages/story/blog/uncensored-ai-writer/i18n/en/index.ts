@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI Writer: Dark Fiction, Long Drafts | {{appName}}",
+    title: "Uncensored AI Story Writer & Text Generator | {{appName}}",
     description:
       "An uncensored AI writer for novels, dark fiction and adult scenes. Which models write without softening, how many pages each one holds, what a scene costs.",
     category: "Writing Guide",
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Writing Guide",
     readTime: "8 min read",
-    title: "An uncensored AI writer. Your story, unsoftened.",
+    title: "An uncensored AI story writer. Your story, unsoftened.",
     subtitle:
       "{{count}} uncensored models that write villains, violence and adult scenes straight, with how many pages of your manuscript each one holds. Read live from our model registry.",
   },
@@ -153,7 +153,7 @@ export const translations = {
     },
     bestLink: "The best uncensored LLM, picked by job",
     jailbreakLink: "Why jailbreaking ChatGPT for fiction keeps failing",
-    chatLink: "Unfiltered AI in your browser: every uncensored model",
+    chatLink: "Uncensored AI models in your browser, with price per message",
   },
   cta: {
     title: "Write the chapter you have been avoiding.",

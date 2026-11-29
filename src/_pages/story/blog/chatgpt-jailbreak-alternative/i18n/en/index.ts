@@ -133,7 +133,7 @@ export const translations = {
     },
     alternativeLink: "A ChatGPT alternative without filters: model picks",
     refusalLink: "Which AI actually answers? The refusal index",
-    chatLink: "Unfiltered AI in your browser: every uncensored model",
+    chatLink: "Uncensored AI models in your browser, with price per message",
   },
   cta: {
     title: "Skip the jailbreak. Ask the question.",

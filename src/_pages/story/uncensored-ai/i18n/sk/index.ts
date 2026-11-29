@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       a: "Modely typu abliterated vychádzajú z bežných modelov s upraveným odmietaním odpovedí. Zachovávajú si tréning aj pôvodný pohľad na svet a častejšie odpovedia. Model {{model}} trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu, čo vedie k odlišným politickým názorom. Karta každého modelu uvádza jeho typ.",
     },
     filters: {
-      q: "Čo tu znamená čet s AI bez filtrov?",
+      q: "Čo tu znamená čet s AI bez cenzúry?",
       a: "Vyberáš si model z kategórie bez cenzúry. Bežné modely vrátane GPT si zachovávajú vlastné filtre. Aj model bez cenzúry môže zadanie odmietnuť alebo odpovedať nesprávne.",
     },
     privacy: {

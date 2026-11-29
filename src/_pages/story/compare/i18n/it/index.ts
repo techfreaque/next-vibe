@@ -488,8 +488,8 @@ export const translations: typeof enTranslations = {
         "{{count}} piattaforme, più la nostra. Quanto costano, cosa filtrano, che fine fanno le chat e a chi servono. Tutto con le fonti.",
     },
     intro: {
-      lead: "Quasi tutte le piattaforme IA senza censura promettono libertà e privacy. Alcune vietano i contenuti per adulti. Altre addestrano i modelli sulle tue chat. Una ti vende persino un token. Cosa dicono le condizioni?",
-      p2: "Abbiamo consultato prezzi, informative e documentazione ufficiale. Ultime verifiche il {{date}}. Ogni scheda riporta la sua data e le fonti.",
+      lead: "La migliore piattaforma AI senza censura dipende dal compito. Per tanti modelli senza censura e mainstream, più i media, in un'unica chat: {{appName}}. Per una chat incentrata sulla privacy: Venice o NanoGPT. Per il roleplay di community: Janitor AI o SillyTavern. Per un compagno virtuale: Kindroid o Nomi. Per la privacy totale: un modello locale con Ollama o LM Studio.",
+      p2: "Ogni sito di AI senza censura si dice il più privato e il meno censurato. Metà vieta comunque i contenuti per adulti e alcuni si addestrano sulle tue chat. Per questo abbiamo letto prezzi, informative e documentazione ufficiale. Ultime verifiche il {{date}}. Ogni scheda riporta la sua data e le fonti.",
       disclosure:
         "Anche {{appName}} compare nella guida. Acquistiamo l’accesso a modelli di Venice.ai, uncensored.ai, NanoGPT, FreedomGPT, Gab AI e OpenRouter. Indichiamo quali usiamo e quanti sono. Decidi tu con dati e fonti alla mano.",
     },

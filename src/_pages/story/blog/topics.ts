@@ -86,6 +86,9 @@ export const TOPIC_HUB_PATHS: Record<TopicHub, string> = {
   abliterated: "/story/abliterated-ai-chat",
 };
 
+/** Short answer page that every uncensored hub and guide links to. */
+export const UNCENSORED_AI_FAQ_PATH = "/story/uncensored-ai-faq";
+
 /** Guides each hub page lists, most useful first. */
 export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
   uncensored: [

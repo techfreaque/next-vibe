@@ -69,7 +69,8 @@ export const translations: typeof enTranslations = {
       "Prezzo: {{guestCredits}} crediti gratuiti al mese senza account, {{freeCredits}} con un account, {{maxCredits}} con la newsletter. Piani da {{subPrice}} al mese. I pacchetti di crediti ricaricano un piano attivo e non scadono mai.",
     api: "API: gli stessi modelli tramite endpoint compatibili con OpenAI e Anthropic. La sblocca qualsiasi piano da {{apiSubPrice}} al mese.",
     weak: "Dove siamo più deboli: niente piano illimitato. Ogni messaggio costa crediti e il prezzo dipende dal modello scelto.",
-    hubLink: "Chat IA senza censura: tutti i modelli con contesto e prezzo",
+    hubLink:
+      "AI senza censura: tutti i modelli senza censura, con contesto e prezzo",
     ownLink: "Scopri {{ownModel}}",
   },
   list: {

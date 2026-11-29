@@ -1,10 +1,10 @@
 export const translations = {
   meta: {
-    title: "ChatGPT Alternative Without Filters | {{appName}}",
+    title: "ChatGPT Without Restrictions: What Works | {{appName}}",
     description:
-      "Compare ChatGPT alternatives with fewer refusals, including {{appName}}, Venice, NanoGPT and local apps. See which models, limits and privacy options you get.",
+      "Is there a ChatGPT without restrictions? No, but uncensored models answer what GPT refuses. Compare {{appName}}, Venice, NanoGPT and local apps.",
     category: "Guide",
-    imageAlt: "{{appName}}: a ChatGPT alternative without filters",
+    imageAlt: "{{appName}}: ChatGPT alternatives without restrictions",
     keywords:
       "ChatGPT alternative, ChatGPT alternative without filters, uncensored ChatGPT alternative, ChatGPT without restrictions, unfiltered AI chat, uncensored AI, UncensoredLM, uncensored AI for politics, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
@@ -12,21 +12,21 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Guide",
     readTime: "7 min read",
-    title: "ChatGPT alternatives with fewer refusals",
+    title: "Is there a ChatGPT without restrictions?",
     subtitle:
-      "Compare mainstream, open and uncensored AI models on {{appName}}. See how switching models affects your chat and what each option costs.",
+      "No. But uncensored models answer what GPT refuses, in the same chat. Compare mainstream, open and uncensored models on {{appName}} and what each costs.",
   },
   intro: {
-    lead: "ChatGPT uses OpenAI’s safeguards. GPT keeps its provider safeguards on {{appName}} too. If you want a less restrictive chat, choose a different model. It can still decline a request or get the answer wrong.",
+    lead: "No. ChatGPT and every GPT model keep OpenAI’s safeguards, in the app, over the API and on {{appName}}, and jailbreak prompts stop working after the next update. For answers without those restrictions, switch to a model from the uncensored tier. It can still decline a request or get the answer wrong.",
     p2: "{{appName}} lets you choose among {{modelCount}} chat models across three content tiers, using one credit balance.",
   },
   exists: {
-    title: "Is there a ChatGPT without filters?",
+    title: "Why GPT keeps its safeguards everywhere",
     p1: "ChatGPT uses OpenAI’s safeguards. On {{appName}}, selecting GPT still gives you a GPT model with its provider safeguards.",
     p2: "To try a less restrictive chat, pick a different model from the uncensored tier on {{appName}}. You can start in your browser as a guest.",
   },
   tiers: {
-    title: 'What does "without filters" actually mean?',
+    title: 'What does "uncensored" actually mean?',
     intro: "Every model carries a content level. There are three.",
     mainstream: "Mainstream ({{count}} models). Provider safeguards apply.",
     open: "Open ({{count}} models). Refusal behavior varies by model.",
@@ -35,7 +35,7 @@ export const translations = {
     vendorRefusals:
       "On {{appName}}, changing models changes which model answers. Its own safeguards still apply.",
     twoKinds:
-      "Some uncensored models use abliteration or fine-tuning to reduce refusals. UncensoredLM is trained on books and documents banned from the mainstream internet, giving it political views that diverge from the mainstream. Check factual claims against your sources.",
+      "Some uncensored models use abliteration or fine-tuning to reduce refusals. UncensoredLM is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions. Check factual claims against your sources.",
     modelsLink: "Browse every model by filter level",
   },
   switch: {
@@ -80,7 +80,7 @@ export const translations = {
     guideLink: "Read the guide to every uncensored model",
   },
   privacy: {
-    title: "Is an unfiltered AI chat private?",
+    title: "Is an uncensored AI chat private?",
     intro: "It depends on the folder. Here is exactly what happens.",
     incognito:
       "Incognito chats live in your browser's local storage. The conversation is not saved on our servers (generated media is stored temporarily for technical reasons). Clear your browser data and it is gone.",
@@ -119,7 +119,7 @@ export const translations = {
   },
   limits: {
     title: "What are the downsides?",
-    intro: "Unfiltered comes with tradeoffs. Know them before you switch.",
+    intro: "Uncensored comes with tradeoffs. Know them before you switch.",
     smaller:
       "Most uncensored models are smaller than the frontier models. Several are built for conversation and fiction, not hard analysis. UncensoredLM is built for frank answers, not for code. On the toughest reasoning and long coding jobs, top mainstream models still win.",
     tools:

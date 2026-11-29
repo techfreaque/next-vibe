@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "IA sans censure : le chat IA sans filtre, dans votre navigateur",
+  title: "IA sans censure : des modèles qui répondent, dans votre navigateur",
   metaTitle: "Chat IA sans censure en ligne, gratuit | {{appName}}",
   description:
     "IA non censurée, sans filtre ni inscription. Modèles abliterated et vraiment non censurés dans le navigateur, crédits offerts aux invités. Comparez les coûts.",
@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
       a: "Les modèles abliterated sont des modèles grand public dont on a retiré les refus. Même entraînement, même vision du monde : ils répondent, c’est tout. {{model}} est un vrai modèle non censuré : entraîné sur des livres et des documents bannis de l’internet grand public, avec pour résultat des opinions politiques à contre-courant. La fiche de chaque modèle indique son type.",
     },
     filters: {
-      q: "Une IA vraiment sans aucune limite, ça existe ?",
+      q: "Que veut dire chat IA sans censure ici ?",
       a: "Ici, vous choisissez un modèle de la catégorie sans censure. Les modèles grand public comme GPT gardent leurs propres filtres. Un modèle sans censure peut encore refuser une demande ou se tromper. Vérifiez vous-même les faits importants.",
     },
     privacy: {

@@ -14,11 +14,17 @@ import type { JSX } from "react";
 
 import { scopedTranslation as abliteratedScopedTranslation } from "../abliterated-ai-chat/i18n";
 import { scopedTranslation as uncensoredScopedTranslation } from "../uncensored-ai/i18n";
+import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
 import { scopedTranslation } from "./i18n";
 import { type BlogPostCard, getBlogPostCard } from "./posts-cards";
 import type { BlogPostSlug } from "./posts-meta";
 import type { RelatedModelLink } from "./related-models-data";
-import { relatedGuides, TOPIC_HUB_PATHS, type TopicHub } from "./topics";
+import {
+  relatedGuides,
+  TOPIC_HUB_PATHS,
+  type TopicHub,
+  UNCENSORED_AI_FAQ_PATH,
+} from "./topics";
 
 /** Cards for the given posts, in the given order (unknown slugs skipped). */
 export function guideCards(
@@ -113,6 +119,7 @@ export function RelatedGuides({
     return null;
   }
   const hubText = hub === null ? null : hubCopy(hub, locale);
+  const { t: faqT } = faqScopedTranslation.scopedT(locale);
   return (
     <Div className="flex flex-col gap-5">
       <H2 className="border-none pb-0 text-xl font-semibold tracking-tight md:text-2xl">
@@ -125,6 +132,14 @@ export function RelatedGuides({
             eyebrow={t("labels.startHere")}
             title={hubText.title}
             excerpt={hubText.description}
+          />
+        )}
+        {hub !== null && (
+          <GuideCard
+            href={`/${locale}${UNCENSORED_AI_FAQ_PATH}`}
+            eyebrow={faqT("hero.category")}
+            title={faqT("hero.title")}
+            excerpt={faqT("card")}
           />
         )}
         {cards.map((card) => (

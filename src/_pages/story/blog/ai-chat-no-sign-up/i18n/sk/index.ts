@@ -140,7 +140,7 @@ export const translations: typeof enTranslations = {
       q: "Čo sa stane, keď miniem bezplatné kredity?",
       a: "Počkáš na prídel v ďalšom mesiaci alebo si vytvoríš bezplatný účet a overíš e-mail. Tak získaš až {{freeCredits}} kred. mesačne. Kredity, ktoré si už v danom mesiaci minul bez účtu, sa rátajú do tohto limitu.",
     },
-    chatLink: "Čet s AI bez cenzúry v prehliadači",
+    chatLink: "Modely AI bez cenzúry v prehliadači, s cenou za správu",
     chatgptLink: "Alternatíva k ChatGPT s modelmi bez cenzúry",
   },
   cta: {

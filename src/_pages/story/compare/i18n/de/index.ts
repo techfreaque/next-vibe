@@ -481,8 +481,8 @@ export const translations: typeof enTranslations = {
         "{{count}} Plattformen, plus wir. Echte Preise von ihren eigenen Preisseiten, wie jede filtert, was mit deinen Chats passiert und für wen jede gemacht ist. Jeder Fakt hat eine Quelle.",
     },
     intro: {
-      lead: "Jede unzensierte KI-Seite nennt sich die privateste, die freieste, die am wenigsten gefilterte. Die Hälfte verbietet trotzdem Erwachseneninhalte. Manche trainieren mit deinen Chats. Eine verkauft dir einen Token. Welche das sind, verraten die Marketingseiten nicht.",
-      p2: "Wir haben offizielle Preise, Richtlinien und Dokumentationen gelesen. Die neuesten Prüfungen waren am {{date}}. Jede Karte nennt ihr Prüfdatum und ihre Quellen.",
+      lead: "Die beste Plattform für unzensierte KI hängt von der Aufgabe ab. Für viele unzensierte und Mainstream-Modelle plus Medien in einem Chat: {{appName}}. Für Chat mit Fokus auf Datenschutz: Venice oder NanoGPT. Für Community-Rollenspiel: Janitor AI oder SillyTavern. Für einen KI-Begleiter: Kindroid oder Nomi. Für totale Privatsphäre: ein lokales Modell mit Ollama oder LM Studio.",
+      p2: "Jede unzensierte KI-Seite nennt sich die privateste und die am wenigsten zensierte. Die Hälfte verbietet trotzdem Erwachseneninhalte, und manche trainieren mit deinen Chats. Deshalb haben wir offizielle Preise, Richtlinien und Dokumentationen gelesen. Die neuesten Prüfungen waren am {{date}}. Jede Karte nennt ihr Prüfdatum und ihre Quellen.",
       disclosure:
         "Offenlegung: {{appName}} ist eine der Plattformen auf dieser Seite, und wir kaufen bei mehreren der anderen ein. Venice, uncensored.ai, NanoGPT, FreedomGPT, Gab AI und OpenRouter liefern einige unserer Modelle über ihre APIs. Wir sagen wo, mit Live-Zahlen. Keine Punkte, keine Sterne: Fakten und Quellen, du urteilst.",
     },

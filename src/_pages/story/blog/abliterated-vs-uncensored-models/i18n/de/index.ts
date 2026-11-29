@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Abliterierte und unzensierte KI-Modelle im Vergleich",
+    title: "Abliterierte vs. unzensierte Modelle: der Unterschied",
     description:
       "Was verändert Abliteration an einem Sprachmodell? Der Unterschied zum Fine-Tuning und wie du eine Variante mit ihrem Basismodell vergleichst.",
     category: "Modell-Ratgeber",
@@ -14,14 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modell-Ratgeber",
     readTime: "8 Min. Lesezeit",
-    title:
-      "Was abliterierte Modelle von anderen unzensierten Modellen unterscheidet",
+    title: "Abliterierte vs. unzensierte Modelle: Was ist der Unterschied?",
     subtitle:
       "Wie wirken sich geänderte Modellgewichte auf Ablehnungen, Schreibstil und Genauigkeit aus? Vergleiche Abliteration, Fine-Tuning und den Ansatz hinter {{ownName}}.",
   },
   intro: {
-    lead: "Bei einem abliterierten LLM wurden die Modellgewichte gezielt verändert, damit es Anfragen seltener ablehnt. Es baut auf einem bestehenden Sprachmodell auf. Wissen und Schreibstil können dir deshalb vertraut vorkommen.",
-    p2: "„Unzensiert“ ist der Oberbegriff. Er umfasst abliterierte Modelle, Modelle mit einem Fine-Tuning für direktere Antworten und Modelle wie {{ownName}}, die auf eine andere Sichtweise trainiert wurden.",
+    lead: "Abliteration ist ein Weg, ein Modell unzensiert zu machen. Sie verändert die Gewichte eines Mainstream-Modells und entfernt die Richtung, die Verweigerungen auslöst. Wissen, Schreibstil und Weltbild bleiben vertraut. „Unzensiert“ ist der Oberbegriff: Er umfasst auch Fine-Tunes, die auf freie Antworten trainiert sind, und Modelle, die mit anderem Material trainiert wurden.",
+    p2: "Diese dritte Art ist {{ownName}}. UncensoredLM ist mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt wurden, und vertritt deshalb politische Gegenpositionen.",
   },
   online: {
     title: "Ein abliteriertes Modell online testen",

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Abliterované a necenzurované modely AI",
+    title: "Abliterované modely a modely bez cenzúry: rozdiel",
     description:
       "Čo zmení abliterácia jazykového modelu, ako sa líši od doladenia bez cenzúry a ako porovnať upravený model s pôvodným na {{appName}}.",
     category: "Sprievodca modelmi",
@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Sprievodca modelmi",
     readTime: "8 min čítania",
-    title: "Ako sa abliterované modely líšia od iných modelov bez cenzúry",
+    title: "Abliterované modely a modely bez cenzúry: aký je rozdiel?",
     subtitle:
       "Čo zmena váh urobí s odmietaním odpovedí, štýlom písania a presnosťou? Porovnaj abliteráciu, doladenie a prístup modelu {{ownName}}.",
   },
   intro: {
-    lead: "Abliterovaný LLM je jazykový model s upravenými váhami, ktoré znižujú počet naučených odmietnutí. Vychádza z existujúceho modelu, takže jeho znalosti aj štýl písania ti môžu byť povedomé.",
-    p2: "„Bez cenzúry“ je širšie označenie. Zahŕňa abliterované modely, modely doladené na voľnejšie odpovede aj modely trénované na iný pohľad na svet, ako je {{ownName}}.",
+    lead: "Abliterácia je jeden zo spôsobov, ako odstrániť cenzúru z modelu. Upraví váhy bežného modelu a odstráni smer, ktorý spúšťa odmietanie, takže znalosti, štýl písania aj pohľad na svet ti zostanú povedomé. „Bez cenzúry“ je zastrešujúci pojem: patria sem aj doladené modely trénované na voľné odpovede a modely trénované na inom materiáli.",
+    p2: "Tretím druhom je {{ownName}}. UncensoredLM je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu, a preto má protichodné politické názory.",
   },
   online: {
     title: "Vyskúšaj abliterovaný model online",

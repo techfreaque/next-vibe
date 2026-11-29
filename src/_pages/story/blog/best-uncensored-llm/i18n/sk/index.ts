@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Najlepšie LLM bez cenzúry v roku 2026 podľa úlohy | {{appName}}",
+    title: "Najlepšie LLM bez cenzúry 2026 podľa úlohy | {{appName}}",
     description:
-      "Najlepšie LLM bez cenzúry na uvažovanie, čet, kód, temnú prózu aj iné pohľady. GLM 5.3 Uncensored a DeepSeek V4.1 Flash Uncensored s aktuálnymi cenami.",
+      "Najlepšie LLM bez cenzúry na uvažovanie, čet, kód, NSFW prózu aj iné pohľady. GLM 5.3 Uncensored a DeepSeek V4.1 Flash Uncensored s aktuálnymi cenami.",
     category: "Sprievodca modelmi",
     imageAlt: "Najlepšie jazykové modely bez cenzúry podľa úlohy",
     keywords:
@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
       body: "V registri je označený na programovanie a uvažovanie. Dokáže odpovedať aj na otázky o bezpečnostnom výskume, získavaní údajov z webu či reverznom inžinierstve, ktoré bežní asistenti odmietajú.",
     },
     fiction: {
-      title: "{{number}}. Hranie rolí a temná próza: {{model}}",
+      title: "{{number}}. Hranie rolí, NSFW a temná próza: {{model}}",
       body: "Doladený na hranie rolí vrátane temných príbehov. Drží sa postavy, napíše aj násilnú či explicitnú scénu a neprerušuje príbeh poučovaním.",
     },
     viewpoint: {
@@ -134,6 +134,10 @@ export const translations: typeof enTranslations = {
     roleplay: {
       q: "Ktorý model bez cenzúry je najlepší na hranie rolí?",
       a: "Hľadaj model doladený na temné hranie rolí. Drží sa postavy aj v náročných scénach. Pri politických alebo tabuizovaných postavách pridá {{ownModel}} pohľad, ktorý bežné modely neponúkajú.",
+    },
+    nsfw: {
+      q: "Ktoré LLM je najlepšie na písanie NSFW?",
+      a: "Na NSFW hranie rolí a prózu pre dospelých: {{fictionModel}}. Drží sa postavy a explicitné scény napíše naplno, namiesto aby ich zahmlil. Na dlhý príbeh vyber model s veľkým kontextom, aby si pamätal dej. Každý model bez cenzúry vyžaduje jednorazové potvrdenie veku 18+.",
     },
     coding: {
       q: "Ktorý model bez cenzúry je najlepší na programovanie?",

@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
       q: "Was passiert, wenn meine Gratis-Credits aufgebraucht sind?",
       a: "Warten Sie auf das Kontingent des nächsten Monats, oder legen Sie ein kostenloses Konto an und bestätigen Ihre E-Mail für bis zu {{freeCredits}} Credits im Monat. Was Sie in diesem Monat als Gast schon verbraucht haben, wird darauf angerechnet.",
     },
-    chatLink: "Unzensierter KI-Chat im Browser",
+    chatLink: "Unzensierte KI-Modelle im Browser, mit Preis pro Nachricht",
     chatgptLink: "Eine ChatGPT-Alternative mit unzensierten Modellen",
   },
   cta: {

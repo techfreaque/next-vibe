@@ -483,8 +483,8 @@ export const translations: typeof enTranslations = {
         "Počet porovnávaných platforiem: {{count}}, plus naša. Ceny z ich cenníkov, pravidlá filtrov, čo sa deje s četmi a pre koho je každá platforma. Pri každom údaji nájdeš zdroj.",
     },
     intro: {
-      lead: "Každá platforma AI bez cenzúry sa označuje za najsúkromnejšiu, najslobodnejšiu a najmenej filtrovanú. Polovica stále zakazuje obsah pre dospelých. Niektoré trénujú na tvojich četoch. Jedna ti predáva token. Z reklamy nezistíš, ktorá čo robí.",
-      p2: "Prešli sme oficiálne cenníky, zásady a dokumentáciu. Posledné overenie: {{date}}. Pri každej platforme nájdeš vlastný dátum a zdroje.",
+      lead: "Najlepšia platforma AI bez cenzúry závisí od úlohy. Veľa modelov bez cenzúry aj bežných modelov plus médiá v jednom čete: {{appName}}. Čet zameraný na súkromie: Venice alebo NanoGPT. Hranie rolí s komunitou: Janitor AI alebo SillyTavern. AI spoločník: Kindroid alebo Nomi. Úplné súkromie: lokálny model cez Ollama alebo LM Studio.",
+      p2: "Každá platforma AI bez cenzúry sa označuje za najsúkromnejšiu a najmenej cenzurovanú. Polovica pritom stále zakazuje obsah pre dospelých a niektoré trénujú na tvojich četoch. Preto sme prešli oficiálne cenníky, zásady a dokumentáciu. Posledné overenie: {{date}}. Pri každej platforme nájdeš vlastný dátum a zdroje.",
       disclosure:
         "Naša služba {{appName}} patrí medzi porovnávané platformy. Od viacerých ďalších nakupujeme služby. Venice, uncensored.ai, NanoGPT, FreedomGPT, Gab AI a OpenRouter poskytujú cez API niektoré naše modely. Ukazujeme ktoré, s aktuálnymi číslami. Uvádzame údaje a zdroje bez bodov či hviezdičiek. Posúdenie je na tebe.",
     },

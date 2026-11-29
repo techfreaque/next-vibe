@@ -477,8 +477,8 @@ export const translations = {
         "{{count}} platforms, plus us. Real prices from their own pricing pages, how each one filters, what happens to your chats, and who each one is built for. Every fact has a source.",
     },
     intro: {
-      lead: "Every uncensored AI site calls itself the most private, the most free, the least filtered. Half of them still ban adult content. Some train on your chats. One sells you a token. Marketing pages will not tell you which.",
-      p2: "We read official pricing, policies and docs. The latest checks were on {{date}}. Each platform card gives its own date and sources.",
+      lead: "The best uncensored AI platform depends on the job. For many uncensored and mainstream models plus media in one chat: {{appName}}. For privacy-first chat: Venice or NanoGPT. For community roleplay: Janitor AI or SillyTavern. For a companion: Kindroid or Nomi. For total privacy: a local model with Ollama or LM Studio.",
+      p2: "Every uncensored AI site calls itself the most private and the least censored. Half of them still ban adult content, and some train on your chats. So we read official pricing, policies and docs. The latest checks were on {{date}}. Each platform card gives its own date and sources.",
       disclosure:
         "Disclosure: {{appName}} is one of the platforms on this page, and we buy from several of the others. Venice, uncensored.ai, NanoGPT, FreedomGPT, Gab AI and OpenRouter serve some of our models through their APIs. We say where, with live numbers. No scores, no star ratings: facts and sources, you judge.",
     },

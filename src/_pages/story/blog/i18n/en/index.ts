@@ -124,11 +124,11 @@ export const translations = {
       title: "The best uncensored LLM. Picked by job, not by hype.",
       category: "Model Guide",
       excerpt:
-        "One winner each for reasoning, everyday chat, coding, dark fiction, contrary views and images. Plus GLM 5.3 Uncensored vs DeepSeek V4.1 Flash Uncensored, with live prices.",
+        "One winner each for reasoning, everyday chat, coding, NSFW and dark fiction, contrary views and images. Plus GLM 5.3 Uncensored vs DeepSeek V4.1 Flash Uncensored, with live prices.",
       readTime: "8 min read",
     },
     uncensoredWriter: {
-      title: "An uncensored AI writer. Your story, unsoftened.",
+      title: "An uncensored AI story writer. Your story, unsoftened.",
       category: "Writing Guide",
       excerpt:
         "The models that write villains, violence and adult scenes straight, how many manuscript pages each one holds, and a scene-by-scene workflow for getting the book done.",
@@ -220,8 +220,7 @@ export const translations = {
       readTime: "9 min read",
     },
     abliteratedExplained: {
-      title:
-        "Abliterated, fine-tuned, or its own worldview. Three kinds of uncensored AI.",
+      title: "Abliterated vs uncensored models: three kinds of uncensored AI.",
       category: "Model Guide",
       excerpt:
         "What each method changes and what it leaves alone, which of our uncensored models is which, three models next to their uncensored builds, and a ten-minute test to tell them apart.",
@@ -264,10 +263,10 @@ export const translations = {
       readTime: "11 min read",
     },
     chatgptAlternative: {
-      title: "A ChatGPT alternative without filters. You set the level.",
+      title: "Is there a ChatGPT without restrictions? No. Here is what works.",
       category: "Guide",
       excerpt:
-        "Mainstream models keep their filters everywhere. Here they sit next to open and uncensored ones, and you pick per message. What changes, what it costs, and when ChatGPT is still the better pick.",
+        "GPT keeps OpenAI's safeguards everywhere, jailbreaks included. Uncensored models sit next to it in the same chat, and you pick per message. What changes, what it costs, when ChatGPT still wins.",
       readTime: "7 min read",
     },
     codingTools: {

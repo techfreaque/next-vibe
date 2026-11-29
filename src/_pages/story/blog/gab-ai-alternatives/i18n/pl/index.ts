@@ -89,7 +89,7 @@ export const translations: typeof enTranslations = {
       "Cena: {{guestCredits}} darmowych kredytów miesięcznie bez konta, {{freeCredits}} z kontem, {{maxCredits}} z newsletterem. Plany od {{subPrice}} miesięcznie. Modele bez cenzury odblokowujesz jednorazowym potwierdzeniem, że masz 18 lat.",
     api: "API: te same modele przez endpointy zgodne z OpenAI i Anthropic. Każdy plan od {{apiSubPrice}} miesięcznie je odblokowuje.",
     weak: "Gdzie jesteśmy słabsi: brak płaskiego planu, każda wiadomość kosztuje kredyty zależnie od modelu, a Gab ma {{gabModels}} modeli, my {{modelCount}}. Pakiety Gaba działają bez planu; nasze doładowują aktywny plan i nigdy nie wygasają.",
-    hubLink: "Czat AI bez cenzury: wszystkie modele z kontekstem i ceną",
+    hubLink: "AI bez cenzury: wszystkie modele bez cenzury z kontekstem i ceną",
     abliteratedLink: "Abliterowane modele prosto w przeglądarce",
     ownLink: "Zobacz {{ownModel}}",
     aryaLink: "Zobacz Gab AI Arya w {{appName}}",

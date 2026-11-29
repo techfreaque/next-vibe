@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
       "Cena: {{guestCredits}} darmowych kredytów miesięcznie bez konta, {{freeCredits}} z kontem, {{maxCredits}} z newsletterem. Plany od {{subPrice}} miesięcznie. Pakiety kredytów doładowują aktywny plan i nigdy nie wygasają.",
     api: "API: te same modele przez endpointy zgodne z OpenAI i Anthropic. Odblokowuje je każdy plan od {{apiSubPrice}} miesięcznie.",
     weak: "Gdzie jesteśmy słabsi: brak planu bez limitu. Każda wiadomość kosztuje kredyty, a cena zależy od wybranego modelu.",
-    hubLink: "Czat AI bez cenzury: wszystkie modele z kontekstem i ceną",
+    hubLink: "AI bez cenzury: wszystkie modele bez cenzury z kontekstem i ceną",
     ownLink: "Zobacz {{ownModel}}",
   },
   list: {

@@ -130,11 +130,12 @@ export const translations: typeof enTranslations = {
         "Najlepszy nieocenzurowany LLM. Według zadania, nie według hype'u.",
       category: "Przewodnik po modelach",
       excerpt:
-        "Jeden zwycięzca na zadanie: rozumowanie, codzienny czat, kod, mroczna fikcja, przeciwne poglądy i obrazy. Do tego GLM 5.3 Uncensored kontra DeepSeek V4.1 Flash Uncensored, z cenami na żywo.",
+        "Jeden zwycięzca na zadanie: rozumowanie, codzienny czat, kod, NSFW i mroczna fikcja, przeciwne poglądy i obrazy. Do tego GLM 5.3 Uncensored kontra DeepSeek V4.1 Flash Uncensored, z cenami na żywo.",
       readTime: "8 min czytania",
     },
     uncensoredWriter: {
-      title: "AI do pisania bez cenzury. Twoja historia, bez wygładzania.",
+      title:
+        "AI do pisania opowiadań bez cenzury. Twoja historia, bez wygładzania.",
       category: "Poradnik pisarski",
       excerpt:
         "Modele, które piszą złoczyńców, przemoc i sceny dla dorosłych wprost, ile stron rękopisu mieści każdy z nich i sposób pracy scena po scenie, dzięki któremu książka powstaje.",
@@ -227,7 +228,7 @@ export const translations: typeof enTranslations = {
     },
     abliteratedExplained: {
       title:
-        "Abliterowany, fine-tunowany czy z własnym światopoglądem. Trzy rodzaje AI bez cenzury.",
+        "Modele abliterowane a modele bez cenzury: trzy rodzaje AI bez cenzury.",
       category: "Przewodnik po modelach",
       excerpt:
         "Co zmienia każda metoda, a czego nie rusza, który z naszych modeli bez cenzury jest którym rodzajem, trzy modele obok ich wersji bez cenzury i dziesięciominutowy test, żeby je odróżnić.",
@@ -273,10 +274,10 @@ export const translations: typeof enTranslations = {
       readTime: "11 min czytania",
     },
     chatgptAlternative: {
-      title: "Alternatywa dla ChatGPT bez filtrów. Poziom ustawiasz ty.",
+      title: "Czy istnieje ChatGPT bez ograniczeń? Nie. Oto co działa.",
       category: "Poradnik",
       excerpt:
-        "Modele mainstreamowe wszędzie mają swoje filtry. Tutaj stoją obok modeli otwartych i niecenzurowanych, a ty wybierasz przy każdej wiadomości. Co się zmienia, ile to kosztuje i kiedy ChatGPT nadal wygrywa.",
+        "GPT wszędzie zachowuje zabezpieczenia OpenAI, także przy jailbreakach. Modele bez cenzury stoją obok w tym samym czacie, a ty wybierasz przy każdej wiadomości. Co się zmienia, ile to kosztuje, kiedy ChatGPT nadal wygrywa.",
       readTime: "7 min czytania",
     },
     codingTools: {

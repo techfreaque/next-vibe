@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "ChatGPT ohne Filter: die unzensierte Alternative | {{appName}}",
+    title: "ChatGPT ohne Einschränkungen: Das geht | {{appName}}",
     description:
-      "ChatGPT-Alternativen mit weniger Ablehnungen vergleichen: {{appName}}, Venice, NanoGPT und lokale Apps. Mit Modellen, Limits und Datenschutzoptionen.",
+      "Gibt es ChatGPT ohne Einschränkungen? Nein, aber unzensierte Modelle beantworten, was GPT verweigert. {{appName}}, Venice, NanoGPT und lokale Apps.",
     category: "Ratgeber",
-    imageAlt: "{{appName}}: ChatGPT-Alternative ohne Filter",
+    imageAlt: "{{appName}}: ChatGPT-Alternativen ohne Einschränkungen",
     keywords:
       "ChatGPT-Alternative, ChatGPT-Alternative ohne Filter, unzensierte ChatGPT-Alternative, ChatGPT ohne Einschränkungen, ChatGPT ohne Zensur, KI-Chat ohne Filter, unzensierte KI, UncensoredLM, unzensierte KI für Politik, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
@@ -14,21 +14,21 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Ratgeber",
     readTime: "7 Min. Lesezeit",
-    title: "ChatGPT-Alternativen mit weniger Ablehnungen",
+    title: "Gibt es ein ChatGPT ohne Einschränkungen?",
     subtitle:
-      "Vergleiche auf {{appName}} Mainstream-Modelle, offene Modelle und unzensierte KI. Erfahre, was ein Modellwechsel im Chat ändert und was die Modelle kosten.",
+      "Nein. Aber unzensierte Modelle beantworten im selben Chat, was GPT verweigert. Vergleiche Mainstream-, offene und unzensierte Modelle auf {{appName}} und was jedes kostet.",
   },
   intro: {
-    lead: "ChatGPT nutzt die Schutzmechanismen von OpenAI. Auch auf {{appName}} behält GPT die Vorgaben seines Anbieters. Für einen Chat mit weniger Einschränkungen kannst du ein anderes Modell wählen. Auch dieses kann eine Anfrage ablehnen oder sich irren.",
+    lead: "Nein. ChatGPT und jedes GPT-Modell behalten die Schutzmechanismen von OpenAI, in der App, über die API und auf {{appName}}, und Jailbreak-Prompts funktionieren nach dem nächsten Update nicht mehr. Für Antworten ohne diese Einschränkungen wechselst du zu einem Modell aus der unzensierten Stufe. Auch dieses kann eine Anfrage ablehnen oder sich irren.",
     p2: "Auf {{appName}} stehen dir {{modelCount}} Chatmodelle in drei Inhaltsstufen zur Wahl. Alle nutzen dasselbe Guthaben.",
   },
   exists: {
-    title: "Gibt es ChatGPT ohne Filter?",
+    title: "Warum GPT seine Schutzmechanismen überall behält",
     p1: "ChatGPT nutzt die Schutzmechanismen von OpenAI. Wählst du auf {{appName}} GPT, gelten weiterhin die Schutzvorgaben des Anbieters.",
     p2: "Für einen Chat mit weniger Einschränkungen kannst du auf {{appName}} ein Modell aus der Kategorie „Unzensiert“ wählen. Der Einstieg klappt als Gast direkt im Browser.",
   },
   tiers: {
-    title: "Was heißt „ohne Filter“ konkret?",
+    title: "Was heißt „unzensiert“ konkret?",
     intro: "Jedes Modell hat eine Inhaltsstufe. Es gibt drei.",
     mainstream:
       "Mainstream ({{count}} Modelle). Es gelten die Schutzmechanismen des Anbieters.",
@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     vendorRefusals:
       "Mit der Modellauswahl auf {{appName}} legst du fest, welches Modell antwortet. Dessen Schutzmechanismen gelten weiterhin.",
     twoKinds:
-      "Bei manchen unzensierten Modellen verringert Abliteration oder Feintuning die Zahl der Ablehnungen. UncensoredLM wurde mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt wurden. Das Modell vertritt dadurch politische Positionen abseits des Mainstreams. Prüfe seine Aussagen anhand deiner Quellen.",
+      "Bei manchen unzensierten Modellen verringert Abliteration oder Feintuning die Zahl der Ablehnungen. UncensoredLM ist mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt wurden, und vertritt deshalb politische Gegenpositionen. Prüfe seine Aussagen anhand deiner Quellen.",
     modelsLink: "Alle Modelle nach Filterstufe ansehen",
   },
   switch: {
@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
     guideLink: "Zum Ratgeber über alle unzensierten Modelle",
   },
   privacy: {
-    title: "Ist ein ungefilterter KI-Chat privat?",
+    title: "Ist ein unzensierter KI-Chat privat?",
     intro: "Kommt auf den Ordner an. Das passiert genau.",
     incognito:
       "Inkognito-Chats liegen im lokalen Speicher deines Browsers. Auf unseren Servern wird die Unterhaltung nicht gespeichert (generierte Medien speichern wir aus technischen Gründen vorübergehend). Browserdaten löschen, und sie ist weg.",
@@ -123,7 +123,7 @@ export const translations: typeof enTranslations = {
   },
   limits: {
     title: "Wo liegen die Nachteile?",
-    intro: "Ungefiltert hat seinen Preis. Kenne ihn, bevor du wechselst.",
+    intro: "Unzensiert hat seinen Preis. Kenne ihn, bevor du wechselst.",
     smaller:
       "Die meisten unzensierten Modelle sind kleiner als die Frontier-Modelle. Mehrere sind für Gespräch und Fiktion gebaut, nicht für harte Analyse. UncensoredLM ist für offene Antworten gebaut, nicht für Code. Bei den schwierigsten Denkaufgaben und langen Coding-Jobs liegen die stärksten Mainstream-Modelle weiter vorn.",
     tools:

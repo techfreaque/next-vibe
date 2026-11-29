@@ -32,9 +32,10 @@ import {
   COMPARE_HUB_PATH,
 } from "../compare/_shared/platforms";
 import { scopedTranslation as compareScopedTranslation } from "../compare/i18n";
+import { scopedTranslation as faqScopedTranslation } from "../uncensored-ai-faq/i18n";
 import { scopedTranslation } from "./i18n";
 import { type BlogPostCard, listBlogPostCards } from "./posts-cards";
-import { BLOG_TOPICS, POST_TOPICS } from "./topics";
+import { BLOG_TOPICS, POST_TOPICS, UNCENSORED_AI_FAQ_PATH } from "./topics";
 
 // Per-visitor newsletter CTA (the story layout is force-dynamic anyway)
 export const dynamic = "force-dynamic";
@@ -178,6 +179,7 @@ export function TanstackPage({
   const appName = configT("appName");
 
   const { t: compareT } = compareScopedTranslation.scopedT(locale);
+  const { t: faqT } = faqScopedTranslation.scopedT(locale);
   const postCards = listBlogPostCards(locale);
   const toCardData = (card: BlogPostCard): BlogCardData => ({
     href: `/${locale}${card.path}`,
@@ -199,6 +201,14 @@ export function TanstackPage({
     excerpt: compareT("links.hubDesc"),
     readTime: compareT("hub.hero.readTime"),
   };
+  const faqCard: BlogCardData = {
+    href: `/${locale}${UNCENSORED_AI_FAQ_PATH}`,
+    date: undefined,
+    title: faqT("hero.title"),
+    category: faqT("hero.category"),
+    excerpt: faqT("card"),
+    readTime: faqT("hero.readTime"),
+  };
   const earnCard: BlogCardData = {
     href: `/${locale}/story/earn`,
     date: undefined,
@@ -216,7 +226,7 @@ export function TanstackPage({
       topic,
       posts:
         topic === "uncensored"
-          ? [compareCard, ...posts]
+          ? [compareCard, faqCard, ...posts]
           : topic === "referral"
             ? [...posts, earnCard]
             : posts,

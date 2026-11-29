@@ -207,7 +207,7 @@ export function TanstackPage({
 
       <ArticleBody>
         <Div className="flex flex-col gap-5">
-          <ArticleLead>{t("hub.intro.lead")}</ArticleLead>
+          <ArticleLead>{t("hub.intro.lead", stats)}</ArticleLead>
           <ArticleP>{t("hub.intro.p2", stats)}</ArticleP>
           <Callout icon={Info} tone="neutral">
             {t("hub.intro.disclosure", stats)}

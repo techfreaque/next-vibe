@@ -151,7 +151,7 @@ export const translations: typeof enTranslations = {
       q: "Sind abliterierte Modelle wirklich unzensiert?",
       a: "Sie verweigern nicht mehr, behalten aber Training und Weltbild ihres Basismodells. {{ownModel}} ist anders: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen.",
     },
-    chatLink: "Unzensierter KI-Chat im Browser",
+    chatLink: "Unzensierte KI-Modelle im Browser, mit Preis pro Nachricht",
     platformsLink:
       "Unzensierte KI-Plattformen im Vergleich, lokale Tools inklusive",
   },

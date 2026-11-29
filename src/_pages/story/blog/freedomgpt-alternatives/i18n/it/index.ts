@@ -91,7 +91,8 @@ export const translations: typeof enTranslations = {
       "Prezzo: {{guestCredits}} crediti gratis al mese senza account, {{freeCredits}} con un account, {{maxCredits}} con la newsletter. Piani da {{subPrice}} al mese. I modelli senza censura si sbloccano dopo una conferma unica dei 18 anni.",
     open: "Open source: tutta la piattaforma è su GitHub ed è sviluppata attivamente. Se vuoi un'istanza tua, la ospiti tu.",
     weak: "Dove siamo più deboli: niente piano illimitato tutto compreso, e anche qui il video costa crediti veri. L'avvio gratis senza account di FreedomGPT è facile quanto il nostro.",
-    hubLink: "Chat AI senza censura: tutti i modelli con contesto e prezzo",
+    hubLink:
+      "AI senza censura: tutti i modelli senza censura, con contesto e prezzo",
     abliteratedLink: "Modelli abliterated da usare nel browser",
     libertyLink: "Vedi FreedomGPT Liberty su {{appName}}",
     ownLink: "Vedi {{ownModel}}",

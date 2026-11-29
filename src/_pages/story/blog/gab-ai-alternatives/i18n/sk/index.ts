@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
       "Cena: každý mesiac {{guestCredits}} kreditov zdarma bez účtu alebo {{freeCredits}} s bezplatným účtom, {{maxCredits}} pri odbere noviniek. Predplatné od {{subPrice}} mesačne. Stačí raz potvrdiť vek 18+ a modely bez cenzúry sa odomknú.",
     api: "API: rovnaké modely sprístupňujeme cez rozhrania kompatibilné s OpenAI a Anthropic. Stačí ktorýkoľvek plán od {{apiSubPrice}} mesačne.",
     weak: "V čom má Gab výhodu: neponúkame paušál a každá správa stojí kredity podľa modelu. Gab uvádza {{gabModels}} modelov, my {{modelCount}}. Balíky kreditov od Gab fungujú aj bez plánu. Naše balíky dobíjajú aktívny plán a nikdy nevypršia.",
-    hubLink: "Čet s AI bez cenzúry: všetky modely, kontext a ceny",
+    hubLink: "AI bez cenzúry: všetky modely bez cenzúry s kontextom a cenou",
     abliteratedLink: "Abliterované modely dostupné v prehliadači",
     ownLink: "Pozrieť model {{ownModel}}",
     aryaLink: "Pozrieť Gab AI Arya na {{appName}}",

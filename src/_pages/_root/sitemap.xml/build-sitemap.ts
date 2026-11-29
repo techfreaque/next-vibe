@@ -45,6 +45,7 @@ export const SITEMAP_STATIC_PATHS: readonly string[] = [
   "/story",
   "/story/about-us",
   "/story/uncensored-ai",
+  "/story/uncensored-ai-faq",
   "/story/abliterated-ai-chat",
   "/story/blog",
   "/story/careers",

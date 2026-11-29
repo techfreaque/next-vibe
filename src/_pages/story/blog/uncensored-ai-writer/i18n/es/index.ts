@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "IA sin censura para escribir: ficción sin filtros | {{appName}}",
+    title: "Escritor IA sin censura: historias y textos | {{appName}}",
     description:
       "IA sin censura para novelas, ficción oscura y escenas para adultos. Qué modelos escriben sin suavizar, cuántas páginas recuerdan y cuánto cuesta una escena.",
     category: "Guía de escritura",
@@ -14,7 +14,8 @@ export const translations: typeof enTranslations = {
     backToBlog: "Volver al blog",
     category: "Guía de escritura",
     readTime: "8 min de lectura",
-    title: "Una IA para escribir sin censura. Tu historia, sin rebajas.",
+    title:
+      "Un escritor de historias con IA sin censura. Tu historia, sin rebajas.",
     subtitle:
       "{{count}} modelos sin censura que escriben villanos, violencia y escenas para adultos sin rodeos, con cuántas páginas de tu manuscrito recuerda cada uno. Leídos en directo de nuestro registro de modelos.",
   },
@@ -158,7 +159,8 @@ export const translations: typeof enTranslations = {
     bestLink: "El mejor LLM sin censura, elegido por tarea",
     jailbreakLink:
       "Por qué el jailbreak de ChatGPT para ficción sigue fallando",
-    chatLink: "Chat de IA sin censura en tu navegador",
+    chatLink:
+      "Modelos de IA sin censura en tu navegador, con precio por mensaje",
   },
   cta: {
     title: "Escribe el capítulo que llevas tiempo esquivando.",

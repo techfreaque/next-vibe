@@ -90,7 +90,8 @@ export const translations: typeof enTranslations = {
       "Prix : {{guestCredits}} crédits gratuits par mois sans compte, {{freeCredits}} avec, {{maxCredits}} avec la newsletter. Forfaits dès {{subPrice}} par mois. Les modèles sans censure se débloquent après une confirmation unique de vos 18 ans.",
     api: "API : les mêmes modèles via des endpoints compatibles OpenAI et Anthropic. Tout forfait dès {{apiSubPrice}} par mois la débloque.",
     weak: "Là où nous sommes moins forts : pas de forfait illimité, chaque message coûte des crédits selon le modèle, et Gab affiche {{gabModels}} modèles quand nous en faisons tourner {{modelCount}}. Les packs de Gab fonctionnent sans forfait ; les nôtres complètent un forfait actif et n'expirent jamais.",
-    hubLink: "Chat IA sans censure : tous les modèles, avec contexte et prix",
+    hubLink:
+      "IA sans censure : tous les modèles sans censure, avec contexte et prix",
     abliteratedLink: "Les modèles abliterated à utiliser dans le navigateur",
     ownLink: "Voir {{ownModel}}",
     aryaLink: "Voir Gab AI Arya sur {{appName}}",
