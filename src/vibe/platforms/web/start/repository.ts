@@ -868,6 +868,9 @@ export class ServerStartRepository {
         scheduler: Promise<{
           counters: ReturnType<typeof threadSchedulerDelta>;
           sampleIntervalMs: number | undefined;
+          beforeReadMs: number | undefined;
+          afterReadMs: number;
+          afterStartedAfterStall: boolean;
           stallHostCpuStealPct: number | undefined;
         }>;
         runningTasks: string[];
@@ -914,6 +917,11 @@ export class ServerStartRepository {
                 Math.round(
                   sample.readStartedAt - previousSchedulerSample.readStartedAt,
                 ),
+              beforeReadMs: previousSchedulerSample
+                ? Math.round(previousSchedulerSample.readElapsedMs)
+                : undefined,
+              afterReadMs: Math.round(sample.readElapsedMs),
+              afterStartedAfterStall: sample.readStartedAt >= now,
               // Host steal from the sample before the stall to the one right
               // after it. The 5 s window average dilutes a one-second burst:
               // prod stalls in seconds 1-3 of a minute (55 of 110) carried a
@@ -960,7 +968,12 @@ export class ServerStartRepository {
       let lastCpuThrottle = readCpuThrottleSample();
       let lastHostCpu = readHostCpuSample();
       let lagWindowStartedAt = Date.now();
+      let collectingLagWindow = false;
       const logLagWindow = async (): Promise<void> => {
+        if (collectingLagWindow) {
+          return;
+        }
+        collectingLagWindow = true;
         try {
           const windowStartedAt = lagWindowStartedAt;
           const windowEndedAt = Date.now();
@@ -982,6 +995,23 @@ export class ServerStartRepository {
               lastRusage.involuntaryContextSwitches,
           };
           lastRusage = rusage;
+          // Flush the ticker and activity counters at the same boundary as the
+          // histogram. The async procfs reads below can finish in the next window.
+          const stall = worstStall;
+          worstStall = null;
+          const tickerEvidence = {
+            tickerSamples,
+            maxTickerDelayMs: Math.round(maxTickerDelayMs),
+            maxSchedulerSampleMs: Math.round(maxSchedulerSampleMs),
+            schedulerReadMode: "async",
+            tickerCaptureThresholdMs: stallCaptureMs,
+            lagWindowStartedAt: new Date(windowStartedAt).toISOString(),
+            lagWindowEndedAt: new Date(windowEndedAt).toISOString(),
+          };
+          tickerSamples = 0;
+          maxTickerDelayMs = 0;
+          maxSchedulerSampleMs = 0;
+          const wsActivity = takeWsActivitySummary();
           const [
             cpuPressure,
             previousCpuPressure,
@@ -1018,20 +1048,6 @@ export class ServerStartRepository {
           const heapMb = Math.round(mem.heapUsed / 1024 / 1024);
           const prevHeapMb = lastHeapMb;
           lastHeapMb = heapMb;
-          const stall = worstStall;
-          worstStall = null;
-          const tickerEvidence = {
-            tickerSamples,
-            maxTickerDelayMs: Math.round(maxTickerDelayMs),
-            maxSchedulerSampleMs: Math.round(maxSchedulerSampleMs),
-            schedulerReadMode: "async",
-            tickerCaptureThresholdMs: stallCaptureMs,
-            lagWindowStartedAt: new Date(windowStartedAt).toISOString(),
-            lagWindowEndedAt: new Date(windowEndedAt).toISOString(),
-          };
-          tickerSamples = 0;
-          maxTickerDelayMs = 0;
-          maxSchedulerSampleMs = 0;
           if (stall) {
             await PhaseProfiler.flush(stall.startedAt);
           }
@@ -1050,8 +1066,6 @@ export class ServerStartRepository {
             : maxMs >= EL_LAG_WARN_MS
               ? summarizePgResultDecodes(windowStartedAt, windowEndedAt)
               : undefined;
-          // Taken every window (it resets), logged only with a lag row
-          const wsActivity = takeWsActivitySummary();
           // The hypervisor ran other guests on this vCPU for a large share of
           // the window (S1 2026-11-25..27: 20-48 % steal in most lag rows, the
           // sampled stack is then whatever woke up first). These windows get
@@ -1090,6 +1104,9 @@ export class ServerStartRepository {
             // callbacks. Process CPU below covers all threads over five seconds.
             ...scheduler?.counters,
             schedulerSampleIntervalMs: scheduler?.sampleIntervalMs,
+            schedulerBeforeReadMs: scheduler?.beforeReadMs,
+            schedulerAfterReadMs: scheduler?.afterReadMs,
+            schedulerAfterStartedAfterStall: scheduler?.afterStartedAfterStall,
             schedulerEvidence: stall
               ? describeSchedulerEvidence(
                   scheduler?.counters,
@@ -1164,6 +1181,8 @@ export class ServerStartRepository {
           }
         } catch {
           // ignore
+        } finally {
+          collectingLagWindow = false;
         }
       };
       const lagInterval = setInterval(() => {
