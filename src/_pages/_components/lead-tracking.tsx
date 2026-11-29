@@ -38,6 +38,7 @@ const NETWORK_RETRY_DELAY_MS = 3000;
 const MAX_ATTEMPTS = 2;
 
 interface VisitRunState {
+  detached: boolean;
   pageHidden: boolean;
   retryDue: boolean;
   retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -106,6 +107,7 @@ export function LeadTracking(): null {
     // Mutable per-effect state in one object (closures mutate fields, never
     // reassign bindings).
     const run: VisitRunState = {
+      detached: false,
       pageHidden: false,
       retryDue: false,
       retryTimer: undefined,
@@ -128,7 +130,14 @@ export function LeadTracking(): null {
 
     const send = async (attempt: number): Promise<void> => {
       // mutateAsync resolves with the ErrorResponseType on any failure
-      const result = await mutateAsync({ requestData });
+      const startedAt = Date.now();
+      const request: { id: string | null } = { id: null };
+      const result = await mutateAsync({
+        requestData,
+        onRequestId: (id) => {
+          request.id = id;
+        },
+      });
       if (result.success) {
         lastTrackedTimeRef.current = Date.now();
         logger.debug("info.leads.tracking.engagement.visit_recorded", {
@@ -139,7 +148,12 @@ export function LeadTracking(): null {
         const errorMessage = parseError(result).message;
         const { errorType } = result;
         const isNetworkLoss = isBrowserNetworkLossMessage(errorMessage);
-        if (isNetworkLoss && attempt < MAX_ATTEMPTS && !run.pageHidden) {
+        if (
+          isNetworkLoss &&
+          attempt < MAX_ATTEMPTS &&
+          !run.pageHidden &&
+          !run.detached
+        ) {
           logger.debug("Lead tracking: network loss, retrying visit once", {
             attempt,
             online: isOnline(),
@@ -173,6 +187,9 @@ export function LeadTracking(): null {
           errorCode: errorType.errorCode,
           engagementType: requestData.engagementType,
           attempt,
+          requestId: request.id,
+          durationMs: Date.now() - startedAt,
+          pageDetached: run.detached,
           isNetworkLoss,
           // Network-loss triage: offline -> visitor connectivity; hidden or
           // pageHidden -> visitor left mid-request; online + visible on the
@@ -189,6 +206,7 @@ export function LeadTracking(): null {
     void send(1);
 
     return (): void => {
+      run.detached = true;
       removePageHide();
       run.stopWaiting?.();
       if (run.retryTimer !== undefined) {

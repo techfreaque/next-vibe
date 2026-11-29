@@ -7,8 +7,10 @@ import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { getVisibilityState } from "next-vibe/ui/lib/dom";
 import { getCurrentUrl } from "next-vibe/ui/lib/location";
-import { apiClient } from "next-vibe/unified-ui/hooks/store";
+import { isOnline } from "next-vibe/ui/lib/media";
+import { executeMutation } from "next-vibe/unified-ui/hooks/mutation-executor";
 
 import trackingEndpoints from "@/leads/tracking/definition";
 
@@ -46,6 +48,7 @@ export function trackOnboarding(
 ): void {
   const startedAt = Date.now();
   const endpoint = trackingEndpoints.POST.path.join("/");
+  const request: { id: string | null } = { id: null };
   const customData: Record<string, string> = {
     mode: data.mode,
   };
@@ -58,35 +61,41 @@ export function trackOnboarding(
   if (data.arrivalSkillId) {
     customData["arrivalSkillId"] = data.arrivalSkillId;
   }
-  void apiClient
-    .mutate(
-      trackingEndpoints.POST,
-      logger,
-      TRACKING_USER,
-      {
-        engagementType: EngagementTypes.FORM_SUBMIT,
-        metadata: {
-          formType: "onboarding",
-          formId: event,
-          source: data.mode,
-          url: sanitizeTelemetryUrl(getCurrentUrl(), true) ?? undefined,
-          timestamp: new Date().toISOString(),
-          customData,
-        },
+  void executeMutation({
+    endpoint: trackingEndpoints.POST,
+    logger,
+    user: TRACKING_USER,
+    requestData: {
+      engagementType: EngagementTypes.FORM_SUBMIT,
+      metadata: {
+        formType: "onboarding",
+        formId: event,
+        source: data.mode,
+        url: sanitizeTelemetryUrl(getCurrentUrl(), true) ?? undefined,
+        timestamp: new Date().toISOString(),
+        customData,
       },
-      undefined,
-      defaultLocale,
-    )
+    },
+    pathParams: undefined,
+    locale: defaultLocale,
+    onRequestId: (id) => {
+      request.id = id;
+    },
+  })
     .then((result) => {
       if (!result.success) {
         logger.warn("Onboarding tracking event not stored", {
           event,
           mode: data.mode,
           endpoint,
+          requestId: request.id,
           errorType: result.errorType.errorKey,
           errorCode: result.errorType.errorCode,
           durationMs: Date.now() - startedAt,
           reason: result.message,
+          causeKey: result.cause?.errorType.errorKey,
+          online: isOnline(),
+          visibilityState: getVisibilityState(),
         });
       }
       return undefined;
@@ -96,6 +105,7 @@ export function trackOnboarding(
         event,
         mode: data.mode,
         endpoint,
+        requestId: request.id,
         durationMs: Date.now() - startedAt,
         error: parseError(error).message,
       });
