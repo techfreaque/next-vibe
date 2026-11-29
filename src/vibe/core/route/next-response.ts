@@ -7,7 +7,11 @@
 import type { NextRequest } from "next-vibe/ui/lib/request";
 import { NextResponse } from "next-vibe/ui/lib/request";
 
-import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";
+import {
+  AUTH_TOKEN_COOKIE_NAME,
+  CSRF_TOKEN_HEADER_NAME,
+  LEAD_ID_COOKIE_NAME,
+} from "@/env/constants";
 
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
@@ -103,6 +107,10 @@ function describeRequestForLog(request: NextRequest): {
   path: string;
   referer: string | null;
   auth: "bearer" | "cookie" | "none";
+  hasLeadCookie: boolean;
+  hasCsrfHeader: boolean;
+  fetchSite: string | null;
+  fetchMode: string | null;
   client: string;
 } {
   return {
@@ -115,6 +123,10 @@ function describeRequestForLog(request: NextRequest): {
         ? "cookie"
         : "none",
     client: userAgentFamily(request.headers.get("user-agent")),
+    hasLeadCookie: request.cookies.has(LEAD_ID_COOKIE_NAME),
+    hasCsrfHeader: request.headers.has(CSRF_TOKEN_HEADER_NAME),
+    fetchSite: request.headers.get("sec-fetch-site"),
+    fetchMode: request.headers.get("sec-fetch-mode"),
   };
 }
 
@@ -241,6 +253,10 @@ export function wrapErrorResponse(
           path: requestMeta?.path ?? null,
           referer: requestMeta?.referer ?? null,
           client: requestMeta?.client ?? null,
+          hasLeadCookie: requestMeta?.hasLeadCookie ?? null,
+          hasCsrfHeader: requestMeta?.hasCsrfHeader ?? null,
+          fetchSite: requestMeta?.fetchSite ?? null,
+          fetchMode: requestMeta?.fetchMode ?? null,
         },
       },
     );
@@ -273,6 +289,10 @@ export function wrapErrorResponse(
           path: requestMeta?.path ?? null,
           referer: requestMeta?.referer ?? null,
           client: requestMeta?.client ?? null,
+          hasLeadCookie: requestMeta?.hasLeadCookie ?? null,
+          hasCsrfHeader: requestMeta?.hasCsrfHeader ?? null,
+          fetchSite: requestMeta?.fetchSite ?? null,
+          fetchMode: requestMeta?.fetchMode ?? null,
         },
       },
     );

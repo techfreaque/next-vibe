@@ -151,8 +151,15 @@ export function validateHandlerRequestData<
           : logger.error.bind(logger);
       logUrl("URL validation failed", {
         endpoint: context.endpointPath,
+        platform,
+        locale: validatedLocale,
         error: urlValidation.message,
         urlParamKeys: Object.keys(context.urlParameters ?? {}),
+        emptyUrlParamKeys: Object.entries(context.urlParameters ?? {})
+          .filter(
+            ([, value]) => typeof value === "string" && value.trim() === "",
+          )
+          .map(([key]) => key),
       });
       return urlValidation;
     }
@@ -198,6 +205,9 @@ export function validateHandlerRequestData<
           : logger.error.bind(logger);
       logReq("Request validation failed", {
         endpoint: context.endpointPath,
+        platform,
+        locale: validatedLocale,
+        usedLenientNormalization: isLenientCaller,
         error: requestValidation.message,
         receivedKeys:
           normalizedRequestData &&

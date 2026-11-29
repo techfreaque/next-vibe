@@ -33,6 +33,7 @@ import {
 } from "../permissions/denial-message";
 import { permissionsRegistry } from "../permissions/registry";
 import type { WidgetData } from "../utils/json";
+import { parseError } from "../utils/parse-error";
 import {
   type MessagingHandlerOptions,
   type MessagingMethodConfig,
@@ -230,10 +231,15 @@ export type GenericHandlerReturnType<TEndpoint extends CreateApiEndpointAny> =
  */
 export type GenericHandlerBase = GenericHandlerReturnType<CreateApiEndpointAny>;
 
+class HandlerTimeoutError extends Error {}
+
 function makeTimeoutRace<T>(promise: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(
-      () => reject(new Error(`Handler timeout after ${String(ms)}ms`)),
+      () =>
+        reject(
+          new HandlerTimeoutError(`Handler timeout after ${String(ms)}ms`),
+        ),
       ms,
     );
     void promise.then(
@@ -434,6 +440,8 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           routePath: `${endpoint.path.join("/")}/${endpoint.method}`,
           userId: user.isPublic ? "public" : user.id,
           cost: endpoint.credits,
+          walletKind: user.isPublic ? "lead" : "account",
+          checkStage: "balance-precheck",
         });
         return {
           success: false,
@@ -471,16 +479,12 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           routePath: `${endpoint.path.join("/")}/${endpoint.method}`,
           userId: user.isPublic ? "public" : user.id,
           cost: endpoint.credits,
+          walletKind: user.isPublic ? "lead" : "account",
+          chargeFeature: feature,
+          chargeErrorKey: deductResult.errorType.errorKey,
           reason: deductResult.message,
         });
-        return {
-          success: false,
-          message: tCredits("errors.deductionFailed", {
-            cost: endpoint.credits,
-          }),
-          // Keep the cause (402 payment required vs 500)
-          errorType: deductResult.errorType,
-        };
+        return deductResult;
       }
     }
 
@@ -489,9 +493,10 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         ? null // explicit 0 = no timeout
         : (endpoint.timeoutMs ?? DEFAULT_ENDPOINT_TIMEOUT_MS);
 
+    const handlerStartedAt = performance.now();
     const handlerPromise: Promise<
       HandlerResponse<T["types"]["ResponseOutput"]>
-    > = Promise.resolve(
+    > = Promise.resolve().then(() =>
       handler({
         data: validationResult.data.requestData as T["types"]["RequestOutput"],
         urlPathParams: validationResult.data
@@ -513,10 +518,16 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         : handlerPromise;
 
     const result = await raced.catch((err: Error) => {
+      const error = parseError(err);
       logger.error("[Generic Handler] Handler timed out or threw", {
         routePath: `${endpoint.path.join("/")}/${endpoint.method}`,
         timeoutMs: effectiveTimeoutMs,
-        error: err.message,
+        elapsedMs: Math.round(performance.now() - handlerStartedAt),
+        failureStage:
+          err instanceof HandlerTimeoutError ? "deadline" : "handler",
+        errorName: error.name,
+        platform,
+        error: error.message,
       });
       return {
         success: false as const,

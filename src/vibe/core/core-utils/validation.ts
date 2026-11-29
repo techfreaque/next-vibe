@@ -97,6 +97,8 @@ export function validateData<TSchema extends z.ZodType>(
         : logger.error.bind(logger);
       logValidationDetails("Validation error details", {
         endpoint: endpointPath,
+        platform,
+        locale,
         errorCount,
         // Compact one-liners for EVERY failing path (path, code, received
         // value, allowed-value count) - the full Zod message for an enum
