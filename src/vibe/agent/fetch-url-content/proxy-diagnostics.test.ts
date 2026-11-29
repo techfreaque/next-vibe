@@ -35,6 +35,21 @@ describe("Scrappey proxy failures", () => {
     });
   });
 
+  it("keeps the failed stage evidence when the next mode succeeds", async () => {
+    let calls = 0;
+    const result = await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+      "https://example.test",
+      proxyResponse(() => ++calls === 1
+        ? Response.json({ solution: { statusCode: 407, verified: false } }, { status: 500 })
+        : Response.json({ solution: { statusCode: 200, response: "fixture", currentUrl: "https://example.test" } })),
+    );
+    expect(result.ok).toBe(true);
+    expect(result.scraperAttempts?.[0]).toMatchObject({
+      mode: "browser", targetStatusCode: 407, solutionVerified: false,
+      proxyBodyRead: "complete", headersMs: expect.any(Number), bodyMs: expect.any(Number),
+    });
+  });
+
   it("recovers a missing target response once in plain-request mode", async () => {
     const bodies: string[] = [];
     const signals: Array<AbortSignal | null | undefined> = [];

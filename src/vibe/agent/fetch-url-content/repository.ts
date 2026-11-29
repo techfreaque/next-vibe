@@ -69,6 +69,11 @@ export interface ScrapeAttempt {
   elapsedMs: number;
   deadlineMs: number;
   deadlineFired: boolean;
+  headersMs?: number;
+  bodyMs?: number;
+  proxyBodyRead?: "complete" | "deadline" | "stream-error";
+  solutionVerified?: boolean;
+  transportCode?: string;
   failureStage?: "proxy-headers" | "proxy-body" | "proxy-status";
   upstreamStatus?: number;
   targetStatusCode?: number;
@@ -85,6 +90,9 @@ type FetchResult<T> =
       isTimeout?: boolean;
       upstreamStatus?: number;
       proxyElapsedMs?: number;
+      headersMs?: number;
+      bodyMs?: number;
+      transportCode?: string;
       proxyBodyStatus?: string;
       proxyBodyRead?: "complete" | "deadline" | "stream-error";
       targetStatusCode?: number;
@@ -477,6 +485,11 @@ class FetchUrlService {
             deadlineMs,
             deadlineFired: result.deadlineFired ?? signal.aborted,
             failureStage: result.failureStage,
+            headersMs: result.headersMs,
+            bodyMs: result.bodyMs,
+            transportCode: result.transportCode,
+            proxyBodyRead: result.proxyBodyRead,
+            solutionVerified: result.solutionVerified,
             upstreamStatus: result.upstreamStatus,
             targetStatusCode: result.targetStatusCode,
             error: result.error,
@@ -494,6 +507,7 @@ class FetchUrlService {
     const apiUrl = `${this.SCRAPPEY_API_URL}?key=${agentEnv.SCRAPPEY_API_KEY}`;
     const proxyStartedAt = performance.now();
     let upstreamStatus: number | undefined;
+    let headersAt: number | undefined;
 
     try {
       const response = await fetchImpl(apiUrl, {
@@ -509,6 +523,8 @@ class FetchUrlService {
         }),
         signal,
       });
+      headersAt = performance.now();
+      const headersMs = Math.round(headersAt - proxyStartedAt);
       upstreamStatus = response.status;
 
       if (!response.ok) {
@@ -541,6 +557,8 @@ class FetchUrlService {
           // eslint-disable-next-line i18next/no-literal-string
           error: `Scrappey HTTP ${response.status}. ${target}${verification}`,
           upstreamStatus: response.status,
+          headersMs,
+          bodyMs: Math.round(performance.now() - headersAt),
           proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
           deadlineFired: signal.aborted,
           proxyBodyStatus: statusEvidence?.status,
@@ -564,6 +582,8 @@ class FetchUrlService {
           // eslint-disable-next-line i18next/no-literal-string
           error: "No content received from Scrappey API",
           upstreamStatus,
+          headersMs,
+          bodyMs: Math.round(performance.now() - headersAt),
           targetStatusCode: data.solution?.statusCode,
           proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
           deadlineFired: signal.aborted,
@@ -583,6 +603,12 @@ class FetchUrlService {
       return {
         ok: false,
         error: `Failed to fetch from Scrappey: ${errorMessage}`,
+        headersMs: headersAt === undefined ? undefined : Math.round(headersAt - proxyStartedAt),
+        bodyMs: headersAt === undefined ? undefined : Math.round(performance.now() - headersAt),
+        transportCode: error instanceof Error && error.cause instanceof Error &&
+          "code" in error.cause && typeof error.cause.code === "string" &&
+          /^(?:E[A-Z0-9_]{2,32}|UND_ERR_[A-Z_]{1,32})$/.test(error.cause.code)
+            ? error.cause.code : undefined,
         proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
         deadlineFired: signal.aborted,
         isTimeout,
