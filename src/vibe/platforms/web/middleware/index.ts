@@ -10,6 +10,7 @@ import {
   AUTH_TOKEN_COOKIE_NAME,
   CSRF_TOKEN_COOKIE_NAME,
   LEAD_ID_COOKIE_NAME,
+  REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 import { legacyRedirectPath, pathAfterLocale } from "@/seo/legacy-routes";
 
@@ -33,7 +34,9 @@ import {
   updateLeadLocale,
   UUID_REGEX,
 } from "../../../identity/middleware/lead-id/index";
+import { sanitizeRoutePath } from "../../../logger/client-context";
 import { createEndpointLogger } from "../../../logger/server";
+import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 import { VIBE_FRAME_MOUNT_API_PATH } from "../../vibe-frame/mount/constants";
 import type { LanguageMiddlewareOptions } from "./language/index";
 import { buildLocaleRedirectPath, detectLocale } from "./language/index";
@@ -422,6 +425,19 @@ export async function middleware(
       }
 
       // All other API routes with a malformed or missing leadId: auth error
+      createEndpointLogger(false, locale).warn(
+        "API identity rejected in middleware",
+        {
+          requestId: readEdgeRequestId(
+            request.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+          ),
+          path: sanitizeRoutePath(path),
+          method: request.method,
+          reason:
+            leadIdCheck === LeadIdCheckResult.MISSING ? "missing" : "malformed",
+          sessionCookiePresent: request.cookies.has(AUTH_TOKEN_COOKIE_NAME),
+        },
+      );
       const origin = request.headers.get("origin") ?? "*";
       return NextResponseClass.json(
         {

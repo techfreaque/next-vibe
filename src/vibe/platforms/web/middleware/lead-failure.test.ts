@@ -52,6 +52,48 @@ afterEach(() => {
   mock.restore();
 });
 
+it("reports missing and malformed API lead cookies without logging credentials", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+  });
+  const path = `/api/${defaultLocale}/credits`;
+  const missing = await middleware(request(path), options);
+  const malformed = await middleware(
+    request(
+      path,
+      "GET",
+      `${LEAD_ID_COOKIE_NAME}=malformed-cookie; ${AUTH_TOKEN_COOKIE_NAME}=session-cookie`,
+    ),
+    options,
+  );
+  expect([missing.status, malformed.status]).toEqual([401, 401]);
+  expect(warn.mock.calls).toEqual([
+    [
+      "API identity rejected in middleware",
+      {
+        requestId,
+        path,
+        method: "GET",
+        reason: "missing",
+        sessionCookiePresent: false,
+      },
+    ],
+    [
+      "API identity rejected in middleware",
+      {
+        requestId,
+        path,
+        method: "GET",
+        reason: "malformed",
+        sessionCookiePresent: true,
+      },
+    ],
+  ]);
+});
+
 it("limits public fallback to anonymous read-only documents and keeps real DB errors visible", async () => {
   const report = captureErrors();
   const create = spyOn(leadOps, "createAnonymousLead");
@@ -60,7 +102,14 @@ it("limits public fallback to anonymous read-only documents and keeps real DB er
     // work (locale-redirect.test.ts), so the fallback is checked on pages.
     ["/en-US/models", "GET", "", "insert", "Query read timeout", 200],
     ["/en-US/story/", "HEAD", "", "insert", "Query read timeout", 200],
-    ["/en-US/story?ref=fixture", "GET", "", "insert", "Query read timeout", 200],
+    [
+      "/en-US/story?ref=fixture",
+      "GET",
+      "",
+      "insert",
+      "Query read timeout",
+      200,
+    ],
     [
       "/en-US/tools?cat=ai",
       "GET",

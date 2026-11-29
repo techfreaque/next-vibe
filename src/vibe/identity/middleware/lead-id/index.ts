@@ -403,10 +403,17 @@ export async function createLeadId(
     stage = "geo";
     // A cold geo cache is optional profile data. Reserve the lead budget for
     // identity provisioning, even when the geo table is slow to load.
+    const optionalGeoDeadlineMs = performance.now() + GUEST_GEO_BUDGET_MS;
     const geoCountry = await withinGuestBudget(
       geoCountryForIp(ipAddress, logger),
-      Math.min(deadlineMs, performance.now() + GUEST_GEO_BUDGET_MS),
+      Math.min(deadlineMs, optionalGeoDeadlineMs),
     ).catch((error: Error) => {
+      if (
+        deadlineMs <= optionalGeoDeadlineMs ||
+        performance.now() >= deadlineMs
+      ) {
+        return Promise.reject(error);
+      }
       logger.warn("Guest geo lookup did not finish before lead provisioning", {
         ...databaseFailureDiagnostics(parseError(error)),
         budgetMs: GUEST_GEO_BUDGET_MS,
