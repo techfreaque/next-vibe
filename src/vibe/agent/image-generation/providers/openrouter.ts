@@ -184,6 +184,7 @@ export async function generateWithOpenRouter(params: {
     if (!response.ok || data.error) {
       const errorMsg = data.error?.message ?? `HTTP ${response.status}`;
       const errorWithStatus = `${errorMsg} (HTTP ${response.status})`;
+      const failureKind = classifyImageProviderError(errorWithStatus);
       logger.error("[OpenRouter Image] API error", {
         error: errorMsg,
         status: response.status,
@@ -192,6 +193,14 @@ export async function generateWithOpenRouter(params: {
         model: providerModel,
         imageToImage: Boolean(inputMediaUrl),
         streamFailureEvidence: {
+          // Only attribute an explicit provider reason. Never infer it from
+          // the user's prompt or reference image.
+          reportedPolicyCategory:
+            failureKind !== "contentPolicy"
+              ? null
+              : /flagged for[^.\n]{0,80}\bsexual\b/i.test(errorMsg)
+                ? "sexual-content"
+                : "unclassified",
           promptChars: prompt.length,
           inlineReference: inputMediaUrl?.startsWith("data:") ?? false,
           hasResponseContentType: response.headers.has("content-type"),
@@ -201,7 +210,7 @@ export async function generateWithOpenRouter(params: {
         // contentPolicy = the provider refused the prompt (user sees the
         // "refused by the content filter, not charged" message); outage /
         // other = ours or theirs to fix.
-        failureKind: classifyImageProviderError(errorWithStatus),
+        failureKind,
       });
       return fail({
         // The status tells a refusal (400/403) from an outage (5xx/429).

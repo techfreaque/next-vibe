@@ -227,6 +227,29 @@ describe("media provider adapters capture providerJobId", () => {
     );
   });
 
+  test.each([
+    ["Request flagged for sexual content.", "sexual-content"],
+    ["Seedream blocked this request through content moderation.", "unclassified"],
+  ])("OpenRouter records %s independently of the prompt", async (reason, category) => {
+    const requestLogger = createEndpointLogger(false, locale);
+    const logged = spyOn(requestLogger, "error").mockImplementation(() => undefined);
+    const result = await generateWithOpenRouter({
+      providerModel: "black-forest-labs/flux.2-pro",
+      prompt: "private fixture",
+      logger: requestLogger,
+      locale,
+      fetchImpl: makeFetch([
+        Response.json({ error: { message: reason, code: 400 } }, { status: 400 }),
+      ]),
+    });
+    expect(result.success).toBe(false);
+    expect(logged).toHaveBeenCalledWith("[OpenRouter Image] API error", expect.objectContaining({
+      failureKind: "contentPolicy",
+      streamFailureEvidence: expect.objectContaining({ reportedPolicyCategory: category }),
+    }));
+    expect(JSON.stringify(logged.mock.calls)).not.toContain("private fixture");
+  });
+
   test("fal.ai image records request_id on submit and returns it", async () => {
     const recorded: string[] = [];
     const result = await generateWithFalAi({
