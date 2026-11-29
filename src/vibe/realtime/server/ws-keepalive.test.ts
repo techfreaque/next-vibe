@@ -79,6 +79,7 @@ describe("WS keepalive", () => {
       pongCount: 3,
       pingCount: 6,
       lastPingAgeMs: 10_000,
+      heartbeatDelivery: "previously-answered",
       lastPingBackpressured: false,
       lastPongAgeMs: 80_000,
       idleTimeoutMs: WS_IDLE_TIMEOUT_SECONDS * 1000,
@@ -96,6 +97,24 @@ describe("WS keepalive", () => {
     expect(d.kind).toBe("idle-timeout");
     expect(d.meta.idleEvidence).toBe("silent-window");
     expect(d.meta.inboundActivity).toBe("application-traffic");
+  });
+
+  it("distinguishes queued and dropped writes from unanswered sent pings", () => {
+    const data = { ...socketData(90_000, 80_000, 0), lastPingAt: NOW - 20_000 };
+    for (const [lastPingWrite, delivery] of [
+      ["queued", "write-queued"],
+      ["dropped", "write-dropped"],
+      ["sent", "no-pong-received"],
+    ] as const) {
+      expect(
+        diagnoseWsClose(
+          { ...data, lastPingWrite },
+          WS_HEARTBEAT_TIMEOUT_CODE,
+          WS_HEARTBEAT_TIMEOUT_REASON,
+          NOW,
+        ).meta.heartbeatDelivery,
+      ).toBe(delivery);
+    }
   });
 
   it("identifies an explicit heartbeat close", () => {

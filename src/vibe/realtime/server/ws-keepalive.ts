@@ -62,6 +62,12 @@ export interface WsCloseDiagnosis {
     pingCount: number;
     lastPingAgeMs: number | null;
     lastPingBackpressured: boolean | null;
+    heartbeatDelivery:
+      | "no-recorded-write"
+      | "write-dropped"
+      | "write-queued"
+      | "no-pong-received"
+      | "previously-answered";
     lastPongAgeMs: number | null;
     idleTimeoutMs: number;
     heartbeatLagMs?: number;
@@ -111,6 +117,16 @@ export function diagnoseWsClose(
       lastPingAgeMs:
         data.lastPingAt === undefined ? null : now - data.lastPingAt,
       lastPingBackpressured: data.lastPingBackpressured ?? null,
+      heartbeatDelivery:
+        data.lastPingWrite === "dropped"
+          ? "write-dropped"
+          : data.lastPingWrite === "queued"
+            ? "write-queued"
+            : data.lastPingAt === undefined
+              ? "no-recorded-write"
+              : data.pongCount === 0
+                ? "no-pong-received"
+                : "previously-answered",
       lastPongAgeMs:
         data.lastPongAt === undefined ? null : now - data.lastPongAt,
       idleTimeoutMs: WS_IDLE_TIMEOUT_SECONDS * 1000,

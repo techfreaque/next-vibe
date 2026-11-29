@@ -297,6 +297,7 @@ export interface WsConnectionData {
   pingCount?: number;
   lastPingAt?: number;
   lastPingBackpressured?: boolean;
+  lastPingWrite?: "sent" | "queued" | "dropped";
   lastPongAt?: number;
   /**
    * Set only for reverse-ws connector sockets (local → cloud outbound WS).

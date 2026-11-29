@@ -1077,6 +1077,8 @@ export function startWebSocketServer(
         continue;
       }
       const result = ws.ping("vibe");
+      ws.data.lastPingWrite =
+        result === 0 ? "dropped" : result < 0 ? "queued" : "sent";
       if (result !== 0) {
         ws.data.lastPingAt = now;
         ws.data.pingCount = (ws.data.pingCount ?? 0) + 1;

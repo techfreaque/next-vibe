@@ -182,6 +182,7 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   // connection timings ("[WS] Closed idle socket", hub socket errors).
   "pingCount",
   "lastPingAgeMs",
+  "heartbeatLagMs",
   "lastPingBackpressured",
   "hubRequestId",
   "msSinceConnect",
