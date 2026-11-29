@@ -678904,6 +678904,30 @@
           },
           "schemaType": "primitive"
         },
+        "ERROR_LOG_ALERT_THRESHOLD": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Send the production alert when unresolved error groups exceed this count.",
+          "description": "Send the production alert when unresolved error groups exceed this count.",
+          "placeholder": "100",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
         "VIBE_CLI_LOCALE": {
           "type": "form_field",
           "fieldType": "select",
