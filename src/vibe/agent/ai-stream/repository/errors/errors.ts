@@ -471,6 +471,12 @@ export class AbortErrorHandler {
                 modelCreditCost,
                 ...stepEstimate.fallbackPricing,
                 upstreamCostEvidence: "stream-interrupted-before-cost",
+                exposedPartialText: partialMessageId !== null,
+                balanceEvidence: {
+                  budgetOutputTokens: ctx.creditBudgetOutputTokens,
+                  completedUpstreamCostUsd: ctx.upstreamCostUsd,
+                  completedFallbackCostUsd: ctx.upstreamFallbackCostUsd,
+                },
                 // Join keys for a per-request comparison with the provider's
                 // own generation stats (earlier steps of the same turn) and
                 // how far the cut step got before the stop.

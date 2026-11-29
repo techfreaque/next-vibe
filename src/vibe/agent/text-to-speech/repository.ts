@@ -750,6 +750,8 @@ export class TextToSpeechRepository {
         refusalDetail: {
           balance: balanceResult.data.total,
           minimum: estimatedCredits,
+          eligibleBalance: eligible.data,
+          shortfallCredits: estimatedCredits - balanceResult.data.total,
           voiceId: modelOption.id,
           characterCount,
           userId: user.isPublic ? null : user.id,

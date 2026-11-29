@@ -1039,6 +1039,13 @@ export class AiStreamRepository {
             : logger.warn;
       const occurrence = {
         message: setupResult.message,
+        actorContext: {
+          isPersonTurn,
+          headless: Boolean(awaitResult),
+          relayReceiver: Boolean(relayReceiver),
+          revival: Boolean(isRevival),
+          subAgentDepth: subAgentDepth ?? 0,
+        },
         threadId: data.threadId,
         model: data.model,
         rootFolderId: data.rootFolderId,

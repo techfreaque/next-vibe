@@ -179,6 +179,14 @@ export async function deductAndEmitCredits(
           shortfallCredits: params.amount - deducted,
           creditsDeductedBeforeCharge,
           turnBudget,
+          balanceEvidence: {
+            billingBasis: params.upstreamCost?.billingBasis ?? "listed-price",
+            upstreamCostUsd: params.upstreamCost?.upstreamCostUsd ?? null,
+            fallbackCostUsd: params.upstreamCost?.fallbackCostUsd ?? null,
+            providerRequestCount:
+              params.providerJob?.providerJobIds?.length ??
+              (params.providerJob?.providerJobId ? 1 : 0),
+          },
           ...(turnBudget
             ? {
                 chargeExceedsTurnBudget:

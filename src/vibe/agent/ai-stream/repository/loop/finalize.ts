@@ -573,6 +573,9 @@ export async function complete(
         balanceEvidence: {
           spendableCreditsAtStart: state.p.creditBalance,
           creditsAlreadyDeducted: ctx.dbWriter.totalCreditsDeducted,
+          lastReportedPromptTokens: ctx.lastStepInputTokens,
+          completedUpstreamCostSteps: ctx.upstreamCostSteps,
+          completedFallbackCostSteps: ctx.upstreamCostMissingSteps,
         },
         isEmptyAnswer,
         errorKey: ErrorResponseTypes.PAYMENT_REQUIRED.errorKey,
