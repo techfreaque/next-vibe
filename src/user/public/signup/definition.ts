@@ -215,8 +215,8 @@ const { POST: signupPost } = createEndpoint({
           .string({
             error: "fields.confirmPassword.validation.required",
           })
-          .min(8, {
-            message: "fields.confirmPassword.validation.minLength",
+          .min(1, {
+            message: "fields.confirmPassword.validation.required",
           }),
       }),
 
@@ -390,7 +390,8 @@ const { POST: signupPost } = createEndpoint({
 const POST: typeof signupPost = {
   ...signupPost,
   formSchema: signupPost.formSchema.refine(
-    ({ password, confirmPassword }) => password === confirmPassword,
+    ({ password, confirmPassword }) =>
+      confirmPassword.length === 0 || password === confirmPassword,
     {
       path: ["confirmPassword"],
       message: "fields.confirmPassword.validation.mismatch",

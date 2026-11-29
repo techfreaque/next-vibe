@@ -24,6 +24,18 @@ describe("signup form password confirmation", () => {
     expect(calculatePasswordStrength("Example123!").level).toBe("strong");
   });
 
+  it("asks for an empty confirmation and identifies an incomplete repeat as a mismatch", () => {
+    const messagesFor = (confirmPassword: string): string[] =>
+      POST.formSchema.safeParse({ ...input, confirmPassword }).error?.issues
+        .filter((issue) => issue.path[0] === "confirmPassword")
+        .map((issue) => issue.message) ?? [];
+
+    expect(messagesFor("")).toEqual(["fields.confirmPassword.validation.required"]);
+    expect(messagesFor("Sec")).toEqual(["fields.confirmPassword.validation.mismatch"]);
+    expect(POST.formSchema.safeParse({ ...input, password: "Sec", confirmPassword: "Sec" }).success)
+      .toBe(false);
+  });
+
   it("reports a mismatch on the confirmation field", () => {
     const result = POST.formSchema.safeParse({
       ...input,
