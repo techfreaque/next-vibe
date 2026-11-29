@@ -61,6 +61,7 @@ export const translations = {
       "Their balances are not in any line. Move them to an account of the official chart or fix the code.",
     disclaimer:
       "We provide tooling, not tax advice. Check filings with your tax adviser.",
+    autoCurrency: "Automatic",
     download: "Download CSV",
     copy: "Copy CSV",
     copied: "CSV copied",

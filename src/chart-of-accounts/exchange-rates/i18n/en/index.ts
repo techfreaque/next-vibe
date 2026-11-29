@@ -30,6 +30,8 @@ export const translations = {
       "No exchange rates stored yet. Sync ECB daily rates or add a manual rate.",
     countLabel: "Stored rates",
     latestDate: "Latest rate date",
+    sourceEcb: "ECB",
+    sourceManual: "Manual",
     success: "Exchange rates loaded",
   },
   set: {
@@ -69,6 +71,8 @@ export const translations = {
     unrealizedDelta: "Unrealized FX",
     previewBanner: "Preview only. No journal entries were posted.",
     postedBanner: "Unrealized FX revaluation journal entry posted.",
+    parametersSection: "Revaluation parameters",
+    openJournal: "Open journal entry",
   },
   errors: {
     validation: {

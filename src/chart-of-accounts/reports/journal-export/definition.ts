@@ -16,6 +16,7 @@ import { z } from "zod";
 
 import { reportDay, reportPeriodRange } from "@/finance/report-period";
 
+import { JournalEntryStatus, JournalSourceTypeDB } from "../../enum";
 import { accountingDateSchema } from "../../shared/calendar-date";
 import { scopedTranslation } from "./i18n";
 
@@ -77,6 +78,29 @@ const { GET } = createEndpoint({
         schema: accountingDateSchema.prefault(() =>
           reportDay(reportPeriodRange("lastMonth").to),
         ),
+      }),
+      periodId: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "from",
+        hidden: true,
+        schema: z.uuid().optional(),
+      }),
+      status: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "title",
+        hidden: true,
+        schema: z
+          .enum([JournalEntryStatus.POSTED, JournalEntryStatus.REVERSED])
+          .optional(),
+      }),
+      sourceType: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "headerSource",
+        hidden: true,
+        schema: z.enum(JournalSourceTypeDB).optional(),
       }),
       companyIdOut: responseField(scopedTranslation, {
         type: WidgetType.TEXT,

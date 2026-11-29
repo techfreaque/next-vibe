@@ -62,6 +62,7 @@ export const translations: typeof enTranslations = {
       "Ich salda nie trafiają do żadnej pozycji. Przenieś je na konto z urzędowego planu kont lub popraw numer.",
     disclaimer:
       "Dostarczamy narzędzia, nie doradztwo podatkowe. Sprawdź dokumenty z doradcą podatkowym.",
+    autoCurrency: "Automatycznie",
     download: "Pobierz CSV",
     copy: "Kopiuj CSV",
     copied: "CSV skopiowany",

@@ -3,6 +3,7 @@
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { Input } from "next-vibe/ui/components/input";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { StatusPill } from "next-vibe/ui/components/status-pill";
 import {
@@ -15,43 +16,88 @@ import {
 } from "next-vibe/ui/components/table";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { formatDocDate } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetForm,
   useWidgetIsInteractive,
+  useWidgetLocale,
   useWidgetNavigation,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import type { JSX } from "react";
+import { type JSX, useEffect, useMemo, useState } from "react";
 
 import revaluationDefinitions from "../../revaluation/definition";
 import setRateDefinitions from "../set/definition";
 import syncEcbDefinitions from "../sync-ecb/definition";
 import type definition from "./definition";
 
-export function ExchangeRateListWidget({
-  field,
-}: {
-  field: (typeof definition.GET)["fields"];
-}): JSX.Element {
+export function ExchangeRateListWidget(
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  _props: {
+    field: (typeof definition.GET)["fields"];
+  },
+): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const data = useWidgetValue<typeof definition.GET>();
+  const form = useWidgetForm<typeof definition.GET>();
+  const locale = useWidgetLocale();
   const navigation = useWidgetNavigation();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
+  const serverCurrency = form?.watch("currency") ?? "";
+  const [filter, setFilter] = useState(serverCurrency);
+
+  // Push exact 3-letter currency codes to the server query so filtering runs BEFORE LIMIT 50.
+  useEffect(() => {
+    if (!interactive || !form) {
+      return;
+    }
+    const upper = filter.trim().toUpperCase();
+    const serverCode =
+      /^[A-Z]{3}$/u.test(upper) && upper !== "ECB" ? upper : "";
+    const current = (form.getValues("currency") ?? "").toUpperCase();
+    if (serverCode !== current) {
+      form.setValue("currency", serverCode || undefined, {
+        shouldDirty: false,
+      });
+    }
+  }, [filter, form, interactive]);
+
+  const rateFormatter = useMemo(
+    () =>
+      new Intl.NumberFormat(locale.replace(/-GLOBAL$/u, ""), {
+        minimumFractionDigits: 4,
+        maximumFractionDigits: 6,
+      }),
+    [locale],
+  );
+
+  const query = filter.trim().toUpperCase();
+  const visibleRates = useMemo(() => {
+    const rates = data?.rates ?? [];
+    if (!query) {
+      return rates;
+    }
+    return rates.filter(
+      (r) =>
+        r.baseCurrency.toUpperCase().includes(query) ||
+        r.quoteCurrency.toUpperCase().includes(query) ||
+        r.source.toUpperCase().includes(query),
+    );
+  }, [data?.rates, query]);
 
   const actions = interactive ? (
     <Div className="flex flex-wrap gap-2">
       <Button
         type="button"
+        variant="outline"
         size="sm"
-        onClick={() =>
-          navigation.push(syncEcbDefinitions.POST, { renderInModal: true })
-        }
+        onClick={() => navigation.push(revaluationDefinitions.POST, {})}
       >
-        {t("list.syncEcbAction")}
+        {t("list.revalueAction")}
       </Button>
       <Button
         type="button"
@@ -65,11 +111,12 @@ export function ExchangeRateListWidget({
       </Button>
       <Button
         type="button"
-        variant="outline"
         size="sm"
-        onClick={() => navigation.push(revaluationDefinitions.POST, {})}
+        onClick={() =>
+          navigation.push(syncEcbDefinitions.POST, { renderInModal: true })
+        }
       >
-        {t("list.revalueAction")}
+        {t("list.syncEcbAction")}
       </Button>
     </Div>
   ) : undefined;
@@ -82,14 +129,6 @@ export function ExchangeRateListWidget({
         subtitle={t("list.description")}
         actions={actions}
       />
-      {interactive && (
-        <Div className="max-w-xs">
-          <TextFieldWidget
-            fieldName="currency"
-            field={field.children.currency}
-          />
-        </Div>
-      )}
       <FormAlertWidget field={{}} />
       {data && (
         <>
@@ -100,10 +139,23 @@ export function ExchangeRateListWidget({
             />
             <MetricCard
               label={t("list.latestDate")}
-              value={data.latestDate ?? "-"}
+              value={
+                data.latestDate ? formatDocDate(data.latestDate, locale) : "-"
+              }
             />
           </Div>
-          {data.rates.length === 0 ? (
+          {interactive && (data.rates.length > 0 || filter.trim().length > 0) && (
+            <Div className="max-w-xs">
+              <Input
+                type="text"
+                value={filter}
+                onChange={(e) => setFilter(String(e.target.value))}
+                placeholder={t("fields.currency")}
+                aria-label={t("fields.currency")}
+              />
+            </Div>
+          )}
+          {visibleRates.length === 0 ? (
             <EmptyBlock title={t("list.empty")} />
           ) : (
             <Div className="rounded-md border">
@@ -120,10 +172,10 @@ export function ExchangeRateListWidget({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.rates.map((r) => (
+                  {visibleRates.map((r) => (
                     <TableRow key={r.id}>
-                      <TableCell className="tabular-nums">
-                        {r.rateDate}
+                      <TableCell className="tabular-nums whitespace-nowrap">
+                        {formatDocDate(r.rateDate, locale)}
                       </TableCell>
                       <TableCell className="font-mono">
                         {r.baseCurrency}
@@ -132,11 +184,16 @@ export function ExchangeRateListWidget({
                         {r.quoteCurrency}
                       </TableCell>
                       <TableCell className="text-right font-mono tabular-nums">
-                        {r.rate.toFixed(6)}
+                        {rateFormatter.format(r.rate)}
                       </TableCell>
                       <TableCell>
                         <StatusPill
                           status={r.source}
+                          label={
+                            r.source === "MANUAL"
+                              ? t("list.sourceManual")
+                              : t("list.sourceEcb")
+                          }
                           variant={r.source === "MANUAL" ? "info" : "muted"}
                         />
                       </TableCell>

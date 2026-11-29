@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
       "Nessun tasso di cambio salvato. Sincronizza i tassi BCE o inserisci un tasso manuale.",
     countLabel: "Tassi salvati",
     latestDate: "Ultima data tasso",
+    sourceEcb: "BCE",
+    sourceManual: "Manuale",
     success: "Tassi di cambio caricati",
   },
   set: {
@@ -71,6 +73,8 @@ export const translations: typeof enTranslations = {
     unrealizedDelta: "Differenza non realizzata",
     previewBanner: "Solo anteprima. Nessuna scrittura registrata.",
     postedBanner: "Scrittura di rivalutazione FX registrata.",
+    parametersSection: "Parametri di rivalutazione",
+    openJournal: "Apri registrazione",
   },
   errors: {
     validation: {

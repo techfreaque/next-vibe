@@ -62,6 +62,7 @@ export const translations: typeof enTranslations = {
       "Sus saldos no aparecen en ninguna línea. Pásalos a una cuenta del plan oficial o corrige el código.",
     disclaimer:
       "Ofrecemos herramientas, no asesoría fiscal. Revisa las presentaciones con tu asesor fiscal.",
+    autoCurrency: "Automático",
     download: "Descargar CSV",
     copy: "Copiar CSV",
     copied: "CSV copiado",

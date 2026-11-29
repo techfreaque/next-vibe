@@ -60,15 +60,17 @@ function PeriodButtons({
 }): JSX.Element {
   const { t } = scopedTranslation.scopedT(useWidgetLocale());
   return (
-    <AnalyticsSegmented
-      label={t("reports.widget.quickDates")}
-      value={value}
-      onSelect={onSelect}
-      options={choices.map((choice) => ({
-        value: choice,
-        label: t(labels[choice]),
-      }))}
-    />
+    <Div className="max-w-full overflow-x-auto pb-0.5">
+      <AnalyticsSegmented
+        label={t("reports.widget.quickDates")}
+        value={value}
+        onSelect={onSelect}
+        options={choices.map((choice) => ({
+          value: choice,
+          label: t(labels[choice]),
+        }))}
+      />
+    </Div>
   );
 }
 

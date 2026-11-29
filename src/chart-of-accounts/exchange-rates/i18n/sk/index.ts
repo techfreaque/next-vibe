@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
       "Zatiaľ nie sú uložené žiadne výmenné kurzy. Synchronizujte denné kurzy ECB alebo pridajte ručný kurz.",
     countLabel: "Uložené kurzy",
     latestDate: "Posledný dátum kurzu",
+    sourceEcb: "ECB",
+    sourceManual: "Manuálny",
     success: "Výmenné kurzy načítané",
   },
   set: {
@@ -72,6 +74,8 @@ export const translations: typeof enTranslations = {
     unrealizedDelta: "Nerealizovaný rozdiel",
     previewBanner: "Iba náhľad. Neboli zaúčtované žiadne zápisy.",
     postedBanner: "Nerealizované FX precenenie bolo zaúčtované.",
+    parametersSection: "Parametre precenenia",
+    openJournal: "Otvoriť účtovný zápis",
   },
   errors: {
     validation: {

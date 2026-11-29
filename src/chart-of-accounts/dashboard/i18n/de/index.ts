@@ -94,6 +94,13 @@ export const translations: typeof enTranslations = {
       companies: "Unternehmen",
       invoices: "Rechnungen",
       bills: "Eingangsrechnungen",
+      newInvoice: "Neue Rechnung",
+      newEntry: "Neue Buchung",
+      statutoryStatements: "Jahresabschluss",
+      vatReturn: "USt-Voranmeldung",
+      bank: "Bankabgleich",
+      exchangeRates: "Wechselkurse",
+      journalExport: "Journal-Export",
       selectCompany:
         "Wähle ein Unternehmen aus, um seine Buchhaltung zu öffnen.",
     },

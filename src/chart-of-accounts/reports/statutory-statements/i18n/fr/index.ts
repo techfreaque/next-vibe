@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       "Leurs soldes n'apparaissent sur aucune ligne. Reclassez-les sur un compte du plan officiel ou corrigez le numéro.",
     disclaimer:
       "Nous fournissons des outils, pas de conseil fiscal. Faites vérifier vos dépôts par votre conseiller fiscal.",
+    autoCurrency: "Automatique",
     download: "Télécharger le CSV",
     copy: "Copier le CSV",
     copied: "CSV copié",

@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       "I loro saldi non compaiono in alcuna riga. Spostali su un conto del piano ufficiale o correggi il codice.",
     disclaimer:
       "Forniamo strumenti, non consulenza fiscale. Verifica gli adempimenti con il tuo consulente fiscale.",
+    autoCurrency: "Automatico",
     download: "Scarica CSV",
     copy: "Copia CSV",
     copied: "CSV copiato",

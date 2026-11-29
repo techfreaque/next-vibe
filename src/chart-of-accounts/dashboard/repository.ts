@@ -202,6 +202,7 @@ export class AccountingDashboardRepository {
         selectedCompanyId: company.id,
         selectedCompanyName: company.name,
         canConfigure,
+        canPost,
         primaryActionAlias,
         currentPeriodId: openPeriod?.id ?? null,
         currentPeriodName: openPeriod?.name ?? null,

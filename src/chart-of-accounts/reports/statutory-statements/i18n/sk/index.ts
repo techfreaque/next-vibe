@@ -62,6 +62,7 @@ export const translations: typeof enTranslations = {
       "Ich zostatky nie sú v žiadnom riadku. Preúčtujte ich na účet z rámcovej osnovy alebo opravte číslo účtu.",
     disclaimer:
       "Poskytujeme nástroje, nie daňové poradenstvo. Podania si overte u svojho daňového poradcu.",
+    autoCurrency: "Automaticky",
     download: "Stiahnuť CSV",
     copy: "Kopírovať CSV",
     copied: "CSV skopírované",

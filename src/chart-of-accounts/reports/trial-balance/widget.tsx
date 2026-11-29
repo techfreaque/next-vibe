@@ -22,8 +22,9 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import type { JSX } from "react";
+import { type JSX, useMemo } from "react";
 
+import { DocumentTextExportButton } from "@/finance/document-text-export";
 import { ReportAsOfControl } from "@/finance/report-period-control";
 
 import { formatAccountingDateInput } from "../../shared/calendar-date";
@@ -33,6 +34,7 @@ import {
   ReportReadState,
 } from "../balance-sheet/report-controls";
 import { reportAmountClass } from "../report-amount-class";
+import { buildTrialBalanceCsv } from "../report-csv";
 import type definition from "./definition";
 import type { TrialBalanceResponseOutput } from "./definition";
 
@@ -62,7 +64,15 @@ function AccountLine({
       >
         {account.code ?? account.accountId}
       </Button>
-      <Span className="break-words">{account.name}</Span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onDrill(account.accountId)}
+        className="h-auto min-w-0 justify-start p-0 text-left font-normal whitespace-normal break-words hover:underline cursor-pointer"
+      >
+        {account.name}
+      </Button>
       <Span
         className={`break-words text-right text-xs @lg:text-sm ${reportAmountClass(account.debitTotal)}`}
       >
@@ -113,12 +123,49 @@ export function TrialBalanceWidget(
       void (async (): Promise<void> => {
         const def =
           await import("@/chart-of-accounts/ledger/[accountId]/definition");
+        const endDay =
+          formatAccountingDateInput(data?.asOfDateResponse) ?? asOf;
+        const startDay = endDay ? `${endDay.slice(0, 4)}-01-01` : undefined;
         navigation.push(def.default.GET, {
           urlPathParams: { accountId },
+          data:
+            startDay && endDay
+              ? {
+                  dateFrom: new Date(`${startDay}T00:00:00.000Z`),
+                  dateTo: new Date(`${endDay}T00:00:00.000Z`),
+                }
+              : undefined,
         });
       })();
     };
   };
+
+  const csvExport = useMemo(() => {
+    if (!ready || !data?.accounts || data.accounts.length === 0) {
+      return null;
+    }
+    const reportDay =
+      formatAccountingDateInput(data.asOfDateResponse) ?? "report";
+    return buildTrialBalanceCsv({
+      companyName: data.reportCompanyName,
+      asOfDate: reportDay,
+      currency: data.reportCurrency ?? "",
+      headers: {
+        company: t("trialBalance.companyId.label"),
+        asOf: t("trialBalance.asOfDate.label"),
+        currency: t("reports.currency"),
+        code: t("trialBalance.response.code"),
+        account: t("trialBalance.response.name"),
+        debits: t("trialBalance.response.debitTotal"),
+        credits: t("trialBalance.response.creditTotal"),
+        balance: t("trialBalance.response.balance"),
+        total: t("trialBalance.widget.total"),
+      },
+      accounts: data.accounts,
+      totalDebits: data.totalDebits ?? 0,
+      totalCredits: data.totalCredits ?? 0,
+    });
+  }, [data, ready, t]);
 
   return (
     <WidgetShell layout="page">
@@ -128,10 +175,24 @@ export function TrialBalanceWidget(
         subtitle={t("trialBalance.description")}
         actions={
           interactive && (
-            <ReportMenu
-              current="trialBalance"
-              companyId={companyId || data?.reportCompanyId}
-            />
+            <Div className="flex flex-wrap items-center gap-2">
+              {csvExport && (
+                <DocumentTextExportButton
+                  variant="outline"
+                  filename={csvExport.filename}
+                  content={csvExport.content}
+                  mimeType="text/csv;charset=utf-8"
+                  downloadLabel={t("reports.widget.downloadCsv")}
+                  copyLabel={t("reports.widget.copyCsv")}
+                  copiedLabel={t("reports.widget.copiedCsv")}
+                  copyErrorLabel={t("reports.widget.copyFailed")}
+                />
+              )}
+              <ReportMenu
+                current="trialBalance"
+                companyId={companyId || data?.reportCompanyId}
+              />
+            </Div>
           )
         }
       />

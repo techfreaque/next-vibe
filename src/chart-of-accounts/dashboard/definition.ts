@@ -79,6 +79,11 @@ const { GET } = createEndpoint({
         hidden: true,
         schema: z.boolean(),
       }),
+      canPost: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       accountCount: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "dashboard.response.accountCount" as const,

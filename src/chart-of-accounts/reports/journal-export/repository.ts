@@ -112,7 +112,15 @@ export class JournalExportRepository {
             eq(journalEntries.companyId, data.companyId),
             eq(accountNodes.companyId, data.companyId),
             eq(journalEntryLines.currency, currency),
-            inArray(journalEntries.status, ledgerEntryStatuses),
+            data.status
+              ? eq(journalEntries.status, data.status)
+              : inArray(journalEntries.status, ledgerEntryStatuses),
+            data.periodId
+              ? eq(journalEntries.periodId, data.periodId)
+              : undefined,
+            data.sourceType
+              ? eq(journalEntries.sourceType, data.sourceType)
+              : undefined,
             gte(journalEntries.date, start),
             lt(journalEntries.date, nextAccountingDay(lastDay)),
           ),

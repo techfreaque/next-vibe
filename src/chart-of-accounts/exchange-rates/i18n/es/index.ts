@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
       "Aún no hay tipos de cambio guardados. Sincroniza los tipos diarios del BCE o añade uno manual.",
     countLabel: "Tipos guardados",
     latestDate: "Última fecha",
+    sourceEcb: "BCE",
+    sourceManual: "Manual",
     success: "Tipos de cambio cargados",
   },
   set: {
@@ -72,6 +74,8 @@ export const translations: typeof enTranslations = {
     unrealizedDelta: "Diferencia no realizada",
     previewBanner: "Solo vista previa. No se registró ningún asiento.",
     postedBanner: "Asiento de revalorización FX contabilizado.",
+    parametersSection: "Parámetros de revalorización",
+    openJournal: "Abrir asiento",
   },
   errors: {
     validation: {

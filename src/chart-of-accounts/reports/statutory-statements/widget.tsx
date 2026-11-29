@@ -45,6 +45,7 @@ import {
 } from "../balance-sheet/report-controls";
 import { encodeJournalCsv } from "../journal-export/csv";
 import { reportAmountClass } from "../report-amount-class";
+import { formatCsvAmount, slugifyReportCompany } from "../report-csv";
 import type definition from "./definition";
 import type { StatutoryStatementsResponseOutput } from "./definition";
 
@@ -67,6 +68,14 @@ function StatementLineLabel({
   line: StatementLine;
   showOfficial: boolean;
 }): JSX.Element {
+  const fullDisplay = line.marker ? `${line.marker} ${line.label}` : line.label;
+  const distinctOfficial =
+    showOfficial &&
+    Boolean(line.officialLabel) &&
+    line.officialLabel.trim().toLowerCase() !==
+      line.label.trim().toLowerCase() &&
+    line.officialLabel.trim().toLowerCase() !==
+      fullDisplay.trim().toLowerCase();
   return (
     <>
       <Span>
@@ -75,7 +84,7 @@ function StatementLineLabel({
         )}
         {line.label}
       </Span>
-      {showOfficial && (
+      {distinctOfficial && (
         <Span className="block text-xs font-normal text-muted-foreground">
           {line.officialLabel}
         </Span>
@@ -246,8 +255,8 @@ export function StatutoryStatementsWidget({
           { value: line.label },
           { value: line.officialLabel },
           { value: currency },
-          { value: line.current.toFixed(2), numeric: true },
-          { value: line.previous.toFixed(2), numeric: true },
+          { value: formatCsvAmount(line.current), numeric: true },
+          { value: formatCsvAmount(line.previous), numeric: true },
         ]),
       ),
     );
@@ -270,7 +279,7 @@ export function StatutoryStatementsWidget({
         actions={
           report?.available && csv ? (
             <DocumentTextExportButton
-              filename={`statutory-statements-${formatAccountingDateInput(report.toResponse) ?? "report"}.csv`}
+              filename={`statutory-statements-${slugifyReportCompany(report.reportCompanyName)}-${(report.reportCurrency ?? "cur").toLowerCase()}-${formatAccountingDateInput(report.fromResponse) ?? "start"}-to-${formatAccountingDateInput(report.toResponse) ?? "report"}.csv`}
               content={csv}
               mimeType="text/csv;charset=utf-8"
               downloadLabel={t("widget.download")}
@@ -297,6 +306,7 @@ export function StatutoryStatementsWidget({
               field={{
                 ...children.currency,
                 description: undefined,
+                placeholder: "widget.autoCurrency",
               }}
             />
           </Div>

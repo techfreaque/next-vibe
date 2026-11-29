@@ -20,6 +20,7 @@ interface DocumentTextExportProps {
   copyLabel: string;
   copiedLabel: string;
   copyErrorLabel: string;
+  variant?: "default" | "outline";
 }
 
 export function DocumentTextExportButton({
@@ -30,6 +31,7 @@ export function DocumentTextExportButton({
   copyLabel,
   copiedLabel,
   copyErrorLabel,
+  variant = "default",
 }: DocumentTextExportProps): JSX.Element {
   const logger = useWidgetLogger();
   const [lastCopy, setLastCopy] = useState<{
@@ -56,7 +58,12 @@ export function DocumentTextExportButton({
         : copyErrorLabel
       : copyLabel;
   return (
-    <Button type="button" size="sm" onClick={() => void handleClick()}>
+    <Button
+      type="button"
+      size="sm"
+      variant={variant}
+      onClick={() => void handleClick()}
+    >
       {supportsTextFileDownload ? (
         <Download className="h-4 w-4" />
       ) : (

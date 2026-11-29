@@ -21,8 +21,9 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import type { JSX } from "react";
+import { type JSX, useMemo } from "react";
 
+import { DocumentTextExportButton } from "@/finance/document-text-export";
 import { ReportRangeControl } from "@/finance/report-period-control";
 
 import { formatAccountingDateInput } from "../../shared/calendar-date";
@@ -32,6 +33,7 @@ import {
   ReportReadState,
 } from "../balance-sheet/report-controls";
 import { reportAmountClass } from "../report-amount-class";
+import { buildProfitLossCsv } from "../report-csv";
 import type definition from "./definition";
 import type { ProfitLossResponseOutput } from "./definition";
 
@@ -61,7 +63,15 @@ function SectionRow({
       >
         {item.code ?? item.accountId}
       </Button>
-      <Span className="flex-1 truncate">{item.name}</Span>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onDrill(item.accountId)}
+        className="h-auto min-w-0 flex-1 justify-start truncate p-0 text-left font-normal hover:underline cursor-pointer"
+      >
+        {item.name}
+      </Button>
       <Span className={`text-right ${reportAmountClass(item.amount)}`}>
         {formatAmount(item.amount)}
       </Span>
@@ -133,12 +143,68 @@ export function ProfitLossWidget({
       void (async (): Promise<void> => {
         const def =
           await import("@/chart-of-accounts/ledger/[accountId]/definition");
+        const startDay = formatAccountingDateInput(data?.fromResponse) ?? from;
+        const endDay = formatAccountingDateInput(data?.toResponse) ?? to;
         navigation.push(def.default.GET, {
           urlPathParams: { accountId },
+          data:
+            startDay && endDay
+              ? {
+                  dateFrom: new Date(`${startDay}T00:00:00.000Z`),
+                  dateTo: new Date(`${endDay}T00:00:00.000Z`),
+                }
+              : undefined,
         });
       })();
     };
   };
+
+  const csvExport = useMemo(() => {
+    if (!ready || data?.revenue === undefined) {
+      return null;
+    }
+    const fromDay = formatAccountingDateInput(data.fromResponse) ?? "start";
+    const toDay = formatAccountingDateInput(data.toResponse) ?? "end";
+    return buildProfitLossCsv({
+      companyName: data.reportCompanyName,
+      fromDate: fromDay,
+      toDate: toDay,
+      currency: data.reportCurrency ?? "",
+      headers: {
+        company: t("profitLoss.companyId.label"),
+        from: t("profitLoss.from.label"),
+        to: t("profitLoss.to.label"),
+        currency: t("reports.currency"),
+        section: t("reports.widget.section"),
+        code: t("profitLoss.response.code"),
+        account: t("profitLoss.response.name"),
+        amount: t("profitLoss.response.amount"),
+      },
+      revenueLabel: t("profitLoss.response.revenue"),
+      revenueTotalLabel: t("profitLoss.response.totalRevenue"),
+      revenue: data.revenue,
+      totalRevenue: data.totalRevenue ?? 0,
+      expensesLabel: t("profitLoss.response.expenses"),
+      expensesTotalLabel: t("profitLoss.response.totalExpenses"),
+      expenses: data.expenses ?? [],
+      totalExpenses: data.totalExpenses ?? 0,
+      summarySectionLabel: t("reports.widget.summary"),
+      summaryRows: [
+        {
+          label: t("profitLoss.response.grossProfit"),
+          amount: data.grossProfit ?? 0,
+        },
+        {
+          label: t("profitLoss.response.operatingProfit"),
+          amount: data.operatingProfit ?? 0,
+        },
+        {
+          label: t("profitLoss.response.netProfit"),
+          amount: data.netProfit ?? 0,
+        },
+      ],
+    });
+  }, [data, ready, t]);
 
   return (
     <WidgetShell layout="page">
@@ -148,10 +214,24 @@ export function ProfitLossWidget({
         subtitle={t("profitLoss.description")}
         actions={
           interactive && (
-            <ReportMenu
-              current="profitLoss"
-              companyId={companyId || data?.reportCompanyId}
-            />
+            <Div className="flex flex-wrap items-center gap-2">
+              {csvExport && (
+                <DocumentTextExportButton
+                  variant="outline"
+                  filename={csvExport.filename}
+                  content={csvExport.content}
+                  mimeType="text/csv;charset=utf-8"
+                  downloadLabel={t("reports.widget.downloadCsv")}
+                  copyLabel={t("reports.widget.copyCsv")}
+                  copiedLabel={t("reports.widget.copiedCsv")}
+                  copyErrorLabel={t("reports.widget.copyFailed")}
+                />
+              )}
+              <ReportMenu
+                current="profitLoss"
+                companyId={companyId || data?.reportCompanyId}
+              />
+            </Div>
           )
         }
       />
@@ -256,7 +336,7 @@ export function ProfitLossWidget({
 
           <Div className="rounded-md border overflow-hidden">
             <Div className="px-4 py-2 bg-muted/50 border-b text-xs font-semibold text-muted-foreground">
-              {t("profitLoss.response.grossProfit")}
+              {t("reports.widget.summary")}
             </Div>
             <Div className="p-2 flex flex-col gap-1">
               <SectionTotal

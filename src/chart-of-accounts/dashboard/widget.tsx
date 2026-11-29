@@ -43,7 +43,12 @@ const NAV_ICONS = {
   balanceSheet: "scale",
   profitLoss: "trending-up",
   trialBalance: "bar-chart",
+  statutoryStatements: "file-text",
   taxReport: "banknote",
+  vatReturn: "file-text",
+  bank: "wallet",
+  exchangeRates: "globe",
+  journalExport: "download",
   companies: "building",
   invoices: "receipt",
   bills: "file-text",
@@ -171,9 +176,31 @@ export function AccountingDashboardWidget(
   const handleNavTaxReport = handleNavGet(
     () => import("@/tax/report/definition"),
   );
+  const handleNavVatReturn = handleNavGet(
+    () => import("@/tax/vat-return/definition"),
+  );
+  const handleNavStatutory = handleNavGet(
+    () => import("../reports/statutory-statements/definition"),
+  );
+  const handleNavBank = handleNavGet(
+    () => import("@/finance/bank/list/definition"),
+  );
+  const handleNavExchangeRates = handleNavGet(
+    () => import("../exchange-rates/list/definition"),
+    false,
+  );
+  const handleNavJournalExport = handleNavGet(
+    () => import("../reports/journal-export/definition"),
+  );
   const handleNavSetup = handleNavPost(() => import("../setup/definition"));
   const handleNavCreatePeriod = handleNavPost(
     () => import("../period/create/definition"),
+  );
+  const handleNavCreateJournal = handleNavPost(
+    () => import("../journal/create/definition"),
+  );
+  const handleNavCreateInvoice = handleNavPost(
+    () => import("@/payment/invoice/create/definition"),
   );
   const handleNavCompanies = handleNavGet(
     () => import("@/companies/list/definition"),
@@ -204,7 +231,41 @@ export function AccountingDashboardWidget(
       padding={embedded ? "none" : "md"}
       className="min-w-0"
     >
-      {!embedded && <WidgetHeader size="page" title={t("dashboard.title")} />}
+      {!embedded && (
+        <WidgetHeader
+          size="page"
+          title={t("dashboard.title")}
+          actions={
+            isInteractive &&
+            hasCompany &&
+            (data?.canPost ||
+              data?.canConfigure ||
+              data?.primaryActionAlias === "coa-journal-create") ? (
+              <Div className="flex flex-wrap items-center gap-2">
+                {(data?.canPost ?? data?.canConfigure) && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={handleNavCreateInvoice}
+                  >
+                    {t("dashboard.widget.newInvoice")}
+                  </Button>
+                )}
+                {data?.primaryActionAlias === "coa-journal-create" && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleNavCreateJournal}
+                  >
+                    {t("dashboard.widget.newEntry")}
+                  </Button>
+                )}
+              </Div>
+            ) : undefined
+          }
+        />
+      )}
       {isInteractive && (
         <Div className="flex min-w-0 flex-wrap items-center gap-2">
           <DocumentScopePicker
@@ -396,9 +457,34 @@ export function AccountingDashboardWidget(
                   onClick={handleNavTrialBalance}
                 />
                 <NavCard
+                  label={t("dashboard.widget.statutoryStatements")}
+                  iconKey="statutoryStatements"
+                  onClick={handleNavStatutory}
+                />
+                <NavCard
+                  label={t("dashboard.widget.vatReturn")}
+                  iconKey="vatReturn"
+                  onClick={handleNavVatReturn}
+                />
+                <NavCard
                   label={t("dashboard.widget.taxReport")}
                   iconKey="taxReport"
                   onClick={handleNavTaxReport}
+                />
+                <NavCard
+                  label={t("dashboard.widget.bank")}
+                  iconKey="bank"
+                  onClick={handleNavBank}
+                />
+                <NavCard
+                  label={t("dashboard.widget.exchangeRates")}
+                  iconKey="exchangeRates"
+                  onClick={handleNavExchangeRates}
+                />
+                <NavCard
+                  label={t("dashboard.widget.journalExport")}
+                  iconKey="journalExport"
+                  onClick={handleNavJournalExport}
                 />
                 <NavCard
                   label={t("dashboard.widget.companies")}

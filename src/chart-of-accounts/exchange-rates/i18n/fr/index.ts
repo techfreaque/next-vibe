@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
       "Aucun taux de change enregistré. Synchronisez les taux BCE ou ajoutez un taux manuel.",
     countLabel: "Taux enregistrés",
     latestDate: "Dernière date",
+    sourceEcb: "BCE",
+    sourceManual: "Manuel",
     success: "Taux de change chargés",
   },
   set: {
@@ -72,6 +74,8 @@ export const translations: typeof enTranslations = {
     unrealizedDelta: "Écart latent",
     previewBanner: "Aperçu uniquement. Aucune écriture comptabilisée.",
     postedBanner: "Écriture de réévaluation de change comptabilisée.",
+    parametersSection: "Paramètres de réévaluation",
+    openJournal: "Ouvrir l'écriture",
   },
   errors: {
     validation: {

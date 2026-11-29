@@ -63,6 +63,7 @@ export const translations: typeof enTranslations = {
       "Ihre Salden stehen in keiner Zeile. Buchen Sie sie auf ein Konto des amtlichen Kontenrahmens um oder korrigieren Sie die Kontonummer.",
     disclaimer:
       "Wir liefern Werkzeuge, keine Steuerberatung. Prüfen Sie Einreichungen mit Ihrer Steuerberatung.",
+    autoCurrency: "Automatisch",
     download: "CSV herunterladen",
     copy: "CSV kopieren",
     copied: "CSV kopiert",

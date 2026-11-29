@@ -31,6 +31,8 @@ export const translations: typeof enTranslations = {
     empty: "अभी कोई एक्सचेंज रेट स्टोर नहीं। ECB के दैनिक रेट सिंक करें या मैन्युअल रेट जोड़ें।",
     countLabel: "स्टोर किए रेट",
     latestDate: "आख़िरी रेट की तारीख़",
+    sourceEcb: "ECB",
+    sourceManual: "मैनुअल",
     success: "एक्सचेंज रेट लोड हुए",
   },
   set: {
@@ -69,6 +71,8 @@ export const translations: typeof enTranslations = {
     unrealizedDelta: "अवास्तविक FX",
     previewBanner: "सिर्फ़ प्रीव्यू। कोई जर्नल एंट्री पोस्ट नहीं हुई।",
     postedBanner: "अवास्तविक FX रीवैल्यूएशन जर्नल एंट्री पोस्ट हुई।",
+    parametersSection: "पुनर्मूल्यांकन सेटिंग्स",
+    openJournal: "जर्नल एंट्री खोलें",
   },
   errors: {
     validation: {

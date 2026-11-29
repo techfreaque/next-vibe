@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
       "Noch keine Wechselkurse gespeichert. EZB-Tageskurse abrufen oder manuellen Kurs erfassen.",
     countLabel: "Gespeicherte Kurse",
     latestDate: "Letztes Kursdatum",
+    sourceEcb: "EZB",
+    sourceManual: "Manuell",
     success: "Wechselkurse geladen",
   },
   set: {
@@ -72,6 +74,8 @@ export const translations: typeof enTranslations = {
     unrealizedDelta: "Unrealisierte Differenz",
     previewBanner: "Nur Vorschau. Es wurden keine Buchungen erzeugt.",
     postedBanner: "Unrealisierte Fremdwährungsbewertung gebucht.",
+    parametersSection: "Bewertungsparameter",
+    openJournal: "Buchungssatz öffnen",
   },
   errors: {
     validation: {

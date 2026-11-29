@@ -61,6 +61,7 @@ export const translations: typeof enTranslations = {
     unmappedDescription:
       "इनका बैलेंस किसी लाइन में नहीं है। इन्हें आधिकारिक चार्ट के किसी अकाउंट में ले जाएँ या कोड ठीक करें।",
     disclaimer: "हम टूलिंग देते हैं, टैक्स सलाह नहीं। फ़ाइलिंग अपने टैक्स सलाहकार से जाँचें।",
+    autoCurrency: "स्वचालित",
     download: "CSV डाउनलोड करें",
     copy: "CSV कॉपी करें",
     copied: "CSV कॉपी हुई",

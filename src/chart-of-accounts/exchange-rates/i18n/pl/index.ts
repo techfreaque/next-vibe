@@ -32,6 +32,8 @@ export const translations: typeof enTranslations = {
       "Brak zapisanych kursów walut. Pobierz dzienne kursy EBC lub dodaj kurs ręczny.",
     countLabel: "Zapisane kursy",
     latestDate: "Ostatnia data kursu",
+    sourceEcb: "EBC",
+    sourceManual: "Ręczny",
     success: "Wczytano kursy walut",
   },
   set: {
@@ -71,6 +73,8 @@ export const translations: typeof enTranslations = {
     unrealizedDelta: "Różnica niezrealizowana",
     previewBanner: "Tylko podgląd. Nie zaksięgowano żadnych zapisów.",
     postedBanner: "Zaksięgowano niezrealizowaną wycenę FX.",
+    parametersSection: "Parametry wyceny",
+    openJournal: "Otwórz zapis księgowy",
   },
   errors: {
     validation: {

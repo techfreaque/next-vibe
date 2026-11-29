@@ -4,9 +4,17 @@ import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { BookOpen } from "next-vibe/ui/components/icons/BookOpen";
+import { Download } from "next-vibe/ui/components/icons/Download";
 import { Plus } from "next-vibe/ui/components/icons/Plus";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { RecordTable } from "next-vibe/ui/components/record-table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "next-vibe/ui/components/select";
 import { Skeleton } from "next-vibe/ui/components/skeleton";
 import { Span } from "next-vibe/ui/components/span";
 import {
@@ -25,13 +33,17 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetNavigation,
   useWidgetOnSubmit,
   useWidgetResponse,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
 import { type JSX, useEffect, useRef } from "react";
+import { z } from "zod";
 
 import {
   useToolCompanyId,
@@ -42,9 +54,13 @@ import { DocumentScopePicker } from "@/finance/document-list-ui";
 import {
   JournalEntryStatus,
   JournalEntryStatusOptions,
+  JournalSourceTypeDB,
   JournalSourceTypeOptions,
 } from "../../enum";
+import periodListDefinition from "../../period/list/definition";
 import type definition from "./definition";
+
+const ALL_SOURCES = "__all__";
 
 function companyCell(name: string | null): JSX.Element {
   return <Span className="whitespace-nowrap">{name ?? "-"}</Span>;
@@ -123,6 +139,80 @@ export function CoaJournalListWidget(
       const def = await import("../../period/list/definition");
       navigation.push(def.default.GET, {});
     })();
+  };
+
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const watchedCompanyId = form.watch("companyId") ?? toolCompanyId;
+  const watchedPeriodId = form.watch("periodId");
+  const companyPeriods = useApiQuery({
+    endpoint: periodListDefinition.GET,
+    requestData: { companyId: watchedCompanyId },
+    options: {
+      enabled: interactive && Boolean(watchedCompanyId && watchedPeriodId),
+    },
+    logger,
+    user,
+  }).data?.periods;
+
+  const handleExport = (): void => {
+    void (async (): Promise<void> => {
+      const def = await import("../../reports/journal-export/definition");
+      const currentCompanyId = form.getValues("companyId") ?? toolCompanyId;
+      const currentPeriodId = form.getValues("periodId");
+      const rawDateFrom = form.getValues("dateFrom")?.trim();
+      const rawDateTo = form.getValues("dateTo")?.trim();
+      const matchedPeriod = currentPeriodId
+        ? companyPeriods?.find(
+            (p) => p.id === currentPeriodId && p.companyId === currentCompanyId,
+          )
+        : undefined;
+      const parsedDateFrom =
+        rawDateFrom && /^\d{4}-\d{2}-\d{2}$/u.test(rawDateFrom)
+          ? new Date(`${rawDateFrom}T00:00:00.000Z`)
+          : matchedPeriod
+            ? new Date(matchedPeriod.startDate)
+            : undefined;
+      const parsedDateTo =
+        rawDateTo && /^\d{4}-\d{2}-\d{2}$/u.test(rawDateTo)
+          ? new Date(`${rawDateTo}T00:00:00.000Z`)
+          : matchedPeriod
+            ? new Date(matchedPeriod.endDate)
+            : undefined;
+      const parsedStatus = z
+        .enum([JournalEntryStatus.POSTED, JournalEntryStatus.REVERSED])
+        .safeParse(form.getValues("status"));
+      const parsedSource = z
+        .enum(JournalSourceTypeDB)
+        .safeParse(form.getValues("sourceType"));
+      navigation.push(def.default.GET, {
+        data: currentCompanyId
+          ? {
+              companyId: currentCompanyId,
+              ...(currentPeriodId ? { periodId: currentPeriodId } : {}),
+              ...(parsedDateFrom ? { dateFrom: parsedDateFrom } : {}),
+              ...(parsedDateTo ? { dateTo: parsedDateTo } : {}),
+              ...(parsedStatus.success ? { status: parsedStatus.data } : {}),
+              ...(parsedSource.success
+                ? { sourceType: parsedSource.data }
+                : {}),
+            }
+          : undefined,
+      });
+    })();
+  };
+
+  const selectedStatus = form.watch("status") ?? "";
+  const selectedSource = form.watch("sourceType") ?? "";
+  const applyStatus = (nextStatus?: string): void => {
+    form.setValue("status", nextStatus, { shouldDirty: true });
+    form.setValue("page", 1, { shouldDirty: true });
+    onSubmit?.();
+  };
+  const applySource = (nextSource?: string): void => {
+    form.setValue("sourceType", nextSource, { shouldDirty: true });
+    form.setValue("page", 1, { shouldDirty: true });
+    onSubmit?.();
   };
 
   const entries = data?.entries ?? [];
@@ -328,29 +418,91 @@ export function CoaJournalListWidget(
         }
         actions={
           showActions && (
-            <>
-              <Button type="button" variant="outline" onClick={handlePeriods}>
+            <Div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleExport}
+                className="gap-1.5"
+              >
+                <Download className="size-4" aria-hidden="true" />
+                {t("reports.widget.downloadCsv")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handlePeriods}
+              >
                 {t("journalList.widget.periodsButton")}
               </Button>
-              <Button type="button" onClick={handleCreate}>
+              <Button type="button" size="sm" onClick={handleCreate}>
                 <Plus className="size-4" aria-hidden="true" />
                 {t("journalList.widget.createButton")}
               </Button>
-            </>
+            </Div>
           )
         }
       />
-      {interactive && !toolCompanyId && (
-        <Div className="flex flex-wrap items-end gap-2 rounded-lg border bg-card p-3">
-          <DocumentScopePicker
-            kind="company"
-            value={companyId}
-            appliedLabel={
-              workspace?.companies.find(({ id }) => id === companyId)?.name
-            }
-            onSelect={chooseCompany}
-            onClear={() => chooseCompany()}
-          />
+      {interactive && !isPickerMode && (
+        <Div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3">
+          <Div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              variant={!selectedStatus ? "default" : "outline"}
+              onClick={() => applyStatus(undefined)}
+            >
+              {t("journalList.status.placeholder")}
+            </Button>
+            {JournalEntryStatusOptions.map((opt) => (
+              <Button
+                key={opt.value}
+                type="button"
+                size="sm"
+                variant={selectedStatus === opt.value ? "default" : "outline"}
+                onClick={() => applyStatus(opt.value)}
+              >
+                {t(opt.label)}
+              </Button>
+            ))}
+          </Div>
+          <Div className="flex flex-wrap items-center gap-2">
+            {!toolCompanyId && (
+              <DocumentScopePicker
+                kind="company"
+                value={companyId}
+                appliedLabel={
+                  workspace?.companies.find(({ id }) => id === companyId)?.name
+                }
+                onSelect={chooseCompany}
+                onClear={() => chooseCompany()}
+              />
+            )}
+            <Select
+              value={selectedSource || ALL_SOURCES}
+              onValueChange={(value) =>
+                applySource(value === ALL_SOURCES ? undefined : value)
+              }
+            >
+              <SelectTrigger className="w-44">
+                <SelectValue
+                  placeholder={t("journalList.sourceType.placeholder")}
+                />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL_SOURCES}>
+                  {t("journalList.sourceType.placeholder")}
+                </SelectItem>
+                {JournalSourceTypeOptions.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {t(opt.label)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Div>
         </Div>
       )}
       {body}

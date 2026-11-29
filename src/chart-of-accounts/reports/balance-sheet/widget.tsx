@@ -23,13 +23,15 @@ import {
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import type { JSX } from "react";
+import { type JSX, useMemo } from "react";
 
+import { DocumentTextExportButton } from "@/finance/document-text-export";
 import { ReportAsOfControl } from "@/finance/report-period-control";
 
 import { AccountSubtype } from "../../enum";
 import { formatAccountingDateInput } from "../../shared/calendar-date";
 import { reportAmountClass } from "../report-amount-class";
+import { buildBalanceSheetCsv } from "../report-csv";
 import type definition from "./definition";
 import type { BalanceSheetResponseOutput } from "./definition";
 import {
@@ -68,9 +70,16 @@ function AccountLine({
       >
         {item.code}
       </Button>
-      <Span className="min-w-0 flex-1 truncate" title={item.name}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        onClick={onDrill(item.accountId)}
+        className="h-auto min-w-0 flex-1 justify-start truncate p-0 text-left font-normal hover:underline cursor-pointer"
+        title={item.name}
+      >
         {item.name}
-      </Span>
+      </Button>
       {subtypeLabel && (
         <Span
           className="hidden max-w-32 truncate text-xs text-muted-foreground @md:block"
@@ -178,12 +187,70 @@ export function BalanceSheetWidget(
       void (async (): Promise<void> => {
         const def =
           await import("@/chart-of-accounts/ledger/[accountId]/definition");
+        const endDay =
+          formatAccountingDateInput(data?.asOfDateResponse) ?? asOf;
+        const startDay = endDay ? `${endDay.slice(0, 4)}-01-01` : undefined;
         navigation.push(def.default.GET, {
           urlPathParams: { accountId },
+          data:
+            startDay && endDay
+              ? {
+                  dateFrom: new Date(`${startDay}T00:00:00.000Z`),
+                  dateTo: new Date(`${endDay}T00:00:00.000Z`),
+                }
+              : undefined,
         });
       })();
     };
   };
+
+  const csvExport = useMemo(() => {
+    if (!ready || data?.assets === undefined) {
+      return null;
+    }
+    const reportDay =
+      formatAccountingDateInput(data.asOfDateResponse) ?? "report";
+    return buildBalanceSheetCsv({
+      companyName: data.reportCompanyName,
+      asOfDate: reportDay,
+      currency: data.reportCurrency ?? "",
+      headers: {
+        company: t("balanceSheet.companyId.label"),
+        asOf: t("balanceSheet.asOfDate.label"),
+        currency: t("reports.currency"),
+        section: t("reports.widget.section"),
+        code: t("trialBalance.response.code"),
+        account: t("trialBalance.response.name"),
+        balance: t("trialBalance.response.balance"),
+      },
+      sections: [
+        {
+          label: t("balanceSheet.response.assets"),
+          totalLabel: t("balanceSheet.response.totalAssets"),
+          total: data.totalAssets ?? 0,
+          items: data.assets,
+        },
+        {
+          label: t("balanceSheet.response.liabilities"),
+          totalLabel: t("balanceSheet.response.totalLiabilities"),
+          total: data.totalLiabilities ?? 0,
+          items: data.liabilities ?? [],
+        },
+        {
+          label: t("balanceSheet.response.equity"),
+          totalLabel: t("balanceSheet.response.totalEquity"),
+          total: data.totalEquity ?? 0,
+          items: data.equity ?? [],
+          extraLine: data.unclosedEarnings
+            ? {
+                label: t("balanceSheet.response.unclosedEarnings"),
+                amount: data.unclosedEarnings,
+              }
+            : undefined,
+        },
+      ],
+    });
+  }, [data, ready, t]);
 
   return (
     <WidgetShell layout="page">
@@ -193,10 +260,24 @@ export function BalanceSheetWidget(
         subtitle={t("balanceSheet.description")}
         actions={
           interactive && (
-            <ReportMenu
-              current="balanceSheet"
-              companyId={companyId || data?.reportCompanyId}
-            />
+            <Div className="flex flex-wrap items-center gap-2">
+              {csvExport && (
+                <DocumentTextExportButton
+                  variant="outline"
+                  filename={csvExport.filename}
+                  content={csvExport.content}
+                  mimeType="text/csv;charset=utf-8"
+                  downloadLabel={t("reports.widget.downloadCsv")}
+                  copyLabel={t("reports.widget.copyCsv")}
+                  copiedLabel={t("reports.widget.copiedCsv")}
+                  copyErrorLabel={t("reports.widget.copyFailed")}
+                />
+              )}
+              <ReportMenu
+                current="balanceSheet"
+                companyId={companyId || data?.reportCompanyId}
+              />
+            </Div>
           )
         }
       />
