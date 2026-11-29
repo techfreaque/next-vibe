@@ -156,7 +156,11 @@ export class PublicCapRepository {
     const limit = event.subCap ?? event.capAmount;
     const used =
       event.subCap === undefined ? event.spendToday : event.subCapSpend;
-    logger.warn(
+    // pool-reserved = user's own reply in flight is holding their free-tier
+    // credits (OutOfCreditsCard shows the inFlight spinner). Keep threshold,
+    // fail-closed, and daily/IP/lead cap refusals at warn.
+    const logFn = event.kind === "pool-reserved" ? logger.info : logger.warn;
+    logFn.bind(logger)(
       isThreshold
         ? `[PublicCap] ${event.kind}: shared free-tier pool spend crossed`
         : `[PublicCap] ${event.kind}: ${actorLabel} request refused`,

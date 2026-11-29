@@ -204,6 +204,9 @@ function v1WireErrorResponse(
   });
 }
 
+/** The chat stream endpoint, whose 402 renders the OutOfCreditsCard. */
+const AI_STREAM_ENDPOINT_PATH = "vibe/agent/ai-stream/stream";
+
 export function wrapErrorResponse(
   error: ErrorResponseType,
   logger: EndpointLogger,
@@ -242,7 +245,14 @@ export function wrapErrorResponse(
     // the locale, which split one class into one row per sentence and
     // language (16 rows for "exceeds your free limit"); it moves under
     // refusalDetail so the class is one row per endpoint + error key.
-    logger.warn(
+    // The chat stream answers it with the verified OutOfCreditsCard (signup,
+    // top-up, lighter model, in-flight hold), so there it is an info business
+    // event. Every other endpoint (media studio, TTS, /v1) stays at warn
+    // until its out-of-credits UX is verified the same way.
+    (classMeta.endpointPath === AI_STREAM_ENDPOINT_PATH
+      ? logger.info
+      : logger.warn
+    ).bind(logger)(
       `API Error:\npayment refused [${error.errorType.errorKey} / ${String(errorCode)}]`,
       {
         ...classMeta,

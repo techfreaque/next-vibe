@@ -146,41 +146,46 @@ export function ErrorMessageBubble({
       skill: message.skill,
       errorText: errorText.slice(0, 300),
     };
-    (isServerLoggedRefusal ? logger.warn : logger.error).bind(logger)(
-      "Chat: Error message bubble shown to user",
-      {
-        component: "ErrorMessageBubble",
-        errorType: message.errorType,
-        errorCode: message.errorCode,
-        structuredErrorCode,
-        structuredErrorKey,
-        streamErrorKey: message.metadata?.streamError?.key,
-        streamErrorStatus: message.metadata?.streamError?.status,
-        followsPartialAnswer: followsPartial,
-        presentedErrorCode:
-          message.metadata?.streamError?.status ??
-          structuredErrorCode ??
-          message.errorCode,
-        errorPayloadFormat: structuredErrorKey ? "structured" : "plain",
-        localOnly: message.metadata?.isLocalOnly === true,
-        presentationContext: {
-          hasFailedUserMessage: failedUserMessageId !== null,
-          actor: user.isPublic ? "guest" : "account",
-          retriesAvailable: canRetry,
-          continuesAvailable: canContinue,
-        },
-        ageMs,
-        // A credit refusal bubble is one class per error key: the translated
-        // amounts, model and thread go outside the fingerprint (2026-11-27:
-        // 58 rows, one per sentence x locale x folder). The server's
-        // "[AI Stream] Turn cut short" / "Setup failed" row holds the numbers.
-        serverRow:
-          message.errorType === StreamErrorType.CONTENT_FILTERED
-            ? "[AI Stream] Provider content filter triggered"
-            : null,
-        ...(isServerLoggedRefusal ? { refusalDetail: occurrence } : occurrence),
+    // A credit refusal renders as OutOfCreditsCard (not an error bubble):
+    // log it as an info business event once verified, keeping real errors
+    // and content-filter refusals at error/warn.
+    const logFn = isCreditRefusal
+      ? logger.info
+      : isServerLoggedRefusal
+        ? logger.warn
+        : logger.error;
+    logFn.bind(logger)("Chat: Error message bubble shown to user", {
+      component: "ErrorMessageBubble",
+      errorType: message.errorType,
+      errorCode: message.errorCode,
+      structuredErrorCode,
+      structuredErrorKey,
+      streamErrorKey: message.metadata?.streamError?.key,
+      streamErrorStatus: message.metadata?.streamError?.status,
+      followsPartialAnswer: followsPartial,
+      presentedErrorCode:
+        message.metadata?.streamError?.status ??
+        structuredErrorCode ??
+        message.errorCode,
+      errorPayloadFormat: structuredErrorKey ? "structured" : "plain",
+      localOnly: message.metadata?.isLocalOnly === true,
+      presentationContext: {
+        hasFailedUserMessage: failedUserMessageId !== null,
+        actor: user.isPublic ? "guest" : "account",
+        retriesAvailable: canRetry,
+        continuesAvailable: canContinue,
       },
-    );
+      ageMs,
+      // A credit refusal bubble is one class per error key: the translated
+      // amounts, model and thread go outside the fingerprint (2026-11-27:
+      // 58 rows, one per sentence x locale x folder). The server's
+      // "[AI Stream] Turn cut short" / "Setup failed" row holds the numbers.
+      serverRow:
+        message.errorType === StreamErrorType.CONTENT_FILTERED
+          ? "[AI Stream] Provider content filter triggered"
+          : null,
+      ...(isServerLoggedRefusal ? { refusalDetail: occurrence } : occurrence),
+    });
   }, [
     canContinue,
     canRetry,
@@ -374,6 +379,10 @@ export function ErrorMessageBubble({
             errorData?.errorType?.errorKey ??
               message.metadata?.streamError?.key,
           )}
+          allowance={
+            errorData?.allowance ?? message.metadata?.streamError?.allowance
+          }
+          currentModelId={message.model ?? undefined}
         />
       </Div>
     );

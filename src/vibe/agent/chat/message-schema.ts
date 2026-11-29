@@ -12,7 +12,10 @@
 
 import { dateSchema } from "next-vibe/core/definition/common.schema";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
-import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import {
+  allowanceRefusalSchema,
+  type ErrorResponseType,
+} from "next-vibe/core/route/response.schema";
 import { WidgetDataSchema } from "next-vibe/core/utils/json";
 import { CallbackModeDB } from "next-vibe/execute-tool/constants";
 import { z } from "zod";
@@ -144,7 +147,13 @@ export const messageMetadataSchema: z.ZodType<MessageMetadata> = z.object({
   stepCreditCost: tolerant(z.number()),
   finishReason: tolerant(z.string()),
   streamingTime: tolerant(z.number()),
-  streamError: tolerant(z.object({ key: z.string(), status: z.number() })),
+  streamError: tolerant(
+    z.object({
+      key: z.string(),
+      status: z.number(),
+      allowance: tolerant(allowanceRefusalSchema),
+    }),
+  ),
   turnStepLimit: tolerant(z.number().int().positive()),
 
   // Streaming / reasoning flags

@@ -58,7 +58,10 @@ const vector1024 = customType<{
 });
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import type { DefaultFolderId } from "next-vibe/core/execution-context";
-import type { ErrorResponseType } from "next-vibe/core/route/response.schema";
+import type {
+  AllowanceRefusal,
+  ErrorResponseType,
+} from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { createRelationalDb } from "next-vibe/database/relational";
 import type { CallbackModeValue } from "next-vibe/execute-tool/constants";
@@ -207,7 +210,11 @@ export type MessageMetadata = {
   stepCreditCost?: number;
   finishReason?: string;
   streamingTime?: number;
-  streamError?: { key: string; status: number };
+  streamError?: {
+    key: string;
+    status: number;
+    allowance?: AllowanceRefusal;
+  };
   turnStepLimit?: number;
 
   // Reasoning metadata (for ASSISTANT messages with reasoning)

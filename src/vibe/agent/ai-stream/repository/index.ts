@@ -1052,12 +1052,16 @@ export class AiStreamRepository {
         Boolean(cronTaskId) &&
         setupResult.errorType?.errorKey ===
           ErrorResponseTypes.PAYMENT_REQUIRED.errorKey;
+      const isCreditRefusal =
+        errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
       const logFn =
         errorCode >= 500
           ? logger.error
           : isCronCreditSkip
             ? logger.debug
-            : logger.warn;
+            : isCreditRefusal && isPersonTurn && !cronTaskId
+              ? logger.info
+              : logger.warn;
       const occurrence = {
         message: setupResult.message,
         actorContext: {
@@ -1077,8 +1081,6 @@ export class AiStreamRepository {
       // thread and translated amounts go under refusalDetail (outside the
       // fingerprint). 2026-11-27: 47 rows for one refusal class. The gate's
       // own row ("[PublicCap] <kind>", same requestId) carries the pool math.
-      const isCreditRefusal =
-        errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode;
       logFn("[AiStream] Setup failed", {
         errorType: errorCode,
         errorKey: setupResult.errorType.errorKey,

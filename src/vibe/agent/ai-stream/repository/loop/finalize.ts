@@ -562,7 +562,7 @@ export async function complete(
         (ctx.creditBudgetCapped &&
           (finishReason === "length" || (isEmptyAnswer && pausedAt === null))));
     if (budgetCut) {
-      logger.warn("[AI Stream] Turn cut short by the remaining balance", {
+      logger.info("[AI Stream] Turn cut short by the remaining balance", {
         // Class: where the budget cut and whether an answer survived. The
         // thread, model, step count and token caps are per occurrence and
         // stay out of the fingerprint (2026-11-27: 26 rows, one per model).

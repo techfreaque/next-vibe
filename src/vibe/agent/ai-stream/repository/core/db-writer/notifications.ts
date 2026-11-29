@@ -164,6 +164,7 @@ export async function emitErrorMessage(
   const streamError = {
     key: error.errorType.errorKey,
     status: error.errorType.errorCode,
+    ...(error.allowance ? { allowance: error.allowance } : {}),
   };
   w.deps.logger.info("AI stream error bubble created", {
     errorMessageId,

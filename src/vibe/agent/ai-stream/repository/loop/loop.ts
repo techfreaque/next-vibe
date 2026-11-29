@@ -320,7 +320,10 @@ export class StreamLoop implements StreamLoopState {
         return null;
       }
       const turnRemainingCredits = this.remainingCredits();
-      const remainingCredits = Math.min(turnRemainingCredits, held.availableCredits);
+      const remainingCredits = Math.min(
+        turnRemainingCredits,
+        held.availableCredits,
+      );
       ctx.creditBudgetStopped = true;
       ctx.creditBudgetNextStep = {
         inputTokens,
@@ -387,7 +390,10 @@ export class StreamLoop implements StreamLoopState {
     const refusal = await this.runPrepared();
     if (refusal && this.p.freeTierReservationId) {
       // These early refusals happen before the first provider request or debit.
-      await PublicCapRepository.releaseUnusedReservation(this.p.freeTierReservationId, this.p.logger);
+      await PublicCapRepository.releaseUnusedReservation(
+        this.p.freeTierReservationId,
+        this.p.logger,
+      );
     }
     return refusal;
   }
@@ -427,7 +433,9 @@ export class StreamLoop implements StreamLoopState {
     // What the refusal below reports: the turn budget, or less when other
     // in-flight requests of the pool hold part of it.
     let spendableCredits = remainingCredits;
-    let poolRefusal: Extract<RequestHoldOutcome, { kind: "refused" }> | undefined;
+    let poolRefusal:
+      | Extract<RequestHoldOutcome, { kind: "refused" }>
+      | undefined;
     if (cap.kind !== "unaffordable") {
       // The first request reserves like every later one (TurnCreditHolds).
       const held = await this.creditHolds.reserve({ inputTokens, cap });
@@ -458,9 +466,17 @@ export class StreamLoop implements StreamLoopState {
     if (cap.kind === "unaffordable") {
       // Setup may have narrowed the turn's budget to today's allowance. If
       // the wallet lock rejected this call, that earlier ceiling did not stop it.
+      const isInFlightHold = Boolean(
+        poolRefusal &&
+        this.p.freeTierReservationId &&
+        poolRefusal.spendable >= cap.requiredCredits &&
+        poolRefusal.reserved > 0,
+      );
       const limitingMessage = poolRefusal
-        ? this.p.freeTierReservationId && poolRefusal.spendable >= cap.requiredCredits && poolRefusal.reserved > 0
-          ? publicCapTranslation.scopedT(locale).t("repository.reservedByRunningReply")
+        ? isInFlightHold
+          ? publicCapTranslation
+              .scopedT(locale)
+              .t("repository.reservedByRunningReply")
           : undefined
         : dailyLimitMessage;
       const message =
@@ -472,8 +488,17 @@ export class StreamLoop implements StreamLoopState {
       const error = fail({
         message,
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+        ...(isInFlightHold
+          ? {
+              allowance: {
+                scope: "inFlight" as const,
+                remaining: Math.max(0, spendableCredits),
+                resetsAt: PublicCapRepository.nextReset().toISOString(),
+              },
+            }
+          : {}),
       });
-      this.p.logger.warn("[AI Stream] Balance refused prepared model request", {
+      this.p.logger.info("[AI Stream] Balance refused prepared model request", {
         // requiredCredits > remainingCredits proves the refusal; the model and
         // amounts are per occurrence (outside the fingerprint).
         refusalDetail: {

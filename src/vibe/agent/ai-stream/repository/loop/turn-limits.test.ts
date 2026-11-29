@@ -559,7 +559,7 @@ it.each([
       model,
       modelCost,
     });
-    const warn = spyOn(loop.p.logger, "warn").mockImplementation(() => {});
+    const info = spyOn(loop.p.logger, "info").mockImplementation(() => {});
 
     await loop.run();
 
@@ -574,7 +574,7 @@ it.each([
     expect(refusedStep.requiredCredits).toBeGreaterThan(
       refusedStep.remainingCredits,
     );
-    expect(warn).toHaveBeenCalledWith(
+    expect(info).toHaveBeenCalledWith(
       "[AI Stream] Turn cut short by the remaining balance",
       expect.objectContaining({
         balanceEvidence: expect.objectContaining({ gate: "turn-budget" }),
@@ -848,14 +848,13 @@ it("ends the loop when a later request's hold is refused and bills the finished 
     )
     .mockResolvedValue(success({ holdId: null, granted: 0, available: 0, spendable: 10, reserved: 10 }));
   const info = spyOn(loop.p.logger, "info");
-  const warn = spyOn(loop.p.logger, "warn");
 
   await loop.run();
 
   expect(replay).toHaveBeenCalledTimes(1);
   expect(loop.p.ctx.creditBudgetStopped).toBe(true);
   expect(loop.p.ctx.creditBudgetNextStep?.remainingCredits).toBe(0);
-  expect(warn).toHaveBeenCalledWith(
+  expect(info).toHaveBeenCalledWith(
     "[AI Stream] Turn cut short by the remaining balance",
     expect.objectContaining({
       balanceEvidence: expect.objectContaining({

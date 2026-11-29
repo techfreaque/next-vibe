@@ -38,6 +38,7 @@ import {
   type ChatMessage,
   chatMessages,
   chatThreads,
+  type MessageMetadata,
   type ToolCall,
 } from "../../../db";
 import {
@@ -555,19 +556,15 @@ export class MessagesRepository {
     user: JwtPayloadType;
     errorType: string;
     errorDetails?: Record<string, string | number | boolean | null>;
-    streamError?: { key: string; status: number };
+    streamError?: MessageMetadata["streamError"];
     turnStepLimit?: number;
     sequenceId?: string | null;
     logger: EndpointLogger;
   }): Promise<void> {
-    const metadata: Record<
-      string,
-      | string
-      | number
-      | boolean
-      | null
-      | Record<string, string | number | boolean | null>
-    > = {
+    const metadata: MessageMetadata & {
+      errorType: string;
+      errorDetails?: Record<string, string | number | boolean | null>;
+    } = {
       errorType: params.errorType,
     };
 

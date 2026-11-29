@@ -309,9 +309,13 @@ export function useAIStream(): UseAIStreamReturn {
           threadId: data.threadId,
           rootFolderId: data.rootFolderId,
         };
-        (isBrowserNetworkLoss || isCreditRefusal || isConsentRefusal
-          ? logger.warn
-          : logger.error
+        // Credit refusal: a normal product state with its verified recovery
+        // below (top-up / sign-up card), logged as an info business event.
+        (isCreditRefusal
+          ? logger.info
+          : isBrowserNetworkLoss || isConsentRefusal
+            ? logger.warn
+            : logger.error
         ).bind(logger)(label, {
           requestId: attempt.requestId,
           errorKey: errorType.errorKey,

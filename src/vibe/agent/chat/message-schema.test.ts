@@ -70,6 +70,42 @@ describe("messageMetadataSchema", () => {
     expect(result.isStreaming).toBe(false);
   });
 
+  it("preserves valid streamError.allowance and drops malformed allowance tolerantly", () => {
+    const valid = messageMetadataSchema.parse({
+      streamError: {
+        key: "errorTypes.payment_required",
+        status: 402,
+        allowance: {
+          scope: "inFlight",
+          remaining: 0,
+          resetsAt: "2026-11-30T00:00:00.000Z",
+        },
+      },
+    });
+    expect(valid.streamError).toEqual({
+      key: "errorTypes.payment_required",
+      status: 402,
+      allowance: {
+        scope: "inFlight",
+        remaining: 0,
+        resetsAt: "2026-11-30T00:00:00.000Z",
+      },
+    });
+
+    const malformed = messageMetadataSchema.parse({
+      streamError: {
+        key: "errorTypes.payment_required",
+        status: 402,
+        allowance: { scope: "bogus" },
+      },
+    });
+    expect(malformed.streamError).toEqual({
+      key: "errorTypes.payment_required",
+      status: 402,
+      allowance: undefined,
+    });
+  });
+
   it("keeps tool calls referencing removed model ids in pipelineSteps", () => {
     const result = messageMetadataSchema.parse({
       pipelineSteps: [

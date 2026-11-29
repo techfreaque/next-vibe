@@ -1350,7 +1350,7 @@ async function prepareAiStream(
       outputCap.kind === "unaffordable"
         ? Math.max(outputCap.requiredCredits, inputGate.inputCredits)
         : inputGate.inputCredits;
-    logger.warn("[Setup] Prepared prompt exceeds spendable credits", {
+    logger.info("[Setup] Prepared prompt exceeds spendable credits", {
       gate: inputGate.allowed ? "minimum-output" : "prompt-input",
       refusalDetail: {
         model: modelConfig.id,
