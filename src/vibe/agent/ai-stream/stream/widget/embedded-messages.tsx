@@ -22,7 +22,7 @@ const messagesEndpoint: MessagesEndpoint = { GET: messagesDefinition.GET };
 /**
  * Memoized embedded messages view.
  * Receives threadId as string (already narrowed by parent).
- * WS subscription is handled by MessagesWidget → ReadOnlyMessages internally.
+ * Seeded incognito transcripts live entirely in the widget.
  */
 export function EmbeddedMessagesView({
   threadId,
@@ -46,6 +46,7 @@ export function EmbeddedMessagesView({
   const logger = useWidgetLogger();
   const endpointOptions = useMemo(
     (): UseEndpointOptions<MessagesEndpoint> => ({
+      ...(initialData !== undefined && { subscribeToEvents: false }),
       read: {
         urlPathParams: { threadId },
         initialState: { rootFolderId },

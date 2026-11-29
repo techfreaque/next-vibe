@@ -533,11 +533,9 @@ function EndpointsPageInternal<
   ]);
 
   // Merge finalNavigation-aware mutation options and endpoint's built-in options.
-  // Auto-enable subscribeToEvents when the GET endpoint declares events — UNLESS
-  // a parent already owns the subscription via `endpointInstance`. In that case
-  // our own useEndpoint is render-only (its state is discarded below), so letting
-  // it subscribe too would double-apply every event (e.g. append-delta events
-  // would duplicate each streamed token: "The The user user").
+  // Default subscribeToEvents on for event-bearing GETs. A caller may disable
+  // it for offline data. If a parent already owns the subscription through
+  // endpointInstance, keep our render-only hook from applying events twice.
   const finalEndpointOptions = useMemo((): UseEndpointOptionsBase<T> => {
     const getEndpointDef = endpoint.GET;
     const hasEvents =
@@ -550,7 +548,7 @@ function EndpointsPageInternal<
       ...endpointOptions,
       ...(providedEndpointInstance
         ? { subscribeToEvents: false }
-        : hasEvents && !endpointOptions?.subscribeToEvents
+        : hasEvents && endpointOptions?.subscribeToEvents === undefined
           ? { subscribeToEvents: true }
           : {}),
     };
