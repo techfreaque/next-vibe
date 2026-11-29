@@ -8,6 +8,7 @@ import {
 import { identifyBrowserAutomation } from "./client-context";
 import {
   classifyResourceFailure,
+  describeConnectionTiming,
   classifyResponseSource,
   describeResourceResponse,
   resourceSourceKind,
@@ -15,6 +16,17 @@ import {
 } from "./resource-diagnostics";
 
 describe("browser failure attribution", () => {
+  it("distinguishes DNS, connection and TLS waits from masked phases", () => {
+    expect(describeConnectionTiming({
+      domainLookupStart: 11, domainLookupEnd: 31,
+      connectStart: 31, secureConnectionStart: 41, connectEnd: 91,
+    })).toEqual({dnsMs: 20, connectMs: 60, tlsMs: 50});
+    expect(describeConnectionTiming({
+      domainLookupStart: 11, domainLookupEnd: 11,
+      connectStart: 0, secureConnectionStart: 100, connectEnd: 90,
+    })).toEqual({dnsMs: 0, connectMs: null, tlsMs: null});
+  });
+
   it("distinguishes relative markup from resolved and missing resource sources", () => {
     expect(resourceSourceKind("/static/menu.svg")).toBe("root-relative");
     expect(resourceSourceKind("./menu.svg")).toBe("relative");

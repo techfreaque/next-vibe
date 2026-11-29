@@ -100,6 +100,9 @@ interface ResourceTimingEvidence {
   workerStartObserved: boolean | null;
   durationMs: number | null;
   decodedBodySize: number | null;
+  dnsMs: number | null;
+  connectMs: number | null;
+  tlsMs: number | null;
   responseWaitMs: number | null;
   responseReadMs: number | null;
   resourceStartedAtMs: number | null;
@@ -311,6 +314,28 @@ export function describeResourceResponse(
   };
 }
 
+function elapsedNetworkPhase(start: number, end: number): number | null {
+  return start > 0 && end >= start ? Math.round(end - start) : null;
+}
+
+/** Masked timings are zero. Equal nonzero endpoints indicate a reused or fast connection. */
+export function describeConnectionTiming(
+  entry: Pick<
+    PerformanceResourceTiming,
+    | "domainLookupStart"
+    | "domainLookupEnd"
+    | "connectStart"
+    | "connectEnd"
+    | "secureConnectionStart"
+  >,
+): Pick<ResourceTimingEvidence, "dnsMs" | "connectMs" | "tlsMs"> {
+  return {
+    dnsMs: elapsedNetworkPhase(entry.domainLookupStart, entry.domainLookupEnd),
+    connectMs: elapsedNetworkPhase(entry.connectStart, entry.connectEnd),
+    tlsMs: elapsedNetworkPhase(entry.secureConnectionStart, entry.connectEnd),
+  };
+}
+
 /** Resource Timing records evidence that the generic browser error event lacks. */
 export function resourceTiming(
   raw: string | null | undefined,
@@ -325,6 +350,9 @@ export function resourceTiming(
     workerStartObserved: null,
     durationMs: null,
     decodedBodySize: null,
+    dnsMs: null,
+    connectMs: null,
+    tlsMs: null,
     responseWaitMs: null,
     responseReadMs: null,
     resourceStartedAtMs: null,
@@ -403,6 +431,7 @@ export function resourceTiming(
       transferSize: entry.transferSize,
       durationMs: Math.round(entry.duration),
       ...describeResourceResponse(entry),
+      ...describeConnectionTiming(entry),
       resourceStartedAtMs: Math.round(performance.timeOrigin + entry.startTime),
       resourceReportedAtMs: empty.resourceReportedAtMs,
       resourceFailureKind: classifyResourceFailure(
