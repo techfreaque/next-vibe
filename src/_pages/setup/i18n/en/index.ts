@@ -64,7 +64,7 @@ export const translations = {
     title: "Connect AI",
     body: "Choose where the models come from. One option is enough. Add more any time.",
     byo: "Or bring your own keys",
-    moreProviders: "More providers",
+    keyLabel: "{{name}} API key",
     skip: "Skip for now",
     unbottled: {
       title: "Your unbottled.ai account",
@@ -95,22 +95,6 @@ export const translations = {
     },
   },
   fields: {
-    openRouter: {
-      label: "OpenRouter API key",
-      help: "Hundreds of models behind one key.",
-    },
-    venice: {
-      label: "Venice AI API key",
-      help: "Private, uncensored models.",
-    },
-    nanoGpt: {
-      label: "NanoGPT API key",
-      help: "Uncensored and abliterated models. Pay with crypto.",
-    },
-    openAi: {
-      label: "OpenAI API key",
-      help: "Image generation with the gpt-image models.",
-    },
     smtpHost: {
       label: "SMTP server",
       help: "Your mail server, like smtp.example.com.",

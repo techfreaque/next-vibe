@@ -205,13 +205,11 @@ export const translations: typeof enTranslations = {
         password: "Heslo pre unbottled.ai",
         signup: "Ešte nemáte účet? Vytvorte si ho zadarmo",
       },
-      openrouter: {
-        title: "Kľúč OpenRouter",
-        short: "Vlastný kľúč",
-        body: "OpenRouteru platíte priamo za to, čo použijete.",
-        key: "API kľúč",
-        keyPlaceholder: "sk-or-v1-...",
-        getKey: "Získať kľúč na openrouter.ai",
+      keys: {
+        title: "Vlastné API kľúče",
+        short: "Použite vlastné kľúče",
+        body: "Pridajte kľúče od ľubovoľného podporovaného poskytovateľa. Všetko je voliteľné: na začiatok stačí jeden.",
+        filled: "Pridané: {{count}}",
       },
       later: {
         title: "Nastaviť neskôr",
@@ -231,7 +229,7 @@ export const translations: typeof enTranslations = {
       unbottledInvalid: "Nesprávny e-mail alebo heslo pre unbottled.ai.",
       unbottledUnreachable:
         "unbottled.ai je teraz nedostupné. Pokračujte a pripojte ho neskôr v aplikácii, alebo to skúste znova.",
-      openrouter: "Vložte svoj API kľúč OpenRouter.",
+      keys: "Pridajte aspoň jeden kľúč alebo zvoľte Nastaviť neskôr.",
     },
     submit: "Uložiť a spustiť",
   },

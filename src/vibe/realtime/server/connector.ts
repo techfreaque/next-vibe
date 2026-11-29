@@ -27,6 +27,7 @@ import { z } from "zod";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { coreClientEnv } from "../../core/env-client";
 import { defaultLocale } from "../../core/i18n/core/config";
+import { trackBackgroundWork } from "../../core/utils/background-work";
 import { db } from "../../database";
 import { VibeMode } from "../../env/env-util";
 import { userLeadLinks } from "../../identity/lead/db";
@@ -630,7 +631,9 @@ class WsConnection {
    */
   doPullNow(): void {
     const { remoteUrl, token, leadId } = this.config;
-    void this.pullOnConnect(remoteUrl, token, leadId);
+    // Tracked so a one-shot CLI connect finishes the sync before it closes
+    // the database pool (a server process never waits on it).
+    trackBackgroundWork(this.pullOnConnect(remoteUrl, token, leadId));
   }
 
   private async pullOnConnect(
@@ -927,7 +930,7 @@ class WsConnection {
         })
         .where(eq(remoteConnections.id, conn.id));
 
-      this.logger.warn("[WsConnection] pull-on-connect complete", {
+      this.logger.info("[WsConnection] pull-on-connect complete", {
         instanceId: this.instanceId,
         syncPayloadKeys: data.syncPayloads
           ? Object.keys(data.syncPayloads)

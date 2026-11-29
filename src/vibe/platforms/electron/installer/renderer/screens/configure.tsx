@@ -11,8 +11,6 @@ import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { Clock } from "next-vibe/ui/components/icons/Clock";
 import { Cloud } from "next-vibe/ui/components/icons/Cloud";
 import { ExternalLink } from "next-vibe/ui/components/icons/ExternalLink";
-import { Eye } from "next-vibe/ui/components/icons/Eye";
-import { EyeOff } from "next-vibe/ui/components/icons/EyeOff";
 import { Key } from "next-vibe/ui/components/icons/Key";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Shield } from "next-vibe/ui/components/icons/Shield";
@@ -30,6 +28,8 @@ import { useState } from "react";
 import type { InstallerT } from "../../i18n";
 import type { AiMode } from "../../protocol";
 import { Notice, ScreenShell } from "../components";
+import { PasswordInput } from "../password-input";
+import { countProviderKeys, ProviderKeysPanel } from "../provider-keys";
 import type { ConfigDraft } from "../store";
 import { useInstaller } from "../store";
 
@@ -41,7 +41,7 @@ type FieldErrors = Partial<
 
 const AI_OPTIONS: ReadonlyArray<{ mode: AiMode; icon: IconComponent }> = [
   { mode: "unbottled", icon: Cloud },
-  { mode: "openrouter", icon: Key },
+  { mode: "keys", icon: Key },
   { mode: "later", icon: Clock },
 ];
 
@@ -70,46 +70,6 @@ function Field({
   );
 }
 
-function PasswordInput({
-  id,
-  value,
-  placeholder,
-  onChange,
-}: {
-  id: string;
-  value: string;
-  placeholder?: string;
-  onChange: (value: string) => void;
-}): JSX.Element {
-  const { t } = useInstaller();
-  const [visible, setVisible] = useState(false);
-  return (
-    <Div className="relative">
-      <Input
-        id={id}
-        type={visible ? "text" : "password"}
-        value={value}
-        placeholder={placeholder}
-        autoComplete="new-password"
-        spellCheck={false}
-        className="pr-10"
-        onChangeText={onChange}
-      />
-      <Button
-        variant="ghost"
-        size="icon"
-        className="absolute right-0 top-0 h-full w-10 text-muted-foreground"
-        title={visible ? t("configure.admin.hide") : t("configure.admin.show")}
-        onClick={() => {
-          setVisible(!visible);
-        }}
-      >
-        {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-      </Button>
-    </Div>
-  );
-}
-
 export function validateConfig(
   config: ConfigDraft,
   t: InstallerT,
@@ -131,8 +91,11 @@ export function validateConfig(
   ) {
     errors.ai = t("configure.errors.unbottled");
   }
-  if (config.aiMode === "openrouter" && !config.openRouterKey.trim()) {
-    errors.ai = t("configure.errors.openrouter");
+  if (
+    config.aiMode === "keys" &&
+    countProviderKeys(config.providerKeys) === 0
+  ) {
+    errors.ai = t("configure.errors.keys");
   }
   return errors;
 }
@@ -179,8 +142,8 @@ export function ConfigureScreen(): JSX.Element {
     if (Object.keys(found).length > 0) {
       // Bring the first problem into view (the admin block can be below the fold).
       const firstId = found.ai
-        ? config.aiMode === "openrouter"
-          ? "or-key"
+        ? config.aiMode === "keys"
+          ? "key-OPENROUTER_API_KEY"
           : "ub-email"
         : found.adminEmail
           ? "admin-email"
@@ -356,30 +319,13 @@ export function ConfigureScreen(): JSX.Element {
                   </Button>
                 </>
               )}
-              {config.aiMode === "openrouter" && (
-                <>
-                  <Field id="or-key" label={t("configure.ai.openrouter.key")}>
-                    <PasswordInput
-                      id="or-key"
-                      value={config.openRouterKey}
-                      placeholder={t("configure.ai.openrouter.keyPlaceholder")}
-                      onChange={(openRouterKey) => {
-                        update({ openRouterKey });
-                      }}
-                    />
-                  </Field>
-                  <Button
-                    variant="link"
-                    size="unset"
-                    className="h-auto self-start gap-1.5 p-0 text-sm"
-                    onClick={() => {
-                      void bridge.openUrl("https://openrouter.ai/keys");
-                    }}
-                  >
-                    {t("configure.ai.openrouter.getKey")}
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </Button>
-                </>
+              {config.aiMode === "keys" && (
+                <ProviderKeysPanel
+                  values={config.providerKeys}
+                  onChange={(providerKeys) => {
+                    update({ providerKeys });
+                  }}
+                />
               )}
               {errors.ai && (
                 <Span className="text-sm text-destructive">{errors.ai}</Span>

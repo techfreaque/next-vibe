@@ -525,6 +525,7 @@ const { DELETE } = createEndpoint({
   category: "devTools",
   subCategory: "remoteInstances",
   tags: ["tags.remoteConnection" as const],
+  aliases: ["remote-disconnect"] as const,
 
   fields: customWidgetObject({
     render: RemoteConnectionByIdWidget,

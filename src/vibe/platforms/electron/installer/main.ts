@@ -35,6 +35,7 @@ import { z } from "zod";
 
 import { AUTOSTART_FLAG, isAutostartEnabled, setAutostart } from "./autostart";
 import {
+  checkInstallerProviderKey,
   checkUnbottledAccount,
   connectUnbottledAccount,
   hasConfiguredEnv,
@@ -206,6 +207,7 @@ function registerIpc(): void {
     connectUnbottledAccount(request, sendLog),
   );
   handle(INSTALLER_CHANNELS.checkAccount, checkUnbottledAccount);
+  handle(INSTALLER_CHANNELS.checkProviderKey, checkInstallerProviderKey);
   handle(INSTALLER_CHANNELS.stopServer, stopServer);
   handle(INSTALLER_CHANNELS.serverRunning, isServerRunning);
   handle(INSTALLER_CHANNELS.cancelRun, () => runner.cancel());

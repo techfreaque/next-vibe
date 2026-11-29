@@ -661,44 +661,13 @@ export class RemoteConnectionInstanceRepository {
       logger.debug("[REAUTH] Logged into remote", { remoteUrl, instanceId });
     }
 
-    // Step 2: Regenerate reverse token via self-login
-    let reverseToken: string | undefined;
-    let reverseLeadId: string | undefined;
+    // Step 2: Regenerate the session-backed reverse token (in-process).
+    const { mintReverseSessionToken } = await import("../reverse-token");
+    const reverse = await mintReverseSessionToken(user, logger, locale);
+    const reverseToken = reverse?.token;
+    const reverseLeadId = reverse?.leadId;
     const { coreClientEnv } = await import("../../core/env-client");
     const localUrl = coreClientEnv.NEXT_PUBLIC_APP_URL;
-    if (localUrl) {
-      const loginEndpoints = await import("@/user/public/login/definition");
-      const { response: localLoginResp, networkError: localLoginNetworkError } =
-        await RemoteTransport.callEndpointDirect({
-          connection: { remoteUrl: localUrl, token: "" },
-          definition: loginEndpoints.default.POST,
-          input: { email, password, rememberMe: true },
-          locale,
-          timeoutMs: 15_000,
-        });
-      if (localLoginResp.success) {
-        if (localLoginResp.data.token) {
-          reverseToken = localLoginResp.data.token;
-          reverseLeadId = localLoginResp.data.leadId ?? undefined;
-        }
-      } else if (localLoginNetworkError) {
-        logger.warn("[REAUTH] Self-login error for reverse token (non-fatal)");
-      }
-    }
-
-    // Fallback: signed JWT
-    if (!reverseToken) {
-      const { AuthRepository } = await import("../../identity/auth/repository");
-      const reverseTokenResult = await AuthRepository.signJwt(
-        user,
-        logger,
-        locale,
-      );
-      if (reverseTokenResult.success) {
-        reverseToken = reverseTokenResult.data;
-        reverseLeadId = user.leadId;
-      }
-    }
 
     // Step 3: Push reverseToken to remote via register endpoint.
     // Bounded retries — if all fail, the remote's reverse entry keeps the

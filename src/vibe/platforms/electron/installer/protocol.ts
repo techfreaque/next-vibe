@@ -21,6 +21,7 @@ export const INSTALLER_CHANNELS = {
   configure: "installer:configure",
   connectAccount: "installer:connect-account",
   checkAccount: "installer:check-account",
+  checkProviderKey: "installer:check-provider-key",
   stopServer: "installer:stop-server",
   serverRunning: "installer:server-running",
   cancelRun: "installer:cancel-run",
@@ -152,15 +153,25 @@ export interface GhCreateResult extends ActionResult {
   repoUrl: string;
 }
 
-export type AiMode = "unbottled" | "openrouter" | "later";
+export type AiMode = "unbottled" | "keys" | "later";
+
+/** Provider API keys by env key name (OPENROUTER_API_KEY, ...). */
+export type ProviderKeyValues = Partial<Record<string, string>>;
 
 export interface ConfigureRequest {
   installDir: string;
   adminEmail: string;
   adminPassword: string;
   aiMode: AiMode;
-  openRouterKey: string;
+  providerKeys: ProviderKeyValues;
 }
+
+export interface ProviderKeyCheckRequest {
+  envKey: string;
+  value: string;
+}
+
+export type ProviderKeyCheckResult = "valid" | "invalid" | "unknown";
 
 export interface ConnectAccountRequest {
   installDir: string;
@@ -197,6 +208,10 @@ export interface InstallerBridge {
   connectAccount: (request: ConnectAccountRequest) => Promise<ActionResult>;
   /** Signs in to unbottled.ai once to verify the credentials (nothing stored). */
   checkAccount: (request: ConnectAccountRequest) => Promise<AccountCheckResult>;
+  /** One free request to the provider to see whether a key works. */
+  checkProviderKey: (
+    request: ProviderKeyCheckRequest,
+  ) => Promise<ProviderKeyCheckResult>;
   /** Stops the server the installer started for this folder. */
   stopServer: (installDir: string) => Promise<ActionResult>;
   /** Whether the server started for this folder is alive. */

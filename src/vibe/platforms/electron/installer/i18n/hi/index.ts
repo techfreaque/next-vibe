@@ -202,13 +202,11 @@ export const translations: typeof enTranslations = {
         password: "unbottled.ai पासवर्ड",
         signup: "अकाउंट नहीं है? फ़्री में बनाएँ",
       },
-      openrouter: {
-        title: "OpenRouter key",
-        short: "अपनी key लाएँ",
-        body: "जितना इस्तेमाल करें, उतना पेमेंट सीधे OpenRouter को।",
-        key: "API key",
-        keyPlaceholder: "sk-or-v1-...",
-        getKey: "openrouter.ai पर key लें",
+      keys: {
+        title: "अपनी API keys",
+        short: "अपनी keys इस्तेमाल करें",
+        body: "किसी भी सपोर्टेड प्रोवाइडर की keys जोड़ें। सब वैकल्पिक है: शुरू करने के लिए एक काफ़ी है।",
+        filled: "{{count}} जोड़ी गईं",
       },
       later: {
         title: "बाद में सेट करें",
@@ -228,7 +226,7 @@ export const translations: typeof enTranslations = {
       unbottledInvalid: "unbottled.ai का ईमेल या पासवर्ड गलत है।",
       unbottledUnreachable:
         "अभी unbottled.ai तक पहुँच नहीं हो पा रही। आगे बढ़ें और बाद में ऐप में जोड़ें, या फिर कोशिश करें।",
-      openrouter: "अपनी OpenRouter API key पेस्ट करें।",
+      keys: "कम से कम एक key जोड़ें, या बाद में सेट करें चुनें।",
     },
     submit: "सेव करें और शुरू करें",
   },

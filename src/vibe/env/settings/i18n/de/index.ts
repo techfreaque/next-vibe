@@ -14,6 +14,8 @@ export const translations: typeof enTranslations = {
 
   messages: {
     settingsUpdated: "Einstellungen aktualisiert",
+    unbottledConnected:
+      "Verbunden mit {{url}}. KI-Anfragen laufen jetzt über dein unbottled.ai-Guthaben.",
   },
 
   get: {
@@ -299,6 +301,7 @@ export const translations: typeof enTranslations = {
           "Welche Daten über diese Verbindung synchronisiert werden.",
       },
     },
+    response: { resultMessage: { title: "Status" } },
     success: {
       title: "Angemeldet",
       description: "Zugangsdaten erfolgreich abgerufen",

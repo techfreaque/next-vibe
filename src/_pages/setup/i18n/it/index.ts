@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     title: "Collega l'IA",
     body: "Scegli da dove arrivano i modelli. Basta un'opzione. Puoi aggiungerne altre quando vuoi.",
     byo: "Oppure usa le tue chiavi",
-    moreProviders: "Altri provider",
+    keyLabel: "Chiave API {{name}}",
     skip: "Salta per ora",
     unbottled: {
       title: "Il tuo account unbottled.ai",
@@ -97,22 +97,6 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
-    openRouter: {
-      label: "Chiave API OpenRouter",
-      help: "Centinaia di modelli con una sola chiave.",
-    },
-    venice: {
-      label: "Chiave API Venice AI",
-      help: "Modelli privati e senza censura.",
-    },
-    nanoGpt: {
-      label: "Chiave API NanoGPT",
-      help: "Modelli senza censura e abliterated. Pagamento in crypto.",
-    },
-    openAi: {
-      label: "Chiave API OpenAI",
-      help: "Generazione di immagini con i modelli gpt-image.",
-    },
     smtpHost: {
       label: "Server SMTP",
       help: "Il tuo server di posta, per esempio smtp.example.com.",

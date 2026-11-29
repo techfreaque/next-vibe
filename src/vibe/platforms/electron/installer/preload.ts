@@ -23,6 +23,8 @@ import type {
   InstallState,
   LogLine,
   PickFolderRequest,
+  ProviderKeyCheckRequest,
+  ProviderKeyCheckResult,
   ResetPasswordRequest,
   RunRequest,
   RunResult,
@@ -73,6 +75,10 @@ const bridge: InstallerBridge = {
     ipcRenderer.invoke(INSTALLER_CHANNELS.connectAccount, request),
   checkAccount: (request: ConnectAccountRequest): Promise<AccountCheckResult> =>
     ipcRenderer.invoke(INSTALLER_CHANNELS.checkAccount, request),
+  checkProviderKey: (
+    request: ProviderKeyCheckRequest,
+  ): Promise<ProviderKeyCheckResult> =>
+    ipcRenderer.invoke(INSTALLER_CHANNELS.checkProviderKey, request),
   stopServer: (installDir: string): Promise<ActionResult> =>
     ipcRenderer.invoke(INSTALLER_CHANNELS.stopServer, installDir),
   serverRunning: (installDir: string): Promise<boolean> =>

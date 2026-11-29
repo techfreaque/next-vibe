@@ -14,15 +14,19 @@ import { randomBytes } from "node:crypto";
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { findProviderKey, PROVIDER_KEYS } from "../../../env/providers/catalog";
+import { checkProviderKey } from "../../../env/providers/check-key";
 import type {
   AccountCheckResult,
   ActionResult,
   ConfigureRequest,
   ConnectAccountRequest,
   LogLine,
+  ProviderKeyCheckRequest,
+  ProviderKeyCheckResult,
   ResetPasswordRequest,
 } from "./protocol";
-import { bunExecutable, childEnv, spawnLogged } from "./runner";
+import { bunExecutable, childEnv, serverPort, spawnLogged } from "./runner";
 import { isNextVibeCheckout } from "./state-file";
 
 const UNBOTTLED_URL = "https://unbottled.ai";
@@ -115,8 +119,14 @@ export function writeConfiguration(request: ConfigureRequest): ActionResult {
   if (!jwt || jwt === JWT_PLACEHOLDER) {
     updates.push(["JWT_SECRET_KEY", randomBytes(32).toString("hex")]);
   }
-  if (request.aiMode === "openrouter" && request.openRouterKey.trim()) {
-    updates.push(["OPENROUTER_API_KEY", request.openRouterKey.trim()]);
+  if (request.aiMode === "keys") {
+    // Only keys the env definitions declare as provider keys reach .env.
+    for (const provider of PROVIDER_KEYS) {
+      const value = request.providerKeys[provider.envKey]?.trim();
+      if (value) {
+        updates.push([provider.envKey, value]);
+      }
+    }
   }
   for (const [key, value] of updates) {
     const next = setEnvValue(content, key, value);
@@ -146,7 +156,13 @@ export async function connectUnbottledAccount(
     return { ok: false, error: "checkout missing" };
   }
   onLog({ text: `Connecting to ${UNBOTTLED_URL}`, isError: false });
-  const output: string[] = [];
+  // The CLI must see this copy's own URL (the port the server really got),
+  // or it registers and probes whatever else listens on the default port.
+  const env = childEnv();
+  const port = serverPort(request.installDir);
+  if (port !== null) {
+    env["NEXT_PUBLIC_APP_URL"] = `http://localhost:${port}`;
+  }
   const { done } = spawnLogged(
     bunExecutable(),
     [
@@ -156,15 +172,12 @@ export async function connectUnbottledAccount(
       `--password=${request.password}`,
       `--remoteUrl=${UNBOTTLED_URL}`,
     ],
-    { cwd: request.installDir, env: childEnv() },
-    (line) => {
-      output.push(line.text);
-      onLog(line);
-    },
+    { cwd: request.installDir, env },
+    onLog,
   );
-  const code = await done;
-  const text = output.join("\n");
-  const connected = code === 0 && !/error|failed|invalid/i.test(text);
+  // The CLI exits non-zero when the connect fails; warnings in its log (a
+  // slow first sync, a retried request) are not a failure.
+  const connected = (await done) === 0;
   return { ok: connected, error: connected ? "" : "connect failed" };
 }
 
@@ -221,6 +234,20 @@ export async function checkUnbottledAccount(
   } catch {
     return { result: "unreachable" };
   }
+}
+
+/**
+ * Checks one provider key with the free request its env field declares.
+ * Keys without a check (or unknown names) come back "unknown": never a block.
+ */
+export async function checkInstallerProviderKey(
+  request: ProviderKeyCheckRequest,
+): Promise<ProviderKeyCheckResult> {
+  const provider = findProviderKey(request.envKey);
+  if (!provider?.check) {
+    return "unknown";
+  }
+  return await checkProviderKey(provider.check, request.value);
 }
 
 /** New admin password for an installed copy (the dev seeds sync it on start). */

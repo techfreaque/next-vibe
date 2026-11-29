@@ -13,6 +13,8 @@ export const translations: typeof enTranslations = {
 
   messages: {
     settingsUpdated: "सेटिंग अपडेट हो गईं",
+    unbottledConnected:
+      "{{url}} से जुड़ गया। AI अनुरोध अब आपके unbottled.ai क्रेडिट से चलेंगे।",
   },
 
   get: {
@@ -288,6 +290,7 @@ export const translations: typeof enTranslations = {
         description: "इस कनेक्शन पर कौन सा डेटा सिंक होता है।",
       },
     },
+    response: { resultMessage: { title: "स्थिति" } },
     success: { title: "साइन इन हो गया", description: "क्रेडेंशियल मिल गया" },
     errors: {
       validation: {

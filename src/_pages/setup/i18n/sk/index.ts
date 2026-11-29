@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     title: "Pripojenie AI",
     body: "Vyberte zdroj modelov. Stačí jedna možnosť, ďalšie môžete pridať kedykoľvek.",
     byo: "Alebo použite vlastné kľúče",
-    moreProviders: "Ďalší poskytovatelia",
+    keyLabel: "API kľúč {{name}}",
     skip: "Zatiaľ preskočiť",
     unbottled: {
       title: "Váš účet na unbottled.ai",
@@ -100,22 +100,6 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
-    openRouter: {
-      label: "Kľúč API pre OpenRouter",
-      help: "Jeden kľúč pre stovky modelov.",
-    },
-    venice: {
-      label: "Kľúč API pre Venice AI",
-      help: "Súkromné, necenzurované modely.",
-    },
-    nanoGpt: {
-      label: "Kľúč API pre NanoGPT",
-      help: "Necenzurované modely aj modely s odstráneným mechanizmom odmietania. Platba kryptomenou.",
-    },
-    openAi: {
-      label: "Kľúč API pre OpenAI",
-      help: "Tvorba obrázkov pomocou modelov gpt-image.",
-    },
     smtpHost: {
       label: "Server SMTP",
       help: "Váš poštový server, napríklad smtp.example.com.",

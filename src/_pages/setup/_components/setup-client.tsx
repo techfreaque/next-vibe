@@ -9,6 +9,14 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { ProviderKey } from "next-vibe/env/providers/catalog";
+import {
+  PROVIDER_KEY_GROUPS,
+  PROVIDER_KEYS,
+} from "next-vibe/env/providers/catalog";
+import type { ProviderT } from "next-vibe/env/providers/i18n";
+import { scopedTranslation as providerScopedTranslation } from "next-vibe/env/providers/i18n";
+import { translations as providerEn } from "next-vibe/env/providers/i18n/en";
 import settingsEndpoints from "next-vibe/env/settings/definition";
 import { broadcastAuthChange } from "next-vibe/identity/auth/tab-sync";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -79,7 +87,6 @@ import { scopedTranslation } from "../i18n";
 import type { SetupPageData } from "../page";
 import {
   EXTRA_SECTIONS,
-  PROVIDER_FIELDS,
   type SetupField,
   type SetupSection,
   STORAGE_S3,
@@ -389,6 +396,59 @@ function SettingField({
           <ExternalLink className="h-3 w-3" />
         </Link>
       )}
+    </Div>
+  );
+}
+
+type UnlocksKey = keyof typeof providerEn.keys;
+
+function isUnlocksKey(envKey: string): envKey is UnlocksKey {
+  return Object.hasOwn(providerEn.keys, envKey);
+}
+
+/** One provider API key: brand name, what it unlocks, where to get it. */
+function ProviderKeyField({
+  provider,
+  snapshot,
+  value,
+  onChange,
+  t,
+  pt,
+}: {
+  provider: ProviderKey;
+  snapshot: SetupSnapshot;
+  value: string | undefined;
+  onChange: (key: EnvKeyName, value: string) => void;
+  t: SetupT;
+  pt: ProviderT;
+}): JSX.Element {
+  const configured = snapshot.fields[provider.envKey]?.configured ?? false;
+  return (
+    <Div className="flex flex-col gap-1.5">
+      <TextField
+        id={`setup-${provider.envKey}`}
+        label={t("ai.keyLabel", { name: provider.name })}
+        type="password"
+        value={value ?? ""}
+        placeholder={configured ? t("secretSaved") : provider.example}
+        autoComplete="new-password"
+        onChange={(next): void => onChange(provider.envKey, next)}
+        help={
+          isUnlocksKey(provider.envKey)
+            ? pt(`keys.${provider.envKey}`)
+            : undefined
+        }
+        hint={<EnvKeyHint envKey={provider.envKey} />}
+      />
+      <Link
+        href={provider.keyUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex w-fit items-center gap-1 text-xs font-medium text-primary hover:underline"
+      >
+        {t("getKey")}
+        <ExternalLink className="h-3 w-3" />
+      </Link>
     </Div>
   );
 }
@@ -993,7 +1053,11 @@ function AiStep({
   t: SetupT;
 }): JSX.Element {
   const [edits, setEdits] = useState<Edits>({});
-  const [primary, ...more] = PROVIDER_FIELDS;
+  const pt = useMemo(
+    () => providerScopedTranslation.scopedT(locale).t,
+    [locale],
+  );
+  const [primaryGroup, ...moreGroups] = PROVIDER_KEY_GROUPS;
   const onChange = useCallback((key: EnvKeyName, value: string): void => {
     setEdits((prev) => ({ ...prev, [key]: value }));
   }, []);
@@ -1036,36 +1100,54 @@ function AiStep({
           </Div>
         </Div>
 
-        {primary && (
-          <SettingField
-            field={primary}
+        {primaryGroup?.keys.map((provider) => (
+          <ProviderKeyField
+            key={provider.envKey}
+            provider={provider}
             snapshot={snapshot}
-            value={edits[primary.envKey]}
+            value={edits[provider.envKey]}
             onChange={onChange}
             t={t}
+            pt={pt}
           />
-        )}
+        ))}
 
-        <Collapsible>
-          <CollapsibleTrigger className="group inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">
-            <Key className="h-4 w-4" />
-            {t("ai.moreProviders")}
-            <ChevronDown className="h-4 w-4 group-data-[state=open]:hidden" />
-            <ChevronUp className="hidden h-4 w-4 group-data-[state=open]:block" />
-          </CollapsibleTrigger>
-          <CollapsibleContent className="mt-4 flex flex-col gap-5">
-            {more.map((field) => (
-              <SettingField
-                key={field.id}
-                field={field}
-                snapshot={snapshot}
-                value={edits[field.envKey]}
-                onChange={onChange}
-                t={t}
-              />
-            ))}
-          </CollapsibleContent>
-        </Collapsible>
+        {moreGroups.map((entry) => (
+          <Collapsible
+            key={entry.group}
+            defaultOpen={entry.keys.some(
+              (provider) => snapshot.fields[provider.envKey]?.configured,
+            )}
+            className="rounded-lg border"
+          >
+            <CollapsibleTrigger className="group flex w-full items-start justify-between gap-3 px-3 py-3 text-left">
+              <Span className="flex min-w-0 flex-col gap-0.5">
+                <Span className="inline-flex items-center gap-1.5 text-sm font-medium">
+                  <Key className="h-4 w-4 text-muted-foreground" />
+                  {pt(`groups.${entry.group}.title`)}
+                </Span>
+                <Span className="text-xs text-muted-foreground">
+                  {pt(`groups.${entry.group}.body`)}
+                </Span>
+              </Span>
+              <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground group-data-[state=open]:hidden" />
+              <ChevronUp className="mt-0.5 hidden h-4 w-4 shrink-0 text-muted-foreground group-data-[state=open]:block" />
+            </CollapsibleTrigger>
+            <CollapsibleContent className="flex flex-col gap-5 border-t px-3 py-4">
+              {entry.keys.map((provider) => (
+                <ProviderKeyField
+                  key={provider.envKey}
+                  provider={provider}
+                  snapshot={snapshot}
+                  value={edits[provider.envKey]}
+                  onChange={onChange}
+                  t={t}
+                  pt={pt}
+                />
+              ))}
+            </CollapsibleContent>
+          </Collapsible>
+        ))}
 
         {saver.state.kind === "error" && (
           <Notice tone="error">{t("errors.saveFailed")}</Notice>
@@ -1289,8 +1371,8 @@ function DoneStep({
   const unbottled = connections.read?.data?.connections?.some(
     (c) => c.isInferenceProvider,
   );
-  const keys = PROVIDER_FIELDS.some(
-    (f) => snapshot.fields[f.envKey]?.configured,
+  const keys = PROVIDER_KEYS.some(
+    (provider) => snapshot.fields[provider.envKey]?.configured,
   );
   const aiLine = unbottled
     ? t("done.aiUnbottled")

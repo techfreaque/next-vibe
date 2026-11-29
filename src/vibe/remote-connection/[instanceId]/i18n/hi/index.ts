@@ -70,6 +70,7 @@ export const translations: typeof enTranslations = {
       "कनेक्शन हटा दिया जाएगा। आप कभी भी दोबारा जुड़ सकते हैं।",
     disconnectConfirmCancel: "रद्द करें",
     disconnectConfirmProceed: "डिस्कनेक्ट करें",
+    disconnectedDone: "डिस्कनेक्ट हो गया। कभी भी फिर से कनेक्ट करें।",
     edit: {
       identitySection: "नाम",
       reauthSection: "दोबारा ऑथेंटिकेट करें",

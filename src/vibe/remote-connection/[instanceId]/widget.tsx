@@ -872,6 +872,17 @@ function DeleteWidget(): JSX.Element {
   const { pop } = useWidgetNavigation();
   const onSubmit = useWidgetOnSubmit();
   const emptyField = useMemo(() => ({}), []);
+  const result = useWidgetValue<typeof definitionsType.DELETE>();
+
+  // After the DELETE ran (CLI / MCP / AI call), report the outcome instead
+  // of asking again.
+  if (result?.disconnected) {
+    return (
+      <Div className="px-6 py-6">
+        <P className="text-sm">{t("widget.disconnectedDone")}</P>
+      </Div>
+    );
+  }
 
   return (
     <Div className="flex flex-col gap-4 px-6 py-6">

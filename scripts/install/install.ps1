@@ -486,13 +486,55 @@ $tmpDir = Join-Path $InstallDir ".tmp"
 if (-not (Test-Path $tmpDir)) {
   New-Item -ItemType Directory -Path $tmpDir -Force | Out-Null
 }
+# Point a localhost NEXT_PUBLIC_APP_URL at the port actually used, so CLI
+# commands in this copy (the account connect) reach this server, not
+# whatever else listens on the default port. A custom domain is kept.
+function Sync-AppUrlPort {
+  $envSync = Join-Path $tmpDir "sync-app-url.mjs"
+  [System.IO.File]::WriteAllText($envSync, @'
+const fs = await import("node:fs");
+const [envPath, url] = process.argv.slice(2);
+if (!fs.existsSync(envPath)) process.exit(0);
+const text = fs.readFileSync(envPath, "utf-8");
+const line = "NEXT_PUBLIC_APP_URL=\"" + url + "\"";
+const match = /^NEXT_PUBLIC_APP_URL=(.*)$/m.exec(text);
+let next;
+if (match) {
+  const value = match[1].trim().replace(/^(["\x27`])(.*)\1$/, "$2");
+  let host = "";
+  try { host = new URL(value).hostname; } catch { host = "localhost"; }
+  if (host !== "localhost" && host !== "127.0.0.1") process.exit(0);
+  next = text.replace(match[0], () => line);
+} else {
+  next = text + (text.endsWith("\n") || text === "" ? "" : "\n") + line + "\n";
+}
+if (next !== text) fs.writeFileSync(envPath, next);
+'@)
+  & bun $envSync (Join-Path $InstallDir ".env") "http://localhost:$($script:ActualPort)"
+  if ($LASTEXITCODE -ne 0) { Write-Warn "Could not update NEXT_PUBLIC_APP_URL in .env" }
+}
+
 $devOutLog = Join-Path $tmpDir "installer-dev.log"
 $devErrLog = Join-Path $tmpDir "installer-dev.err.log"
+
+# The port this copy's own server got last time (it may not be the preferred one).
+$recordedPort = 0
+$recordedPidFile = Join-Path $tmpDir "installer-dev.pid"
+if (Test-Path $recordedPidFile) {
+  $recordedLine = (Get-Content $recordedPidFile -ErrorAction SilentlyContinue) | Where-Object { $_ -like "PORT:*" } | Select-Object -First 1
+  if ($recordedLine) { [void][int]::TryParse($recordedLine.Substring(5), [ref]$recordedPort) }
+}
 
 if (Test-ExistingServerForDir -CheckPort $Port -ExpectedDir $InstallDir) {
   $script:ActualPort = $Port
   $reusedServer = $true
   Write-Ok "Reusing already-running server on http://localhost:$($script:ActualPort)"
+  Sync-AppUrlPort
+} elseif ($recordedPort -gt 0 -and $recordedPort -ne $Port -and (Test-ExistingServerForDir -CheckPort $recordedPort -ExpectedDir $InstallDir)) {
+  $script:ActualPort = $recordedPort
+  $reusedServer = $true
+  Write-Ok "Reusing already-running server on http://localhost:$($script:ActualPort)"
+  Sync-AppUrlPort
 } else {
   $candidates = @($Port) + (($Port + 1)..($Port + 99))
   $picked = 0
@@ -513,6 +555,8 @@ if (Test-ExistingServerForDir -CheckPort $Port -ExpectedDir $InstallDir) {
 
   $script:AppUrl = "http://localhost:$($script:ActualPort)/$Locale/$StartPage"
   Save-State
+
+  Sync-AppUrlPort
 
   $runtimeEntry = Join-Path $InstallDir "src\vibe\platforms\cli\vibe-runtime.ts"
   if (-not (Test-Path $runtimeEntry)) {

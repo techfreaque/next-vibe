@@ -3,6 +3,7 @@
  */
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
+import { drainBackgroundWork } from "../../../core/utils/background-work";
 import { processManagesShutdown } from "../../../core/utils/process-shutdown";
 import { mcpSilentMode } from "../../../logger/debug";
 import { createEndpointLogger } from "../../../logger/server";
@@ -353,6 +354,9 @@ function formatExecutionSummary(
   return `\n${parts.join(" | ")}`;
 }
 
+/** Upper bound for background work a finished command waits on. */
+const BACKGROUND_DRAIN_TIMEOUT_MS = 120_000;
+
 /**
  * CLI resource manager for proper cleanup
  */
@@ -466,6 +470,15 @@ class CliResourceManager {
           // oxlint-disable-next-line no-console
           console.log(formatExecutionSummary(breakdown, result));
         }
+      }
+
+      // Let fire-and-forget work the command started (a connect's first
+      // sync) finish before the database pool closes under it.
+      const drained = await drainBackgroundWork(BACKGROUND_DRAIN_TIMEOUT_MS);
+      if (!drained) {
+        logger.warn("CLI background work still running at exit", {
+          timeoutMs: BACKGROUND_DRAIN_TIMEOUT_MS,
+        });
       }
 
       // Perform cleanup

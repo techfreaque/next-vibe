@@ -202,13 +202,11 @@ export const translations = {
         password: "unbottled.ai password",
         signup: "No account yet? Create one for free",
       },
-      openrouter: {
-        title: "OpenRouter key",
-        short: "Bring your own key",
-        body: "Pay OpenRouter directly for what you use.",
-        key: "API key",
-        keyPlaceholder: "sk-or-v1-...",
-        getKey: "Get a key on openrouter.ai",
+      keys: {
+        title: "Your own API keys",
+        short: "Bring your own keys",
+        body: "Add keys from any provider we support. All optional: one is enough to start.",
+        filled: "{{count}} added",
       },
       later: {
         title: "Set up later",
@@ -228,7 +226,7 @@ export const translations = {
       unbottledInvalid: "Wrong email or password for unbottled.ai.",
       unbottledUnreachable:
         "Could not reach unbottled.ai right now. Continue and connect later in the app, or try again.",
-      openrouter: "Paste your OpenRouter API key.",
+      keys: "Add at least one key, or pick Set up later.",
     },
     submit: "Save and start",
   },

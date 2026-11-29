@@ -29,12 +29,12 @@ import {
   type ResponseType,
   success,
 } from "../../core/route/response.schema";
+import { trackBackgroundWork } from "../../core/utils/background-work";
 import {
   allowsPrivateTargets,
   isPrivateAddress,
 } from "../../core/utils/ssrf-guard";
 import { db } from "../../database";
-import { AuthRepository } from "../../identity/auth/repository";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import registerEndpoints from "../connect-reverse/definition";
@@ -45,6 +45,7 @@ import {
   type TransportMode,
 } from "../db";
 import { RemoteConnectionRepository } from "../repository";
+import { mintReverseSessionToken } from "../reverse-token";
 import { ExecuteToolRouting } from "../routing";
 import { RemoteTransport } from "../transport";
 import type {
@@ -360,69 +361,12 @@ export class RemoteConnectionConnectRepository {
     );
 
     // ── Step 3b: Obtain reverse session token for bidirectional auth ─────────
-    // The remote needs a REAL session token (not a self-signed JWT) to call our
-    // endpoints. We log into ourselves so the remote gets a session-backed token
-    // that passes validateWebSession on our server. Same flow as how we logged
-    // into the remote in step 2.
-    let reverseToken: string | undefined;
-    let reverseLeadId: string | undefined;
-    const localUrl = envClient.NEXT_PUBLIC_APP_URL ?? "";
-    if (localUrl) {
-      try {
-        // Ping ourselves to get a fresh leadId cookie.
-        const localPingLeadId = await RemoteTransport.fetchLeadId(localUrl);
-
-        // Login to ourselves to get a session-backed token.
-        const { response: localLoginResp, status: localLoginStatus } =
-          await RemoteTransport.callEndpointDirect({
-            connection: {
-              remoteUrl: localUrl,
-              token: "",
-              leadId: localPingLeadId,
-            },
-            definition: loginEndpoints.POST,
-            input: { email, password, rememberMe: true },
-            locale,
-            timeoutMs: 15_000,
-          });
-        if (localLoginResp.success) {
-          if (localLoginResp.data.token) {
-            reverseToken = localLoginResp.data.token;
-            reverseLeadId = localLoginResp.data.leadId ?? undefined;
-            logger.debug(
-              "[CONNECT] Obtained reverse session token via self-login",
-            );
-          }
-        } else {
-          logger.warn("[CONNECT] Self-login for reverse token failed", {
-            status: localLoginStatus,
-          });
-        }
-      } catch (reverseErr) {
-        logger.warn(
-          "[CONNECT] Self-login error for reverse token (non-fatal)",
-          {
-            error: String(reverseErr),
-          },
-        );
-      }
-    }
-
-    if (!reverseToken) {
-      // Fallback: use a self-signed JWT - only works if remote skips session validation.
-      logger.warn(
-        "[CONNECT] No reverse session token - falling back to signed JWT (reverse calls may fail auth)",
-      );
-      const reverseTokenResult = await AuthRepository.signJwt(
-        user,
-        logger,
-        locale,
-      );
-      if (reverseTokenResult.success) {
-        reverseToken = reverseTokenResult.data;
-        reverseLeadId = user.leadId;
-      }
-    }
+    // The remote needs a REAL session token (not a bare signed JWT) to call our
+    // endpoints: validateWebSession checks the sessions table. Minted in-process
+    // for the local user (see reverse-token.ts).
+    const reverse = await mintReverseSessionToken(user, logger, locale);
+    const reverseToken = reverse?.token;
+    const reverseLeadId = reverse?.leadId;
 
     // ── Step 4: Register this instance on the remote ───────────────────────────
     // Send our self-identity so the remote knows us by our actual instanceId.
@@ -598,55 +542,59 @@ export class RemoteConnectionConnectRepository {
     // "direct-http", a fresh connect (before detection PATCHes reverse-ws) opens
     // NO socket — no premature "closed before established" noise — yet still
     // performs its connect sync. Fire-and-forget — connection setup is non-blocking.
-    void (async (): Promise<void> => {
-      try {
-        const [stored] = await db
-          .select({
-            id: remoteConnections.id,
-            userId: remoteConnections.userId,
-            remoteUserId: remoteConnections.remoteUserId,
-            capabilitiesVersion: remoteConnections.capabilitiesVersion,
-            sentCapabilitiesVersion: remoteConnections.sentCapabilitiesVersion,
-            syncScope: remoteConnections.syncScope,
-            syncCursors: remoteConnections.syncCursors,
-            pushCursors: remoteConnections.pushCursors,
-            transportMode: remoteConnections.transportMode,
-            remoteTransportMode: remoteConnections.remoteTransportMode,
-          })
-          .from(remoteConnections)
-          .where(
-            and(
-              eq(remoteConnections.userId, user.id),
-              eq(remoteConnections.instanceId, instanceId),
-            ),
-          )
-          .limit(1);
-        if (stored) {
-          const { openConnection } =
-            await import("../../realtime/server/connector");
-          openConnection({
-            id: stored.id,
-            instanceId,
-            remoteUrl,
-            token,
-            leadId: effectiveLeadId,
-            userId: stored.userId,
-            remoteUserId: stored.remoteUserId ?? null,
-            capabilitiesVersion: stored.capabilitiesVersion ?? null,
-            sentCapabilitiesVersion: stored.sentCapabilitiesVersion ?? null,
-            syncScope: stored.syncScope ?? null,
-            syncCursors: stored.syncCursors ?? null,
-            pushCursors: stored.pushCursors ?? null,
-            transportMode: stored.transportMode,
-            remoteTransportMode: stored.remoteTransportMode,
+    // Tracked so a one-shot CLI connect drains it before closing the pool.
+    trackBackgroundWork(
+      (async (): Promise<void> => {
+        try {
+          const [stored] = await db
+            .select({
+              id: remoteConnections.id,
+              userId: remoteConnections.userId,
+              remoteUserId: remoteConnections.remoteUserId,
+              capabilitiesVersion: remoteConnections.capabilitiesVersion,
+              sentCapabilitiesVersion:
+                remoteConnections.sentCapabilitiesVersion,
+              syncScope: remoteConnections.syncScope,
+              syncCursors: remoteConnections.syncCursors,
+              pushCursors: remoteConnections.pushCursors,
+              transportMode: remoteConnections.transportMode,
+              remoteTransportMode: remoteConnections.remoteTransportMode,
+            })
+            .from(remoteConnections)
+            .where(
+              and(
+                eq(remoteConnections.userId, user.id),
+                eq(remoteConnections.instanceId, instanceId),
+              ),
+            )
+            .limit(1);
+          if (stored) {
+            const { openConnection } =
+              await import("../../realtime/server/connector");
+            openConnection({
+              id: stored.id,
+              instanceId,
+              remoteUrl,
+              token,
+              leadId: effectiveLeadId,
+              userId: stored.userId,
+              remoteUserId: stored.remoteUserId ?? null,
+              capabilitiesVersion: stored.capabilitiesVersion ?? null,
+              sentCapabilitiesVersion: stored.sentCapabilitiesVersion ?? null,
+              syncScope: stored.syncScope ?? null,
+              syncCursors: stored.syncCursors ?? null,
+              pushCursors: stored.pushCursors ?? null,
+              transportMode: stored.transportMode,
+              remoteTransportMode: stored.remoteTransportMode,
+            });
+          }
+        } catch (err) {
+          logger.warn("[CONNECT] Failed to open WS connection after connect", {
+            error: err instanceof Error ? err.message : String(err),
           });
         }
-      } catch (err) {
-        logger.warn("[CONNECT] Failed to open WS connection after connect", {
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-    })();
+      })(),
+    );
 
     return success({
       remoteUrlResult: remoteUrl,

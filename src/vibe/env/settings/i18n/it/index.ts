@@ -13,6 +13,8 @@ export const translations: typeof enTranslations = {
 
   messages: {
     settingsUpdated: "Impostazioni aggiornate",
+    unbottledConnected:
+      "Connesso a {{url}}. Le richieste AI ora usano i tuoi crediti unbottled.ai.",
   },
 
   get: {
@@ -295,6 +297,7 @@ export const translations: typeof enTranslations = {
         description: "Quali dati si sincronizzano su questa connessione.",
       },
     },
+    response: { resultMessage: { title: "Stato" } },
     success: { title: "Firmato", description: "Credenziali recuperati" },
     errors: {
       validation: {

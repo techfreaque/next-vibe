@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     title: "KI verbinden",
     body: "Leg fest, woher die Modelle kommen. Eine Option reicht. Weitere kannst du jederzeit ergänzen.",
     byo: "Oder eigene Schlüssel nutzen",
-    moreProviders: "Weitere Anbieter",
+    keyLabel: "{{name}}-API-Schlüssel",
     skip: "Vorerst überspringen",
     unbottled: {
       title: "Dein unbottled.ai-Konto",
@@ -100,22 +100,6 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
-    openRouter: {
-      label: "OpenRouter-API-Schlüssel",
-      help: "Hunderte Modelle hinter einem Schlüssel.",
-    },
-    venice: {
-      label: "Venice-AI-API-Schlüssel",
-      help: "Private, unzensierte Modelle.",
-    },
-    nanoGpt: {
-      label: "NanoGPT-API-Schlüssel",
-      help: "Unzensierte und abliterierte Modelle. Bezahlung mit Krypto.",
-    },
-    openAi: {
-      label: "OpenAI-API-Schlüssel",
-      help: "Bildgenerierung mit den gpt-image-Modellen.",
-    },
     smtpHost: {
       label: "SMTP-Server",
       help: "Dein Mailserver, etwa smtp.example.com.",

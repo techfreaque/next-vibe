@@ -13,6 +13,8 @@ export const translations: typeof enTranslations = {
 
   messages: {
     settingsUpdated: "Ustawienia zaktualizowane",
+    unbottledConnected:
+      "Połączono z {{url}}. Zapytania do AI korzystają teraz z Twoich kredytów unbottled.ai.",
   },
 
   get: {
@@ -297,6 +299,7 @@ export const translations: typeof enTranslations = {
         description: "Które dane synchronizują się przez to połączenie.",
       },
     },
+    response: { resultMessage: { title: "Status" } },
     success: { title: "Zalogowano", description: "Dane logowania pobrane" },
     errors: {
       validation: {

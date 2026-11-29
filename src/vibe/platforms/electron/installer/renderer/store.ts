@@ -13,6 +13,7 @@ import type {
   InstallerInfo,
   InstallState,
   LogLine,
+  ProviderKeyValues,
   RunResult,
   ScriptStep,
 } from "../protocol";
@@ -27,7 +28,7 @@ export interface ConfigDraft {
   aiMode: AiMode;
   unbottledEmail: string;
   unbottledPassword: string;
-  openRouterKey: string;
+  providerKeys: ProviderKeyValues;
 }
 
 export const EMPTY_CONFIG: ConfigDraft = {
@@ -37,7 +38,7 @@ export const EMPTY_CONFIG: ConfigDraft = {
   aiMode: "unbottled",
   unbottledEmail: "",
   unbottledPassword: "",
-  openRouterKey: "",
+  providerKeys: {},
 };
 
 export const DEFAULT_PORT = 3000;

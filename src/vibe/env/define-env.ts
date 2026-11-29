@@ -19,6 +19,7 @@ import { z as zod } from "zod";
 import { envValidationLogger } from "./env-logger";
 import { getRawEnv } from "./env-source";
 import { validateEnv } from "./env-util";
+import type { EnvProviderMeta } from "./providers/types";
 
 /** Built-in generators for autoGenerate field */
 function runAutoGenerate(type: "hex32" | "hex64"): string {
@@ -171,6 +172,8 @@ interface FieldDef<T extends z.ZodTypeAny = z.ZodTypeAny> {
   onboardingGroup?: string;
   /** When set, the settings UI shows a "Generate" button that fills the field with a random value of this type. */
   autoGenerate?: "hex32" | "hex64";
+  /** Lists the key in the setup flows' provider picker (installer, /setup). */
+  provider?: EnvProviderMeta;
   /**
    * Called when the env var is missing/empty to produce a stable default.
    * The generated value is written to process.env and appended to .env for persistence.
@@ -226,6 +229,7 @@ export interface EnvExample {
   onboardingStep?: number;
   onboardingGroup?: string;
   autoGenerate?: "hex32" | "hex64";
+  provider?: EnvProviderMeta;
 }
 
 export function defineEnv<T extends Fields>(
@@ -362,6 +366,7 @@ export function defineEnv(
             onboardingStep: def.onboardingStep,
             onboardingGroup: def.onboardingGroup,
             autoGenerate: def.autoGenerate,
+            provider: def.provider,
           });
         }
       }
@@ -403,6 +408,7 @@ export function defineEnv(
       onboardingStep: def.onboardingStep,
       onboardingGroup: def.onboardingGroup,
       autoGenerate: def.autoGenerate,
+      provider: def.provider,
     });
   }
   const schema = zod.object(schemaShape);

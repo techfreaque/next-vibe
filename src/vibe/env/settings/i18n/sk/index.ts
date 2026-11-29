@@ -13,6 +13,8 @@ export const translations: typeof enTranslations = {
 
   messages: {
     settingsUpdated: "Nastavenia aktualizované",
+    unbottledConnected:
+      "Pripojené na {{url}}. AI požiadavky teraz čerpajú tvoje kredity unbottled.ai.",
   },
 
   get: {
@@ -296,6 +298,7 @@ export const translations: typeof enTranslations = {
         description: "Údaje, ktoré sa synchronizujú cez toto pripojenie.",
       },
     },
+    response: { resultMessage: { title: "Stav" } },
     success: {
       title: "Prihlásenie prebehlo",
       description: "Prihlasovací údaj sa načítal",

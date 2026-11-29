@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     title: "AI जोड़ें",
     body: "चुनें कि मॉडल कहाँ से आएँ। एक विकल्प काफ़ी है। बाद में कभी भी और जोड़ें।",
     byo: "या अपनी key लाएँ",
-    moreProviders: "और प्रोवाइडर",
+    keyLabel: "{{name}} API key",
     skip: "अभी छोड़ें",
     unbottled: {
       title: "आपका unbottled.ai अकाउंट",
@@ -95,22 +95,6 @@ export const translations: typeof enTranslations = {
     },
   },
   fields: {
-    openRouter: {
-      label: "OpenRouter API key",
-      help: "एक key के पीछे सैकड़ों मॉडल।",
-    },
-    venice: {
-      label: "Venice AI API key",
-      help: "प्राइवेट, अनसेंसर्ड मॉडल।",
-    },
-    nanoGpt: {
-      label: "NanoGPT API key",
-      help: "अनसेंसर्ड और abliterated मॉडल। क्रिप्टो से पेमेंट।",
-    },
-    openAi: {
-      label: "OpenAI API key",
-      help: "gpt-image मॉडल से इमेज जनरेशन।",
-    },
     smtpHost: {
       label: "SMTP सर्वर",
       help: "आपका मेल सर्वर, जैसे smtp.example.com।",

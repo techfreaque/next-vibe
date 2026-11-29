@@ -83,6 +83,15 @@ const baseFields = {
     onboardingRequired: true,
     onboardingStep: 4,
     onboardingGroup: "ai",
+    provider: {
+      name: "OpenRouter",
+      group: "chat",
+      check: {
+        url: "https://openrouter.ai/api/v1/key",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   UNCENSORED_AI_API_KEY: {
     schema: z.string().optional(),
@@ -90,6 +99,11 @@ const baseFields = {
     comment: "Uncensored AI API key",
     commented: true,
     sensitive: true,
+    provider: {
+      name: "uncensored.ai",
+      group: "uncensored",
+      keyUrl: "https://uncensored.ai",
+    },
   },
   FREEDOMGPT_API_KEY: {
     schema: z.string().optional(),
@@ -97,6 +111,11 @@ const baseFields = {
     comment: "FreedomGPT API key",
     commented: true,
     sensitive: true,
+    provider: {
+      name: "FreedomGPT",
+      group: "uncensored",
+      keyUrl: "https://chat.freedomgpt.com",
+    },
   },
   GAB_AI_API_KEY: {
     schema: z.string().optional(),
@@ -104,6 +123,16 @@ const baseFields = {
     comment: "Gab AI API key",
     commented: true,
     sensitive: true,
+    provider: {
+      name: "Gab AI",
+      group: "uncensored",
+      keyUrl: "https://gab.ai",
+      check: {
+        url: "https://gab.ai/v1/credits",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   VENICE_AI_API_KEY: {
     schema: z.string().optional(),
@@ -111,6 +140,16 @@ const baseFields = {
     comment: "Venice AI API key - get yours at https://venice.ai",
     commented: true,
     sensitive: true,
+    provider: {
+      name: "Venice",
+      group: "uncensored",
+      keyUrl: "https://venice.ai/settings/api",
+      check: {
+        url: "https://api.venice.ai/api/v1/api_keys/rate_limits",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   NANO_GPT_API_KEY: {
     schema: z.string().optional(),
@@ -119,6 +158,15 @@ const baseFields = {
       "NanoGPT API key - uncensored GLM 5.3, DeepSeek V4.1 and abliterated models, pay with crypto. Get yours at https://nano-gpt.com/api",
     commented: true,
     sensitive: true,
+    provider: {
+      name: "NanoGPT",
+      group: "uncensored",
+      check: {
+        url: "https://nano-gpt.com/api/check-balance",
+        method: "POST",
+        auth: "x-api-key",
+      },
+    },
   },
   OPENUNCENSORED_API_KEY: {
     schema: z.string().optional(),
@@ -127,6 +175,10 @@ const baseFields = {
       "OpenUncensored API key (optional) - extra route for abliterated models (GLM 5.3, DeepSeek V4.1 Flash, MiMo), used when it is the cheapest. Prepaid key from https://openuncensored.com/credits",
     commented: true,
     sensitive: true,
+    provider: {
+      name: "OpenUncensored",
+      group: "uncensored",
+    },
   },
   REFUSELESS_API_KEY: {
     schema: z.string().optional(),
@@ -135,6 +187,15 @@ const baseFields = {
       "Refuseless API key (optional) - direct route for abliterated models (GLM 5.3, GLM 5.3 Flash, DeepSeek V4.1 Flash, Kimi K3.1 Pro), used when it is the cheapest. Get yours at https://refuseless.com",
     commented: true,
     sensitive: true,
+    provider: {
+      name: "Refuseless",
+      group: "uncensored",
+      check: {
+        url: "https://api.refuseless.com/v1/models",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   EDEN_AI_API_KEY: {
     schema: z.string().optional(),
@@ -142,6 +203,15 @@ const baseFields = {
     comment:
       "Eden AI API key (voice/TTS) - get yours at https://app.edenai.run/user/settings#api",
     commented: true,
+    provider: {
+      name: "Eden AI",
+      group: "media",
+      check: {
+        url: "https://api.edenai.run/v2/cost_management/credits/",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   BRAVE_SEARCH_API_KEY: {
     schema: z.string().optional(),
@@ -149,6 +219,10 @@ const baseFields = {
     comment:
       "Brave Search API key - get yours at https://api.search.brave.com/app/keys",
     commented: true,
+    provider: {
+      name: "Brave Search",
+      group: "search",
+    },
   },
   MOJEEK_API_KEY: {
     schema: z.string().optional(),
@@ -156,6 +230,10 @@ const baseFields = {
     comment:
       "Mojeek Search API key (independent index, safe search off) - get yours at https://www.mojeek.com/services/search/web-search-api/",
     commented: true,
+    provider: {
+      name: "Mojeek",
+      group: "search",
+    },
   },
   YEP_API_KEY: {
     schema: z.string().optional(),
@@ -163,18 +241,31 @@ const baseFields = {
     comment:
       "Yep (Ahrefs) Search API key (independent index) - get yours at https://platform.yep.com",
     commented: true,
+    provider: {
+      name: "Yep",
+      group: "search",
+    },
   },
   KAGI_API_KEY: {
     schema: z.string().optional(),
     example: "your-kagi-api-key",
     comment: "Kagi API key - get yours at https://kagi.com/settings?p=api",
     commented: true,
+    provider: {
+      name: "Kagi",
+      group: "search",
+    },
   },
   SCRAPPEY_API_KEY: {
     schema: z.string().optional(),
     example: "your-scrappey-key",
     comment: "Scrappey API key",
     commented: true,
+    provider: {
+      name: "Scrappey",
+      group: "search",
+      keyUrl: "https://scrappey.com",
+    },
   },
   OPENAI_API_KEY: {
     schema: z.string().optional(),
@@ -183,6 +274,15 @@ const baseFields = {
       "OpenAI API key for DALL-E and gpt-image models - get yours at https://platform.openai.com/api-keys",
     commented: true,
     sensitive: true,
+    provider: {
+      name: "OpenAI",
+      group: "media",
+      check: {
+        url: "https://api.openai.com/v1/models",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   REPLICATE_API_TOKEN: {
     schema: z.string().optional(),
@@ -191,6 +291,15 @@ const baseFields = {
       "Replicate API token for Flux Pro, SDXL, and video generation models - get yours at https://replicate.com/account/api-tokens",
     commented: true,
     sensitive: true,
+    provider: {
+      name: "Replicate",
+      group: "media",
+      check: {
+        url: "https://api.replicate.com/v1/account",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   FAL_AI_API_KEY: {
     schema: z.string().optional(),
@@ -199,6 +308,10 @@ const baseFields = {
       "Fal.ai API key for fast image and video generation - get yours at https://fal.ai/dashboard/keys",
     commented: true,
     sensitive: true,
+    provider: {
+      name: "fal",
+      group: "media",
+    },
   },
   ELEVENLABS_API_KEY: {
     schema: z.string().optional(),
@@ -207,6 +320,10 @@ const baseFields = {
       "ElevenLabs API key for high-quality TTS voices - get yours at https://elevenlabs.io/app/settings/api-keys",
     commented: true,
     sensitive: true,
+    provider: {
+      name: "ElevenLabs",
+      group: "media",
+    },
   },
   DEEPGRAM_API_KEY: {
     schema: z.string().optional(),
@@ -215,6 +332,15 @@ const baseFields = {
       "Deepgram API key for fast, accurate STT - get yours at https://console.deepgram.com",
     commented: true,
     sensitive: true,
+    provider: {
+      name: "Deepgram",
+      group: "media",
+      check: {
+        url: "https://api.deepgram.com/v1/projects",
+        method: "GET",
+        auth: "token",
+      },
+    },
   },
   MODELSLAB_API_KEY: {
     schema: z.string().optional(),
@@ -223,6 +349,10 @@ const baseFields = {
       "ModelsLab API key for music generation and text-to-video - get yours at https://modelslab.com/account/api",
     commented: true,
     sensitive: true,
+    provider: {
+      name: "ModelsLab",
+      group: "media",
+    },
   },
 } as const;
 

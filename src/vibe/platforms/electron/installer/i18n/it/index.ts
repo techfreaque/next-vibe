@@ -205,13 +205,11 @@ export const translations: typeof enTranslations = {
         password: "Password unbottled.ai",
         signup: "Non hai un account? Crealo gratis",
       },
-      openrouter: {
-        title: "Chiave OpenRouter",
-        short: "Usa la tua chiave",
-        body: "Paghi OpenRouter direttamente per quello che usi.",
-        key: "Chiave API",
-        keyPlaceholder: "sk-or-v1-...",
-        getKey: "Ottieni una chiave su openrouter.ai",
+      keys: {
+        title: "Le tue chiavi API",
+        short: "Usa le tue chiavi",
+        body: "Aggiungi chiavi di qualsiasi provider supportato. Tutto facoltativo: ne basta una per iniziare.",
+        filled: "{{count}} aggiunte",
       },
       later: {
         title: "Configura dopo",
@@ -231,7 +229,7 @@ export const translations: typeof enTranslations = {
       unbottledInvalid: "Email o password di unbottled.ai sbagliate.",
       unbottledUnreachable:
         "Al momento unbottled.ai non risponde. Vai avanti e collegalo dopo nell'app, oppure riprova.",
-      openrouter: "Incolla la tua chiave API OpenRouter.",
+      keys: "Aggiungi almeno una chiave oppure scegli Configura dopo.",
     },
     submit: "Salva e avvia",
   },

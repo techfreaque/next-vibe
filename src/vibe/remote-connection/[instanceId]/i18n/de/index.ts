@@ -61,6 +61,7 @@ export const translations: typeof enTranslations = {
       "Die Verbindung wird entfernt. Du kannst sie jederzeit neu aufbauen.",
     disconnectConfirmCancel: "Abbrechen",
     disconnectConfirmProceed: "Trennen",
+    disconnectedDone: "Getrennt. Du kannst jederzeit neu verbinden.",
     state: {
       noSyncRecorded: "Keine Synchronisierung erfasst",
       syncRecorded: "Synchronisierung erfasst",

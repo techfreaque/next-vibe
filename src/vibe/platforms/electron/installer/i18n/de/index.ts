@@ -207,13 +207,11 @@ export const translations: typeof enTranslations = {
         password: "unbottled.ai-Passwort",
         signup: "Noch kein Konto? Kostenlos anlegen",
       },
-      openrouter: {
-        title: "OpenRouter-Schlüssel",
-        short: "Eigener Schlüssel",
-        body: "Du zahlst OpenRouter direkt für das, was du nutzt.",
-        key: "API-Schlüssel",
-        keyPlaceholder: "sk-or-v1-...",
-        getKey: "Schlüssel auf openrouter.ai holen",
+      keys: {
+        title: "Eigene API-Schlüssel",
+        short: "Eigene Schlüssel nutzen",
+        body: "Schlüssel von jedem unterstützten Anbieter eintragen. Alles optional: einer reicht für den Start.",
+        filled: "{{count}} eingetragen",
       },
       later: {
         title: "Später einrichten",
@@ -233,7 +231,7 @@ export const translations: typeof enTranslations = {
       unbottledInvalid: "E-Mail oder Passwort für unbottled.ai stimmt nicht.",
       unbottledUnreachable:
         "unbottled.ai ist gerade nicht erreichbar. Mach weiter und verbinde es später in der App, oder versuch es erneut.",
-      openrouter: "Füge deinen OpenRouter-API-Schlüssel ein.",
+      keys: "Trag mindestens einen Schlüssel ein oder wähle Später einrichten.",
     },
     submit: "Speichern und starten",
   },

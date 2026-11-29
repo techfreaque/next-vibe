@@ -76,6 +76,7 @@ export const translations = {
       "The connection will be removed. You can reconnect at any time.",
     disconnectConfirmCancel: "Cancel",
     disconnectConfirmProceed: "Disconnect",
+    disconnectedDone: "Disconnected. Connect again any time.",
     // ── Edit section titles ────────────────────────────────────────────────
     edit: {
       identitySection: "Name",

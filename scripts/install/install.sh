@@ -583,13 +583,49 @@ find_free_port() {
   ' "$start_port"
 }
 
+# Point a localhost NEXT_PUBLIC_APP_URL at the port actually used, so CLI
+# commands in this copy (the account connect) reach this server, not
+# whatever else listens on the default port. A custom domain is kept.
+sync_app_url_port() {
+  bun -e '
+      const fs = await import("node:fs");
+      const [envPath, url] = process.argv.slice(1);
+      if (!fs.existsSync(envPath)) process.exit(0);
+      const text = fs.readFileSync(envPath, "utf-8");
+      const line = "NEXT_PUBLIC_APP_URL=\"" + url + "\"";
+      const match = /^NEXT_PUBLIC_APP_URL=(.*)$/m.exec(text);
+      let next;
+      if (match) {
+        const value = match[1].trim().replace(/^(["\x27`])(.*)\1$/, "$2");
+        let host = "";
+        try { host = new URL(value).hostname; } catch { host = "localhost"; }
+        if (host !== "localhost" && host !== "127.0.0.1") process.exit(0);
+        next = text.replace(match[0], () => line);
+      } else {
+        next = text + (text.endsWith("\n") || text === "" ? "" : "\n") + line + "\n";
+      }
+      if (next !== text) fs.writeFileSync(envPath, next);
+    ' "$INSTALL_DIR/.env" "http://localhost:${ACTUAL_PORT}" || \
+    log_warn "Could not update NEXT_PUBLIC_APP_URL in .env"
+}
+
 DEV_LOG="$INSTALL_DIR/.tmp/installer-dev.log"
 mkdir -p "$INSTALL_DIR/.tmp"
+
+# The port this copy's own server got last time (it may not be the preferred one).
+RECORDED_PORT="$(grep '^PORT:' "$INSTALL_DIR/.tmp/installer-dev.pid" 2>/dev/null | head -n 1 | cut -d: -f2 || true)"
 
 if check_existing_server_for_dir "$PREFERRED_PORT"; then
   ACTUAL_PORT="$PREFERRED_PORT"
   REUSED_SERVER=1
   log_ok "Reusing already-running server on http://localhost:$ACTUAL_PORT"
+  sync_app_url_port
+elif [ -n "$RECORDED_PORT" ] && [ "$RECORDED_PORT" != "$PREFERRED_PORT" ] && \
+  check_existing_server_for_dir "$RECORDED_PORT"; then
+  ACTUAL_PORT="$RECORDED_PORT"
+  REUSED_SERVER=1
+  log_ok "Reusing already-running server on http://localhost:$ACTUAL_PORT"
+  sync_app_url_port
 else
   ACTUAL_PORT="$(find_free_port "$PREFERRED_PORT")" || {
     STEP_SERVER="error"
@@ -603,6 +639,8 @@ else
 
   APP_URL="http://localhost:${ACTUAL_PORT}/${LOCALE}/${START_PAGE}"
   save_state
+
+  sync_app_url_port
 
   RUNTIME_ENTRY="$INSTALL_DIR/src/vibe/platforms/cli/vibe-runtime.ts"
   if [ ! -f "$RUNTIME_ENTRY" ]; then

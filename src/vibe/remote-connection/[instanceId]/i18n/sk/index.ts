@@ -78,6 +78,7 @@ export const translations: typeof enTranslations = {
       "Pripojenie sa odstráni. Kedykoľvek ho môžeš vytvoriť znova.",
     disconnectConfirmCancel: "Zrušiť",
     disconnectConfirmProceed: "Odpojiť",
+    disconnectedDone: "Odpojené. Znova sa môžete pripojiť kedykoľvek.",
     // ── Edit section titles ────────────────────────────────────────────────
     edit: {
       identitySection: "Názov",

@@ -447,6 +447,11 @@ export const { POST } = createEndpoint({
         hidden: true,
         schema: z.boolean(),
       }),
+      resultMessage: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.response.resultMessage.title" as const,
+        schema: translatedValueSchema,
+      }),
     },
   }),
 
@@ -511,6 +516,8 @@ export const { POST } = createEndpoint({
     responses: {
       default: {
         connected: true,
+        resultMessage:
+          "Connected to https://unbottled.ai. AI requests now run on your unbottled.ai credits.",
       },
     },
   },

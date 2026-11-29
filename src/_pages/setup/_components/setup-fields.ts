@@ -1,8 +1,11 @@
 /**
  * Settings the /setup page asks for, grouped by step section. Each entry maps
  * a human label (i18n key) to the env key the settings PATCH writes. The env
- * key itself is shown only as a small "advanced" detail.
+ * key itself is shown only as a small "advanced" detail. AI provider keys are
+ * not listed here: they come from the env definitions (env/providers/catalog).
  */
+
+import { PROVIDER_KEYS } from "next-vibe/env/providers/catalog";
 
 import type { EnvKeyName } from "@/generated/env/keys";
 
@@ -15,10 +18,6 @@ export type SetupFieldKind =
   | "select";
 
 export type SetupFieldId =
-  | "openRouter"
-  | "venice"
-  | "nanoGpt"
-  | "openAi"
   | "smtpHost"
   | "smtpPort"
   | "smtpSecure"
@@ -54,33 +53,6 @@ export interface SetupSection {
   statusKey: EnvKeyName;
   fields: readonly SetupField[];
 }
-
-export const PROVIDER_FIELDS: readonly SetupField[] = [
-  {
-    id: "openRouter",
-    envKey: "OPENROUTER_API_KEY",
-    kind: "secret",
-    getKeyUrl: "https://openrouter.ai/keys",
-  },
-  {
-    id: "venice",
-    envKey: "VENICE_AI_API_KEY",
-    kind: "secret",
-    getKeyUrl: "https://venice.ai/settings/api",
-  },
-  {
-    id: "nanoGpt",
-    envKey: "NANO_GPT_API_KEY",
-    kind: "secret",
-    getKeyUrl: "https://nano-gpt.com/api",
-  },
-  {
-    id: "openAi",
-    envKey: "OPENAI_API_KEY",
-    kind: "secret",
-    getKeyUrl: "https://platform.openai.com/api-keys",
-  },
-];
 
 export const STORAGE_S3 = "s3" as const;
 
@@ -143,6 +115,6 @@ export const EXTRA_SECTIONS: readonly SetupSection[] = [
 
 /** Every env key the page reads a snapshot for. */
 export const SETUP_ENV_KEYS: readonly EnvKeyName[] = [
-  ...PROVIDER_FIELDS.map((f) => f.envKey),
+  ...PROVIDER_KEYS.map((key) => key.envKey),
   ...EXTRA_SECTIONS.flatMap((s) => s.fields.map((f) => f.envKey)),
 ];

@@ -32,6 +32,11 @@ import {
 } from "../../core/generators/shared/utils";
 import { formatCount, formatWarning } from "../../logger/formatters";
 import type { EnvExample, EnvFieldType } from "../define-env";
+import type {
+  EnvProviderMeta,
+  ProviderGroup,
+  ProviderKeyCheck,
+} from "../providers/types";
 
 /**
  * Real locations of the modules the emitted env files import. These resolve from
@@ -905,7 +910,54 @@ export type EnvKeyMeta = {
   onboardingStep?: number;
   onboardingGroup?: string;
   autoGenerate?: "hex32" | "hex64";
+  provider?: EnvKeyProvider;
 };
+
+/** Provider metadata with the key link resolved. */
+// eslint-disable-next-line typescript/consistent-type-definitions, @typescript-eslint/consistent-type-definitions -- Type alias for the same jsonToTs index-signature reason as EnvKeyMeta.
+export type EnvKeyProvider = {
+  name: string;
+  group: ProviderGroup;
+  keyUrl: string;
+  check?: {
+    url: ProviderKeyCheck["url"];
+    method: ProviderKeyCheck["method"];
+    auth: ProviderKeyCheck["auth"];
+  };
+};
+
+const URL_IN_COMMENT = /https?:\/\/[^\s),]+/;
+
+/**
+ * Resolves the key link: explicit keyUrl, else the first URL in the comment.
+ * An empty link fails the provider catalog test (providers/catalog.test.ts).
+ */
+function resolveProvider(
+  provider: EnvProviderMeta | undefined,
+  comment: string,
+): EnvKeyProvider | undefined {
+  if (!provider) {
+    return undefined;
+  }
+  const keyUrl =
+    provider.keyUrl ??
+    URL_IN_COMMENT.exec(comment)?.[0]?.replace(/\.$/, "") ??
+    "";
+  return {
+    name: provider.name,
+    group: provider.group,
+    keyUrl,
+    ...(provider.check
+      ? {
+          check: {
+            url: provider.check.url,
+            method: provider.check.method,
+            auth: provider.check.auth,
+          },
+        }
+      : {}),
+  };
+}
 
 const ENV_KEYS_HIDDEN_MODULES = new Set(["serverSystem"]);
 const ENV_KEYS_SENSITIVE_PATTERNS = [
@@ -970,6 +1022,17 @@ export interface EnvKeyMeta {
   onboardingStep?: number;
   onboardingGroup?: string;
   autoGenerate?: "hex32" | "hex64";
+  /** Set when the key is an AI, media or search provider key. */
+  provider?: {
+    name: string;
+    group: "chat" | "uncensored" | "media" | "search";
+    keyUrl: string;
+    check?: {
+      url: string;
+      method: "GET" | "POST";
+      auth: "bearer" | "token" | "x-api-key";
+    };
+  };
 }
 
 /**
@@ -1027,6 +1090,7 @@ async function generateEnvKeys(
         onboardingStep: ex.onboardingStep,
         onboardingGroup: ex.onboardingGroup,
         autoGenerate: ex.autoGenerate,
+        provider: resolveProvider(ex.provider, ex.comment ?? ""),
       });
     }
   }

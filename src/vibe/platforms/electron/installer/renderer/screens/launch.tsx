@@ -73,7 +73,7 @@ export function LaunchScreen(): JSX.Element {
         adminEmail: config.adminEmail,
         adminPassword: config.adminPassword,
         aiMode: config.aiMode,
-        openRouterKey: config.openRouterKey,
+        providerKeys: config.providerKeys,
       });
       setConfigStatus(saved.ok ? "done" : "error");
       if (!saved.ok) {

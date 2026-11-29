@@ -33,6 +33,17 @@ export interface EnvKeyMeta {
   onboardingStep?: number;
   onboardingGroup?: string;
   autoGenerate?: "hex32" | "hex64";
+  /** Set when the key is an AI, media or search provider key. */
+  provider?: {
+    name: string;
+    group: "chat" | "uncensored" | "media" | "search";
+    keyUrl: string;
+    check?: {
+      url: string;
+      method: "GET" | "POST";
+      auth: "bearer" | "token" | "x-api-key";
+    };
+  };
 }
 
 /**
@@ -1322,6 +1333,16 @@ export const ENV_KEYS = [
     onboardingRequired: true,
     onboardingStep: 4,
     onboardingGroup: "ai",
+    provider: {
+      name: "OpenRouter",
+      group: "chat",
+      keyUrl: "https://openrouter.ai/keys",
+      check: {
+        url: "https://openrouter.ai/api/v1/key",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   {
     key: "UNCENSORED_AI_API_KEY",
@@ -1331,6 +1352,11 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "uncensored.ai",
+      group: "uncensored",
+      keyUrl: "https://uncensored.ai",
+    },
   },
   {
     key: "FREEDOMGPT_API_KEY",
@@ -1340,6 +1366,11 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "FreedomGPT",
+      group: "uncensored",
+      keyUrl: "https://chat.freedomgpt.com",
+    },
   },
   {
     key: "GAB_AI_API_KEY",
@@ -1349,6 +1380,16 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "Gab AI",
+      group: "uncensored",
+      keyUrl: "https://gab.ai",
+      check: {
+        url: "https://gab.ai/v1/credits",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   {
     key: "VENICE_AI_API_KEY",
@@ -1358,6 +1399,16 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "Venice",
+      group: "uncensored",
+      keyUrl: "https://venice.ai/settings/api",
+      check: {
+        url: "https://api.venice.ai/api/v1/api_keys/rate_limits",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   {
     key: "NANO_GPT_API_KEY",
@@ -1368,6 +1419,16 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "NanoGPT",
+      group: "uncensored",
+      keyUrl: "https://nano-gpt.com/api",
+      check: {
+        url: "https://nano-gpt.com/api/check-balance",
+        method: "POST",
+        auth: "x-api-key",
+      },
+    },
   },
   {
     key: "OPENUNCENSORED_API_KEY",
@@ -1378,6 +1439,11 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "OpenUncensored",
+      group: "uncensored",
+      keyUrl: "https://openuncensored.com/credits",
+    },
   },
   {
     key: "REFUSELESS_API_KEY",
@@ -1388,6 +1454,16 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "Refuseless",
+      group: "uncensored",
+      keyUrl: "https://refuseless.com",
+      check: {
+        url: "https://api.refuseless.com/v1/models",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   {
     key: "EDEN_AI_API_KEY",
@@ -1398,6 +1474,16 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "Eden AI",
+      group: "media",
+      keyUrl: "https://app.edenai.run/user/settings#api",
+      check: {
+        url: "https://api.edenai.run/v2/cost_management/credits/",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   {
     key: "BRAVE_SEARCH_API_KEY",
@@ -1408,6 +1494,11 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "Brave Search",
+      group: "search",
+      keyUrl: "https://api.search.brave.com/app/keys",
+    },
   },
   {
     key: "MOJEEK_API_KEY",
@@ -1418,6 +1509,11 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "Mojeek",
+      group: "search",
+      keyUrl: "https://www.mojeek.com/services/search/web-search-api/",
+    },
   },
   {
     key: "YEP_API_KEY",
@@ -1428,6 +1524,11 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "Yep",
+      group: "search",
+      keyUrl: "https://platform.yep.com",
+    },
   },
   {
     key: "KAGI_API_KEY",
@@ -1437,6 +1538,11 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "Kagi",
+      group: "search",
+      keyUrl: "https://kagi.com/settings?p=api",
+    },
   },
   {
     key: "SCRAPPEY_API_KEY",
@@ -1446,6 +1552,11 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "Scrappey",
+      group: "search",
+      keyUrl: "https://scrappey.com",
+    },
   },
   {
     key: "OPENAI_API_KEY",
@@ -1456,6 +1567,16 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "OpenAI",
+      group: "media",
+      keyUrl: "https://platform.openai.com/api-keys",
+      check: {
+        url: "https://api.openai.com/v1/models",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   {
     key: "REPLICATE_API_TOKEN",
@@ -1466,6 +1587,16 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "Replicate",
+      group: "media",
+      keyUrl: "https://replicate.com/account/api-tokens",
+      check: {
+        url: "https://api.replicate.com/v1/account",
+        method: "GET",
+        auth: "bearer",
+      },
+    },
   },
   {
     key: "FAL_AI_API_KEY",
@@ -1476,6 +1607,11 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "fal",
+      group: "media",
+      keyUrl: "https://fal.ai/dashboard/keys",
+    },
   },
   {
     key: "ELEVENLABS_API_KEY",
@@ -1486,6 +1622,11 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "ElevenLabs",
+      group: "media",
+      keyUrl: "https://elevenlabs.io/app/settings/api-keys",
+    },
   },
   {
     key: "DEEPGRAM_API_KEY",
@@ -1496,6 +1637,16 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "Deepgram",
+      group: "media",
+      keyUrl: "https://console.deepgram.com",
+      check: {
+        url: "https://api.deepgram.com/v1/projects",
+        method: "GET",
+        auth: "token",
+      },
+    },
   },
   {
     key: "MODELSLAB_API_KEY",
@@ -1506,6 +1657,11 @@ export const ENV_KEYS = [
     sensitive: true,
     fieldType: "text",
     onboardingRequired: false,
+    provider: {
+      name: "ModelsLab",
+      group: "media",
+      keyUrl: "https://modelslab.com/account/api",
+    },
   },
   {
     key: "CHAT_STORAGE_TYPE",

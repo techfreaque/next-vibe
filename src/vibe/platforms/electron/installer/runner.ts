@@ -284,6 +284,17 @@ function serverPid(installDir: string): number | null {
   return Number.isInteger(pid) && pid > 0 ? pid : null;
 }
 
+/** Port of the server the scripts started (PORT: line of the pid file). */
+export function serverPort(installDir: string): number | null {
+  const pidFile = path.join(installDir, ".tmp", "installer-dev.pid");
+  if (!existsSync(pidFile)) {
+    return null;
+  }
+  const match = /^PORT:(\d+)$/m.exec(readFileSync(pidFile, "utf-8"));
+  const port = match?.[1] ? Number.parseInt(match[1], 10) : Number.NaN;
+  return Number.isInteger(port) && port > 0 ? port : null;
+}
+
 export function isServerRunning(installDir: string): boolean {
   const pid = serverPid(installDir);
   if (pid === null) {

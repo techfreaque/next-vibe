@@ -11,6 +11,8 @@ export const translations = {
 
   messages: {
     settingsUpdated: "Settings updated",
+    unbottledConnected:
+      "Connected to {{url}}. AI requests now run on your unbottled.ai credits.",
   },
 
   get: {
@@ -291,6 +293,7 @@ export const translations = {
         description: "Which data syncs over this connection.",
       },
     },
+    response: { resultMessage: { title: "Status" } },
     success: { title: "Signed in", description: "Credential retrieved" },
     errors: {
       validation: {

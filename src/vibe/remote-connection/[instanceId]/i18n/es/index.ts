@@ -79,6 +79,7 @@ export const translations: typeof enTranslations = {
       "La conexión se eliminará. Puedes reconectarte en cualquier momento.",
     disconnectConfirmCancel: "Cancelar",
     disconnectConfirmProceed: "Desconexión",
+    disconnectedDone: "Desconectado. Puedes volver a conectar cuando quieras.",
     // ── Edit section titles ────────────────────────────────────────────────
     edit: {
       identitySection: "Nombre",

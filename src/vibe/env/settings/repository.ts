@@ -671,13 +671,19 @@ export class SystemSettingsRepository {
       logger.error("[Settings] Unbottled connect failed", {
         error: result.message,
       });
+      // Keep the connect flow's reason (wrong password, peer refused, offline).
       return fail({
-        message: t("post.errors.server.title"),
+        message: result.message,
         errorType: result.errorType,
       });
     }
 
-    return success({ connected: true });
+    return success({
+      connected: true,
+      resultMessage: t("messages.unbottledConnected", {
+        url: result.data.remoteUrlResult,
+      }),
+    });
   }
 
   /**
