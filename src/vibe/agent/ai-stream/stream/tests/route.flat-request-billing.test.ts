@@ -33,6 +33,11 @@ afterEach(async () => {
 
 async function runTurn(balance: number): Promise<{
   debits: number[];
+  upstreamCosts: Array<{
+    upstreamCostUsd: number | undefined;
+    fallbackCostUsd: number | undefined;
+    billingBasis: string | undefined;
+  }>;
   requests: number | undefined;
   groupCost: number | null;
   finalAnswer: string | null | undefined;
@@ -104,7 +109,10 @@ async function runTurn(balance: number): Promise<{
 
   const [ledger, fixture, messages] = await Promise.all([
     db
-      .select({ amount: creditTransactions.amount })
+      .select({
+        amount: creditTransactions.amount,
+        metadata: creditTransactions.metadata,
+      })
       .from(creditTransactions)
       .innerJoin(creditWallets, eq(creditTransactions.walletId, creditWallets.id))
       .where(
@@ -119,6 +127,14 @@ async function runTurn(balance: number): Promise<{
 
   return {
     debits: ledger.map(({ amount }) => amount),
+    upstreamCosts: ledger.map(({ metadata }) => ({
+      upstreamCostUsd:
+        "upstreamCostUsd" in metadata ? metadata.upstreamCostUsd : undefined,
+      fallbackCostUsd:
+        "fallbackCostUsd" in metadata ? metadata.fallbackCostUsd : undefined,
+      billingBasis:
+        "billingBasis" in metadata ? metadata.billingBasis : undefined,
+    })),
     requests: fixture[0]?.counter,
     groupCost: sumGroupCreditCost(messages),
     finalAnswer: result.success ? result.data.lastAiMessageContent : undefined,
@@ -132,6 +148,13 @@ it("settles two uncensored.ai requests for 13 credits in the ledger and footer",
   const turn = await runTurn(13);
   expect(turn.requests).toBe(2);
   expect(turn.debits).toEqual([-13]);
+  expect(turn.upstreamCosts).toEqual([
+    {
+      upstreamCostUsd: 0.1,
+      fallbackCostUsd: 0,
+      billingBasis: "upstream_cost",
+    },
+  ]);
   expect(turn.groupCost).toBe(13);
   expect(turn.finalAnswer).toContain("The lookup is complete.");
   expect(turn.stoppedForCredits).toBe(false);
@@ -141,6 +164,13 @@ it("stops before a second request when the wallet can only pay for one", async (
   const turn = await runTurn(7);
   expect(turn.requests).toBe(1);
   expect(turn.debits).toEqual([-6.5]);
+  expect(turn.upstreamCosts).toEqual([
+    {
+      upstreamCostUsd: 0.05,
+      fallbackCostUsd: 0,
+      billingBasis: "upstream_cost",
+    },
+  ]);
   expect(turn.groupCost).toBe(6.5);
   expect(turn.stoppedForCredits).toBe(true);
 }, 30_000);

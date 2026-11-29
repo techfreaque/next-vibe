@@ -1,7 +1,20 @@
-import { expect, it, mock, type Mock } from "bun:test";
-import { streamText } from "ai";
+import { describe, expect, it, mock, type Mock, spyOn } from "bun:test";
+import { generateText, type JSONValue, streamText } from "ai";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import {
+  ApiProvider,
+  calculateCreditCost,
+  type ModelOptionBase,
+} from "../../models/models";
+import { ChatModelId, getChatModelById } from "../models";
+import {
+  readCacheUsage,
+  readStepUpstreamCost,
+  TokenAccumulator,
+  type TokenCounters,
+  type UpstreamBilledModel,
+} from "../repository/loop/token-accumulator";
 import { createUncensoredAI } from "./uncensored-ai";
 
 function rejected(code: string, type: string, message: string): Response {
@@ -118,4 +131,538 @@ it("preserves text carried on an upstream delta with a nonstandard role", async 
   expect(await result.finishReason).toBe("stop");
   expect(await result.usage).toMatchObject({ inputTokens: 12, outputTokens: 2 });
   expect(send).toHaveBeenCalledTimes(1);
+});
+
+function sseResponse(
+  chunks: readonly Record<string, JSONValue>[],
+  includeDone = true,
+): Response {
+  const body = chunks
+    .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
+    .join("");
+  return new Response(`${body}${includeDone ? "data: [DONE]\n\n" : ""}`, {
+    headers: { "content-type": "text/event-stream" },
+  });
+}
+
+function freshCounters(): TokenCounters {
+  return {
+    tokenUncachedInput: 0,
+    tokenCachedInput: 0,
+    tokenCacheWrite: 0,
+    tokenOutput: 0,
+    tokenImageOutput: 0,
+    tokenLastInput: 0,
+    tokensBilled: false,
+    tokenStepCount: 0,
+    upstreamCostUsd: 0,
+    upstreamFallbackCostUsd: 0,
+    upstreamCostSteps: 0,
+    upstreamCostMissingSteps: 0,
+    upstreamProvider: null,
+  };
+}
+
+describe("Uncensored.ai billing and usage accounting", () => {
+  const flatModel = getChatModelById(ChatModelId.UNCENSORED_LM_V1_2);
+
+  it("retains trailing usage-only SSE chunk and bills the verified $0.05 flat tariff as upstream_cost", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    // Mirrors the live SSE wire shape captured in 0003-atlas-uncensored-lm-res.json.
+    const fetchMock = mock(() =>
+      Promise.resolve(
+        sseResponse([
+          {
+            id: "chatcmpl-live-1",
+            object: "chat.completion.chunk",
+            created: 1794519215,
+            model: "uaia18lqf6dn-uncensoredlm",
+            choices: [
+              { index: 0, delta: { role: "assistant", content: "" }, finish_reason: null },
+            ],
+          },
+          {
+            id: "chatcmpl-live-1",
+            object: "chat.completion.chunk",
+            created: 1794519215,
+            model: "uaia18lqf6dn-uncensoredlm",
+            choices: [{ index: 0, delta: { content: "blue" }, finish_reason: null }],
+          },
+          {
+            id: "chatcmpl-live-1",
+            object: "chat.completion.chunk",
+            created: 1794519215,
+            model: "uaia18lqf6dn-uncensoredlm",
+            choices: [{ index: 0, delta: { content: "" }, finish_reason: "stop" }],
+          },
+          {
+            id: "chatcmpl-live-1",
+            object: "chat.completion.chunk",
+            created: 1794519215,
+            model: "uaia18lqf6dn-uncensoredlm",
+            choices: [],
+            usage: {
+              prompt_tokens: 11222,
+              completion_tokens: 2,
+              total_tokens: 11224,
+              prompt_tokens_details: {
+                cached_tokens: 16,
+                created_cache_tokens: 11200,
+              },
+            },
+          },
+        ]),
+      ),
+    );
+    const provider = createUncensoredAI(
+      logger,
+      Object.assign(fetchMock, { preconnect: fetch.preconnect }),
+      flatModel,
+    );
+    const result = streamText({
+      model: provider.chat("uncensored-lm"),
+      prompt: "Pick a color",
+    });
+
+    expect(await result.text).toBe("blue");
+    const usage = await result.usage;
+    expect(usage).toMatchObject({ inputTokens: 11222, outputTokens: 2 });
+    expect(readCacheUsage(usage)).toMatchObject({ cachedInputTokens: 16 });
+
+    const providerMetadata = await result.providerMetadata;
+    expect(readStepUpstreamCost(providerMetadata)).toMatchObject({
+      costUsd: 0.05,
+      provider: ApiProvider.UNCENSORED_AI,
+    });
+
+    const charge = TokenAccumulator.chargeSingleCall(
+      flatModel,
+      {
+        inputTokens: usage.inputTokens ?? 0,
+        outputTokens: usage.outputTokens ?? 0,
+        cachedInputTokens: readCacheUsage(usage).cachedInputTokens,
+        cacheWriteTokens: 0,
+      },
+      providerMetadata,
+      logger,
+    );
+    expect(charge).toEqual({
+      credits: 6.5,
+      upstreamCost: {
+        upstreamCostUsd: 0.05,
+        fallbackCostUsd: 0,
+        upstreamProvider: ApiProvider.UNCENSORED_AI,
+        billingBasis: "upstream_cost",
+      },
+    });
+  });
+
+  it("prefers provider-reported USD cost over the listed flat tariff (streaming and non-streaming)", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const streamProvider = createUncensoredAI(
+      logger,
+      Object.assign(
+        mock(() =>
+          Promise.resolve(
+            sseResponse([
+              {
+                id: "c-cost",
+                choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: null }],
+              },
+              {
+                id: "c-cost",
+                choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+              },
+              {
+                id: "c-cost",
+                choices: [],
+                usage: { prompt_tokens: 100, completion_tokens: 20, cost: 0.08 },
+              },
+            ]),
+          ),
+        ),
+        { preconnect: fetch.preconnect },
+      ),
+      flatModel,
+    );
+    const streamed = streamText({
+      model: streamProvider.chat("uncensored-lm"),
+      prompt: "Hi",
+    });
+    expect(await streamed.text).toBe("Hi");
+    const streamedMeta = await streamed.providerMetadata;
+    expect(readStepUpstreamCost(streamedMeta).costUsd).toBe(0.08);
+    expect(
+      TokenAccumulator.chargeSingleCall(
+        flatModel,
+        {
+          inputTokens: 100,
+          outputTokens: 20,
+          cachedInputTokens: 0,
+          cacheWriteTokens: 0,
+        },
+        streamedMeta,
+        logger,
+      ),
+    ).toEqual({
+      credits: 10.4,
+      upstreamCost: {
+        upstreamCostUsd: 0.08,
+        fallbackCostUsd: 0,
+        upstreamProvider: ApiProvider.UNCENSORED_AI,
+        billingBasis: "upstream_cost",
+      },
+    });
+
+    const genProvider = createUncensoredAI(
+      logger,
+      Object.assign(
+        mock(() =>
+          Promise.resolve(
+            Response.json({
+              id: "g-cost",
+              object: "chat.completion",
+              created: 1,
+              model: "uncensored-lm",
+              choices: [
+                {
+                  index: 0,
+                  message: { role: "assistant", content: "Done" },
+                  finish_reason: "stop",
+                },
+              ],
+              usage: { prompt_tokens: 50, completion_tokens: 10, total_tokens: 60 },
+              cost: { usd: 0.07 },
+            }),
+          ),
+        ),
+        { preconnect: fetch.preconnect },
+      ),
+      flatModel,
+    );
+    const generated = await generateText({
+      model: genProvider.chat("uncensored-lm"),
+      prompt: "Hi",
+    });
+    expect(generated.text).toBe("Done");
+    expect(readStepUpstreamCost(generated.providerMetadata).costUsd).toBe(0.07);
+  });
+
+  it("preserves usage and reported cost when a streaming request receives a JSON response", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const provider = createUncensoredAI(
+      logger,
+      Object.assign(
+        mock(() =>
+          Promise.resolve(
+            Response.json({
+              id: "json-fallback-1",
+              model: "uncensored-lm",
+              choices: [
+                {
+                  index: 0,
+                  message: { role: "assistant", content: "Legacy JSON" },
+                  finish_reason: "stop",
+                },
+              ],
+              usage: { prompt_tokens: 42, completion_tokens: 7, total_tokens: 49 },
+              cost: { usd: 0.06 },
+            }),
+          ),
+        ),
+        { preconnect: fetch.preconnect },
+      ),
+      flatModel,
+    );
+    const result = streamText({
+      model: provider.chat("uncensored-lm"),
+      prompt: "Legacy",
+    });
+    expect(await result.text).toBe("Legacy JSON");
+    expect(await result.usage).toMatchObject({ inputTokens: 42, outputTokens: 7 });
+    expect(readStepUpstreamCost(await result.providerMetadata).costUsd).toBe(0.06);
+  });
+
+  it("bills multi-step turns without double counting", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const provider = createUncensoredAI(
+      logger,
+      Object.assign(
+        mock(() =>
+          Promise.resolve(
+            sseResponse([
+              {
+                id: "step-id",
+                choices: [{ index: 0, delta: { content: "ok" }, finish_reason: null }],
+              },
+              {
+                id: "step-id",
+                choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+              },
+            ]),
+          ),
+        ),
+        { preconnect: fetch.preconnect },
+      ),
+      flatModel,
+    );
+    const ctx = freshCounters();
+    for (let i = 0; i < 2; i += 1) {
+      const res = streamText({
+        model: provider.chat("uncensored-lm"),
+        prompt: `step ${i}`,
+      });
+      await res.text;
+      const step = {
+        inputTokens: 0,
+        outputTokens: 0,
+        cachedInputTokens: 0,
+        cacheWriteTokens: 0,
+      };
+      TokenAccumulator.accumulate(ctx, step);
+      TokenAccumulator.recordUpstreamCost(
+        ctx,
+        flatModel,
+        step,
+        readStepUpstreamCost(await res.providerMetadata),
+        logger,
+      );
+    }
+    expect(
+      TokenAccumulator.resolveCharge(ctx, flatModel, {
+        inputTokens: 0,
+        outputTokens: 0,
+        cachedInputTokens: 0,
+        cacheWriteTokens: 0,
+      }),
+    ).toEqual({
+      credits: 13,
+      upstreamCost: {
+        upstreamCostUsd: 0.1,
+        fallbackCostUsd: 0,
+        upstreamProvider: ApiProvider.UNCENSORED_AI,
+        billingBasis: "upstream_cost",
+      },
+    });
+  });
+
+  it("records a flat-rate stream closed without finish_reason as fallback estimate", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    try {
+      const provider = createUncensoredAI(
+        logger,
+        Object.assign(
+          mock(() =>
+            Promise.resolve(
+              sseResponse(
+                [
+                  {
+                    id: "cut-1",
+                    choices: [
+                      { index: 0, delta: { content: "Partial reply" }, finish_reason: null },
+                    ],
+                  },
+                ],
+                false,
+              ),
+            ),
+          ),
+          { preconnect: fetch.preconnect },
+        ),
+        flatModel,
+      );
+      const result = streamText({
+        model: provider.chat("uncensored-lm"),
+        prompt: "Long story",
+        onError: () => undefined,
+      });
+      expect(await result.text).toBe("Partial reply");
+      expect(await result.finishReason).toBe("error");
+      const meta = await result.providerMetadata;
+      expect(readStepUpstreamCost(meta).costUsd).toBeNull();
+
+      const charge = TokenAccumulator.chargeSingleCall(
+        flatModel,
+        {
+          inputTokens: 0,
+          outputTokens: 0,
+          cachedInputTokens: 0,
+          cacheWriteTokens: 0,
+        },
+        meta,
+        logger,
+      );
+      expect(charge).toEqual({
+        credits: 6.5,
+        upstreamCost: {
+          upstreamCostUsd: 0,
+          fallbackCostUsd: 0.05,
+          upstreamProvider: null,
+          billingBasis: "token_price",
+        },
+      });
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("prices token-based routes from reported usage (incl. cache reads) and estimates missing usage on error", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const { creditCost: _ignoredCreditCost, ...baseModel } = flatModel;
+    void _ignoredCreditCost;
+    const tokenRoute: ModelOptionBase = {
+      ...baseModel,
+      providerModel: "uncensored-lm-token",
+      inputTokenCost: 1.0,
+      outputTokenCost: 4.0,
+      cacheReadTokenCost: 0.2,
+    };
+
+    const pricedProvider = createUncensoredAI(
+      logger,
+      Object.assign(
+        mock(() =>
+          Promise.resolve(
+            sseResponse([
+              {
+                id: "tok-1",
+                choices: [{ index: 0, delta: { content: "Hello" }, finish_reason: null }],
+              },
+              {
+                id: "tok-1",
+                choices: [{ index: 0, delta: {}, finish_reason: "stop" }],
+              },
+              {
+                id: "tok-1",
+                choices: [],
+                usage: {
+                  prompt_tokens: 10_000,
+                  completion_tokens: 1_000,
+                  total_tokens: 11_000,
+                  prompt_tokens_details: { cached_tokens: 8_000 },
+                },
+              },
+            ]),
+          ),
+        ),
+        { preconnect: fetch.preconnect },
+      ),
+      tokenRoute,
+    );
+    const okResult = streamText({
+      model: pricedProvider.chat("uncensored-lm-token"),
+      prompt: "Token priced",
+    });
+    expect(await okResult.text).toBe("Hello");
+    // Uncached: 2,000 * $1/M = $0.002; cached: 8,000 * $0.2/M = $0.0016; output: 1,000 * $4/M = $0.004 -> $0.0076
+    expect(
+      readStepUpstreamCost(await okResult.providerMetadata).costUsd,
+    ).toBeCloseTo(0.0076, 8);
+
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    try {
+      const stalledProvider = createUncensoredAI(
+        logger,
+        Object.assign(
+          mock(() =>
+            Promise.resolve(
+              sseResponse(
+                [
+                  {
+                    id: "tok-err",
+                    choices: [
+                      {
+                        index: 0,
+                        delta: { content: "x".repeat(350) },
+                        finish_reason: null,
+                      },
+                    ],
+                  },
+                ],
+                false,
+              ),
+            ),
+          ),
+          { preconnect: fetch.preconnect },
+        ),
+        tokenRoute,
+      );
+      const errResult = streamText({
+        model: stalledProvider.chat("uncensored-lm-token"),
+        prompt: "p".repeat(350),
+        onError: () => undefined,
+      });
+      expect((await errResult.text).length).toBe(350);
+      const errUsage = await errResult.usage;
+      expect(errUsage.inputTokens).toBe(100);
+      expect(errUsage.outputTokens).toBe(100);
+      const errMeta = await errResult.providerMetadata;
+      expect(readStepUpstreamCost(errMeta).costUsd).toBeNull();
+      const tokenModel: UpstreamBilledModel = {
+        ...baseModel,
+        providerModel: "uncensored-lm-token",
+        inputTokenCost: 1.0,
+        outputTokenCost: 4.0,
+        cacheReadTokenCost: 0.2,
+        creditCost: calculateCreditCost,
+      };
+      const errCharge = TokenAccumulator.chargeSingleCall(
+        tokenModel,
+        {
+          inputTokens: errUsage.inputTokens ?? 0,
+          outputTokens: errUsage.outputTokens ?? 0,
+          cachedInputTokens: 0,
+          cacheWriteTokens: 0,
+        },
+        errMeta,
+        logger,
+      );
+      // 100 * $1/M + 100 * $4/M = $0.0005
+      expect(errCharge.upstreamCost).toEqual({
+        upstreamCostUsd: 0,
+        fallbackCostUsd: 0.0005,
+        upstreamProvider: null,
+        billingBasis: "token_price",
+      });
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  it("isolates reported costs across concurrent calls on the same model", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const fetchMock = mock((_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = typeof init?.body === "string" ? init.body : "";
+      const cost = body.includes("second") ? 0.09 : 0.04;
+      return Promise.resolve(
+        Response.json({
+          id: "concurrent",
+          object: "chat.completion",
+          created: 1,
+          model: "uncensored-lm",
+          choices: [
+            {
+              index: 0,
+              message: { role: "assistant", content: "ok" },
+              finish_reason: "stop",
+            },
+          ],
+          usage: { prompt_tokens: 10, completion_tokens: 2, cost },
+        }),
+      );
+    });
+    const provider = createUncensoredAI(
+      logger,
+      Object.assign(fetchMock, { preconnect: fetch.preconnect }),
+      flatModel,
+    );
+    const model = provider.chat("uncensored-lm");
+    const [first, second] = await Promise.all([
+      generateText({ model, prompt: "first" }),
+      generateText({ model, prompt: "second" }),
+    ]);
+    expect(readStepUpstreamCost(first.providerMetadata).costUsd).toBe(0.04);
+    expect(readStepUpstreamCost(second.providerMetadata).costUsd).toBe(0.09);
+  });
 });

@@ -375,6 +375,9 @@ export async function processStreamingResponseWithToolCalls(
             }
             if (line.trimEnd() === "data: [DONE]") {
               sawDoneMarker = true;
+              if (hasFinished && finishReason && !hasSentFinalChunks) {
+                sendFinalChunks(controller);
+              }
               continue;
             }
 

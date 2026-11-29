@@ -66,7 +66,7 @@ export class ProviderFactory {
         return createClaudeCode(logger, undefined, toolExecutionContext);
 
       case ApiProvider.UNCENSORED_AI:
-        return createUncensoredAI(logger, fetchImpl);
+        return createUncensoredAI(logger, fetchImpl, modelOption);
 
       case ApiProvider.FREEDOMGPT:
         return createFreedomGPT(logger, fetchImpl);

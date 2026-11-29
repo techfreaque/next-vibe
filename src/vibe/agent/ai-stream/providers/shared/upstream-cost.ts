@@ -64,6 +64,18 @@ const openUncensoredCostSchema = z.object({
   ou: z.object({ cost_usd: z.number().nullish() }).nullish(),
 });
 
+const uncensoredAiCostSchema = z.object({
+  usage: z
+    .object({
+      cost: z.number().nullish(),
+      currency: z.string().nullish(),
+    })
+    .nullish(),
+  cost: z
+    .union([z.number(), z.object({ usd: z.number().nullish() })])
+    .nullish(),
+});
+
 function positiveCost(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) && value > 0
     ? value
@@ -136,9 +148,33 @@ export function readOpenUncensoredCostUsd(
   return parsed.success ? positiveCost(parsed.data.ou?.cost_usd) : null;
 }
 
+/** USD an Uncensored.ai response or stream chunk reports, null when none. */
+export function readUncensoredAiCostUsd(
+  body: Parameters<MetadataExtractor["extractMetadata"]>[0]["parsedBody"],
+): number | null {
+  const parsed = uncensoredAiCostSchema.safeParse(body);
+  if (!parsed.success) {
+    return null;
+  }
+  const usageCost = isUsd(parsed.data.usage?.currency)
+    ? positiveCost(parsed.data.usage?.cost)
+    : null;
+  if (usageCost !== null) {
+    return usageCost;
+  }
+  const direct = parsed.data.cost;
+  if (typeof direct === "number") {
+    return positiveCost(direct);
+  }
+  return positiveCost(direct?.usd);
+}
+
 /** Provider metadata carrying a real upstream cost (undefined when none). */
 export function upstreamCostMetadata(
-  provider: ApiProvider.NANO_GPT | ApiProvider.VENICE_AI,
+  provider:
+    | ApiProvider.NANO_GPT
+    | ApiProvider.VENICE_AI
+    | ApiProvider.UNCENSORED_AI,
   costUsd: number | null,
 ): { [key: string]: { usage: { cost: number } } } | undefined {
   return costUsd === null

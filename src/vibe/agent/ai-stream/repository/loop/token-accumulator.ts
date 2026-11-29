@@ -86,15 +86,17 @@ export interface TurnCharge {
  * Providers that report the real charge of a call:
  * OpenRouter (`usage.cost`; it load-balances a model across endpoints up to
  * ~5x pricier than the cheapest one we list), NanoGPT (`usage.cost` /
- * `x_nanogpt_pricing`), Venice (`cost.usd`) and OpenUncensored (reported
- * `ou.cost_usd` or final usage at the serving host's tariff). Providers
- * surface it as metadata `{ <apiProvider>: { usage: { cost } } }`.
+ * `x_nanogpt_pricing`), Venice (`cost.usd`), OpenUncensored (reported
+ * `ou.cost_usd` or final usage at the serving host's tariff) and Uncensored.ai
+ * (reported cost if present, otherwise its verified flat request / token
+ * tariff). Providers surface it as metadata `{ <apiProvider>: { usage: { cost } } }`.
  */
 const UPSTREAM_COST_PROVIDERS: ReadonlySet<ApiProvider> = new Set([
   ApiProvider.OPENROUTER,
   ApiProvider.NANO_GPT,
   ApiProvider.VENICE_AI,
   ApiProvider.OPENUNCENSORED,
+  ApiProvider.UNCENSORED_AI,
   ApiProvider.CLAUDE_CODE,
 ]);
 
@@ -460,8 +462,9 @@ export class TokenAccumulator {
       ? upstream.reportedUsage
       : undefined;
     const estimatedCost = usage?.estimatedCost;
-    const openUncensoredEstimate =
-      upstream.metadataProvider === ApiProvider.OPENUNCENSORED &&
+    const providerEstimate =
+      (upstream.metadataProvider === ApiProvider.OPENUNCENSORED ||
+        upstream.metadataProvider === ApiProvider.UNCENSORED_AI) &&
       typeof estimatedCost === "number" &&
       Number.isFinite(estimatedCost) &&
       estimatedCost >= 0
@@ -471,7 +474,7 @@ export class TokenAccumulator {
     const listedUsd =
       typeof flatCost === "number"
         ? flatCost * CREDIT_VALUE_USD
-        : (openUncensoredEstimate ?? tokenCostUsd(modelConfig, step));
+        : (providerEstimate ?? tokenCostUsd(modelConfig, step));
     const fallbackPricing = openRouterFallbackPrice(
       modelConfig,
       step,
@@ -510,12 +513,14 @@ export class TokenAccumulator {
                   : usage && "cost" in usage
                     ? "cost-invalid"
                     : "cost-field-missing";
-    const billingWarning =
-      openUncensoredEstimate === undefined
-        ? "[AI Stream] Upstream cost missing for step - billing fallback price"
-        : usage?.usageComplete === false
-          ? "[AI Stream] OpenUncensored token usage incomplete - billing estimated usage"
-          : "[AI Stream] OpenUncensored host tariff unavailable - billing listed route";
+    const isOpenUncensoredEstimate =
+      upstream.metadataProvider === ApiProvider.OPENUNCENSORED &&
+      providerEstimate !== undefined;
+    const billingWarning = isOpenUncensoredEstimate
+      ? usage?.usageComplete === false
+        ? "[AI Stream] OpenUncensored token usage incomplete - billing estimated usage"
+        : "[AI Stream] OpenUncensored host tariff unavailable - billing listed route"
+      : "[AI Stream] Upstream cost missing for step - billing fallback price";
     logger.warn(billingWarning, {
       model: modelConfig.id,
       apiProvider: modelConfig.apiProvider,
@@ -570,7 +575,16 @@ export class TokenAccumulator {
         credits:
           calculateCreditCost(modelConfig, 0, 0) *
           Math.max(1, ctx.tokenStepCount),
-        upstreamCost: undefined,
+        upstreamCost:
+          modelConfig.apiProvider === ApiProvider.UNCENSORED_AI &&
+          ctx.upstreamCostMissingSteps > 0
+            ? {
+                upstreamCostUsd: 0,
+                fallbackCostUsd: ctx.upstreamFallbackCostUsd,
+                upstreamProvider: null,
+                billingBasis: "token_price",
+              }
+            : undefined,
       };
     }
     if (ctx.upstreamCostMissingSteps > 0) {
@@ -581,7 +595,8 @@ export class TokenAccumulator {
             ? upstreamCostToCredits(ctx.upstreamFallbackCostUsd)
             : listedCostToCredits(ctx.upstreamFallbackCostUsd),
         upstreamCost:
-          modelConfig.apiProvider === ApiProvider.OPENUNCENSORED
+          modelConfig.apiProvider === ApiProvider.OPENUNCENSORED ||
+          modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
             ? {
                 upstreamCostUsd: 0,
                 fallbackCostUsd: ctx.upstreamFallbackCostUsd,

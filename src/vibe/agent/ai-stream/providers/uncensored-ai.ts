@@ -10,11 +10,24 @@
 
 import "server-only";
 
-import { OpenAICompatibleChatLanguageModel } from "@ai-sdk/openai-compatible";
+import { AsyncLocalStorage } from "node:async_hooks";
+
+import {
+  type MetadataExtractor,
+  OpenAICompatibleChatLanguageModel,
+} from "@ai-sdk/openai-compatible";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { CREDIT_VALUE_USD } from "@/products/constants";
+
 import { agentEnv } from "../../env";
+import {
+  ApiProvider,
+  calculateTokenCostUsd,
+  type ModelOptionBase,
+} from "../../models/models";
+import { readCacheUsage } from "../repository/loop/token-accumulator";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import { indexPromptTools } from "./shared/prompt-tool-call-parser";
 import {
@@ -30,6 +43,7 @@ import {
   type OpenAIToolCall,
   parseToolCalls,
 } from "./shared/tool-calling-prompt-engineering";
+import { readUncensoredAiCostUsd } from "./shared/upstream-cost";
 
 /**
  * Toggle: try native tool calling vs prompt engineering
@@ -112,6 +126,360 @@ async function isWrappedConcurrencyRefusal(
   }
 }
 
+/** Per-call reported USD cost captured before SSE re-emission strips unknown fields. */
+interface UncensoredAiCallCapture {
+  costUsd: number | null;
+}
+
+const uncensoredAiCalls = new AsyncLocalStorage<UncensoredAiCallCapture>();
+
+const uncensoredAiCostExtractor: MetadataExtractor = {
+  extractMetadata: ({ parsedBody }) =>
+    Promise.resolve({
+      [ApiProvider.UNCENSORED_AI]: {
+        reportedCost: readUncensoredAiCostUsd(parsedBody),
+      },
+    }),
+  createStreamExtractor() {
+    let cost: number | null = null;
+    return {
+      processChunk(chunk) {
+        cost = readUncensoredAiCostUsd(chunk) ?? cost;
+      },
+      buildMetadata() {
+        return { [ApiProvider.UNCENSORED_AI]: { reportedCost: cost } };
+      },
+    };
+  },
+};
+
+type ChatConfig = ConstructorParameters<
+  typeof OpenAICompatibleChatLanguageModel
+>[1];
+type CallOptions = Parameters<OpenAICompatibleChatLanguageModel["doStream"]>[0];
+type GenerateResult = Awaited<
+  ReturnType<OpenAICompatibleChatLanguageModel["doGenerate"]>
+>;
+type StreamResult = Awaited<
+  ReturnType<OpenAICompatibleChatLanguageModel["doStream"]>
+>;
+type StreamPart =
+  StreamResult["stream"] extends ReadableStream<infer Part> ? Part : never;
+type ModelUsage = GenerateResult["usage"];
+type PromptPart = Exclude<
+  CallOptions["prompt"][number]["content"],
+  string
+>[number];
+
+function promptPartChars(part: PromptPart): number {
+  const mediaChars = 400 * 3.5;
+  switch (part.type) {
+    case "text":
+    case "reasoning":
+      return part.text.length;
+    case "file":
+      return mediaChars;
+    case "tool-call":
+      return part.toolName.length + JSON.stringify(part.input ?? null).length;
+    case "tool-result":
+      return part.output.type === "content"
+        ? part.output.value.reduce(
+            (sum, item) =>
+              sum + (item.type === "text" ? item.text.length : mediaChars),
+            part.toolName.length,
+          )
+        : part.toolName.length + JSON.stringify(part.output).length;
+    default:
+      return JSON.stringify(part).length;
+  }
+}
+
+function estimatePromptTokens(options: CallOptions): number {
+  const chars = options.prompt.reduce(
+    (sum, message) =>
+      sum +
+      (typeof message.content === "string"
+        ? message.content.length
+        : message.content.reduce<number>(
+            (partSum, part) => partSum + promptPartChars(part),
+            0,
+          )),
+    0,
+  );
+  const toolChars = options.tools ? JSON.stringify(options.tools).length : 0;
+  return Math.ceil(chars / 3.5) + Math.ceil(toolChars / 2.5);
+}
+
+function readBillableUsage(
+  usage: ModelUsage,
+  outputChars = 0,
+  estimatedPromptTokens = 0,
+): {
+  inputTokens: number;
+  outputTokens: number;
+  cachedInputTokens: number;
+  cacheWriteTokens: number;
+  estimatedInput: boolean;
+  estimatedOutput: boolean;
+  usageReported: boolean;
+  usageComplete: boolean;
+} {
+  const reportedOutput = Math.max(0, usage.outputTokens.total ?? 0);
+  const estimatedOutput = reportedOutput === 0 && outputChars > 0;
+  const estimatedInput =
+    (usage.inputTokens.total ?? 0) <= 0 &&
+    estimatedPromptTokens > 0 &&
+    (reportedOutput > 0 || estimatedOutput);
+  const inputTokens = estimatedInput
+    ? estimatedPromptTokens
+    : Math.max(0, usage.inputTokens.total ?? 0);
+  const cache = readCacheUsage({
+    inputTokenDetails: {
+      cacheReadTokens: usage.inputTokens.cacheRead,
+      cacheWriteTokens: usage.inputTokens.cacheWrite,
+    },
+    raw: usage.raw,
+  });
+  const cachedInputTokens = Math.min(
+    inputTokens,
+    Math.max(0, cache.cachedInputTokens),
+  );
+  return {
+    inputTokens,
+    outputTokens: estimatedOutput
+      ? Math.ceil(outputChars / 3.5)
+      : reportedOutput,
+    cachedInputTokens,
+    cacheWriteTokens: Math.min(
+      inputTokens - cachedInputTokens,
+      Math.max(0, cache.cacheWriteTokens),
+    ),
+    estimatedInput,
+    estimatedOutput,
+    usageReported:
+      usage.inputTokens.total !== undefined ||
+      usage.outputTokens.total !== undefined,
+    usageComplete:
+      usage.inputTokens.total !== undefined &&
+      usage.outputTokens.total !== undefined &&
+      !estimatedOutput &&
+      !estimatedInput,
+  };
+}
+
+class UncensoredAiChatModel extends OpenAICompatibleChatLanguageModel {
+  constructor(
+    modelId: string,
+    config: ChatConfig,
+    private readonly listedRoute?: ModelOptionBase,
+  ) {
+    super(modelId, config);
+  }
+
+  private resolveStepPricing(
+    reportedCost: number | null,
+    tokens: ReturnType<typeof readBillableUsage>,
+    finishReason?: string,
+  ): {
+    cost: number | null;
+    estimatedCost: number | null;
+    costBasis: string;
+    isTokenPriced: boolean;
+  } {
+    if (reportedCost !== null) {
+      return {
+        cost: reportedCost,
+        estimatedCost: null,
+        costBasis: "provider-reported",
+        isTokenPriced: false,
+      };
+    }
+    const route = this.listedRoute;
+    if (typeof route?.creditCost === "number") {
+      const flatUsd = route.creditCost * CREDIT_VALUE_USD;
+      // Uncensored.ai deducts 1 credit on successful completion; an errored
+      // stream may not have been deducted upstream, so mark it as an estimate.
+      if (finishReason === "error") {
+        return {
+          cost: null,
+          estimatedCost: flatUsd,
+          costBasis: "stream-error-flat-estimate",
+          isTokenPriced: false,
+        };
+      }
+      return {
+        cost: flatUsd,
+        estimatedCost: null,
+        costBasis: "flat-request-tariff",
+        isTokenPriced: false,
+      };
+    }
+    if (
+      route?.inputTokenCost !== undefined &&
+      route?.outputTokenCost !== undefined
+    ) {
+      const erroredPartialEstimate =
+        finishReason === "error" && tokens.estimatedOutput;
+      if (!tokens.usageReported && !erroredPartialEstimate) {
+        return {
+          cost: null,
+          estimatedCost: null,
+          costBasis: "usage-missing",
+          isTokenPriced: true,
+        };
+      }
+      const computed = calculateTokenCostUsd(
+        route,
+        tokens.inputTokens,
+        tokens.outputTokens,
+        tokens.cachedInputTokens,
+        tokens.cacheWriteTokens,
+      );
+      const usd = Number.isFinite(computed) ? computed : null;
+      return tokens.usageComplete
+        ? {
+            cost: usd,
+            estimatedCost: null,
+            costBasis: "usage-tariff",
+            isTokenPriced: true,
+          }
+        : {
+            cost: null,
+            estimatedCost: usd,
+            costBasis: "estimated-usage-tariff",
+            isTokenPriced: true,
+          };
+    }
+    return {
+      cost: null,
+      estimatedCost: null,
+      costBasis: "route-unconfigured",
+      isTokenPriced: false,
+    };
+  }
+
+  override async doGenerate(options: CallOptions): Promise<GenerateResult> {
+    const capture: UncensoredAiCallCapture = { costUsd: null };
+    const result = await uncensoredAiCalls.run(capture, () =>
+      super.doGenerate(options),
+    );
+    const metaReported =
+      result.providerMetadata?.[ApiProvider.UNCENSORED_AI]?.reportedCost;
+    const reportedCost =
+      capture.costUsd ??
+      (typeof metaReported === "number" ? metaReported : null);
+    const tokens = readBillableUsage(
+      result.usage,
+      0,
+      estimatePromptTokens(options),
+    );
+    const pricing = this.resolveStepPricing(
+      reportedCost,
+      tokens,
+      result.finishReason.unified,
+    );
+    return {
+      ...result,
+      providerMetadata: {
+        ...result.providerMetadata,
+        [ApiProvider.UNCENSORED_AI]: {
+          ...result.providerMetadata?.[ApiProvider.UNCENSORED_AI],
+          provider: ApiProvider.UNCENSORED_AI,
+          model: this.modelId,
+          usage: {
+            ...tokens,
+            costBasis: pricing.costBasis,
+            cost: pricing.cost,
+            estimatedCost: pricing.estimatedCost,
+            ...(pricing.cost === null
+              ? { finishReason: result.finishReason.unified }
+              : {}),
+          },
+        },
+      },
+    };
+  }
+
+  override async doStream(options: CallOptions): Promise<StreamResult> {
+    const capture: UncensoredAiCallCapture = { costUsd: null };
+    const result = await uncensoredAiCalls.run(capture, () =>
+      super.doStream(options),
+    );
+    let outputChars = 0;
+
+    return {
+      ...result,
+      stream: result.stream.pipeThrough(
+        new TransformStream<StreamPart, StreamPart>({
+          transform: (part, controller): void => {
+            if (part.type === "text-delta" || part.type === "reasoning-delta") {
+              outputChars += part.delta.length;
+            } else if (part.type === "tool-call") {
+              outputChars += part.toolName.length + part.input.length;
+            }
+            if (part.type !== "finish") {
+              controller.enqueue(part);
+              return;
+            }
+            const metaReported =
+              part.providerMetadata?.[ApiProvider.UNCENSORED_AI]?.reportedCost;
+            const reportedCost =
+              capture.costUsd ??
+              (typeof metaReported === "number" ? metaReported : null);
+            const tokens = readBillableUsage(
+              part.usage,
+              outputChars,
+              estimatePromptTokens(options),
+            );
+            const pricing = this.resolveStepPricing(
+              reportedCost,
+              tokens,
+              part.finishReason.unified,
+            );
+            const replaceMissingCounts =
+              pricing.isTokenPriced &&
+              (tokens.estimatedInput || tokens.estimatedOutput);
+            controller.enqueue({
+              ...part,
+              usage: replaceMissingCounts
+                ? {
+                    ...part.usage,
+                    inputTokens: tokens.estimatedInput
+                      ? { ...part.usage.inputTokens, total: tokens.inputTokens }
+                      : part.usage.inputTokens,
+                    outputTokens: tokens.estimatedOutput
+                      ? {
+                          ...part.usage.outputTokens,
+                          total: tokens.outputTokens,
+                        }
+                      : part.usage.outputTokens,
+                  }
+                : part.usage,
+              providerMetadata: {
+                ...part.providerMetadata,
+                [ApiProvider.UNCENSORED_AI]: {
+                  ...part.providerMetadata?.[ApiProvider.UNCENSORED_AI],
+                  provider: ApiProvider.UNCENSORED_AI,
+                  model: this.modelId,
+                  usage: {
+                    ...tokens,
+                    costBasis: pricing.costBasis,
+                    cost: pricing.cost,
+                    estimatedCost: pricing.estimatedCost,
+                    ...(pricing.cost === null
+                      ? { finishReason: part.finishReason.unified }
+                      : {}),
+                  },
+                },
+              },
+            });
+          },
+        }),
+      ),
+    };
+  }
+}
+
 /**
  * Create an Uncensored AI provider compatible with AI SDK V2
  * Uses the compatibility adapter so tool schemas reach the prompt formatter
@@ -124,11 +492,12 @@ export function createUncensoredAI(
   // Explicit fetch — the fixture engine binds record/replay per execution
   // chain (createFixtureFetch); plain live fetch otherwise. Never global.
   fetchImpl: typeof globalThis.fetch,
+  listedRoute?: ModelOptionBase,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
 } {
   const apiKey = agentEnv.UNCENSORED_AI_API_KEY;
-  const provider = "uncensored-ai" as const;
+  const provider = ApiProvider.UNCENSORED_AI;
 
   const customFetch = async (
     input: RequestInfo | URL,
@@ -208,6 +577,9 @@ export function createUncensoredAI(
       body: bodyString,
     };
 
+    // Read per-call capture before any await so concurrent calls stay isolated.
+    const costCapture = uncensoredAiCalls.getStore();
+
     // Make the actual request to uncensored AI API
     const response = await fetchImpl(input, modifiedInit);
 
@@ -259,8 +631,14 @@ export function createUncensoredAI(
         response,
         logger,
         "UncensoredAI",
-        false,
-        normalizeStreamRole,
+        true,
+        (chunk): StreamingChunk | void => {
+          if (costCapture) {
+            costCapture.costUsd =
+              readUncensoredAiCostUsd(chunk) ?? costCapture.costUsd;
+          }
+          return normalizeStreamRole(chunk);
+        },
         allowTools,
         parsedBody.tools,
       );
@@ -268,6 +646,10 @@ export function createUncensoredAI(
 
     // Get the complete JSON response (legacy non-streaming API behavior)
     const jsonResponse = (await response.json()) as OpenAIResponse;
+    if (costCapture) {
+      costCapture.costUsd =
+        readUncensoredAiCostUsd(jsonResponse) ?? costCapture.costUsd;
+    }
 
     if (!isStreamRequest) {
       return new Response(JSON.stringify(jsonResponse), {
@@ -282,18 +664,26 @@ export function createUncensoredAI(
   };
 
   return {
-    chat: () => {
-      return new OpenAICompatibleChatLanguageModel("uncensored-lm", {
-        provider: provider,
-        headers: () => ({
-          "Content-Type": "application/json",
-          // eslint-disable-next-line i18next/no-literal-string
-          Authorization: `Bearer ${apiKey}`,
-        }),
-        url: () =>
-          "https://mkstqjtsujvcaobdksxs.functions.supabase.co/functions/v1/uncensoredlm-api",
-        fetch: Object.assign(customFetch, { preconnect: fetchImpl.preconnect }),
-      });
+    chat: (modelId: string) => {
+      return new UncensoredAiChatModel(
+        modelId || "uncensored-lm",
+        {
+          provider: provider,
+          headers: () => ({
+            "Content-Type": "application/json",
+            // eslint-disable-next-line i18next/no-literal-string
+            Authorization: `Bearer ${apiKey}`,
+          }),
+          includeUsage: true,
+          metadataExtractor: uncensoredAiCostExtractor,
+          url: () =>
+            "https://mkstqjtsujvcaobdksxs.functions.supabase.co/functions/v1/uncensoredlm-api",
+          fetch: Object.assign(customFetch, {
+            preconnect: fetchImpl.preconnect,
+          }),
+        },
+        listedRoute,
+      );
     },
   };
 }
@@ -356,6 +746,7 @@ interface OpenAIResponse {
   created?: number;
   model?: string;
   choices?: OpenAIChoice[];
+  usage?: StreamingChunk["usage"];
 }
 
 /**
@@ -472,6 +863,7 @@ function createStreamingResponse(
                 delta: {},
                 finish_reason: finalFinishReason,
               })) || [],
+            ...(jsonResponse.usage ? { usage: jsonResponse.usage } : {}),
           })}\n\n`,
         ),
       );

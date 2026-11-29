@@ -16,7 +16,11 @@ import { readCacheUsage, readStepUpstreamCost } from "../../repository/loop/toke
 import { createNanoGPT } from "../nano-gpt";
 import { cacheOptions, type CacheControl } from "./prompt-cache";
 import { createVeniceAI } from "../venice-ai";
-import { readNanoGptCostUsd, readVeniceCostUsd } from "./upstream-cost";
+import {
+  readNanoGptCostUsd,
+  readUncensoredAiCostUsd,
+  readVeniceCostUsd,
+} from "./upstream-cost";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -84,6 +88,17 @@ describe("cost readers", () => {
     );
     expect(readVeniceCostUsd({ cost: { usd: 0, diem: 0.01 } })).toBeNull();
     expect(readVeniceCostUsd({ usage: { prompt_tokens: 1 } })).toBeNull();
+  });
+
+  it("Uncensored.ai: usage.cost, cost.usd, or numeric cost in USD only", () => {
+    expect(readUncensoredAiCostUsd({ usage: { cost: 0.05 } })).toBe(0.05);
+    expect(
+      readUncensoredAiCostUsd({ usage: { cost: 0.05, currency: "EUR" } }),
+    ).toBeNull();
+    expect(readUncensoredAiCostUsd({ cost: { usd: 0.07 } })).toBe(0.07);
+    expect(readUncensoredAiCostUsd({ cost: 0.06 })).toBe(0.06);
+    expect(readUncensoredAiCostUsd({ cost: 0 })).toBeNull();
+    expect(readUncensoredAiCostUsd({ usage: { prompt_tokens: 12 } })).toBeNull();
   });
 });
 
