@@ -15,8 +15,12 @@
  *
  * Shared by the TS pool resolver (credits/repository.ts) and the PL/v8 balance
  * function (credits/db-functions.ts) so both always agree on who is in the pool.
- * A lateral ownership probe allows PostgreSQL to memoize the decision per
- * neighbor as the same lead is reached through multiple edges.
+ * Check ownership before expanding each distinct lead. A blocked neighbor
+ * can enter the work table once, but it cannot extend the walk or enter the
+ * result. This keeps ownership checks proportional to leads in a dense graph.
+ * OFFSET 0 keeps ownership checks local to each lead. Joining the two edge
+ * directions as a relation lets PostgreSQL choose a hash join for skewed
+ * graphs and indexed edge lookups for sparse graphs.
  */
 
 import "server-only";
@@ -35,30 +39,17 @@ import {
 export function userPoolLeadIdsSql(
   userId: string | ReturnType<typeof sql.placeholder>,
 ): SQL {
-  return sql`
-    WITH RECURSIVE pool_leads(lead_id) AS (
-      SELECT ull.lead_id FROM ${userLeadLinks} ull
-      WHERE ull.user_id = ${userId}::uuid
-      UNION
-      SELECT cl.id FROM ${leads} cl
-      WHERE cl.converted_user_id = ${userId}::uuid
-      UNION
-      SELECT nxt.lead_id
-      FROM pool_leads pl
-      CROSS JOIN LATERAL (
-        SELECT ll.lead_id_2 AS lead_id FROM ${leadLeadLinks} ll
-        WHERE ll.lead_id_1 = pl.lead_id AND ll.link_reason <> 'ip_match'
-        UNION ALL
-        SELECT ll.lead_id_1 FROM ${leadLeadLinks} ll
-        WHERE ll.lead_id_2 = pl.lead_id AND ll.link_reason <> 'ip_match'
-      ) nxt
-      LEFT JOIN LATERAL (
-        SELECT true AS blocked FROM ${userLeadLinks} other_ull
-        WHERE other_ull.lead_id = nxt.lead_id
+  const canShare = sql`(
+    pl.lead_id IN (SELECT lead_id FROM seed_leads)
+    OR (
+      NOT EXISTS (
+        SELECT 1 FROM ${userLeadLinks} other_ull
+        WHERE other_ull.lead_id = pl.lead_id
           AND other_ull.user_id <> ${userId}::uuid
-        UNION ALL
-        SELECT true FROM ${leads} other_l
-        WHERE other_l.id = nxt.lead_id
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM ${leads} other_l
+        WHERE other_l.id = pl.lead_id
           AND (
             other_l.is_bot = true
             OR (
@@ -66,11 +57,36 @@ export function userPoolLeadIdsSql(
               AND other_l.converted_user_id <> ${userId}::uuid
             )
           )
-        LIMIT 1
-      ) ownership ON true
-      WHERE ownership.blocked IS NULL
+      )
     )
-    SELECT lead_id FROM pool_leads
+  )`;
+  return sql`
+    WITH RECURSIVE seed_leads(lead_id) AS MATERIALIZED (
+      SELECT ull.lead_id FROM ${userLeadLinks} ull
+      WHERE ull.user_id = ${userId}::uuid
+      UNION
+      SELECT cl.id FROM ${leads} cl
+      WHERE cl.converted_user_id = ${userId}::uuid
+    ), pool_leads(lead_id) AS (
+      SELECT lead_id FROM seed_leads
+      UNION
+      SELECT nxt.lead_id
+      FROM pool_leads pl
+      CROSS JOIN LATERAL (
+        SELECT pl.lead_id WHERE ${canShare} OFFSET 0
+      ) admitted
+      JOIN (
+        SELECT ll.lead_id_1 AS source, ll.lead_id_2 AS lead_id
+        FROM ${leadLeadLinks} ll WHERE ll.link_reason <> 'ip_match'
+        UNION ALL
+        SELECT ll.lead_id_2 AS source, ll.lead_id_1 AS lead_id
+        FROM ${leadLeadLinks} ll WHERE ll.link_reason <> 'ip_match'
+      ) nxt ON nxt.source = admitted.lead_id
+    )
+    SELECT eligible.lead_id FROM pool_leads pl
+    CROSS JOIN LATERAL (
+      SELECT pl.lead_id WHERE ${canShare} OFFSET 0
+    ) eligible
   `;
 }
 
@@ -82,6 +98,17 @@ export function userPoolLeadIdsSql(
 export function guestPoolLeadIdsSql(
   leadId: string | ReturnType<typeof sql.placeholder>,
 ): SQL {
+  const isGuest = sql`(
+    NOT EXISTS (
+      SELECT 1 FROM ${userLeadLinks} owned_ull
+      WHERE owned_ull.lead_id = gl.lead_id
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM ${leads} owned_l
+      WHERE owned_l.id = gl.lead_id
+        AND (owned_l.converted_user_id IS NOT NULL OR owned_l.is_bot = true)
+    )
+  )`;
   return sql`
     WITH RECURSIVE guest_leads(lead_id) AS (
       SELECT ${leadId}::uuid
@@ -89,23 +116,23 @@ export function guestPoolLeadIdsSql(
       SELECT nxt.lead_id
       FROM guest_leads gl
       CROSS JOIN LATERAL (
-        SELECT ll.lead_id_2 AS lead_id FROM ${leadLeadLinks} ll
-        WHERE ll.lead_id_1 = gl.lead_id
+        SELECT gl.lead_id
+        WHERE gl.lead_id = ${leadId}::uuid OR ${isGuest}
+        OFFSET 0
+      ) admitted
+      JOIN (
+        SELECT ll.lead_id_1 AS source, ll.lead_id_2 AS lead_id
+        FROM ${leadLeadLinks} ll
         UNION ALL
-        SELECT ll.lead_id_1 FROM ${leadLeadLinks} ll
-        WHERE ll.lead_id_2 = gl.lead_id
-      ) nxt
-      LEFT JOIN LATERAL (
-        SELECT true AS blocked FROM ${userLeadLinks} owned_ull
-        WHERE owned_ull.lead_id = nxt.lead_id
-        UNION ALL
-        SELECT true FROM ${leads} owned_l
-        WHERE owned_l.id = nxt.lead_id
-          AND (owned_l.converted_user_id IS NOT NULL OR owned_l.is_bot = true)
-        LIMIT 1
-      ) ownership ON true
-      WHERE ownership.blocked IS NULL
+        SELECT ll.lead_id_2 AS source, ll.lead_id_1 AS lead_id
+        FROM ${leadLeadLinks} ll
+      ) nxt ON nxt.source = admitted.lead_id
     )
-    SELECT lead_id FROM guest_leads
+    SELECT eligible.lead_id FROM guest_leads gl
+    CROSS JOIN LATERAL (
+      SELECT gl.lead_id
+      WHERE gl.lead_id IS NOT DISTINCT FROM ${leadId}::uuid OR ${isGuest}
+      OFFSET 0
+    ) eligible
   `;
 }
