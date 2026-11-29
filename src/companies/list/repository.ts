@@ -3,7 +3,7 @@
  * Lists companies with pagination and the caller’s membership role
  */
 
-import { and, asc, count, eq, isNotNull } from "drizzle-orm";
+import { and, asc, count, eq, ilike, isNotNull, or } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
@@ -54,7 +54,22 @@ export class CompaniesListRepository {
         eq(companyMembers.userId, user.id),
         eq(companyMembers.isActive, true),
       );
-      const where = includeAll ? undefined : isNotNull(companyMembers.id);
+      const searchText = data.search?.trim();
+      const escapedSearch = searchText?.replaceAll(/[\\%_]/gu, "\\$&");
+      const searchPattern = escapedSearch ? `%${escapedSearch}%` : undefined;
+      const searchCondition = searchPattern
+        ? or(
+            ilike(companies.name, searchPattern),
+            ilike(companies.country, searchPattern),
+            ilike(companies.currency, searchPattern),
+            ilike(companies.email, searchPattern),
+            ilike(companies.vatNumber, searchPattern),
+          )
+        : undefined;
+      const membershipCondition = includeAll
+        ? undefined
+        : isNotNull(companyMembers.id);
+      const where = and(membershipCondition, searchCondition);
 
       const [{ value: total }] = await db
         .select({ value: count() })

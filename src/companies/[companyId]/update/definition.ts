@@ -42,6 +42,20 @@ const { PATCH } = createEndpoint({
   allowedRoles: [UserRole.ADMIN],
   icon: "building",
 
+  options: {
+    mutationOptions: {
+      onSuccess: async (ctx) => {
+        const [{ apiClient }, { default: getDef }] = await Promise.all([
+          import("next-vibe/unified-ui/hooks/store"),
+          import("../get/definition"),
+        ]);
+        await apiClient.refetchEndpoint(getDef.GET, ctx.logger, {
+          urlPathParams: { companyId: ctx.pathParams.companyId },
+        });
+      },
+    },
+  },
+
   fields: customWidgetObject({
     usage: { request: "data&urlPathParams", response: true },
     render: CompanyUpdateWidget,
@@ -88,7 +102,44 @@ const { PATCH } = createEndpoint({
             label: "patch.vatNumber.label",
             description: "patch.vatNumber.description",
             placeholder: "patch.vatNumber.placeholder",
-            schema: z.string().max(50).optional(),
+            schema: z
+              .string()
+              .max(50)
+              .nullable()
+              .optional()
+              .transform((v) =>
+                v === null ? null : v?.trim() === "" ? null : v?.trim(),
+              ),
+          }),
+          taxId: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.TEXT,
+            label: "patch.taxId.label",
+            description: "patch.taxId.description",
+            placeholder: "patch.taxId.placeholder",
+            schema: z
+              .string()
+              .max(50)
+              .nullable()
+              .optional()
+              .transform((v) =>
+                v === null ? null : v?.trim() === "" ? null : v?.trim(),
+              ),
+          }),
+          registrationNumber: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.TEXT,
+            label: "patch.registrationNumber.label",
+            description: "patch.registrationNumber.description",
+            placeholder: "patch.registrationNumber.placeholder",
+            schema: z
+              .string()
+              .max(50)
+              .nullable()
+              .optional()
+              .transform((v) =>
+                v === null ? null : v?.trim() === "" ? null : v?.trim(),
+              ),
           }),
           country: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,
@@ -96,7 +147,11 @@ const { PATCH } = createEndpoint({
             label: "patch.country.label",
             description: "patch.country.description",
             placeholder: "patch.country.placeholder",
-            schema: z.string().max(10).optional(),
+            schema: z
+              .string()
+              .max(10)
+              .optional()
+              .transform((v) => (v?.trim() === "" ? undefined : v?.trim())),
           }),
           currency: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,
@@ -104,7 +159,93 @@ const { PATCH } = createEndpoint({
             label: "patch.currency.label",
             description: "patch.currency.description",
             placeholder: "patch.currency.placeholder",
-            schema: z.string().length(3).optional(),
+            schema: z
+              .union([z.string().length(3), z.literal("")])
+              .optional()
+              .transform((v) => (v === "" ? undefined : v)),
+          }),
+          fiscalYearStart: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.NUMBER,
+            label: "patch.fiscalYearStart.label",
+            description: "patch.fiscalYearStart.description",
+            placeholder: "patch.fiscalYearStart.placeholder",
+            schema: z.coerce.number().int().min(1).max(12).optional(),
+          }),
+          addressLine1: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.TEXT,
+            label: "patch.addressLine1.label",
+            description: "patch.addressLine1.description",
+            placeholder: "patch.addressLine1.placeholder",
+            schema: z
+              .string()
+              .max(255)
+              .nullable()
+              .optional()
+              .transform((v) =>
+                v === null ? null : v?.trim() === "" ? null : v?.trim(),
+              ),
+          }),
+          addressLine2: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.TEXT,
+            label: "patch.addressLine2.label",
+            description: "patch.addressLine2.description",
+            placeholder: "patch.addressLine2.placeholder",
+            schema: z
+              .string()
+              .max(255)
+              .nullable()
+              .optional()
+              .transform((v) =>
+                v === null ? null : v?.trim() === "" ? null : v?.trim(),
+              ),
+          }),
+          postalCode: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.TEXT,
+            label: "patch.postalCode.label",
+            description: "patch.postalCode.description",
+            placeholder: "patch.postalCode.placeholder",
+            schema: z
+              .string()
+              .max(32)
+              .nullable()
+              .optional()
+              .transform((v) =>
+                v === null ? null : v?.trim() === "" ? null : v?.trim(),
+              ),
+          }),
+          city: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.TEXT,
+            label: "patch.city.label",
+            description: "patch.city.description",
+            placeholder: "patch.city.placeholder",
+            schema: z
+              .string()
+              .max(120)
+              .nullable()
+              .optional()
+              .transform((v) =>
+                v === null ? null : v?.trim() === "" ? null : v?.trim(),
+              ),
+          }),
+          region: requestField(scopedTranslation, {
+            type: WidgetType.FORM_FIELD,
+            fieldType: FieldDataType.TEXT,
+            label: "patch.region.label",
+            description: "patch.region.description",
+            placeholder: "patch.region.placeholder",
+            schema: z
+              .string()
+              .max(120)
+              .nullable()
+              .optional()
+              .transform((v) =>
+                v === null ? null : v?.trim() === "" ? null : v?.trim(),
+              ),
           }),
           email: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,
@@ -114,8 +255,9 @@ const { PATCH } = createEndpoint({
             placeholder: "patch.email.placeholder",
             schema: z
               .union([z.email(), z.literal("")])
+              .nullable()
               .optional()
-              .transform((v) => (v === "" ? undefined : v)),
+              .transform((v) => (v === "" || v === null ? null : v)),
           }),
           phone: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,
@@ -128,8 +270,9 @@ const { PATCH } = createEndpoint({
                 z.string().regex(/^\+?[\d\s\-().]{4,30}$/),
                 z.literal(""),
               ])
+              .nullable()
               .optional()
-              .transform((v) => (v === "" ? undefined : v)),
+              .transform((v) => (v === "" || v === null ? null : v)),
           }),
           website: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,
@@ -139,8 +282,9 @@ const { PATCH } = createEndpoint({
             placeholder: "patch.website.placeholder",
             schema: z
               .union([z.string().url(), z.literal("")])
+              .nullable()
               .optional()
-              .transform((v) => (v === "" ? undefined : v)),
+              .transform((v) => (v === "" || v === null ? null : v)),
           }),
         },
       }),

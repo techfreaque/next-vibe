@@ -93,6 +93,8 @@ export const translations: typeof enTranslations = {
       currency: "Devise",
       vatNumber: "N° de TVA intracommunautaire",
       taxId: "Identifiant fiscal",
+      registrationNumber: "Numéro d'immatriculation",
+      fiscalYearStart: "Début d'exercice",
       email: "E-mail",
       phone: "Téléphone",
       website: "Site web",
@@ -122,6 +124,15 @@ export const translations: typeof enTranslations = {
         },
         team: {
           label: "Équipe",
+        },
+        tax: {
+          label: "Taxes et TVA",
+        },
+        bank: {
+          label: "Rapprochement bancaire",
+        },
+        paymentSettings: {
+          label: "Paramètres de paiement",
         },
       },
     },

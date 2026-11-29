@@ -44,6 +44,51 @@ export const translations: typeof enTranslations = {
       description: "numero di identificazione VAT",
       placeholder: "DE123456789",
     },
+    sections: {
+      identity: "Dati legali e fiscali",
+      address: "Sede legale",
+      contact: "Contatti",
+    },
+    taxId: {
+      label: "Codice fiscale",
+      description: "Identificativo fiscale nazionale",
+      placeholder: "01234567890",
+    },
+    registrationNumber: {
+      label: "Numero di registro",
+      description: "Numero REA o registro imprese",
+      placeholder: "MI-1234567",
+    },
+    fiscalYearStart: {
+      label: "Inizio esercizio fiscale",
+      description: "Primo mese dell'esercizio contabile",
+      placeholder: "Gennaio",
+    },
+    addressLine1: {
+      label: "Via e numero civico",
+      description: "Indirizzo della sede per fatture e adempimenti",
+      placeholder: "Via Roma 12",
+    },
+    addressLine2: {
+      label: "Indirizzo riga 2",
+      description: "Interno, piano o dettagli aggiuntivi",
+      placeholder: "Scala B",
+    },
+    postalCode: {
+      label: "CAP",
+      description: "Codice di avviamento postale",
+      placeholder: "20121",
+    },
+    city: {
+      label: "Città",
+      description: "Comune o città",
+      placeholder: "Milano",
+    },
+    region: {
+      label: "Provincia o regione",
+      description: "Provincia o regione (facoltativo)",
+      placeholder: "Lombardia",
+    },
     country: {
       label: "Paese",
       description: "Paese di registrazione",

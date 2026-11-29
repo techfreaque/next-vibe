@@ -2,12 +2,9 @@
 
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
-import { Building } from "next-vibe/ui/components/icons/Building";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
-import { Span } from "next-vibe/ui/components/span";
-import { WidgetHeader } from "next-vibe/ui/components/widget-header";
-import { WidgetShell } from "next-vibe/ui/components/widget-shell";
+import { ResultBanner } from "next-vibe/ui/components/result-banner";
 import { withValue } from "next-vibe/unified-ui/_shared/field-helpers";
 import {
   useWidgetLocale,
@@ -15,15 +12,23 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import {
+  AdminForm,
+  AdminFormSection,
+} from "next-vibe/unified-ui/widgets/containers/admin-form/widget";
 import { EmailFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/email-field/widget";
 import { PhoneFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/phone-field/widget";
 import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
 import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { UrlFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/url-field/widget";
-import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX } from "react";
 
+import {
+  CompanyCountrySelect,
+  CompanyCurrencySelect,
+  FiscalYearStartSelect,
+} from "../_shared/locale-select-fields";
 import { useWorkspaceCompany } from "../_shared/workspace-company-context";
 import { proposeOpeningMonth } from "../[companyId]/onboard/first-period";
 import { getCompanySetupCountry } from "../[companyId]/onboard/setup-country";
@@ -39,6 +44,7 @@ export function CompanyCreateContainer({
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
   const workspace = useWorkspaceCompany();
+  const created = Boolean(data?.result?.id);
 
   const handleSetupAccounting = (): void => {
     if (!data?.result?.id) {
@@ -77,141 +83,183 @@ export function CompanyCreateContainer({
     })();
   };
 
-  if (data?.result?.id) {
-    return (
-      <Div className="flex flex-col gap-6 p-4 rounded-lg border border-success/30 bg-success/5">
-        <Div className="flex items-start gap-3">
-          <Div className="h-10 w-10 rounded-full bg-success/15 flex items-center justify-center shrink-0">
-            <Building className="h-5 w-5 text-success" />
-          </Div>
-          <Div>
-            <Span className="text-base font-semibold block text-success">
-              {t("post.success.title")}
-            </Span>
-            <Span className="text-sm text-muted-foreground block mt-0.5">
-              {data.result.name}
-            </Span>
-          </Div>
-        </Div>
-        <Div className="flex flex-wrap items-center gap-2">
-          <Button type="button" onClick={handleSetupAccounting}>
-            {t("post.widget.setupAccounting")}
-            <ChevronRight className="size-4" />
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={handleViewCompany}
-            className="gap-1.5"
-          >
-            {t("post.widget.viewCompany")}
-            <ChevronRight className="h-3.5 w-3.5" />
-          </Button>
-        </Div>
-      </Div>
-    );
-  }
+  const backButton = navigation.canGoBack ? (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      onClick={() => navigation.pop()}
+    >
+      <ChevronLeft className="size-4" />
+      {t("post.widget.back")}
+    </Button>
+  ) : undefined;
 
   return (
-    <WidgetShell layout="page" className="min-w-0 max-w-3xl">
-      <WidgetHeader
-        size="page"
-        title={t("post.title")}
-        subtitle={t("post.description")}
-        backButton={
-          navigation.canGoBack && (
+    <AdminForm
+      title={t("post.title")}
+      description={t("post.description")}
+      backButton={backButton}
+      primaryAction={
+        created ? null : (
+          <SubmitButtonWidget<typeof definition.POST> field={{}} />
+        )
+      }
+    >
+      {data?.result?.id ? (
+        <ResultBanner
+          variant="success"
+          title={t("post.success.title")}
+          message={data.result.name}
+        >
+          <Div className="flex flex-wrap items-center gap-2">
+            <Button type="button" size="sm" onClick={handleSetupAccounting}>
+              {t("post.widget.setupAccounting")}
+              <ChevronRight className="size-4" />
+            </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               size="sm"
-              onClick={() => navigation.pop()}
+              onClick={handleViewCompany}
+              className="gap-1.5"
             >
-              <ChevronLeft className="size-4" />
-              {t("post.widget.back")}
+              {t("post.widget.viewCompany")}
+              <ChevronRight className="h-3.5 w-3.5" />
             </Button>
-          )
-        }
-      />
+          </Div>
+        </ResultBanner>
+      ) : (
+        <>
+          <AdminFormSection title={t("post.sections.identity")} columns={2}>
+            <TextFieldWidget
+              fieldName="details.name"
+              field={withValue(
+                field.children.details.children.name,
+                undefined,
+                null,
+              )}
+            />
+            <SelectFieldWidget
+              fieldName="details.type"
+              field={withValue(
+                field.children.details.children.type,
+                undefined,
+                null,
+              )}
+            />
+            <CompanyCountrySelect
+              fieldName="details.country"
+              label={t("post.country.label")}
+              placeholder={t("post.country.placeholder")}
+            />
+            <CompanyCurrencySelect
+              fieldName="details.currency"
+              label={t("post.currency.label")}
+              placeholder={t("post.currency.placeholder")}
+            />
+            <TextFieldWidget
+              fieldName="details.vatNumber"
+              field={withValue(
+                field.children.details.children.vatNumber,
+                undefined,
+                null,
+              )}
+            />
+            <TextFieldWidget
+              fieldName="details.taxId"
+              field={withValue(
+                field.children.details.children.taxId,
+                undefined,
+                null,
+              )}
+            />
+            <TextFieldWidget
+              fieldName="details.registrationNumber"
+              field={withValue(
+                field.children.details.children.registrationNumber,
+                undefined,
+                null,
+              )}
+            />
+            <FiscalYearStartSelect
+              fieldName="details.fiscalYearStart"
+              label={t("post.fiscalYearStart.label")}
+              placeholder={t("post.fiscalYearStart.placeholder")}
+            />
+          </AdminFormSection>
 
-      <Div className="flex flex-col gap-3">
-        <Div className="grid gap-3 @lg:grid-cols-2">
-          <TextFieldWidget
-            fieldName="details.name"
-            field={withValue(
-              field.children.details.children.name,
-              undefined,
-              null,
-            )}
-          />
-          <SelectFieldWidget
-            fieldName="details.type"
-            field={withValue(
-              field.children.details.children.type,
-              undefined,
-              null,
-            )}
-          />
-        </Div>
-        <Div className="grid gap-3 @lg:grid-cols-2">
-          <TextFieldWidget
-            fieldName="details.vatNumber"
-            field={withValue(
-              field.children.details.children.vatNumber,
-              undefined,
-              null,
-            )}
-          />
-          <TextFieldWidget
-            fieldName="details.country"
-            field={withValue(
-              field.children.details.children.country,
-              undefined,
-              null,
-            )}
-          />
-        </Div>
-        <Div className="grid gap-3 @lg:grid-cols-2">
-          <TextFieldWidget
-            fieldName="details.currency"
-            field={withValue(
-              field.children.details.children.currency,
-              undefined,
-              null,
-            )}
-          />
-          <EmailFieldWidget
-            fieldName="details.email"
-            field={withValue(
-              field.children.details.children.email,
-              undefined,
-              null,
-            )}
-          />
-        </Div>
-        <Div className="grid gap-3 @lg:grid-cols-2">
-          <PhoneFieldWidget
-            fieldName="details.phone"
-            field={withValue(
-              field.children.details.children.phone,
-              undefined,
-              null,
-            )}
-          />
-          <UrlFieldWidget
-            fieldName="details.website"
-            field={withValue(
-              field.children.details.children.website,
-              undefined,
-              null,
-            )}
-          />
-        </Div>
-      </Div>
+          <AdminFormSection title={t("post.sections.address")} columns={2}>
+            <TextFieldWidget
+              fieldName="details.addressLine1"
+              field={withValue(
+                field.children.details.children.addressLine1,
+                undefined,
+                null,
+              )}
+            />
+            <TextFieldWidget
+              fieldName="details.addressLine2"
+              field={withValue(
+                field.children.details.children.addressLine2,
+                undefined,
+                null,
+              )}
+            />
+            <TextFieldWidget
+              fieldName="details.postalCode"
+              field={withValue(
+                field.children.details.children.postalCode,
+                undefined,
+                null,
+              )}
+            />
+            <TextFieldWidget
+              fieldName="details.city"
+              field={withValue(
+                field.children.details.children.city,
+                undefined,
+                null,
+              )}
+            />
+            <TextFieldWidget
+              fieldName="details.region"
+              field={withValue(
+                field.children.details.children.region,
+                undefined,
+                null,
+              )}
+            />
+          </AdminFormSection>
 
-      <FormAlertWidget field={{}} />
-      <SubmitButtonWidget<typeof definition.POST>
-        field={{ text: "post.title", className: "min-h-11 self-end" }}
-      />
-    </WidgetShell>
+          <AdminFormSection title={t("post.sections.contact")} columns={2}>
+            <EmailFieldWidget
+              fieldName="details.email"
+              field={withValue(
+                field.children.details.children.email,
+                undefined,
+                null,
+              )}
+            />
+            <PhoneFieldWidget
+              fieldName="details.phone"
+              field={withValue(
+                field.children.details.children.phone,
+                undefined,
+                null,
+              )}
+            />
+            <UrlFieldWidget
+              fieldName="details.website"
+              field={withValue(
+                field.children.details.children.website,
+                undefined,
+                null,
+              )}
+            />
+          </AdminFormSection>
+        </>
+      )}
+    </AdminForm>
   );
 }

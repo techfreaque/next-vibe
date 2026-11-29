@@ -23,7 +23,14 @@ export class CompanyGetRepository {
       type: (typeof CompanyTypeDB)[number];
       vatNumber: string | null;
       taxId: string | null;
+      registrationNumber: string | null;
+      fiscalYearStart: number | null;
       address: string | null;
+      addressLine1: string | null;
+      addressLine2: string | null;
+      city: string | null;
+      region: string | null;
+      postalCode: string | null;
       memberCount: number;
       country: string | null;
       currency: string | null;

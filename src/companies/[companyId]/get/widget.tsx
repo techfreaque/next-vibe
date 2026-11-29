@@ -5,12 +5,15 @@ import { Div } from "next-vibe/ui/components/div";
 import { BookOpen } from "next-vibe/ui/components/icons/BookOpen";
 import { Box } from "next-vibe/ui/components/icons/Box";
 import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { CreditCard } from "next-vibe/ui/components/icons/CreditCard";
 import { FileText } from "next-vibe/ui/components/icons/FileText";
 import { Inbox } from "next-vibe/ui/components/icons/Inbox";
 import { Pencil } from "next-vibe/ui/components/icons/Pencil";
+import { Receipt } from "next-vibe/ui/components/icons/Receipt";
 import { ShoppingBag } from "next-vibe/ui/components/icons/ShoppingBag";
 import { ShoppingCart } from "next-vibe/ui/components/icons/ShoppingCart";
 import { Users } from "next-vibe/ui/components/icons/Users";
+import { Wallet } from "next-vibe/ui/components/icons/Wallet";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { canRetryRecordRead } from "next-vibe/unified-ui/_shared/admin-record-context";
 import { AdminRecordDetail } from "next-vibe/unified-ui/_shared/admin-record-detail";
@@ -101,8 +104,6 @@ export function CompanyGetWidget(_props: {
       const def = await import("../update/definition");
       navigation.push(def.default.PATCH, {
         urlPathParams: { companyId },
-        prefillFromGet: true,
-        getEndpoint: (await import("./definition")).default.GET,
         popNavigationOnSuccess: 1,
       });
     })();
@@ -202,6 +203,24 @@ export function CompanyGetWidget(_props: {
       label: t("get.widget.modules.pos.label"),
       run: openList(() => import("@/pos/terminal/list/definition")),
     },
+    {
+      key: "tax",
+      icon: <Receipt className="size-4" aria-hidden="true" />,
+      label: t("get.widget.modules.tax.label"),
+      run: openList(() => import("@/tax/compliance/definition")),
+    },
+    {
+      key: "bank",
+      icon: <Wallet className="size-4" aria-hidden="true" />,
+      label: t("get.widget.modules.bank.label"),
+      run: openList(() => import("@/finance/bank/list/definition")),
+    },
+    {
+      key: "paymentSettings",
+      icon: <CreditCard className="size-4" aria-hidden="true" />,
+      label: t("get.widget.modules.paymentSettings.label"),
+      run: openList(() => import("@/payment/company-settings/definition")),
+    },
   ];
 
   const backButton = interactive && (
@@ -217,6 +236,12 @@ export function CompanyGetWidget(_props: {
     </Button>
   );
 
+  const fiscalMonthName = data?.fiscalYearStart
+    ? new Intl.DateTimeFormat(locale.replace(/-GLOBAL$/u, ""), {
+        month: "long",
+        timeZone: "UTC",
+      }).format(new Date(Date.UTC(2026, data.fiscalYearStart - 1, 15)))
+    : null;
   const country = countryName(data?.country ?? null, locale);
   const facts = data?.id
     ? [
@@ -228,6 +253,16 @@ export function CompanyGetWidget(_props: {
         },
         { key: "vat", label: t("get.widget.vatNumber"), value: data.vatNumber },
         { key: "tax", label: t("get.widget.taxId"), value: data.taxId },
+        {
+          key: "registration",
+          label: t("get.widget.registrationNumber"),
+          value: data.registrationNumber,
+        },
+        {
+          key: "fiscalYearStart",
+          label: t("get.widget.fiscalYearStart"),
+          value: fiscalMonthName,
+        },
         { key: "email", label: t("get.widget.email"), value: data.email },
         { key: "phone", label: t("get.widget.phone"), value: data.phone },
         { key: "website", label: t("get.widget.website"), value: data.website },

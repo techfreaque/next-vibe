@@ -39,6 +39,51 @@ export const translations: typeof enTranslations = {
       description: "Umsatzsteuer-Identifikationsnummer",
       placeholder: "DE123456789",
     },
+    sections: {
+      identity: "Rechts- und Steuerdaten",
+      address: "Geschäftsadresse",
+      contact: "Kontaktdaten",
+    },
+    taxId: {
+      label: "Steuernummer",
+      description: "Nationale Steuernummer für Finanzamt und Belege",
+      placeholder: "123/456/78901",
+    },
+    registrationNumber: {
+      label: "Handelsregisternummer",
+      description: "Register- oder Firmennummer (z. B. HRB, IČO)",
+      placeholder: "HRB 12345",
+    },
+    fiscalYearStart: {
+      label: "Beginn des Geschäftsjahres",
+      description: "Erster Monat des Geschäftsjahres",
+      placeholder: "Januar",
+    },
+    addressLine1: {
+      label: "Straße und Hausnummer",
+      description: "Geschäftsanschrift für Rechnungen und Meldungen",
+      placeholder: "Musterstraße 12",
+    },
+    addressLine2: {
+      label: "Adresszusatz",
+      description: "Etage, Gebäudeteil oder Zusatzangabe",
+      placeholder: "2. OG",
+    },
+    postalCode: {
+      label: "Postleitzahl",
+      description: "Postleitzahl des Firmensitzes",
+      placeholder: "10115",
+    },
+    city: {
+      label: "Ort",
+      description: "Stadt oder Gemeinde",
+      placeholder: "Berlin",
+    },
+    region: {
+      label: "Bundesland oder Region",
+      description: "Optionales Bundesland oder Region",
+      placeholder: "Bayern",
+    },
     country: {
       label: "Land",
       description: "Land, in dem das Unternehmen registriert ist",

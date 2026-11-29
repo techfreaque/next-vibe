@@ -39,6 +39,51 @@ export const translations: typeof enTranslations = {
       description: "Identifikačné číslo pre DPH na daňové účely",
       placeholder: "DE123456789",
     },
+    sections: {
+      identity: "Právne a daňové údaje",
+      address: "Sídlo spoločnosti",
+      contact: "Kontaktné údaje",
+    },
+    taxId: {
+      label: "DIČ",
+      description: "Daňové identifikačné číslo",
+      placeholder: "2020273893",
+    },
+    registrationNumber: {
+      label: "IČO",
+      description: "Identifikačné číslo organizácie",
+      placeholder: "36123456",
+    },
+    fiscalYearStart: {
+      label: "Začiatok účtovného roka",
+      description: "Prvý mesiac účtovného obdobia",
+      placeholder: "Január",
+    },
+    addressLine1: {
+      label: "Ulica a číslo",
+      description: "Adresa sídla uvádzaná na faktúrach",
+      placeholder: "Hlavná 12",
+    },
+    addressLine2: {
+      label: "Druhý riadok adresy",
+      description: "Poschodie, kancelária alebo doplnenie",
+      placeholder: "Poschodie 2",
+    },
+    postalCode: {
+      label: "PSČ",
+      description: "Poštové smerovacie číslo",
+      placeholder: "811 01",
+    },
+    city: {
+      label: "Mesto",
+      description: "Mesto alebo obec",
+      placeholder: "Bratislava",
+    },
+    region: {
+      label: "Kraj alebo región",
+      description: "Voliteľný kraj alebo región",
+      placeholder: "Bratislavský kraj",
+    },
     country: {
       label: "Krajina",
       description: "Krajina, v ktorej je firma registrovaná",

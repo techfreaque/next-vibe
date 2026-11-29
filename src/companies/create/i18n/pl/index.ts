@@ -39,6 +39,51 @@ export const translations: typeof enTranslations = {
       description: "Numer identyfikacji podatkowej VAT",
       placeholder: "PL1234567890",
     },
+    sections: {
+      identity: "Dane prawne i podatkowe",
+      address: "Adres firmy",
+      contact: "Dane kontaktowe",
+    },
+    taxId: {
+      label: "Numer podatkowy (NIP)",
+      description: "Krajowy identyfikator podatkowy",
+      placeholder: "5250001009",
+    },
+    registrationNumber: {
+      label: "Numer rejestrowy",
+      description: "Numer KRS, REGON lub odpowiednik",
+      placeholder: "KRS 0000123456",
+    },
+    fiscalYearStart: {
+      label: "Początek roku obrotowego",
+      description: "Pierwszy miesiąc roku obrotowego",
+      placeholder: "Styczeń",
+    },
+    addressLine1: {
+      label: "Ulica i numer",
+      description: "Adres siedziby widoczny na fakturach",
+      placeholder: "ul. Marszałkowska 12",
+    },
+    addressLine2: {
+      label: "Dodatkowa linia adresu",
+      description: "Lokal, piętro lub dodatkowe dane",
+      placeholder: "lok. 4",
+    },
+    postalCode: {
+      label: "Kod pocztowy",
+      description: "Kod pocztowy siedziby",
+      placeholder: "00-001",
+    },
+    city: {
+      label: "Miasto",
+      description: "Miejscowość",
+      placeholder: "Warszawa",
+    },
+    region: {
+      label: "Województwo lub region",
+      description: "Opcjonalny region lub województwo",
+      placeholder: "Mazowieckie",
+    },
     country: {
       label: "Kraj",
       description: "Kraj rejestracji firmy",

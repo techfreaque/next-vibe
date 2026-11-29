@@ -90,6 +90,8 @@ export const translations: typeof enTranslations = {
       total: "empresas",
       totalSingular: "empresa",
       inactive: "Inactivo",
+      searchPlaceholder: "Filtrar empresas por nombre, país o moneda...",
+      selectedWorkspace: "Activa",
       empty: {
         title: "Todavía no hay ninguna empresa",
         hint: "Cree una empresa para comenzar a gestionar su contabilidad, facturación y equipo.",

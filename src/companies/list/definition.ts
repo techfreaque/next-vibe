@@ -68,6 +68,14 @@ const { GET } = createEndpoint({
         includeInCacheKey: true,
         schema: z.boolean().optional(),
       }),
+      search: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.TEXT,
+        label: "get.widget.searchPlaceholder",
+        placeholder: "get.widget.searchPlaceholder",
+        includeInCacheKey: true,
+        schema: z.string().trim().max(120).optional(),
+      }),
       page: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.NUMBER,

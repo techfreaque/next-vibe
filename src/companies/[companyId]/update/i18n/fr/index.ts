@@ -44,6 +44,51 @@ export const translations: typeof enTranslations = {
       description: "Numéro de TVA intracommunautaire",
       placeholder: "DE123456789",
     },
+    sections: {
+      identity: "Identité juridique et fiscale",
+      address: "Adresse du siège",
+      contact: "Coordonnées",
+    },
+    taxId: {
+      label: "Numéro fiscal",
+      description: "Identifiant fiscal national",
+      placeholder: "123456789",
+    },
+    registrationNumber: {
+      label: "Numéro d'immatriculation",
+      description: "SIREN, RCS ou identifiant légal",
+      placeholder: "RCS Paris 123 456 789",
+    },
+    fiscalYearStart: {
+      label: "Début de l'exercice fiscal",
+      description: "Premier mois de l'exercice comptable",
+      placeholder: "Janvier",
+    },
+    addressLine1: {
+      label: "Adresse",
+      description: "Rue et numéro du siège social",
+      placeholder: "12 rue de Rivoli",
+    },
+    addressLine2: {
+      label: "Complément d'adresse",
+      description: "Bâtiment, étage ou mention complémentaire",
+      placeholder: "Bâtiment B",
+    },
+    postalCode: {
+      label: "Code postal",
+      description: "Code postal du siège",
+      placeholder: "75001",
+    },
+    city: {
+      label: "Ville",
+      description: "Ville ou commune",
+      placeholder: "Paris",
+    },
+    region: {
+      label: "Région",
+      description: "Région ou département (facultatif)",
+      placeholder: "Île-de-France",
+    },
     country: {
       label: "Pays",
       description: "Pays d'immatriculation",

@@ -90,6 +90,8 @@ export const translations: typeof enTranslations = {
       total: "aziende",
       totalSingular: "società",
       inactive: "Inattivo",
+      searchPlaceholder: "Filtra aziende per nome, paese o valuta...",
+      selectedWorkspace: "Attiva",
       empty: {
         title: "Nessuna compagnia",
         hint: "Crea una società per iniziare a gestire la tua contabilità, fatturazione e squadra.",

@@ -54,7 +54,7 @@ export const translations = {
       },
       server: {
         title: "Server Error",
-        description: "Something went wrong — try again",
+        description: "Something went wrong. Try again.",
       },
       unknown: {
         title: "Unknown Error",
@@ -88,6 +88,8 @@ export const translations = {
       total: "companies",
       totalSingular: "company",
       inactive: "Inactive",
+      searchPlaceholder: "Filter companies by name, country or currency...",
+      selectedWorkspace: "Active",
       empty: {
         title: "No companies yet",
         hint: "Create a company to start managing your accounting, invoicing, and team.",

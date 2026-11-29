@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Serverfehler",
-        description: "Etwas ist schiefgelaufen — bitte erneut versuchen",
+        description: "Etwas ist schiefgelaufen. Bitte erneut versuchen.",
       },
       unknown: {
         title: "Unbekannter Fehler",
@@ -90,6 +90,8 @@ export const translations: typeof enTranslations = {
       total: "Unternehmen",
       totalSingular: "Unternehmen",
       inactive: "Inaktiv",
+      searchPlaceholder: "Unternehmen nach Name, Land oder Währung filtern...",
+      selectedWorkspace: "Aktiv",
       empty: {
         title: "Noch keine Unternehmen",
         hint: "Erstellen Sie ein Unternehmen, um Buchhaltung, Rechnungsstellung und Ihr Team zu verwalten.",

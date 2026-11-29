@@ -90,6 +90,8 @@ export const translations = {
       currency: "Currency",
       vatNumber: "VAT Number",
       taxId: "Tax ID",
+      registrationNumber: "Registration number",
+      fiscalYearStart: "Fiscal year starts",
       email: "Email",
       phone: "Phone",
       website: "Website",
@@ -119,6 +121,15 @@ export const translations = {
         },
         team: {
           label: "Team",
+        },
+        tax: {
+          label: "Tax and VAT",
+        },
+        bank: {
+          label: "Bank reconciliation",
+        },
+        paymentSettings: {
+          label: "Payment settings",
         },
       },
     },

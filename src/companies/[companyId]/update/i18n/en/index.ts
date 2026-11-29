@@ -41,6 +41,52 @@ export const translations = {
       description: "VAT identification number",
       placeholder: "DE123456789",
     },
+    sections: {
+      identity: "Legal and tax identity",
+      address: "Business address",
+      contact: "Contact details",
+    },
+    taxId: {
+      label: "Tax ID",
+      description:
+        "National tax identification number (e.g. Steuernummer, DIC)",
+      placeholder: "123/456/78901",
+    },
+    registrationNumber: {
+      label: "Registration number",
+      description: "Commercial register or company ID (e.g. HRB, ICO)",
+      placeholder: "HRB 12345",
+    },
+    fiscalYearStart: {
+      label: "Fiscal year start",
+      description: "First month of the accounting year",
+      placeholder: "January",
+    },
+    addressLine1: {
+      label: "Street address",
+      description: "Street name and house number",
+      placeholder: "Main Street 12",
+    },
+    addressLine2: {
+      label: "Address line 2",
+      description: "Suite, floor or additional details",
+      placeholder: "Suite 4B",
+    },
+    postalCode: {
+      label: "Postal code",
+      description: "ZIP or postal code",
+      placeholder: "10115",
+    },
+    city: {
+      label: "City",
+      description: "City or town",
+      placeholder: "Berlin",
+    },
+    region: {
+      label: "State or region",
+      description: "Optional state, province or region",
+      placeholder: "Bavaria",
+    },
     country: {
       label: "Country",
       description: "Country of registration",

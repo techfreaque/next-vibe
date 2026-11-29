@@ -44,6 +44,51 @@ export const translations: typeof enTranslations = {
       description: "Número de identificación VAT",
       placeholder: "DE123456789",
     },
+    sections: {
+      identity: "Datos legales y fiscales",
+      address: "Dirección fiscal",
+      contact: "Datos de contacto",
+    },
+    taxId: {
+      label: "NIF o número fiscal",
+      description: "Número de identificación fiscal nacional",
+      placeholder: "B12345678",
+    },
+    registrationNumber: {
+      label: "Número de registro",
+      description: "Número del registro mercantil",
+      placeholder: "RM 12345",
+    },
+    fiscalYearStart: {
+      label: "Inicio del ejercicio fiscal",
+      description: "Primer mes del ejercicio contable",
+      placeholder: "Enero",
+    },
+    addressLine1: {
+      label: "Calle y número",
+      description: "Dirección fiscal para facturas y declaraciones",
+      placeholder: "Calle Mayor 12",
+    },
+    addressLine2: {
+      label: "Línea de dirección 2",
+      description: "Piso, puerta o detalle adicional",
+      placeholder: "Piso 4",
+    },
+    postalCode: {
+      label: "Código postal",
+      description: "Código postal",
+      placeholder: "28001",
+    },
+    city: {
+      label: "Ciudad",
+      description: "Ciudad o localidad",
+      placeholder: "Madrid",
+    },
+    region: {
+      label: "Provincia o región",
+      description: "Provincia, estado o comunidad autónoma",
+      placeholder: "Madrid",
+    },
     country: {
       label: "País",
       description: "País de inscripción",

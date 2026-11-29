@@ -89,6 +89,8 @@ export const translations: typeof enTranslations = {
       total: "companies",
       totalSingular: "company",
       inactive: "निष्क्रिय",
+      searchPlaceholder: "नाम, देश या करेंसी से कंपनियाँ फ़िल्टर करें...",
+      selectedWorkspace: "सक्रिय",
       empty: {
         title: "अभी कोई कंपनी नहीं",
         hint: "अपनी अकाउंटिंग, इनवॉइसिंग और टीम मैनेज करने के लिए कंपनी बनाएँ।",

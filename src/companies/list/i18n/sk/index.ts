@@ -90,6 +90,8 @@ export const translations: typeof enTranslations = {
       total: "spoločnosti",
       totalSingular: "spoločnosť",
       inactive: "Neaktívne",
+      searchPlaceholder: "Filtrovať firmy podľa názvu, krajiny alebo meny...",
+      selectedWorkspace: "Aktívna",
       empty: {
         title: "Zatiaľ žiadne spoločnosti",
         hint: "Vytvorte spoločnosť, ktorá začne spravovať vaše účtovníctvo, fakturáciu a tím.",

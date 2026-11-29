@@ -78,9 +78,42 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         schema: z.string().nullable(),
       }),
+      registrationNumber: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: z.string().nullable().optional(),
+      }),
+      fiscalYearStart: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        schema: z.number().int().min(1).max(12).nullable().optional(),
+      }),
       address: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.widget.address",
+        schema: z.string().nullable().optional(),
+      }),
+      addressLine1: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().nullable().optional(),
+      }),
+      addressLine2: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().nullable().optional(),
+      }),
+      city: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().nullable().optional(),
+      }),
+      region: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
+        schema: z.string().nullable().optional(),
+      }),
+      postalCode: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        hidden: true,
         schema: z.string().nullable().optional(),
       }),
       memberCount: responseField(scopedTranslation, {

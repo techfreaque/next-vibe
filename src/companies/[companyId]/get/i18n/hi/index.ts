@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
       currency: "करेंसी",
       vatNumber: "VAT नंबर",
       taxId: "टैक्स ID",
+      registrationNumber: "रजिस्ट्रेशन नंबर",
+      fiscalYearStart: "वित्तीय वर्ष शुरू",
       email: "ईमेल",
       phone: "फ़ोन",
       website: "वेबसाइट",
@@ -121,6 +123,15 @@ export const translations: typeof enTranslations = {
         },
         team: {
           label: "टीम",
+        },
+        tax: {
+          label: "टैक्स और VAT",
+        },
+        bank: {
+          label: "बैंक मिलान",
+        },
+        paymentSettings: {
+          label: "पेमेंट सेटिंग्स",
         },
       },
     },

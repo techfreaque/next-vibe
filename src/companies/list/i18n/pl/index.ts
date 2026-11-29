@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
       },
       server: {
         title: "Błąd serwera",
-        description: "Coś poszło nie tak — spróbuj ponownie",
+        description: "Coś poszło nie tak. Spróbuj ponownie.",
       },
       unknown: {
         title: "Nieznany błąd",
@@ -90,6 +90,8 @@ export const translations: typeof enTranslations = {
       total: "firm",
       totalSingular: "firma",
       inactive: "Nieaktywna",
+      searchPlaceholder: "Filtruj firmy po nazwie, kraju lub walucie...",
+      selectedWorkspace: "Aktywna",
       empty: {
         title: "Brak firm",
         hint: "Utwórz firmę, żeby zarządzać księgowością, fakturami i zespołem.",

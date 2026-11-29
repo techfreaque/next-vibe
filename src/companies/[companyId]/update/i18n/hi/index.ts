@@ -43,6 +43,51 @@ export const translations: typeof enTranslations = {
       description: "VAT पहचान संख्या",
       placeholder: "DE123456789",
     },
+    sections: {
+      identity: "कानूनी और टैक्स पहचान",
+      address: "कंपनी का पता",
+      contact: "संपर्क जानकारी",
+    },
+    taxId: {
+      label: "टैक्स आईडी",
+      description: "राष्ट्रीय कर पहचान संख्या",
+      placeholder: "123/456/78901",
+    },
+    registrationNumber: {
+      label: "रजिस्ट्रेशन नंबर",
+      description: "कंपनी रजिस्टर या पंजीकरण संख्या",
+      placeholder: "HRB 12345",
+    },
+    fiscalYearStart: {
+      label: "वित्तीय वर्ष की शुरुआत",
+      description: "अकाउंटिंग वर्ष का पहला महीना",
+      placeholder: "जनवरी",
+    },
+    addressLine1: {
+      label: "सड़क और मकान नंबर",
+      description: "इनवॉइस और रिपोर्ट के लिए कंपनी का पता",
+      placeholder: "Main Street 12",
+    },
+    addressLine2: {
+      label: "पते की दूसरी पंक्ति",
+      description: "मंज़िल, सूट या अतिरिक्त जानकारी",
+      placeholder: "Suite 4B",
+    },
+    postalCode: {
+      label: "पिन / पोस्टल कोड",
+      description: "पोस्टल या पिन कोड",
+      placeholder: "10115",
+    },
+    city: {
+      label: "शहर",
+      description: "शहर या कस्बा",
+      placeholder: "बर्लिन",
+    },
+    region: {
+      label: "राज्य या क्षेत्र",
+      description: "वैकल्पिक राज्य या क्षेत्र",
+      placeholder: "बवेरिया",
+    },
     country: {
       label: "देश",
       description: "पंजीकरण का देश",

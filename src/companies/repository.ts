@@ -99,7 +99,14 @@ export class CompaniesRepository {
       type: (typeof CompanyTypeDB)[number];
       vatNumber: string | null;
       taxId: string | null;
+      registrationNumber: string | null;
+      fiscalYearStart: number | null;
       address: string | null;
+      addressLine1: string | null;
+      addressLine2: string | null;
+      city: string | null;
+      region: string | null;
+      postalCode: string | null;
       memberCount: number;
       country: string | null;
       currency: string | null;
@@ -162,7 +169,14 @@ export class CompaniesRepository {
         type: company.type,
         vatNumber: company.vatNumber ?? null,
         taxId: company.taxId ?? null,
+        registrationNumber: company.registrationNumber ?? null,
+        fiscalYearStart: company.fiscalYearStart ?? 1,
         address: address || null,
+        addressLine1: company.addressLine1 ?? null,
+        addressLine2: company.addressLine2 ?? null,
+        city: company.city ?? null,
+        region: company.region ?? null,
+        postalCode: company.postalCode ?? null,
         memberCount: membership?.total ?? 0,
         country: company.country ?? null,
         currency: company.currency ?? null,
@@ -187,19 +201,22 @@ export class CompaniesRepository {
     userId: string,
     data: {
       name?: string;
-      type?: string;
-      vatNumber?: string;
-      country?: string;
-      currency?: string;
-      email?: string;
-      phone?: string;
-      website?: string;
-      addressLine1?: string;
-      addressLine2?: string;
-      city?: string;
-      region?: string;
-      postalCode?: string;
-      logoUrl?: string;
+      type?: (typeof CompanyTypeDB)[number];
+      vatNumber?: string | null;
+      taxId?: string | null;
+      registrationNumber?: string | null;
+      fiscalYearStart?: number;
+      country?: string | null;
+      currency?: string | null;
+      email?: string | null;
+      phone?: string | null;
+      website?: string | null;
+      addressLine1?: string | null;
+      addressLine2?: string | null;
+      city?: string | null;
+      region?: string | null;
+      postalCode?: string | null;
+      logoUrl?: string | null;
     },
     logger: EndpointLogger,
     locale: CountryLanguage = defaultLocale,
@@ -222,7 +239,11 @@ export class CompaniesRepository {
         .update(companies)
         .set({
           name: data.name,
+          type: data.type,
           vatNumber: data.vatNumber,
+          taxId: data.taxId,
+          registrationNumber: data.registrationNumber,
+          fiscalYearStart: data.fiscalYearStart,
           country: data.country,
           currency: data.currency,
           email: data.email,

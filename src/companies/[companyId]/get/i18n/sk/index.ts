@@ -92,6 +92,8 @@ export const translations: typeof enTranslations = {
       currency: "Mena",
       vatNumber: "IČ DPH",
       taxId: "Daňové identifikačné číslo",
+      registrationNumber: "IČO",
+      fiscalYearStart: "Začiatok účtovného roka",
       email: "E-mail",
       phone: "Telefón",
       website: "Webové sídlo",
@@ -121,6 +123,15 @@ export const translations: typeof enTranslations = {
         },
         team: {
           label: "Tím",
+        },
+        tax: {
+          label: "Dane a DPH",
+        },
+        bank: {
+          label: "Párovanie banky",
+        },
+        paymentSettings: {
+          label: "Platobné nastavenia",
         },
       },
     },
