@@ -1,5 +1,6 @@
 import { describe, expect, it, mock, spyOn } from "bun:test";
 import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import { coreEnv } from "next-vibe/core/env";
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
@@ -7,10 +8,15 @@ import {
   CSRF_COOKIE_READABLE_HEADER_NAME,
   CSRF_REJECTED_HEADER_NAME,
   CSRF_TOKEN_COOKIE_NAME,
+  LEAD_ID_COOKIE_NAME,
+  REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 import trackingDefinitions from "@/leads/tracking/definition";
 import summaryDefinitions from "@/users/summary/definition";
 
+import { AuthRepository } from "../../identity/auth/repository";
+import { EngagementTypes } from "../../identity/lead/enum";
+import { UserPermissionRole } from "../../identity/roles/enum";
 import {
   SECURITY_REJECTION_MESSAGE,
   setHttpSecurityContext,
@@ -205,3 +211,74 @@ it.each([
     }
   },
 );
+
+it("records a guest visit when standard headers establish its public origin", async () => {
+  const locale = "en-US";
+  const leadId = "00000000-0000-4000-8000-000000000001";
+  const requestId = "fixture-guest-csrf";
+  const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
+  const logger = serverLogger.createEndpointLogger(false, locale);
+  const info = mock(() => undefined);
+  const loggerMock = spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    info,
+  });
+  const authMock = spyOn(AuthRepository, "getAuthMinimalUser").mockResolvedValue({
+    isPublic: true,
+    leadId,
+    roles: [UserPermissionRole.PUBLIC],
+  });
+  const handler = mock(() =>
+    Promise.resolve(
+      success({
+        ...trackingDefinitions.POST.examples.responses.default,
+        responseLeadId: leadId,
+        responseEngagementType: EngagementTypes.WEBSITE_VISIT,
+      }),
+    ),
+  );
+  const route = createNextHandler<CreateApiEndpointAny>({
+    endpoint: trackingDefinitions.POST,
+    handler,
+  });
+  try {
+    const request = new NextRequest(
+      "http://localhost:3100/api/en-US/leads/tracking",
+      {
+        method: "POST",
+        headers: {
+          cookie: `${CSRF_TOKEN_COOKIE_NAME}=fixture-csrf; ${LEAD_ID_COOKIE_NAME}=${leadId}`,
+          origin,
+          referer: `${origin}/en-US/story`,
+          "content-type": "application/json",
+          [REQUEST_ID_HEADER_NAME]: requestId,
+        },
+        body: JSON.stringify({ engagementType: EngagementTypes.WEBSITE_VISIT }),
+      },
+    );
+    const response = await route(request, {
+      params: Promise.resolve({ locale }),
+    });
+    expect(response.status).toBe(200);
+    expect(response.headers.has(CSRF_REJECTED_HEADER_NAME)).toBe(false);
+    expect(await response.json()).toMatchObject({
+      success: true,
+      data: {
+        responseLeadId: leadId,
+        responseEngagementType: EngagementTypes.WEBSITE_VISIT,
+      },
+    });
+    expect(handler).toHaveBeenCalledTimes(1);
+    expect(info).toHaveBeenCalledWith(
+      "[CSRF] Guest tracking accepted by public origin",
+      expect.objectContaining({
+        requestId,
+        endpoint: "leads/tracking",
+        reason: "csrf_header_missing",
+      }),
+    );
+  } finally {
+    authMock.mockRestore();
+    loggerMock.mockRestore();
+  }
+});

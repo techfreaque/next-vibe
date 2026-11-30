@@ -57,6 +57,8 @@ export type CsrfCheckResult =
       checked: boolean;
       /** Set when the token failed but Fetch Metadata proved same-origin. */
       fetchMetadataFallback?: CsrfReason;
+      /** Set when legacy guest tracking proved its origin with standard headers. */
+      guestTrackingOriginFallback?: CsrfReason;
     }
   | { valid: false; reason: CsrfReason };
 
@@ -79,12 +81,14 @@ export type CsrfCheckResult =
  *    cross-site or same-site (subdomain) initiator, or any redirect chain that
  *    crossed a site, can never produce it. A non-browser can send it, but a
  *    non-browser only holds its own cookies, so there is no victim. Browsers
- *    without Fetch Metadata send no header and still need the token.
+ *    without Fetch Metadata still need the token, except for a guest tracking
+ *    POST whose Origin and Referer both establish the configured public origin.
  */
 export function validateCsrf(
   request: Pick<NextRequest, "headers" | "cookies">,
   method: Methods,
   appUrl?: string,
+  allowGuestTrackingOriginFallback = false,
 ): CsrfCheckResult {
   if (!MUTATING_METHODS.has(method)) {
     return { valid: true, checked: false };
@@ -127,6 +131,22 @@ export function validateCsrf(
   }
   if (fetchSite === "same-origin") {
     return { valid: true, checked: true, fetchMetadataFallback: reason };
+  }
+  if (
+    allowGuestTrackingOriginFallback &&
+    method === Methods.POST &&
+    fetchSite === null &&
+    request.cookies.has(LEAD_ID_COOKIE_NAME) &&
+    !request.cookies.has(AUTH_TOKEN_COOKIE_NAME) &&
+    appUrl !== undefined &&
+    URL.parse(appUrl)?.origin === request.headers.get("origin") &&
+    matchesAppOrigin(request.headers.get("referer"), appUrl) === true
+  ) {
+    return {
+      valid: true,
+      checked: true,
+      guestTrackingOriginFallback: reason,
+    };
   }
   return { valid: false, reason };
 }

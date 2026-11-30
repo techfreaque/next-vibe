@@ -14,10 +14,12 @@ import {
 } from "@/env/constants";
 
 import { Methods } from "../definition/enums";
-import { matchesAppOrigin, validateCsrf } from "./csrf";
+import { type CsrfReason, matchesAppOrigin, validateCsrf } from "./csrf";
 
 const TOKEN = "a".repeat(32);
-const SESSION_COOKIES = `${CSRF_TOKEN_COOKIE_NAME}=${TOKEN}; ${LEAD_ID_COOKIE_NAME}=lead; ${AUTH_TOKEN_COOKIE_NAME}=jwt`;
+const GUEST_COOKIES = `${CSRF_TOKEN_COOKIE_NAME}=${TOKEN}; ${LEAD_ID_COOKIE_NAME}=lead`;
+const SESSION_COOKIES = `${GUEST_COOKIES}; ${AUTH_TOKEN_COOKIE_NAME}=jwt`;
+const APP_ORIGIN = "https://unbottled.ai";
 
 function req(headers: Record<string, string>): NextRequest {
   return new NextRequest(
@@ -91,6 +93,99 @@ describe("validateCsrf", () => {
         Methods.POST,
       ),
     ).toEqual({ valid: false, reason: "csrf_token_mismatch" });
+  });
+
+  const trackingTokens: {
+    header: Record<string, string>;
+    reason: CsrfReason;
+  }[] = [
+    { header: {}, reason: "csrf_header_missing" },
+    {
+      header: { [CSRF_TOKEN_HEADER_NAME]: "fixture-stale-token" },
+      reason: "csrf_token_mismatch",
+    },
+  ];
+  it.each(trackingTokens)(
+    "accepts a guest tracking POST with verified origin for $reason",
+    ({ header, reason }) => {
+      expect(
+        validateCsrf(
+          req({
+            cookie: GUEST_COOKIES,
+            origin: APP_ORIGIN,
+            referer: `${APP_ORIGIN}/en-US/story`,
+            ...header,
+          }),
+          Methods.POST,
+          APP_ORIGIN,
+          true,
+        ),
+      ).toEqual({
+        valid: true,
+        checked: true,
+        guestTrackingOriginFallback: reason,
+      });
+    },
+  );
+
+  const rejectedTrackingRequests: {
+    case: string;
+    fallback: boolean;
+    headers: Record<string, string>;
+    method?: Methods;
+    appUrl?: string;
+  }[] = [
+    { case: "other endpoint", fallback: false, headers: {} },
+    { case: "other method", fallback: true, headers: {}, method: Methods.PUT },
+    { case: "session cookie", fallback: true, headers: { cookie: SESSION_COOKIES } },
+    {
+      case: "missing guest identity",
+      fallback: true,
+      headers: { cookie: `${CSRF_TOKEN_COOKIE_NAME}=${TOKEN}` },
+    },
+    { case: "absent public URL", fallback: true, headers: {}, appUrl: "" },
+    { case: "same-site metadata", fallback: true, headers: { "sec-fetch-site": "same-site" } },
+    { case: "opaque origin", fallback: true, headers: { origin: "null" } },
+    { case: "absent origin", fallback: true, headers: { origin: "" } },
+    { case: "foreign origin", fallback: true, headers: { origin: "https://unbottled.ai.example" } },
+    { case: "origin with a path", fallback: true, headers: { origin: `${APP_ORIGIN}/path` } },
+    { case: "different port", fallback: true, headers: { origin: `${APP_ORIGIN}:444` } },
+    { case: "foreign referrer", fallback: true, headers: { referer: "https://app.unbottled.ai" } },
+    { case: "absent referrer", fallback: true, headers: { referer: "" } },
+  ];
+  it.each(rejectedTrackingRequests)(
+    "requires the token when tracking has $case",
+    ({ fallback, headers, method, appUrl }) => {
+      expect(
+        validateCsrf(
+          req({
+            cookie: GUEST_COOKIES,
+            origin: APP_ORIGIN,
+            referer: `${APP_ORIGIN}/en-US/story`,
+            ...headers,
+          }),
+          method ?? Methods.POST,
+          appUrl ?? APP_ORIGIN,
+          fallback,
+        ),
+      ).toEqual({ valid: false, reason: "csrf_header_missing" });
+    },
+  );
+
+  it("still rejects a guest tracking request marked cross-site", () => {
+    expect(
+      validateCsrf(
+        req({
+          cookie: GUEST_COOKIES,
+          origin: APP_ORIGIN,
+          referer: `${APP_ORIGIN}/en-US/story`,
+          "sec-fetch-site": "cross-site",
+        }),
+        Methods.POST,
+        APP_ORIGIN,
+        true,
+      ),
+    ).toEqual({ valid: false, reason: "csrf_cross_site" });
   });
 
   it("rejects same-site (subdomain) and none without a token", () => {

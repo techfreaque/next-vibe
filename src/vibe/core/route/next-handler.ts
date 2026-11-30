@@ -178,6 +178,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         request,
         endpoint.method,
         coreEnv.NEXT_PUBLIC_APP_URL,
+        endpointPath === "leads/tracking",
       );
       const csrfRetry = request.headers.get(CSRF_RETRY_HEADER_NAME) === "1";
       if (!csrfCheck.valid) {
@@ -294,6 +295,12 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           reason: csrfCheck.fetchMetadataFallback,
           endpoint: endpoint.path.join("/"),
           method: endpoint.method,
+          csrfRetry,
+        });
+      } else if (csrfCheck.guestTrackingOriginFallback) {
+        logger.info("[CSRF] Guest tracking accepted by public origin", {
+          reason: csrfCheck.guestTrackingOriginFallback,
+          ...traceContext,
           csrfRetry,
         });
       } else if (csrfRetry && csrfCheck.checked) {
