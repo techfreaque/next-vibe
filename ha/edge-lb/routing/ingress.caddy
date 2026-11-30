@@ -91,6 +91,8 @@ route {
 	handle @asset {
 		root * /data/ha-public
 		header Cache-Control "public, max-age=31536000, immutable"
+		header Access-Control-Allow-Origin "*"
+		header Timing-Allow-Origin "*"
 		encode zstd gzip
 		file_server
 	}

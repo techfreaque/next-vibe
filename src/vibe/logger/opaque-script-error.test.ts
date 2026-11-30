@@ -1,0 +1,87 @@
+import { describe, expect, it } from "bun:test";
+
+import nextConfig from "../../../next.config";
+import { inferOpaqueCrossOriginHint } from "./global-error-listeners";
+
+describe("inferOpaqueCrossOriginHint", () => {
+  const base = {
+    crossOriginScripts: "",
+    crossOriginScriptsWithoutCors: "",
+    extensionMarkers: "",
+    translatedClass: false,
+    isEmbeddedDocument: false,
+    userAgent:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+  };
+
+  it("flags cross-origin scripts missing crossorigin before anything else", () => {
+    expect(
+      inferOpaqueCrossOriginHint({
+        ...base,
+        crossOriginScripts: "https://cdn.example.com",
+        crossOriginScriptsWithoutCors: "https://cdn.example.com",
+      }),
+    ).toBe("cross-origin-script-without-cors");
+    expect(
+      inferOpaqueCrossOriginHint({
+        ...base,
+        crossOriginScripts: "https://cdn.example.com",
+      }),
+    ).toBe("cross-origin-script");
+  });
+
+  it("identifies iOS Brave WKWebView and eReader QtWebEngine opaque errors", () => {
+    expect(
+      inferOpaqueCrossOriginHint({
+        ...base,
+        extensionMarkers: "googleTranslateFrame",
+        userAgent:
+          "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2.1 Mobile/15E148 Safari/604.1 Brave",
+      }),
+    ).toBe("ios-brave-webkit");
+    expect(
+      inferOpaqueCrossOriginHint({
+        ...base,
+        userAgent:
+          "Mozilla/5.0 (X11; Linux armv7l) AppleWebKit/537.36 (KHTML, like Gecko) QtWebEngine/6.5.2 Chrome/108.0.5359.220 Safari/537.36 (eReader/0693/5.18.279364)",
+      }),
+    ).toBe("ereader-qtwebengine");
+  });
+
+  it("classifies translator overlays, embedded frames, and generic content scripts", () => {
+    expect(
+      inferOpaqueCrossOriginHint({
+        ...base,
+        extensionMarkers: "googleTranslateFrame",
+      }),
+    ).toBe("google-translate-frame");
+    expect(
+      inferOpaqueCrossOriginHint({
+        ...base,
+        isEmbeddedDocument: true,
+      }),
+    ).toBe("embedded-document");
+    expect(inferOpaqueCrossOriginHint(base)).toBe(
+      "extension-or-content-script",
+    );
+  });
+});
+
+describe("next.config.ts script CORS configuration", () => {
+  it("enables anonymous crossorigin on emitted scripts and CORS headers on static chunks", async () => {
+    expect(nextConfig.crossOrigin).toBe("anonymous");
+    const headers = nextConfig.headers ? await nextConfig.headers() : [];
+    const staticRule = headers.find(
+      (entry) => entry.source === "/_next/static/:path*",
+    );
+    expect(staticRule).toBeDefined();
+    expect(staticRule?.headers).toContainEqual({
+      key: "Access-Control-Allow-Origin",
+      value: "*",
+    });
+    expect(staticRule?.headers).toContainEqual({
+      key: "Timing-Allow-Origin",
+      value: "*",
+    });
+  });
+});

@@ -7,6 +7,7 @@ import { proxyTimingHeader } from "./src/vibe/realtime/core/proxy-timing";
 
 const nextConfig: NextConfig = {
   typedRoutes: true,
+  crossOrigin: "anonymous",
   productionBrowserSourceMaps: false,
   // `next dev` auto-writes AGENTS.md/CLAUDE.md with its own agent-rules block
   // when it detects an AI coding agent (generate-agent-files.js). AGENTS.md
@@ -17,6 +18,14 @@ const nextConfig: NextConfig = {
       {
         source: "/_next/static/:path*",
         headers: [
+          {
+            key: "Access-Control-Allow-Origin",
+            value: "*",
+          },
+          {
+            key: "Timing-Allow-Origin",
+            value: "*",
+          },
           {
             key: "Server-Timing",
             value: proxyTimingHeader("upstream-response"),

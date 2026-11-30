@@ -248,6 +248,8 @@ http://:{s1_ingress} {{
                     response, body = request(asset_path, headers={"Accept-Encoding": accepted}, port=port)
                     assert response.status == 200 and response.getheader("Content-Encoding") == expected
                     assert "immutable" in response.getheader("Cache-Control")
+                    assert response.getheader("Access-Control-Allow-Origin") == "*"
+                    assert response.getheader("Timing-Allow-Origin") == "*"
                     if expected is None:
                         assert body == asset_bytes
                     else:

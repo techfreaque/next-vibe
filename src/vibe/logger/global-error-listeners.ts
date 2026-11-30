@@ -554,15 +554,25 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     }),
   );
   const opaqueDom = opaqueCrossOrigin ? getDomEnvironmentHints() : null;
+  const opaqueDiag = opaqueDom
+    ? collectOpaqueCrossOriginDiagnostics(getUserAgent(), opaqueDom)
+    : null;
   logger.error(report.text, {
     ...context,
     ...report.meta,
     opaqueCrossOrigin,
     // Which cross-origin scripts this page ran: the opaque error came from
-    // one of them (or from an extension when the list is empty)
-    ...(opaqueDom
+    // one of them (or from an extension / browser WKUserScript when empty)
+    ...(opaqueDom && opaqueDiag
       ? {
-          crossOriginScripts: crossOriginScriptOrigins(),
+          pageOrigin: opaqueDiag.pageOrigin,
+          crossOriginScripts: opaqueDiag.crossOriginScripts,
+          crossOriginScriptsWithoutCors:
+            opaqueDiag.crossOriginScriptsWithoutCors,
+          sameOriginScriptsWithoutCors: opaqueDiag.sameOriginScriptsWithoutCors,
+          crossOriginIframes: opaqueDiag.crossOriginIframes,
+          isEmbeddedDocument: opaqueDiag.isEmbeddedDocument,
+          opaqueErrorHint: opaqueDiag.opaqueErrorHint,
           translatedClass: opaqueDom.translatedClass,
           fontWrapperCount: opaqueDom.fontWrapperCount,
           extensionMarkers: opaqueDom.extensionMarkers,
@@ -620,6 +630,157 @@ function inlineElseScriptEvidence(column: number): {
     }
   }
   return { inlineScriptCount, inlineScriptsWithElseAtColumn };
+}
+
+export type OpaqueCrossOriginHint =
+  | "cross-origin-script-without-cors"
+  | "cross-origin-script"
+  | "google-translate-frame"
+  | "ios-brave-webkit"
+  | "ereader-qtwebengine"
+  | "embedded-document"
+  | "extension-or-content-script";
+
+export interface OpaqueCrossOriginHintInput {
+  crossOriginScripts: string;
+  crossOriginScriptsWithoutCors: string;
+  extensionMarkers: string;
+  translatedClass: boolean;
+  isEmbeddedDocument: boolean;
+  userAgent: string;
+}
+
+/**
+ * Pure classification of the most likely source behind an opaque cross-origin
+ * "Script error." so triage can distinguish missing CORS attributes on real
+ * scripts from browser/WebView content-script injections (iOS Brave, eReaders,
+ * translation overlays).
+ */
+export function inferOpaqueCrossOriginHint(
+  input: OpaqueCrossOriginHintInput,
+): OpaqueCrossOriginHint {
+  if (input.crossOriginScriptsWithoutCors.length > 0) {
+    return "cross-origin-script-without-cors";
+  }
+  if (input.crossOriginScripts.length > 0) {
+    return "cross-origin-script";
+  }
+  if (
+    /\b(?:iPhone|iPad|iPod)\b/i.test(input.userAgent) &&
+    /\bBrave\b/i.test(input.userAgent)
+  ) {
+    return "ios-brave-webkit";
+  }
+  if (
+    /\beReader\b/i.test(input.userAgent) &&
+    /\bQtWebEngine\b/i.test(input.userAgent)
+  ) {
+    return "ereader-qtwebengine";
+  }
+  if (
+    input.translatedClass ||
+    input.extensionMarkers.includes("googleTranslateFrame")
+  ) {
+    return "google-translate-frame";
+  }
+  if (input.isEmbeddedDocument) {
+    return "embedded-document";
+  }
+  return "extension-or-content-script";
+}
+
+interface OpaqueCrossOriginDiagnostics {
+  pageOrigin: string;
+  crossOriginScripts: string;
+  crossOriginScriptsWithoutCors: string;
+  sameOriginScriptsWithoutCors: number;
+  crossOriginIframes: string;
+  isEmbeddedDocument: boolean;
+  opaqueErrorHint: OpaqueCrossOriginHint;
+}
+
+/** Inspect DOM scripts, iframes, and CORS attributes when an opaque Script error fires. */
+function collectOpaqueCrossOriginDiagnostics(
+  userAgent: string,
+  domHints: ReturnType<typeof getDomEnvironmentHints>,
+): OpaqueCrossOriginDiagnostics {
+  const pageOrigin = getCurrentOrigin();
+  const crossOriginScripts = crossOriginScriptOrigins();
+  const missingCorsOrigins = new Set<string>();
+  let sameOriginScriptsWithoutCors = 0;
+  const iframeOrigins = new Set<string>();
+  try {
+    const scripts =
+      querySelector("html")?.querySelectorAll<HTMLScriptElement>("script[src]");
+    for (const script of scripts ?? []) {
+      if (!script.src) {
+        continue;
+      }
+      let origin: string;
+      try {
+        origin = new URL(script.src, pageOrigin).origin;
+      } catch {
+        continue;
+      }
+      if (origin === "null") {
+        continue;
+      }
+      const hasCors = Boolean(
+        script.getAttribute("crossorigin") !== null || script.crossOrigin,
+      );
+      if (origin === pageOrigin) {
+        if (!hasCors) {
+          sameOriginScriptsWithoutCors++;
+        }
+      } else if (!hasCors && missingCorsOrigins.size < 8) {
+        missingCorsOrigins.add(origin);
+      }
+    }
+    const iframes =
+      querySelector("html")?.querySelectorAll<HTMLIFrameElement>("iframe[src]");
+    for (const iframe of iframes ?? []) {
+      if (iframeOrigins.size >= 4) {
+        break;
+      }
+      if (!iframe.src) {
+        continue;
+      }
+      try {
+        const origin = new URL(iframe.src, pageOrigin).origin;
+        if (origin !== "null" && origin !== pageOrigin) {
+          iframeOrigins.add(origin);
+        }
+      } catch {
+        // Ignore unparseable iframe src
+      }
+    }
+  } catch {
+    // Diagnostics must never throw
+  }
+  let isEmbeddedDocument = false;
+  try {
+    isEmbeddedDocument =
+      globalThis.top !== undefined && globalThis.top !== globalThis.self;
+  } catch {
+    isEmbeddedDocument = true;
+  }
+  const crossOriginScriptsWithoutCors = [...missingCorsOrigins].join(", ");
+  return {
+    pageOrigin,
+    crossOriginScripts,
+    crossOriginScriptsWithoutCors,
+    sameOriginScriptsWithoutCors,
+    crossOriginIframes: [...iframeOrigins].join(", "),
+    isEmbeddedDocument,
+    opaqueErrorHint: inferOpaqueCrossOriginHint({
+      crossOriginScripts,
+      crossOriginScriptsWithoutCors,
+      extensionMarkers: domHints.extensionMarkers,
+      translatedClass: domHints.translatedClass,
+      isEmbeddedDocument,
+      userAgent,
+    }),
+  };
 }
 
 /** Origins of cross-origin scripts on the page (max 8).
