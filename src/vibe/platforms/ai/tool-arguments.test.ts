@@ -83,7 +83,7 @@ describe("model tool arguments", () => {
     const toolExecutionContext = rootlessToolExecutionContext();
     toolExecutionContext.rootFolderId = DefaultFolderId.INCOGNITO;
     const options = {
-      requestedTools: ["rename-thread"],
+      requestedTools: ["rename-thread", "ai-run"],
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
       systemPrompt: "offline fixture",
@@ -108,11 +108,27 @@ describe("model tool arguments", () => {
       const dispatchTool = loaded.tools?.["execute-tool"];
       expect(dispatchTool).toBeDefined();
       if (dispatchTool) {
-        const schema = await asSchema(dispatchTool.inputSchema).jsonSchema;
-        expect(schema.required).toEqual(expect.arrayContaining(["toolName", "input"]));
+        const schema = asSchema(dispatchTool.inputSchema);
+        const jsonSchema = await schema.jsonSchema;
+        expect(jsonSchema.required).toEqual(
+          expect.arrayContaining(["toolName", "input"]),
+        );
+        const malformedRun = await schema.validate?.({
+          toolName: "ai-run",
+          input: { prompt: "Offline fixture", skill: "Example skill title" },
+        });
+        expect(malformedRun).toMatchObject({ success: false });
+        if (malformedRun && !malformedRun.success) {
+          expect(malformedRun.error.message).toContain(
+            "Use the exact skill ID returned by skills",
+          );
+        }
       }
     }
     expect(accountTools.systemPrompt).toContain("Set it alongside toolName");
+    expect(accountTools.systemPrompt).toContain(
+      "Use the exact skill ID returned by skills",
+    );
     expect(accountTools.systemPrompt).toContain("endLoop (stop the turn");
     expect(accountTools.systemPrompt).not.toContain("detach (");
     expect(accountTools.systemPrompt).not.toContain("wakeUp (");
@@ -346,6 +362,32 @@ describe("model tool arguments", () => {
     expect(issues).toEqual([
       "Unknown key 'name' in input. Expected { title: string, description?: string }",
     ]);
+  });
+
+  it("asks the model for a skill ID before dispatching ai-run with a display name or path", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const prompt = "Offline fixture";
+    const malformedIds = ["Custom skill display name", "/skills/example.md"];
+    for (const skill of malformedIds) {
+      const issues = await modelTargetIssues("ai-run", { prompt, skill }, user);
+      expect(issues).toEqual([
+        "Use the exact skill ID returned by skills, such as 'thea' or 'thea__cheap-smart'.",
+      ]);
+    }
+    for (const input of [
+      { prompt, skill: "thea__cheap-smart" },
+      { prompt, skill: "devil'sAdvocate" },
+      { prompt, skill: "gemini-4-carbon" },
+      { prompt, skill: crypto.randomUUID() },
+      { prompt, favoriteId: "thea-cheap", skill: malformedIds[0] },
+    ]) {
+      expect(await modelTargetIssues("ai-run", input, user)).toEqual([]);
+    }
   });
 
   it("redacts secrets in open-ended data and in validation messages", () => {

@@ -416,6 +416,59 @@ describe("persistErrorLog", () => {
 });
 
 describe("fingerprintFromEvidence", () => {
+  it("groups malformed skill lookups without losing the caller or refusal cause", () => {
+    const message = "Skill lookup found no skill visible to this user";
+    const refusalDetail = {
+      reason: "invalid-id-shape",
+      source: "single-skill-endpoint",
+      refererPage: "threads",
+      containsWhitespace: true,
+      containsPathSeparator: false,
+    };
+    const malformed = {
+      skillId: null,
+      skillIdLength: 33,
+      idShape: "other",
+      isPublic: false,
+      hasExplicitVariant: false,
+      refusalDetail,
+    };
+    const fingerprint = fingerprintFromEvidence("warn", null, message, [
+      malformed,
+    ]);
+
+    expect(fingerprint).toBe("aFVKO4mUwr1d9Xnp");
+    expect(
+      fingerprintFromEvidence("warn", null, message, [
+        { ...malformed, skillIdLength: 26, requestId: "next-lookup" },
+      ]),
+    ).toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("warn", null, message, [
+        {
+          ...malformed,
+          refusalDetail: { ...refusalDetail, containsPathSeparator: true },
+        },
+      ]),
+    ).not.toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("warn", null, message, [
+        {
+          ...malformed,
+          refusalDetail: { ...refusalDetail, refererPage: "tools" },
+        },
+      ]),
+    ).not.toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("warn", null, message, [
+        {
+          ...malformed,
+          refusalDetail: { ...refusalDetail, reason: "not-visible" },
+        },
+      ]),
+    ).toBeUndefined();
+  });
+
   it("keeps the endpoint, response phase, and observed browser failure distinct", () => {
     const message = "[client] Endpoint transport failed: credits/GET";
     const evidence = {

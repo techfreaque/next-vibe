@@ -170,6 +170,11 @@ export function createToolFromEndpoint(
     toolName === EXECUTE_TOOL_ALIAS ? normalizeExecuteToolArgs : undefined,
   ).superRefine(async (raw, ctx) => {
     if (toolName !== EXECUTE_TOOL_ALIAS) {
+      if (endpoint.aliases?.includes(AI_RUN_ALIAS)) {
+        for (const message of aiRunModelSourceIssues(raw)) {
+          ctx.addIssue({ code: "custom", path: ["skill"], message });
+        }
+      }
       return;
     }
     const normalized = normalizeExecuteToolArgs(raw);
@@ -590,12 +595,28 @@ type PendingToolEntry =
 const allCallbackModes = ["detach", "wakeUp", "endLoop", "approve"];
 const AI_RUN_MODEL_SOURCE_HINT =
   "Include an existing skill or favoriteId inside input to select the model for ai-run.";
+const AI_RUN_SKILL_REFERENCE_HINT =
+  "Use the exact skill ID returned by skills, such as 'thea' or 'thea__cheap-smart'.";
 const aiRunModelSourceSchema = z
   .object({
     skill: z.string().optional(),
     favoriteId: z.string().optional(),
   })
   .refine(hasAiRunModelSource);
+
+function aiRunModelSourceIssues(input: WidgetData): string[] {
+  const result = aiRunModelSourceSchema.safeParse(input);
+  if (!result.success) {
+    return [AI_RUN_MODEL_SOURCE_HINT];
+  }
+  const { favoriteId, skill } = result.data;
+  // A favorite supplies its own skill. Leave identifiers without separators
+  // to the resolver, which supports UUIDs, legacy aliases and model IDs.
+  if (!favoriteId?.trim() && skill && /[\s/\\]/.test(skill)) {
+    return [AI_RUN_SKILL_REFERENCE_HINT];
+  }
+  return [];
+}
 
 /**
  * Generate Zod input schema from endpoint fields
@@ -699,14 +720,10 @@ export async function modelTargetIssues(
     modelInput,
     "input",
   );
-  if (
-    source === "model" &&
-    endpoint.aliases?.includes(AI_RUN_ALIAS) &&
-    !aiRunModelSourceSchema.safeParse(modelInput).success
-  ) {
+  if (source === "model" && endpoint.aliases?.includes(AI_RUN_ALIAS)) {
     // The AI field schema omits model and is rebuilt from individual fields.
     // Restore this endpoint's cross-field requirement for model arguments.
-    issues.push(AI_RUN_MODEL_SOURCE_HINT);
+    issues.push(...aiRunModelSourceIssues(modelInput));
   }
   return issues;
 }
@@ -777,7 +794,9 @@ function buildToolCatalog(
     const confirm = e.requiresConfirmation ? " [confirm]" : "";
     const credits = e.credits > 0 ? ` | ${e.credits} credits` : "";
     const sourceHint =
-      e.preferredName === AI_RUN_ALIAS ? ` ${AI_RUN_MODEL_SOURCE_HINT}` : "";
+      e.preferredName === AI_RUN_ALIAS
+        ? ` ${AI_RUN_MODEL_SOURCE_HINT} ${AI_RUN_SKILL_REFERENCE_HINT}`
+        : "";
     lines.push(
       `${e.preferredName}${confirm} — ${e.description}${sourceHint} | input: ${e.schemaSummary}${credits}`,
     );

@@ -10,6 +10,7 @@ const BROWSER_CALL_FAILED =
 const RESOURCE_LOAD_PREFIX = "[client] Resource failed to load: ";
 const DOM_GUARD_PREFIX = "[client] [dom-guard] ";
 const CHAT_ERROR_BUBBLE = "[client] Chat: Error message bubble shown to user";
+const SKILL_LOOKUP_REFUSAL = "Skill lookup found no skill visible to this user";
 const CLIENT_UNCAUGHT_PREFIX = "[client] Uncaught error";
 const CLIENT_REJECTION_PREFIX = "[client] Unhandled promise rejection";
 const WS_DROPS = new Set([
@@ -176,6 +177,34 @@ function getEvidence(
       : undefined;
   }
 
+  if (message === SKILL_LOOKUP_REFUSAL) {
+    const detail = fields.get("refusalDetail");
+    if (
+      !isEvidenceRecord(detail) ||
+      !("reason" in detail) ||
+      detail["reason"] !== "invalid-id-shape"
+    ) {
+      return undefined;
+    }
+    const {
+      reason,
+      source,
+      refererPage,
+      containsWhitespace,
+      containsPathSeparator,
+    } = detail;
+    return [
+      reason,
+      typeof source === "string" ? source : null,
+      typeof refererPage === "string" ? refererPage : null,
+      field("isPublic"),
+      field("idShape"),
+      field("hasExplicitVariant"),
+      containsWhitespace === true,
+      containsPathSeparator === true,
+    ];
+  }
+
   if (message.startsWith(DOM_GUARD_PREFIX)) {
     const operation = field("operation");
     const resolution = field("resolution");
@@ -295,6 +324,7 @@ export function fingerprintFromEvidence(
     !WS_DROPS.has(message) &&
     !CHUNK_REPORTS.has(message) &&
     !EVENT_LOOP_REPORTS.has(message) &&
+    message !== SKILL_LOOKUP_REFUSAL &&
     !message.startsWith(DOM_GUARD_PREFIX) &&
     message !== CHAT_ERROR_BUBBLE
   ) {
