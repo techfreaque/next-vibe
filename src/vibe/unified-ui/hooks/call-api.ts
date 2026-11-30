@@ -1005,6 +1005,16 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   const isTrackingPost =
     endpoint.method === Methods.POST &&
     endpoint.path.join("/") === "leads/tracking";
+  // Fire-and-forget telemetry (engagement tracking, web vitals) is sent right
+  // before people leave or navigate: the TTFB/FCP batch goes out after first
+  // paint, onboarding/visit events on arrival. iOS WebKit cancelled such a
+  // non-keepalive POST when the page navigated or hid 41-71 ms later ("Load
+  // failed", pageChangedSinceStart, 2026-11-30). keepalive lets the browser
+  // finish it after the document is gone.
+  const isTelemetryBeacon =
+    isTrackingPost ||
+    (endpoint.method === Methods.POST &&
+      endpoint.path.join("/") === "analytics/web-vitals");
   if (isTrackingPost && isJsonObject(requestData)) {
     const engagementType = requestData["engagementType"];
     diag.trackingEngagementType = EngagementTypesDB.find(
@@ -1097,7 +1107,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         platform.isBrowser &&
         typeof postBody === "string" &&
         postBody.length < KEEPALIVE_MAX_BODY_CHARS &&
-        currentVisibility() === "hidden"
+        (isTelemetryBeacon || currentVisibility() === "hidden")
       ) {
         options.keepalive = true;
         diag.keepalive = true;

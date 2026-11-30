@@ -31,6 +31,7 @@ import {
   CSRF_TOKEN_HEADER_NAME,
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
+import webVitalsDefinition from "@/analytics/web-vitals/definition";
 import trackingDefinition from "@/leads/tracking/definition";
 import signupDefinition from "@/user/public/signup/definition";
 
@@ -111,6 +112,7 @@ void mock.module("../../logger/db-persist", () => ({
 
 const originalFetch = globalThis.fetch;
 const sentHeaders: Array<Partial<Record<string, string>>> = [];
+const sentKeepalive: Array<boolean | undefined> = [];
 const queuedResponses: Array<Response | Promise<Response>> = [];
 let fetchFailures = 0;
 let malformedError = false;
@@ -124,6 +126,7 @@ describe("request id propagation", () => {
         ...args: [input: string | URL | Request, init?: RequestInit]
       ): Promise<Response> => {
         const headers = args[1]?.headers;
+        sentKeepalive.push(args[1]?.keepalive);
         sentHeaders.push(
           headers && !Array.isArray(headers) && !(headers instanceof Headers)
             ? { ...headers }
@@ -312,6 +315,60 @@ describe("request id propagation", () => {
       expect(sentHeaders.at(-1)?.[CSRF_TOKEN_HEADER_NAME]).toBeUndefined();
     } finally {
       getCookie.mockRestore();
+    }
+  });
+
+  it("sends telemetry beacons with keepalive on a visible page and other writes without", async () => {
+    const { callApi } = await import("./call-api");
+    const originalIsBrowser = platform.isBrowser;
+    platform.isBrowser = true;
+    const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
+      "/en-US/story",
+    );
+    const currentOrigin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+      new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+    );
+    const user = {
+      isPublic: true,
+      leadId: "00000000-0000-4000-8000-000000000003",
+      roles: [],
+    } satisfies JWTPublicPayloadType;
+    const ok = (): Response =>
+      Response.json({ success: true, data: { recorded: 1 } });
+    try {
+      const before = sentKeepalive.length;
+      queuedResponses.push(ok(), ok());
+      await callApi<CreateApiEndpointAny>(
+        webVitalsDefinition.POST,
+        recordingLogger([]),
+        user,
+        "en-US",
+        webVitalsDefinition.POST.examples.requests?.default,
+        undefined,
+      );
+      await callApi<CreateApiEndpointAny>(
+        trackingDefinition.POST,
+        recordingLogger([]),
+        user,
+        "en-US",
+        { engagementType: EngagementTypes.WEBSITE_VISIT },
+        undefined,
+      );
+      queuedResponses.push(ok());
+      await callApi<CreateApiEndpointAny>(
+        signupDefinition.PATCH,
+        recordingLogger([]),
+        user,
+        "en-US",
+        { pendingId: "00000000-0000-4000-8000-000000000004" },
+        undefined,
+      );
+      expect(sentKeepalive.slice(before)).toEqual([true, true, undefined]);
+    } finally {
+      platform.isBrowser = originalIsBrowser;
+      currentPath.mockRestore();
+      currentOrigin.mockRestore();
+      queuedResponses.length = 0;
     }
   });
 
