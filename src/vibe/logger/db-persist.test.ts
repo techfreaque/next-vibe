@@ -416,6 +416,95 @@ describe("persistErrorLog", () => {
 });
 
 describe("fingerprintFromEvidence", () => {
+  it("groups scraper failures across hosts and keeps distinct HTTP outcomes", () => {
+    const message = "Fetch URL error";
+    const first = {
+      ok: false,
+      mode: "browser",
+      failureStage: "proxy-headers",
+      deadlineFired: true,
+    };
+    const last = {
+      ok: false,
+      mode: "request",
+      failureStage: "target-status",
+      upstreamStatus: 200,
+      targetStatusCode: 404,
+      solutionVerified: true,
+    };
+    const sample = {
+      provider: "scrappey",
+      targetHost: "first.example",
+      phases: [{ ...first, elapsedMs: 55_000 }, last],
+    };
+    const fingerprint = fingerprintFromEvidence("error", null, message, [
+      sample,
+    ]);
+
+    expect(fingerprint).toBeDefined();
+    expect(
+      fingerprintFromEvidence("error", null, message, [
+        {
+          ...sample,
+          targetHost: "second.example",
+          phases: [
+            { ...first, elapsedMs: 55_150, proxyRequestId: "next-browser" },
+            { ...last, proxyRequestId: "next-request" },
+          ],
+        },
+      ]),
+    ).toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("error", null, message, [
+        { ...sample, phases: [first, { ...last, targetStatusCode: 401 }] },
+      ]),
+    ).not.toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("error", null, message, [
+        { ...sample, phases: [{ ...first, deadlineFired: false }, last] },
+      ]),
+    ).not.toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("error", null, message, [
+        { ...sample, phases: [{ mode: "browser", ok: true }] },
+      ]),
+    ).toBeUndefined();
+  });
+
+  it("groups recovered scraper attempts by the browser failure stage", () => {
+    const message = "Fetch URL recovered via scraper request mode";
+    const failed = {
+      mode: "browser",
+      ok: false,
+      failureStage: "proxy-body",
+      proxyBodyRead: "stream-error",
+      upstreamStatus: 200,
+    };
+    const recovered = { mode: "request", ok: true, upstreamStatus: 200 };
+    const sample = { provider: "scrappey", phases: [failed, recovered] };
+    const fingerprint = fingerprintFromEvidence("warn", null, message, [
+      sample,
+    ]);
+
+    expect(fingerprint).toBeDefined();
+    expect(
+      fingerprintFromEvidence("warn", null, message, [
+        {
+          ...sample,
+          phases: [failed, { ...recovered, proxySessionId: "next-session" }],
+        },
+      ]),
+    ).toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("warn", null, message, [
+        {
+          ...sample,
+          phases: [{ ...failed, proxyBodyRead: "invalid-json" }, recovered],
+        },
+      ]),
+    ).not.toBe(fingerprint);
+  });
+
   it("groups malformed skill lookups without losing the caller or refusal cause", () => {
     const message = "Skill lookup found no skill visible to this user";
     const refusalDetail = {

@@ -13,6 +13,8 @@ const RESOURCE_LOAD_PREFIX = "[client] Resource failed to load: ";
 const DOM_GUARD_PREFIX = "[client] [dom-guard] ";
 const CHAT_ERROR_BUBBLE = "[client] Chat: Error message bubble shown to user";
 const SKILL_LOOKUP_REFUSAL = "Skill lookup found no skill visible to this user";
+const SCRAPER_FAILURE = "Fetch URL error";
+const SCRAPER_RECOVERY = "Fetch URL recovered via scraper request mode";
 const CLIENT_UNCAUGHT_PREFIX = "[client] Uncaught error";
 const CLIENT_REJECTION_PREFIX = "[client] Unhandled promise rejection";
 const WS_DROPS = new Set([
@@ -54,6 +56,14 @@ function isEvidenceRecord(
 
 type EvidenceValue = string | number | boolean | null;
 
+function evidenceValue(value: LoggerMetadata): EvidenceValue {
+  return typeof value === "string" ||
+    typeof value === "number" ||
+    typeof value === "boolean"
+    ? value
+    : null;
+}
+
 // Structured fields here describe different failure modes. The stored sample
 // still carries IDs, URLs, stacks, timing, retry outcomes, and measurements.
 function getEvidence(
@@ -63,14 +73,48 @@ function getEvidence(
   const fields = new Map(
     metadata.filter(isEvidenceRecord).flatMap((entry) => Object.entries(entry)),
   );
-  const field = (key: string): EvidenceValue => {
-    const value = fields.get(key);
-    return typeof value === "string" ||
-      typeof value === "number" ||
-      typeof value === "boolean"
-      ? value
-      : null;
-  };
+  const field = (key: string): EvidenceValue => evidenceValue(fields.get(key));
+
+  if (message === SCRAPER_FAILURE || message === SCRAPER_RECOVERY) {
+    const attempts = fields.get("phases");
+    if (field("provider") !== "scrappey" || !Array.isArray(attempts)) {
+      return undefined;
+    }
+    const last: LoggerMetadata = attempts.at(-1);
+    // A scrape followed by a conversion failure has a successful last attempt.
+    if (
+      !isEvidenceRecord(last) ||
+      !("ok" in last) ||
+      last.ok !== (message === SCRAPER_RECOVERY)
+    ) {
+      return undefined;
+    }
+    const failures = attempts.flatMap((attempt: LoggerMetadata) => {
+      if (!isEvidenceRecord(attempt)) {
+        return [];
+      }
+      const sample = new Map<string, LoggerMetadata>(Object.entries(attempt));
+      const stage = sample.get("failureStage");
+      if (sample.get("ok") !== false || typeof stage !== "string") {
+        return [];
+      }
+      const observed = (key: string): EvidenceValue =>
+        evidenceValue(sample.get(key));
+      return [
+        observed("mode"),
+        stage,
+        observed("upstreamStatus"),
+        observed("targetStatusCode"),
+        observed("solutionVerified"),
+        observed("deadlineFired"),
+        observed("transportCode"),
+        observed("proxyBodyRead"),
+        observed("proxyBodyStatus"),
+        observed("invalidTargetStatusShape"),
+      ];
+    });
+    return failures.length > 0 ? failures : undefined;
+  }
 
   if (BROWSER_TRANSPORT.test(message)) {
     const kind = field("networkFailureKind");
@@ -386,6 +430,8 @@ export function fingerprintFromEvidence(
     !CHUNK_REPORTS.has(message) &&
     !EVENT_LOOP_REPORTS.has(message) &&
     message !== SKILL_LOOKUP_REFUSAL &&
+    message !== SCRAPER_FAILURE &&
+    message !== SCRAPER_RECOVERY &&
     !message.startsWith(DOM_GUARD_PREFIX) &&
     message !== CHAT_ERROR_BUBBLE
   ) {
