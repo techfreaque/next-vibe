@@ -11,7 +11,16 @@
  *     (kimi-k3 / glm-5.3, prod 2026-11-17) → parsed, when it is valid JSON,
  *     or when it is one of the two broken shapes the wire repair knows (an
  *     object closed too early, or the object sent twice; glm-5.3 /
- *     venice-deepseek, prod 2026-11-25 "malformed-json").
+ *     venice-deepseek, prod 2026-11-25 "malformed-json"), or when it is the
+ *     residue of an XML-style nested parameter ("toolName>tool-help",
+ *     "<path>/a</path>"): hosts that parse tool calls from XML tags flatten
+ *     a nested object into its tag text (minimax-m3.1-flash on Inferact,
+ *     prod 2026-11-30).
+ *  4. Target fields sent next to the envelope instead of inside `input`
+ *     ({ toolName, path, input: { maxLines } }) move into `input` when no
+ *     field would be overwritten.
+ *  5. The tool-help lookup written backwards ({ toolName: "generate_image",
+ *     input: { toolName: "tool-help" } }) becomes the lookup it names.
  *
  * Anything else is returned unchanged so genuine mistakes (e.g. no toolName at
  * all) still produce the validation error the model learns from.
@@ -22,6 +31,7 @@ import {
   CallbackModeDB,
   EXECUTE_TOOL_ALIAS,
 } from "next-vibe/execute-tool/constants";
+import { TOOL_HELP_ALIAS } from "next-vibe/help-tool/constants";
 
 import { repairToolArguments } from "../../providers/shared/tool-call-delta-buffer";
 
@@ -78,6 +88,44 @@ function parseRecordString(value: string): ArgsRecord | null {
     return null;
   }
 }
+
+/** One `<key>value</key>` pair, or the `key>value` residue a host leaves. */
+const TAG_PAIR =
+  /\s*<?([A-Za-z_][A-Za-z0-9_]*)>([^<>]*?)(?:<\/\1>)?\s*(?=<|$|[A-Za-z_][A-Za-z0-9_]*>)/y;
+
+/**
+ * Tag text left where a nested object was expected, as a record. Only when the
+ * whole string is identifier-keyed pairs; anything else stays a string so the
+ * validation error asks the model for a JSON object.
+ */
+function parseTaggedRecord(value: string): ArgsRecord | null {
+  const text = value.trim();
+  if (!text.includes(">")) {
+    return null;
+  }
+  const out: ArgsRecord = {};
+  TAG_PAIR.lastIndex = 0;
+  while (TAG_PAIR.lastIndex < text.length) {
+    const match = TAG_PAIR.exec(text);
+    const key = match?.[1];
+    const entry = match?.[2]?.trim();
+    if (!match || !key || !entry || Object.hasOwn(out, key)) {
+      return null;
+    }
+    out[key] = entry;
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+const DISPATCH_CONTROL_LIKE =
+  /^(?:end[_-]?loop|callback[_-]?mode|instance[_-]?id)$/i;
+
+const ENVELOPE_KEYS = new Set([
+  "toolName",
+  "input",
+  "callbackMode",
+  "instanceId",
+]);
 
 /** Distinguish invalid JSON from a plain string without logging model input. */
 export function describeExecuteToolInputEncoding(
@@ -138,7 +186,8 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
 
   const encodedInput = out["input"];
   if (typeof encodedInput === "string") {
-    const decoded = parseRecordString(encodedInput);
+    const decoded =
+      parseRecordString(encodedInput) ?? parseTaggedRecord(encodedInput);
     if (decoded) {
       out = { ...out, input: decoded };
     }
@@ -210,6 +259,54 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     targetInput["toolName"] === targetTool
   ) {
     out = { ...out, input: without(targetInput, "toolName") };
+  }
+
+  // Target fields beside the envelope (minimax-m3.1-flash, prod 2026-11-30:
+  // { toolName: "cortex-read", path, input: { maxLines } }).
+  const target = out["toolName"];
+  const stray = Object.keys(out).filter((key) => !ENVELOPE_KEYS.has(key));
+  const strayInput = out["input"];
+  if (
+    stray.length > 0 &&
+    // Misspelled dispatch controls keep their validation hint.
+    !stray.some((key) => DISPATCH_CONTROL_LIKE.test(key)) &&
+    typeof target === "string" &&
+    target !== EXECUTE_TOOL_ALIAS &&
+    !target.endsWith(`__${EXECUTE_TOOL_ALIAS}`) &&
+    (strayInput === undefined || isRecord(strayInput)) &&
+    !stray.some(
+      (key) => strayInput !== undefined && Object.hasOwn(strayInput, key),
+    )
+  ) {
+    const moved: ArgsRecord = { ...strayInput };
+    let envelope: ArgsRecord = out;
+    for (const key of stray) {
+      moved[key] = out[key];
+      envelope = without(envelope, key);
+    }
+    out = { ...envelope, input: moved };
+  }
+
+  // The schema lookup written backwards: the target named as the envelope's
+  // toolName and tool-help inside input (minimax-m3.1-flash, prod 2026-11-30,
+  // five failed calls in a row for generate_image / rename-thread).
+  const helpTarget = out["toolName"];
+  const helpInput = out["input"];
+  if (
+    typeof helpTarget === "string" &&
+    helpTarget !== TOOL_HELP_ALIAS &&
+    helpTarget !== EXECUTE_TOOL_ALIAS &&
+    !helpTarget.includes("__") &&
+    isRecord(helpInput) &&
+    Object.keys(helpInput).length === 1 &&
+    helpInput["toolName"] === TOOL_HELP_ALIAS &&
+    !out["instanceId"]
+  ) {
+    out = {
+      ...out,
+      toolName: TOOL_HELP_ALIAS,
+      input: { toolName: helpTarget },
+    };
   }
 
   const mode = out["callbackMode"];

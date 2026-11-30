@@ -573,3 +573,39 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(answer).toBe("Recovered.");
   });
 });
+
+describe("malformed tool call retry (OpenRouter host shape)", () => {
+  it("re-sends a mismatched-argument-tags failure and names the failed host", async () => {
+    const hosts: Array<string | null> = [];
+    const response = withBufferedToolCalls(
+      sse([
+        toolDelta(0, '{"toolName": "tool-help", "input": {"tool', {
+          id: "h1",
+          name: "execute-tool",
+        }),
+        data({
+          provider: "Inferact",
+          error: {
+            message:
+              "Upstream error from Inferact vLLM: Treat this response as failed. The model generated a tool call with mismatched argument tags. Retry the request.",
+          },
+        }),
+      ]),
+      {
+        provider: "OpenRouter",
+        logger,
+        retry: {
+          replaceVisible: true,
+          resend: async (failedHost) => {
+            hosts.push(failedHost);
+            return sse([text("Retried."), finish("stop")]);
+          },
+        },
+      },
+    );
+    const body = await response.text();
+    expect(hosts).toEqual(["Inferact"]);
+    expect(body).toContain("Retried.");
+    expect(body).not.toContain("mismatched argument tags");
+  });
+});

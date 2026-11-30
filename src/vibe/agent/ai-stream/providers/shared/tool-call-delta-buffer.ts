@@ -400,7 +400,8 @@ export interface ToolCallBufferOptions {
    * visible text was forwarded.
    */
   readonly retry?: {
-    readonly resend: () => Promise<Response>;
+    /** `failedHost`: the upstream host that served the failed attempt, if known. */
+    readonly resend: (failedHost: string | null) => Promise<Response>;
     readonly replaceVisible: boolean;
     /** The caller's signal: an aborted request is never re-sent. */
     readonly signal?: AbortSignal | null;
@@ -640,7 +641,9 @@ async function* transformEvents(
           return Promise.reject(next);
         }
         retried = true;
-        const response = await retry.resend().catch((error: Error) => error);
+        const response = await retry
+          .resend(host)
+          .catch((error: Error) => error);
         if (!(response instanceof Response) || !response.ok || !response.body) {
           if (response instanceof Response) {
             await response.body?.cancel().catch(() => undefined);
@@ -724,7 +727,9 @@ async function* transformEvents(
               setTimeout(resolve, BUSY_RETRY_DELAY_MS);
             });
           }
-          const response = await retry.resend().catch((error: Error) => error);
+          const response = await retry
+            .resend(host)
+            .catch((error: Error) => error);
           if (response instanceof Response && response.ok && response.body) {
             pending = new Map();
             lastIndex = null;

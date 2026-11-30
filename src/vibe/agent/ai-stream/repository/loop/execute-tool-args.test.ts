@@ -10,13 +10,23 @@ import {
 
 describe("describeExecuteToolInputEncoding", () => {
   it("distinguishes invalid JSON, plain text, and code fences", () => {
-    expect(describeExecuteToolInputEncoding('{"title":')).toBe("malformed-json");
+    expect(describeExecuteToolInputEncoding('{"title":')).toBe(
+      "malformed-json",
+    );
     expect(describeExecuteToolInputEncoding("a title")).toBe("plain-text");
-    expect(describeExecuteToolInputEncoding('  ```json\n{}\n```')).toBe("code-fence");
-    expect(describeExecuteToolInputEncoding('{"title":"a title"}')).toBe("json-object");
-    expect(describeExecuteToolInputEncoding('["a title"]')).toBe("json-non-object");
+    expect(describeExecuteToolInputEncoding("  ```json\n{}\n```")).toBe(
+      "code-fence",
+    );
+    expect(describeExecuteToolInputEncoding('{"title":"a title"}')).toBe(
+      "json-object",
+    );
+    expect(describeExecuteToolInputEncoding('["a title"]')).toBe(
+      "json-non-object",
+    );
     expect(describeExecuteToolInputEncoding("  ")).toBe("empty-string");
-    expect(describeExecuteToolInputEncoding({ title: "a title" })).toBeUndefined();
+    expect(
+      describeExecuteToolInputEncoding({ title: "a title" }),
+    ).toBeUndefined();
   });
 });
 
@@ -52,15 +62,26 @@ describe("normalizeExecuteToolArgs", () => {
         toolName: "cortex-read",
         input: { path: "/a.md" },
       }),
-    ).toEqual({ callbackMode: "omit", toolName: "cortex-read", input: { path: "/a.md" } });
+    ).toEqual({
+      callbackMode: "omit",
+      toolName: "cortex-read",
+      input: { path: "/a.md" },
+    });
   });
 
   it("unwraps a redundant local dispatcher and retains the nested endLoop intent", () => {
-    const inner = { toolName: "rename-thread", input: { title: "Plans" }, callbackMode: "endLoop" };
+    const inner = {
+      toolName: "rename-thread",
+      input: { title: "Plans" },
+      callbackMode: "endLoop",
+    };
     const raw = { toolName: "execute-tool", input: inner };
     expect(normalizeExecuteToolArgs(raw)).toEqual(inner);
     expect(raw.input).toBe(inner);
-    expect(normalizeExecuteToolArgs({ ...raw, instanceId: "other" })).toEqual({ ...raw, instanceId: "other" });
+    expect(normalizeExecuteToolArgs({ ...raw, instanceId: "other" })).toEqual({
+      ...raw,
+      instanceId: "other",
+    });
   });
 
   it("keeps a real callbackMode sent in the wrong case", () => {
@@ -109,10 +130,12 @@ describe("normalizeExecuteToolArgs", () => {
   });
 
   it("parses a standalone JSON code block as wrapper input", () => {
-    expect(normalizeExecuteToolArgs({
-      toolName: "rename-thread",
-      input: '```json\n{"title":"Example"}\n```',
-    })).toEqual({
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "rename-thread",
+        input: '```json\n{"title":"Example"}\n```',
+      }),
+    ).toEqual({
       toolName: "rename-thread",
       input: { title: "Example" },
     });
@@ -157,7 +180,10 @@ describe("normalizeExecuteToolArgs", () => {
         toolName: "cortex-write",
         input: '{"path":"/a.md"}, "content":"hi"}',
       }),
-    ).toEqual({ toolName: "cortex-write", input: { path: "/a.md", content: "hi" } });
+    ).toEqual({
+      toolName: "cortex-write",
+      input: { path: "/a.md", content: "hi" },
+    });
     expect(
       normalizeExecuteToolArgs({
         toolName: "cortex-read",
@@ -178,7 +204,9 @@ describe("normalizeExecuteToolArgs", () => {
   });
 
   it("reports the nested envelope's shapes without leaking field values", () => {
-    expect(describeNestedExecuteToolArgs({ input: [], threadId: "sample-thread" })).toEqual({
+    expect(
+      describeNestedExecuteToolArgs({ input: [], threadId: "sample-thread" }),
+    ).toEqual({
       nestedExecuteToolTargetShape: "missing",
       nestedExecuteToolInputShape: "array",
       nestedExecuteToolSiblingFields: true,
@@ -206,14 +234,97 @@ describe("normalizeExecuteToolArgs", () => {
   });
 });
 
+describe("normalizeExecuteToolArgs: XML-host residue (prod 2026-11-30)", () => {
+  it("decodes tag residue left where the input object was expected", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "cortex-list",
+        input: "toolName>cortex-list",
+        callbackMode: "wait",
+      }),
+    ).toEqual({ toolName: "cortex-list", input: {}, callbackMode: "wait" });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "cortex-read",
+        input: "<path>/uploads/a.md</path><maxLines>20</maxLines>",
+      }),
+    ).toEqual({
+      toolName: "cortex-read",
+      input: { path: "/uploads/a.md", maxLines: "20" },
+    });
+  });
+
+  it("turns a backwards tool-help lookup into the lookup it names", () => {
+    const expected = {
+      toolName: "tool-help",
+      input: { toolName: "generate_image" },
+    };
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_image",
+        input: "toolName>tool-help",
+      }),
+    ).toEqual(expected);
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "generate_image",
+        input: { toolName: "tool-help" },
+      }),
+    ).toEqual(expected);
+    expect(normalizeExecuteToolArgs({ input: "toolName>tool-help" })).toEqual({
+      toolName: "tool-help",
+      input: {},
+    });
+  });
+
+  it("moves target fields sent beside the envelope into input", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "cortex-read",
+        path: "/uploads/a.md",
+        input: { maxLines: 20 },
+        callbackMode: "wait",
+      }),
+    ).toEqual({
+      toolName: "cortex-read",
+      input: { maxLines: 20, path: "/uploads/a.md" },
+      callbackMode: "wait",
+    });
+    const conflict = {
+      toolName: "cortex-read",
+      path: "/a.md",
+      input: { path: "/b.md" },
+    };
+    expect(normalizeExecuteToolArgs(conflict)).toEqual(conflict);
+  });
+
+  it("keeps ambiguous tag text for the validation error", () => {
+    for (const input of [
+      "tool-help>toolName>generate_image",
+      "a>b>c",
+      "plain words",
+      "x > y",
+    ]) {
+      const args = { toolName: "generate_image", input };
+      expect(normalizeExecuteToolArgs(args)).toEqual(args);
+    }
+  });
+});
+
 describe("describeExecuteToolValidationStage", () => {
   it("locates invalid wrapper fields after normalization", () => {
-    expect(describeExecuteToolValidationStage({ input: { prompt: "sample" } }))
-      .toBe("wrapper-target");
-    expect(describeExecuteToolValidationStage({ toolName: "sample", input: [] }))
-      .toBe("wrapper-input");
-    expect(describeExecuteToolValidationStage(normalizeExecuteToolArgs({
-      input: { toolName: "sample", input: {} },
-    }))).toBe("wrapper-target-and-input-valid");
+    expect(
+      describeExecuteToolValidationStage({ input: { prompt: "sample" } }),
+    ).toBe("wrapper-target");
+    expect(
+      describeExecuteToolValidationStage({ toolName: "sample", input: [] }),
+    ).toBe("wrapper-input");
+    expect(
+      describeExecuteToolValidationStage(
+        normalizeExecuteToolArgs({
+          input: { toolName: "sample", input: {} },
+        }),
+      ),
+    ).toBe("wrapper-target-and-input-valid");
   });
 });

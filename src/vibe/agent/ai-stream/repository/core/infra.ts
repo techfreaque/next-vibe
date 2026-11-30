@@ -28,6 +28,8 @@ import {
   applyPriceRouting,
   isChatCompletionBody,
   isJsonRecord,
+  type JsonRecord,
+  withIgnoredProvider,
 } from "../../providers/openrouter/routing";
 import { createOpenUncensored } from "../../providers/openuncensored";
 import { createRefuseless } from "../../providers/refuseless";
@@ -220,23 +222,47 @@ export class ProviderFactory {
               const replaceAfterRelease =
                 headers.get(GARBLED_REPLACE_HEADER) === "1";
               headers.delete(GARBLED_REPLACE_HEADER);
+              const guardOptions = {
+                fetchImpl,
+                logger,
+                serialize: (body: JsonRecord): string =>
+                  JSON.stringify(sortObjectKeysPreservingStrings(body)),
+                replaceAfterRelease,
+              };
+              const init = { ...options, headers };
               const guarded = await fetchWithGarbledGuard(
                 url,
-                { ...options, headers },
+                init,
                 parsed,
-                {
-                  fetchImpl,
-                  logger,
-                  serialize: (body) =>
-                    JSON.stringify(sortObjectKeysPreservingStrings(body)),
-                  replaceAfterRelease,
-                },
+                guardOptions,
               );
               // Hold tool-call deltas until the call is complete: the SDK
-              // finalizes a call on its first parsable prefix.
+              // finalizes a call on its first parsable prefix. A host that
+              // ends the stream with a malformed-tool-call or busy error part
+              // ("tool call with mismatched argument tags. Retry the request.",
+              // prod 2026-11-30 MiniMax M3.1 Flash on Inferact) gets one
+              // re-send, routed past that host when fallbacks are allowed.
+              // Without it the turn ended in an error bubble mid-task.
+              const providerPreferences = parsed["provider"];
+              const allowFallback =
+                !isJsonRecord(providerPreferences) ||
+                providerPreferences["allow_fallbacks"] !== false;
               return withBufferedToolCalls(guarded, {
                 provider: "OpenRouter",
                 logger,
+                retry: {
+                  replaceVisible: replaceAfterRelease,
+                  signal: options?.signal,
+                  resend: (failedHost) =>
+                    fetchWithGarbledGuard(
+                      url,
+                      init,
+                      failedHost !== null && allowFallback
+                        ? withIgnoredProvider(parsed, failedHost)
+                        : parsed,
+                      guardOptions,
+                    ),
+                },
               });
             }
 
