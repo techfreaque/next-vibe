@@ -87,6 +87,15 @@ it("links a rejected request schema to the HTTP caller without recording values"
       }),
     }),
   );
+  expect(error).toHaveBeenCalledWith(
+    "Request validation failed",
+    expect.objectContaining({
+      httpValidationDetail: expect.objectContaining({
+        auth: "bearer",
+        queryKeys: ["page", "token"],
+      }),
+    }),
+  );
   expect(JSON.stringify(error.mock.calls)).not.toContain("fixture-secret");
   expect(JSON.stringify(error.mock.calls)).not.toContain("fixture-credential");
 });

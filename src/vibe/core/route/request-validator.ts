@@ -167,6 +167,7 @@ export function validateHandlerRequestData<
             ([, value]) => typeof value === "string" && value.trim() === "",
           )
           .map(([key]) => key),
+        ...logEvidence?.(),
       });
       return urlValidation;
     }
@@ -225,6 +226,7 @@ export function validateHandlerRequestData<
                 ", ",
               )
             : typeof normalizedRequestData,
+        ...logEvidence?.(),
       });
       return requestValidation;
     }

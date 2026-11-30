@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { z } from "zod";
 
@@ -21,7 +21,9 @@ import {
 } from "../../core/route/response.schema";
 import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { setHttpSecurityContext } from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
+import type { EndpointLogger } from "../../logger/types";
 import { scopedTranslation as aiTranslation } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
 import { RouteExecutionExecutor } from "./core";
@@ -40,6 +42,25 @@ const definition = {
   requestSchema: z.object({ targetUserId: z.string(), amount: z.number() }),
   requestUrlPathParamsSchema: z.object({ id: z.string() }),
 };
+
+function runWithInput(params: {
+  data: Record<string, string | number>;
+  platform: Platform;
+  handler: GenericHandlerBase;
+  requestLogger?: EndpointLogger;
+}): ReturnType<typeof RouteExecutionExecutor.executeGenericHandler> {
+  return RouteExecutionExecutor.executeGenericHandler({
+    toolName: "grant-credits",
+    data: params.data,
+    urlPathParams: {},
+    user: admin,
+    locale: defaultLocale,
+    logger: params.requestLogger ?? logger,
+    platform: params.platform,
+    toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    preloadedHandler: params.handler,
+  });
+}
 
 describe("auditInputKeys", () => {
   it("IK-1: declared keys pass", () => {
@@ -81,26 +102,9 @@ describe("auditInputKeys", () => {
 });
 
 describe("executeGenericHandler unknown keys", () => {
-  const run = (params: {
-    data: Record<string, string | number>;
-    platform: Platform;
-    handler: GenericHandlerBase;
-  }): ReturnType<typeof RouteExecutionExecutor.executeGenericHandler> =>
-    RouteExecutionExecutor.executeGenericHandler({
-      toolName: "grant-credits",
-      data: params.data,
-      urlPathParams: {},
-      user: admin,
-      locale: defaultLocale,
-      logger,
-      platform: params.platform,
-      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
-      preloadedHandler: params.handler,
-    });
-
   it("IK-4: no argument reaches the target -> fail before running it", async () => {
     let runs = 0;
-    const result = await run({
+    const result = await runWithInput({
       data: { email: "secret@example.com", credits: 5 },
       platform: Platform.NEXT_API,
       handler: async () => {
@@ -122,7 +126,7 @@ describe("executeGenericHandler unknown keys", () => {
 
   it("IK-5: stored cron inputs still run", async () => {
     let runs = 0;
-    await run({
+    await runWithInput({
       data: { email: "x@example.com" },
       platform: Platform.CRON,
       handler: async () => {
@@ -133,10 +137,43 @@ describe("executeGenericHandler unknown keys", () => {
     expect(runs).toBe(1);
   });
 
+  it("attributes rejected HTTP arguments without logging their values", async () => {
+    const warn = mock<EndpointLogger["warn"]>();
+    const requestLogger = { ...logger, warn };
+    setHttpSecurityContext(requestLogger, new Headers(), () => ({
+      auth: "cookie",
+      client: "browser",
+      path: "/api/en-US/credits/admin-add",
+    }));
+
+    await runWithInput({
+      data: { credits: "fixture-private" },
+      platform: Platform.NEXT_API,
+      handler: async () => success({}),
+      requestLogger,
+    });
+
+    expect(warn).toHaveBeenCalledWith(
+      "[Route Execution Executor] Unknown input keys",
+      expect.objectContaining({
+        unknownKeys: "credits",
+        httpValidationDetail: {
+          disposition: "rejected",
+          request: {
+            auth: "cookie",
+            client: "browser",
+            path: "/api/en-US/credits/admin-add",
+          },
+        },
+      }),
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("fixture-private");
+  });
+
   it("IK-6: a validation failure names the dropped keys", async () => {
     const { t } = aiTranslation.scopedT(defaultLocale);
     const targetMessage = t("executeTool.post.errors.validation.description");
-    const result = await run({
+    const result = await runWithInput({
       data: { targetUserId: "u", credits: 5 },
       platform: Platform.CLI,
       handler: async () =>

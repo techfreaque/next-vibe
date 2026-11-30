@@ -36,7 +36,10 @@ import {
 import type { WidgetData } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
-import { logRejectedAuthorityKeys } from "../../logger/security-event";
+import {
+  httpValidationEvidence,
+  logRejectedAuthorityKeys,
+} from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
 import { scopedTranslation as executeToolScopedTranslation } from "../i18n";
@@ -236,6 +239,10 @@ export class RouteExecutionExecutor {
           platform: params.platform,
           unknownKeys,
           expectedKeys,
+          ...httpValidationEvidence(
+            params.logger,
+            rejected ? "rejected" : "forwarded",
+          ),
         });
         // Not one argument reaches the target: running it would use defaults
         // only. Stored cron inputs keep running (their target validates).

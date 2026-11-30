@@ -65,13 +65,22 @@ export function setHttpSecurityContext(
   });
 }
 
-export function httpValidationEvidence(logger: EndpointLogger): {
+export function httpValidationEvidence(
+  logger: EndpointLogger,
+  disposition?: "rejected" | "forwarded",
+): {
   [HTTP_VALIDATION_DETAIL_KEY]?: LoggerMetadata;
 } {
   const describeRequest = httpRejectionContext.get(logger)?.describeRequest;
-  return describeRequest
-    ? { [HTTP_VALIDATION_DETAIL_KEY]: describeRequest() }
-    : {};
+  if (!describeRequest) {
+    return {};
+  }
+  const request = describeRequest();
+  return {
+    [HTTP_VALIDATION_DETAIL_KEY]: disposition
+      ? { request, disposition }
+      : request,
+  };
 }
 
 /** These are internal authorization fields. A route can explicitly declare one. */
