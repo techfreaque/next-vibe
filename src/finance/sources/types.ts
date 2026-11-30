@@ -14,6 +14,12 @@ export interface ProviderReadingOk {
   /** Remaining balance in USD, null when the provider reports other units */
   balanceUsd: number | null;
   balanceNative: number | null;
+  /**
+   * Part of balanceNative the monitored API key can actually spend, when that
+   * is less than the account total (e.g. unassigned wallet credits). Low-balance
+   * floors judge this figure instead of balanceNative.
+   */
+  spendableNative?: number;
   unit: string;
   /** Provider-reported cumulative spend in USD, when it has one */
   cumulativeUsageUsd: number | null;

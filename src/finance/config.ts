@@ -59,6 +59,8 @@ export const FINANCE_CONFIG = {
 
   /** Native-credit balances reach critical at half the warning threshold. */
   creditLowBalanceCriticalFraction: 0.5,
+  /** A provider reading failing for longer than this raises a stale-reading alert. */
+  staleReadingHours: 2,
 
   /**
    * Flat-rate provider plans, USD per month. Added to every tracked day's

@@ -67,6 +67,7 @@ import {
   DEFAULT_THRESHOLDS,
   detectDayAnomalies,
   detectProviderAnomalies,
+  detectStaleReading,
   formatProviderSpendAlert,
   isDuplicateAlert,
   type LedgerUsageBreakdown,
@@ -2175,5 +2176,38 @@ describe("finance ingest (mocked externals)", () => {
     for (const task of financeTasks) {
       expect(task.enabled).toBe(false);
     }
+  });
+});
+
+describe("detectStaleReading", () => {
+  const now = new Date(Date.UTC(2031, 2, 4, 12));
+  const base = {
+    provider: FinanceSource.UNCENSORED_AI,
+    providerLabel: "uncensored.ai",
+    reason: "dashboard sign-in rejected (HTTP 400)",
+    now,
+  };
+
+  it("stays quiet while the last good reading is recent", () => {
+    expect(
+      detectStaleReading({
+        ...base,
+        lastOkAt: new Date(now.getTime() - 90 * 60_000),
+      }),
+    ).toBeNull();
+  });
+
+  it("raises a critical alert once the reading is older than the window", () => {
+    const alert = detectStaleReading({
+      ...base,
+      lastOkAt: new Date(now.getTime() - 3 * 3_600_000),
+    });
+    expect(alert?.severity).toBe(AlertSeverity.CRITICAL);
+    expect(alert?.dedupKey).toBe(`stale-reading:${FinanceSource.UNCENSORED_AI}`);
+    expect(alert?.message).toContain("HTTP 400");
+  });
+
+  it("raises an alert when a provider never had a good reading", () => {
+    expect(detectStaleReading({ ...base, lastOkAt: null })).not.toBeNull();
   });
 });

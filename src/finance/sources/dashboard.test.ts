@@ -52,6 +52,7 @@ describe("finance dashboard reads", () => {
       expect(reading).toMatchObject({
         status: "ok",
         balanceNative: 60,
+        spendableNative: 36,
         balanceUsd: 3,
         cumulativeUsageUsd: expect.closeTo(1.4),
       });

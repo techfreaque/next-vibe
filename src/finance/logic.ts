@@ -428,6 +428,42 @@ export function detectAutoTopUpLowBalance(input: {
   };
 }
 
+/**
+ * A provider whose balance reading keeps failing is a blind spot: no low-balance
+ * alert can fire without a reading. Raised once the last good reading is older
+ * than FINANCE_CONFIG.staleReadingHours (or never existed).
+ */
+export function detectStaleReading(input: {
+  provider: typeof FinanceSourceValue;
+  providerLabel: string;
+  reason: string | null;
+  lastOkAt: Date | null;
+  now: Date;
+}): AlertCandidate | null {
+  const { provider, providerLabel, reason, lastOkAt, now } = input;
+  const staleHours = lastOkAt
+    ? (now.getTime() - lastOkAt.getTime()) / HOUR_MS
+    : null;
+  if (staleHours !== null && staleHours <= FINANCE_CONFIG.staleReadingHours) {
+    return null;
+  }
+  const since =
+    staleHours === null
+      ? "no successful reading on record"
+      : `last good reading ${round2(staleHours)} hours ago`;
+  return {
+    type: FinanceAlertType.LOW_BALANCE,
+    severity: AlertSeverity.CRITICAL,
+    subject: provider,
+    dedupKey: `stale-reading:${provider}`,
+    message: `${providerLabel} balance cannot be read (${since}): ${reason ?? "unknown reason"}. An empty balance would go unnoticed until it is fixed.`,
+    metadata: {
+      staleHours: staleHours === null ? null : round2(staleHours),
+      reason: reason ?? null,
+    },
+  };
+}
+
 export const CREDIT_BALANCE_THRESHOLDS: Partial<
   Record<typeof FinanceSourceValue, keyof Thresholds>
 > = {

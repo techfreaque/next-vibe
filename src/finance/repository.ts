@@ -93,6 +93,7 @@ import {
   detectCreditLowBalance,
   detectDayAnomalies,
   detectProviderAnomalies,
+  detectStaleReading,
   formatProviderSpendAlert,
   isDuplicateAlert,
   type LedgerUsageBreakdown,
@@ -597,6 +598,12 @@ export class FinanceRepository {
         }
       }
 
+      if (data.scope !== IngestScope.REVENUE) {
+        candidates.push(
+          ...(await FinanceRepository.staleReadingCandidates(sources, now)),
+        );
+      }
+
       const raised = await FinanceRepository.raiseAlerts(
         candidates,
         thresholds,
@@ -907,13 +914,16 @@ export class FinanceRepository {
         });
       } else {
         const creditFloor = CREDIT_BALANCE_THRESHOLDS[provider];
-        if (creditFloor && balanceNative !== null) {
+        // Judge what the API key can spend (assigned credits), not the account
+        // total: 200 unassigned wallet credits hid an exhausted key on 11-30.
+        const judgedNative = account?.spendableNative ?? balanceNative;
+        if (creditFloor && judgedNative !== null) {
           balances.push({
             provider,
             candidate: detectCreditLowBalance({
               provider,
               providerLabel: adapter.label,
-              balanceCredits: balanceNative,
+              balanceCredits: judgedNative,
               warningCredits: thresholds[creditFloor],
               unit: USD_BALANCE_FLOOR_SOURCES.has(provider) ? "usd" : "credits",
             }),
@@ -1733,6 +1743,46 @@ export class FinanceRepository {
           ...(ok ? { lastOkAt: now } : {}),
         },
       });
+  }
+
+  /** Providers whose reading has been failing for longer than the stale window. */
+  private static async staleReadingCandidates(
+    sources: SourceReport[],
+    now: Date,
+  ): Promise<AlertCandidate[]> {
+    const failing = sources.filter(
+      (s) => s.kind === "provider" && s.status === SourceRunStatus.FAILED,
+    );
+    if (failing.length === 0) {
+      return [];
+    }
+    const rows = await db
+      .select({
+        source: financeSourceStatus.source,
+        lastOkAt: financeSourceStatus.lastOkAt,
+      })
+      .from(financeSourceStatus)
+      .where(
+        inArray(
+          financeSourceStatus.source,
+          failing.map((s) => s.source),
+        ),
+      );
+    const out: AlertCandidate[] = [];
+    for (const report of failing) {
+      const candidate = detectStaleReading({
+        provider: report.source,
+        providerLabel: providerLabel(report.source),
+        reason: report.reason,
+        lastOkAt:
+          rows.find((r) => r.source === report.source)?.lastOkAt ?? null,
+        now,
+      });
+      if (candidate) {
+        out.push(candidate);
+      }
+    }
+    return out;
   }
 
   // ─── Alerts ────────────────────────────────────────────────────────────────

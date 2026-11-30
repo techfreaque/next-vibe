@@ -259,6 +259,9 @@ export const uncensoredDashboard: ProviderDashboard = {
               status: "ok",
               balanceUsd: balance * UNCENSORED_CREDIT_USD,
               balanceNative: balance,
+              // Unassigned wallet credits cannot serve API calls: the keys' own
+              // remaining credits are what runs out first.
+              spendableNative: assigned,
               unit: UNCENSORED_CREDIT_UNIT,
               cumulativeUsageUsd: spent * UNCENSORED_CREDIT_USD,
               note: `${assigned} credits assigned to active keys, ${unassigned.data} unassigned, ${spent} spent on active keys`,
