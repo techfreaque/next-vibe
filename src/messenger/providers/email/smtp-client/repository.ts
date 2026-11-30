@@ -9,7 +9,10 @@ import "server-only";
 import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 import type { Countries, Languages } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
-import type { ResponseType } from "next-vibe/core/route/response.schema";
+import type {
+  ErrorResponseType,
+  ResponseType,
+} from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
   fail,
@@ -145,6 +148,9 @@ interface TestConnectionResult {
  * SMTP Repository - reads from messenger_accounts (channel=EMAIL, provider=SMTP)
  */
 export class SmtpRepository {
+  private static readonly nonexistentMailboxFailures =
+    new WeakSet<ErrorResponseType>();
+
   private static transportCache = new Map<
     string,
     Transporter<SMTPTransport.SentMessageInfo>
@@ -197,8 +203,6 @@ export class SmtpRepository {
   ): Promise<ResponseType<SmtpSendResult>> {
     try {
       logger.info("Sending email via SMTP service", {
-        to: data.to,
-        subject: data.subject,
         userId: user.id,
       });
 
@@ -261,15 +265,8 @@ export class SmtpRepository {
         return primaryResult;
       }
 
-      // 5.1.x = the destination mailbox does not exist (RFC 3463). Another
-      // account would get the same answer from the same receiving server, so
-      // the fallback only doubled every bounce into a second error chain.
+      // Another account would get the same permanent address rejection.
       if (SmtpRepository.isBadRecipientError(primaryResult.message)) {
-        logger.error("Email recipient rejected as nonexistent - not retrying", {
-          to: data.to,
-          primaryAccountId: primaryAccount.id,
-          primaryError: primaryResult.message,
-        });
         return primaryResult;
       }
 
@@ -294,7 +291,10 @@ export class SmtpRepository {
         logger,
         t,
       );
-      if (fallbackResult.success) {
+      if (
+        fallbackResult.success ||
+        SmtpRepository.isNonexistentMailboxFailure(fallbackResult)
+      ) {
         return fallbackResult;
       }
 
@@ -308,6 +308,17 @@ export class SmtpRepository {
 
       return fallbackResult;
     } catch (error) {
+      if (
+        error instanceof Error &&
+        SmtpRepository.isNonexistentMailbox(error)
+      ) {
+        return SmtpRepository.nonexistentMailbox(
+          t,
+          logger,
+          data.selectionCriteria,
+          null,
+        );
+      }
       logger.error("Critical error in email sending", parseError(error));
       return fail({
         message: t("sending.errors.server.detail", {
@@ -745,6 +756,9 @@ export class SmtpRepository {
           return result;
         }
 
+        if (SmtpRepository.isNonexistentMailboxFailure(result)) {
+          return result;
+        }
         lastError = result;
 
         const isRetryable = this.isRetryableError(result.message);
@@ -815,9 +829,46 @@ export class SmtpRepository {
     return retryablePatterns.test(errorMessage);
   }
 
-  /** Permanent "no such mailbox" rejections (enhanced status 5.1.x). */
+  private static isNonexistentMailbox(error: Error): boolean {
+    return (
+      "responseCode" in error &&
+      error.responseCode === 550 &&
+      "command" in error &&
+      error.command === "RCPT TO" &&
+      "response" in error &&
+      typeof error.response === "string" &&
+      /\b550[ -]+5\.1\.1\b/.test(error.response)
+    );
+  }
+
+  /** Permanent address rejections from the destination (enhanced status 5.1.x). */
   static isBadRecipientError(errorMessage: string): boolean {
     return /\b5\.1\.\d{1,2}\b/.test(errorMessage);
+  }
+
+  static isNonexistentMailboxFailure(error: ErrorResponseType): boolean {
+    return SmtpRepository.nonexistentMailboxFailures.has(error);
+  }
+
+  private static nonexistentMailbox(
+    t: SmtpClientT,
+    logger: EndpointLogger,
+    criteria: SmtpSelectionCriteria,
+    accountId: string | null,
+  ): ResponseType<never> {
+    logger.error("[SMTP] Recipient mailbox does not exist", {
+      smtpStatus: 550,
+      enhancedStatus: "5.1.1",
+      command: "RCPT TO",
+      campaignType: criteria.campaignType,
+      accountId,
+    });
+    const failure = fail({
+      message: t("sending.errors.server.detail", { error: "550 5.1.1" }),
+      errorType: ErrorResponseTypes.EMAIL_ERROR,
+    });
+    SmtpRepository.nonexistentMailboxFailures.add(failure);
+    return failure;
   }
 
   /**
@@ -1015,6 +1066,17 @@ export class SmtpRepository {
         response: result.response,
       });
     } catch (error) {
+      if (
+        error instanceof Error &&
+        SmtpRepository.isNonexistentMailbox(error)
+      ) {
+        return SmtpRepository.nonexistentMailbox(
+          t,
+          logger,
+          params.selectionCriteria,
+          account.id,
+        );
+      }
       logger.error("Error performing email send", parseError(error));
 
       const errorMessage = parseError(error).message;

@@ -13,6 +13,7 @@ import {
   type Languages,
   LanguagesArr,
 } from "next-vibe/core/i18n/core/config";
+import { scopedTranslation as sharedScopedTranslation } from "next-vibe/core/i18n/shared";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -26,6 +27,7 @@ import type {
 } from "next-vibe/identity/lead/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { JSX } from "react";
+import { z } from "zod";
 
 import { configScopedTranslation } from "@/env/i18n";
 
@@ -39,6 +41,7 @@ import type {
   SmtpSendParams,
   SmtpSendResult,
 } from "../repository";
+import { SmtpRepository } from "../repository";
 import { SmtpSendingRepository } from "../sending/repository";
 
 interface SendEmailParams {
@@ -68,6 +71,8 @@ interface SendEmailParams {
 interface SendEmailResult {
   result: SmtpSendResult;
 }
+
+const recipientSchema = z.email();
 
 export class EmailSendingRepository {
   private static isLanguage(value: string): value is Languages {
@@ -103,11 +108,19 @@ export class EmailSendingRepository {
   ): Promise<ResponseType<SendEmailResult>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
-      logger.debug("Email sending initiated", {
-        toEmail: params.toEmail,
-        subject: params.subject,
-        locale: params.locale,
-      });
+      if (!recipientSchema.safeParse(params.toEmail).success) {
+        logger.error("[SMTP] Invalid recipient address", {
+          campaignType: params.campaignType ?? CampaignType.SYSTEM,
+          locale: params.locale,
+        });
+        return fail({
+          message: sharedScopedTranslation
+            .scopedT(locale)
+            .t("errorTypes.validation_error"),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+      logger.debug("Email sending initiated", { locale: params.locale });
 
       const rawHtml: string = await render(params.jsx);
 
@@ -163,9 +176,10 @@ export class EmailSendingRepository {
       );
 
       if (!emailResponse.success) {
+        if (SmtpRepository.isNonexistentMailboxFailure(emailResponse)) {
+          return emailResponse;
+        }
         logger.error("Email sending failed", {
-          toEmail: params.toEmail,
-          subject: params.subject,
           error: emailResponse.message,
         });
         // The inner failure now carries its own detail in the message text, so
