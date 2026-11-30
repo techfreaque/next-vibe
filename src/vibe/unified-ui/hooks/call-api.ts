@@ -845,9 +845,15 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     // or autosave flush sent from a hidden tab): Android Chrome still cut
     // them ("Failed to fetch" 17 ms to 60 s after hide, 2026-11-27). They
     // are small fire-and-forget writes, so resending once on return is safe.
+    // A caller-marked read-only write (the signup status poll PATCH) too:
+    // people switch to their mail app right after it starts, and the hidden
+    // page lost it 309 ms in (2026-11-30); its visible retry only ran while
+    // the page stayed visible.
     const hiddenReadLoss =
       retryOf === undefined &&
-      (endpoint.method === Methods.GET || diag.keepalive === true) &&
+      (endpoint.method === Methods.GET ||
+        diag.keepalive === true ||
+        retryReadOnlyTransport) &&
       diag.phase === "fetch" &&
       diag.thrown !== undefined &&
       diag.thrown.name !== "AbortError" &&

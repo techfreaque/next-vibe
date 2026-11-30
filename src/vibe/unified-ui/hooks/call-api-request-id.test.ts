@@ -1231,6 +1231,96 @@ describe("request id propagation", () => {
     },
   );
 
+  it("resends a read-only write lost while the page was hidden once it is visible", async () => {
+    const originalDocument = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "document",
+    );
+    const originalOnline = Object.getOwnPropertyDescriptor(navigator, "onLine");
+    const waiting = Promise.withResolvers<void>();
+    const events = new EventTarget();
+    // Prod 2026-11-30: the signup status poll started visible and the page
+    // hid 309 ms later (person switched to their mail app).
+    const doc = {
+      visibilityState: "hidden",
+      addEventListener(type: string, fn: EventListener): void {
+        events.addEventListener(type, fn);
+        waiting.resolve();
+      },
+      removeEventListener: events.removeEventListener.bind(events),
+    };
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: doc,
+    });
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      value: true,
+    });
+    try {
+      const { callApi } = await import("./call-api");
+      const rows: LogRow[] = [];
+      const before = sentHeaders.length;
+      fetchFailures = 1;
+      queuedResponses.push(
+        Response.json({
+          success: true,
+          data: { address: "fixture@example.test", message: "Check your email." },
+        }),
+      );
+      const pending = callApi<CreateApiEndpointAny>(
+        signupDefinition.PATCH,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        { pendingId: "00000000-0000-4000-8000-000000000005" },
+        undefined,
+        undefined,
+        { retryReadOnlyTransport: true },
+      );
+      await waiting.promise;
+      doc.visibilityState = "visible";
+      events.dispatchEvent(new Event("visibilitychange"));
+      expect((await pending).success).toBe(true);
+      const ids = sentHeaders
+        .slice(before)
+        .map((headers) => headers[REQUEST_ID_HEADER_NAME]);
+      expect(ids).toHaveLength(2);
+      const failures = rows.filter((row) =>
+        row.message.startsWith("Endpoint transport failed"),
+      );
+      expect(failures).toHaveLength(1);
+      expect(failures[0]?.metadata).toContainEqual(
+        expect.objectContaining({
+          endpoint: "user/public/signup/PATCH",
+          requestId: ids[0],
+          retryRequestId: ids[1],
+          retryOutcome: "succeeded",
+          hiddenTabRecovered: true,
+          hiddenTabRecoveryRequestId: ids[1],
+          networkFailureKind: "page-hidden",
+        }),
+      );
+    } finally {
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+      Object.defineProperty(
+        globalThis,
+        "document",
+        originalDocument ?? { configurable: true, value: undefined },
+      );
+      Object.defineProperty(
+        navigator,
+        "onLine",
+        originalOnline ?? { configurable: true, value: undefined },
+      );
+    }
+  });
+
   it("server adopts a well-formed client id and mints one otherwise", async () => {
     const { resolveRequestId } = await import("../../core/route/next-handler");
     const { NextRequest } = await import("next-vibe/ui/lib/request");
