@@ -78,6 +78,7 @@ import {
 import { closeSockets, terminateStragglers } from "./ws-drain-sweep";
 import {
   diagnoseWsClose,
+  recordWsPingWrite,
   shouldCloseIdleWs,
   WS_HEARTBEAT_TIMEOUT_CODE,
   WS_HEARTBEAT_TIMEOUT_REASON,
@@ -641,6 +642,7 @@ export function startWebSocketServer(
           bunServer.requestIP(req)?.address,
         );
         const handshakeStartedAt = performance.now();
+        const abortedBeforeAuth = req.signal.aborted;
         const clientRetry = url.searchParams.get("retry") === "1";
         const suppliedDropId = url.searchParams.get("firstDropRequestId");
         const firstDropRequestId =
@@ -664,6 +666,7 @@ export function startWebSocketServer(
           });
         }
         const auth = await authenticateWsRequest(req, logger);
+        const abortedAfterAuth = req.signal.aborted;
         const authElapsedMs = Math.round(
           performance.now() - handshakeStartedAt,
         );
@@ -793,6 +796,7 @@ export function startWebSocketServer(
           url.searchParams.get("connectorInstanceId") ?? undefined;
 
         const connectedAt = Date.now();
+        const abortedBeforeUpgrade = req.signal.aborted;
         const upgraded = bunServer.upgrade(req, {
           data: {
             user,
@@ -816,6 +820,15 @@ export function startWebSocketServer(
             firstDropRequestId,
             status: 426,
             clientAborted: req.signal.aborted,
+            abortStage: abortedBeforeAuth
+              ? "before-auth"
+              : abortedAfterAuth
+                ? "during-auth"
+                : abortedBeforeUpgrade
+                  ? "after-auth"
+                  : req.signal.aborted
+                    ? "during-upgrade"
+                    : null,
             authElapsedMs,
             handshakeElapsedMs: Math.round(
               performance.now() - handshakeStartedAt,
@@ -1170,14 +1183,7 @@ export function startWebSocketServer(
         ws.close(WS_HEARTBEAT_TIMEOUT_CODE, WS_HEARTBEAT_TIMEOUT_REASON);
         continue;
       }
-      const result = ws.ping("vibe");
-      ws.data.lastPingWrite =
-        result === 0 ? "dropped" : result < 0 ? "queued" : "sent";
-      if (result !== 0) {
-        ws.data.lastPingAt = now;
-        ws.data.pingCount = (ws.data.pingCount ?? 0) + 1;
-        ws.data.lastPingBackpressured = result < 0;
-      }
+      recordWsPingWrite(ws.data, ws.ping("vibe"), now);
     }
   }, WS_PING_INTERVAL_MS);
 

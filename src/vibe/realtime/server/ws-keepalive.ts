@@ -13,6 +13,26 @@ export const WS_IDLE_TIMEOUT_SECONDS = 75;
 export const WS_HEARTBEAT_TIMEOUT_CODE = 4002;
 export const WS_HEARTBEAT_TIMEOUT_REASON = "heartbeat-timeout";
 
+export function recordWsPingWrite(
+  data: WsConnectionData,
+  bytes: number,
+  now: number,
+): void {
+  if (bytes === 0) {
+    data.lastPingWrite = "dropped";
+    data.droppedPingCount = (data.droppedPingCount ?? 0) + 1;
+    return;
+  }
+  const queued = bytes < 0;
+  data.lastPingWrite = queued ? "queued" : "sent";
+  data.lastPingAt = now;
+  data.pingCount = (data.pingCount ?? 0) + 1;
+  data.lastPingBackpressured = queued;
+  if (queued) {
+    data.queuedPingCount = (data.queuedPingCount ?? 0) + 1;
+  }
+}
+
 export function shouldCloseIdleWs(
   data: Pick<WsConnectionData, "lastInboundAt" | "lastPingAt">,
   now: number,
@@ -60,6 +80,8 @@ export interface WsCloseDiagnosis {
     sinceLastInboundMs: number;
     pongCount: number;
     pingCount: number;
+    queuedPingCount: number;
+    droppedPingCount: number;
     lastPingAgeMs: number | null;
     lastPingBackpressured: boolean | null;
     heartbeatDelivery:
@@ -114,6 +136,8 @@ export function diagnoseWsClose(
       sinceLastInboundMs,
       pongCount: data.pongCount,
       pingCount: data.pingCount ?? 0,
+      queuedPingCount: data.queuedPingCount ?? 0,
+      droppedPingCount: data.droppedPingCount ?? 0,
       lastPingAgeMs:
         data.lastPingAt === undefined ? null : now - data.lastPingAt,
       lastPingBackpressured: data.lastPingBackpressured ?? null,

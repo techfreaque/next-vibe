@@ -189,6 +189,8 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   // 2026-11-27 ws lane: per-socket ping counters, hub correlation ids and
   // connection timings ("[WS] Closed idle socket", hub socket errors).
   "pingCount",
+  "queuedPingCount",
+  "droppedPingCount",
   "lastPingAgeMs",
   "heartbeatLagMs",
   "lastPingBackpressured",

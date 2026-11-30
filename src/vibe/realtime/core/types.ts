@@ -306,6 +306,8 @@ export interface WsConnectionData {
   /** Pongs received on this socket (0 = no ping was ever answered). */
   pongCount: number;
   pingCount?: number;
+  queuedPingCount?: number;
+  droppedPingCount?: number;
   lastPingAt?: number;
   lastPingBackpressured?: boolean;
   lastPingWrite?: "sent" | "queued" | "dropped";

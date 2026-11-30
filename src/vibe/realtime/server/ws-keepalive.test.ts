@@ -10,6 +10,7 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import type { WsConnectionData } from "../core/types";
 import {
   diagnoseWsClose,
+  recordWsPingWrite,
   shouldCloseIdleWs,
   WS_HEARTBEAT_TIMEOUT_CODE,
   WS_HEARTBEAT_TIMEOUT_REASON,
@@ -78,6 +79,8 @@ describe("WS keepalive", () => {
       sinceLastInboundMs: 75_000,
       pongCount: 3,
       pingCount: 6,
+      queuedPingCount: 0,
+      droppedPingCount: 0,
       lastPingAgeMs: 10_000,
       heartbeatDelivery: "previously-answered",
       lastPingBackpressured: false,
@@ -126,6 +129,26 @@ describe("WS keepalive", () => {
     );
     expect(d.kind).toBe("idle-timeout");
     expect(d.meta.idleEvidence).toBe("heartbeat-timeout");
+  });
+
+  it("keeps earlier queued and dropped writes visible after an accepted ping", () => {
+    const data = socketData(90_000, 80_000, 0);
+    recordWsPingWrite(data, -1, NOW - 60_000);
+    recordWsPingWrite(data, 0, NOW - 40_000);
+    recordWsPingWrite(data, 4, NOW - 20_000);
+    const { meta } = diagnoseWsClose(
+      data,
+      WS_HEARTBEAT_TIMEOUT_CODE,
+      WS_HEARTBEAT_TIMEOUT_REASON,
+      NOW,
+    );
+    expect(meta).toMatchObject({
+      pingCount: 2,
+      queuedPingCount: 1,
+      droppedPingCount: 1,
+      lastPingAgeMs: 20_000,
+      heartbeatDelivery: "no-pong-received",
+    });
   });
 
   it("identifies a socket that never sent application frames or a pong", () => {
