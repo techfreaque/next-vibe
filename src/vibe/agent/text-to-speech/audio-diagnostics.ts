@@ -53,7 +53,10 @@ export function classifyPlayRejection(
 ): AudioFailureKind {
   const name = error instanceof Error ? error.name : "";
   const message = error instanceof Error ? error.message : String(error);
-  if (name === "NotAllowedError" || /user (gesture|interact)/i.test(message)) {
+  if (
+    name === "NotAllowedError" ||
+    /user (?:gesture|didn't interact|interact)/i.test(message)
+  ) {
     return "autoplay-policy";
   }
   if (name === "AbortError" || /interrupted/i.test(message)) {

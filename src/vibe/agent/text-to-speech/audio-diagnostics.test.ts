@@ -42,4 +42,31 @@ describe("classifyPlayRejection", () => {
       "interrupted",
     );
   });
+
+  it("classifies NotAllowedError across Chrome, Safari, and Firefox messages as autoplay-policy", () => {
+    expect(
+      classifyPlayRejection(
+        domError(
+          "NotAllowedError",
+          "play() can only be initiated by a user gesture.",
+        ),
+      ),
+    ).toBe("autoplay-policy");
+    expect(
+      classifyPlayRejection(
+        domError(
+          "NotAllowedError",
+          "The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.",
+        ),
+      ),
+    ).toBe("autoplay-policy");
+    expect(
+      classifyPlayRejection(
+        domError(
+          "Error",
+          "play() failed because the user didn't interact with the document first.",
+        ),
+      ),
+    ).toBe("autoplay-policy");
+  });
 });

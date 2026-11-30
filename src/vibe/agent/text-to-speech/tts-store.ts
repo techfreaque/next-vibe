@@ -79,6 +79,13 @@ export interface TtsRefs {
   isProcessing: boolean;
   abortController: AbortController | null;
   prefetchTimer: ReturnType<typeof setTimeout> | null;
+  /** Outcome of the click-time silent WAV prime on `player`. */
+  primeOutcome: "pending" | "succeeded" | "rejected" | "skipped";
+  primeErrorName: string | null;
+  /** Epoch ms when playAudio started, to measure gesture-to-play latency. */
+  playRequestedAt: number | null;
+  /** Chunk index retained in audioQueue after an autoplay-policy rejection. */
+  autoplayBlockedChunkIndex: number | null;
 }
 
 const refsMap = new Map<string, TtsRefs>();
@@ -94,6 +101,10 @@ export function getTtsRefs(messageId: string): TtsRefs {
       isProcessing: false,
       abortController: null,
       prefetchTimer: null,
+      primeOutcome: "skipped",
+      primeErrorName: null,
+      playRequestedAt: null,
+      autoplayBlockedChunkIndex: null,
     });
   }
   return refsMap.get(messageId)!;

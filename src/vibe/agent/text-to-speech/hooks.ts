@@ -29,7 +29,27 @@ import { chunkTextForTTS } from "./chunking";
 import { DEFAULT_TTS_VOICE_ID } from "./constants";
 import textToSpeechDefinitions from "./definition";
 import { type TtsModelId } from "./models";
-import { getTtsRefs, resetTtsRefs, useTtsStore } from "./tts-store";
+import {
+  getTtsRefs,
+  resetTtsRefs,
+  type TtsRefs,
+  useTtsStore,
+} from "./tts-store";
+
+/**
+ * Returns the cached chunk index ready for immediate synchronous gesture
+ * playback after an earlier autoplay-policy block, or null if a fresh fetch is
+ * needed. Keeps already-billed audio from being re-fetched on retry.
+ */
+export function canResumeAutoplayBlockedChunk(
+  refs: Pick<TtsRefs, "autoplayBlockedChunkIndex" | "audioQueue" | "chunks">,
+): number | null {
+  const idx = refs.autoplayBlockedChunkIndex;
+  if (idx === null || idx < 0 || idx >= refs.chunks.length) {
+    return null;
+  }
+  return refs.audioQueue[idx] ? idx : null;
+}
 
 /** One retry for a browser-level network failure, after a short pause. */
 const TTS_MAX_ATTEMPTS = 2;
@@ -149,6 +169,7 @@ export function useTTSAudio({
     logger.debug("TTS: Stopping audio");
 
     const refs = getTtsRefs(messageId);
+    refs.autoplayBlockedChunkIndex = null;
     const currentAudio = refs.player;
     if (currentAudio) {
       currentAudio.pause();
@@ -454,40 +475,34 @@ export function useTTSAudio({
             currentRefs.player !== audio ||
             audio.src !== requestedSrc;
           const errMsg = err instanceof Error ? err.message : String(err);
-          // Browser autoplay policy blocks audio outside user gesture — expected when
-          // autoplay is enabled and user hasn't interacted recently.
-          const isAutoplayBlocked =
-            errMsg.includes("user gesture") ||
-            errMsg.includes("NotAllowedError");
+          const failureKind = classifyPlayRejection(err);
+          const isAutoplayBlocked = failureKind === "autoplay-policy";
+          const fetchToPlayMs =
+            refs.playRequestedAt !== null
+              ? Date.now() - refs.playRequestedAt
+              : null;
+          const playFailureMeta = {
+            ...describeAudioElement(audio),
+            error: errMsg,
+            playbackReplaced,
+            playerPaused: audio.paused,
+            failureKind,
+            errorName: err instanceof Error ? err.name : null,
+            primeOutcome: refs.primeOutcome,
+            primeErrorName: refs.primeErrorName,
+            fetchToPlayMs,
+            chunkIndex: nextIndex,
+            totalChunks: getTtsRefs(messageId).chunks.length,
+            voiceId: voicePreference,
+            messageId,
+          };
+          // Autoplay policy rejects play() once the click's user activation
+          // has expired during the TTS fetch or the click-time prime was
+          // rejected. The fetched chunk is kept below so the next tap plays it.
           if (isAutoplayBlocked) {
-            logger.warn(
-              `TTS: Autoplay blocked by browser for chunk ${nextIndex + 1}`,
-              {
-                ...describeAudioElement(audio),
-                error: errMsg,
-                playbackReplaced,
-                playerPaused: audio.paused,
-                failureKind: classifyPlayRejection(err),
-                errorName: err instanceof Error ? err.name : null,
-                chunkIndex: nextIndex,
-                totalChunks: getTtsRefs(messageId).chunks.length,
-                voiceId: voicePreference,
-                messageId,
-              },
-            );
+            logger.warn("TTS: Autoplay blocked by browser", playFailureMeta);
           } else {
-            logger.error(`TTS: Failed to play chunk ${nextIndex + 1}`, {
-              ...describeAudioElement(audio),
-              error: errMsg,
-              playbackReplaced,
-              playerPaused: audio.paused,
-              failureKind: classifyPlayRejection(err),
-              errorName: err instanceof Error ? err.name : null,
-              chunkIndex: nextIndex,
-              totalChunks: getTtsRefs(messageId).chunks.length,
-              voiceId: voicePreference,
-              messageId,
-            });
+            logger.error("TTS: Failed to play chunk", playFailureMeta);
           }
 
           audio.removeEventListener("ended", onEnded);
@@ -503,6 +518,13 @@ export function useTTSAudio({
           });
 
           const refs2 = getTtsRefs(messageId);
+          if (isAutoplayBlocked) {
+            // Retain the already-fetched chunk so the user's next tap plays it
+            // synchronously inside the click gesture without re-fetching/re-billing.
+            refs2.audioQueue[nextIndex] = audioUrl;
+            refs2.currentPlayingIndex = nextIndex;
+            refs2.autoplayBlockedChunkIndex = nextIndex;
+          }
           refs2.isProcessing = false;
         });
     },
@@ -515,6 +537,21 @@ export function useTTSAudio({
 
     if (refs.isProcessing) {
       logger.debug("TTS: Already processing, skipping");
+      return;
+    }
+
+    // If a previous attempt was blocked by autoplay policy after fetching audio,
+    // play the cached chunk synchronously inside this click gesture (no re-fetch).
+    const resumeIndex = canResumeAutoplayBlockedChunk(refs);
+    if (resumeIndex !== null) {
+      refs.autoplayBlockedChunkIndex = null;
+      refs.currentPlayingIndex = resumeIndex;
+      refs.isProcessing = true;
+      refs.playRequestedAt = Date.now();
+      refs.primeOutcome = "skipped";
+      refs.primeErrorName = null;
+      setStore(messageId, { error: null, isLoading: false });
+      playNextChunk();
       return;
     }
 
@@ -531,6 +568,10 @@ export function useTTSAudio({
       return;
     }
 
+    refs.autoplayBlockedChunkIndex = null;
+    refs.playRequestedAt = Date.now();
+    refs.primeOutcome = typeof Audio !== "undefined" ? "pending" : "skipped";
+    refs.primeErrorName = null;
     refs.isProcessing = true;
     setStore(messageId, { error: null, isLoading: true });
 
@@ -542,11 +583,21 @@ export function useTTSAudio({
       const player = refs.player ?? new Audio();
       refs.player = player;
       player.src = SILENT_WAV_DATA_URI;
-      void player.play().catch((primeError: Error | null) => {
-        logger.debug("TTS: Player prime rejected", {
-          errorName: primeError instanceof Error ? primeError.name : null,
+      void player
+        .play()
+        .then(() => {
+          refs.primeOutcome = "succeeded";
+          return undefined;
+        })
+        .catch((primeError: Error | null) => {
+          const errorName =
+            primeError instanceof Error ? primeError.name : null;
+          refs.primeOutcome = "rejected";
+          refs.primeErrorName = errorName;
+          logger.debug("TTS: Player prime rejected", {
+            errorName,
+          });
         });
-      });
     }
 
     try {
