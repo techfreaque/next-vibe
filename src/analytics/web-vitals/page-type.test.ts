@@ -1,11 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
+import { webVitalMeasurementSchema } from "./definition";
 import { WebVitalMetric, WebVitalPageType, WebVitalRating } from "./enum";
 import { classifyPageType } from "./page-type";
 import { rateWebVital } from "./thresholds";
 
 describe("classifyPageType", () => {
-  const cases: Array<[string, string]> = [
+  const cases: Array<[string, ReturnType<typeof classifyPageType>]> = [
     ["/en-US", WebVitalPageType.STORY_HOME],
     ["/de-DE/story", WebVitalPageType.STORY_HOME],
     ["/en-US/story/about-us", WebVitalPageType.STORY_PAGE],
@@ -43,4 +44,18 @@ describe("rateWebVital", () => {
     );
     expect(rateWebVital(WebVitalMetric.CLS, 0.05)).toBe(WebVitalRating.GOOD);
   });
+});
+
+it("keeps a long browser measurement and rejects invalid numbers", () => {
+  const measurement = {
+    metric: WebVitalMetric.LCP,
+    rating: WebVitalRating.POOR,
+    value: 8_037_384,
+  };
+  expect(webVitalMeasurementSchema.parse(measurement)).toEqual(measurement);
+  for (const value of [-1, Infinity, NaN, Number.MAX_SAFE_INTEGER + 1]) {
+    expect(
+      webVitalMeasurementSchema.safeParse({ ...measurement, value }).success,
+    ).toBe(false);
+  }
 });

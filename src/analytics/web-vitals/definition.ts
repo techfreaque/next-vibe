@@ -89,8 +89,8 @@ const errorTypes = {
 
 export const webVitalMeasurementSchema = z.object({
   metric: z.enum(WebVitalMetricDB),
-  /** ms, or the unitless CLS score */
-  value: z.number().min(0).max(600_000),
+  /** Finite milliseconds, or the unitless CLS score. Slow page views can exceed ten minutes. */
+  value: z.number().min(0).max(Number.MAX_SAFE_INTEGER),
   rating: z.enum(WebVitalRatingDB),
   navigationType: z
     .string()
