@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
       "Il modello ' {{model}} ' non esiste o non è disponibile per voi. Elenca i tuoi modelli con GET /v1/models.",
     paidRequired:
       "L'API si sblocca con qualsiasi acquisto, da {{subPrice}} al mese, o con crediti assegnati dal nostro team. Sbloccala su {{url}}.",
+    imagesUnsupportedByModel:
+      "Questo modello non accetta immagini. Scegli un modello compatibile o rimuovi l’immagine.",
     toolsUnsupportedByModel:
       "Questo modello non supporta la chiamata degli strumenti. Scegli un modello con supporto per utensili o rimuovi 'tools'.",
     badToolArguments:
@@ -31,9 +33,10 @@ export const translations: typeof enTranslations = {
     toolMessageNeedsId:
       "Il messaggio di strumento {{param}} ha bisogno di uno tool_call_id.",
     nUnsupported: "Solo n=1 è supportato.",
-    badImageUrl: "image_url deve essere un http(s) URL o una base64 dati: URL.",
+    badImageUrl:
+      "image_url deve essere un URL http(s) o un data: URL in base64.",
     insufficientCredits:
-      "Crediti insufficienti. Questa chiamata ha bisogno di {{cost}}, hai {{balance}}. Continuate a camminare.",
+      "Crediti insufficienti. Questa chiamata ha bisogno di {{cost}}, hai {{balance}}. Ricarica per continuare.",
     rateLimited:
       "Troppe richieste ravvicinate per questa chiave. Riprova tra {{seconds}} s.",
     tooManyStreams:
@@ -303,6 +306,58 @@ export const translations: typeof enTranslations = {
         title: "Token contati",
         description: "Token di ingresso stimati",
       },
+    },
+  },
+
+  embeddings: {
+    post: {
+      title: "Embedding compatibili con OpenAI",
+      titleShort: "v1 embedding",
+      description:
+        "Trasforma il testo in vettori per ricerca, RAG e clustering. Formato embedding di OpenAI, uno o più input per chiamata. Addebitato al costo reale del provider più ricarico.",
+      fields: {
+        model: {
+          label: "Modello",
+          description:
+            "ID del modello di embedding da GET /v1/models (modality: embedding), es. text-embedding-3-small o baai/bge-m3",
+        },
+        input: {
+          label: "Input",
+          description: "Una stringa o un array fino a 2048 stringhe",
+        },
+        dimensions: {
+          label: "Dimensioni",
+          description:
+            "Vettori più corti, sui modelli che lo supportano (text-embedding-3, Qwen3, Gemini)",
+        },
+        encodingFormat: {
+          label: "Formato di codifica",
+          description: "float (predefinito) o base64 (float32 little-endian)",
+        },
+        user: {
+          label: "Utente",
+          description:
+            "ID del tuo utente finale. Accettato per compatibilità, non salvato.",
+        },
+      },
+      response: { object: "Tipo di oggetto" },
+      success: {
+        title: "Embedding creati",
+        description: "Un vettore per input, nell'ordine degli input",
+      },
+    },
+    errors: {
+      modelNotFound:
+        "Il modello di embedding '{{model}}' non è disponibile. Elenca i modelli con GET /v1/models (modality: embedding), es. text-embedding-3-small o baai/bge-m3.",
+      unavailable:
+        "Su questa istanza gli embedding non sono configurati. Nessun addebito.",
+      dimensionsTooLarge:
+        "{{model}} restituisce al massimo {{max}} dimensioni. Ne hai chieste {{dimensions}}.",
+      inputTooLong:
+        "L'input {{index}} è di circa {{tokens}} token. {{model}} accetta al massimo {{limit}} per input. Dividilo.",
+      callTooLarge:
+        "Questa chiamata è di circa {{tokens}} token in totale. Il limite è {{limit}} per chiamata. Invia meno input per chiamata.",
+      rejected: "Il provider ha rifiutato l'input: {{error}}. Nessun addebito.",
     },
   },
 

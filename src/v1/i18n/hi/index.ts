@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       "मॉडल '{{model}}' मौजूद नहीं है या आपके लिए उपलब्ध नहीं है। अपने मॉडल GET /v1/models से देखें।",
     paidRequired:
       "API किसी भी खरीदारी से खुलता है, {{subPrice}} महीने से, या हमारी टीम के दिए क्रेडिट से। {{url}} पर खोलें।",
+    imagesUnsupportedByModel:
+      "यह मॉडल चित्र स्वीकार नहीं करता। चित्रों का समर्थन करने वाला मॉडल चुनें या चित्र हटा दें।",
     toolsUnsupportedByModel:
       "ये मॉडल टूल कॉलिंग सपोर्ट नहीं करता। टूल सपोर्ट वाला मॉडल चुनें या 'tools' हटा दें।",
     badToolArguments: "टूल कॉल '{{name}}' के आर्गुमेंट वैध JSON नहीं हैं।",
@@ -283,6 +285,57 @@ export const translations: typeof enTranslations = {
         title: "गिने गए टोकन",
         description: "अनुमानित इनपुट टोकन",
       },
+    },
+  },
+
+  embeddings: {
+    post: {
+      title: "OpenAI-संगत एम्बेडिंग",
+      titleShort: "v1 एम्बेडिंग",
+      description:
+        "टेक्स्ट को वेक्टर में बदलें: सर्च, RAG और क्लस्टरिंग के लिए। OpenAI एम्बेडिंग फ़ॉर्मेट, एक कॉल में एक या कई इनपुट। प्रोवाइडर की असली लागत और मार्कअप पर बिल होता है।",
+      fields: {
+        model: {
+          label: "मॉडल",
+          description:
+            "GET /v1/models (modality: embedding) से एम्बेडिंग मॉडल ID, जैसे text-embedding-3-small या baai/bge-m3",
+        },
+        input: {
+          label: "इनपुट",
+          description: "एक string या 2048 तक strings की array",
+        },
+        dimensions: {
+          label: "डाइमेंशन",
+          description:
+            "छोटे वेक्टर, उन मॉडलों पर जो इसे सपोर्ट करते हैं (text-embedding-3, Qwen3, Gemini)",
+        },
+        encodingFormat: {
+          label: "एन्कोडिंग फ़ॉर्मेट",
+          description: "float (डिफ़ॉल्ट) या base64 (little-endian float32)",
+        },
+        user: {
+          label: "यूज़र",
+          description:
+            "आपके एंड यूज़र की ID। कम्पैटिबिलिटी के लिए स्वीकार, सेव नहीं होती।",
+        },
+      },
+      response: { object: "ऑब्जेक्ट टाइप" },
+      success: {
+        title: "एम्बेडिंग तैयार",
+        description: "हर इनपुट का एक वेक्टर, इनपुट के क्रम में",
+      },
+    },
+    errors: {
+      modelNotFound:
+        "एम्बेडिंग मॉडल '{{model}}' उपलब्ध नहीं है। GET /v1/models (modality: embedding) से मॉडल देखें, जैसे text-embedding-3-small या baai/bge-m3।",
+      unavailable: "इस इंस्टेंस पर एम्बेडिंग सेट नहीं हैं। कुछ भी चार्ज नहीं हुआ।",
+      dimensionsTooLarge:
+        "{{model}} अधिकतम {{max}} डाइमेंशन देता है। आपने {{dimensions}} मांगे।",
+      inputTooLong:
+        "इनपुट {{index}} लगभग {{tokens}} टोकन का है। {{model}} एक इनपुट में अधिकतम {{limit}} लेता है। इसे बांट दें।",
+      callTooLarge:
+        "इस कॉल में कुल लगभग {{tokens}} टोकन हैं। सीमा {{limit}} प्रति कॉल है। एक कॉल में कम इनपुट भेजें।",
+      rejected: "प्रोवाइडर ने इनपुट अस्वीकार किया: {{error}}। कुछ भी चार्ज नहीं हुआ।",
     },
   },
 

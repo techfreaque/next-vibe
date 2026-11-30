@@ -4,17 +4,31 @@ import {
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
 import { createOpenUncensored } from "next-vibe/agent/ai-stream/providers/openuncensored";
+import {
+  AbortReason,
+  StreamAbortError,
+} from "next-vibe/agent/ai-stream/repository/core/constants";
 import { ProviderFactory } from "next-vibe/agent/ai-stream/repository/core/infra";
 import { readStepUpstreamCost } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
 import { ApiProvider } from "next-vibe/agent/models/models";
+import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
 import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
+import { UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { scopedTranslation } from "../i18n";
-import { runV1Stream, type V1Call, type V1StreamEncoder } from "./execution";
-import { aiSdkRunner } from "./inference";
+import {
+  prepareV1Call,
+  runV1Stream,
+  type V1Call,
+  v1CallDeliveredOutput,
+  type V1CallInput,
+  type V1StreamEncoder,
+} from "./execution";
+import { aiSdkRunner, type InferenceRunner } from "./inference";
 import { openAiErrorResponse } from "./openai";
 
 it.each([false, true])(
@@ -41,7 +55,8 @@ it.each([false, true])(
     const provider = createOpenUncensored(
       logger,
       Object.assign(
-        (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+          expect(input).toBeDefined();
           let cancelled = false;
           const body = new ReadableStream<Uint8Array>({
             start(controller): void {
@@ -98,7 +113,9 @@ it.each([false, true])(
         reasoningTokens: 0,
         credits: 0.1,
       });
-      const fail = mock<V1StreamEncoder["fail"]>().mockReturnValue("failed");
+      const renderFailure = mock<V1StreamEncoder["fail"]>().mockReturnValue(
+        "failed",
+      );
       const finish = mock<V1StreamEncoder["finish"]>();
       const output = await runV1Stream(
         {
@@ -126,7 +143,7 @@ it.each([false, true])(
           start: () => "",
           event: (event) => (event.type === "text" ? event.text : ""),
           finish,
-          fail,
+          fail: renderFailure,
           heartbeat: () => "",
         },
         {
@@ -136,7 +153,7 @@ it.each([false, true])(
       );
 
       expect(await output.response.text()).toBe("Partial answerfailed");
-      expect(fail).toHaveBeenCalledWith(
+      expect(renderFailure).toHaveBeenCalledWith(
         expect.stringContaining("ReadTimeout"),
         undefined,
         expect.objectContaining({ credits: 0.1 }),
@@ -171,5 +188,204 @@ it.each([false, true])(
     } finally {
       providerFactory.mockRestore();
     }
+  },
+);
+
+it("never bills a /v1 call that delivered nothing", () => {
+  // Provider error or client abort before the first token, empty completion.
+  expect(v1CallDeliveredOutput(0, undefined)).toBe(false);
+  expect(v1CallDeliveredOutput(0, { imageOutputTokens: 0 })).toBe(false);
+  // Text, reasoning or tool-call characters reached the client.
+  expect(v1CallDeliveredOutput(14, undefined)).toBe(true);
+  expect(v1CallDeliveredOutput(0, { imageOutputTokens: 1_120 })).toBe(true);
+});
+
+it("rejects image input for a text-only route before consent and billing", async () => {
+  const textOnly = chatModelOptionsPool.find(
+    (route) =>
+      route.id === ChatModelId.DEEPSEEK_V4_1_FLASH_CSF &&
+      route.apiProvider === ApiProvider.NANO_GPT,
+  );
+  const vision = chatModelOptionsPool.find((route) =>
+    route.inputs.includes("image"),
+  );
+  if (!textOnly || !vision) {
+    expect.unreachable("missing text-only or vision route fixture");
+  }
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const logger = {
+    ...createEndpointLogger(false, defaultLocale),
+    warn: mock<EndpointLogger["warn"]>(),
+  };
+  const gate = spyOn(UncensoredConsentRepository, "gate").mockResolvedValue(
+    fail({
+      message: t("openai.invalidKey"),
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    }),
+  );
+  const input: V1CallInput = {
+    payer: {
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      isPublic: false,
+      roles: [UserRole.CUSTOMER],
+    },
+    model: textOnly,
+    messages: [{ role: "user", content: [{ type: "image", image: "YQ==" }] }],
+    estimatedInputTokens: 85,
+    tools: [],
+    toolChoice: undefined,
+    temperature: undefined,
+    topP: undefined,
+    maxOutputTokens: undefined,
+    stopSequences: undefined,
+    request: undefined,
+    locale: defaultLocale,
+    logger,
+    t,
+    toolExecutionContext: rootlessToolExecutionContext(),
+    logTag: "v1/fixture",
+  };
+  try {
+    expect(await prepareV1Call(input)).toMatchObject({
+      ok: false,
+      error: {
+        status: 400,
+        type: "invalid_request_error",
+        code: "images_not_supported",
+        param: "model",
+        message: t("openai.imagesUnsupportedByModel"),
+      },
+    });
+    expect(gate).not.toHaveBeenCalled();
+    expect(logger.warn).toHaveBeenCalledWith(
+      "[v1/fixture] Model does not accept image input",
+      { model: textOnly.id, apiProvider: ApiProvider.NANO_GPT },
+    );
+    expect(await prepareV1Call({ ...input, model: vision })).toMatchObject({
+      ok: false,
+      error: { status: 403 },
+    });
+    expect(gate).toHaveBeenCalledTimes(1);
+  } finally {
+    gate.mockRestore();
+  }
+});
+
+it.each(["already-aborted", "request-signal", "response-body"])(
+  "attributes a /v1 disconnect from %s and completes once",
+  async (source) => {
+    const model = chatModelOptionsPool[0];
+    if (!model) {
+      expect.unreachable("missing model fixture");
+    }
+    const caller = new AbortController();
+    if (source === "already-aborted") {
+      caller.abort();
+    }
+    const logged = Promise.withResolvers<void>();
+    const logger = {
+      ...createEndpointLogger(false, defaultLocale),
+      error: mock<EndpointLogger["error"]>(() => logged.resolve()),
+    };
+    const seenReason = mock<(reason: AbortReason | undefined) => void>();
+    const stream: InferenceRunner["stream"] = async function* (request) {
+      const { abortSignal } = request;
+      if (!abortSignal) {
+        expect.unreachable("missing provider signal");
+      }
+      if (!abortSignal.aborted) {
+        yield { type: "text", text: "partial" };
+        await new Promise<void>((resolve) => {
+          if (abortSignal.aborted) {
+            resolve();
+          } else {
+            abortSignal.addEventListener("abort", () => resolve(), {
+              once: true,
+            });
+          }
+        });
+      }
+      const reason = abortSignal.reason;
+      seenReason(reason instanceof StreamAbortError ? reason.reason : undefined);
+      yield { type: "error", message: "fixture disconnected" };
+    };
+    const bill = mock<V1Call["bill"]>().mockResolvedValue({
+      inputTokens: 0,
+      outputTokens: 0,
+      cachedInputTokens: 0,
+      reasoningTokens: 0,
+      credits: 0,
+    });
+    const onDone = mock();
+    const output = await runV1Stream(
+      {
+        model,
+        inference: {
+          model,
+          messages: [],
+          logger,
+          toolExecutionContext: rootlessToolExecutionContext(),
+          temperature: undefined,
+          topP: undefined,
+          maxOutputTokens: undefined,
+          stopSequences: undefined,
+          abortSignal: caller.signal,
+          tools: undefined,
+          toolChoice: undefined,
+        },
+        estimatedInputTokens: 0,
+        logger,
+        logTag: "v1/fixture",
+        bill,
+      },
+      { ...aiSdkRunner, stream },
+      {
+        start: () => "",
+        event: (event) => (event.type === "text" ? event.text : ""),
+        finish: () => "",
+        fail: () => "",
+        heartbeat: () => "",
+      },
+      {
+        renderError: openAiErrorResponse,
+        t: scopedTranslation.scopedT(defaultLocale).t,
+        onDone,
+      },
+    );
+
+    if (source === "already-aborted") {
+      await output.response.text();
+    } else {
+      const reader = output.response.body?.getReader();
+      if (!reader) {
+        expect.unreachable("missing streaming response body");
+      }
+      try {
+        expect((await reader.read()).done).toBe(false);
+        if (source === "response-body") {
+          await reader.cancel();
+        } else {
+          caller.abort();
+          expect((await reader.read()).done).toBe(true);
+        }
+      } finally {
+        reader.releaseLock();
+      }
+    }
+    await logged.promise;
+    expect(seenReason).toHaveBeenCalledWith(AbortReason.CLIENT_DISCONNECTED);
+    expect(bill).toHaveBeenCalledTimes(1);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(logger.error).toHaveBeenCalledWith(
+      "[v1/fixture] Stream failed",
+      expect.objectContaining({
+        streamFailureEvidence: expect.objectContaining({
+          aborted: true,
+          disconnectSource:
+            source === "already-aborted" ? "request-signal" : source,
+        }),
+      }),
+    );
   },
 );

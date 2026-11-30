@@ -21,6 +21,8 @@ export const translations = {
       "The model '{{model}}' does not exist or is not available to you. List your models with GET /v1/models.",
     paidRequired:
       "The API unlocks with any purchase, from {{subPrice}} a month, or with credits granted by our team. Unlock it at {{url}}.",
+    imagesUnsupportedByModel:
+      "This model does not accept images. Select a model with image input or remove the image.",
     toolsUnsupportedByModel:
       "This model does not support tool calling. Pick a model with tool support or remove 'tools'.",
     badToolArguments:
@@ -283,6 +285,59 @@ export const translations = {
         title: "Tokens counted",
         description: "Estimated input tokens",
       },
+    },
+  },
+
+  embeddings: {
+    post: {
+      title: "OpenAI-compatible embeddings",
+      titleShort: "v1 embeddings",
+      description:
+        "Turn text into vectors for search, RAG and clustering. OpenAI embeddings format, one or many inputs per call. Billed at the provider's real cost plus markup.",
+      fields: {
+        model: {
+          label: "Model",
+          description:
+            "Embedding model ID from GET /v1/models (modality: embedding), e.g. text-embedding-3-small or baai/bge-m3",
+        },
+        input: {
+          label: "Input",
+          description: "One string or an array of up to 2048 strings",
+        },
+        dimensions: {
+          label: "Dimensions",
+          description:
+            "Shorter vectors, on models that support it (text-embedding-3, Qwen3, Gemini)",
+        },
+        encodingFormat: {
+          label: "Encoding format",
+          description: "float (default) or base64 (little-endian float32)",
+        },
+        user: {
+          label: "User",
+          description:
+            "Your end user's ID. Accepted for compatibility, not stored.",
+        },
+      },
+      response: { object: "Object type" },
+      success: {
+        title: "Embeddings created",
+        description: "One vector per input, in input order",
+      },
+    },
+    errors: {
+      modelNotFound:
+        "The embedding model '{{model}}' is not available. List embedding models with GET /v1/models (modality: embedding), e.g. text-embedding-3-small or baai/bge-m3.",
+      unavailable:
+        "Embeddings are not configured on this instance. Nothing was charged.",
+      dimensionsTooLarge:
+        "{{model}} returns at most {{max}} dimensions. You asked for {{dimensions}}.",
+      inputTooLong:
+        "Input {{index}} is about {{tokens}} tokens. {{model}} takes at most {{limit}} per input. Split it.",
+      callTooLarge:
+        "This call is about {{tokens}} tokens in total. The limit is {{limit}} per call. Send fewer inputs per call.",
+      rejected:
+        "The provider rejected the input: {{error}}. Nothing was charged.",
     },
   },
 

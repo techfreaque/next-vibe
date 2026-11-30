@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
       "Model '{{model}}' neexistuje alebo k nemu nemáš prístup. Dostupné modely zobrazíš cez GET /v1/models.",
     paidRequired:
       "API odomkne akýkoľvek nákup od {{subPrice}} mesačne alebo kredity pridelené naším tímom. Odomkni ho na {{url}}.",
+    imagesUnsupportedByModel:
+      "Tento model neprijíma obrázky. Vyber model s podporou obrázkov alebo obrázok odstráň.",
     toolsUnsupportedByModel:
       "Tento model nepodporuje volanie nástrojov. Zvoľ model s touto podporou alebo odstráň 'tools'.",
     badToolArguments:
@@ -305,6 +307,59 @@ export const translations: typeof enTranslations = {
         title: "Tokeny sa spočítali",
         description: "Odhadovaný počet vstupných tokenov",
       },
+    },
+  },
+
+  embeddings: {
+    post: {
+      title: "Embeddingy kompatibilné s OpenAI",
+      titleShort: "v1 embeddingy",
+      description:
+        "Premeň text na vektory pre vyhľadávanie, RAG a zhlukovanie. Formát embeddingov OpenAI, jeden alebo viac vstupov na volanie. Účtované podľa skutočnej ceny poskytovateľa plus prirážka.",
+      fields: {
+        model: {
+          label: "Model",
+          description:
+            "ID embeddingového modelu z GET /v1/models (modality: embedding), napr. text-embedding-3-small alebo baai/bge-m3",
+        },
+        input: {
+          label: "Vstup",
+          description: "Jeden reťazec alebo pole až 2048 reťazcov",
+        },
+        dimensions: {
+          label: "Rozmery",
+          description:
+            "Kratšie vektory, ak to model podporuje (text-embedding-3, Qwen3, Gemini)",
+        },
+        encodingFormat: {
+          label: "Formát kódovania",
+          description:
+            "float (predvolené) alebo base64 (float32 little-endian)",
+        },
+        user: {
+          label: "Používateľ",
+          description:
+            "ID tvojho koncového používateľa. Prijímame ho kvôli kompatibilite, neukladáme ho.",
+        },
+      },
+      response: { object: "Typ objektu" },
+      success: {
+        title: "Embeddingy vytvorené",
+        description: "Jeden vektor na vstup, v poradí vstupov",
+      },
+    },
+    errors: {
+      modelNotFound:
+        "Embeddingový model '{{model}}' nie je dostupný. Zoznam modelov dáva GET /v1/models (modality: embedding), napr. text-embedding-3-small alebo baai/bge-m3.",
+      unavailable:
+        "Táto inštancia nemá nastavené embeddingy. Nič sa neúčtovalo.",
+      dimensionsTooLarge:
+        "{{model}} vracia najviac {{max}} rozmerov. Žiadaš {{dimensions}}.",
+      inputTooLong:
+        "Vstup {{index}} má asi {{tokens}} tokenov. {{model}} berie najviac {{limit}} na vstup. Rozdeľ ho.",
+      callTooLarge:
+        "Toto volanie má spolu asi {{tokens}} tokenov. Limit je {{limit}} na volanie. Posielaj menej vstupov naraz.",
+      rejected: "Poskytovateľ vstup odmietol: {{error}}. Nič sa neúčtovalo.",
     },
   },
 

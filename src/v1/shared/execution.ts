@@ -12,6 +12,10 @@ import "server-only";
 
 import type { ModelMessage, ProviderMetadata } from "ai";
 import type { ChatModelOption } from "next-vibe/agent/ai-stream/models";
+import {
+  AbortReason,
+  StreamAbortError,
+} from "next-vibe/agent/ai-stream/repository/core/constants";
 import { computeOutputCap } from "next-vibe/agent/ai-stream/repository/core/output-cost-cap";
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
 import { TokenAccumulator } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
@@ -169,6 +173,33 @@ export async function prepareV1Call(
         "invalid_request_error",
         "tools_not_supported",
         input.toolsParam ?? "tools",
+      ),
+    };
+  }
+  if (
+    !model.inputs.includes("image") &&
+    input.messages.some(
+      ({ content }) =>
+        Array.isArray(content) &&
+        content.some(
+          (part) =>
+            part.type === "image" ||
+            (part.type === "file" && part.mediaType.startsWith("image/")),
+        ),
+    )
+  ) {
+    logger.warn(`[${input.logTag}] Model does not accept image input`, {
+      model: model.id,
+      apiProvider: model.apiProvider,
+    });
+    return {
+      ok: false,
+      error: v1Error(
+        400,
+        t("openai.imagesUnsupportedByModel"),
+        "invalid_request_error",
+        "images_not_supported",
+        "model",
       ),
     };
   }
@@ -406,6 +437,14 @@ async function preflight(params: {
   };
 }
 
+/** True when a /v1 call delivered anything billable to the client. */
+export function v1CallDeliveredOutput(
+  outputChars: number,
+  usage: Pick<InferenceUsage, "imageOutputTokens"> | undefined,
+): boolean {
+  return outputChars > 0 || (usage?.imageOutputTokens ?? 0) > 0;
+}
+
 async function bill(params: {
   requestStartedAt: number;
   user: JwtPrivatePayloadType;
@@ -425,6 +464,25 @@ async function bill(params: {
     usage?.outputTokens ?? Math.ceil(params.outputChars / CHARS_PER_TOKEN);
   const cachedInputTokens = usage?.cachedInputTokens ?? 0;
   const cacheWriteTokens = usage?.cacheWriteTokens ?? 0;
+  // Same rule as chat turns: a call that delivered nothing (no text, no
+  // reasoning, no tool call, no image: provider error or abort before the
+  // first token, or an empty completion) is never billed.
+  if (!v1CallDeliveredOutput(params.outputChars, usage)) {
+    logger.info(`[${params.logTag}] Call delivered no output - not billed`, {
+      model: model.id,
+      inputTokens,
+      outputTokens,
+      usageReported: usage !== undefined,
+    });
+    return {
+      inputTokens,
+      outputTokens,
+      cachedInputTokens,
+      cacheWriteTokens,
+      reasoningTokens: usage?.reasoningTokens ?? 0,
+      credits: 0,
+    };
+  }
   // Same rule as chat turns: OpenRouter per-token models bill the call's
   // real upstream cost x markup; a call without a reported cost (stream cut,
   // provider omitted it) falls back to the listed token price with a warning.
@@ -590,7 +648,29 @@ export async function runV1Stream(
 ): Promise<StreamingResponse> {
   const encoderBytes = new TextEncoder();
   const abort = new AbortController();
-  call.inference.abortSignal?.addEventListener("abort", () => abort.abort());
+  const requestSignal = call.inference.abortSignal;
+  let disconnectSource: "request-signal" | "response-body" | undefined;
+  const disconnect = (source: NonNullable<typeof disconnectSource>): void => {
+    if (!abort.signal.aborted) {
+      disconnectSource = source;
+      abort.abort(new StreamAbortError(AbortReason.CLIENT_DISCONNECTED));
+    }
+  };
+  const onRequestAbort = (): void => disconnect("request-signal");
+  if (requestSignal?.aborted) {
+    onRequestAbort();
+  } else {
+    requestSignal?.addEventListener("abort", onRequestAbort, { once: true });
+  }
+  let done = false;
+  const complete = (): void => {
+    if (done) {
+      return;
+    }
+    done = true;
+    requestSignal?.removeEventListener("abort", onRequestAbort);
+    options.onDone?.();
+  };
   const run: InferenceRequest = {
     ...call.inference,
     abortSignal: abort.signal,
@@ -612,7 +692,7 @@ export async function runV1Stream(
         retryAfter: first.value.upstreamRateLimit.retryAfter,
       });
       void iterator.return?.().catch(() => undefined);
-      options.onDone?.();
+      complete();
       return options.renderError(
         upstreamRateLimitError(first.value.upstreamRateLimit, options.t),
       );
@@ -629,7 +709,7 @@ export async function runV1Stream(
         apiProvider: run.model.apiProvider,
         retryAfter: rateLimit.retryAfter,
       });
-      options.onDone?.();
+      complete();
       return options.renderError(upstreamRateLimitError(rateLimit, options.t));
     }
     initialFailure = parseError(error).message;
@@ -784,6 +864,7 @@ export async function runV1Stream(
               outputChars,
               usageReported: usage !== undefined,
               aborted: abortedByClient,
+              disconnectSource,
               failureSource: failure.source,
               terminalUsageDrain,
               providerRequestId:
@@ -804,12 +885,12 @@ export async function runV1Stream(
         }
       } finally {
         clearInterval(heartbeat);
-        options.onDone?.();
+        complete();
       }
     },
     cancel(): void {
-      abort.abort();
-      options.onDone?.();
+      disconnect("response-body");
+      complete();
     },
   });
 

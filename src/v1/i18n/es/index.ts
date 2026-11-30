@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
       "El modelo ' {{model}} ' no existe o no está disponible para usted. Lista tus modelos con GET /v1/models.",
     paidRequired:
       "La API se desbloquea con cualquier compra, desde {{subPrice}} al mes, o con créditos que concede nuestro equipo. Desbloquéala en {{url}}.",
+    imagesUnsupportedByModel:
+      "Este modelo no acepta imágenes. Elige un modelo compatible o quita la imagen.",
     toolsUnsupportedByModel:
       "Este modelo no admite llamadas de herramientas. Escoja un modelo con soporte de herramientas o retírelo.",
     badToolArguments:
@@ -294,6 +296,58 @@ export const translations: typeof enTranslations = {
         title: "Tokens counted",
         description: "Tokens de insumos estimados",
       },
+    },
+  },
+
+  embeddings: {
+    post: {
+      title: "Embeddings compatibles con OpenAI",
+      titleShort: "v1 embeddings",
+      description:
+        "Convierte texto en vectores para búsqueda, RAG y clustering. Formato de embeddings de OpenAI, una o varias entradas por llamada. Se cobra al coste real del proveedor más margen.",
+      fields: {
+        model: {
+          label: "Modelo",
+          description:
+            "ID del modelo de embeddings de GET /v1/models (modality: embedding), p. ej. text-embedding-3-small o baai/bge-m3",
+        },
+        input: {
+          label: "Entrada",
+          description: "Un string o un array de hasta 2048 strings",
+        },
+        dimensions: {
+          label: "Dimensiones",
+          description:
+            "Vectores más cortos, en modelos que lo admiten (text-embedding-3, Qwen3, Gemini)",
+        },
+        encodingFormat: {
+          label: "Formato de codificación",
+          description: "float (por defecto) o base64 (float32 little-endian)",
+        },
+        user: {
+          label: "Usuario",
+          description:
+            "ID de tu usuario final. Se acepta por compatibilidad, no se guarda.",
+        },
+      },
+      response: { object: "Tipo de objeto" },
+      success: {
+        title: "Embeddings creados",
+        description: "Un vector por entrada, en el orden de entrada",
+      },
+    },
+    errors: {
+      modelNotFound:
+        "El modelo de embeddings '{{model}}' no está disponible. Consulta los modelos con GET /v1/models (modality: embedding), p. ej. text-embedding-3-small o baai/bge-m3.",
+      unavailable:
+        "Esta instancia no tiene embeddings configurados. No se cobró nada.",
+      dimensionsTooLarge:
+        "{{model}} devuelve como máximo {{max}} dimensiones. Pediste {{dimensions}}.",
+      inputTooLong:
+        "La entrada {{index}} tiene unos {{tokens}} tokens. {{model}} admite como máximo {{limit}} por entrada. Divídela.",
+      callTooLarge:
+        "Esta llamada suma unos {{tokens}} tokens. El límite es {{limit}} por llamada. Envía menos entradas por llamada.",
+      rejected: "El proveedor rechazó la entrada: {{error}}. No se cobró nada.",
     },
   },
 

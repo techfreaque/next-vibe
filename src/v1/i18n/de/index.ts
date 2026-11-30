@@ -23,6 +23,8 @@ export const translations: typeof enTranslations = {
       "Das Modell '{{model}}' existiert nicht oder steht dir nicht zur Verfügung. Deine Modelle: GET /v1/models.",
     paidRequired:
       "Die API wird mit jedem Kauf freigeschaltet, ab {{subPrice}} im Monat, oder mit Credits, die unser Team vergibt. Freischalten unter {{url}}.",
+    imagesUnsupportedByModel:
+      "Dieses Modell verarbeitet keine Bilder. Wähle ein Modell mit Bildeingabe oder entferne das Bild.",
     toolsUnsupportedByModel:
       "Dieses Modell unterstützt keine Tool-Aufrufe. Wähle ein Modell mit Tool-Unterstützung oder entferne 'tools'.",
     badToolArguments:
@@ -297,6 +299,59 @@ export const translations: typeof enTranslations = {
         title: "Tokens gezählt",
         description: "Geschätzte Eingabe-Tokens",
       },
+    },
+  },
+
+  embeddings: {
+    post: {
+      title: "OpenAI-kompatible Embeddings",
+      titleShort: "v1 Embeddings",
+      description:
+        "Text in Vektoren verwandeln, für Suche, RAG und Clustering. OpenAI-Embeddings-Format, ein oder viele Inputs pro Aufruf. Abgerechnet zu den echten Anbieterkosten plus Aufschlag.",
+      fields: {
+        model: {
+          label: "Modell",
+          description:
+            "Embedding-Modell-ID aus GET /v1/models (modality: embedding), z. B. text-embedding-3-small oder baai/bge-m3",
+        },
+        input: {
+          label: "Input",
+          description: "Ein String oder ein Array mit bis zu 2048 Strings",
+        },
+        dimensions: {
+          label: "Dimensionen",
+          description:
+            "Kürzere Vektoren, wo das Modell es kann (text-embedding-3, Qwen3, Gemini)",
+        },
+        encodingFormat: {
+          label: "Kodierung",
+          description: "float (Standard) oder base64 (Little-Endian float32)",
+        },
+        user: {
+          label: "Nutzer",
+          description:
+            "ID deines Endnutzers. Aus Kompatibilitätsgründen akzeptiert, nicht gespeichert.",
+        },
+      },
+      response: { object: "Objekttyp" },
+      success: {
+        title: "Embeddings erstellt",
+        description: "Ein Vektor pro Input, in Input-Reihenfolge",
+      },
+    },
+    errors: {
+      modelNotFound:
+        "Das Embedding-Modell '{{model}}' ist nicht verfügbar. Embedding-Modelle listet GET /v1/models (modality: embedding), z. B. text-embedding-3-small oder baai/bge-m3.",
+      unavailable:
+        "Auf dieser Instanz sind keine Embeddings eingerichtet. Nichts wurde berechnet.",
+      dimensionsTooLarge:
+        "{{model}} liefert höchstens {{max}} Dimensionen. Angefragt: {{dimensions}}.",
+      inputTooLong:
+        "Input {{index}} hat etwa {{tokens}} Tokens. {{model}} verarbeitet höchstens {{limit}} pro Input. Teil ihn auf.",
+      callTooLarge:
+        "Dieser Aufruf hat insgesamt etwa {{tokens}} Tokens. Erlaubt sind {{limit}} pro Aufruf. Schick weniger Inputs pro Aufruf.",
+      rejected:
+        "Der Anbieter hat den Input abgelehnt: {{error}}. Nichts wurde berechnet.",
     },
   },
 
