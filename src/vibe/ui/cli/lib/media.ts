@@ -62,3 +62,22 @@ export function getUserActivation(): {
 } {
   return { isActive: null, hasBeenActive: null };
 }
+
+export interface NetworkConnectionInfo {
+  type: string | null;
+  effectiveType: string | null;
+  rttMs: number | null;
+  downlinkMbps: number | null;
+  saveData: boolean | null;
+}
+
+/** No Network Information API in a terminal. */
+export function getNetworkConnection(): NetworkConnectionInfo {
+  return {
+    type: null,
+    effectiveType: null,
+    rttMs: null,
+    downlinkMbps: null,
+    saveData: null,
+  };
+}

@@ -526,7 +526,7 @@ describe("request id propagation", () => {
       await report.promise;
       const transport = rows.find(
         (row) =>
-          row.message === "Endpoint transport failed: leads/tracking/POST",
+          row.message === "Endpoint transport failed: POST request",
       );
       const id = transport ? requestIdsOf(transport)[0] : undefined;
       expect(id).toBeDefined();
@@ -574,7 +574,7 @@ describe("request id propagation", () => {
       );
       const transport = rows.find(
         (row) =>
-          row.message === "Endpoint transport failed: leads/tracking/POST",
+          row.message === "Endpoint transport failed: POST request",
       );
       expect(transport).toBeDefined();
       expect(JSON.stringify(transport?.metadata)).not.toContain(customValue);
@@ -741,11 +741,15 @@ describe("request id propagation", () => {
       expect(ids).toHaveLength(2);
       expect(ids[0]).not.toBe(ids[1]);
       const failures = rows.filter(
-        (row) => row.message === "Endpoint transport failed: credits/GET",
+        (row) => row.message === "Endpoint transport failed: GET request",
       );
       expect(failures).toHaveLength(2);
       expect(failures[0]?.metadata).toContainEqual(
         expect.objectContaining({
+          // One class row across endpoints; the sample still names it
+          endpoint: "credits/GET",
+          requestTrigger: "steady",
+          onlineEventDuringRequest: false,
           requestId: ids[0],
           retryRequestId: ids[1],
           retryOutcome: "failed",
@@ -955,7 +959,7 @@ describe("request id propagation", () => {
       expect(rows).toContainEqual(
         expect.objectContaining({
           level: "error",
-          message: "Endpoint transport failed: user/public/signup/PATCH",
+          message: "Endpoint transport failed: PATCH request",
           metadata: expect.arrayContaining([
             expect.objectContaining({
               requestId: ids[0],
@@ -1010,7 +1014,7 @@ describe("request id propagation", () => {
     const reported = Promise.withResolvers<void>();
     const rows: LogRow[] = [];
     const logger = recordingLogger(rows);
-    const message = "Endpoint transport failed: credits/GET";
+    const message = "Endpoint transport failed: GET request";
     const finishRetry = (): void => {
       retry.resolve(
         Response.json({
@@ -1127,7 +1131,7 @@ describe("request id propagation", () => {
           .map((headers) => headers[REQUEST_ID_HEADER_NAME]);
         expect(ids).toHaveLength(2);
         const failures = rows.filter(
-          (row) => row.message === "Endpoint transport failed: credits/GET",
+          (row) => row.message === "Endpoint transport failed: GET request",
         );
         expect(failures).toHaveLength(recovers ? 1 : 2);
         expect(failures[0]?.metadata).toContainEqual(

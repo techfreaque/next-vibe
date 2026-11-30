@@ -594,6 +594,50 @@ describe("fingerprintFromEvidence", () => {
     ).not.toBe(fingerprint);
   });
 
+  it("groups network-loss transport failures by cause across endpoints", () => {
+    const message = "[client] Endpoint transport failed: GET request";
+    const evidence = {
+      responseReceived: false,
+      networkFailureKind: "page-hidden",
+      failurePhase: "fetch",
+      keepalive: false,
+      isPublicUser: false,
+      requestTrigger: "after-online-event",
+    };
+    const credits = fingerprintFromEvidence("error", "TypeError", message, [
+      { ...evidence, endpoint: "credits/GET", onlineEventBeforeStartMs: 2 },
+    ]);
+    const folders = fingerprintFromEvidence("error", "TypeError", message, [
+      {
+        ...evidence,
+        endpoint: "vibe/agent/chat/folders/[rootFolderId]/GET",
+        onlineEventBeforeStartMs: 4,
+      },
+    ]);
+    expect(credits).toBeDefined();
+    expect(folders).toBe(credits);
+    // A steady link and a recovered hidden read are different causes
+    expect(
+      fingerprintFromEvidence("error", "TypeError", message, [
+        { ...evidence, requestTrigger: "steady" },
+      ]),
+    ).not.toBe(credits);
+    expect(
+      fingerprintFromEvidence("error", "TypeError", message, [
+        { ...evidence, hiddenTabRecovered: true },
+      ]),
+    ).not.toBe(credits);
+    // Reads and writes stay apart
+    expect(
+      fingerprintFromEvidence(
+        "error",
+        "TypeError",
+        "[client] Endpoint transport failed: POST request",
+        [evidence],
+      ),
+    ).not.toBe(credits);
+  });
+
   it("normalizes dynamic-segment browser transport endpoints", () => {
     const message =
       "[client] Endpoint transport failed: vibe/agent/chat/folder-contents/[rootFolderId]/GET";

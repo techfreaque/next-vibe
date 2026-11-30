@@ -1,11 +1,15 @@
 import { getCookie } from "next-vibe/ui/lib/cookies";
-import { addWindowListener, getVisibilityState } from "next-vibe/ui/lib/dom";
+import {
+  addDocumentListener,
+  addWindowListener,
+  getVisibilityState,
+} from "next-vibe/ui/lib/dom";
 import {
   getCurrentOrigin,
   getCurrentPathname,
   reloadPage,
 } from "next-vibe/ui/lib/location";
-import { isOnline } from "next-vibe/ui/lib/media";
+import { getNetworkConnection, isOnline } from "next-vibe/ui/lib/media";
 import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
 
 import {
@@ -61,6 +65,11 @@ import {
 import { containsFile, objectToFormData } from "./api-utils-shared";
 import { callApiReportsFailure } from "./call-api-report-policy";
 import { scopedTranslation as hooksTranslation } from "./i18n";
+import {
+  createNetworkEventClock,
+  describeNetworkEvents,
+  trackNetworkEvents,
+} from "./network-events";
 
 async function getCsrfToken(logger: EndpointLogger): Promise<string | null> {
   return (await getCookie(CSRF_TOKEN_COOKIE_NAME, logger)) ?? null;
@@ -350,6 +359,41 @@ function waitUntilVisible(timeoutMs: number): Promise<boolean> {
   });
 }
 
+// Online/offline/visibility history of this page, read by failure reports.
+const networkEventClock = createNetworkEventClock();
+if (typeof document !== "undefined") {
+  trackNetworkEvents(networkEventClock, {
+    addWindowListener: (event, handler) => {
+      if (event === "pageshow") {
+        addWindowListener("pageshow", (e) => handler(e.persisted));
+        return;
+      }
+      addWindowListener(event, () => handler(false));
+    },
+    addVisibilityListener: (handler) => {
+      addDocumentListener("visibilitychange", () =>
+        handler(currentVisibility() === "visible"),
+      );
+    },
+  });
+}
+
+/** Network Information API values (Chromium only; null elsewhere). */
+function connectionEvidence(): Record<string, LoggerMetadata> {
+  try {
+    const connection = getNetworkConnection();
+    return {
+      connectionType: connection.type,
+      connectionEffectiveType: connection.effectiveType,
+      connectionRttMs: connection.rttMs,
+      connectionDownlinkMbps: connection.downlinkMbps,
+      connectionSaveData: connection.saveData,
+    };
+  } catch {
+    return {};
+  }
+}
+
 function browserOnline(): boolean {
   try {
     return isOnline();
@@ -447,6 +491,12 @@ function networkFailureContext(
     visibilityAtStart: diag.visibilityAtStart ?? null,
     visibilityAtFailure,
     online,
+    ...describeNetworkEvents(
+      networkEventClock,
+      diag.fetchStartedAt ?? diag.startedAt,
+      reportedAt,
+    ),
+    ...connectionEvidence(),
     ...(devFullReloadAt > 0 && devFullReloadAt >= diag.startedAt
       ? { devFullReloadDuringRequest: true }
       : {}),
@@ -670,8 +720,20 @@ function reportApiFailure(
     }),
   };
   if (isServerSide) {
+    // A request the network lost (no HTTP response, browser network error)
+    // is one failure class whichever endpoint it was for: a reconnect burst
+    // or a dead link fails every call of the page at once (2026-11-30: one
+    // Firefox wake produced 7 rows, one per endpoint). The endpoint and alias
+    // stay in the sample; anything else thrown before a response (invalid
+    // request, CSP block) keeps its per-endpoint row.
+    const networkLoss =
+      noHttpResponse &&
+      diag.thrown !== undefined &&
+      isBrowserNetworkLossMessage(diag.thrown.message);
     logger.error(
-      `${noHttpResponse ? "Endpoint transport failed" : "Endpoint call failed"}: ${endpointPath}/${endpoint.method}`,
+      networkLoss
+        ? `Endpoint transport failed: ${endpoint.method} request`
+        : `${noHttpResponse ? "Endpoint transport failed" : "Endpoint call failed"}: ${endpointPath}/${endpoint.method}`,
       diag.thrown ?? context,
       ...(diag.thrown ? [context] : []),
     );

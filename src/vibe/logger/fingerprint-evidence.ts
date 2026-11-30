@@ -3,8 +3,10 @@ import { createHash } from "node:crypto";
 import { isForeignErrorSource } from "./error-source";
 import type { ErrorLogLevel, LoggerMetadata } from "./types";
 
+// "<path>/<METHOD>" (per endpoint) or "<METHOD> request" (network loss,
+// one class across endpoints since 2026-11-30).
 const BROWSER_TRANSPORT =
-  /^\[client\] Endpoint transport failed: [\w./[\]-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
+  /^\[client\] Endpoint transport failed: (?:[\w./[\]-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)|(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS) request)$/;
 const BROWSER_CALL_FAILED =
   /^\[client\] Endpoint call failed: [\w./[\]-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
 const RESOURCE_LOAD_PREFIX = "[client] Resource failed to load: ";
@@ -78,6 +80,9 @@ function getEvidence(
       field("keepalive"),
       field("isPublicUser"),
       typeof field("retryOfRequestId") === "string",
+      // Reconnect burst / page resume / steady link: different causes
+      field("requestTrigger"),
+      field("hiddenTabRecovered") === true,
     ];
   }
 

@@ -146,3 +146,57 @@ export function getUserActivation(): {
     hasBeenActive: navigator.userActivation?.hasBeenActive ?? null,
   };
 }
+
+export interface NetworkConnectionInfo {
+  /** "wifi", "cellular", "ethernet"... */
+  type: string | null;
+  /** "slow-2g" .. "4g" (measured, not the radio type). */
+  effectiveType: string | null;
+  rttMs: number | null;
+  downlinkMbps: number | null;
+  saveData: boolean | null;
+}
+
+/**
+ * Network Information API (Chromium; null fields elsewhere). Explains a
+ * request that died on a weak or switching link.
+ */
+export function getNetworkConnection(): NetworkConnectionInfo {
+  const empty: NetworkConnectionInfo = {
+    type: null,
+    effectiveType: null,
+    rttMs: null,
+    downlinkMbps: null,
+    saveData: null,
+  };
+  if (typeof navigator === "undefined" || !("connection" in navigator)) {
+    return empty;
+  }
+  const connection = navigator.connection;
+  if (typeof connection !== "object" || connection === null) {
+    return empty;
+  }
+  return {
+    type:
+      "type" in connection && typeof connection.type === "string"
+        ? connection.type
+        : null,
+    effectiveType:
+      "effectiveType" in connection &&
+      typeof connection.effectiveType === "string"
+        ? connection.effectiveType
+        : null,
+    rttMs:
+      "rtt" in connection && typeof connection.rtt === "number"
+        ? connection.rtt
+        : null,
+    downlinkMbps:
+      "downlink" in connection && typeof connection.downlink === "number"
+        ? connection.downlink
+        : null,
+    saveData:
+      "saveData" in connection && typeof connection.saveData === "boolean"
+        ? connection.saveData
+        : null,
+  };
+}
