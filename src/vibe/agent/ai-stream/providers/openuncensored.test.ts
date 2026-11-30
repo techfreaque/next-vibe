@@ -23,6 +23,7 @@ import {
 } from "../repository/loop/token-accumulator";
 import { createOpenUncensored } from "./openuncensored";
 import { isJsonRecord } from "./openrouter/routing";
+import { takeToolCallWireEvidence } from "./shared/tool-call-delta-buffer";
 import { readOpenUncensoredCostUsd } from "./shared/upstream-cost";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -105,6 +106,90 @@ describe("readOpenUncensoredCostUsd", () => {
 });
 
 describe("OpenUncensored chat model", () => {
+  it("keeps wrapper input sent after an early closing brace and records wire evidence", async () => {
+    const id = "ou_fixture_split_wrapper";
+    const first = '{"toolName":"cortex-write"}';
+    const last = ',"input":{"key":"fixture"}}';
+    const chunks = [
+      {
+        choices: [
+          {
+            index: 0,
+            delta: {
+              tool_calls: [
+                {
+                  index: 0,
+                  id,
+                  type: "function",
+                  function: { name: "execute-tool", arguments: first },
+                },
+              ],
+            },
+          },
+        ],
+      },
+      {
+        choices: [
+          {
+            index: 0,
+            delta: {
+              tool_calls: [{ index: 0, function: { arguments: last } }],
+            },
+          },
+        ],
+      },
+      {
+        choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }],
+      },
+      { choices: [], usage: USAGE, ou: { cost_usd: 0.000021 } },
+    ];
+    const body = chunks
+      .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
+      .join("");
+    const provider = createOpenUncensored(
+      logger,
+      fakeFetch([], ({ url }) =>
+        url.endsWith("/chat/completions")
+          ? new Response(`${body}data: [DONE]\n\n`, {
+              headers: {
+                "content-type": "text/event-stream",
+                "x-ou-provider": "fixture-host",
+              },
+            })
+          : Response.json({ id: "glm-fixture", providers: [] }),
+      ),
+    );
+    const result = streamText({
+      model: provider.chat("glm-fixture"),
+      prompt: "fixture",
+      tools: {
+        "execute-tool": tool({
+          inputSchema: z.strictObject({
+            toolName: z.literal("cortex-write"),
+            input: z.strictObject({ key: z.string() }),
+          }),
+        }),
+      },
+    });
+    expect(await result.toolCalls).toMatchObject([
+      {
+        toolCallId: id,
+        input: { toolName: "cortex-write", input: { key: "fixture" } },
+      },
+    ]);
+    expect(takeToolCallWireEvidence(id)).toEqual({
+      provider: "OpenUncensored",
+      host: "fixture-host",
+      deltaCount: 2,
+      firstParsableChars: first.length,
+      finalChars: first.length + last.length,
+      repair: "premature-close",
+    });
+    expect(readStepUpstreamCost(await result.providerMetadata).costUsd).toBe(
+      0.000021,
+    );
+  });
+
   it.each([
     [
       "http",

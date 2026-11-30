@@ -43,6 +43,7 @@ import { readCacheUsage } from "../repository/loop/token-accumulator";
 import { applyClientCache, isJsonRecord } from "./openrouter/routing";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import type { ClientPromptCache } from "./shared/prompt-cache";
+import { withBufferedToolCalls } from "./shared/tool-call-delta-buffer";
 import { readOpenUncensoredCostUsd } from "./shared/upstream-cost";
 import {
   summarizeUpstreamError,
@@ -206,7 +207,10 @@ function readBillableUsage(
 function streamErrorKind(
   error: Extract<StreamPart, { type: "error" }>["error"],
 ): "read-timeout" | "eof-before-finish" | "invalid-chunk" | "error-part" {
-  if (JSONParseError.isInstance(error) || TypeValidationError.isInstance(error)) {
+  if (
+    JSONParseError.isInstance(error) ||
+    TypeValidationError.isInstance(error)
+  ) {
     return "invalid-chunk";
   }
   const { message } = parseError(error);
@@ -519,7 +523,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
             );
             // The SDK supplies zero totals for absent fields in a partial
             // usage frame. Read the original counts for evidence only.
-            const rawUsage = isJsonRecord(part.usage.raw) ? part.usage.raw : null;
+            const rawUsage = isJsonRecord(part.usage.raw)
+              ? part.usage.raw
+              : null;
             const streamEndedAt = performance.now();
             const streamFailureEvidence =
               tokens.estimatedOutput || tokens.estimatedInput
@@ -697,7 +703,12 @@ export function createOpenUncensored(
       });
       return upstreamErrorResponse(response, upstreamError);
     }
-    return response;
+    const host = response.headers.get("x-ou-provider")?.trim() ?? "";
+    return withBufferedToolCalls(response, {
+      provider: "OpenUncensored",
+      responseHost: /^[a-z0-9_.-]{1,64}$/i.test(host) ? host : undefined,
+      logger,
+    });
   };
 
   return {

@@ -279,6 +279,8 @@ function sseData(
 export interface ToolCallBufferOptions {
   /** Provider label for logs and evidence ("openrouter", "nano-gpt"). */
   readonly provider: string;
+  /** Serving host from a provider-specific response header. */
+  readonly responseHost?: string;
   readonly logger: EndpointLogger;
   /**
    * Re-send the same request once after a malformed-tool-call error part.
@@ -389,7 +391,7 @@ async function* transformEvents(
       const { text, repair } = repairToolArguments(call.arguments);
       const evidence: ToolCallWireEvidence = {
         provider: opts.provider,
-        host,
+        host: opts.responseHost ?? host,
         deltaCount: call.deltaCount,
         firstParsableChars: call.firstParsableChars,
         finalChars: call.arguments.length,
