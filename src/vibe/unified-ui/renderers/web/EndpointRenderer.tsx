@@ -37,7 +37,7 @@ import {
 } from "../../../core/route/response.schema";
 import type { WidgetData } from "../../../core/utils/json";
 import type { JwtPayloadType } from "../../../identity/auth/types";
-import type { EndpointLogger } from "../../../logger/types";
+import type { EndpointLogger, LoggerMetadata } from "../../../logger/types";
 import { Platform } from "../../../platforms/platforms";
 import {
   AdminRecordContext,
@@ -561,6 +561,22 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
               )
             : undefined;
           const fieldRef = fieldError?.ref;
+          const firstInvalidValue = firstInvalidField
+            ? get<EndpointFormValues<TEndpoint>, LoggerMetadata>(
+                form.getValues(),
+                firstInvalidField,
+              )
+            : undefined;
+          const firstInvalidValueState =
+            firstInvalidValue === undefined || firstInvalidValue === null
+              ? "missing"
+              : typeof firstInvalidValue !== "string"
+                ? "non-text"
+                : firstInvalidValue.length === 0
+                  ? "empty"
+                  : firstInvalidValue.trim().length === 0
+                    ? "whitespace"
+                    : "non-empty";
           const context = {
             endpoint: endpointKey,
             alias: endpoint.aliases?.[0] ?? null,
@@ -579,6 +595,7 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
             refusalDetail: {
               activationControl,
               untouchedFields,
+              firstInvalidValueState,
               fields: fields
                 .map(({ rule, message }) => `${rule} - ${message}`)
                 .join("; ")
