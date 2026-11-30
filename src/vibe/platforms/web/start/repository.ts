@@ -100,6 +100,7 @@ import {
   describeHostCpuSteal,
   describeSchedulerEvidence,
   hostCpuStealPercent,
+  hostCpuWindow,
   readCgroupCpuSample,
   readCpuPressureSample,
   readHostCpuSample,
@@ -976,7 +977,7 @@ export class ServerStartRepository {
       let lastRusage = process.resourceUsage();
       let lastCpuPressure = readCpuPressureSample();
       let lastCgroupCpu = readCgroupCpuSample();
-      let lastHostCpu = readHostCpuSample();
+      let lastHostCpu = readHostCpuSample(true);
       let lagWindowStartedAt = Date.now();
       let collectingLagWindow = false;
       const logLagWindow = async (): Promise<void> => {
@@ -1034,7 +1035,7 @@ export class ServerStartRepository {
             lastCpuPressure,
             readCgroupCpuSample(),
             lastCgroupCpu,
-            readHostCpuSample(),
+            readHostCpuSample(true),
             lastHostCpu,
           ]);
           const windowCpuPressure = cpuPressureWindow(
@@ -1055,6 +1056,7 @@ export class ServerStartRepository {
             previousHostCpu,
             hostCpu,
           );
+          const windowHostCpu = hostCpuWindow(previousHostCpu, hostCpu);
           lastHostCpu = Promise.resolve(hostCpu);
 
           const uptime2 = Math.floor(process.uptime());
@@ -1103,6 +1105,7 @@ export class ServerStartRepository {
             // This is window context, not a measurement of the stall itself.
             windowCgroupCpuMs,
             windowHostCpuStealPct,
+            windowHostCpu,
             stallHostCpuStealPct,
             // The watchdog's own profiler close, when it fell inside the stall
             profilerCloses: stall

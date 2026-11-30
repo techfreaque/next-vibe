@@ -1,5 +1,7 @@
 import type { Instrumentation } from "next";
 
+import { routerStateRequestEvidence } from "@/vibe/platforms/web/router-state-request-evidence";
+
 /**
  * Persist server render errors to the error log.
  *
@@ -30,6 +32,10 @@ export const onRequestError: Instrumentation.onRequestError = async (
     typeof error.digest === "string"
       ? error.digest
       : null;
+  const routerStateEvidence = routerStateRequestEvidence(
+    error instanceof Error ? error.message : String(error),
+    request.headers,
+  );
   logger.error(
     "[Next] Server render error",
     error instanceof Error ? error : String(error),
@@ -40,6 +46,7 @@ export const onRequestError: Instrumentation.onRequestError = async (
       routePath: context.routePath,
       routeType: context.routeType,
       renderSource: context.renderSource ?? null,
+      routerStateRequestEvidence: routerStateEvidence && { ...routerStateEvidence },
     },
   );
 };

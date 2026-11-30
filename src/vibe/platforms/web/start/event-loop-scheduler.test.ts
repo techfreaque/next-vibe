@@ -7,6 +7,7 @@ import {
   describeHostCpuSteal,
   describeSchedulerEvidence,
   hostCpuStealPercent,
+  hostCpuWindow,
   parseCgroupCpuStat,
   parseHostCpuSample,
   readSchedulerAfterStall,
@@ -42,6 +43,43 @@ describe("hostCpuStealPercent", () => {
     expect(
       hostCpuStealPercent(before, { totalTicks: 1100, stealTicks: 201 }),
     ).toBeUndefined();
+  });
+});
+
+describe("hostCpuWindow", () => {
+  it("separates guest utilization from steal and identifies uneven vCPU contention", () => {
+    const before = parseHostCpuSample(
+      [
+        "cpu  20 0 20 120 10 0 0 30 5 0",
+        "cpu0 10 0 10 60 5 0 0 15",
+        "cpu1 10 0 10 60 5 0 0 15",
+      ].join("\n"),
+      true,
+    );
+    const after = parseHostCpuSample(
+      [
+        "cpu  40 0 40 200 20 0 0 100 10 0",
+        "cpu0 20 0 20 75 10 0 0 75",
+        "cpu1 20 0 20 125 10 0 0 25",
+        "cpu2 5 0 5 60 0 0 0 30",
+      ].join("\n"),
+      true,
+    );
+    expect(hostCpuStealPercent(before, after)).toBe(35);
+    expect(hostCpuWindow(before, after)).toEqual({
+      guestBusyPct: 20,
+      idlePct: 40,
+      ioWaitPct: 5,
+      measuredVcpus: 2,
+      peakVcpuStealPct: 60,
+    });
+  });
+
+  it("omits a breakdown across a counter regression but keeps valid steal evidence", () => {
+    const before = parseHostCpuSample("cpu  20 0 20 120 10 0 0 30");
+    const after = parseHostCpuSample("cpu  40 0 40 200 9 0 0 100");
+    expect(hostCpuStealPercent(before, after)).toBe(37);
+    expect(hostCpuWindow(before, after)).toBeUndefined();
   });
 });
 

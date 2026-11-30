@@ -1,16 +1,25 @@
 import { readFile } from "node:fs/promises";
 
-interface HostCpuSample {
+interface HostCpuTicks {
   totalTicks: number;
   stealTicks: number;
+  idleTicks: number;
+  ioWaitTicks: number;
 }
 
-export function parseHostCpuSample(stat: string): HostCpuSample | undefined {
-  const aggregate = /^cpu[ \t]+([^\n]+)/m.exec(stat)?.[1];
-  const ticks = aggregate?.trim().split(/\s+/).slice(0, 8).map(Number);
+interface HostCpuSample extends HostCpuTicks {
+  vcpus?: ReadonlyMap<string, HostCpuTicks>;
+}
+
+function parseHostCpuTicks(line?: string): HostCpuTicks | undefined {
+  const ticks = line?.trim().split(/\s+/).slice(0, 8).map(Number);
+  const idleTicks = ticks?.[3];
+  const ioWaitTicks = ticks?.[4];
   const stealTicks = ticks?.[7];
   if (
     !ticks ||
+    idleTicks === undefined ||
+    ioWaitTicks === undefined ||
     stealTicks === undefined ||
     ticks.some((value) => !Number.isSafeInteger(value) || value < 0)
   ) {
@@ -20,15 +29,37 @@ export function parseHostCpuSample(stat: string): HostCpuSample | undefined {
   return {
     totalTicks: ticks.reduce((total, value) => total + value, 0),
     stealTicks,
+    idleTicks,
+    ioWaitTicks,
   };
 }
 
-export async function readHostCpuSample(): Promise<HostCpuSample | undefined> {
+export function parseHostCpuSample(
+  stat: string,
+  includeVcpus = false,
+): HostCpuSample | undefined {
+  const aggregate = parseHostCpuTicks(/^cpu[ \t]+([^\n]+)/m.exec(stat)?.[1]);
+  if (!aggregate || !includeVcpus) {
+    return aggregate;
+  }
+  const vcpus = new Map<string, HostCpuTicks>();
+  for (const [, cpu, line] of stat.matchAll(/^(cpu\d+)[ \t]+([^\n]+)/gm)) {
+    const ticks = parseHostCpuTicks(line);
+    if (cpu && ticks) {
+      vcpus.set(cpu, ticks);
+    }
+  }
+  return { ...aggregate, vcpus };
+}
+
+export async function readHostCpuSample(
+  includeVcpus = false,
+): Promise<HostCpuSample | undefined> {
   if (process.platform !== "linux") {
     return undefined;
   }
   try {
-    return parseHostCpuSample(await readFile("/proc/stat", "utf8"));
+    return parseHostCpuSample(await readFile("/proc/stat", "utf8"), includeVcpus);
   } catch {
     // Some containers do not expose the host counters.
     return undefined;
@@ -36,8 +67,8 @@ export async function readHostCpuSample(): Promise<HostCpuSample | undefined> {
 }
 
 export function hostCpuStealPercent(
-  before: HostCpuSample | undefined,
-  after: HostCpuSample | undefined,
+  before: Pick<HostCpuTicks, "totalTicks" | "stealTicks"> | undefined,
+  after: Pick<HostCpuTicks, "totalTicks" | "stealTicks"> | undefined,
 ): number | undefined {
   if (!before || !after) {
     return undefined;
@@ -47,6 +78,48 @@ export function hostCpuStealPercent(
   return total > 0 && steal >= 0 && steal <= total
     ? Math.round((100 * steal) / total)
     : undefined;
+}
+
+/** VM-wide CPU accounting for the lag window, with separate guest and hypervisor time. */
+export function hostCpuWindow(
+  before: HostCpuSample | undefined,
+  after: HostCpuSample | undefined,
+):
+  | {
+      guestBusyPct: number;
+      idlePct: number;
+      ioWaitPct: number;
+      measuredVcpus: number;
+      peakVcpuStealPct?: number;
+    }
+  | undefined {
+  if (!before || !after) {
+    return undefined;
+  }
+  const total = after.totalTicks - before.totalTicks;
+  const idle = after.idleTicks - before.idleTicks;
+  const ioWait = after.ioWaitTicks - before.ioWaitTicks;
+  const steal = after.stealTicks - before.stealTicks;
+  const busy = total - idle - ioWait - steal;
+  if (total <= 0 || idle < 0 || ioWait < 0 || steal < 0 || busy < 0) {
+    return undefined;
+  }
+  let measuredVcpus = 0;
+  let peakVcpuStealPct: number | undefined;
+  for (const [cpu, current] of after.vcpus ?? []) {
+    const pct = hostCpuStealPercent(before.vcpus?.get(cpu), current);
+    if (pct !== undefined) {
+      measuredVcpus++;
+      peakVcpuStealPct = Math.max(peakVcpuStealPct ?? 0, pct);
+    }
+  }
+  return {
+    guestBusyPct: Math.round((100 * busy) / total),
+    idlePct: Math.round((100 * idle) / total),
+    ioWaitPct: Math.round((100 * ioWait) / total),
+    measuredVcpus,
+    peakVcpuStealPct,
+  };
 }
 
 /** Summarize the /proc/stat intervals that crossed the lag attribution thresholds. */
