@@ -1,5 +1,7 @@
 import type { EndpointLogger } from "../../../logger/types";
 
+type CodeCopySource = "CodeBlock" | "CodeSnippet";
+
 /**
  * Copy text to the clipboard. Resolves false when the browser denies access
  * (insecure context, permission denied, document not focused). Pass a logger
@@ -8,19 +10,40 @@ import type { EndpointLogger } from "../../../logger/types";
 export async function copyToClipboard(
   text: string,
   logger: EndpointLogger,
+  codeSource?: CodeCopySource,
 ): Promise<boolean> {
+  // Focus and transient activation can change while the write is pending.
+  const browserContext = {
+    isSecureContext: globalThis.isSecureContext,
+    documentFocused: globalThis.document?.hasFocus() ?? null,
+    documentVisible: globalThis.document
+      ? document.visibilityState === "visible"
+      : null,
+    isEmbeddedDocument: globalThis.window ? window.top !== window : null,
+    userActivationActive: globalThis.navigator?.userActivation?.isActive ?? null,
+  };
+  let clipboardWriteTextAvailable: boolean | null = null;
+  let errorName: string | undefined;
   try {
-    await navigator.clipboard.writeText(text);
-    return true;
+    const clipboard = globalThis.navigator?.clipboard;
+    if (typeof clipboard?.writeText === "function") {
+      clipboardWriteTextAvailable = true;
+      await clipboard.writeText(text);
+      return true;
+    }
+    clipboardWriteTextAvailable = false;
+    errorName = "NotSupportedError";
   } catch (error) {
-    logger.warn("Clipboard write failed", {
-      operation: "copyToClipboard",
-      error: error instanceof Error ? error.message : String(error),
-      errorName: error instanceof Error ? error.name : undefined,
-      textLength: text.length,
-    });
-    return false;
+    errorName = error instanceof Error ? error.name : undefined;
   }
+  logger.warn(codeSource ? "Code block copy failed" : "Clipboard write failed", {
+    operation: codeSource ? "copyCode" : "copyToClipboard",
+    component: codeSource,
+    ...browserContext,
+    clipboardWriteTextAvailable,
+    errorName,
+  });
+  return false;
 }
 
 export async function copyImageToClipboard(

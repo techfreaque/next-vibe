@@ -19,6 +19,7 @@ import { useTranslation } from "../../../core/i18n/core/client";
 import { cn } from "../../../unified-ui/_shared/cn";
 import { useLogger } from "../hooks/use-logger";
 import { scopedTranslation } from "../i18n";
+import { copyToClipboard } from "../lib/clipboard";
 import type { StyleType } from "../utils/style-type";
 
 // Constants for non-translatable values
@@ -560,19 +561,9 @@ export const CodeBlock = memo(function CodeBlock({
   const logger = useLogger();
 
   const handleCopy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(code);
+    if (await copyToClipboard(code, logger, "CodeBlock")) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch (error) {
-      // The UI won't show copied state, which indicates failure to the user
-      logger.warn("Code block copy failed", {
-        component: "CodeBlock",
-        operation: "copyCode",
-        language,
-        error: error instanceof Error ? error.message : String(error),
-        errorName: error instanceof Error ? error.name : undefined,
-      });
     }
   };
 
@@ -661,18 +652,9 @@ export const CodeSnippet = memo(function CodeSnippet({
   const logger = useLogger();
 
   const handleCopy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(code);
+    if (await copyToClipboard(code, logger, "CodeSnippet")) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch (error) {
-      logger.warn("Code block copy failed", {
-        component: "CodeSnippet",
-        operation: "copyCode",
-        language,
-        error: error instanceof Error ? error.message : String(error),
-        errorName: error instanceof Error ? error.name : undefined,
-      });
     }
   };
 

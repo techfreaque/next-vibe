@@ -71,6 +71,7 @@ export function CopyButton({
           textLength: textToCopy.length,
           isSecureContext: globalThis.isSecureContext,
         });
+        return;
       }
       setCopied(true);
       setTimeout(() => setCopied(false), TIMING.COPY_FEEDBACK_DURATION);
