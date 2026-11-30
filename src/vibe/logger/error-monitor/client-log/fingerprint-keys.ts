@@ -111,6 +111,9 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "attachmentIndex",
   // 2026-11-18 triage: per-occurrence counters (dom-guard, WS reconnects)
   "occurrence",
+  // 2026-11-30: per-page repeat count + page age of foreign (injected/opaque)
+  "pageOccurrence",
+  "pageAgeMs",
   "fontWrapperCount",
   "mutationSamples",
   "attempts",

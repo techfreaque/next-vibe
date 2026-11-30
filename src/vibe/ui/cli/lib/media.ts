@@ -4,6 +4,12 @@ export function getUserAgent(): string {
   return `Node.js/${process.version} (${process.platform})`;
 }
 
+/** Touch points the browser reports (iOS "desktop mode" sends a Mac UA). */
+export function getMaxTouchPoints(): number {
+  // Not a browser: no navigator touch points to report.
+  return 0;
+}
+
 export function getLanguage(): string {
   return process.env["LANG"]?.split(".")[0]?.replace("_", "-") ?? "en-US";
 }

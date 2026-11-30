@@ -1,7 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
 import nextConfig from "../../../next.config";
-import { inferOpaqueCrossOriginHint } from "./global-error-listeners";
+import {
+  foreignPageEvidence,
+  inferOpaqueCrossOriginHint,
+} from "./global-error-listeners";
 
 describe("inferOpaqueCrossOriginHint", () => {
   const base = {
@@ -39,6 +42,23 @@ describe("inferOpaqueCrossOriginHint", () => {
           "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2.1 Mobile/15E148 Safari/604.1 Brave",
       }),
     ).toBe("ios-brave-webkit");
+    // Brave for iOS in desktop mode sends a Mac UA; the touch screen gives it away.
+    const braveDesktopMode =
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2.1 Safari/605.1.15 Brave";
+    expect(
+      inferOpaqueCrossOriginHint({
+        ...base,
+        userAgent: braveDesktopMode,
+        maxTouchPoints: 5,
+      }),
+    ).toBe("ios-brave-webkit");
+    expect(
+      inferOpaqueCrossOriginHint({
+        ...base,
+        userAgent: braveDesktopMode,
+        maxTouchPoints: 0,
+      }),
+    ).toBe("extension-or-content-script");
     expect(
       inferOpaqueCrossOriginHint({
         ...base,
@@ -83,5 +103,38 @@ describe("next.config.ts script CORS configuration", () => {
       key: "Timing-Allow-Origin",
       value: "*",
     });
+  });
+});
+
+describe("foreignPageEvidence", () => {
+  const injected = {
+    errorSource: "injected-global" as const,
+    injectedGlobal: "__firefox__",
+    injectedBy: "Firefox for iOS (reader mode / page scripts)",
+    extensionOrigin: null,
+    extensionScheme: null,
+    extensionName: null,
+    topFrameUrl: null,
+  };
+
+  it("counts repeats of one foreign class per page and skips our own errors", () => {
+    expect(foreignPageEvidence(injected, null)?.pageOccurrence).toBe(1);
+    expect(foreignPageEvidence(injected, null)?.pageOccurrence).toBe(2);
+    expect(
+      foreignPageEvidence({ ...injected, injectedGlobal: "ethereum" }, null)
+        ?.pageOccurrence,
+    ).toBe(1);
+    expect(
+      foreignPageEvidence(
+        { ...injected, errorSource: "opaque-cross-origin", injectedGlobal: null },
+        "ios-brave-webkit",
+      )?.pageOccurrence,
+    ).toBe(1);
+    expect(
+      foreignPageEvidence(
+        { ...injected, errorSource: "our-bundle", injectedGlobal: null },
+        null,
+      ),
+    ).toBeNull();
   });
 });

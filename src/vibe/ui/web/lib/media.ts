@@ -4,6 +4,11 @@ export function getUserAgent(): string {
   return navigator.userAgent;
 }
 
+/** Touch points the browser reports (iOS "desktop mode" sends a Mac UA). */
+export function getMaxTouchPoints(): number {
+  return navigator.maxTouchPoints;
+}
+
 export function getLanguage(): string {
   return navigator.language;
 }

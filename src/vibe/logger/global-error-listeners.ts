@@ -12,7 +12,7 @@ import {
 } from "next-vibe/ui/lib/dom";
 import { getDomEnvironmentHints } from "next-vibe/ui/lib/dom-mutation-guard";
 import { getCurrentOrigin, getCurrentUrl } from "next-vibe/ui/lib/location";
-import { getUserAgent } from "next-vibe/ui/lib/media";
+import { getMaxTouchPoints, getUserAgent } from "next-vibe/ui/lib/media";
 
 import {
   currentBuildId,
@@ -25,6 +25,7 @@ import type { ErrorSourceResult } from "./error-source";
 import {
   classifyErrorSource,
   errorSourceTag,
+  isForeignErrorSource,
   readServerRenderDigest,
 } from "./error-source";
 import {
@@ -236,6 +237,36 @@ function attributeErrorSource(input: {
     pageOrigin: getCurrentOrigin(),
     pageUrl: getCurrentUrl(),
   });
+}
+
+/**
+ * How often each foreign error class (injected global, extension, opaque
+ * script) fired on this document. Brave/Firefox for iOS re-run their page
+ * scripts on every URL change, so one tab can repeat the same injected
+ * error dozens of times: the per-page count and page age tell one looping
+ * tab apart from many users. Not part of the fingerprint.
+ */
+const foreignErrorCounts = new Map<string, number>();
+
+export function foreignPageEvidence(
+  source: ErrorSourceResult,
+  opaqueErrorHint: string | null,
+): { pageOccurrence: number; pageAgeMs: number | null } | null {
+  if (!isForeignErrorSource(source.errorSource)) {
+    return null;
+  }
+  const key = [
+    source.errorSource,
+    source.injectedGlobal ?? source.extensionName ?? source.extensionScheme,
+    opaqueErrorHint,
+  ].join("|");
+  const pageOccurrence = (foreignErrorCounts.get(key) ?? 0) + 1;
+  foreignErrorCounts.set(key, pageOccurrence);
+  return {
+    pageOccurrence,
+    pageAgeMs:
+      typeof performance === "undefined" ? null : Math.round(performance.now()),
+  };
 }
 
 /** Metadata fields + tagged message prefix for an attributed error. */
@@ -528,16 +559,14 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       fromPageDocument || fromNavigationDocument || error.name === "RangeError"
         ? getDomEnvironmentHints()
         : null;
-    const report = sourceReport(
-      "Uncaught error",
-      error.message,
-      attributeErrorSource({
-        message: error.message,
-        filename: event.filename,
-        lineno: event.lineno,
-        stack: error.stack,
-      }),
-    );
+    const attributed = attributeErrorSource({
+      message: error.message,
+      filename: event.filename,
+      lineno: event.lineno,
+      stack: error.stack,
+    });
+    const report = sourceReport("Uncaught error", error.message, attributed);
+    const foreignPage = foreignPageEvidence(attributed, null);
     const digest = readServerRenderDigest(error);
     const inlineElse =
       error.name === "SyntaxError" &&
@@ -552,6 +581,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       ...report.meta,
       ...(digest ? { digest } : {}),
       ...(inlineElse ?? {}),
+      ...(foreignPage ?? {}),
       extensionOrigin: extensionOrigin(error.stack),
       ...(dom
         ? {
@@ -569,22 +599,28 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
   // embed), never our bundle: our chunks are same-origin and report in full.
   const opaqueCrossOrigin = !event.filename && event.lineno === 0;
   const message = event.message || "unknown";
-  const report = sourceReport(
-    "Uncaught error",
+  const attributed = attributeErrorSource({
     message,
-    attributeErrorSource({
-      message,
-      filename: event.filename,
-      lineno: event.lineno,
-    }),
-  );
+    filename: event.filename,
+    lineno: event.lineno,
+  });
+  const report = sourceReport("Uncaught error", message, attributed);
   const opaqueDom = opaqueCrossOrigin ? getDomEnvironmentHints() : null;
   const opaqueDiag = opaqueDom
-    ? collectOpaqueCrossOriginDiagnostics(getUserAgent(), opaqueDom)
+    ? collectOpaqueCrossOriginDiagnostics(
+        getUserAgent(),
+        opaqueDom,
+        getMaxTouchPoints(),
+      )
     : null;
+  const foreignPage = foreignPageEvidence(
+    attributed,
+    opaqueDiag?.opaqueErrorHint ?? null,
+  );
   logger.error(report.text, {
     ...context,
     ...report.meta,
+    ...(foreignPage ?? {}),
     opaqueCrossOrigin,
     // Which cross-origin scripts this page ran: the opaque error came from
     // one of them (or from an extension / browser WKUserScript when empty)
@@ -673,6 +709,28 @@ export interface OpaqueCrossOriginHintInput {
   translatedClass: boolean;
   isEmbeddedDocument: boolean;
   userAgent: string;
+  /** navigator.maxTouchPoints; iPadOS/iOS "desktop mode" reports a Mac UA. */
+  maxTouchPoints?: number;
+}
+
+/**
+ * Brave for iOS: the UA carries the Brave token on WebKit (no Chrome engine).
+ * In "desktop mode" it reports a Macintosh UA (prod 2026-11-30, tab
+ * 004b2502: same device, iPhone UA, then a Mac UA after switching); a touch
+ * screen tells it apart from a real Mac.
+ */
+function isIosBraveWebKit(userAgent: string, maxTouchPoints: number): boolean {
+  if (!/\bBrave\b/i.test(userAgent) || /\b(?:Chrome|CriOS)\//.test(userAgent)) {
+    return false;
+  }
+  if (/\b(?:iPhone|iPad|iPod)\b/i.test(userAgent)) {
+    return true;
+  }
+  return (
+    /\bMacintosh\b/.test(userAgent) &&
+    /\bAppleWebKit\//.test(userAgent) &&
+    maxTouchPoints > 1
+  );
 }
 
 /**
@@ -690,10 +748,7 @@ export function inferOpaqueCrossOriginHint(
   if (input.crossOriginScripts.length > 0) {
     return "cross-origin-script";
   }
-  if (
-    /\b(?:iPhone|iPad|iPod)\b/i.test(input.userAgent) &&
-    /\bBrave\b/i.test(input.userAgent)
-  ) {
+  if (isIosBraveWebKit(input.userAgent, input.maxTouchPoints ?? 0)) {
     return "ios-brave-webkit";
   }
   if (
@@ -728,6 +783,7 @@ interface OpaqueCrossOriginDiagnostics {
 function collectOpaqueCrossOriginDiagnostics(
   userAgent: string,
   domHints: ReturnType<typeof getDomEnvironmentHints>,
+  maxTouchPoints: number,
 ): OpaqueCrossOriginDiagnostics {
   const pageOrigin = getCurrentOrigin();
   const crossOriginScripts = crossOriginScriptOrigins();
@@ -804,6 +860,7 @@ function collectOpaqueCrossOriginDiagnostics(
       translatedClass: domHints.translatedClass,
       isEmbeddedDocument,
       userAgent,
+      maxTouchPoints,
     }),
   };
 }
