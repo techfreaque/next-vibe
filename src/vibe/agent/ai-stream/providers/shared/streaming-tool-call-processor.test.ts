@@ -122,6 +122,17 @@ describe("generateToolSystemPrompt", () => {
       '{"name":"cortex-write","arguments":',
     );
   });
+
+  it("shows media requests as a dispatcher call when only execute-tool is offered", () => {
+    const limited = promptFor("execute-tool");
+    expect(limited).toContain(
+      '{"name":"execute-tool","arguments":{"toolName":"generate_image","input":{"prompt":',
+    );
+    expect(limited).toContain("never a text description of the result");
+    expect(promptFor("cortex-write")).not.toContain(
+      '"toolName":"generate_image"',
+    );
+  });
 });
 
 /**

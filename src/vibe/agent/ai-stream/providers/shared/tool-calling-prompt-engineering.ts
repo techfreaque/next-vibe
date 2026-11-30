@@ -3,9 +3,11 @@
  * Used by providers that don't support native tool calling (Venice.ai, Uncensored.ai, etc.)
  */
 
+import { EXECUTE_TOOL_ALIAS } from "../../../../execute-tool/constants";
 import { CORTEX_WRITE_ALIAS } from "../../../cortex/constants";
 import { FETCH_URL_ALIAS } from "../../../fetch-url-content/constants";
 import FETCH_URL_DEFINITION from "../../../fetch-url-content/definition";
+import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import SEARCH_DEFINITION from "../../../web-search/definition";
 import type { CacheControl } from "./prompt-cache";
@@ -95,6 +97,16 @@ export function generateToolSystemPrompt(tools: OpenAITool[]): string {
         callbackMode: "endLoop",
       },
     },
+    // Only the dispatcher is offered to most chats: without one envelope
+    // example the model never learns that media requests are calls too, and
+    // answered "generate images" with text (prod 2026-11-30, Uncensored LM).
+    {
+      name: EXECUTE_TOOL_ALIAS,
+      arguments: {
+        toolName: IMAGE_GEN_ALIAS,
+        input: { prompt: "A wide cinematic shot of a bakery counter at dawn" },
+      },
+    },
   ]
     .filter((example) => offered.has(example.name))
     .map(
@@ -116,7 +128,8 @@ RULES:
 2. Never use another format: no "Tool calls:" or "[Tool Calls]" header, no \`\`\`json block, no <tool_call> or <function=...> tags. Those are shown to the user as text and do nothing.
 3. Several calls go into the ONE array. Text for the user goes BEFORE the block; write nothing after </tool_calls>.
 4. Results arrive later as "[Tool Result for ...]" messages. Only you see them: never describe or invent results before they arrive, and never copy a "[Tool Result for ...]" block or its JSON into your reply. Tell the user what it means in plain words.
-5. No tool needed: answer normally, without the block.
+5. A request for an image, picture, video, music or speech is a tool call (e.g. generate_image), never a text description of the result.
+6. No tool needed: answer normally, without the block.
 
 After a result: answer if you have enough, otherwise call again with different arguments (never repeat the exact same call). Use only the listed tool names and their declared parameters. When the selected tool accepts callbackMode, use "endLoop" for a call that needs no follow-up response.${examples}`;
 }
