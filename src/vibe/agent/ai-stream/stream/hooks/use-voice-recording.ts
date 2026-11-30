@@ -117,11 +117,13 @@ export function useVoiceRecording({
 
   const onError = useCallback(
     (err: string, details?: SttErrorDetails) => {
-      // Every STT failure shown to the user (incl. "recording too short").
-      // Genuine failures are ALSO logged at error with full context inside
-      // the STT hook. Mic failures carry errorName (NotFoundError = no device,
-      // NotAllowedError = permission denied, NotReadableError = mic busy),
-      // permission state, device count and secure-context flag.
+      // Genuine STT and microphone failures are already logged with full
+      // diagnostics inside useEdenAISpeech; skip double-logging them here so
+      // one failure produces a single error_logs row. Unlogged user-facing
+      // notices (such as "recording too short") still log once here.
+      if (details?.alreadyLogged) {
+        return;
+      }
       logger.warn("Voice input error", {
         error: err,
         errorName: details?.errorName ?? null,

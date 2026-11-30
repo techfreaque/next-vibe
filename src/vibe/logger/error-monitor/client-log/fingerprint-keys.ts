@@ -11,6 +11,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "tabId",
   // Per-call correlation id (matches the server rows of that request)
   "requestId",
+  "firstRequestId",
   "responseRequestId",
   "edgeRequestId",
   "csrfInitialResponseRequestId",
@@ -156,6 +157,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "reasonKeys",
   "textLength",
   "parkedForMs",
+  "requestDurationMs",
 ]);
 
 /**

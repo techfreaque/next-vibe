@@ -34,6 +34,22 @@ export interface SttErrorDetails {
   isSecureContext?: boolean;
   promptDismissed?: boolean;
   requestDurationMs?: number;
+  /** True when the STT hook already logged this failure so callers do not double-log. */
+  alreadyLogged?: boolean;
+}
+
+/**
+ * Pure helper: dismissing a browser microphone permission prompt (`promptDismissed`)
+ * is an intentional user action with explicit retry guidance in the UI, so it logs at
+ * info; denied permissions and hardware/context failures stay at warn.
+ */
+export function classifyMicrophoneUnavailableLog(promptDismissed: boolean): {
+  level: "info" | "warn";
+  message: string;
+} {
+  return promptDismissed
+    ? { level: "info", message: "STT: Microphone prompt dismissed" }
+    : { level: "warn", message: "STT: Microphone stream unavailable" };
 }
 
 interface UseEdenAISpeechOptions {
@@ -261,7 +277,7 @@ export function useEdenAISpeech({
         const errorMsg = t("hooks.stt.endpoint-not-available");
         logger.error("STT: Endpoint not available", errorMsg);
         setError(errorMsg);
-        onError?.(errorMsg);
+        onError?.(errorMsg, { errorName: null, alreadyLogged: true });
         setIsProcessing(false);
         return;
       }
@@ -269,7 +285,10 @@ export function useEdenAISpeech({
       if (audioFiles.every((f) => f.size === 0)) {
         logger.error("STT: No valid audio files to submit");
         setError(t("hooks.stt.transcription-failed"));
-        onError?.(t("hooks.stt.transcription-failed"));
+        onError?.(t("hooks.stt.transcription-failed"), {
+          errorName: null,
+          alreadyLogged: true,
+        });
         setIsProcessing(false);
         return;
       }
@@ -309,7 +328,7 @@ export function useEdenAISpeech({
             logger.error("STT: Transcription failed", errorMessage);
             // Keep savedAudioFileRef so user can retry
             setError(errorMessage);
-            onError?.(errorMessage);
+            onError?.(errorMessage, { errorName: null, alreadyLogged: true });
             setIsProcessing(false);
           }
         },
@@ -331,7 +350,7 @@ export function useEdenAISpeech({
           );
           // Keep savedAudioFilesRef so user can retry
           setError(errorMessage);
-          onError?.(errorMessage);
+          onError?.(errorMessage, { errorName: null, alreadyLogged: true });
           setIsProcessing(false);
         },
       });
@@ -417,7 +436,7 @@ export function useEdenAISpeech({
           : t("hooks.stt.transcription-failed");
       logger.error("STT: Exception during transcription", parseError(err));
       setError(errorMsg);
-      onError?.(errorMsg);
+      onError?.(errorMsg, { errorName: null, alreadyLogged: true });
       setIsProcessing(false);
       // Don't cleanup so savedAudioFilesRef is preserved for retry
     }
@@ -493,7 +512,11 @@ export function useEdenAISpeech({
           (errorName === "NotAllowedError" ||
             errorName === "PermissionDeniedError") &&
           /dismissed/i.test(micResult.errorMessage ?? "");
-        logger.warn("STT: Microphone stream unavailable", {
+        const micLog = classifyMicrophoneUnavailableLog(promptDismissed);
+        const logFn = (
+          micLog.level === "info" ? logger.info : logger.warn
+        ).bind(logger);
+        logFn(micLog.message, {
           operation: "startRecording",
           errorName,
           errorMessage: micResult.errorMessage,
@@ -518,6 +541,7 @@ export function useEdenAISpeech({
           isSecureContext: diagnostics.isSecureContext,
           promptDismissed,
           requestDurationMs: durationMs,
+          alreadyLogged: true,
         });
         return;
       }
@@ -685,7 +709,7 @@ export function useEdenAISpeech({
         errorName,
       });
       setError(errorMsg);
-      onError?.(errorMsg, { errorName });
+      onError?.(errorMsg, { errorName, alreadyLogged: true });
       cleanup();
     }
   }, [logger, t, onError, cleanup, processRecording, sealCurrentChunk]);
