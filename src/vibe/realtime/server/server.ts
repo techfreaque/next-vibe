@@ -28,8 +28,6 @@ import "../remote-event-bridge/repository";
 import type { ServerWebSocket } from "bun";
 import { z } from "zod";
 
-import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
-
 import { coreEnv } from "../../core/env";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { CountryLanguageValues } from "../../core/i18n/core/config";
@@ -72,6 +70,7 @@ import {
   authorizeWsChannel,
   describeGuestLeadMismatch,
   describeSubscribeIdentity,
+  describeWsUpgradeCredentials,
   describeWsUpgradeOrigin,
   isRequestedUidLinkedLead,
 } from "./ws-channel-auth";
@@ -673,6 +672,10 @@ export function startWebSocketServer(
 
         if (!auth) {
           const cookieHeader = req.headers.get("cookie") ?? "";
+          const credentials = describeWsUpgradeCredentials(
+            cookieHeader,
+            url.searchParams,
+          );
           const userAgent = req.headers.get("user-agent") ?? undefined;
           const ip =
             req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
@@ -704,11 +707,8 @@ export function startWebSocketServer(
                 ? "browser"
                 : "non-browser",
             fetchSite: req.headers.get("sec-fetch-site"),
-            hasLeadCookie: cookieHeader
-              .split(";")
-              .some((entry) =>
-                entry.trimStart().startsWith(`${LEAD_ID_COOKIE_NAME}=`),
-              ),
+            hasLeadCookie: credentials.leadCookieState !== "absent",
+            ...credentials,
             userAgent,
             ...describeWsUpgradeOrigin(
               req.headers,
@@ -721,12 +721,6 @@ export function startWebSocketServer(
             // client's reconnect loop) versus its first attempt.
             clientRetry,
             hasCookieHeader: cookieHeader.length > 0,
-            cookieNames: cookieHeader
-              ? cookieHeader
-                  .split(";")
-                  .map((c) => c.trim().split("=")[0])
-                  .filter(Boolean)
-              : [],
             hasQueryToken: url.searchParams.has("token"),
             hasQueryLeadId: url.searchParams.has("leadId"),
           });
@@ -762,11 +756,16 @@ export function startWebSocketServer(
                 requestId,
               });
             } else {
+              const identity = describeSubscribeIdentity(user, channel);
               logger.warn("[WS] Upgrade channel denied", {
                 requestId,
                 channel,
                 socketAuthSource,
                 denial: access,
+                denialReason: access.reason,
+                identityMismatch: identity.identityMismatch,
+                browserHandshake,
+                clientRetry,
                 ip: securityIp,
               });
             }

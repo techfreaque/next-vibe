@@ -8,7 +8,11 @@ import { afterAll, beforeAll, describe, expect, it, mock, spyOn } from "bun:test
 import { eq, getTableColumns, type SQL, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 
-import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
+import {
+  AUTH_TOKEN_COOKIE_NAME,
+  CSRF_TOKEN_COOKIE_NAME,
+  LEAD_ID_COOKIE_NAME,
+} from "@/env/constants";
 
 import { chatThreads } from "../../agent/chat/db";
 import { ThreadModerationStatus } from "../../agent/chat/enum";
@@ -32,6 +36,7 @@ import {
   authorizeWsChannel,
   describeGuestLeadMismatch,
   describeSubscribeIdentity,
+  describeWsUpgradeCredentials,
   describeWsUpgradeOrigin,
 } from "./ws-channel-auth";
 
@@ -103,6 +108,31 @@ describe("WebSocket upgrade origin evidence", () => {
 });
 
 describe("WebSocket guest authentication", () => {
+  it("classifies the first lead credential and records no credential values", () => {
+    const cookie = [
+      `${AUTH_TOKEN_COOKIE_NAME}=fixture-session`,
+      `${LEAD_ID_COOKIE_NAME}=`,
+      `${LEAD_ID_COOKIE_NAME}=fixture-duplicate-lead`,
+      `${CSRF_TOKEN_COOKIE_NAME}=fixture-csrf`,
+    ].join("; ");
+    const query = new URLSearchParams("leadId=&leadId=fixture-query-lead");
+
+    expect(describeWsUpgradeCredentials(cookie, query)).toEqual({
+      leadCookieState: "empty",
+      leadQueryState: "empty",
+      sessionCookieState: "present",
+      csrfCookieState: "present",
+    });
+    expect(
+      describeWsUpgradeCredentials("unrelated=value", new URLSearchParams()),
+    ).toEqual({
+      leadCookieState: "absent",
+      leadQueryState: "absent",
+      sessionCookieState: "absent",
+      csrfCookieState: "absent",
+    });
+  });
+
   it("identifies an upgrade carrying only a lead cookie as a guest", async () => {
     const request = new Request("http://localhost/ws", {
       headers: { cookie: `${LEAD_ID_COOKIE_NAME}=${LEAD}` },

@@ -13,7 +13,11 @@
  *                              then the route's resolveChannel decides admission
  */
 
-import { AUTH_TOKEN_COOKIE_NAME, LEAD_ID_COOKIE_NAME } from "@/env/constants";
+import {
+  AUTH_TOKEN_COOKIE_NAME,
+  CSRF_TOKEN_COOKIE_NAME,
+  LEAD_ID_COOKIE_NAME,
+} from "@/env/constants";
 
 import {
   type CountryLanguage,
@@ -115,6 +119,40 @@ function parseCookieValue(
 ): string | undefined {
   const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${name}=([^;]*)`));
   return match?.[1];
+}
+
+function credentialState(
+  value: string | null | undefined,
+): "absent" | "empty" | "present" {
+  return value === null || value === undefined
+    ? "absent"
+    : value === ""
+      ? "empty"
+      : "present";
+}
+
+/** Mirror the authentication parser and record only credential presence. */
+export function describeWsUpgradeCredentials(
+  cookieHeader: string,
+  query: URLSearchParams,
+): {
+  leadCookieState: "absent" | "empty" | "present";
+  leadQueryState: "absent" | "empty" | "present";
+  sessionCookieState: "absent" | "empty" | "present";
+  csrfCookieState: "absent" | "empty" | "present";
+} {
+  return {
+    leadCookieState: credentialState(
+      parseCookieValue(cookieHeader, LEAD_ID_COOKIE_NAME),
+    ),
+    leadQueryState: credentialState(query.get("leadId")),
+    sessionCookieState: credentialState(
+      parseCookieValue(cookieHeader, AUTH_TOKEN_COOKIE_NAME),
+    ),
+    csrfCookieState: credentialState(
+      parseCookieValue(cookieHeader, CSRF_TOKEN_COOKIE_NAME),
+    ),
+  };
 }
 
 /**
