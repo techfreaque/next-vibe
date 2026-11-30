@@ -19,6 +19,7 @@ import { useEndpointCreate } from "next-vibe/unified-ui/hooks/use-endpoint-creat
 import { useCallback } from "react";
 
 import { scopedTranslation as chatScopedTranslation } from "../chat/i18n";
+import { audioPlaybackHref } from "../chat/storage/audio-playback-url";
 import {
   classifyPlayRejection,
   describeAudioElement,
@@ -301,7 +302,8 @@ export function useTTSAudio({
       // click; only a (never expected) missing one gets a fresh element.
       const audio = refs.player ?? new Audio();
       refs.player = audio;
-      audio.src = audioUrl;
+      audio.src = audioPlaybackHref(audioUrl);
+      const requestedSrc = audio.src;
       // The data URL is no longer needed once handed to the element.
       refs.audioQueue[nextIndex] = null;
 
@@ -450,7 +452,7 @@ export function useTTSAudio({
           const playbackReplaced =
             currentRefs !== refs ||
             currentRefs.player !== audio ||
-            audio.src !== audioUrl;
+            audio.src !== requestedSrc;
           const errMsg = err instanceof Error ? err.message : String(err);
           // Browser autoplay policy blocks audio outside user gesture — expected when
           // autoplay is enabled and user hasn't interacted recently.

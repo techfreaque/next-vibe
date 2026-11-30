@@ -3,24 +3,36 @@ import path from "node:path";
 
 import { afterAll, beforeAll, expect, mock, test } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 const threadId = "54f3349f-5d1b-4f8c-b063-eb9ab2971bb0";
 const leadId = "f03a097c-59aa-4ba6-8d30-b19fbe5ee563";
 const bytes = Buffer.from([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+const pcmBytes = Buffer.from([0, 0, 0xff, 0x7f, 0, 0x80]);
+const waveHeader = Buffer.from(
+  "524946462a00000057415645666d74201000000001000100c05d000080bb0000020010006461746106000000",
+  "hex",
+);
+const waveBytes = Buffer.concat([waveHeader, pcmBytes]);
 const cacheControl = "private, max-age=31536000, immutable";
 const fixtureEnv = { CHAT_STORAGE_TYPE: "filesystem", CHAT_STORAGE_PATH: "" };
+const noThread = { limit: (): Promise<[]> => Promise.resolve([]) };
+const filteredThreads = { where: (): typeof noThread => noThread };
+const threadQuery = { from: (): typeof filteredThreads => filteredThreads };
 void mock.module("../../../../../env", () => ({ agentEnv: fixtureEnv }));
 void mock.module("next-vibe/database", () => ({
+  retryPgliteOperation: async <T>(operation: () => PromiseLike<T>): Promise<T> =>
+    operation(),
   db: {
-    select: () => ({
-      from: () => ({ where: () => ({ limit: () => Promise.resolve([]) }) }),
-    }),
+    select: (): typeof threadQuery => threadQuery,
   },
 }));
 void mock.module("next-vibe/identity/auth/repository", () => ({
   AuthRepository: {
-    getAuthMinimalUser: (_roles: readonly string[], { request }: { request: Request }) =>
+    getAuthMinimalUser: (
+      ...[, { request }]: [readonly string[], { request: Request }]
+    ): Promise<JWTPublicPayloadType> =>
       Promise.resolve({
         isPublic: true,
         leadId: request.headers.get("X-Fixture-Lead") ?? "",
@@ -34,6 +46,7 @@ let requestFile: (
   headers?: HeadersInit,
   owner?: boolean,
   query?: string,
+  kind?: "video" | "pcm",
 ) => Promise<Response | undefined>;
 let storedFileUrl: string;
 let storedFilename: string;
@@ -50,16 +63,29 @@ beforeAll(async () => {
   });
   storedFileUrl = stored.url;
   storedFilename = stored.metadata.filename;
+  const pcm = await storage.uploadFile(pcmBytes, {
+    threadId,
+    filename: "speech.pcm",
+    mimeType: "audio/pcm",
+    leadId,
+  });
   const { wrapNextApiRoute } = await import("next-vibe/platforms/web/frameworks/tanstack-start/nextjs-compat-wrapper");
   const handlers = wrapNextApiRoute(() => import("./route"));
-  requestFile = (method, headers, owner = true, query = "") => {
+  requestFile = (
+    method,
+    headers,
+    owner = true,
+    query = "",
+    kind = "video",
+  ): Promise<Response | undefined> => {
+    const file = kind === "pcm" ? pcm : stored;
     const requestHeaders = new Headers(headers);
     if (owner) {
       requestHeaders.set("X-Fixture-Lead", leadId);
     }
     return Promise.resolve(handlers[method]?.({
-      request: new Request(`http://localhost${stored.url}${query}`, { method, headers: requestHeaders }),
-      params: { locale: defaultLocale, threadId, filename: stored.metadata.filename },
+      request: new Request(`http://localhost${file.url}${query}`, { method, headers: requestHeaders }),
+      params: { locale: defaultLocale, threadId, filename: file.metadata.filename },
     }));
   };
 });
@@ -148,6 +174,100 @@ test("a stranger cannot read bytes or learn the file size", async () => {
   expect(head?.status).toBe(404);
   expect(head?.headers.get("Accept-Ranges")).toBeNull();
   expect(head?.body).toBeNull();
+});
+
+test.each<HeadersInit>([
+  {},
+  { Range: "bytes=0-1", "If-Range": '"old"' },
+])(
+  "a PCM preview sends WAV and preserves raw access and downloads for %j",
+  async (headers) => {
+    const preview = await requestFile(
+      "GET",
+      headers,
+      true,
+      "?audioPreview=wav",
+      "pcm",
+    );
+    expect(preview?.status).toBe(200);
+    expect(preview?.headers.get("Content-Type")).toBe("audio/wav");
+    expect(preview?.headers.get("Content-Range")).toBeNull();
+    expect(preview?.headers.get("Content-Length")).toBe(
+      String(waveBytes.length),
+    );
+    expect(await preview?.arrayBuffer()).toEqual(
+      Uint8Array.from(waveBytes).buffer,
+    );
+
+    const raw = await requestFile("GET", {}, true, "", "pcm");
+    expect(raw?.headers.get("Content-Type")).toBe("audio/pcm");
+    expect(await raw?.bytes()).toEqual(new Uint8Array(pcmBytes));
+
+    const download = await requestFile(
+      "GET",
+      {},
+      true,
+      "?audioPreview=wav&download=speech.pcm",
+      "pcm",
+    );
+    expect(download?.headers.get("Content-Type")).toBe("audio/pcm");
+    expect(download?.headers.get("Content-Disposition")).toContain(
+      'filename="speech.pcm"',
+    );
+    expect(await download?.bytes()).toEqual(new Uint8Array(pcmBytes));
+  },
+);
+
+test.each([
+  { range: "bytes=0-1", start: 0, end: 1 },
+  { range: "bytes=42-45", start: 42, end: 45 },
+  { range: "bytes=45-", start: 45, end: 49 },
+  { range: "bytes=-2", start: 48, end: 49 },
+])(
+  "serves $range against the WAV representation",
+  async ({ range, start, end }) => {
+    const response = await requestFile(
+      "GET",
+      { Range: range },
+      true,
+      "?audioPreview=wav",
+      "pcm",
+    );
+    expect(response?.status).toBe(206);
+    expect(response?.headers.get("Content-Type")).toBe("audio/wav");
+    expect(response?.headers.get("Content-Range")).toBe(
+      `bytes ${start}-${end}/${waveBytes.length}`,
+    );
+    expect(response?.headers.get("Content-Length")).toBe(String(end - start + 1));
+    expect(await response?.arrayBuffer()).toEqual(
+      Uint8Array.from(waveBytes.subarray(start, end + 1)).buffer,
+    );
+  },
+);
+
+test("PCM preview HEAD and unsatisfiable ranges describe the WAV size only to the owner", async () => {
+  const query = "?audioPreview=wav";
+  const head = await requestFile(
+    "HEAD",
+    { Range: "bytes=0-1" },
+    true,
+    query,
+    "pcm",
+  );
+  expect(head?.status).toBe(200);
+  expect(head?.headers.get("Content-Type")).toBe("audio/wav");
+  expect(head?.headers.get("Content-Length")).toBe(String(waveBytes.length));
+  expect(head?.body).toBeNull();
+
+  const headers = { Range: `bytes=${waveBytes.length}-` };
+  const unsatisfiable = await requestFile("GET", headers, true, query, "pcm");
+  expect(unsatisfiable?.status).toBe(416);
+  expect(unsatisfiable?.headers.get("Content-Range")).toBe(
+    `bytes */${waveBytes.length}`,
+  );
+  const denied = await requestFile("GET", headers, false, query, "pcm");
+  expect(denied?.status).toBe(404);
+  expect(denied?.headers.get("Content-Range")).toBeNull();
 });
 
 test("a signed generated-media URL serves ranges and keeps its cache policy", async () => {

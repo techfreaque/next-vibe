@@ -26,6 +26,10 @@ import { SKILL_AVATAR_STORAGE_NAMESPACE } from "../../../../../skills/constants"
 import { chatFolders, chatThreads } from "../../../../db";
 import { canViewThread } from "../../../../permissions/permissions";
 import {
+  PCM_PLAYBACK_FORMAT,
+  PCM_PLAYBACK_PARAM,
+} from "../../../../storage/audio-playback-url";
+import {
   attachmentDisposition,
   DOWNLOAD_NAME_PARAM,
   sanitizeDownloadName,
@@ -308,30 +312,44 @@ export class ChatFileRepository {
       );
       // ?download=<name>: the Media Studio download button asks for a
       // readable name; without it browsers keep `<uuid>.mp4` or a temp name.
-      const requestedName = new URL(request.url).searchParams.get(
-        DOWNLOAD_NAME_PARAM,
-      );
+      const query = new URL(request.url).searchParams;
+      const requestedName = query.get(DOWNLOAD_NAME_PARAM);
       const downloadName =
         source && requestedName
           ? sanitizeDownloadName(requestedName, source.filename)
           : null;
+      const pcmPreview =
+        !query.has(DOWNLOAD_NAME_PARAM) &&
+        source?.contentType === "audio/pcm" &&
+        source.filename.toLowerCase().endsWith(".pcm") &&
+        query.get(PCM_PLAYBACK_PARAM) === PCM_PLAYBACK_FORMAT;
       const response =
         source &&
-        (await serveStoredFile(source, request, {
-          ...headers,
-          ...fileResponseSecurityHeaders(source.contentType),
-          ...(downloadName
-            ? { "Content-Disposition": attachmentDisposition(downloadName) }
-            : {}),
-        }));
+        (await serveStoredFile(
+          source,
+          request,
+          {
+            ...headers,
+            ...fileResponseSecurityHeaders(source.contentType),
+            ...(downloadName
+              ? { "Content-Disposition": attachmentDisposition(downloadName) }
+              : {}),
+          },
+          pcmPreview,
+        ));
       if (source && !response) {
-        logger.error("File not found in object storage", {
-          storageType: agentEnv.CHAT_STORAGE_TYPE,
-          operation: "serve-content",
-          hasRange: request.headers.has("range"),
-          method: request.method,
-          fileMimeType: source.contentType,
-        });
+        logger.error(
+          pcmPreview
+            ? "PCM speech preview could not be served"
+            : "File not found in object storage",
+          {
+            storageType: agentEnv.CHAT_STORAGE_TYPE,
+            operation: "serve-content",
+            hasRange: request.headers.has("range"),
+            method: request.method,
+            fileMimeType: source.contentType,
+          },
+        );
       }
       return response ? createStreamingResponse(response) : notFound();
     }

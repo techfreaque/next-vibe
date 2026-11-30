@@ -1,6 +1,7 @@
 import { expect, it } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { buildStorageFilePath } from "../../../chat/storage/storage-url";
 import { SILENT_WAV_DATA_URI } from "../../../text-to-speech/audio-diagnostics";
 import { AudioQueueManager } from "./audio-queue";
 
@@ -35,7 +36,9 @@ it("uses the player unlocked during the gesture for every streamed chunk", async
     removeAttribute(): void {
       this.src = "";
     }
-    load(): void {}
+    load(): void {
+      // The fixture keeps an immediately playable source.
+    }
   }
   const audio = Object.getOwnPropertyDescriptor(globalThis, "Audio");
   const media = Object.getOwnPropertyDescriptor(globalThis, "HTMLMediaElement");
@@ -53,15 +56,16 @@ it("uses the player unlocked during the gesture for every streamed chunk", async
     queue.primeForGesture();
     queue.stop();
     gesture = false;
+    const pcm = buildStorageFilePath("fixture-thread", "voice-reply.pcm");
     queue.enqueue("data:audio/mpeg;base64,YQ==", 0, logger);
-    queue.enqueue("data:audio/mpeg;base64,Yg==", 1, logger);
+    queue.enqueue(pcm, 1, logger);
     players[0]?.dispatchEvent(new Event("ended"));
     await Promise.resolve();
     expect(players).toHaveLength(1);
     expect(played).toEqual([
       SILENT_WAV_DATA_URI,
       "data:audio/mpeg;base64,YQ==",
-      "data:audio/mpeg;base64,Yg==",
+      `${pcm}?audioPreview=wav`,
     ]);
     players[0]?.dispatchEvent(new Event("ended"));
   } finally {

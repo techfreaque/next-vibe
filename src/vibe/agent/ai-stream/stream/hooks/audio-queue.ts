@@ -10,6 +10,7 @@
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { getUserActivation } from "next-vibe/ui/lib/media";
 
+import { audioPlaybackHref } from "../../../chat/storage/audio-playback-url";
 import {
   classifyPlayRejection,
   describeAudioElement,
@@ -189,7 +190,7 @@ export class AudioQueueManager {
     });
 
     // Start loading
-    audio.src = audioData;
+    audio.src = audioPlaybackHref(audioData);
     audio.load();
 
     try {
@@ -371,7 +372,7 @@ export class AudioQueueManager {
 
       if (this.gesturePlayer) {
         audio = this.gesturePlayer;
-        audio.src = audioData;
+        audio.src = audioPlaybackHref(audioData);
       } else if (audio) {
         // Use preloaded audio - it's ready to play immediately
         this.preloadedAudio.delete(chunkIndex);
@@ -379,7 +380,7 @@ export class AudioQueueManager {
         // No preloaded audio - create and wait for it to be ready
         audio = new Audio();
         audio.preload = "auto";
-        audio.src = audioData;
+        audio.src = audioPlaybackHref(audioData);
       }
 
       this.currentAudio = audio;

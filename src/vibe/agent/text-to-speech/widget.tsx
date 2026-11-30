@@ -34,7 +34,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CONTENT_TIER_ORDER } from "@/_pages/models/_shared/model-facts";
 import { tierName } from "@/_pages/models/_shared/model-format";
 
+import { audioPlaybackHref } from "../chat/storage/audio-playback-url";
+import { fileExtension } from "../chat/storage/download-name";
 import { resolveMediaSrc } from "../chat/storage/media-src";
+import { parseStorageFileRef } from "../chat/storage/storage-url";
 import type { AgentEnvAvailability } from "../env-availability";
 import { useProviderAvailability } from "../env-availability-store";
 import { isModelProviderAvailable } from "../models/models";
@@ -155,7 +158,7 @@ export function TextToSpeechContainer({
       return;
     }
 
-    const audio = new Audio(currentAudioUrl);
+    const audio = new Audio(audioPlaybackHref(currentAudioUrl));
     audioRef.current = audio;
 
     audio.addEventListener("loadedmetadata", () => {
@@ -392,7 +395,11 @@ export function TextToSpeechContainer({
               </Button>
               <ExternalLink
                 href={currentAudioUrl}
-                download="generated-speech.mp3"
+                download={`generated-speech.${
+                  fileExtension(
+                    parseStorageFileRef(currentAudioUrl)?.filename ?? "",
+                  ) ?? "mp3"
+                }`}
                 target="_blank"
                 rel="noreferrer"
               >
