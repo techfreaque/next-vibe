@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { jsonSchema, type JSONSchema7, tool, type ToolSet } from "ai";
+import { asSchema, jsonSchema, type JSONSchema7, tool, type ToolSet } from "ai";
 import { type ToolExecutionContext } from "next-vibe/core/execution-context";
 import { z } from "zod";
 
@@ -35,6 +35,7 @@ import { parseError } from "../../core/utils/parse-error";
 import {
   CallbackMode,
   CallbackModeDB,
+  type CallbackModeValue,
   EXECUTE_TOOL_ALIAS,
 } from "../../execute-tool/constants";
 import type { JwtPayloadType } from "../../identity/auth/types";
@@ -47,6 +48,7 @@ import {
 import { Platform } from "../platforms";
 import {
   rawToolArgumentSchema,
+  toolCallbackModes,
   toolSchemaSummary,
   unknownToolFields,
 } from "./tool-arguments";
@@ -716,11 +718,24 @@ function buildToolCatalog(
     description: string;
     credits: number;
   }>,
+  callbackModes: readonly CallbackModeValue[],
 ): string {
+  const modeDescriptions: Record<CallbackModeValue, string> = {
+    [CallbackMode.WAIT]: "sync result",
+    [CallbackMode.DETACH]: "fire-forget+taskId",
+    [CallbackMode.WAKE_UP]: "async-revival",
+    [CallbackMode.END_LOOP]: "stop-turn",
+    [CallbackMode.APPROVE]: "request confirmation",
+  };
+  const supportsCallbacks = callbackModes.length > 0;
   const lines: string[] = [
     "<tool-catalog>",
-    "Execute any tool via: execute-tool({ toolName, input, callbackMode? })",
-    "callbackMode: leave the field out=sync result | detach=fire-forget+taskId | wakeUp=async-revival | endLoop=stop-turn",
+    supportsCallbacks
+      ? "Execute any tool via: execute-tool({ toolName, input, callbackMode? })"
+      : "Execute any tool via: execute-tool({ toolName, input })",
+    supportsCallbacks
+      ? `Omit callbackMode for a synchronous result. Available modes: ${callbackModes.map((mode) => `${mode}=${modeDescriptions[mode]}`).join(" | ")}`
+      : "Tool calls run synchronously in this conversation. Omit callbackMode.",
     "",
   ];
   for (const e of localEntries) {
@@ -996,9 +1011,12 @@ export async function loadTools(params: {
     };
 
     // ── Inject tool catalog into system prompt ─────────────────────────────────
+    const executeToolSchema = await asSchema(executeTool.inputSchema)
+      .jsonSchema;
     const catalogText = buildToolCatalog(
       localCatalogEntries,
       remoteCatalogEntries,
+      toolCallbackModes(executeToolSchema),
     );
     const enrichedSystemPrompt = `${params.systemPrompt}\n\n${catalogText}`;
 

@@ -7,6 +7,7 @@ import { WidgetDataSchema } from "../../core/utils/json";
 import {
   CallbackMode,
   CallbackModeDB,
+  type CallbackModeValue,
   EXECUTE_TOOL_ALIAS,
 } from "../../execute-tool/constants";
 
@@ -21,6 +22,15 @@ export function toolSchemaSummary(schema: JSONSchema7): string {
     },
   );
   return fields.length ? `{ ${fields.join(", ")} }` : "{}";
+}
+
+/** Dispatch modes the caller's actual tool schema offers. */
+export function toolCallbackModes(schema: JSONSchema7): CallbackModeValue[] {
+  const field = schema.properties?.callbackMode;
+  if (!field || typeof field === "boolean") {
+    return [];
+  }
+  return CallbackModeDB.filter((mode) => field.enum?.includes(mode));
 }
 
 function isRecord(value: WidgetData): value is Record<string, WidgetData> {
@@ -74,6 +84,9 @@ export function unknownToolFields(
   schema: FieldSchema,
   value: WidgetData,
   path: string,
+  callbackModes: readonly CallbackModeValue[] = typeof schema === "boolean"
+    ? []
+    : toolCallbackModes(schema),
 ): string[] {
   if (typeof schema === "boolean") {
     return [];
@@ -83,7 +96,7 @@ export function unknownToolFields(
       matchesVariant(part, value),
     );
     const alternatives = variants.map((part) =>
-      unknownToolFields(part, value, path),
+      unknownToolFields(part, value, path, callbackModes),
     );
     return alternatives.toSorted((a, b) => a.length - b.length)[0] ?? [];
   }
@@ -97,7 +110,7 @@ export function unknownToolFields(
     if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
       try {
         const decoded: WidgetData = JSON.parse(trimmed);
-        return unknownToolFields(schema, decoded, path);
+        return unknownToolFields(schema, decoded, path, callbackModes);
       } catch {
         return [];
       }
@@ -109,7 +122,9 @@ export function unknownToolFields(
       const item = Array.isArray(items)
         ? (items[i] ?? schema.additionalItems)
         : items;
-      return item ? unknownToolFields(item, entry, `${path}[${i}]`) : [];
+      return item
+        ? unknownToolFields(item, entry, `${path}[${i}]`, callbackModes)
+        : [];
     });
   }
   if (!isRecord(value)) {
@@ -134,16 +149,22 @@ export function unknownToolFields(
       unknown.push(`'${key}'`);
       if (/^end[_-]?loop$/i.test(key)) {
         hints.push(
-          `Use top-level callbackMode: "${CallbackMode.END_LOOP}" to end the turn`,
+          callbackModes.includes(CallbackMode.END_LOOP)
+            ? `Use top-level callbackMode: "${CallbackMode.END_LOOP}" to end the turn`
+            : `Omit ${key} from ${path}`,
         );
       } else if (/^callback[_-]?mode$/i.test(key)) {
         hints.push(
-          `Set callbackMode at the top level: ${CallbackModeDB.join("|")}`,
+          callbackModes.length > 0
+            ? `Set callbackMode at the top level: ${callbackModes.join("|")}`
+            : `Omit ${key} from ${path}`,
         );
       }
       return [];
     }
-    return nested ? unknownToolFields(nested, entry, `${path}.${key}`) : [];
+    return nested
+      ? unknownToolFields(nested, entry, `${path}.${key}`, callbackModes)
+      : [];
   });
   if (unknown.length === 0) {
     return nestedIssues;
@@ -161,6 +182,7 @@ export function rawToolArgumentSchema(
   validator: z.ZodType,
   normalize?: (args: Record<string, WidgetData>) => Record<string, WidgetData>,
 ): z.ZodRecord<z.ZodString, typeof WidgetDataSchema> {
+  const callbackModes = toolCallbackModes(schema);
   return z
     .record(z.string(), WidgetDataSchema, {
       error: () =>
@@ -168,7 +190,12 @@ export function rawToolArgumentSchema(
     })
     .superRefine((raw, ctx) => {
       const args = normalize?.(raw) ?? raw;
-      for (const message of unknownToolFields(schema, args, "arguments")) {
+      for (const message of unknownToolFields(
+        schema,
+        args,
+        "arguments",
+        callbackModes,
+      )) {
         ctx.addIssue({ code: "custom", message });
       }
       const modeField = schema.properties?.callbackMode;
@@ -200,7 +227,11 @@ export function rawToolArgumentSchema(
         ctx.addIssue({
           code: "custom",
           path: ["input", "callbackMode"],
-          message: `Misplaced callbackMode in input. Set it at the top level. Expected ${toolSchemaSummary(schema)}`,
+          message: `Misplaced callbackMode in input. ${
+            callbackModes.length > 0
+              ? `Set it at the top level: ${callbackModes.join("|")}.`
+              : "Omit callbackMode for this call."
+          } Expected ${toolSchemaSummary(schema)}`,
         });
       }
       const parsed = validator.safeParse(args);

@@ -1,10 +1,20 @@
-import { describe, expect, it } from "bun:test";
-import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
-import { UserPermissionRole } from "next-vibe/identity/roles/enum";
+import { describe, expect, it, spyOn } from "bun:test";
+import {
+  DefaultFolderId,
+  rootlessToolExecutionContext,
+} from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type {
+  JwtPrivatePayloadType,
+  JWTPublicPayloadType,
+} from "next-vibe/identity/auth/types";
+import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
+import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
 import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
 import { CallbackModeDB } from "../../execute-tool/constants";
+import * as inferenceState from "../../remote-connection/inference-state";
 import {
   rawToolArgumentSchema,
   safeToolIssues,
@@ -12,7 +22,7 @@ import {
   unknownToolFields,
 } from "./tool-arguments";
 import { toolInputToJsonSchema } from "./tool-json-schema";
-import { modelTargetIssues } from "./tools-loader";
+import { loadTools, modelTargetIssues } from "./tools-loader";
 
 const dispatch = z.object({
   toolName: z.string(),
@@ -30,6 +40,69 @@ const rename = z.object({
 });
 
 describe("model tool arguments", () => {
+  it("tells a guest to omit a callback mode the tool schema never offered", () => {
+    const guestDispatch = dispatch.omit({ callbackMode: true });
+    const guestArguments = rawToolArgumentSchema(
+      toolInputToJsonSchema(guestDispatch),
+      guestDispatch,
+      normalizeExecuteToolArgs,
+    );
+    const renameCall = {
+      toolName: "rename-thread",
+      input: { title: "Plans", description: "A weekend itinerary" },
+    };
+    const rootCallback = guestArguments.safeParse({
+      ...renameCall,
+      callbackMode: "endLoop",
+    });
+    const nestedCallback = guestArguments.safeParse({
+      ...renameCall,
+      input: { ...renameCall.input, callbackMode: "endLoop" },
+    });
+
+    expect(rootCallback.error?.message).toContain("Omit callbackMode");
+    expect(rootCallback.error?.message).not.toContain("Set callbackMode");
+    expect(nestedCallback.error?.message).toContain("Omit callbackMode");
+    expect(guestArguments.safeParse(renameCall).success).toBe(true);
+  });
+
+  it("advertises only the callback modes the tool schema exposes", async () => {
+    const guest: JWTPublicPayloadType = {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    };
+    const account: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const toolExecutionContext = rootlessToolExecutionContext();
+    toolExecutionContext.rootFolderId = DefaultFolderId.INCOGNITO;
+    const options = {
+      requestedTools: ["rename-thread"],
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      systemPrompt: "offline fixture",
+      toolExecutionContext,
+    };
+    const readInferenceState = spyOn(
+      inferenceState,
+      "getInstanceInferenceState",
+    ).mockResolvedValue({ hasSystem: false, forceSystem: false });
+    const [guestTools, accountTools] = await Promise.all([
+      loadTools({ ...options, user: guest }),
+      loadTools({ ...options, user: account }),
+    ]).finally(() => readInferenceState.mockRestore());
+
+    expect(guestTools.systemPrompt).toContain("Omit callbackMode.");
+    expect(guestTools.systemPrompt).not.toContain("callbackMode?");
+    expect(accountTools.systemPrompt).toContain("endLoop=stop-turn");
+    expect(accountTools.systemPrompt).not.toContain("detach=fire-forget");
+    expect(accountTools.systemPrompt).not.toContain("wakeUp=async-revival");
+  });
+
   it("keeps omitted defaults and recognized spelling variants exactly as sent", () => {
     expect(argumentsSchema.parse({ toolName: "rename-thread" })).toEqual({
       toolName: "rename-thread",
