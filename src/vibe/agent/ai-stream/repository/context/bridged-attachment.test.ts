@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, it } from "bun:test";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import {
   DefaultFolderId,
   rootlessToolExecutionContext,
@@ -15,7 +16,8 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import type { ChatMessage } from "../../../chat/db";
 import { ChatMessageRole } from "../../../chat/enum";
-import { getChatModelById } from "../../models";
+import type { AgentEnvAvailability } from "../../../env-availability";
+import { chatModelOptionsPool, getChatModelById } from "../../models";
 import { ChatModelId } from "../../models-definitions";
 import type { MessageVariant } from "../core/modality-resolver";
 import {
@@ -23,6 +25,7 @@ import {
   attachmentPartOptions,
   cachedAttachmentDescription,
 } from "./bridged-attachment";
+import { supportsAttachmentNatively } from "./attachments";
 import { toAiSdkMessages } from "./convert";
 
 function variant(content: string, attachmentId?: string): MessageVariant {
@@ -124,6 +127,98 @@ describe("toAiSdkMessages reuses cached bridge descriptions", () => {
     expect(serialized).toContain(
       "[video attachment - system-injected vision description (you cannot see the raw file)]:\\na spinning cube",
     );
+    expect(serialized).not.toContain('"type":"file"');
+  });
+});
+
+describe("text-only models never get raw images", () => {
+  // Prod 2026-11-30: Artemis 31B was flagged image-capable (NanoGPT lists its
+  // Gemma 4 base as vision), so a later turn in a thread whose first turn had
+  // already bridged the image sent the raw image instead, and NanoGPT failed
+  // with "No available route for this model supports non-text media input".
+  const image = {
+    id: "att-image",
+    url: "https://example.invalid/never-fetched.png",
+    filename: "picture.png",
+    mimeType: "image/png",
+    size: 10,
+  };
+
+  it("Artemis 31B is text-only on every route", () => {
+    const routes = chatModelOptionsPool.filter(
+      (option) => option.id === ChatModelId.DRUMMER_ARTEMIS_31B,
+    );
+    expect(routes.length).toBeGreaterThan(0);
+    for (const option of routes) {
+      expect(supportsAttachmentNatively(image, option)).toBe(false);
+    }
+  });
+
+  it("Artemis 31B is never picked as a vision bridge", async () => {
+    const { filterImageVisionModels } = await import("../../vision-models");
+    const everything: AgentEnvAvailability = {
+      openRouter: true,
+      claudeCode: false,
+      voice: false,
+      braveSearch: false,
+      mojeekSearch: false,
+      yepSearch: false,
+      kagiSearch: false,
+      anySearch: false,
+      uncensoredAI: true,
+      freedomGPT: false,
+      gabAI: false,
+      veniceAI: true,
+      nanoGPT: true,
+      scrappey: false,
+      openAiImages: false,
+      openAiStt: false,
+      replicate: false,
+      falAi: false,
+      modelsLab: false,
+      edenAiStt: false,
+      deepgram: false,
+      openAiTts: false,
+      edenAiTts: false,
+      elevenlabs: false,
+      unbottledSystem: true,
+      unbottledForce: false,
+    };
+    const pool = filterImageVisionModels(
+      null,
+      {
+        isPublic: true,
+        leadId: "00000000-0000-4000-8000-000000000001",
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      everything,
+    );
+    expect(pool.length).toBeGreaterThan(0);
+    expect(pool.map((option) => String(option.id))).not.toContain(
+      ChatModelId.DRUMMER_ARTEMIS_31B,
+    );
+  });
+
+  it("an earlier image reaches it as the stored vision description", async () => {
+    const textOnly = getChatModelById(ChatModelId.DRUMMER_ARTEMIS_31B);
+    const visionVariant: MessageVariant = {
+      ...variant("a red bicycle against a brick wall"),
+      bridgeType: "vision",
+    };
+    const result = await toAiSdkMessages(
+      [userMessage([image], [visionVariant])],
+      createEndpointLogger(false, defaultLocale),
+      "UTC",
+      DefaultFolderId.PRIVATE,
+      textOnly,
+      false,
+      rootlessToolExecutionContext(),
+    );
+    const serialized = JSON.stringify(result);
+    expect(serialized).toContain(
+      "[image attachment - system-injected vision description (you cannot see the raw file)]:\\na red bicycle against a brick wall",
+    );
+    expect(serialized).not.toContain('"type":"image"');
     expect(serialized).not.toContain('"type":"file"');
   });
 });

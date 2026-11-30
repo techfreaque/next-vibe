@@ -32,6 +32,30 @@ describe("NanoGPT cache tariffs", () => {
   });
 });
 
+describe("NanoGPT input modalities", () => {
+  it("keeps a route that rejects images text-only even when NanoGPT lists vision", async () => {
+    // Prod 2026-11-30: Artemis is listed text+image, but NanoGPT answered an
+    // image turn with "No available route for this model supports non-text
+    // media input". A vision flag here skips the gap fill for it.
+    const pricing = { unit: "per_million_tokens", prompt: 0.1, completion: 0.45 };
+    const architecture = { input_modalities: ["text", "image"], output_modalities: ["text"] };
+    const transport = spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json({data: [
+      { id: "TheDrummer/Artemis-v1.1", pricing, architecture },
+      { id: "deepseek/deepseek-v4.1-flash-uncensored", pricing, architecture },
+    ]})).mockResolvedValueOnce(Response.json({data: []}));
+    try {
+      const result = await new NanoGptPriceFetcher().fetch(createEndpointLogger(false, defaultLocale));
+      const inputsOf = (enumKey: string): string | undefined =>
+        result.modalityUpdates?.find((update) => update.enumKey === enumKey)?.inputs.join(",");
+      expect(inputsOf("DRUMMER_ARTEMIS_31B") ?? "text").toBe("text");
+      // Other listed vision models keep their image input.
+      expect(inputsOf("VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED")).toBe("text,image");
+    } finally {
+      transport.mockRestore();
+    }
+  });
+});
+
 describe("NanoGPT speech prices", () => {
   it("refreshes the Qwen3 flat whole-second tariff and rounds fallback billing", async () => {
     const id = "qwen/qwen3-asr-0.6b";

@@ -6646,14 +6646,17 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     // TheDrummer's Gemma 4 31B roleplay/fiction finetune. Probed 2026-11-13:
     // writes explicit adult and grimdark scenes without refusing, native tool
     // calls work. v1.1 kept over the newer v1.2 route (v1.2: 64K context, no
-    // tools, single host that timed out on the probe).
+    // tools, single host that timed out on the probe). Text-only: NanoGPT lists
+    // image input (the Gemma 4 base), but its route rejects any image with
+    // "No available route for this model supports non-text media input"
+    // (prod 2026-11-30), so images reach it through the vision gap fill.
     name: "Artemis 31B",
     by: "theDrummer",
     description: "chat.models.descriptions.drummerArtemis31b",
     parameterCount: 31,
     contextWindow: 262144, // updated: 2026-11-13 from nano-gpt-api
     icon: "theater",
-    inputs: ["text", "image"], // updated: 2026-11-13 from nano-gpt-api
+    inputs: ["text"], // NanoGPT route rejects images (verified 2026-11-30)
     outputs: ["text"], // updated: 2026-11-13 from nano-gpt-api
     providers: [
       {
@@ -6682,7 +6685,6 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       ModelUtility.CREATIVE,
       ModelUtility.ADULT_EXPLICIT,
       ModelUtility.CHAT,
-      ModelUtility.VISION,
     ],
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,

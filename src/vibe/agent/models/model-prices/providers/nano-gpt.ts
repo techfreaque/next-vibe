@@ -184,6 +184,18 @@ function readNanoTariffs(
   return tiers;
 }
 
+/**
+ * Models NanoGPT lists as image-capable (the base model's architecture) whose
+ * routes reject every image: "No available route for this model supports
+ * non-text media input" (HTTP 400). They stay text-only here, or the next
+ * price run would flag them as vision models again and image turns would skip
+ * the vision gap fill and fail at the provider.
+ */
+const TEXT_ONLY_DESPITE_LISTING: ReadonlySet<string> = new Set([
+  // TheDrummer's Gemma 4 finetune; prod 2026-11-30.
+  "TheDrummer/Artemis-v1.1",
+]);
+
 function toTokenEntry(model: NanoGptChatModel): TokenPriceEntry | undefined {
   const pricing = model.pricing;
   if (
@@ -196,11 +208,11 @@ function toTokenEntry(model: NanoGptChatModel): TokenPriceEntry | undefined {
   ) {
     return undefined;
   }
-  const inputs: Modality[] = model.architecture?.input_modalities?.includes(
-    "image",
-  )
-    ? ["text", "image"]
-    : ["text"];
+  const inputs: Modality[] =
+    model.architecture?.input_modalities?.includes("image") &&
+    !TEXT_ONLY_DESPITE_LISTING.has(model.id)
+      ? ["text", "image"]
+      : ["text"];
   return {
     input: pricing.prompt,
     pricingTiers: readNanoTariffs(pricing),

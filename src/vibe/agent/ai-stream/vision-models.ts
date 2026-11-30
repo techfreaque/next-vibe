@@ -400,9 +400,6 @@ const imageVisionModelOptionsIndex: Record<
     makeImageVisionOption(
       ImageVisionModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
     ),
-  [ImageVisionModelId.DRUMMER_ARTEMIS_31B]: makeImageVisionOption(
-    ImageVisionModelId.DRUMMER_ARTEMIS_31B,
-  ),
 };
 
 const videoVisionModelOptionsIndex: Record<
