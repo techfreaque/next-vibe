@@ -9,6 +9,7 @@ One folder per feature. `definition.ts` defines the contract, `route.ts` wires i
 [![TypeScript](https://img.shields.io/badge/TypeScript-7_/_TSGO-blue)](https://www.typescriptlang.org/)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-blue)](https://react.dev/)
+[![techfreaque/next-vibe MCP server](https://glama.ai/mcp/servers/techfreaque/next-vibe/badges/score.svg)](https://glama.ai/mcp/servers/techfreaque/next-vibe)
 
 > **The spiritual successor to WordPress - for the AI era.** Fork it, own it, build your platform. No vendor lock-in. No black box. You own every line.
 
