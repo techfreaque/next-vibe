@@ -30,6 +30,8 @@ interface GeoCache {
   version: string | null;
   checkedAt: number;
   loading: Promise<GeoTable | null> | null;
+  refreshPhase?: "version-query" | "table-query" | "decode";
+  refreshStartedAt?: number;
 }
 
 declare global {
@@ -54,6 +56,8 @@ export function clientIpFromHeaders(headers: Headers): string | undefined {
 
 async function refresh(logger: EndpointLogger): Promise<GeoTable | null> {
   const state = cache();
+  state.refreshStartedAt = performance.now();
+  state.refreshPhase = "version-query";
   try {
     const [head] = await db
       .select({ version: geoIpDatabases.version })
@@ -70,6 +74,7 @@ async function refresh(logger: EndpointLogger): Promise<GeoTable | null> {
       state.checkedAt = Date.now();
       return state.table;
     }
+    state.refreshPhase = "table-query";
     const [row] = await db
       .select({ version: geoIpDatabases.version, data: geoIpDatabases.data })
       .from(geoIpDatabases)
@@ -77,6 +82,7 @@ async function refresh(logger: EndpointLogger): Promise<GeoTable | null> {
       .limit(1);
     // A cold load can happen on either the request or the cron path. Keep
     // decompression of the multi-megabyte table off the server event loop.
+    state.refreshPhase = "decode";
     const table = row
       ? decodeGeoTable(await inflateGeoTable(Buffer.from(row.data, "base64")))
       : null;
@@ -106,6 +112,8 @@ export async function geoTableNow(
   }
   state.loading ??= refresh(logger).finally(() => {
     state.loading = null;
+    state.refreshPhase = undefined;
+    state.refreshStartedAt = undefined;
   });
   return state.loading;
 }
@@ -114,7 +122,28 @@ export async function geoTableNow(
 export function invalidateGeoCache(): void {
   // An older in-flight refresh must not replace the new release after it
   // finishes decoding. Keep the previous table available as a fallback.
-  globalThis.__vibeGeoCache = { ...cache(), checkedAt: 0, loading: null };
+  globalThis.__vibeGeoCache = {
+    ...cache(),
+    checkedAt: 0,
+    loading: null,
+    refreshPhase: undefined,
+    refreshStartedAt: undefined,
+  };
+}
+
+/** Snapshot the shared refresh without putting visitor data in the logs. */
+export function geoRefreshDiagnostics(): {
+  geoRefreshPhase: GeoCache["refreshPhase"];
+  elapsedMs: number | undefined;
+} {
+  const { refreshPhase, refreshStartedAt } = cache();
+  return {
+    geoRefreshPhase: refreshPhase,
+    elapsedMs:
+      refreshStartedAt === undefined
+        ? undefined
+        : Math.round(performance.now() - refreshStartedAt),
+  };
 }
 
 /**
@@ -125,10 +154,13 @@ export function invalidateGeoCache(): void {
 export async function geoCountryForIp(
   ip: string | null | undefined,
   logger: EndpointLogger,
+  options?: { allowStale: boolean },
 ): Promise<string | null> {
   if (!ip) {
     return null;
   }
-  const table = await geoTableNow(logger);
+  const cached = options?.allowStale ? cache().table : null;
+  const loading = geoTableNow(logger);
+  const table = cached ?? (await loading);
   return table ? lookupCountry(table, ip) : null;
 }

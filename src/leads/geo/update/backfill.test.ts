@@ -53,6 +53,26 @@ it("starts a new geo refresh when the current load is invalidated", async () => 
   expect(await geoTableNow(logger)).toBe(current);
 });
 
+it("serves the cached country while a guest lookup refreshes the table", async () => {
+  const { geoCountryForIp } = await import("../lookup");
+  const { storeGeoRelease } = await import("./repository");
+  const ip = "198.51.100.77";
+  expect(await geoCountryForIp(ip, logger)).toBe("GB");
+  try {
+    await storeGeoRelease(
+      "updated-fixture",
+      gzipSync("198.51.100.0,198.51.100.255,PL"),
+    );
+    expect(await geoCountryForIp(ip, logger, { allowStale: true })).toBe("GB");
+    expect(await geoCountryForIp(ip, logger)).toBe("PL");
+  } finally {
+    await storeGeoRelease(
+      "test-fixture",
+      gzipSync("198.51.100.0,198.51.100.255,GB"),
+    );
+  }
+});
+
 it("fills a healthy lead within the batch limit when newer rows have duplicate emails", async () => {
   const { backfillLeadCountries } = await import("./repository");
   expect(await backfillLeadCountries(logger, 1)).toEqual({

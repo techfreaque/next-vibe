@@ -367,6 +367,47 @@ it("bounds a cold geo lookup before the insert starts", async () => {
   );
 });
 
+it("preserves the guest cookie when optional geo work exceeds its budget", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  const leadLogger = { ...logger, warn };
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue(leadLogger);
+  const lookup = spyOn(geo, "geoCountryForIp").mockReturnValue(
+    Promise.withResolvers<null>().promise,
+  );
+  spyOn(geo, "geoRefreshDiagnostics").mockReturnValue({
+    geoRefreshPhase: "version-query",
+    elapsedMs: 151,
+  });
+  const leadId = crypto.randomUUID();
+  const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(leadId);
+  const ipAddress = "198.51.100.77";
+  const incoming = request("/en-US/story?private=hidden", "POST");
+  incoming.headers.set("x-real-ip", ipAddress);
+  const response = await createLeadId(incoming, defaultLocale);
+
+  expect(response.cookies.get(LEAD_ID_COOKIE_NAME)?.value).toBe(leadId);
+  expect(lookup).toHaveBeenCalledWith(ipAddress, leadLogger, {
+    allowStale: true,
+  });
+  expect(create).toHaveBeenCalledWith(
+    expect.objectContaining({ geoCountry: null }),
+    defaultLocale,
+    leadLogger,
+    expect.any(Number),
+  );
+  expect(warn).toHaveBeenCalledWith(
+    "Guest geo lookup did not finish before lead provisioning",
+    expect.objectContaining({
+      requestId,
+      path: "/en-US/story",
+      method: "POST",
+      geoRefreshPhase: "version-query",
+      elapsedMs: 151,
+    }),
+  );
+});
+
 it("serves Chrome 131 crawler documents before guest provisioning", async () => {
   captureErrors();
   const create = spyOn(leadOps, "createAnonymousLead").mockRejectedValue(

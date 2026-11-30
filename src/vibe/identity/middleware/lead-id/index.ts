@@ -14,7 +14,11 @@ import {
   LEAD_ID_COOKIE_NAME,
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
-import { clientIpFromHeaders, geoCountryForIp } from "@/leads/geo/lookup";
+import {
+  clientIpFromHeaders,
+  geoCountryForIp,
+  geoRefreshDiagnostics,
+} from "@/leads/geo/lookup";
 import {
   extractTouch,
   internalPagePath,
@@ -51,7 +55,10 @@ import {
   toolsDocumentHtml,
 } from "../../../platforms/web/middleware/tools-document";
 import { shouldSkipPath } from "../../../platforms/web/middleware/utils";
-import { leadFailureTimingHeader } from "../../../realtime/core/proxy-timing";
+import {
+  leadFailureTimingHeader,
+  readEdgeRequestId,
+} from "../../../realtime/core/proxy-timing";
 import { primaryAcceptLanguage } from "../../lead/accept-language";
 import {
   GUEST_LEAD_DB_BUDGET_MS,
@@ -413,7 +420,7 @@ export async function createLeadId(
     // identity provisioning, even when the geo table is slow to load.
     const optionalGeoDeadlineMs = performance.now() + GUEST_GEO_BUDGET_MS;
     const geoCountry = await withinGuestBudget(
-      geoCountryForIp(ipAddress, logger),
+      geoCountryForIp(ipAddress, logger, { allowStale: true }),
       Math.min(deadlineMs, optionalGeoDeadlineMs),
     ).catch((error: Error) => {
       if (
@@ -424,6 +431,13 @@ export async function createLeadId(
       }
       logger.warn("Guest geo lookup did not finish before lead provisioning", {
         ...databaseFailureDiagnostics(parseError(error)),
+        ...geoRefreshDiagnostics(),
+        requestId: readEdgeRequestId(
+          request.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+        ),
+        method: request.method,
+        path: sanitizeRoutePath(request.nextUrl.pathname),
+        requestAborted: request.signal.aborted,
         budgetMs: GUEST_GEO_BUDGET_MS,
         remainingLeadBudgetMs: Math.round(deadlineMs - performance.now()),
       });
