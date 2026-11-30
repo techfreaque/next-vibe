@@ -438,6 +438,17 @@ export async function middleware(
       const fetchMode = request.headers.get("sec-fetch-mode");
       const fetchDestination = request.headers.get("sec-fetch-dest");
       const userAgent = request.headers.get("user-agent");
+      const referer = request.headers.get("referer");
+      const refererMatchesPublicApp = matchesAppOrigin(
+        referer,
+        coreEnv.NEXT_PUBLIC_APP_URL,
+      );
+      const refererPage =
+        referer && refererMatchesPublicApp
+          ? (/^\/(?:[a-z]{2}-[A-Z]+\/)?(threads|story|models|skills|pricing|signup|login|tools|frame|docs)(?:\/|$)/.exec(
+              sanitizeRoutePath(referer),
+            )?.[1] ?? "other")
+          : null;
       createEndpointLogger(false, locale).warn(
         "API identity rejected in middleware",
         {
@@ -462,10 +473,7 @@ export async function middleware(
             request.headers.get("origin"),
             coreEnv.NEXT_PUBLIC_APP_URL,
           ),
-          refererMatchesPublicApp: matchesAppOrigin(
-            request.headers.get("referer"),
-            coreEnv.NEXT_PUBLIC_APP_URL,
-          ),
+          refererMatchesPublicApp,
           browserAutomation: identifyBrowserAutomation(userAgent ?? ""),
           refusalDetail: {
             client: userAgentFamily(userAgent),
@@ -477,6 +485,8 @@ export async function middleware(
               request.headers.get("accept") ?? "",
             ),
             authorizationPresent: authHeader !== null,
+            leadCookiePresent: request.cookies.has(LEAD_ID_COOKIE_NAME),
+            refererPage,
           },
         },
       );

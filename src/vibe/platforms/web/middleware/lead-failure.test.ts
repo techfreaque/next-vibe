@@ -88,7 +88,10 @@ it("reports missing and malformed API lead cookies without logging credentials",
   malformedRequest.headers.set("authorization", "Basic private-credential");
   malformedRequest.headers.set(
     "referer",
-    new URL("/story?ref=private", coreEnv.NEXT_PUBLIC_APP_URL).href,
+    new URL(
+      `/${defaultLocale}/threads/private/fixture-thread?ref=private`,
+      coreEnv.NEXT_PUBLIC_APP_URL,
+    ).href,
   );
   const malformed = await middleware(malformedRequest, options);
   expect([missing.status, malformed.status]).toEqual([401, 401]);
@@ -119,6 +122,8 @@ it("reports missing and malformed API lead cookies without logging credentials",
           fetchDestination: "document",
           acceptsJson: false,
           authorizationPresent: false,
+          leadCookiePresent: false,
+          refererPage: null,
         },
       },
     ],
@@ -143,6 +148,8 @@ it("reports missing and malformed API lead cookies without logging credentials",
           fetchDestination: "other",
           acceptsJson: true,
           authorizationPresent: true,
+          leadCookiePresent: true,
+          refererPage: "threads",
         },
       },
     ],
