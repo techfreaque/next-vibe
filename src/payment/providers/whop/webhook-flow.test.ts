@@ -92,6 +92,14 @@ async function packsFor(sessionId: string): Promise<number[]> {
   return rows.map((row) => row.amount);
 }
 
+async function remainingFor(sessionId: string): Promise<number[]> {
+  const rows = await db
+    .select({ remaining: creditPacks.remaining })
+    .from(creditPacks)
+    .where(sql`${creditPacks.metadata}->>'sessionId' = ${sessionId}`);
+  return rows.map((row) => row.remaining);
+}
+
 const money = (amount: string): { [key: string]: Json } => ({
   amount,
   currency: "usd",
@@ -404,6 +412,51 @@ it.skipIf(!secret)(
         amount: "8.00",
         providerPaymentIntentId: renewalId,
       });
+
+      // Refunds arrive with the Whop payment id only. The first payment's
+      // row is keyed by its checkout id and its credits by the membership
+      // period: each refund must revoke exactly the period it paid for.
+      const firstKey = subscriptionRenewalSessionKey(
+        membershipId,
+        end.getTime(),
+      );
+      const renewalKey = subscriptionRenewalSessionKey(
+        membershipId,
+        nextEnd.getTime(),
+      );
+      vi.restoreAllMocks();
+      const stubRefundedPayment = (id: string, paidAt: Date): void => {
+        vi.restoreAllMocks();
+        vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+          Response.json({
+            id,
+            status: "paid",
+            total: money("8.00"),
+            refunded_amount: money("8.00"),
+            created_at: paidAt.toISOString(),
+          }),
+        );
+      };
+      stubRefundedPayment(`pay_first_${membershipId}`, start);
+      const refundFirst = await deliver("refund.created", {
+        id: `rf_first_${membershipId}`,
+        status: "succeeded",
+        payment_id: `pay_first_${membershipId}`,
+        amount: money("8.00"),
+      });
+      expect(refundFirst.success, JSON.stringify(refundFirst)).toBe(true);
+      expect(await remainingFor(firstKey)).toEqual([0]);
+      expect(await remainingFor(renewalKey)).toEqual([800]);
+
+      stubRefundedPayment(renewalId, new Date(end.getTime() + 1000));
+      const refundRenewal = await deliver("refund.created", {
+        id: `rf_cycle_${membershipId}`,
+        status: "succeeded",
+        payment_id: renewalId,
+        amount: money("8.00"),
+      });
+      expect(refundRenewal.success, JSON.stringify(refundRenewal)).toBe(true);
+      expect(await remainingFor(renewalKey)).toEqual([0]);
 
       const ended = await deliver("membership.updated", {
         id: membershipId,

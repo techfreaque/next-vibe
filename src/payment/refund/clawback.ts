@@ -17,7 +17,7 @@
 
 import "server-only";
 
-import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, or, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -33,14 +33,21 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditPackType, CreditTransactionType } from "@/credits/enum";
 import { ReferralRepository } from "@/referral/repository";
+import { subscriptions } from "@/subscription/db";
+import { subscriptionRenewalSessionKeyPrefix } from "@/subscription/renewal-key";
 
 import { withTransaction } from "../../vibe/database/utils/repository-helpers";
 import { paymentTransactions } from "../db";
-import { PaymentStatus } from "../enum";
+import { CheckoutMode, PaymentStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
 
 /** How far a subscription pack may be from an unmapped charge to be matched */
 const UNMAPPED_SUBSCRIPTION_MATCH_MS = 3 * 24 * 60 * 60 * 1000;
+
+/** Ledger receipt of a paid subscription invoice (CreditRepository.addUserCredits) */
+const PAID_INVOICE_GRANT_PREFIX = "subscription-invoice:";
+const paidInvoiceGrantKey = (invoiceId: string): string =>
+  `${PAID_INVOICE_GRANT_PREFIX}${invoiceId}`;
 
 export type ReversalKind = "refund" | "dispute";
 
@@ -388,10 +395,11 @@ export class PaymentClawbackRepository {
 
   /**
    * Map a reversed charge to the user, wallet and packs its payment granted.
-   * 1. Payment transaction by payment intent / provider session → its packs
-   *    (pack.metadata.sessionId = the checkout session id).
-   *    Renewals are keyed by invoice id and their payment intent is linked
-   *    from invoice_payment.paid; their session id is the renewal grant key.
+   * 1. Payment transaction by payment intent / provider session → the
+   *    credits it granted (resolveTransactionGrant: session key, paid-invoice
+   *    receipt, or the subscription period grant for first payments whose
+   *    checkout id is not the period key, e.g. Whop `ch_` vs
+   *    `renewal_mem_<membership>_<periodEnd>`).
    * 2. Unmapped Stripe charge (e.g. a renewal paid before renewals were
    *    recorded):
    *    owner by customer id → the subscription pack granted closest to the
@@ -454,50 +462,11 @@ export class PaymentClawbackRepository {
     // deletes fully consumed packs, so packs alone would under-report what a
     // payment granted. Packs that still exist are what can be recovered.
     if (transaction) {
-      let packIds: string[] = [];
-      let grantedCredits = 0;
-      if (transaction.providerSessionId) {
-        const sessionId = transaction.providerSessionId;
-        const [granted] = await db
-          .select({
-            total: sql<string>`COALESCE(SUM(${creditTransactions.amount}), 0)`,
-          })
-          .from(creditTransactions)
-          .where(
-            and(
-              eq(creditTransactions.walletId, wallet.id),
-              inArray(creditTransactions.type, [
-                CreditTransactionType.PURCHASE,
-                CreditTransactionType.SUBSCRIPTION,
-              ]),
-              sql`${creditTransactions.metadata}->>'sessionId' = ${sessionId}`,
-            ),
-          );
-        const packs = await db
-          .select({ id: creditPacks.id })
-          .from(creditPacks)
-          .where(
-            and(
-              eq(creditPacks.walletId, wallet.id),
-              sql`${creditPacks.metadata}->>'sessionId' = ${sessionId}`,
-            ),
-          );
-        packIds = packs.map((p) => p.id);
-        grantedCredits = Number(granted?.total ?? 0);
-      }
-      // Invoice-keyed subscription payment whose grant key did not resolve
-      // (period changed, grant made by another path): the subscription grant
-      // nearest to the charge is what this payment bought.
-      if (grantedCredits <= 0 && transaction.providerInvoiceId) {
-        const grant = await PaymentClawbackRepository.nearestSubscriptionGrant(
-          wallet.id,
-          reversal.chargeCreatedAt ?? transaction.createdAt,
-        );
-        if (grant) {
-          packIds = grant.packId ? [grant.packId] : [];
-          grantedCredits = grant.amount;
-        }
-      }
+      const grant = await PaymentClawbackRepository.resolveTransactionGrant(
+        transaction,
+        wallet.id,
+        reversal.chargeCreatedAt ?? transaction.createdAt,
+      );
       // A payment that granted nothing (e.g. grant failed) still reverses its
       // referral earnings.
       return {
@@ -505,8 +474,8 @@ export class PaymentClawbackRepository {
         walletId: wallet.id,
         key: transaction.id,
         transactionId: transaction.id,
-        packIds,
-        grantedCredits,
+        packIds: grant?.packIds ?? [],
+        grantedCredits: grant?.grantedCredits ?? 0,
       };
     }
 
@@ -528,6 +497,230 @@ export class PaymentClawbackRepository {
       packIds: grant.packId ? [grant.packId] : [],
       grantedCredits: grant.amount,
     };
+  }
+
+  /**
+   * The credits a payment transaction granted, in order of certainty:
+   * 1. Its session id is the grant key (credit packs, renewals recorded with
+   *    their period key).
+   * 2. Its invoice id is the grant's paid-invoice receipt
+   *    (`subscription-invoice:<id>`, every renewal grant carries it).
+   * 3. Subscription payment whose grant is keyed by the provider
+   *    subscription period (`renewal_<subscription>_<periodEnd>`): the first
+   *    payment of a Whop / Stripe plan is stored under its checkout id, so
+   *    the key never matches. The period grant of THAT subscription nearest
+   *    to the charge, that no other payment owns, is what it bought.
+   * 4. Legacy invoice-keyed payment of an unknown subscription: the nearest
+   *    subscription grant (previous behavior).
+   */
+  private static async resolveTransactionGrant(
+    transaction: typeof paymentTransactions.$inferSelect,
+    walletId: string,
+    at: Date,
+  ): Promise<{ packIds: string[]; grantedCredits: number } | null> {
+    if (transaction.providerSessionId) {
+      const bySession = await PaymentClawbackRepository.sessionGrant(
+        walletId,
+        transaction.providerSessionId,
+      );
+      if (bySession) {
+        return bySession;
+      }
+    }
+
+    if (transaction.providerInvoiceId) {
+      const [receipt] = await db
+        .select({
+          amount: creditTransactions.amount,
+          packId: creditTransactions.packId,
+          sessionId: sql<
+            string | null
+          >`${creditTransactions.metadata}->>'sessionId'`,
+        })
+        .from(creditTransactions)
+        .where(
+          and(
+            eq(creditTransactions.walletId, walletId),
+            eq(creditTransactions.type, CreditTransactionType.SUBSCRIPTION),
+            sql`${creditTransactions.metadata}->>'grantKey' = ${paidInvoiceGrantKey(transaction.providerInvoiceId)}`,
+          ),
+        )
+        .limit(1);
+      if (receipt) {
+        return PaymentClawbackRepository.ledgerGrant(walletId, receipt);
+      }
+    }
+
+    if (
+      transaction.mode !== CheckoutMode.SUBSCRIPTION &&
+      !transaction.providerInvoiceId
+    ) {
+      return null;
+    }
+    const subscriptionIds =
+      await PaymentClawbackRepository.paymentSubscriptionIds(transaction);
+    if (subscriptionIds.length > 0) {
+      const period = await PaymentClawbackRepository.nearestPeriodGrant(
+        walletId,
+        transaction.id,
+        subscriptionIds,
+        at,
+      );
+      return period
+        ? PaymentClawbackRepository.ledgerGrant(walletId, period)
+        : null;
+    }
+    if (!transaction.providerInvoiceId) {
+      return null;
+    }
+    const nearest = await PaymentClawbackRepository.nearestSubscriptionGrant(
+      walletId,
+      at,
+    );
+    return nearest
+      ? {
+          packIds: nearest.packId ? [nearest.packId] : [],
+          grantedCredits: nearest.amount,
+        }
+      : null;
+  }
+
+  /** Total granted under one grant key and the packs that still hold it. */
+  private static async sessionGrant(
+    walletId: string,
+    sessionId: string,
+  ): Promise<{ packIds: string[]; grantedCredits: number } | null> {
+    const [granted] = await db
+      .select({
+        total: sql<string>`COALESCE(SUM(${creditTransactions.amount}), 0)`,
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.walletId, walletId),
+          inArray(creditTransactions.type, [
+            CreditTransactionType.PURCHASE,
+            CreditTransactionType.SUBSCRIPTION,
+          ]),
+          sql`${creditTransactions.metadata}->>'sessionId' = ${sessionId}`,
+        ),
+      );
+    const grantedCredits = Number(granted?.total ?? 0);
+    if (grantedCredits <= 0) {
+      return null;
+    }
+    const packs = await db
+      .select({ id: creditPacks.id })
+      .from(creditPacks)
+      .where(
+        and(
+          eq(creditPacks.walletId, walletId),
+          sql`${creditPacks.metadata}->>'sessionId' = ${sessionId}`,
+        ),
+      );
+    return { packIds: packs.map((p) => p.id), grantedCredits };
+  }
+
+  /** A grant row found by receipt / period: everything under its key. */
+  private static async ledgerGrant(
+    walletId: string,
+    row: { amount: number; packId: string | null; sessionId: string | null },
+  ): Promise<{ packIds: string[]; grantedCredits: number }> {
+    const bySession = row.sessionId
+      ? await PaymentClawbackRepository.sessionGrant(walletId, row.sessionId)
+      : null;
+    return (
+      bySession ?? {
+        packIds: row.packId ? [row.packId] : [],
+        grantedCredits: row.amount,
+      }
+    );
+  }
+
+  /**
+   * Provider subscription(s) a subscription payment belongs to: stored on
+   * the payment (renewals, checkouts since the fix), else the owner's
+   * subscription of the same provider (legacy first payments).
+   */
+  private static async paymentSubscriptionIds(
+    transaction: typeof paymentTransactions.$inferSelect,
+  ): Promise<string[]> {
+    const [stored] = await db
+      .select({
+        subscriptionId: sql<
+          string | null
+        >`${paymentTransactions.metadata}->>'subscriptionId'`,
+      })
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.id, transaction.id))
+      .limit(1);
+    if (stored?.subscriptionId) {
+      return [stored.subscriptionId];
+    }
+    const owned = await db
+      .select({ id: subscriptions.providerSubscriptionId })
+      .from(subscriptions)
+      .where(
+        and(
+          eq(subscriptions.userId, transaction.userId),
+          eq(subscriptions.provider, transaction.provider),
+        ),
+      );
+    return owned.flatMap((row) => (row.id ? [row.id] : []));
+  }
+
+  /**
+   * The period grant of one of `subscriptionIds` closest to `at` (within
+   * UNMAPPED_SUBSCRIPTION_MATCH_MS) that no other payment transaction owns
+   * by session key or paid-invoice receipt.
+   */
+  private static async nearestPeriodGrant(
+    walletId: string,
+    transactionId: string,
+    subscriptionIds: string[],
+    at: Date,
+  ): Promise<{
+    amount: number;
+    packId: string | null;
+    sessionId: string | null;
+  } | null> {
+    const atMs = at.getTime();
+    const sessionKey = sql`${creditTransactions.metadata}->>'sessionId'`;
+    const [grant] = await db
+      .select({
+        amount: creditTransactions.amount,
+        packId: creditTransactions.packId,
+        sessionId: sql<string | null>`${sessionKey}`,
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.walletId, walletId),
+          eq(creditTransactions.type, CreditTransactionType.SUBSCRIPTION),
+          or(
+            ...subscriptionIds.map(
+              (id) =>
+                sql`starts_with(${sessionKey}, ${subscriptionRenewalSessionKeyPrefix(id)})`,
+            ),
+          ),
+          gte(
+            creditTransactions.createdAt,
+            new Date(atMs - UNMAPPED_SUBSCRIPTION_MATCH_MS),
+          ),
+          lte(
+            creditTransactions.createdAt,
+            new Date(atMs + UNMAPPED_SUBSCRIPTION_MATCH_MS),
+          ),
+          sql`NOT EXISTS (SELECT 1 FROM ${paymentTransactions} WHERE ${paymentTransactions.id} <> ${transactionId} AND (${paymentTransactions.providerSessionId} = ${sessionKey} OR ${paymentTransactions.providerInvoiceId} = substring(${creditTransactions.metadata}->>'grantKey' FROM ${PAID_INVOICE_GRANT_PREFIX.length + 1})))`,
+        ),
+      )
+      .orderBy(
+        desc(
+          sql`-ABS(EXTRACT(EPOCH FROM ${creditTransactions.createdAt}) - ${atMs / 1000})`,
+        ),
+      )
+      .limit(1);
+    return grant ?? null;
   }
 
   /**

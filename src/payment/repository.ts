@@ -1334,11 +1334,16 @@ export class PaymentRepository {
       }
 
       // Update transaction status to SUCCEEDED. Store the payment intent so a
-      // later charge.refunded / charge.dispute.* can be mapped back to it.
+      // later charge.refunded / charge.dispute.* can be mapped back to it, and
+      // the provider subscription: the first period's credits are keyed by it
+      // (renewal_<subscription>_<periodEnd>), not by the checkout session.
       await db
         .update(paymentTransactions)
         .set({
           ...settlement,
+          ...(data.subscription && {
+            metadata: sql`COALESCE(${paymentTransactions.metadata}, '{}'::jsonb) || jsonb_build_object('subscriptionId', ${data.subscription}::text)`,
+          }),
           status: PaymentStatus.SUCCEEDED,
           providerPaymentIntentId: data.payment_intent,
           updatedAt: new Date(),

@@ -31,8 +31,12 @@ import {
 import { ReferralEarningStatus } from "@/referral/enum";
 import { ReferralRepository } from "@/referral/repository";
 
+import { subscriptions } from "@/subscription/db";
+import { SubscriptionPlan } from "@/subscription/enum";
+import { subscriptionRenewalSessionKey } from "@/subscription/renewal-key";
+
 import { paymentTransactions } from "../db";
-import { PaymentStatus } from "../enum";
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import { PaymentClawbackRepository } from "./clawback";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -417,5 +421,192 @@ describe("PaymentClawbackRepository", () => {
       logger,
     );
     expect(result.success && result.data.mapped).toBe(false);
+  });
+});
+
+/**
+ * Whop subscriptions: the first payment is stored under its checkout id
+ * (`ch_...`) and the refund arrives with the Whop payment id, while the
+ * credits are keyed by the membership period (`renewal_mem_<id>_<end>`).
+ */
+describe("PaymentClawbackRepository - Whop subscription payments", () => {
+  let subscriber: TestUser;
+  const periodEnd = Date.now() + 30 * 24 * 60 * 60 * 1000;
+
+  async function grantPeriod(
+    membershipId: string,
+    endMs: number,
+    paidInvoiceId?: string,
+  ): Promise<string> {
+    const sessionId = subscriptionRenewalSessionKey(membershipId, endMs);
+    const granted = await CreditRepository.addUserCredits(
+      subscriber.user.id,
+      800,
+      "subscription",
+      logger,
+      creditsT,
+      new Date(endMs),
+      sessionId,
+      paidInvoiceId,
+    );
+    expect(granted.success).toBe(true);
+    return sessionId;
+  }
+
+  async function packRemaining(sessionId: string): Promise<number> {
+    const [pack] = await db
+      .select({ remaining: creditPacks.remaining })
+      .from(creditPacks)
+      .where(sql`${creditPacks.metadata}->>'sessionId' = ${sessionId}`);
+    return pack?.remaining ?? -1;
+  }
+
+  /** The first-payment row exactly as the Whop checkout flow stores it. */
+  async function firstPayment(
+    tag: string,
+    membershipId: string | null,
+  ): Promise<string> {
+    const paymentId = `pay_test_whop_${tag}_${stamp}`;
+    await db.insert(paymentTransactions).values({
+      userId: subscriber.user.id,
+      provider: PaymentProvider.WHOP,
+      mode: CheckoutMode.SUBSCRIPTION,
+      providerSessionId: `ch_test_whop_${tag}_${stamp}`,
+      providerPaymentIntentId: paymentId,
+      amount: "8.00",
+      currency: "USD",
+      status: PaymentStatus.SUCCEEDED,
+      metadata: membershipId
+        ? { type: "subscription", subscriptionId: membershipId }
+        : { type: "subscription" },
+    });
+    return paymentId;
+  }
+
+  beforeAll(async () => {
+    const created = await createTestUser(
+      `clawback-whop-${stamp}@example.com`,
+    );
+    expect(created.success).toBe(true);
+    if (created.success) {
+      subscriber = created.data;
+    }
+  });
+
+  afterAll(async () => {
+    await deleteTestUser(subscriber.user.id);
+  });
+
+  it("first payment revokes its membership period grant, never another membership's", async () => {
+    const membershipId = `mem_test_first_${stamp}`;
+    const own = await grantPeriod(membershipId, periodEnd);
+    const other = await grantPeriod(`mem_test_other_${stamp}`, periodEnd);
+    const paymentId = await firstPayment("first", membershipId);
+    const before = await walletBalance(subscriber.user.id);
+
+    const result = await PaymentClawbackRepository.reverseCharge(
+      refundOf(paymentId, 1),
+      logger,
+    );
+    expect(result.success).toBe(true);
+    if (!result.success) {
+      return;
+    }
+    expect(result.data.mapped).toBe(true);
+    expect(result.data.revokedCredits).toBe(800);
+    expect(result.data.recoveredCredits).toBe(800);
+    expect(await packRemaining(own)).toBe(0);
+    expect(await packRemaining(other)).toBe(800);
+    expect(await walletBalance(subscriber.user.id)).toBe(before - 800);
+
+    const replay = await PaymentClawbackRepository.reverseCharge(
+      refundOf(paymentId, 1),
+      logger,
+    );
+    expect(replay.success && replay.data.revokedCredits).toBe(0);
+  });
+
+  it("legacy first payment (no membership stored) resolves through the owner's Whop subscription", async () => {
+    const membershipId = `mem_test_legacy_${stamp}`;
+    await db.insert(subscriptions).values({
+      userId: subscriber.user.id,
+      planId: SubscriptionPlan.SUBSCRIPTION,
+      provider: PaymentProvider.WHOP,
+      providerSubscriptionId: membershipId,
+    });
+    const own = await grantPeriod(membershipId, periodEnd);
+    const paymentId = await firstPayment("legacy", null);
+
+    const result = await PaymentClawbackRepository.reverseCharge(
+      refundOf(paymentId, 0.5),
+      logger,
+    );
+    expect(result.success && result.data.revokedCredits).toBe(400);
+    expect(await packRemaining(own)).toBe(400);
+  });
+
+  it("renewal revokes the grant its payment paid for, even when the period key drifted", async () => {
+    const membershipId = `mem_test_renewal_${stamp}`;
+    const paymentId = `pay_test_whop_renewal_${stamp}`;
+    // Granted for the membership's period end; recorded with the payment's
+    // own period estimate, so the session keys differ.
+    const own = await grantPeriod(membershipId, periodEnd, paymentId);
+    await db.insert(paymentTransactions).values({
+      userId: subscriber.user.id,
+      provider: PaymentProvider.WHOP,
+      mode: CheckoutMode.SUBSCRIPTION,
+      providerInvoiceId: paymentId,
+      providerPaymentIntentId: paymentId,
+      providerSessionId: subscriptionRenewalSessionKey(
+        membershipId,
+        periodEnd + 60_000,
+      ),
+      amount: "8.00",
+      currency: "USD",
+      status: PaymentStatus.SUCCEEDED,
+      metadata: {
+        type: "subscription_renewal",
+        subscriptionId: membershipId,
+        invoiceId: paymentId,
+      },
+    });
+
+    const result = await PaymentClawbackRepository.reverseCharge(
+      refundOf(paymentId, 1),
+      logger,
+    );
+    expect(result.success && result.data.revokedCredits).toBe(800);
+    expect(await packRemaining(own)).toBe(0);
+  });
+
+  it("first payment that granted nothing never takes a renewal's credits", async () => {
+    const membershipId = `mem_test_switch_${stamp}`;
+    const renewalPaymentId = `pay_test_whop_switch_renewal_${stamp}`;
+    const renewalKey = await grantPeriod(
+      membershipId,
+      periodEnd,
+      renewalPaymentId,
+    );
+    await db.insert(paymentTransactions).values({
+      userId: subscriber.user.id,
+      provider: PaymentProvider.WHOP,
+      mode: CheckoutMode.SUBSCRIPTION,
+      providerInvoiceId: renewalPaymentId,
+      providerPaymentIntentId: renewalPaymentId,
+      providerSessionId: renewalKey,
+      amount: "8.00",
+      currency: "USD",
+      status: PaymentStatus.SUCCEEDED,
+      metadata: { type: "subscription_renewal", subscriptionId: membershipId },
+    });
+    const paymentId = await firstPayment("switch", membershipId);
+
+    const result = await PaymentClawbackRepository.reverseCharge(
+      refundOf(paymentId, 1),
+      logger,
+    );
+    expect(result.success && result.data.mapped).toBe(true);
+    expect(result.success && result.data.revokedCredits).toBe(0);
+    expect(await packRemaining(renewalKey)).toBe(800);
   });
 });

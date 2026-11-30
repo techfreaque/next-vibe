@@ -9,7 +9,14 @@ export function subscriptionRenewalSessionKey(
   providerSubscriptionId: string,
   periodEndMs: number,
 ): string {
-  return `renewal_${providerSubscriptionId}_${periodEndMs}`;
+  return `${subscriptionRenewalSessionKeyPrefix(providerSubscriptionId)}${periodEndMs}`;
+}
+
+/** Shared prefix of every period key of one provider subscription. */
+export function subscriptionRenewalSessionKeyPrefix(
+  providerSubscriptionId: string,
+): string {
+  return `renewal_${providerSubscriptionId}_`;
 }
 
 /**
