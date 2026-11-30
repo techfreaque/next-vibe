@@ -32,3 +32,31 @@ export function callApiReportsFailure(
   }
   return !(isPublicUser && PUBLIC_EXPECTED_ERROR_KEYS.has(errorKey));
 }
+
+/**
+ * Whether the server already wrote the warn row for a refusal callApi skipped
+ * (a logged-out caller's auth refusal). The route wrapper logs every answered
+ * 4xx at warn with the same requestId unless the refusal is marked expected;
+ * the expected public denials are exactly the role-gate ones, which carry
+ * `publicRoleDenial`. A wrong-password login is such a refusal: the server
+ * logs "Login failed: invalid credentials" (reason, pending signup state),
+ * stores the attempt in login_attempts and answers with the request id, so a
+ * client "Error in submitForm" row for it was a third copy with less detail
+ * (prod 2026-11-30: 11 occurrences in two rows).
+ */
+export function serverLoggedPublicRefusal(params: {
+  errorKey: string;
+  errorCode: number;
+  isPublicUser: boolean;
+  publicRoleDenial: boolean;
+  answeredWithRequestId: boolean;
+}): boolean {
+  return (
+    params.answeredWithRequestId &&
+    params.isPublicUser &&
+    !params.publicRoleDenial &&
+    params.errorCode >= 400 &&
+    params.errorCode < 500 &&
+    PUBLIC_EXPECTED_ERROR_KEYS.has(params.errorKey)
+  );
+}

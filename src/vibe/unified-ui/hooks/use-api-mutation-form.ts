@@ -19,7 +19,10 @@ import { REFUSAL_DETAIL_LOG_KEY } from "../../logger/refusal-detail";
 import type { EndpointLogger } from "../../logger/types";
 import { extractSchemaDefaults } from "../_shared/utils";
 import { containsFile } from "./api-utils-shared";
-import { callApiReportsFailure } from "./call-api-report-policy";
+import {
+  callApiReportsFailure,
+  serverLoggedPublicRefusal,
+} from "./call-api-report-policy";
 import { createFormErrorMap } from "./form-error-map";
 import { scopedTranslation as hooksTranslation } from "./i18n";
 import { buildKey, type CacheKeyRequestData } from "./query-key-builder";
@@ -388,9 +391,10 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
             // found) are expected, user-facing outcomes the form displays -
             // warn. A 5xx is an error.
             const isServerFailure = error.errorType.errorCode >= 500;
+            const answeredWithRequestId =
+              answeredByCall && call.requestId !== undefined;
             if (
-              answeredByCall &&
-              call.requestId !== undefined &&
+              answeredWithRequestId &&
               callApiReportsFailure(error.errorType.errorKey, user.isPublic)
             ) {
               // callApi already reported this failed call ("Endpoint call
@@ -398,6 +402,21 @@ export function useApiForm<TEndpoint extends CreateApiEndpointAny>(
               // logged its side. A second row per failure under a stack-only
               // fingerprint split every refusal again (2026-11-27: 20 rows).
               logger.debug("submitForm: failure reported by callApi", {
+                ...logMeta,
+                requestId: call.requestId,
+              });
+            } else if (
+              serverLoggedPublicRefusal({
+                errorKey: error.errorType.errorKey,
+                errorCode: error.errorType.errorCode,
+                isPublicUser: user.isPublic,
+                publicRoleDenial: error.publicRoleDenial === true,
+                answeredWithRequestId,
+              })
+            ) {
+              // The server logged this refusal (same requestId) and the form
+              // shows its message: one authoritative record, not two.
+              logger.debug("submitForm: refusal logged by the server", {
                 ...logMeta,
                 requestId: call.requestId,
               });
