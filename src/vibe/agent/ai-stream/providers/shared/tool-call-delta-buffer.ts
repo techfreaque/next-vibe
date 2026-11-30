@@ -459,6 +459,18 @@ async function* transformEvents(
   let visibleForwarded = false;
   let retried = false;
   let source = readSseEvents(first);
+  let openedAt = performance.now();
+
+  const noRetryReason = (): string | null =>
+    !opts.retry
+      ? "no-retry-transport"
+      : opts.retry.signal?.aborted
+        ? "request-aborted"
+        : retried
+          ? "attempt-already-retried"
+          : visibleForwarded && !opts.retry.replaceVisible
+            ? "cannot-replace-forwarded-output"
+            : null;
 
   function absorb(delta: ToolCallDelta): void {
     const index =
@@ -634,6 +646,8 @@ async function* transformEvents(
             heldToolCalls: pending.size,
             retrying: canRetry,
             alreadyRetried: retried,
+            retryBlockedBy: noRetryReason(),
+            attemptElapsedMs: Math.round(performance.now() - openedAt),
             streamFailureEvidence: {
               enabled: retry !== undefined,
               upstreamAborted,
@@ -658,6 +672,7 @@ async function* transformEvents(
         pending = new Map();
         lastIndex = null;
         source = readSseEvents(response.body);
+        openedAt = performance.now();
         if (visibleForwarded) {
           yield sseData({
             choices: [],
@@ -745,6 +760,8 @@ async function* transformEvents(
               visibleForwarded,
               retrying: canRetry,
               alreadyRetried: retried,
+              retryBlockedBy: noRetryReason(),
+              attemptElapsedMs: Math.round(performance.now() - openedAt),
               ...(busy ? { upstreamMessage: errorMessage.slice(0, 200) } : {}),
             },
           );
@@ -764,6 +781,7 @@ async function* transformEvents(
             lastIndex = null;
             await source.return(undefined);
             source = readSseEvents(response.body);
+            openedAt = performance.now();
             if (visibleForwarded) {
               yield sseData({
                 choices: [],

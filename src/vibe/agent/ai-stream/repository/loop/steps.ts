@@ -761,6 +761,16 @@ export function onStepFinish(
     stepTokens,
     upstream,
     state.p.logger,
+    {
+      finishReason: stepResult.finishReason ?? null,
+      providerRequestId:
+        stepProviderJobId && /^[a-z0-9_.:-]{1,128}$/i.test(stepProviderJobId)
+          ? stepProviderJobId
+          : null,
+      deliveredText: splitInlineThink(stepResult.text).text.trim().length > 0,
+      deliveredToolCalls: stepResult.toolCallCount,
+      deliveredFiles: stepResult.files?.length ?? 0,
+    },
   );
 
   // Emit real per-step token counts for the assistant message that just

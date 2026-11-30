@@ -580,6 +580,7 @@ export async function runV1Generate(
         model: call.model.id,
         apiProvider: call.inference.model.apiProvider,
         retryAfter: rateLimit.retryAfter,
+        rateLimitPhase: "completion",
       });
       return {
         ok: false,
@@ -690,6 +691,7 @@ export async function runV1Stream(
         model: call.model.id,
         apiProvider: run.model.apiProvider,
         retryAfter: first.value.upstreamRateLimit.retryAfter,
+        rateLimitPhase: "first-stream-event",
       });
       void iterator.return?.().catch(() => undefined);
       complete();
@@ -708,6 +710,7 @@ export async function runV1Stream(
         model: call.model.id,
         apiProvider: run.model.apiProvider,
         retryAfter: rateLimit.retryAfter,
+        rateLimitPhase: "opening-stream",
       });
       complete();
       return options.renderError(upstreamRateLimitError(rateLimit, options.t));

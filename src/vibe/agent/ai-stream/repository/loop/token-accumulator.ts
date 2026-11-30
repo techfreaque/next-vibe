@@ -447,6 +447,13 @@ export class TokenAccumulator {
     step: StepTokens,
     upstream: StepUpstreamCost,
     logger: EndpointLogger,
+    completedStep?: {
+      finishReason: string | null;
+      providerRequestId: string | null;
+      deliveredText: boolean;
+      deliveredToolCalls: number;
+      deliveredFiles: number;
+    },
   ): number | undefined {
     const usesInvoice = billsUpstreamCost(modelConfig);
     if (
@@ -541,6 +548,7 @@ export class TokenAccumulator {
       reportedUsage: upstream.reportedUsage,
       nanoGptCostEvidence: upstream.nanoGptCostEvidence,
       upstreamCostEvidence,
+      completedStep,
       // No tokens at all = the step failed upstream before any usage (its
       // error part is logged separately). Flat pricing may omit usage.
       emptyStep: step.inputTokens === 0 && step.outputTokens === 0,

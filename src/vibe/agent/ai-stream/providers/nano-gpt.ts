@@ -229,6 +229,15 @@ export function createNanoGPT(
         cfRay: upstreamError.cfRay,
         providerRequestId: response.headers.get("x-request-id"),
         retryAfter: response.headers.get("retry-after"),
+        rateLimitEvidence:
+          response.status === 429
+            ? {
+                standardLimit: response.headers.has("ratelimit-limit"),
+                vendorLimit: response.headers.has("x-ratelimit-limit"),
+                rateLimitReset: response.headers.has("x-ratelimit-reset"),
+                retryAfterProvided: response.headers.has("retry-after"),
+              }
+            : undefined,
         // Some upstreams report unsupported images for multipart requests.
         // Record the actual wire shape and separate media from text arrays.
         ...(await describeRequestShape(init?.body)),

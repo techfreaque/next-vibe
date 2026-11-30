@@ -581,6 +581,12 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                 : (lookup?.catalogModel ?? null),
               responseModelLookup: lookup?.responseModelLookup ?? null,
               quotedHost: quoted?.rates.name ?? null,
+              hostAttribution: agreedRates
+                ? "agreed-route"
+                : hostPrice
+                  ? "serving-host-catalog"
+                  : "no-serving-host",
+              servingModelDiffersFromRequested: model !== this.modelId,
               ...(streamFailureEvidence ? { streamFailureEvidence } : {}),
               ...(pricing.cost === null
                 ? {
@@ -601,6 +607,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                 outputChars,
                 finishReason: part.finishReason.unified,
                 hostPriceStatus: usage.hostPriceStatus,
+                missingUsageFields: {
+                  input: estimatedInput,
+                  output: estimatedOutput,
+                },
+                costPresent: typeof reportedCost === "number",
                 streamFailureEvidence,
               });
             }

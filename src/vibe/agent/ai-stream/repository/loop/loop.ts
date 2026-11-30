@@ -1198,7 +1198,11 @@ export class StreamLoop implements StreamLoopState {
                 .where(drizzleEq(cronTasksTable.id, parkedId));
               logger.debug(
                 "[AI Stream] Backfilled wakeUpToolMessageId on parked resume task",
-                { escalatedId, parkedId, toolMsgId },
+                {
+                  escalatedId,
+                  parkedId,
+                  toolMsgId,
+                },
               );
             } catch (err) {
               logger.warn(
@@ -1517,6 +1521,12 @@ export class StreamLoop implements StreamLoopState {
         upstreamContentType: upstreamError?.responseHeaders?.["content-type"],
         upstreamResponseBytes: upstreamError?.responseBody?.length,
         completedTokenSteps: this.p.ctx.tokenStepCount,
+        providerRequestId: this.p.ctx.activeProviderRequestId,
+        errorPartPhase: this.p.ctx.stepHasAnswerText
+          ? "after-answer-text"
+          : this.p.ctx.currentAssistantContent.length > 0
+            ? "after-reasoning-or-partial-content"
+            : "before-output",
         upstreamReason,
         model,
         apiProvider: this.p.modelConfig.apiProvider,

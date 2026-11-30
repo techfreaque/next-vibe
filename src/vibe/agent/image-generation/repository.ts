@@ -141,6 +141,7 @@ function logRatioMismatch(
   provider: ApiProvider,
   requested: string | undefined,
   dimensions: ImageDimensions | null,
+  generation: { operation: "create" | "edit"; configuredSize?: string },
 ): void {
   if (!requested || !dimensions) {
     return;
@@ -158,6 +159,7 @@ function logRatioMismatch(
       delivered: describeAspectRatio(dimensions.width, dimensions.height),
       width: dimensions.width,
       height: dimensions.height,
+      ...generation,
     });
   }
 }
@@ -697,6 +699,10 @@ export class ImageGenerationRepository {
       imageModel.apiProvider,
       aspectRatio,
       dimensions,
+      {
+        operation: data.inputMediaUrl ? "edit" : "create",
+        configuredSize: size,
+      },
     );
 
     const toolMessageId = toolExecutionContext.currentToolMessageId;
@@ -796,7 +802,9 @@ export class ImageGenerationRepository {
           new File(
             [Buffer.from(inline.base64, "base64")],
             `reference.${extension}`,
-            { type: inline.mimeType },
+            {
+              type: inline.mimeType,
+            },
           ),
         ];
         refHint = " Use the attached image as reference.";
@@ -995,6 +1003,7 @@ export class ImageGenerationRepository {
       modelConfig.apiProvider,
       data.aspectRatio,
       dimensions,
+      { operation: "edit" },
     );
     return success({ imageUrl, creditCost, ...deliveredSize(dimensions) });
   }

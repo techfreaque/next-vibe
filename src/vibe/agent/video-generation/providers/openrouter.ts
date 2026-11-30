@@ -460,6 +460,17 @@ export async function generateVideoWithOpenRouter(params: {
         logger.error("[OpenRouter Video] Job terminal failure", {
           status: statusData.status,
           error: reason,
+          providerErrorCode:
+            statusData.error && typeof statusData.error === "object"
+              ? (statusData.error.code ?? null)
+              : null,
+          hasProviderError:
+            statusData.error !== undefined && statusData.error !== null,
+          submittedMedia: {
+            frameCount: frameReferences?.length ?? 0,
+            hasNegativePrompt: Boolean(negativePrompt),
+            generateAudio: generateAudio ?? null,
+          },
           // contentPolicy = the provider's filter refused the prompt or the
           // output (user sees the refusal text, is not charged).
           failureKind: classifyImageProviderError(reason ?? statusData.status),
