@@ -149,7 +149,7 @@ export function truncateToContextWindow(
   const stillOverLimit = tokens > limit;
   logger.warn(
     stillOverLimit
-      ? "[Truncation] Protected messages alone exceed the context window - provider call goes out over budget"
+      ? "[Truncation] Protected messages still exceed the context window"
       : "[Truncation] Messages exceed context window - dropped older messages",
     {
       model,

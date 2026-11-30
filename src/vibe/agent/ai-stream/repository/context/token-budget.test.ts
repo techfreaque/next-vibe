@@ -1,5 +1,5 @@
-import { describe, expect, it, spyOn } from "bun:test";
 import type { ModelMessage } from "ai";
+import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -51,7 +51,7 @@ describe("truncateToContextWindow", () => {
     expect(result).toHaveLength(1);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0]?.[0]).toBe(
-      "[Truncation] Protected messages alone exceed the context window - provider call goes out over budget",
+      "[Truncation] Protected messages still exceed the context window",
     );
     expect(warn.mock.calls[0]?.[1]).toMatchObject({
       droppedCount: 0,
