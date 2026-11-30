@@ -184,12 +184,23 @@ export async function register(): Promise<void> {
     import("@/vibe/logger/server"),
     import("@/vibe/core/i18n/core/config"),
   ]);
+  const logger = createEndpointLogger(false, defaultLocale);
   startPrototypeTripwire({
-    logger: createEndpointLogger(false, defaultLocale),
+    logger,
     onPolluted: () => {
       if (process.env["NODE_ENV"] === "production") {
         onSignal("SIGTERM");
       }
     },
   });
+
+  // The managed renderer gets this flag at runtime. Build workers do not
+  // need the table. Start loading it while the node warms up for traffic.
+  if (process.env["NEXT_MANUAL_SIG_HANDLE"] === "true") {
+    void import("@/leads/geo/lookup")
+      .then(({ geoTableNow }) => geoTableNow(logger))
+      .catch((error: Error) => {
+        logger.error("Guest geo startup warmup failed", error);
+      });
+  }
 }

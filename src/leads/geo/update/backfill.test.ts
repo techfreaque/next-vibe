@@ -73,6 +73,23 @@ it("serves the cached country while a guest lookup refreshes the table", async (
   }
 });
 
+it("shares the cold startup preload with the first guest lookup", async () => {
+  const { geoCountryForIp, geoTableNow } = await import("../lookup");
+  const previousCache = globalThis.__vibeGeoCache;
+  globalThis.__vibeGeoCache = undefined;
+  try {
+    const startup = geoTableNow(logger);
+    const guest = geoCountryForIp("198.51.100.77", logger, {
+      allowStale: true,
+    });
+    expect(await startup).not.toBeNull();
+    expect(await guest).toBe("GB");
+    expect(await geoTableNow(logger)).toBe(await startup);
+  } finally {
+    globalThis.__vibeGeoCache = previousCache;
+  }
+});
+
 it("fills a healthy lead within the batch limit when newer rows have duplicate emails", async () => {
   const { backfillLeadCountries } = await import("./repository");
   expect(await backfillLeadCountries(logger, 1)).toEqual({
