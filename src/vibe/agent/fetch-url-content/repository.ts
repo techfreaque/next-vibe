@@ -83,6 +83,12 @@ interface ScrapeResponseEvidence {
   bodyMs?: number;
   proxyBodyRead?: "complete" | "deadline" | "stream-error" | "invalid-json";
   proxyPageIssues?: string[];
+  invalidTargetStatusShape?:
+    | "missing"
+    | "numeric-string"
+    | "other-string"
+    | "number-outside-schema"
+    | "other-type";
   solutionVerified?: boolean;
   proxyRequestId?: string;
   proxyEdgeRequestId?: string;
@@ -628,6 +634,7 @@ class FetchUrlService {
       transportCode: result.transportCode,
       proxyBodyRead: result.proxyBodyRead,
       proxyPageIssues: result.proxyPageIssues,
+      invalidTargetStatusShape: result.invalidTargetStatusShape,
       proxyBodyStatus: result.proxyBodyStatus,
       proxyRequestId: result.proxyRequestId,
       proxyEdgeRequestId: result.proxyEdgeRequestId,
@@ -720,13 +727,36 @@ class FetchUrlService {
             );
           }
           if (response.ok) {
-            const parsed = proxyPageSchema.safeParse(body);
+            const parsed = proxyPageSchema.safeParse(body, { reportInput: true });
             if (parsed.success) {
               page = parsed.data;
             } else {
               proxyPageIssues = parsed.error.issues.map(
                 (issue) => issue.path.join(".") || "envelope",
               );
+              const statusIssue = parsed.error.issues.find(
+                (issue) => issue.path.join(".") === "solution.statusCode",
+              );
+              if (statusIssue) {
+                const rejected = statusIssue.input;
+                switch (typeof rejected) {
+                  case "undefined":
+                    evidence.invalidTargetStatusShape = "missing";
+                    break;
+                  case "string":
+                    evidence.invalidTargetStatusShape = /^[1-5][0-9]{2}$/.test(
+                      rejected,
+                    )
+                      ? "numeric-string"
+                      : "other-string";
+                    break;
+                  case "number":
+                    evidence.invalidTargetStatusShape = "number-outside-schema";
+                    break;
+                  default:
+                    evidence.invalidTargetStatusShape = "other-type";
+                }
+              }
             }
           }
         } catch {
@@ -1002,6 +1032,7 @@ export class FetchUrlContentRepository {
         proxyBodyStatus: result.proxyBodyStatus,
         proxyBodyRead: result.proxyBodyRead,
         proxyPageIssues: result.proxyPageIssues,
+        invalidTargetStatusShape: result.invalidTargetStatusShape,
         targetStatusCode: result.targetStatusCode,
         solutionVerified: result.solutionVerified,
         deadlineFired: result.deadlineFired,

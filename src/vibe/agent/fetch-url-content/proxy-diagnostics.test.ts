@@ -18,6 +18,35 @@ function proxyResponse(makeResponse: () => Response): typeof fetch {
 }
 
 describe("Scrappey proxy failures", () => {
+  it("distinguishes missing and differently encoded target statuses", async () => {
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    let attempts = 0;
+    const result = await service.fetchRawHtml(
+      "https://example.test",
+      proxyResponse(() =>
+        Response.json({
+          data: "success",
+          solution: {
+            response: "Saved fixture body",
+            verified: true,
+            statusCode: ++attempts === 1 ? undefined : "200",
+          },
+        }),
+      ),
+    );
+
+    expect(result).toMatchObject({
+      ok: false,
+      failureStage: "proxy-body",
+      invalidTargetStatusShape: "numeric-string",
+      scraperAttempts: [
+        { mode: "browser", invalidTargetStatusShape: "missing" },
+        { mode: "request", invalidTargetStatusShape: "numeric-string" },
+      ],
+    });
+    expect(JSON.stringify(result)).not.toContain("Saved fixture body");
+  });
+
   it("retains the proxy HTTP status and reported target status", async () => {
     const service = FetchUrlContentRepository.getFetchUrlService();
     const result = await service.fetchRawHtml(
