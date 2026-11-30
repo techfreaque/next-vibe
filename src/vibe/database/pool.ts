@@ -333,7 +333,11 @@ export function buildStandardPoolConfig(opts: StandardPoolOptions): PoolConfig {
     // `timestamp` columns hold UTC wall-clock (Drizzle writes Dates as UTC), so
     // `DEFAULT now()` must run in UTC too — a host-local server zone skews
     // default-stamped rows (user messages) by the zone offset.
-    options: "-c timezone=UTC",
+    // JIT off: our OLTP queries (recursive credit-pool walks over big link
+    // tables) cross jit_above_cost on estimates alone and then spend ~400 ms
+    // of CPU compiling for a 2 ms execution. That burned 1-2 cores on prod S1
+    // and drove the event-loop lag warnings (2026-11-30).
+    options: "-c timezone=UTC -c jit=off",
     max: opts.max,
     idleTimeoutMillis: databaseEnv.DATABASE_IDLE_TIMEOUT_MS,
     connectionTimeoutMillis:

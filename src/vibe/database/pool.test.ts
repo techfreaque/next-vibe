@@ -157,10 +157,13 @@ describe("pool self-healing (real Postgres)", () => {
       const settings = await pool.query<{
         statement_timeout: string;
         idle_in_transaction_session_timeout: string;
+        jit: string;
       }>(
-        "SELECT current_setting('statement_timeout') AS statement_timeout, current_setting('idle_in_transaction_session_timeout') AS idle_in_transaction_session_timeout",
+        "SELECT current_setting('statement_timeout') AS statement_timeout, current_setting('idle_in_transaction_session_timeout') AS idle_in_transaction_session_timeout, current_setting('jit') AS jit",
       );
       expect(settings.rows[0]?.statement_timeout).toBe("500ms");
+      // JIT compile time dwarfs our OLTP queries (see buildStandardPoolConfig).
+      expect(settings.rows[0]?.jit).toBe("off");
       expect(settings.rows[0]?.idle_in_transaction_session_timeout).not.toBe(
         "0",
       );
