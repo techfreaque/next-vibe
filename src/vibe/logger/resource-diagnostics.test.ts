@@ -8,12 +8,14 @@ import {
 import { identifyBrowserAutomation } from "./client-context";
 import {
   classifyResourceFailure,
-  describeConnectionTiming,
   classifyResponseSource,
+  describeConnectionTiming,
   describeResourceResponse,
-  responseMediaType,
+  isApplicationBundlePath,
   resourceSourceKind,
   resourceTiming,
+  responseMediaType,
+  transferredResourceAfter,
 } from "./resource-diagnostics";
 
 describe("browser failure attribution", () => {
@@ -26,14 +28,24 @@ describe("browser failure attribution", () => {
   });
 
   it("distinguishes DNS, connection and TLS waits from masked phases", () => {
-    expect(describeConnectionTiming({
-      domainLookupStart: 11, domainLookupEnd: 31,
-      connectStart: 31, secureConnectionStart: 41, connectEnd: 91,
-    })).toEqual({dnsMs: 20, connectMs: 60, tlsMs: 50});
-    expect(describeConnectionTiming({
-      domainLookupStart: 11, domainLookupEnd: 11,
-      connectStart: 0, secureConnectionStart: 100, connectEnd: 90,
-    })).toEqual({dnsMs: 0, connectMs: null, tlsMs: null});
+    expect(
+      describeConnectionTiming({
+        domainLookupStart: 11,
+        domainLookupEnd: 31,
+        connectStart: 31,
+        secureConnectionStart: 41,
+        connectEnd: 91,
+      }),
+    ).toEqual({ dnsMs: 20, connectMs: 60, tlsMs: 50 });
+    expect(
+      describeConnectionTiming({
+        domainLookupStart: 11,
+        domainLookupEnd: 11,
+        connectStart: 0,
+        secureConnectionStart: 100,
+        connectEnd: 90,
+      }),
+    ).toEqual({ dnsMs: 0, connectMs: null, tlsMs: null });
   });
 
   it("distinguishes relative markup from resolved and missing resource sources", () => {
@@ -72,6 +84,38 @@ describe("browser failure attribution", () => {
     expect(classifyResourceFailure(504, 100)).toBe("http-server-error");
     expect(classifyResourceFailure(404, 100)).toBe("http-client-error");
     expect(classifyResourceFailure(200, 100)).toBe("body-received");
+  });
+
+  it("recognizes app router bundles regardless of who inserted the DOM node", () => {
+    const signupBundle =
+      "/_next/static/chunks/app/%5Blocale%5D/user/(auth)/signup/page-cfba2cd259297070.js";
+    expect(isApplicationBundlePath(signupBundle)).toBe(true);
+    expect(
+      isApplicationBundlePath(`https://other.example${signupBundle}`),
+    ).toBe(false);
+    expect(isApplicationBundlePath("/_next/image")).toBe(false);
+    expect(isApplicationBundlePath(null)).toBe(false);
+  });
+
+  it("requires a successful resource attempt that started after the error", () => {
+    const earlier = {
+      entryType: "resource",
+      startTime: 1_000,
+      responseEnd: 1_300,
+      responseStatus: 200,
+    };
+    const later = { ...earlier, startTime: 1_400, responseEnd: 1_500 };
+    expect(transferredResourceAfter(earlier, 1_200)).toBe(false);
+    expect(transferredResourceAfter(later, 1_200)).toBe(true);
+    expect(
+      transferredResourceAfter({ ...later, entryType: "navigation" }, 1_200),
+    ).toBe(false);
+    expect(
+      transferredResourceAfter({ ...later, responseStatus: 0 }, 1_200),
+    ).toBe(false);
+    expect(
+      transferredResourceAfter({ ...later, responseStatus: 418 }, 1_200),
+    ).toBe(false);
   });
 
   it("distinguishes an opaque timing entry from unavailable timing", () => {

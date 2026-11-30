@@ -33,6 +33,11 @@ const PUBLIC_BADGE_PATH =
 // the same script long after its first successful load.
 const RECENT_RESOURCE_END_MS = 60_000;
 
+/** Identify same-origin build files by their privacy-filtered public paths. */
+export function isApplicationBundlePath(path: string | null): boolean {
+  return path !== null && NEXT_BUNDLE_PATH.test(path);
+}
+
 /** Describe the markup's URL form before the browser resolves it. */
 export function resourceSourceKind(source: string | null): string {
   if (source === null) {
@@ -64,7 +69,7 @@ export function describeUrl(raw: string | null | undefined): string | null {
     const sameOrigin = url.origin === getCurrentOrigin();
     if (
       sameOrigin &&
-      (NEXT_BUNDLE_PATH.test(url.pathname) ||
+      (isApplicationBundlePath(url.pathname) ||
         PUBLIC_BADGE_PATH.test(url.pathname) ||
         url.pathname === "/images/unbottled-icon-white.png")
     ) {
@@ -74,6 +79,23 @@ export function describeUrl(raw: string | null | undefined): string | null {
   } catch {
     return null;
   }
+}
+
+/** A prior success or a transfer without confirmed HTTP status is not a recovery. */
+export function transferredResourceAfter(
+  entry: Pick<
+    PerformanceResourceTiming,
+    "entryType" | "startTime" | "responseEnd" | "responseStatus"
+  >,
+  failedAt: number,
+): boolean {
+  return (
+    entry.entryType === "resource" &&
+    entry.startTime >= failedAt &&
+    entry.responseEnd > 0 &&
+    entry.responseStatus >= 200 &&
+    entry.responseStatus < 400
+  );
 }
 
 /** File extension of a URL's last path segment (null = none, e.g. a truncated URL). */

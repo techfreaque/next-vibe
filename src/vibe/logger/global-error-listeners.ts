@@ -29,9 +29,11 @@ import {
 } from "./error-source";
 import {
   describeUrl,
+  isApplicationBundlePath,
   navigationTimingEvidence,
   resourceSourceKind,
   resourceTiming,
+  transferredResourceAfter,
   urlExtension,
 } from "./resource-diagnostics";
 import type { EndpointLogger } from "./types";
@@ -141,11 +143,8 @@ function describeElement(element: HTMLElement): string {
 }
 
 /**
- * React stamps every DOM node it renders with a `__reactFiber$<id>` key. An
- * element without it on itself or its parent was put there by someone else
- * (extension, translator, injected script): a resource error on it is not
- * our asset (2026-11-27: extension-injected img.from / audio.audio-for-speech
- * with an empty src looked like ours).
+ * React stamps DOM nodes it renders with a `__reactFiber$<id>` key. Next
+ * can load its own build assets outside that tree, so check those separately.
  */
 function isReactRendered(element: Element | null): boolean {
   if (!element) {
@@ -172,29 +171,33 @@ const RESOURCE_RECHECK_MS = 2000;
  * Whether a failed load succeeded later: an image that decoded, or a later
  * successful Resource Timing entry for the same URL.
  */
-function resourceRecovered(target: HTMLElement, src: string | null): boolean {
+function resourceRecovered(
+  target: HTMLElement,
+  src: string | null,
+  failedAt: number | null,
+): boolean {
   if (
     target instanceof HTMLImageElement &&
+    src !== null &&
+    (target.currentSrc || target.src) === src &&
     target.complete &&
     target.naturalWidth > 0
   ) {
     return true;
   }
-  if (!src || typeof performance === "undefined") {
+  if (!src || failedAt === null) {
     return false;
   }
   try {
     const absolute = new URL(src, getCurrentUrl()).href;
-    return performance.getEntriesByName(absolute).some((entry) => {
-      if (!(entry instanceof PerformanceResourceTiming)) {
-        return false;
-      }
-      const status = entry.responseStatus;
-      return (
-        entry.responseEnd > 0 &&
-        (status === 0 ? entry.transferSize > 0 : status >= 200 && status < 400)
+    return performance
+      .getEntriesByName(absolute, "resource")
+      .some(
+        (entry) =>
+          typeof PerformanceResourceTiming !== "undefined" &&
+          entry instanceof PerformanceResourceTiming &&
+          transferredResourceAfter(entry, failedAt),
       );
-    });
   } catch {
     return false;
   }
@@ -219,6 +222,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
   if (!(event instanceof ErrorEvent)) {
     const target = event.target;
     if (target instanceof HTMLElement) {
+      const failedAt =
+        typeof performance === "undefined" ? null : performance.now();
       const tag = target.tagName.toLowerCase();
       const src =
         target instanceof HTMLImageElement || target instanceof HTMLMediaElement
@@ -231,6 +236,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               ? target.href
               : null;
       const resource = describeUrl(src);
+      const applicationBundle = isApplicationBundlePath(resource);
       const media =
         target instanceof HTMLSourceElement ? target.parentElement : target;
       const mediaDiagnostics =
@@ -280,13 +286,14 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         // Static requests from a tab that still runs an older build can
         // fail after a rollout even though the current assets are intact.
         pageBuildId: resource?.startsWith("/_next/") ? currentBuildId() : null,
+        applicationBundle,
         // Native media errors can identify decode, network, and unsupported
         // sources even when the failed load has no Resource Timing entry.
         ...mediaDiagnostics,
         ...navigationTimingEvidence(),
         ...resourceTiming(src),
-        // Not rendered by our React tree (extension / translator injected)
-        foreignElement: !isReactRendered(target),
+        // Next's loader also creates app asset elements outside React.
+        foreignElement: !applicationBundle && !isReactRendered(target),
         ancestors: ancestorChain(target),
       };
       // A load the browser never sent, or an image whose body arrived, is
@@ -295,18 +302,29 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       // told apart from a broken asset.
       const recheck =
         details.responseSource === "never-sent" ||
+        (applicationBundle && (details.responseStatus ?? 0) === 0) ||
         target instanceof HTMLImageElement;
       if (!recheck) {
         logger.warn(`Resource failed to load: <${tag}>`, details);
         return;
       }
-      setTimeout(() => {
+      const reportRecheck = (completed: boolean): void => {
+        clearTimeout(timer);
+        removePageHide();
         logger.warn(`Resource failed to load: <${tag}>`, {
           ...details,
-          recoveredLater: resourceRecovered(target, src),
-          recheckAfterMs: RESOURCE_RECHECK_MS,
+          ...(completed
+            ? {
+                recoveredLater: resourceRecovered(target, src, failedAt),
+                recheckAfterMs: RESOURCE_RECHECK_MS,
+              }
+            : { recheckInterruptedBy: "pagehide" }),
         });
-      }, RESOURCE_RECHECK_MS);
+      };
+      const timer = setTimeout(() => reportRecheck(true), RESOURCE_RECHECK_MS);
+      const removePageHide = addWindowListener("pagehide", () =>
+        reportRecheck(false),
+      );
     }
     return;
   }
