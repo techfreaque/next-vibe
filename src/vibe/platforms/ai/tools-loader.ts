@@ -594,7 +594,7 @@ type PendingToolEntry =
 
 const allCallbackModes = ["detach", "wakeUp", "endLoop", "approve"];
 const AI_RUN_MODEL_SOURCE_HINT =
-  "Include an existing skill or favoriteId inside input to select the model for ai-run.";
+  "Include an existing skill or favoriteId inside input to select the model for ai-run. Use a favorite ID returned by favorites.";
 const AI_RUN_SKILL_REFERENCE_HINT =
   "Use the exact skill ID returned by skills, such as 'thea' or 'thea__cheap-smart'.";
 const aiRunModelSourceSchema = z
@@ -785,6 +785,7 @@ function buildToolCatalog(
       ? "Execute any tool via: execute-tool({ toolName, input, callbackMode? })"
       : "Execute any tool via: execute-tool({ toolName, input })",
     EXECUTE_TOOL_ENVELOPE_HINT,
+    "Omit instanceId for local tools. For remote tools, use the full name shown with its instance prefix.",
     supportsCallbacks
       ? `Omit callbackMode for a synchronous result. Set it alongside toolName when needed. Use async modes for long tasks whose result can arrive later. Choose from ${callbackModes.map((mode) => `${mode} (${modeDescriptions[mode]})`).join(", ")}.`
       : "Tool calls run synchronously in this conversation. Omit callbackMode.",

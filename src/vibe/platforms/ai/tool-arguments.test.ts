@@ -214,6 +214,10 @@ describe("model tool arguments", () => {
     expect(result.systemPrompt).toContain(
       "Include an existing skill or favoriteId inside input",
     );
+    expect(result.systemPrompt).toContain(
+      "Use a favorite ID returned by favorites.",
+    );
+    expect(result.systemPrompt).toContain("Omit instanceId for local tools.");
     const schema = asSchema(tool?.inputSchema);
     const input = {
       prompt: "Delegate the offline fixture.",
