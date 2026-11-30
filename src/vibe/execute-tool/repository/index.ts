@@ -28,7 +28,7 @@ import {
   fail,
   success,
 } from "../../core/route/response.schema";
-import { recordToolNotFound } from "../../core/route/tool-refusal-evidence";
+import { recordToolRefusal } from "../../core/route/tool-refusal-evidence";
 import type { WidgetData } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
@@ -123,6 +123,12 @@ export class RouteExecuteRepository {
         },
       );
       if (folderRestriction) {
+        recordToolRefusal(folderRestriction, {
+          toolName,
+          dispatch: stage,
+          isPublic: user.isPublic,
+          platform,
+        });
         return folderRestriction;
       }
 
@@ -169,7 +175,7 @@ export class RouteExecuteRepository {
         toolName,
       });
       if (nonLocal) {
-        recordToolNotFound(nonLocal, {
+        recordToolRefusal(nonLocal, {
           toolName,
           dispatch: stage,
           isPublic: user.isPublic,
@@ -195,7 +201,7 @@ export class RouteExecuteRepository {
         instanceId,
         callbackMode,
       });
-      recordToolNotFound(waitResult, {
+      recordToolRefusal(waitResult, {
         toolName,
         dispatch: stage,
         isPublic: user.isPublic,
@@ -221,13 +227,20 @@ export class RouteExecuteRepository {
             ErrorResponseTypes.VALIDATION_ERROR.errorKey &&
           Object.keys(input ?? {}).length === 0
         ) {
-          return fail({
+          const refusal = fail({
             message: t("executeTool.post.errors.emptyInput.title", {
               error: waitResult.message,
               toolName,
             }),
             errorType: waitResult.errorType,
           });
+          recordToolRefusal(refusal, {
+            toolName,
+            dispatch: stage,
+            isPublic: user.isPublic,
+            platform,
+          });
+          return refusal;
         }
         return waitResult;
       }

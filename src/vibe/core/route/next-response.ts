@@ -29,7 +29,7 @@ import { sanitizeTelemetryUrl } from "../utils/telemetry-url";
 import { errorResponseSchema } from "./error-response.schema";
 import type { ErrorResponseType, ResponseType } from "./response.schema";
 import { ErrorResponseTypes, fail, success } from "./response.schema";
-import { getToolNotFoundEvidence } from "./tool-refusal-evidence";
+import { getToolRefusalEvidence } from "./tool-refusal-evidence";
 
 /**
  * Wraps a validated success response in NextResponse
@@ -244,12 +244,12 @@ export function wrapErrorResponse(
     causeKey: causeKeys.at(-1),
     publicRoleDenial: error.publicRoleDenial === true,
   };
-  const toolNotFound = getToolNotFoundEvidence(error);
+  const toolRefusal = getToolRefusalEvidence(error);
   const refusalDetail = {
     causeKeys,
     chain: logChain.join("\n"),
     ...requestMeta,
-    ...(toolNotFound ? { toolNotFound: { ...toolNotFound } } : {}),
+    ...(toolRefusal ? { toolRefusal: { ...toolRefusal } } : {}),
   };
   const logMeta = {
     ...classMeta,

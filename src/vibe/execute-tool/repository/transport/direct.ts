@@ -94,9 +94,13 @@ export async function callToolDirect(params: {
         // the AI/caller needs the actual reason to react correctly.
         let remoteMessage: string | undefined;
         let preHandlerFailure = false;
+        let remoteErrorKey: string | undefined;
+        let remoteCauseKey: string | undefined;
         try {
           const errBody = (await resp.json()) as ErrorResponseType;
           remoteMessage = errBody.message;
+          remoteErrorKey = errBody.errorType?.errorKey;
+          remoteCauseKey = errBody.cause?.errorType?.errorKey;
           // A non-JSON or unhandled pre-handler error (Vite/Nitro 500 with
           // {unhandled:true}) won't parse as ErrorResponseType — catch handles it.
           preHandlerFailure = remoteMessage === undefined;
@@ -140,7 +144,15 @@ export async function callToolDirect(params: {
           remoteRequestId,
           status: resp.status,
           attempt,
-          remoteMessage,
+          refusalDetail: {
+            responseBoundary: preHandlerFailure ? "pre-handler" : "endpoint",
+            peerRequestIdMatches:
+              resp.headers.get(REQUEST_ID_HEADER_NAME) === remoteRequestId,
+            peerRequestIdPresent: resp.headers.has(REQUEST_ID_HEADER_NAME),
+            remoteErrorKey,
+            remoteCauseKey,
+            remoteMessage,
+          },
         });
         return fail({
           message: remoteMessage

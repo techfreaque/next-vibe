@@ -1,25 +1,24 @@
 import { Platform } from "../../platforms/platforms";
 import { getFullPath } from "../core-utils/path";
 import type { ErrorResponseType, ResponseType } from "./response.schema";
-import { ErrorResponseTypes } from "./response.schema";
 
-interface ToolNotFoundEvidence {
+interface ToolRefusalEvidence {
   targetTool: string;
-  dispatch: "local-wait" | "non-local-dispatch";
+  dispatch: "local-wait" | "non-local-dispatch" | "resolve-dispatch";
   caller: "guest" | "signed-in";
 }
 
-const toolNotFoundEvidence = new WeakMap<
+const toolRefusalEvidence = new WeakMap<
   ErrorResponseType,
-  ToolNotFoundEvidence
+  ToolRefusalEvidence
 >();
 
 /** Keep the catalog target in the refusal log without putting it on the wire. */
-export function recordToolNotFound<T>(
+export function recordToolRefusal<T>(
   result: ResponseType<T>,
   context: {
     toolName: string;
-    dispatch: ToolNotFoundEvidence["dispatch"];
+    dispatch: ToolRefusalEvidence["dispatch"];
     isPublic: boolean;
     platform: Platform;
   },
@@ -27,22 +26,23 @@ export function recordToolNotFound<T>(
   if (
     context.platform !== Platform.NEXT_API ||
     result.success ||
-    result.errorType.errorKey !== ErrorResponseTypes.NOT_FOUND.errorKey ||
-    toolNotFoundEvidence.has(result)
+    result.errorType.errorCode < 400 ||
+    result.errorType.errorCode >= 500 ||
+    toolRefusalEvidence.has(result)
   ) {
     return;
   }
 
   const target = getFullPath(context.toolName.trim());
-  toolNotFoundEvidence.set(result, {
+  toolRefusalEvidence.set(result, {
     targetTool: typeof target === "string" ? target : "[unrecognized]",
     dispatch: context.dispatch,
     caller: context.isPublic ? "guest" : "signed-in",
   });
 }
 
-export function getToolNotFoundEvidence(
+export function getToolRefusalEvidence(
   result: ErrorResponseType,
-): ToolNotFoundEvidence | undefined {
-  return toolNotFoundEvidence.get(result);
+): ToolRefusalEvidence | undefined {
+  return toolRefusalEvidence.get(result);
 }
