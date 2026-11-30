@@ -14,10 +14,11 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { chatMessages, chatThreads } from "../../../../db";
+import { chatMessages, chatThreads, messageSearchVector } from "../../../../db";
 import type {
   MessageSearchRequestOutput,
   MessageSearchResponseOutput,
@@ -40,6 +41,7 @@ export class MessageSearchRepository {
     t: MessageSearchT,
     logger: EndpointLogger,
   ): Promise<ResponseType<MessageSearchResponseOutput>> {
+    let stage = "verify-thread";
     try {
       const { threadId } = urlPathParams;
       const { query } = data;
@@ -47,9 +49,6 @@ export class MessageSearchRepository {
       const limit = data.pagination?.limit ?? 20;
 
       logger.debug("Searching messages", {
-        userId: user.id,
-        threadId,
-        query,
         page,
         limit,
       });
@@ -89,41 +88,39 @@ export class MessageSearchRepository {
       // Perform full-text search on messages within the thread
       const offset = (page - 1) * limit;
 
+      const searchVector = messageSearchVector(chatMessages);
+      const searchQuery = sql`plainto_tsquery('english', ${query})`;
+      const rank = sql<number>`ts_rank(${searchVector}, ${searchQuery})`;
+      const conditions = and(
+        eq(chatMessages.threadId, threadId),
+        sql`${searchVector} @@ ${searchQuery}`,
+      );
+
       // Search using PostgreSQL full-text search
+      stage = "full-text-search";
       const results = await db
         .select({
           id: chatMessages.id,
           content: chatMessages.content,
           role: chatMessages.role,
           createdAt: chatMessages.createdAt,
-          rank: sql<number>`ts_rank(${chatMessages.searchVector}, plainto_tsquery('english', ${query}))`,
-          headline: sql<string>`ts_headline('english', ${chatMessages.content}, plainto_tsquery('english', ${query}), 'MaxWords=50, MinWords=25')`,
+          rank,
+          headline: sql<string>`ts_headline('english', ${chatMessages.content}, ${searchQuery}, 'MaxWords=50, MinWords=25')`,
         })
         .from(chatMessages)
-        .where(
-          and(
-            eq(chatMessages.threadId, threadId),
-            sql`${chatMessages.searchVector} @@ plainto_tsquery('english', ${query})`,
-          ),
-        )
-        .orderBy(
-          sql`ts_rank(${chatMessages.searchVector}, plainto_tsquery('english', ${query})) DESC`,
-        )
+        .where(conditions)
+        .orderBy(sql`${rank} DESC`)
         .limit(limit)
         .offset(offset);
 
       // Get total count
+      stage = "count-results";
       const [{ count: totalCount }] = await db
         .select({
           count: sql<number>`count(*)::int`,
         })
         .from(chatMessages)
-        .where(
-          and(
-            eq(chatMessages.threadId, threadId),
-            sql`${chatMessages.searchVector} @@ plainto_tsquery('english', ${query})`,
-          ),
-        );
+        .where(conditions);
 
       logger.debug("Messages search completed", {
         resultsCount: results.length,
@@ -144,7 +141,14 @@ export class MessageSearchRepository {
         totalCount,
       });
     } catch (error) {
-      logger.error("Failed to search messages", parseError(error));
+      logger.error("Failed to search messages", {
+        ...databaseFailureDiagnostics(
+          error instanceof Error ? error : parseError(error),
+        ),
+        stage,
+        page: data.pagination?.page ?? 1,
+        limit: data.pagination?.limit ?? 20,
+      });
       return fail({
         message: t("search.get.errors.serverError.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,

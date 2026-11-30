@@ -14,12 +14,13 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { isDefaultFolderId } from "../../config";
-import { chatMessages, chatThreads } from "../../db";
+import { chatMessages, chatThreads, messageSearchVector } from "../../db";
 import { ChatMessageRole } from "../../enum";
 import type {
   GlobalMessageSearchRequestOutput,
@@ -41,6 +42,7 @@ export class GlobalMessageSearchRepository {
     t: GlobalMessageSearchT,
     logger: EndpointLogger,
   ): Promise<ResponseType<GlobalMessageSearchResponseOutput>> {
+    let stage = "full-text-search";
     try {
       const { query } = data;
       const page = data.pagination?.page ?? 1;
@@ -51,8 +53,6 @@ export class GlobalMessageSearchRepository {
       const endDate = data.filters?.endDate;
 
       logger.debug("Global message search", {
-        userId: user.id,
-        query,
         rootFolderId,
         role,
         startDate,
@@ -72,6 +72,7 @@ export class GlobalMessageSearchRepository {
       const offset = (page - 1) * limit;
 
       // Build search query using websearch_to_tsquery for natural language search
+      const searchVector = messageSearchVector(chatMessages);
       const searchQuery = sql`websearch_to_tsquery('english', ${query})`;
 
       // Admin + error role filter = cross-user search for error monitoring
@@ -80,7 +81,7 @@ export class GlobalMessageSearchRepository {
       const searchAllUsers = isAdmin && isErrorSearch;
 
       // Build WHERE conditions
-      const conditions = [sql`${chatMessages.searchVector} @@ ${searchQuery}`];
+      const conditions = [sql`${searchVector} @@ ${searchQuery}`];
 
       // Scope to current user unless admin searching for errors
       if (!searchAllUsers) {
@@ -107,6 +108,8 @@ export class GlobalMessageSearchRepository {
         conditions.push(lte(chatMessages.createdAt, new Date(endDate)));
       }
 
+      const rank = sql<number>`ts_rank(${searchVector}, ${searchQuery})`;
+
       // Execute search query with join
       const results = await db
         .select({
@@ -116,19 +119,18 @@ export class GlobalMessageSearchRepository {
           role: chatMessages.role,
           createdAt: chatMessages.createdAt,
           rootFolderId: chatThreads.rootFolderId,
-          rank: sql<number>`ts_rank(${chatMessages.searchVector}, ${searchQuery})`,
+          rank,
           headline: sql<string>`ts_headline('english', COALESCE(${chatMessages.content}, ''), ${searchQuery}, 'MaxWords=50, MinWords=25, MaxFragments=3')`,
         })
         .from(chatMessages)
         .innerJoin(chatThreads, eq(chatMessages.threadId, chatThreads.id))
         .where(and(...conditions))
-        .orderBy(
-          sql`ts_rank(${chatMessages.searchVector}, ${searchQuery}) DESC`,
-        )
+        .orderBy(sql`${rank} DESC`)
         .limit(limit)
         .offset(offset);
 
       // Get total count
+      stage = "count-results";
       const [countResult] = await db
         .select({
           count: sql<number>`count(*)::int`,
@@ -160,7 +162,14 @@ export class GlobalMessageSearchRepository {
         page,
       });
     } catch (error) {
-      logger.error("Failed to search messages globally", parseError(error));
+      logger.error("Failed to search messages globally", {
+        ...databaseFailureDiagnostics(
+          error instanceof Error ? error : parseError(error),
+        ),
+        stage,
+        page: data.pagination?.page ?? 1,
+        limit: data.pagination?.limit ?? 50,
+      });
       return fail({
         message: t("search.get.errors.serverError.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,

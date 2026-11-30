@@ -3,7 +3,7 @@
  * Handles full-text search operations for threads
  */
 
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -16,7 +16,7 @@ import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { chatThreads } from "../../db";
+import { chatThreads, threadSearchVector } from "../../db";
 import { ThreadStatus } from "../../enum";
 import { scopedTranslation } from "../i18n";
 import type {
@@ -47,12 +47,13 @@ export class SearchThreadsRepository {
       const offset = (page - 1) * limit;
 
       // Build the search query using websearch_to_tsquery for natural language search
+      const searchVector = threadSearchVector(chatThreads);
       const searchQuery = sql`websearch_to_tsquery('english', ${query})`;
 
       // Build WHERE conditions
       const conditions = [
         eq(chatThreads.userId, userId),
-        sql`${chatThreads.searchVector} @@ ${searchQuery}`,
+        sql`${searchVector} @@ ${searchQuery}`,
       ];
 
       // Exclude archived threads unless explicitly requested
@@ -61,7 +62,7 @@ export class SearchThreadsRepository {
       }
 
       // Calculate relevance rank
-      const rankExpression = sql<number>`ts_rank(${chatThreads.searchVector}, ${searchQuery})`;
+      const rankExpression = sql<number>`ts_rank(${searchVector}, ${searchQuery})`;
 
       // Generate headline (snippet with highlighted matches)
       const headlineExpression = sql<string>`ts_headline(
@@ -98,7 +99,7 @@ export class SearchThreadsRepository {
       // Get total count for pagination
       stage = "count-results";
       const [countResult] = await db
-        .select({ count: sql<number>`count(*)` })
+        .select({ count: count() })
         .from(chatThreads)
         .where(and(...conditions));
 
