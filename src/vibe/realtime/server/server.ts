@@ -105,6 +105,7 @@ const connectorSockets = new Map<string, ServerWebSocket<WsConnectionData>>();
  * misses sockets that have not subscribed yet.
  */
 const wsClients = new Set<ServerWebSocket<WsConnectionData>>();
+const WS_REQUEST_ID = /^[a-z0-9-]{8,64}$/;
 
 function closeConnectorSocket(instanceId: string): void {
   const ws = connectorSockets.get(instanceId);
@@ -630,7 +631,7 @@ export function startWebSocketServer(
           : null;
         const suppliedRequestId = url.searchParams.get("requestId");
         const requestId =
-          suppliedRequestId && /^[a-z0-9-]{8,64}$/.test(suppliedRequestId)
+          suppliedRequestId && WS_REQUEST_ID.test(suppliedRequestId)
             ? suppliedRequestId
             : undefined;
 
@@ -641,6 +642,14 @@ export function startWebSocketServer(
         );
         const handshakeStartedAt = performance.now();
         const clientRetry = url.searchParams.get("retry") === "1";
+        const suppliedDropId = url.searchParams.get("firstDropRequestId");
+        const firstDropRequestId =
+          clientRetry &&
+          requestId &&
+          suppliedDropId &&
+          WS_REQUEST_ID.test(suppliedDropId)
+            ? suppliedDropId
+            : undefined;
         const retryStartedAt =
           requestId && clientRetry ? Date.now() : undefined;
         const clientReportedDropCause =
@@ -650,6 +659,7 @@ export function startWebSocketServer(
         if (retryStartedAt !== undefined) {
           logger.info("[WS] Reconnect handshake reached server", {
             requestId,
+            firstDropRequestId,
             clientReportedDropCause,
           });
         }
@@ -680,6 +690,7 @@ export function startWebSocketServer(
             endpoint: "/ws",
             status: 401,
             requestId,
+            firstDropRequestId,
             requestedChannel: channel !== null,
             browserHandshake: req.headers.has("origin"),
             authElapsedMs,
@@ -771,6 +782,7 @@ export function startWebSocketServer(
         if (isWebSocketDrainActive() && !selfHub) {
           logger.info("[WS] Upgrade returned to ingress during deploy drain", {
             requestId,
+            firstDropRequestId,
           });
           return new Response("Server draining", {
             status: 503,
@@ -801,6 +813,7 @@ export function startWebSocketServer(
         if (!upgraded) {
           logger.warn("[WS] Authenticated upgrade failed", {
             requestId,
+            firstDropRequestId,
             status: 426,
             clientAborted: req.signal.aborted,
             authElapsedMs,
@@ -817,6 +830,7 @@ export function startWebSocketServer(
         if (retryStartedAt !== undefined) {
           logger.info("[WS] Reconnect handshake upgraded", {
             requestId,
+            firstDropRequestId,
             elapsedMs: Date.now() - retryStartedAt,
             clientReportedDropCause,
           });

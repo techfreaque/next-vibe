@@ -105,21 +105,22 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
 
     jest.advanceTimersByTime(500);
     TestSocket.sockets[1]?.open();
-    const firstSocketUrl = TestSocket.sockets[0]?.url ?? "";
-    expect(new URL(firstSocketUrl).searchParams.has("retry")).toBe(false);
-    expect(
-      new URL(TestSocket.sockets[1]?.url ?? "").searchParams.get("retry"),
-    ).toBe("1");
+    const firstSocketUrl = new URL(TestSocket.sockets[0]?.url ?? "");
+    const retrySocketUrl = new URL(TestSocket.sockets[1]?.url ?? "");
+    expect(firstSocketUrl.searchParams.has("retry")).toBe(false);
+    expect(firstSocketUrl.searchParams.has("firstDropRequestId")).toBe(false);
+    expect(retrySocketUrl.searchParams.get("retry")).toBe("1");
+    expect(retrySocketUrl.searchParams.get("firstDropRequestId")).toBe(
+      firstSocketUrl.searchParams.get("requestId"),
+    );
     expect(errors).toHaveLength(0);
     expect(warnings).toHaveLength(0);
-    expect(
-      new URL(TestSocket.sockets[1]?.url ?? "").searchParams.get("restart"),
-    ).toBe("1");
+    expect(retrySocketUrl.searchParams.get("restart")).toBe("1");
     expect(info).toMatchObject([
       {
         message: "[WS Client] Planned reconnect after server restart",
         context: {
-          requestId: new URL(firstSocketUrl).searchParams.get("requestId"),
+          requestId: firstSocketUrl.searchParams.get("requestId"),
           closedAtMs: expect.any(Number),
           reconnectRequestId: new URL(
             TestSocket.sockets[1]?.url ?? "",
@@ -201,7 +202,13 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     droppedSocket?.drop(1006, "connection interrupted");
     for (const delay of [1000, 2000, 4000, 8000, 16000, 30000]) {
       jest.advanceTimersByTime(delay);
-      TestSocket.sockets.at(-1)?.drop(1006, "retry failed");
+      const attempt = TestSocket.sockets.at(-1);
+      const attemptUrl = new URL(attempt?.url ?? "");
+      expect(attemptUrl.searchParams.get("firstDropRequestId")).toBe(
+        originalDropId,
+      );
+      expect(attemptUrl.searchParams.get("requestId")).not.toBe(originalDropId);
+      attempt?.drop(1006, "retry failed");
     }
     expect(errors).toHaveLength(3);
     expect(errors[1]).toMatchObject({

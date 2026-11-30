@@ -677,7 +677,10 @@ function connect(logger: EndpointLogger): void {
 
   const protocol = getCurrentProtocol() === "https:" ? "wss:" : "ws:";
   const requestId = mintRequestId();
-  const retry = pendingDrop === null ? "" : "&retry=1";
+  // Let the hub link each retry even when the browser never reports the drop.
+  const retry = pendingDrop
+    ? `&retry=1&firstDropRequestId=${encodeURIComponent(pendingDrop.requestId)}`
+    : "";
   const restart =
     pendingDrop?.code === WS_SERVICE_RESTART_CODE ? "&restart=1" : "";
   const url = `${protocol}//${getCurrentHost()}/ws?requestId=${requestId}${retry}${restart}`;
