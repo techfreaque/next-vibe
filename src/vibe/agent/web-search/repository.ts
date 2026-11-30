@@ -161,52 +161,83 @@ export class WebSearchRepository {
 
     // Failover: on error or empty results continue with the next provider
     // (explicit providers have a chain of one, so no failover there).
+    const emptyAttempts: Array<{
+      provider: SearchProviderValue;
+      attempt: number;
+      nextProvider?: SearchProviderValue;
+    }> = [];
     let lastResult: ResponseType<WebSearchResponse> | null = null;
-    for (const [index, providerConfig] of chain.entries()) {
-      logger.info("Web search dispatching", {
-        provider: providerConfig.id,
-        query: data.query.slice(0, 50),
-      });
+    let lastProvider: SearchProviderValue | null = null;
+    try {
+      for (const [index, providerConfig] of chain.entries()) {
+        logger.info("Web search dispatching", {
+          provider: providerConfig.id,
+          query: data.query.slice(0, 50),
+        });
 
-      const result = await providerConfig.search(
-        data.query,
-        options,
-        logger,
-        locale,
-        user,
-        toolExecutionContext,
-      );
-
-      if (result.success && result.data.results.length === 0) {
+        lastProvider = providerConfig.id;
+        lastResult = null;
+        const result = await providerConfig.search(
+          data.query,
+          options,
+          logger,
+          locale,
+          user,
+          toolExecutionContext,
+        );
         lastResult = result;
-        const nextProvider = chain[index + 1]?.id;
+
+        if (result.success && result.data.results.length === 0) {
+          emptyAttempts.push({
+            provider: providerConfig.id,
+            attempt: index + 1,
+            nextProvider: chain[index + 1]?.id,
+          });
+          continue;
+        }
+        if (!result.success) {
+          logger.warn("Web search provider failed, trying next", {
+            provider: providerConfig.id,
+          });
+          continue;
+        }
+        break;
+      }
+    } finally {
+      const finalResultCount = lastResult?.success
+        ? lastResult.data.results.length
+        : null;
+      for (const { provider, attempt, nextProvider } of emptyAttempts) {
         logger.warn(
           nextProvider
             ? "Web search provider returned no results, trying next"
             : "Web search provider returned no results, chain exhausted",
           {
-            provider: providerConfig.id,
+            provider,
             phases: {
-              attempt: index + 1,
+              attempt,
               providerCount: chain.length,
               nextProvider: nextProvider ?? null,
               freshness: options.freshness ?? null,
               includeNews: options.includeNews ?? false,
               maxResults: options.maxResults ?? null,
+              finalProvider: lastProvider,
+              finalResultCount,
+              finalErrorType:
+                lastResult && !lastResult.success ? lastResult.errorType : null,
             },
           },
         );
-        continue;
       }
-      if (!result.success) {
-        lastResult = result;
-        logger.warn("Web search provider failed, trying next", {
-          provider: providerConfig.id,
-        });
-        continue;
-      }
-      await this.settleCharge(user, [result.data.usedProvider], logger, locale);
-      return result;
+    }
+
+    if (lastResult?.success && lastResult.data.results.length > 0) {
+      await this.settleCharge(
+        user,
+        [lastResult.data.usedProvider],
+        logger,
+        locale,
+      );
     }
 
     return (

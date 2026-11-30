@@ -43,14 +43,18 @@ function stubEngine(
   results: ReturnType<typeof hit>[],
 ): void {
   const config = SEARCH_PROVIDER_REGISTRY[id];
+  expect(config).toBeDefined();
   if (!config) {
-    throw new Error(`missing ${id}`);
+    return;
   }
   const available = spyOn(config, "isAvailable").mockReturnValue(true);
   const search = spyOn(config, "search").mockResolvedValue(
     success({ usedProvider: id, results }),
   );
-  restores.push(() => available.mockRestore(), () => search.mockRestore());
+  restores.push(
+    () => available.mockRestore(),
+    () => search.mockRestore(),
+  );
 }
 
 function disableEngine(id: SearchProviderValue): void {
@@ -86,18 +90,27 @@ async function run(
 describe("web search settlement", () => {
   it("accepts explicit boolean strings in model search arguments", () => {
     const schema = definitions.GET.requestSchema;
-    expect(schema.parse({ query: "fixture", includeNews: "true" }).includeNews)
-      .toBe(true);
-    expect(schema.parse({ query: "fixture", includeNews: "false" }).includeNews)
-      .toBe(false);
+    expect(
+      schema.parse({ query: "fixture", includeNews: "true" }).includeNews,
+    ).toBe(true);
+    expect(
+      schema.parse({ query: "fixture", includeNews: "false" }).includeNews,
+    ).toBe(false);
     expect(schema.parse({ query: "fixture" }).includeNews).toBe(false);
-    expect(schema.safeParse({ query: "fixture", includeNews: "maybe" }).success)
-      .toBe(false);
+    expect(
+      schema.safeParse({ query: "fixture", includeNews: "maybe" }).success,
+    ).toBe(false);
   });
 
   it("diverse mode merges Brave and Mojeek and bills the second engine in full", async () => {
-    stubEngine(SearchProvider.BRAVE, [hit("https://a.com/"), hit("https://b.com/")]);
-    stubEngine(SearchProvider.MOJEEK, [hit("https://a.com"), hit("https://c.com/")]);
+    stubEngine(SearchProvider.BRAVE, [
+      hit("https://a.com/"),
+      hit("https://b.com/"),
+    ]);
+    stubEngine(SearchProvider.MOJEEK, [
+      hit("https://a.com"),
+      hit("https://c.com/"),
+    ]);
     disableEngine(SearchProvider.YEP);
     disableEngine(SearchProvider.KAGI);
     const deduct = spyOn(
@@ -134,15 +147,69 @@ describe("web search settlement", () => {
     const result = await run({}, Platform.AI);
     expect(result.success).toBe(true);
     expect(warning.mock.calls).toEqual([
-      ["Web search provider returned no results, trying next", expect.objectContaining({
-        provider: SearchProvider.BRAVE,
-        phases: expect.objectContaining({ attempt: 1, providerCount: 2, nextProvider: SearchProvider.MOJEEK }),
-      })],
-      ["Web search provider returned no results, chain exhausted", expect.objectContaining({
-        provider: SearchProvider.MOJEEK,
-        phases: expect.objectContaining({ attempt: 2, providerCount: 2, nextProvider: null }),
-      })],
+      [
+        "Web search provider returned no results, trying next",
+        expect.objectContaining({
+          provider: SearchProvider.BRAVE,
+          phases: expect.objectContaining({
+            attempt: 1,
+            providerCount: 2,
+            nextProvider: SearchProvider.MOJEEK,
+            finalProvider: SearchProvider.MOJEEK,
+            finalResultCount: 0,
+            finalErrorType: null,
+          }),
+        }),
+      ],
+      [
+        "Web search provider returned no results, chain exhausted",
+        expect.objectContaining({
+          provider: SearchProvider.MOJEEK,
+          phases: expect.objectContaining({
+            attempt: 2,
+            providerCount: 2,
+            nextProvider: null,
+          }),
+        }),
+      ],
     ]);
+  });
+
+  it("records when an empty search recovered through a fallback provider", async () => {
+    stubEngine(SearchProvider.BRAVE, []);
+    stubEngine(SearchProvider.MOJEEK, [hit("https://example.test/")]);
+    disableEngine(SearchProvider.YEP);
+    disableEngine(SearchProvider.KAGI);
+    const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const deduct = spyOn(
+      CreditRepository,
+      "deductCreditsForFeature",
+    ).mockResolvedValue(success({}));
+    restores.push(
+      () => warning.mockRestore(),
+      () => deduct.mockRestore(),
+    );
+
+    const result = await run({}, Platform.AI);
+
+    expect(result).toMatchObject({
+      success: true,
+      data: { usedProvider: SearchProvider.MOJEEK },
+    });
+    expect(warning.mock.calls).toEqual([
+      [
+        "Web search provider returned no results, trying next",
+        expect.objectContaining({
+          provider: SearchProvider.BRAVE,
+          phases: expect.objectContaining({
+            finalProvider: SearchProvider.MOJEEK,
+            finalResultCount: 1,
+            finalErrorType: null,
+          }),
+        }),
+      ],
+    ]);
+    expect(deduct).not.toHaveBeenCalled();
   });
 
   it("failover to Kagi bills the cost difference to Kagi", async () => {
@@ -150,13 +217,17 @@ describe("web search settlement", () => {
     disableEngine(SearchProvider.MOJEEK);
     disableEngine(SearchProvider.YEP);
     const kagi = SEARCH_PROVIDER_REGISTRY[SearchProvider.KAGI];
+    expect(kagi).toBeDefined();
     if (!kagi) {
-      throw new Error("kagi missing");
+      return;
     }
     const kagiAvailable = spyOn(kagi, "isAvailable").mockReturnValue(true);
     restores.push(() => kagiAvailable.mockRestore());
     const search = spyOn(kagi, "search").mockResolvedValue(
-      success({ usedProvider: SearchProvider.KAGI, results: [hit("https://k.com/")] }),
+      success({
+        usedProvider: SearchProvider.KAGI,
+        results: [hit("https://k.com/")],
+      }),
     );
     restores.push(() => search.mockRestore());
     const deduct = spyOn(
@@ -170,7 +241,9 @@ describe("web search settlement", () => {
     expect(deduct.mock.calls).toHaveLength(1);
     expect(deduct.mock.calls[0]?.[6]).toBe(TOOL_COST_PROVIDERS.KAGI);
     expect(deduct.mock.calls[0]?.[1]).toBe(
-      Math.round((FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH) * 100) / 100,
+      Math.round(
+        (FEATURE_COSTS.KAGI_SEARCH - FEATURE_COSTS.BRAVE_SEARCH) * 100,
+      ) / 100,
     );
   });
 });
