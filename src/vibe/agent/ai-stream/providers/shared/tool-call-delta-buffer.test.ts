@@ -9,11 +9,12 @@
 
 import { OpenAICompatibleChatLanguageModel } from "@ai-sdk/openai-compatible";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { jsonSchema, streamText, tool } from "ai";
+import { jsonSchema, type JSONValue, streamText, tool } from "ai";
+import { describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { describe, expect, it } from "bun:test";
 
+import { AbortReason, StreamAbortError } from "../../repository/core/constants";
 import {
   GARBLED_REPLACE_HEADER,
   garbledRetryMarkerSchema,
@@ -41,7 +42,7 @@ function sse(events: readonly string[]): Response {
   );
 }
 
-function data(payload: { [key: string]: string | number | null | object }): string {
+function data(payload: Record<string, JSONValue>): string {
   return `data: ${JSON.stringify(payload)}\n\n`;
 }
 
@@ -84,14 +85,12 @@ function text(content: string): string {
 }
 
 function finish(reason: string): string {
-  return (
-    data({
-      id: "gen-1",
-      provider: "Wafer",
-      choices: [{ index: 0, delta: {}, finish_reason: reason }],
-      usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
-    }) + "data: [DONE]\n\n"
-  );
+  return `${data({
+    id: "gen-1",
+    provider: "Wafer",
+    choices: [{ index: 0, delta: {}, finish_reason: reason }],
+    usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+  })}data: [DONE]\n\n`;
 }
 
 const executeTool = tool({
@@ -187,7 +186,10 @@ describe("withBufferedToolCalls through the OpenRouter SDK", () => {
     );
     expect(errors).toBe(0);
     expect(inputs).toEqual([
-      JSON.stringify({ toolName: "rename-thread", input: { title: "Trip plan" } }),
+      JSON.stringify({
+        toolName: "rename-thread",
+        input: { title: "Trip plan" },
+      }),
     ]);
     expect(takeToolCallWireEvidence("call-split-1")).toMatchObject({
       provider: "OpenRouter",
@@ -247,6 +249,38 @@ describe("withBufferedToolCalls through the OpenRouter SDK", () => {
   });
 });
 
+function nanoModel(responses: Array<() => Response>): {
+  model: OpenAICompatibleChatLanguageModel;
+  calls: { count: number };
+} {
+  const calls = { count: 0 };
+  const next = (): Response => {
+    const make = responses[calls.count];
+    calls.count += 1;
+    return make ? make() : sse([finish("stop")]);
+  };
+  const fetchImpl = async (
+    ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
+  ): Promise<Response> => {
+    const headers = new Headers(init?.headers);
+    const replaceVisible = headers.get(GARBLED_REPLACE_HEADER) === "1";
+    return withBufferedToolCalls(next(), {
+      provider: "NanoGPT",
+      logger,
+      retry: { replaceVisible, resend: async () => next() },
+    });
+  };
+  return {
+    calls,
+    model: new OpenAICompatibleChatLanguageModel("z-ai/glm-5.3-uncensored", {
+      provider: "nano-gpt",
+      headers: (): Record<string, string> => ({}),
+      url: ({ path }) => `https://nano.test${path}`,
+      fetch: Object.assign(fetchImpl, { preconnect: fetch.preconnect }),
+    }),
+  };
+}
+
 describe("malformed tool call retry (NanoGPT shape)", () => {
   const malformed = data({
     error: {
@@ -255,42 +289,9 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     },
   });
 
-  function nanoModel(responses: Array<() => Response>): {
-    model: OpenAICompatibleChatLanguageModel;
-    calls: { count: number };
-  } {
-    const calls = { count: 0 };
-    const fetchImpl = async (
-      _input: RequestInfo | URL,
-      init?: RequestInit,
-    ): Promise<Response> => {
-      const headers = new Headers(init?.headers);
-      const replaceVisible = headers.get(GARBLED_REPLACE_HEADER) === "1";
-      const next = (): Response => {
-        const make = responses[calls.count];
-        calls.count += 1;
-        return make ? make() : sse([finish("stop")]);
-      };
-      return withBufferedToolCalls(next(), {
-        provider: "NanoGPT",
-        logger,
-        retry: { replaceVisible, resend: async () => next() },
-      });
-    };
-    return {
-      calls,
-      model: new OpenAICompatibleChatLanguageModel("z-ai/glm-5.3-uncensored", {
-        provider: "nano-gpt",
-        headers: (): Record<string, string> => ({}),
-        url: ({ path }) => `https://nano.test${path}`,
-        fetch: Object.assign(fetchImpl, { preconnect: fetch.preconnect }),
-      }),
-    };
-  }
-
   it("re-sends once and the replace marker drops the failed attempt's text", async () => {
     const { model, calls } = nanoModel([
-      () =>
+      (): Response =>
         sse([
           text("Writing the file now."),
           toolDelta(0, '{"toolName": "cortex-write", "input": {"pa', {
@@ -299,13 +300,17 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
           }),
           malformed,
         ]),
-      () =>
+      (): Response =>
         sse([
           text("Writing it."),
-          toolDelta(0, '{"toolName": "rename-thread", "input": {"title": "Notes"}}', {
-            id: "w2",
-            name: "execute-tool",
-          }),
+          toolDelta(
+            0,
+            '{"toolName": "rename-thread", "input": {"title": "Notes"}}',
+            {
+              id: "w2",
+              name: "execute-tool",
+            },
+          ),
           finish("tool_calls"),
         ]),
     ]);
@@ -344,8 +349,8 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
 
   it("retries only once, then passes the error through", async () => {
     const { model, calls } = nanoModel([
-      () => sse([malformed]),
-      () => sse([malformed]),
+      (): Response => sse([malformed]),
+      (): Response => sse([malformed]),
     ]);
     const result = streamText({ model, prompt: "Save a note." });
     let errors = 0;
@@ -360,7 +365,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
 
   it("does not retry visible text without the replace opt-in", async () => {
     const { model, calls } = nanoModel([
-      () => sse([text("Partial."), malformed]),
+      (): Response => sse([text("Partial."), malformed]),
     ]);
     const result = streamText({ model, prompt: "Save a note." });
     let errors = 0;
@@ -391,7 +396,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
       );
     const { model, calls } = nanoModel([
       broken,
-      () => sse([text("Full answer."), finish("stop")]),
+      (): Response => sse([text("Full answer."), finish("stop")]),
     ]);
     const result = streamText({
       model,
@@ -419,9 +424,57 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(textAfterMarker).toBe("Full answer.");
   });
 
+  it("reports the caller's abort reason when the upstream body read fails", async () => {
+    const abort = new AbortController();
+    const failure = new DOMException("The operation was aborted", "AbortError");
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const resend = mock(async () => sse([text("Unexpected retry.")]));
+    const upstream = new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller): void {
+          controller.enqueue(encoder.encode(text("Partial answer.")));
+          abort.signal.addEventListener(
+            "abort",
+            () => controller.error(failure),
+            {
+              once: true,
+            },
+          );
+        },
+      }),
+      { headers: { "content-type": "text/event-stream" } },
+    );
+    const buffered = withBufferedToolCalls(upstream, {
+      provider: "NanoGPT",
+      logger: { ...logger, warn },
+      retry: { resend, replaceVisible: true, signal: abort.signal },
+    });
+    const reader = buffered.body?.getReader();
+    expect(await reader?.read()).toEqual({
+      value: encoder.encode(text("Partial answer.")),
+      done: false,
+    });
+    abort.abort(new StreamAbortError(AbortReason.USER_CANCELLED));
+    await expect(reader?.read()).rejects.toBe(failure);
+    expect(resend).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      "[NanoGPT] Upstream response body read failed",
+      expect.objectContaining({
+        visibleForwarded: true,
+        retrying: false,
+        streamFailureEvidence: {
+          enabled: true,
+          upstreamAborted: true,
+          abortReason: AbortReason.USER_CANCELLED,
+          mayReplaceVisible: true,
+        },
+      }),
+    );
+  });
+
   it("re-sends a busy error part after a short pause", async () => {
     const { model, calls } = nanoModel([
-      () =>
+      (): Response =>
         sse([
           data({
             error: {
@@ -430,7 +483,7 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
             },
           }),
         ]),
-      () => sse([text("Recovered."), finish("stop")]),
+      (): Response => sse([text("Recovered."), finish("stop")]),
     ]);
     const result = streamText({ model, prompt: "Hi" });
     let answer = "";

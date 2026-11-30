@@ -40,6 +40,7 @@ import type { JSONValue } from "ai";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import { isStreamAbort } from "../../repository/core/constants";
 import { providerErrorTranslationKey } from "../../repository/errors/provider-error-key";
 import {
   GARBLED_RETRY_MARKER_KEY,
@@ -469,10 +470,18 @@ async function* transformEvents(
         // closed": prod 2026-11-26/27 NanoGPT GLM 5.3, the turn failed with
         // "Failed to process successful response"). Re-send once.
         const retry = opts.retry;
+        const upstreamAborted = retry?.signal?.aborted ?? false;
+        const reason: Error | undefined = retry?.signal?.reason;
+        const abortReason =
+          reason instanceof Error && isStreamAbort(reason)
+            ? reason.reason
+            : reason instanceof DOMException && reason.name === "TimeoutError"
+              ? "signal_timeout"
+              : null;
         const canRetry =
           retry !== undefined &&
           !retried &&
-          retry.signal?.aborted !== true &&
+          !upstreamAborted &&
           (!visibleForwarded || retry.replaceVisible);
         (canRetry ? opts.logger.info : opts.logger.warn).bind(opts.logger)(
           `[${opts.provider}] Upstream response body read failed`,
@@ -487,7 +496,8 @@ async function* transformEvents(
             alreadyRetried: retried,
             streamFailureEvidence: {
               enabled: retry !== undefined,
-              upstreamAborted: retry?.signal?.aborted ?? false,
+              upstreamAborted,
+              abortReason,
               mayReplaceVisible: retry?.replaceVisible ?? false,
             },
           },
