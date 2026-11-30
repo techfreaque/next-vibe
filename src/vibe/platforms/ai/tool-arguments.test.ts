@@ -132,6 +132,21 @@ describe("model tool arguments", () => {
     expect(raw.callbackMode).toBe("end_loop");
   });
 
+  it("tells the model how to correct plain text in the dispatch input", () => {
+    const plainText = { toolName: "rename-thread", input: "Weekend itinerary" };
+    const result = argumentsSchema.safeParse(plainText);
+    expect(result.error?.message).toContain("Use a JSON object for input.");
+    expect(result.error?.message).toContain(
+      "named field from the target tool schema",
+    );
+    expect(
+      argumentsSchema.safeParse({
+        ...plainText,
+        input: '{"title":"Weekend itinerary"}',
+      }).success,
+    ).toBe(true);
+  });
+
   it("shows both complete Cortex edit strategies in the tool catalog", async () => {
     const user: JwtPrivatePayloadType = {
       isPublic: false,

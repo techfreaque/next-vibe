@@ -240,10 +240,13 @@ export function rawToolArgumentSchema(
       const parsed = validator.safeParse(args);
       if (!parsed.success) {
         for (const issue of parsed.error.issues) {
-          const hint =
-            normalize && issue.path[0] === "toolName"
-              ? ` ${EXECUTE_TOOL_ENVELOPE_HINT}`
-              : "";
+          let hint = "";
+          if (normalize && issue.path[0] === "toolName") {
+            hint = ` ${EXECUTE_TOOL_ENVELOPE_HINT}`;
+          } else if (normalize && issue.path[0] === "input") {
+            hint =
+              " Use a JSON object for input. Put text inside the named field from the target tool schema. Use {} for a tool with no arguments.";
+          }
           ctx.addIssue({
             code: "custom",
             path: issue.path,
