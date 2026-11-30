@@ -922,6 +922,10 @@ export class MessagesRepository {
         .limit(1);
 
       if (!thread) {
+        logger.warn("[Chat] Thread missing for message request", {
+          operation: "list-messages",
+          actor: user.isPublic ? "guest" : "authenticated",
+        });
         return fail({
           message: t("get.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
@@ -1113,6 +1117,11 @@ export class MessagesRepository {
         .limit(1);
 
       if (!thread) {
+        logger.warn("[Chat] Thread missing for message request", {
+          operation: "create-message",
+          actor: user.isPublic ? "guest" : "authenticated",
+          refusalDetail: { requestedRootFolder: data.rootFolderId },
+        });
         return fail({
           message: t("post.errors.notFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
