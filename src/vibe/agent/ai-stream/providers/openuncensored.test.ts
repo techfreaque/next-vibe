@@ -68,7 +68,7 @@ it.each([
   const provider = createOpenUncensored(
     logger,
     fakeFetch([], () => new Response(new ReadableStream<Uint8Array>({
-      start(controller) {
+      start(controller): void {
         controller.enqueue(encoder.encode('data: {"choices":[{"index":0,"delta":{"content":"partial"}}]}\n\n'));
         abort.signal.addEventListener("abort", () => controller.close(), { once: true });
       },
@@ -106,9 +106,17 @@ describe("readOpenUncensoredCostUsd", () => {
 
 describe("OpenUncensored chat model", () => {
   it.each([
-    ["http", () => new Response("private upstream diagnostic", { status: 503 }), 503],
-    ["invalid-json", () => new Response("private upstream diagnostic"), 200],
-    ["schema", () => Response.json({ invalid: "private upstream diagnostic" }), 200],
+    [
+      "http",
+      (): Response => new Response("private upstream diagnostic", { status: 503 }),
+      503,
+    ],
+    ["invalid-json", (): Response => new Response("private upstream diagnostic"), 200],
+    [
+      "schema",
+      (): Response => Response.json({ invalid: "private upstream diagnostic" }),
+      200,
+    ],
   ] as const)("keeps the catalog %s failure and status without including the body", async (stage, catalog, httpStatus) => {
     const provider = createOpenUncensored(logger, fakeFetch([], ({ url }) =>
       url.endsWith("/chat/completions")
@@ -514,6 +522,12 @@ describe("OpenUncensored chat model", () => {
       estimatedOutput: true,
       usageReported,
       usageComplete: false,
+      streamFailureEvidence: {
+        endKind: "finish",
+        receivedUsage: usageReported,
+        reportedInputTokens: usageReported ? 12 : null,
+        reportedOutputTokens: null,
+      },
     });
 
     const warn = mock<typeof logger.warn>();
@@ -684,17 +698,24 @@ describe("OpenUncensored chat model", () => {
     });
   });
 
-  it("estimates partial output on a stalled stream error without firing missing-cost", async () => {
+  it.each([
+    {
+      endKind: "read-timeout",
+      errorFrame: 'data: {"error":{"message":"stream stalled (ReadTimeout)"}}\n\n',
+    },
+    { endKind: "eof-before-finish", errorFrame: "" },
+  ])("attributes estimated billing to $endKind", async ({ endKind, errorFrame }) => {
     if (!BILLING_ROUTE) {
       expect.unreachable("missing OpenUncensored GLM 5.3 route");
     }
     const modelId = BILLING_ROUTE.providerModel;
     const body =
       'data: {"choices":[{"index":0,"delta":{"reasoning":"partial reasoning text"}}]}\n\n' +
-      'data: {"error":{"message":"stream stalled (ReadTimeout)"}}\n\n' +
+      errorFrame +
       "data: [DONE]\n\n";
+    const providerWarn = mock<typeof logger.warn>();
     const provider = createOpenUncensored(
-      logger,
+      { ...logger, warn: providerWarn },
       fakeFetch([], ({ url }) =>
         url.endsWith("/chat/completions")
           ? new Response(body, {
@@ -703,6 +724,7 @@ describe("OpenUncensored chat model", () => {
                 "x-ou-model": modelId,
                 "x-ou-provider": "openuncensored",
                 "x-ou-upstream-model": modelId,
+                "x-request-id": "req_missing_usage_fixture",
               },
             })
           : Response.json({
@@ -744,6 +766,20 @@ describe("OpenUncensored chat model", () => {
       usageComplete: false,
       cost: null,
     });
+    const streamFailureEvidence = {
+      endKind,
+      requestId: "req_missing_usage_fixture",
+      requestAborted: false,
+      elapsedMs: expect.any(Number),
+      lastOutputAgeMs: expect.any(Number),
+      receivedUsage: false,
+      reportedInputTokens: null,
+      reportedOutputTokens: null,
+    };
+    expect(providerWarn).toHaveBeenCalledWith(
+      "[OpenUncensored] Stream missing output usage",
+      expect.objectContaining({ streamFailureEvidence }),
+    );
     const warn = mock<typeof logger.warn>();
     TokenAccumulator.chargeSingleCall(
       BILLING_ROUTE,
@@ -762,6 +798,7 @@ describe("OpenUncensored chat model", () => {
     );
     expect(warn.mock.calls[0]?.[1]).toMatchObject({
       upstreamCostEvidence: "stream-error-output-estimated",
+      reportedUsage: { streamFailureEvidence },
     });
   });
 });

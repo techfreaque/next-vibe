@@ -18,7 +18,13 @@ import {
   type MetadataExtractor,
   OpenAICompatibleChatLanguageModel,
 } from "@ai-sdk/openai-compatible";
+import {
+  InvalidResponseDataError,
+  JSONParseError,
+  TypeValidationError,
+} from "@ai-sdk/provider";
 import { safeParseJSON } from "@ai-sdk/provider-utils";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -195,6 +201,24 @@ function readBillableUsage(
       !estimatedOutput &&
       !estimatedInput,
   };
+}
+
+function streamErrorKind(
+  error: Extract<StreamPart, { type: "error" }>["error"],
+): "read-timeout" | "eof-before-finish" | "invalid-chunk" | "error-part" {
+  if (JSONParseError.isInstance(error) || TypeValidationError.isInstance(error)) {
+    return "invalid-chunk";
+  }
+  const { message } = parseError(error);
+  if (
+    InvalidResponseDataError.isInstance(error) &&
+    message === "Response stream ended without a finish reason."
+  ) {
+    return "eof-before-finish";
+  }
+  return /\bread(?:[ -]?timeout| timed out)\b/i.test(message)
+    ? "read-timeout"
+    : "error-part";
 }
 
 /** Only bounded routing identifiers from the provider may enter billing logs. */
@@ -420,6 +444,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           }
         : options,
     );
+    const headersAt = performance.now();
     const headers = new Headers(result.response?.headers);
     const host = headers.get("x-ou-provider")?.trim() || null;
     const model = headers.get("x-ou-model")?.trim() || this.modelId;
@@ -444,6 +469,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       ? requestIdHeader
       : null;
     let outputChars = 0;
+    let lastOutputAt: number | null = null;
+    let firstErrorKind: ReturnType<typeof streamErrorKind> | undefined;
 
     return {
       ...result,
@@ -452,8 +479,12 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           transform: async (part, controller): Promise<void> => {
             if (part.type === "text-delta" || part.type === "reasoning-delta") {
               outputChars += part.delta.length;
+              lastOutputAt = performance.now();
             } else if (part.type === "tool-call") {
               outputChars += part.toolName.length + part.input.length;
+              lastOutputAt = performance.now();
+            } else if (part.type === "error") {
+              firstErrorKind ??= streamErrorKind(part.error);
             }
             if (
               part.type === "text-start" ||
@@ -486,6 +517,36 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               outputChars,
               estimatePromptTokens(options),
             );
+            // The SDK supplies zero totals for absent fields in a partial
+            // usage frame. Read the original counts for evidence only.
+            const rawUsage = isJsonRecord(part.usage.raw) ? part.usage.raw : null;
+            const streamEndedAt = performance.now();
+            const streamFailureEvidence =
+              tokens.estimatedOutput || tokens.estimatedInput
+                ? {
+                    endKind:
+                      firstErrorKind ??
+                      (part.finishReason.unified === "error"
+                        ? "error-finish"
+                        : "finish"),
+                    requestId,
+                    requestAborted: options.abortSignal?.aborted ?? false,
+                    elapsedMs: Math.round(streamEndedAt - headersAt),
+                    lastOutputAgeMs:
+                      lastOutputAt === null
+                        ? null
+                        : Math.round(streamEndedAt - lastOutputAt),
+                    receivedUsage: rawUsage !== null,
+                    reportedInputTokens:
+                      typeof rawUsage?.prompt_tokens === "number"
+                        ? rawUsage.prompt_tokens
+                        : null,
+                    reportedOutputTokens:
+                      typeof rawUsage?.completion_tokens === "number"
+                        ? rawUsage.completion_tokens
+                        : null,
+                  }
+                : null;
             const lookup =
               typeof reportedCost === "number" ? undefined : await hostPrice;
             const rates = agreedRates ?? lookup?.rates;
@@ -516,6 +577,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                 : (lookup?.catalogModel ?? null),
               responseModelLookup: lookup?.responseModelLookup ?? null,
               quotedHost: quoted?.rates.name ?? null,
+              ...(streamFailureEvidence ? { streamFailureEvidence } : {}),
               ...(pricing.cost === null
                 ? {
                     finishReason: part.finishReason.unified,
@@ -535,6 +597,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                 outputChars,
                 finishReason: part.finishReason.unified,
                 hostPriceStatus: usage.hostPriceStatus,
+                streamFailureEvidence,
               });
             }
             if (pricing.cost !== null) {
