@@ -180,6 +180,8 @@ export const translations: typeof enTranslations = {
       "Has alcanzado el límite gratuito diario en este dispositivo o red. Tus créditos gratuitos siguen en tu cuenta y vuelven a funcionar mañana. Los créditos de pago funcionan al instante.",
     reservedByRunningReply:
       "Tus créditos gratuitos aún cubren una respuesta en curso. Espera a que termine y vuelve a enviar.",
+    heldByRunningReply:
+      "Otra respuesta todavía está usando tus créditos. Espera a que termine y vuelve a enviar.",
     capUnavailable:
       "Los créditos gratuitos no están disponibles en este momento. Inténtalo de nuevo más tarde.",
     getCapFailed: "Failed to retrieve free-tier cap settings",

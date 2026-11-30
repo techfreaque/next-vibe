@@ -177,6 +177,8 @@ export const translations: typeof enTranslations = {
       "Tageslimit für Gratis-Nutzung auf diesem Gerät oder Netzwerk erreicht. Deine Gratis-Credits bleiben erhalten und funktionieren morgen wieder. Bezahlte Credits gehen sofort.",
     reservedByRunningReply:
       "Deine Gratis-Credits decken gerade noch eine laufende Antwort. Warte, bis sie fertig ist, und sende dann erneut.",
+    heldByRunningReply:
+      "Eine andere Antwort belegt gerade noch deine Credits. Warte, bis sie fertig ist, und sende dann erneut.",
     capUnavailable:
       "Gratis-Credits sind gerade nicht verfügbar. Versuch es später erneut.",
     getCapFailed: "Gratis-Limit-Konfiguration konnte nicht abgerufen werden",

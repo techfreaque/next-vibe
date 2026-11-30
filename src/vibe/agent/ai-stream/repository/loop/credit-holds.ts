@@ -22,7 +22,11 @@ import "server-only";
 
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 
-import { CreditRepository } from "@/credits/repository";
+import {
+  CREDIT_HOLD_KEEPALIVE_MS,
+  type CreditHoldHolder,
+  CreditRepository,
+} from "@/credits/repository";
 
 import type { ChatModelOption } from "../../models";
 import { worstCaseInputCredits } from "../core/input-cost-gate";
@@ -99,6 +103,8 @@ export type RequestHoldOutcome =
       availableCredits: number;
       spendable: number;
       reserved: number;
+      /** The pool's live holds that took the credits (largest first). */
+      holders: CreditHoldHolder[];
     }
   /** The hold could not be read or written (fail closed). */
   | { kind: "failed"; message: TranslatedKeyType };
@@ -118,6 +124,8 @@ export class TurnCreditHolds {
   } | null = null;
   /** In-flight tool-phase shrink: settled before the next reservation. */
   private pendingShrink: Promise<void> | null = null;
+  /** Re-extends the turn's live holds while the loop runs (releaseAll stops it). */
+  private keepAliveTimer: ReturnType<typeof setInterval> | null = null;
 
   constructor(private readonly state: StreamLoopState) {}
 
@@ -170,6 +178,7 @@ export class TurnCreditHolds {
       return { kind: "failed", message: result.message };
     }
     const { holdId, granted, available, spendable, reserved } = result.data;
+    const holders = result.data.holders ?? [];
     if (holdId === null) {
       return {
         kind: "refused",
@@ -177,9 +186,11 @@ export class TurnCreditHolds {
         availableCredits: available,
         spendable,
         reserved,
+        holders,
       };
     }
     holds.push(holdId);
+    this.startKeepAlive();
     this.current = {
       holdId,
       spentBefore: spentNow,
@@ -207,6 +218,7 @@ export class TurnCreditHolds {
         availableCredits: available,
         spendable,
         reserved,
+        holders,
       };
     }
     logger.debug("[AI Stream] Request output bounded by its credit hold", {
@@ -277,6 +289,7 @@ export class TurnCreditHolds {
   /** Free every hold the turn did not settle (the loop is exiting). */
   async releaseAll(): Promise<void> {
     const { ctx, logger } = this.state.p;
+    this.stopKeepAlive();
     await this.pendingShrink;
     this.pendingShrink = null;
     this.current = null;
@@ -284,6 +297,33 @@ export class TurnCreditHolds {
       ctx.dbWriter.creditHoldIds.splice(0),
       logger,
     );
+  }
+
+  /**
+   * Holds expire after a short TTL so a killed process cannot block its pool
+   * for long; a live turn (long reasoning, slow tools, a sub-agent) keeps its
+   * holds by re-extending them on a timer until releaseAll.
+   */
+  private startKeepAlive(): void {
+    if (this.keepAliveTimer) {
+      return;
+    }
+    const { ctx, logger } = this.state.p;
+    this.keepAliveTimer = setInterval(() => {
+      void CreditRepository.extendCreditHolds(
+        [...ctx.dbWriter.creditHoldIds],
+        logger,
+      );
+    }, CREDIT_HOLD_KEEPALIVE_MS);
+    // Never keeps the process alive on its own (shutdown drain).
+    unrefTimer(this.keepAliveTimer);
+  }
+
+  private stopKeepAlive(): void {
+    if (this.keepAliveTimer) {
+      clearInterval(this.keepAliveTimer);
+      this.keepAliveTimer = null;
+    }
   }
 
   private async release(holdId: string): Promise<void> {
@@ -297,5 +337,16 @@ export class TurnCreditHolds {
       this.current = null;
     }
     await CreditRepository.releaseCreditHolds([holdId], logger);
+  }
+}
+
+/**
+ * Node/Bun timers are objects with unref(). Taken as a parameter so the union
+ * survives (a typed const narrows to whichever setInterval overload the active
+ * lib picked).
+ */
+function unrefTimer(handle: number | { unref?: () => void }): void {
+  if (typeof handle === "object") {
+    handle.unref?.();
   }
 }

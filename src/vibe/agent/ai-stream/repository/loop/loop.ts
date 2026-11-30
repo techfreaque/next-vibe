@@ -81,6 +81,7 @@ import {
   QueueRegistry,
 } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
+import { readOpenRouterGenerationId } from "../errors/cut-off-cost";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
 import { isTransientErrorText } from "../errors/transient";
 import {
@@ -483,17 +484,25 @@ export class StreamLoop implements StreamLoopState {
     if (cap.kind === "unaffordable") {
       // Setup may have narrowed the turn's budget to today's allowance. If
       // the wallet lock rejected this call, that earlier ceiling did not stop it.
-      const isInFlightHold = Boolean(
+      // The pool HAS the credits; other in-flight requests hold them. Not a
+      // balance problem: "costs 0.2, your balance is 0" misled a user with
+      // 20 credits (prod 2026-11-28/29), for paid and free pools alike.
+      const heldByOtherReply = Boolean(
         poolRefusal &&
-        this.p.freeTierReservationId &&
         poolRefusal.spendable >= cap.requiredCredits &&
         poolRefusal.reserved > 0,
       );
+      const isInFlightHold =
+        heldByOtherReply && Boolean(this.p.freeTierReservationId);
       const limitingMessage = poolRefusal
-        ? isInFlightHold
+        ? heldByOtherReply
           ? publicCapTranslation
               .scopedT(locale)
-              .t("repository.reservedByRunningReply")
+              .t(
+                isInFlightHold
+                  ? "repository.reservedByRunningReply"
+                  : "repository.heldByRunningReply",
+              )
           : undefined
         : dailyLimitMessage;
       const message =
@@ -515,6 +524,29 @@ export class StreamLoop implements StreamLoopState {
             }
           : {}),
       });
+      if (poolRefusal && heldByOtherReply) {
+        // Its own class: the credits exist but concurrent requests of the
+        // pool hold them. The holders' ages tell a live parallel turn from a
+        // hold a dead process left behind.
+        this.p.logger.warn(
+          "[AI Stream] Request refused - pool credits held by another in-flight reply",
+          {
+            refusalDetail: {
+              model: modelConfig.id,
+              threadId,
+              inputTokens,
+              requiredCredits: cap.requiredCredits,
+              poolSpendableCredits: poolRefusal.spendable,
+              heldCredits: poolRefusal.reserved,
+              availableCredits: poolRefusal.availableCredits,
+              turnRemainingCredits: remainingCredits,
+              ownTurnHoldIds: [...ctx.dbWriter.creditHoldIds],
+              holders: poolRefusal.holders,
+              freeTier: isInFlightHold,
+            },
+          },
+        );
+      }
       this.p.logger.info("[AI Stream] Balance refused prepared model request", {
         // requiredCredits > remainingCredits proves the refusal; the model and
         // amounts are per occurrence (outside the fingerprint).
@@ -969,6 +1001,14 @@ export class StreamLoop implements StreamLoopState {
     // Raw provider chunks (OpenRouter only): nothing but the garbled-retry
     // marker is acted on; they must not reach the inline-think flush below.
     if (part.type === "raw") {
+      // The request in flight's generation id: a step cut off by a stop is
+      // priced from OpenRouter's generation stats (AbortErrorHandler).
+      if (
+        this.p.modelConfig.apiProvider === ApiProvider.OPENROUTER &&
+        ctx.activeProviderRequestId === null
+      ) {
+        ctx.activeProviderRequestId = readOpenRouterGenerationId(part);
+      }
       const retry = garbledRetryMarkerSchema.safeParse(part.rawValue);
       if (retry.success) {
         this.onProviderRetry(retry.data[GARBLED_RETRY_MARKER_KEY].rule);

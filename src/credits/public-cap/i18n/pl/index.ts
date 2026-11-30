@@ -179,6 +179,8 @@ export const translations: typeof enTranslations = {
       "Dzienny darmowy limit na tym urządzeniu lub w tej sieci jest wyczerpany. Twoje darmowe kredyty zostają na koncie i znowu zadziałają jutro. Płatne kredyty działają od razu.",
     reservedByRunningReply:
       "Twoje darmowe kredyty pokrywają jeszcze trwającą odpowiedź. Poczekaj, aż się skończy, i wyślij ponownie.",
+    heldByRunningReply:
+      "Inna odpowiedź wciąż korzysta z twoich kredytów. Poczekaj, aż się skończy, i wyślij ponownie.",
     capUnavailable:
       "Darmowe kredyty są chwilowo niedostępne. Spróbuj ponownie później.",
     getCapFailed: "Nie udało się pobrać konfiguracji limitu darmowych kredytów",

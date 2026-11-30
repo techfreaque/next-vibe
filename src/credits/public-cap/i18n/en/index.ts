@@ -174,6 +174,8 @@ export const translations = {
       "Daily free limit reached on this device or network. Your free credits stay in your account and work again tomorrow. Paid credits work right away.",
     reservedByRunningReply:
       "Your free credits are still covering a reply in progress. Let it finish, then send again.",
+    heldByRunningReply:
+      "Another reply is still using your credits. Let it finish, then send again.",
     capUnavailable:
       "Free credits are temporarily unavailable. Try again later.",
     getCapFailed: "Failed to retrieve free-tier cap configuration",

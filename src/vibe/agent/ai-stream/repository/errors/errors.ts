@@ -20,6 +20,7 @@ import type { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
+import { upstreamCostToCredits } from "../../../models/models";
 import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
@@ -41,6 +42,10 @@ import {
   estimateCutOffStepCost,
 } from "../loop/token-accumulator";
 import { abortInterruptionMessage } from "./abort-message";
+import {
+  type CutOffCostUnavailableReason,
+  reconcileCutOffStepCost,
+} from "./cut-off-cost";
 import { serializeError, upstreamDisconnectCode } from "./error-utils";
 import { providerErrorTranslationKey } from "./provider-error-key";
 
@@ -332,6 +337,25 @@ export class StreamErrorCatchHandler {
  * AbortErrorHandler - Handles graceful stream abort errors
  */
 
+/**
+ * A cut-off step billed by estimate, one log class per cause (the error log
+ * groups by message), so a broken lookup never hides behind a by-design one.
+ */
+const CUT_OFF_ESTIMATE_MESSAGES: Record<CutOffCostUnavailableReason, string> = {
+  "provider-has-no-cost-lookup":
+    "[AI Stream] Upstream cost missing for cut-off step - provider has no per-request cost lookup, billing estimate",
+  "no-generation-id":
+    "[AI Stream] Upstream cost missing for cut-off step - no generation id streamed before the cut, billing estimate",
+  "lookup-disabled-outside-production":
+    "[AI Stream] Upstream cost missing for cut-off step - generation lookup disabled outside production, billing estimate",
+  "no-api-key":
+    "[AI Stream] Upstream cost missing for cut-off step - no OpenRouter API key for the generation lookup, billing estimate",
+  "stats-not-ready":
+    "[AI Stream] Upstream cost missing for cut-off step - generation stats not ready within the lookup window, billing estimate",
+  "lookup-failed":
+    "[AI Stream] Upstream cost missing for cut-off step - generation stats lookup failed, billing estimate",
+};
+
 export class AbortErrorHandler {
   /**
    * Handle graceful abort errors (client disconnect, tool confirmation)
@@ -455,53 +479,17 @@ export class AbortErrorHandler {
             cutOffImageCount,
             ctx.stepPricingStartedAt,
           );
-          const {
-            credits: modelCreditCost,
-            completionTokens,
-            imageOutputTokens,
-          } = stepEstimate;
+          const { completionTokens, imageOutputTokens } = stepEstimate;
           const totalTokens = tokenEstimate.promptTokens + completionTokens;
-
-          totalCredits += modelCreditCost;
-
-          // A cut-off step never reports the provider's real cost.
-          if (billsUpstreamCost(modelConfig)) {
-            logger.warn(
-              "[AI Stream] Upstream cost missing for cut-off step - billing estimated token price",
-              {
-                model,
-                // Why the step was cut off (user stop, client gone, timeout)
-                abortReason: streamAbort?.reason ?? error.name,
-                messageId: partialMessageId,
+          // Price the cut step from the provider's own record where one
+          // exists (OpenRouter generation stats). Started now, awaited just
+          // before the charge, so saving the partial reply never waits on it.
+          const costLookup = billsUpstreamCost(modelConfig)
+            ? reconcileCutOffStepCost({
                 apiProvider: modelConfig.apiProvider,
-                providerModel: modelConfig.providerModel,
-                promptTokens: tokenEstimate.promptTokens,
-                completionTokens,
-                imageCount: cutOffImageCount,
-                imageOutputTokens,
-                modelCreditCost,
-                ...stepEstimate.fallbackPricing,
-                upstreamCostEvidence: "stream-interrupted-before-cost",
-                exposedPartialText: partialMessageId !== null,
-                balanceEvidence: {
-                  budgetOutputTokens: ctx.creditBudgetOutputTokens,
-                  completedUpstreamCostUsd: ctx.upstreamCostUsd,
-                  completedFallbackCostUsd: ctx.upstreamFallbackCostUsd,
-                  interruptedProviderRequestId: ctx.activeProviderRequestId,
-                },
-                // Join keys for a per-request comparison with the provider's
-                // own generation stats (earlier steps of the same turn) and
-                // how far the cut step got before the stop.
-                providerRequestIds: ctx.providerJobIds.join(","),
-                finishedSteps: ctx.tokenStepCount,
-                stepElapsedMs:
-                  ctx.stepPricingStartedAt === undefined
-                    ? null
-                    : Date.now() - ctx.stepPricingStartedAt,
-                streamedChars: ctx.currentAssistantContent.length,
-              },
-            );
-          }
+                generationId: ctx.activeProviderRequestId,
+              })
+            : null;
 
           logger.debug("[AI Stream] Estimated usage for aborted stream", {
             messageId: partialMessageId,
@@ -510,7 +498,7 @@ export class AbortErrorHandler {
             imageCount: cutOffImageCount,
             imageOutputTokens,
             totalTokens,
-            modelCreditCost,
+            estimatedCredits: stepEstimate.credits,
           });
 
           if (!partialMessageId) {
@@ -552,6 +540,77 @@ export class AbortErrorHandler {
               content: ctx.currentAssistantContent,
               totalTokens: null,
               finishReason: "stop",
+            });
+          }
+
+          const costResult = costLookup ? await costLookup : null;
+          const modelCreditCost =
+            costResult?.kind === "reconciled" &&
+            typeof modelConfig.creditCost !== "number"
+              ? upstreamCostToCredits(costResult.costUsd)
+              : stepEstimate.credits;
+          totalCredits += modelCreditCost;
+
+          if (costResult?.kind === "reconciled") {
+            logger.info(
+              "[AI Stream] Cut-off step billed from provider generation stats",
+              {
+                model,
+                apiProvider: modelConfig.apiProvider,
+                abortReason: streamAbort?.reason ?? error.name,
+                generationId: costResult.generationId,
+                upstreamProvider: costResult.upstreamProvider,
+                costUsd: costResult.costUsd,
+                modelCreditCost,
+                estimatedCredits: stepEstimate.credits,
+                nativePromptTokens: costResult.nativePromptTokens,
+                nativeCompletionTokens: costResult.nativeCompletionTokens,
+                providerCancelled: costResult.providerCancelled,
+                lookupAttempts: costResult.attempts,
+                lookupElapsedMs: costResult.elapsedMs,
+              },
+            );
+          } else if (costResult) {
+            // The provider's real cost could not be read: the estimate is
+            // billed, and the reason is its own class (one row per cause).
+            logger.warn(CUT_OFF_ESTIMATE_MESSAGES[costResult.reason], {
+              model,
+              // Why the step was cut off (user stop, client gone, timeout)
+              abortReason: streamAbort?.reason ?? error.name,
+              messageId: partialMessageId,
+              apiProvider: modelConfig.apiProvider,
+              providerModel: modelConfig.providerModel,
+              promptTokens: tokenEstimate.promptTokens,
+              completionTokens,
+              imageCount: cutOffImageCount,
+              imageOutputTokens,
+              modelCreditCost,
+              ...stepEstimate.fallbackPricing,
+              upstreamCostEvidence: "stream-interrupted-before-cost",
+              costLookup: {
+                reason: costResult.reason,
+                generationId: costResult.generationId,
+                attempts: costResult.attempts,
+                elapsedMs: costResult.elapsedMs,
+                lastFailure: costResult.lastFailure,
+              },
+              exposedPartialText: partialMessageId !== null,
+              balanceEvidence: {
+                budgetOutputTokens: ctx.creditBudgetOutputTokens,
+                completedUpstreamCostUsd: ctx.upstreamCostUsd,
+                completedFallbackCostUsd: ctx.upstreamFallbackCostUsd,
+                interruptedProviderRequestId: ctx.activeProviderRequestId,
+              },
+              // Join keys for a per-request comparison with the provider's
+              // own generation stats (earlier steps of the same turn) and
+              // how far the cut step got before the stop.
+              providerRequestIds: ctx.providerJobIds.join(","),
+              finishedSteps: ctx.tokenStepCount,
+              stepElapsedMs:
+                ctx.stepPricingStartedAt === undefined
+                  ? null
+                  : Date.now() - ctx.stepPricingStartedAt,
+              streamedChars: ctx.currentAssistantContent.length,
             });
           }
 

@@ -193,11 +193,18 @@ export function freeTierPoolKey(
 }
 
 /**
- * A credit hold left by a crashed process frees itself after this. Live turns
- * refresh their holds on every request (keepAlive), so only a request that
- * runs longer than this alone loses its protection.
+ * A credit hold left by a killed process frees itself after this. Live turns
+ * refresh their holds on every request (keepAlive) and on a timer
+ * (CREDIT_HOLD_KEEPALIVE_MS, extendCreditHolds), so the TTL only has to
+ * outlast one missed tick. It was 30 min: a node killed mid-turn (rollback,
+ * redeploy) blocked the whole free pool that long (prod 2026-11-29, a 20-credit
+ * lead pool refused 0.2-credit requests with all 20 held by a dead turn).
  */
-const CREDIT_HOLD_TTL_MS = 30 * 60 * 1000;
+const CREDIT_HOLD_TTL_MS = 3 * 60 * 1000;
+/** How often a running turn re-extends its live holds (well under the TTL). */
+export const CREDIT_HOLD_KEEPALIVE_MS = 60 * 1000;
+/** Holds of other requests reported with a refusal (largest first). */
+const REFUSAL_HOLDER_LIMIT = 5;
 /** First key of the two-key advisory lock on a pool's holds (second: pool hash). */
 const CREDIT_HOLD_LOCK_NAMESPACE = 7_311_128;
 
@@ -216,6 +223,17 @@ export interface CreditHoldGrant {
   /** Same locked snapshot used to decide this request's grant. */
   spendable: number;
   reserved: number;
+  /** Refusals only: the live holds that took the pool (largest first). */
+  holders?: CreditHoldHolder[];
+}
+
+/** One live hold of a pool, for refusal diagnostics (no payer data). */
+export interface CreditHoldHolder {
+  holdId: string;
+  amount: number;
+  modelId: string | null;
+  ageMs: number;
+  expiresInMs: number;
 }
 
 export interface CreditTransactionOutput {
@@ -3144,7 +3162,40 @@ export class CreditRepository {
         const available = Math.max(0, roundHoldCredits(spendable - reserved));
         const granted = Math.min(desired, available);
         if (desired <= 0 || granted + 1e-9 < minimum) {
-          return { holdId: null, granted: 0, available, spendable, reserved };
+          const holders =
+            reserved > 0
+              ? await tx
+                  .select({
+                    holdId: creditHolds.id,
+                    amount: creditHolds.amount,
+                    modelId: creditHolds.modelId,
+                    createdAt: creditHolds.createdAt,
+                    expiresAt: creditHolds.expiresAt,
+                  })
+                  .from(creditHolds)
+                  .where(
+                    and(
+                      eq(creditHolds.poolKey, poolKey),
+                      gte(creditHolds.expiresAt, now),
+                    ),
+                  )
+                  .orderBy(desc(creditHolds.amount))
+                  .limit(REFUSAL_HOLDER_LIMIT)
+              : [];
+          return {
+            holdId: null,
+            granted: 0,
+            available,
+            spendable,
+            reserved,
+            holders: holders.map((hold) => ({
+              holdId: hold.holdId,
+              amount: Number(hold.amount),
+              modelId: hold.modelId ?? null,
+              ageMs: now.getTime() - hold.createdAt.getTime(),
+              expiresInMs: hold.expiresAt.getTime() - now.getTime(),
+            })),
+          };
         }
         const [hold] = await tx
           .insert(creditHolds)
@@ -3179,6 +3230,7 @@ export class CreditRepository {
         available: outcome.available,
         spendable: outcome.spendable,
         reserved: outcome.reserved,
+        ...("holders" in outcome ? { holders: outcome.holders } : {}),
       });
     } catch (error) {
       logger.error(
@@ -3215,6 +3267,36 @@ export class CreditRepository {
       logger.error(
         "[Credits] Failed to shrink a credit hold",
         parseError(error),
+      );
+    }
+  }
+
+  /**
+   * Keep a running turn's holds alive (CREDIT_HOLD_KEEPALIVE_MS timer): a
+   * request that streams or waits on tools longer than the TTL keeps its
+   * protection, while a killed process's holds lapse within the TTL.
+   * Never throws.
+   */
+  static async extendCreditHolds(
+    holdIds: readonly string[],
+    logger: EndpointLogger,
+  ): Promise<void> {
+    if (holdIds.length === 0) {
+      return;
+    }
+    try {
+      await db
+        .update(creditHolds)
+        .set({ expiresAt: new Date(Date.now() + CREDIT_HOLD_TTL_MS) })
+        .where(inArray(creditHolds.id, [...holdIds]));
+    } catch (error) {
+      // The holds keep their previous expiry; the next tick or request retries.
+      logger.error(
+        "[Credits] Failed to extend credit holds",
+        parseError(error),
+        {
+          holds: holdIds.length,
+        },
       );
     }
   }

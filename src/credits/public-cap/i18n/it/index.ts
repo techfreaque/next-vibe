@@ -180,6 +180,8 @@ export const translations: typeof enTranslations = {
       "Limite gratuito giornaliero raggiunto su questo dispositivo o rete. I tuoi crediti gratuiti restano nel tuo account e tornano utilizzabili domani. I crediti a pagamento funzionano subito.",
     reservedByRunningReply:
       "I tuoi crediti gratuiti coprono ancora una risposta in corso. Aspetta che finisca, poi invia di nuovo.",
+    heldByRunningReply:
+      "Un'altra risposta sta ancora usando i tuoi crediti. Aspetta che finisca, poi invia di nuovo.",
     capUnavailable:
       "I crediti gratuiti sono temporaneamente indisponibili. Riprova più tardi.",
     getCapFailed:

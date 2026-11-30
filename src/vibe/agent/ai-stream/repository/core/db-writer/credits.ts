@@ -220,6 +220,11 @@ export async function deductAndEmitCredits(
     return;
   }
 
+  // The failed debit did not delete the holds it was to settle, and they
+  // already left creditHoldIds (the loop's releaseAll no longer sees them):
+  // free them now or they block the pool until they expire.
+  await CreditRepository.releaseCreditHolds(holdIds, w.deps.logger);
+
   // Fail closed: an unbilled turn must not become a free loop. The output
   // already streamed cannot be recalled, so stop the stream before any
   // further billed step/tool and leave a full record for reconciliation.

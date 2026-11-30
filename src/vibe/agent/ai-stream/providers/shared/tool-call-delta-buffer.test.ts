@@ -609,3 +609,52 @@ describe("malformed tool call retry (OpenRouter host shape)", () => {
     expect(body).not.toContain("mismatched argument tags");
   });
 });
+
+describe("host context overflow retry (OpenRouter)", () => {
+  const overflow = (): string =>
+    data({
+      provider: "Amazon Bedrock",
+      error: {
+        message:
+          "Mantle streaming error for requestId 29a7c8cb: Your input exceeds the context window of this model. Please adjust your input and try again.",
+      },
+    });
+
+  it("re-sends once past the host that rejected the prompt", async () => {
+    const hosts: Array<string | null> = [];
+    const response = withBufferedToolCalls(sse([overflow()]), {
+      provider: "OpenRouter",
+      logger,
+      retry: {
+        replaceVisible: true,
+        routesPastHost: true,
+        resend: async (failedHost) => {
+          hosts.push(failedHost);
+          return sse([text("Seen."), finish("stop")]);
+        },
+      },
+    });
+    const body = await response.text();
+    expect(hosts).toEqual(["Amazon Bedrock"]);
+    expect(body).toContain("Seen.");
+    expect(body).not.toContain("exceeds the context window");
+  });
+
+  it("passes the overflow through when the resend cannot route past the host", async () => {
+    const hosts: Array<string | null> = [];
+    const response = withBufferedToolCalls(sse([overflow()]), {
+      provider: "NanoGPT",
+      logger,
+      retry: {
+        replaceVisible: true,
+        resend: async (failedHost) => {
+          hosts.push(failedHost);
+          return sse([text("Seen."), finish("stop")]);
+        },
+      },
+    });
+    const body = await response.text();
+    expect(hosts).toEqual([]);
+    expect(body).toContain("exceeds the context window");
+  });
+});

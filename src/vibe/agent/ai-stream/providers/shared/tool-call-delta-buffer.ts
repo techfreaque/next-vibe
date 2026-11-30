@@ -405,6 +405,11 @@ export interface ToolCallBufferOptions {
     readonly replaceVisible: boolean;
     /** The caller's signal: an aborted request is never re-sent. */
     readonly signal?: AbortSignal | null;
+    /**
+     * `resend(failedHost)` routes past that host (OpenRouter with fallbacks).
+     * Only then is a host-specific context overflow worth one re-send.
+     */
+    readonly routesPastHost?: boolean;
   };
 }
 
@@ -692,8 +697,32 @@ async function* transformEvents(
         // Artemis 31B). One delayed re-send, same rules as malformed.
         const busy = errorKey === "errors.providerBusy";
         const retry = opts.retry;
+        // One host rejecting a prompt that fits the model's listed window
+        // (prod 2026-11-29: Grok 4.7 on Amazon Bedrock refused a prompt whose
+        // tool result held a 1.2 MB screenshot, "Your input exceeds the
+        // context window"; the xAI endpoints list the same 500k window).
+        // Re-sent once past that host, before any output; a prompt that is
+        // really too long fails the same way there and surfaces as before.
+        const hostOverflow =
+          errorKey === "errors.contextTooLong" &&
+          host !== null &&
+          retry?.routesPastHost === true &&
+          !visibleForwarded;
+        if (errorKey === "errors.contextTooLong") {
+          opts.logger.info(
+            `[${opts.provider}] Upstream host rejected the prompt as over its context window`,
+            {
+              model,
+              host,
+              retryingPastHost: hostOverflow && !retried,
+              alreadyRetried: retried,
+              visibleForwarded,
+              upstreamMessage: errorMessage.slice(0, 200),
+            },
+          );
+        }
         const canRetry =
-          (malformed || busy) &&
+          (malformed || busy || hostOverflow) &&
           retry !== undefined &&
           !retried &&
           retry.signal?.aborted !== true &&

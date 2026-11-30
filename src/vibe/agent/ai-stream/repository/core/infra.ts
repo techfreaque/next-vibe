@@ -253,6 +253,7 @@ export class ProviderFactory {
                 retry: {
                   replaceVisible: replaceAfterRelease,
                   signal: options?.signal,
+                  routesPastHost: allowFallback,
                   resend: (failedHost) =>
                     fetchWithGarbledGuard(
                       url,
