@@ -554,6 +554,12 @@ export const translations: typeof enTranslations = {
     streamProcessingError:
       "Fehler beim Verarbeiten der KI-Antwort. Bitte versuchen Sie es erneut.",
     timeout: "Die KI antwortet nicht mehr. Versuch es erneut.",
+    providerFirstTokenTimeout:
+      "{{model}} braucht gerade zu lange für eine Antwort. Versuch es erneut oder wähle ein anderes Modell.",
+    providerStallTimeout:
+      "{{model}} antwortet nicht mehr. Versuch es erneut oder wähle ein anderes Modell.",
+    providerStallTimeoutPartial:
+      "{{model}} ist mitten in der Antwort stehen geblieben. Die Teilantwort ist gespeichert: setz sie fort, versuch es erneut oder wähle ein anderes Modell.",
     noResponse:
       "Die KI hat keine Antwort generiert. Bitte versuchen Sie es erneut.",
     creditBudgetReached:

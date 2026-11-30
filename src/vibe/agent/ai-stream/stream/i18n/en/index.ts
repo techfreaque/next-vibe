@@ -568,6 +568,12 @@ export const translations = {
     streamProcessingError:
       "Failed to process the AI response. Please try again.",
     timeout: "The AI stopped responding. Try again.",
+    providerFirstTokenTimeout:
+      "{{model}} is taking too long to respond right now. Try again or pick another model.",
+    providerStallTimeout:
+      "{{model}} stopped responding. Try again or pick another model.",
+    providerStallTimeoutPartial:
+      "{{model}} stopped mid-answer. The partial answer is saved: continue it, try again or pick another model.",
     noResponse: "The AI did not generate a response. Please try again.",
     creditBudgetReached:
       "Out of credits. The reply stopped where your balance ran out. Top up to keep going.",

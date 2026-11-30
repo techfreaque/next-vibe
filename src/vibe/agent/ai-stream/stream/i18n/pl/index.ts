@@ -547,6 +547,12 @@ export const translations: typeof enTranslations = {
     streamProcessingError:
       "Nie udało się przetworzyć odpowiedzi AI. Spróbuj ponownie.",
     timeout: "AI przestała odpowiadać. Spróbuj ponownie.",
+    providerFirstTokenTimeout:
+      "{{model}} odpowiada teraz zbyt wolno. Spróbuj ponownie albo wybierz inny model.",
+    providerStallTimeout:
+      "{{model}} przestał odpowiadać. Spróbuj ponownie albo wybierz inny model.",
+    providerStallTimeoutPartial:
+      "{{model}} zatrzymał się w połowie odpowiedzi. Częściowa odpowiedź jest zapisana: kontynuuj ją, spróbuj ponownie albo wybierz inny model.",
     noResponse: "AI nie wygenerowało odpowiedzi. Spróbuj ponownie.",
     creditBudgetReached:
       "Kredyty się skończyły. Odpowiedź urwała się tam, gdzie zabrakło salda. Doładuj konto, żeby kontynuować.",

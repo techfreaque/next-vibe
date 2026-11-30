@@ -31,6 +31,11 @@ import {
   TokenAccumulator,
 } from "./token-accumulator";
 
+/** Total turn duration (ms) above which a completed turn is logged as slow. */
+export const SLOW_TURN_TOTAL_MS = 60_000;
+/** Time-to-first-part (ms) above which a completed turn is logged as slow. */
+export const SLOW_TURN_TTFT_MS = 20_000;
+
 /**
  * Finalize ASSISTANT message at stream end.
  *
@@ -311,8 +316,28 @@ export async function complete(
     ? creditsWithoutPlatformMarkup(fullCreditCost)
     : fullCreditCost;
   state.p.ctx.tokensBilled = true;
+  const completedAt = Date.now();
+  const turnTotalDurationMs =
+    state.p.ctx.requestStartTime !== null
+      ? completedAt - state.p.ctx.requestStartTime
+      : null;
+  const turnTimeToFirstPartMs =
+    state.p.ctx.requestStartTime !== null && state.p.ctx.firstPartTime !== null
+      ? state.p.ctx.firstPartTime - state.p.ctx.requestStartTime
+      : null;
+  const turnTimeToFirstTokenMs =
+    state.p.ctx.requestStartTime !== null &&
+    state.p.ctx.streamStartTime !== null
+      ? state.p.ctx.streamStartTime - state.p.ctx.requestStartTime
+      : null;
+  const turnStreamingTimeMs =
+    state.p.ctx.streamStartTime !== null
+      ? completedAt - state.p.ctx.streamStartTime
+      : null;
   logger.info("[AI Stream] Turn charge", {
     model,
+    apiProvider: modelConfig.apiProvider,
+    providerModel: modelConfig.providerModel,
     threadId,
     creditCost: actualCreditCost,
     ...(isEmptyAnswer
@@ -320,7 +345,8 @@ export async function complete(
       : {}),
     upstreamCostUsd: upstreamCost?.upstreamCostUsd ?? null,
     fallbackCostUsd: upstreamCost?.fallbackCostUsd ?? null,
-    upstreamProvider: upstreamCost?.upstreamProvider ?? null,
+    upstreamProvider:
+      upstreamCost?.upstreamProvider ?? state.p.ctx.upstreamProvider ?? null,
     billingBasis:
       upstreamCost?.billingBasis ??
       (typeof modelConfig.creditCost === "number"
@@ -328,6 +354,10 @@ export async function complete(
         : "token_price"),
     steps: state.p.ctx.tokenStepCount,
     imageOutputTokens: finalImageOutputTokens,
+    totalDurationMs: turnTotalDurationMs,
+    timeToFirstPartMs: turnTimeToFirstPartMs,
+    timeToFirstTokenMs: turnTimeToFirstTokenMs,
+    streamingTimeMs: turnStreamingTimeMs,
   });
 
   const cachePercentage =
@@ -355,6 +385,34 @@ export async function complete(
     streamResult.warnings,
   ]);
   state.p.ctx.providerFinishReason = finishReason;
+
+  // Slow but completed turns: info, not a warning (the turn succeeded, and a
+  // warning would land in the error log for every long answer). The timing
+  // breakdown feeds latency analysis per provider and model.
+  const isSlowTurn =
+    (turnTotalDurationMs !== null &&
+      turnTotalDurationMs >= SLOW_TURN_TOTAL_MS) ||
+    (turnTimeToFirstPartMs !== null &&
+      turnTimeToFirstPartMs >= SLOW_TURN_TTFT_MS);
+  if (isSlowTurn) {
+    logger.info("[AI Stream] Slow turn completed", {
+      apiProvider: modelConfig.apiProvider,
+      upstreamProvider:
+        upstreamCost?.upstreamProvider ?? state.p.ctx.upstreamProvider ?? null,
+      model,
+      providerModel: modelConfig.providerModel,
+      totalDurationMs: turnTotalDurationMs,
+      timeToFirstPartMs: turnTimeToFirstPartMs,
+      timeToFirstTokenMs: turnTimeToFirstTokenMs,
+      streamingTimeMs: turnStreamingTimeMs,
+      steps: state.p.ctx.tokenStepCount,
+      inputTokens: finalInputTokens,
+      outputTokens: finalOutputTokens,
+      reasoningTokens,
+      finishReason: finishReason ?? null,
+      threadId,
+    });
+  }
 
   const providerErrorText = state.p.ctx.lastProviderErrorText;
   const providerFailed = finishReason === "error" || providerErrorText !== null;

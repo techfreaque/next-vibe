@@ -579,6 +579,12 @@ export const translations: typeof enTranslations = {
     streamProcessingError:
       "Falló en procesar la respuesta AI. Por favor, inténtalo de nuevo.",
     timeout: "La IA dejó de responder. Inténtalo de nuevo.",
+    providerFirstTokenTimeout:
+      "{{model}} tarda demasiado en responder ahora mismo. Inténtalo de nuevo o elige otro modelo.",
+    providerStallTimeout:
+      "{{model}} dejó de responder. Inténtalo de nuevo o elige otro modelo.",
+    providerStallTimeoutPartial:
+      "{{model}} se detuvo a mitad de la respuesta. La parte generada está guardada: continúala, inténtalo de nuevo o elige otro modelo.",
     noResponse: "El AI no generó una respuesta. Por favor, inténtalo de nuevo.",
     creditBudgetReached:
       "Se agotaron los créditos. La respuesta se interrumpió cuando se agotó el saldo. Recarga para continuar.",

@@ -52,6 +52,10 @@ export enum AbortReason {
   USER_CANCELLED = "user_cancelled",
   SUPERSEDED = "superseded",
   STREAM_TIMEOUT = "stream_timeout",
+  /** Provider sent no meaningful output within its first-token budget (after auto-retry). */
+  PROVIDER_FIRST_TOKEN_TIMEOUT = "provider_first_token_timeout",
+  /** Provider stopped sending output mid-stream for longer than its stall budget. */
+  PROVIDER_STALL_TIMEOUT = "provider_stall_timeout",
   CONTEXT_WINDOW_GUARD = "context_window_guard",
   /** A credit deduction failed after retry — stop before the next billed step */
   BILLING_FAILED = "billing_failed",
@@ -71,6 +75,16 @@ export enum AbortReason {
 
 const streamAbortMarker = Symbol.for("next-vibe.agent.StreamAbortError");
 
+/** Structured timing details attached to provider timeout aborts. */
+export interface StreamTimeoutDetail {
+  readonly kind: "first-token" | "stall";
+  readonly timeoutMs: number;
+  readonly elapsedMs: number;
+  readonly retryAttempted: boolean;
+  readonly provider: string;
+  readonly model?: string;
+}
+
 /**
  * Typed error for stream aborts - no string matching needed.
  * Use `isStreamAbort` to check, then `.reason` for the enum.
@@ -83,10 +97,12 @@ const streamAbortMarker = Symbol.for("next-vibe.agent.StreamAbortError");
 export class StreamAbortError extends Error {
   readonly [streamAbortMarker] = true;
   readonly reason: AbortReason;
-  constructor(reason: AbortReason) {
+  readonly detail?: StreamTimeoutDetail;
+  constructor(reason: AbortReason, detail?: StreamTimeoutDetail) {
     super(reason);
     this.name = "AbortError";
     this.reason = reason;
+    this.detail = detail;
   }
 
   get isToolPause(): boolean {
@@ -101,6 +117,14 @@ export class StreamAbortError extends Error {
   }
 }
 
+/** True when a StreamAbortError came from a provider first-token or stall timeout. */
+export function isProviderTimeoutAbort(error: StreamAbortError): boolean {
+  return (
+    error.reason === AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT ||
+    error.reason === AbortReason.PROVIDER_STALL_TIMEOUT
+  );
+}
+
 /**
  * Check if an error is a graceful stream abort.
  */
@@ -112,5 +136,16 @@ export function isStreamAbort(error: Error): error is StreamAbortError {
     error !== null &&
     streamAbortMarker in error &&
     error[streamAbortMarker] === true
+  );
+}
+
+/** True when an abort signal's reason is a provider first-token or stall timeout. */
+export function isProviderTimeoutReason(
+  reason: Error | null | undefined,
+): boolean {
+  return (
+    reason instanceof Error &&
+    isStreamAbort(reason) &&
+    isProviderTimeoutAbort(reason)
   );
 }

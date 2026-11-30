@@ -571,6 +571,12 @@ export const translations: typeof enTranslations = {
       "Nástroj ešte beží na pozadí. Pred pokračovaním počkaj, kým sa dokončí.",
     streamProcessingError: "Odpoveď AI sa nepodarilo spracovať. Skús znova.",
     timeout: "AI prestala odpovedať. Skús znova.",
+    providerFirstTokenTimeout:
+      "{{model}} práve odpovedá príliš pomaly. Skús znova alebo vyber iný model.",
+    providerStallTimeout:
+      "{{model}} prestal odpovedať. Skús znova alebo vyber iný model.",
+    providerStallTimeoutPartial:
+      "{{model}} sa zastavil uprostred odpovede. Čiastočná odpoveď je uložená: pokračuj v nej, skús znova alebo vyber iný model.",
     noResponse: "AI nevygenerovala odpoveď. Skús znova.",
     creditBudgetReached:
       "Minuli sa ti kredity a odpoveď sa zastavila. Ak chceš pokračovať, doplň si kredity.",

@@ -44,4 +44,37 @@ describe("abortInterruptionMessage", () => {
     ).toBe(t("info.taskWatchdog"));
   });
 
+  it("provider first-token and stall timeouts return clear actionable text", () => {
+    expect(
+      abortInterruptionMessage(
+        new StreamAbortError(AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT),
+        t,
+        { modelName: "GLM 5.3 Uncensored" },
+      ),
+    ).toBe(
+      t("errors.providerFirstTokenTimeout", { model: "GLM 5.3 Uncensored" }),
+    );
+    expect(
+      abortInterruptionMessage(
+        new StreamAbortError(AbortReason.PROVIDER_STALL_TIMEOUT),
+        t,
+        { modelName: "GLM 5.3 Uncensored", hasPartialContent: true },
+      ),
+    ).toBe(
+      t("errors.providerStallTimeoutPartial", { model: "GLM 5.3 Uncensored" }),
+    );
+    expect(
+      abortInterruptionMessage(
+        new StreamAbortError(AbortReason.PROVIDER_STALL_TIMEOUT),
+        t,
+        { modelName: "GLM 5.3 Uncensored", hasPartialContent: false },
+      ),
+    ).toBe(t("errors.providerStallTimeout", { model: "GLM 5.3 Uncensored" }));
+    expect(
+      abortInterruptionMessage(
+        new StreamAbortError(AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT),
+        t,
+      ),
+    ).toBe(t("errors.timeout"));
+  });
 });

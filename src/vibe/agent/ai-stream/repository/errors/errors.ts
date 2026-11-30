@@ -25,6 +25,7 @@ import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
 import {
   AbortReason,
+  isProviderTimeoutAbort,
   isStreamAbort,
   type StreamAbortError,
   StreamErrorType,
@@ -654,21 +655,67 @@ export class AbortErrorHandler {
         // Skipped for CLIENT_DISCONNECTED - nobody is there to see it, and it would
         // create orphan branches if a confirm/wakeUp stream already updated the thread.
         if (!isNoErrorStop) {
-          // USER_CANCELLED: STREAM_INTERRUPTED so the UI renders a distinct
-          // "stopped" indicator instead of a generic error bubble with report UI.
-          // All other abort reasons that reach this point use STREAM_ERROR.
-          const emitErrorType =
-            streamAbort?.reason === AbortReason.USER_CANCELLED ||
-            streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
+          // USER_CANCELLED / SERVER_SHUTDOWN: STREAM_INTERRUPTED so the UI renders
+          // a neutral "stopped" indicator. Provider first-token / stall timeouts
+          // use TIMEOUT_ERROR with a clear actionable message and structured log.
+          const isProviderTimeout =
+            streamAbort !== null && isProviderTimeoutAbort(streamAbort);
+          const hasPartialContent = Boolean(ctx.currentAssistantContent);
+          if (isProviderTimeout && streamAbort) {
+            const detail = streamAbort.detail;
+            const now = Date.now();
+            logger.warn("[AI Stream] Provider timeout ended turn", {
+              timeoutKind:
+                detail?.kind ??
+                (streamAbort.reason === AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT
+                  ? "first-token"
+                  : "stall"),
+              apiProvider: modelConfig.apiProvider,
+              upstreamProvider: ctx.upstreamProvider ?? null,
+              model,
+              providerModel: modelConfig.providerModel,
+              timeoutMs: detail?.timeoutMs ?? null,
+              elapsedMs:
+                detail?.elapsedMs ??
+                (ctx.requestStartTime !== null
+                  ? now - ctx.requestStartTime
+                  : null),
+              totalDurationMs:
+                ctx.requestStartTime !== null
+                  ? now - ctx.requestStartTime
+                  : null,
+              timeToFirstPartMs:
+                ctx.requestStartTime !== null && ctx.firstPartTime !== null
+                  ? ctx.firstPartTime - ctx.requestStartTime
+                  : null,
+              timeToFirstTokenMs:
+                ctx.requestStartTime !== null && ctx.streamStartTime !== null
+                  ? ctx.streamStartTime - ctx.requestStartTime
+                  : null,
+              retryAttempted: detail?.retryAttempted ?? false,
+              partialOutputChars: ctx.currentAssistantContent.length,
+              completedSteps: ctx.tokenStepCount,
+              threadId,
+            });
+          }
+          const emitErrorType = isProviderTimeout
+            ? StreamErrorType.TIMEOUT_ERROR
+            : streamAbort?.reason === AbortReason.USER_CANCELLED ||
+                streamAbort?.reason === AbortReason.SERVER_SHUTDOWN
               ? StreamErrorType.STREAM_INTERRUPTED
               : StreamErrorType.STREAM_ERROR;
-          const interruptionMessage = abortInterruptionMessage(streamAbort, t);
+          const interruptionMessage = abortInterruptionMessage(streamAbort, t, {
+            modelName: modelConfig.name,
+            hasPartialContent,
+          });
           await ctx.dbWriter.emitErrorMessage({
             threadId,
             errorType: emitErrorType,
             error: fail({
               message: interruptionMessage,
-              errorType: ErrorResponseTypes.VALIDATION_ERROR,
+              errorType: isProviderTimeout
+                ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
+                : ErrorResponseTypes.VALIDATION_ERROR,
             }),
             content: interruptionMessage,
             parentId: ctx.lastParentId,

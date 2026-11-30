@@ -32,11 +32,23 @@ import { createOpenUncensored } from "../../providers/openuncensored";
 import { createRefuseless } from "../../providers/refuseless";
 import { logProviderRequest } from "../../providers/shared/debug-file-logger";
 import type { ClientPromptCache } from "../../providers/shared/prompt-cache";
+import { createStreamTimeoutFetch } from "../../providers/shared/stream-timeout-guard";
 import { withBufferedToolCalls } from "../../providers/shared/tool-call-delta-buffer";
 import { createUncensoredAI } from "../../providers/uncensored-ai";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { sortObjectKeysPreservingStrings } from "../loop/helpers";
+import { resolveProviderStreamTimeouts } from "../loop/watchdog";
+import type { StreamAbortError } from "./constants";
+
+/**
+ * Chat-loop stream timeouts. Only the chat loop passes these: /v1 API calls,
+ * media description and bridge calls keep their own deadlines.
+ */
+export interface ProviderTimeoutOptions {
+  /** Invoked when a first-token or stall timeout exhausts recovery. */
+  readonly onTimeout: (error: StreamAbortError) => void;
+}
 
 export class ProviderFactory {
   static getProviderForModel(
@@ -49,6 +61,8 @@ export class ProviderFactory {
     toolExecutionContext: ToolExecutionContext,
     /** API clients control their own cache boundaries. The SDK omits tool markers. */
     clientCache?: ClientPromptCache,
+    /** Chat-loop stream timeouts (abort the enclosing stream controller). */
+    timeoutOptions?: ProviderTimeoutOptions,
   ): ReturnType<
     | typeof createOpenRouter
     | typeof createUncensoredAI
@@ -60,7 +74,17 @@ export class ProviderFactory {
     | typeof createRefuseless
     | typeof createClaudeCode
   > {
-    const fetchImpl = createFixtureFetch(toolExecutionContext, logger);
+    const rawFetchImpl = createFixtureFetch(toolExecutionContext, logger);
+    const fetchImpl =
+      timeoutOptions && modelOption.apiProvider !== ApiProvider.CLAUDE_CODE
+        ? createStreamTimeoutFetch(rawFetchImpl, {
+            provider: modelOption.apiProvider,
+            model: modelOption.providerModel,
+            timeouts: resolveProviderStreamTimeouts(modelOption),
+            logger,
+            onTimeout: timeoutOptions.onTimeout,
+          })
+        : rawFetchImpl;
     switch (modelOption.apiProvider) {
       case ApiProvider.CLAUDE_CODE:
         return createClaudeCode(logger, undefined, toolExecutionContext);

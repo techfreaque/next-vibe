@@ -208,8 +208,11 @@ export class ToolExecutionContextImpl {
    *  All are called in cleanup(). */
   private cleanupCallbacks: Array<() => void> = [];
 
-  // Timing: requestStartTime set just before AI model call; streamStartTime set on first token
+  // Timing: requestStartTime set just before AI model call;
+  // firstPartTime set on first meaningful model part (text, reasoning, tool-call, file);
+  // streamStartTime set on first visible text token.
   requestStartTime: number | null = null;
+  firstPartTime: number | null = null;
   stepPricingStartedAt?: number;
   activeProviderRequestId: string | null = null;
   streamStartTime: number | null = null;

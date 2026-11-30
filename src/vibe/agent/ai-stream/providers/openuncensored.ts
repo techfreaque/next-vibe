@@ -40,6 +40,7 @@ import {
   type ModelOptionBase,
 } from "../../models/models";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
+import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
 import { applyClientCache, isJsonRecord } from "./openrouter/routing";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import type { ClientPromptCache } from "./shared/prompt-cache";
@@ -667,11 +668,21 @@ export function createOpenUncensored(
     input: RequestInfo | URL,
     init?: RequestInit,
   ): Promise<Response> => {
+    let replaceVisibleRequested = false;
     if (clientCache && typeof init?.body === "string") {
       const parsed = await safeParseJSON({ text: init.body, schema: z.json() });
       if (parsed.success && isJsonRecord(parsed.value)) {
         applyClientCache(parsed.value, clientCache);
         init = { ...init, body: JSON.stringify(parsed.value) };
+      }
+    }
+    if (init?.headers) {
+      // Internal opt-in header (chat loop): never sent upstream.
+      const outgoing = new Headers(init.headers);
+      if (outgoing.has(GARBLED_REPLACE_HEADER)) {
+        replaceVisibleRequested = outgoing.get(GARBLED_REPLACE_HEADER) === "1";
+        outgoing.delete(GARBLED_REPLACE_HEADER);
+        init = { ...init, headers: outgoing };
       }
     }
     if (typeof init?.body === "string") {
@@ -702,7 +713,9 @@ export function createOpenUncensored(
         retryAfter: response.headers.get("retry-after"),
         providerStepEvidence: {
           requestBytes:
-            typeof init?.body === "string" ? Buffer.byteLength(init.body) : null,
+            typeof init?.body === "string"
+              ? Buffer.byteLength(init.body)
+              : null,
         },
       });
       return upstreamErrorResponse(response, upstreamError);
@@ -712,6 +725,11 @@ export function createOpenUncensored(
       provider: "OpenUncensored",
       responseHost: /^[a-z0-9_.-]{1,64}$/i.test(host) ? host : undefined,
       logger,
+      retry: {
+        replaceVisible: replaceVisibleRequested,
+        signal: init?.signal,
+        resend: () => fetchImpl(input, init),
+      },
     });
   };
 

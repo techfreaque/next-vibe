@@ -1397,6 +1397,14 @@ async function prepareAiStream(
     modelConfig,
     logger,
     toolExecutionContext,
+    undefined,
+    {
+      onTimeout: (timeoutError): void => {
+        if (!streamAbortController.signal.aborted) {
+          streamAbortController.abort(timeoutError);
+        }
+      },
+    },
   );
 
   // Register tool executors for Agent SDK provider (uses CoreTool execute functions)
