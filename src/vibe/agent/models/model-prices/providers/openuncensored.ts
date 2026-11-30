@@ -118,7 +118,24 @@ interface CatalogFailure {
     | "transport"
     | "timeout";
   httpStatus: number | null;
+  transportCode?: string;
 }
+
+const CATALOG_TRANSPORT_CODES = new Set([
+  "ConnectionRefused",
+  "EAI_AGAIN",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "ENOTFOUND",
+  "ETIMEDOUT",
+  "ERR_TLS_CERT_ALTNAME_INVALID",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_SOCKET",
+]);
 
 type CatalogLookup =
   | { ok: true; model: z.infer<typeof modelSchema> }
@@ -159,6 +176,13 @@ async function fetchModelCatalog(
     return { ok: true, model: parsed.data };
   } catch (err) {
     const error = parseError(err);
+    const cause = error.cause instanceof Error ? error.cause : error;
+    const transportCode =
+      "code" in cause &&
+      typeof cause.code === "string" &&
+      CATALOG_TRANSPORT_CODES.has(cause.code)
+        ? cause.code
+        : undefined;
     const stage =
       signal.aborted || error.name === "TimeoutError"
         ? "timeout"
@@ -170,7 +194,11 @@ async function fetchModelCatalog(
     return {
       ok: false,
       reason: `${url}: ${error.message}`,
-      catalogFailure: { stage, httpStatus },
+      catalogFailure: {
+        stage,
+        httpStatus,
+        ...(transportCode === undefined ? {} : { transportCode }),
+      },
     };
   }
 }

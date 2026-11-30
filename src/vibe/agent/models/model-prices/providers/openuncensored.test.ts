@@ -62,7 +62,7 @@ const HOSTS = [
 
 /** fetch stub: a handler with fetch's preconnect, as typeof fetch requires. */
 function stubFetch(
-  respond: (input: RequestInfo | URL) => Response,
+  respond: (input: RequestInfo | URL) => Response | Promise<Response>,
 ): typeof globalThis.fetch {
   const handler = (input: RequestInfo | URL): Promise<Response> =>
     Promise.resolve(respond(input));
@@ -158,6 +158,28 @@ describe("fetchOpenUncensoredHostPrice", () => {
   };
   const catalog = (providers: CatalogHost[]): typeof globalThis.fetch =>
     stubFetch(() => Response.json({ id: "kimi-k3.1-pro-uncensored", providers }));
+
+  it("keeps only a recognized transport code from a failed catalog request", async () => {
+    for (const code of ["EAI_AGAIN", "PRIVATE_FIXTURE_VALUE"]) {
+      const error = new TypeError("fetch failed", {
+        cause: Object.assign(new Error("private diagnostic"), { code }),
+      });
+      const lookup = await fetchOpenUncensoredHostPrice(
+        "glm-5.3-flash-uncensored",
+        "openuncensored",
+        stubFetch(() => Promise.reject(error)),
+      );
+      expect(lookup).toEqual({
+        rates: undefined,
+        status: "catalog-unavailable",
+        catalogFailure: {
+          stage: "transport",
+          httpStatus: null,
+          ...(code === "EAI_AGAIN" ? { transportCode: code } : {}),
+        },
+      });
+    }
+  });
 
   it("prices the router name from the only listed host", async () => {
     const lookup = await fetchOpenUncensoredHostPrice(
