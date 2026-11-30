@@ -70,6 +70,14 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Errore di arresto: {{message}}",
       },
+      target: {
+        badRequest:
+          "Il sito ha rifiutato la richiesta (HTTP 400). Controlla il link e i suoi parametri.",
+        authenticationRequired:
+          "Il sito richiede l'accesso (HTTP 401). Usa un link pubblico al contenuto.",
+        notFound:
+          "Il sito non trova questa pagina (HTTP 404). Controlla il link o usa l'indirizzo attuale.",
+      },
       notConfigured: {
         title:
           "La chiave {{label}} API non è configurata. Aggiungi {{envKey}} = <your-key> al tuo file.env. Ottieni la tua chiave a {{url}}",

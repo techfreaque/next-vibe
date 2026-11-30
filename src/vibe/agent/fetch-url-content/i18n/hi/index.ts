@@ -66,6 +66,14 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "फ़ेच एरर: {{message}}",
       },
+      target: {
+        badRequest:
+          "साइट ने अनुरोध अस्वीकार कर दिया (HTTP 400)। लिंक और उसके पैरामीटर जाँचें।",
+        authenticationRequired:
+          "साइट पर साइन इन करना ज़रूरी है (HTTP 401)। सामग्री का सार्वजनिक लिंक इस्तेमाल करें।",
+        notFound:
+          "साइट पर यह पेज नहीं मिला (HTTP 404)। लिंक जाँचें या पेज का मौजूदा पता इस्तेमाल करें।",
+      },
       notConfigured: {
         title:
           "{{label}} की API key सेट नहीं है। अपनी .env फ़ाइल में {{envKey}}=<your-key> जोड़ें। key यहाँ से लें: {{url}}",

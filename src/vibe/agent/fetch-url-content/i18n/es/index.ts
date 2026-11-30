@@ -68,6 +68,14 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Error de captura: {{message}}",
       },
+      target: {
+        badRequest:
+          "El sitio rechazó la solicitud (HTTP 400). Comprueba el enlace y sus parámetros.",
+        authenticationRequired:
+          "El sitio requiere iniciar sesión (HTTP 401). Usa un enlace público al contenido.",
+        notFound:
+          "El sitio no encontró esta página (HTTP 404). Comprueba el enlace o usa su dirección actual.",
+      },
       notConfigured: {
         title:
           "La tecla {{label}} API no está configurada. Añadir {{envKey}} = <your-key> a tu archivo.env. Obtener su llave en {{url}}",

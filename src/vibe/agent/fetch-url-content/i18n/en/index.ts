@@ -65,6 +65,14 @@ export const translations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Fetch Error: {{message}}",
       },
+      target: {
+        badRequest:
+          "The site rejected the request (HTTP 400). Check the link and its parameters.",
+        authenticationRequired:
+          "The site requires sign-in (HTTP 401). Use a public link to the content.",
+        notFound:
+          "The site could not find this page (HTTP 404). Check the link or use its current address.",
+      },
       notConfigured: {
         title:
           "{{label}} API key not configured. Add {{envKey}}=<your-key> to your .env file. Get your key at {{url}}",

@@ -65,6 +65,14 @@ export const translations: typeof enTranslations = {
         description: "Wystąpił błąd podczas pobierania adresu URL",
         detail: "Błąd pobierania: {{message}}",
       },
+      target: {
+        badRequest:
+          "Witryna odrzuciła żądanie (HTTP 400). Sprawdź link i jego parametry.",
+        authenticationRequired:
+          "Witryna wymaga zalogowania (HTTP 401). Użyj publicznego linku do treści.",
+        notFound:
+          "Witryna nie znalazła tej strony (HTTP 404). Sprawdź link lub użyj aktualnego adresu.",
+      },
       notConfigured: {
         title:
           "Brak klucza API {{label}}. Dodaj {{envKey}}=<twój-klucz> do pliku .env. Klucz pobierzesz na {{url}}",

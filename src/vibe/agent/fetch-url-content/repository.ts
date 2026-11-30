@@ -900,8 +900,26 @@ export class FetchUrlContentRepository {
         });
       }
 
+      let message = t("get.errors.internal.detail", { message: result.error });
+      if (
+        result.failureStage === "target-status" &&
+        result.solutionVerified === true
+      ) {
+        switch (result.targetStatusCode) {
+          case 400:
+            message = t("get.errors.target.badRequest");
+            break;
+          case 401:
+            message = t("get.errors.target.authenticationRequired");
+            break;
+          case 404:
+            message = t("get.errors.target.notFound");
+            break;
+        }
+      }
+
       return fail({
-        message: t("get.errors.internal.detail", { message: result.error }),
+        message,
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }

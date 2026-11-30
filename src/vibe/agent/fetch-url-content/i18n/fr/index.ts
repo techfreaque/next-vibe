@@ -67,6 +67,14 @@ export const translations: typeof enTranslations = {
           "Une erreur s'est produite lors de la récupération de l'URL",
         detail: "Erreur de récupération : {{message}}",
       },
+      target: {
+        badRequest:
+          "Le site a rejeté la requête (HTTP 400). Vérifiez le lien et ses paramètres.",
+        authenticationRequired:
+          "Le site exige une connexion (HTTP 401). Utilisez un lien public vers le contenu.",
+        notFound:
+          "Le site ne trouve pas cette page (HTTP 404). Vérifiez le lien ou utilisez son adresse actuelle.",
+      },
       notConfigured: {
         title:
           "Clé API {{label}} non configurée. Ajoutez {{envKey}}=<your-key> à votre fichier .env. Obtenez votre clé sur {{url}}",

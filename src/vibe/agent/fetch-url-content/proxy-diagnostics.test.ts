@@ -1,5 +1,10 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
+import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { agentEnv } from "../env";
+import { scopedTranslation } from "./i18n";
 import {
   FetchUrlContentRepository,
   shouldRetryInRequestMode,
@@ -70,7 +75,7 @@ describe("Scrappey proxy failures", () => {
     const bodies: string[] = [];
     const signals: Array<AbortSignal | null | undefined> = [];
     const fetchImpl = Object.assign(
-      async (...[, init]: Parameters<typeof fetch>): Promise<Response> => {
+      async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         bodies.push(typeof init?.body === "string" ? init.body : "");
         signals.push(init?.signal);
         return bodies.length === 1
@@ -243,7 +248,7 @@ describe("Scrappey proxy failures", () => {
   it("falls back to plain-request mode when the browser run sends no headers", async () => {
     const bodies: string[] = [];
     const fetchImpl = Object.assign(
-      async (...[, init]: Parameters<typeof fetch>): Promise<Response> => {
+      async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         bodies.push(typeof init?.body === "string" ? init.body : "");
         if (bodies.length === 1) {
           return Promise.reject(
@@ -357,6 +362,68 @@ describe("Scrappey proxy failures", () => {
       failureStage: "target-status",
     });
   });
+
+  it.each([
+    { statusCode: 400, verified: true, detail: "The site rejected the request" },
+    { statusCode: 401, verified: true, detail: "Use a public link to the content" },
+    { statusCode: 404, verified: true, detail: "The site could not find this page" },
+    {
+      statusCode: 401,
+      verified: false,
+      detail: "Fetch Error: Target HTTP 401.",
+    },
+  ])(
+    "explains target HTTP $statusCode (verified: $verified) in the tool response",
+    async ({ statusCode, verified, detail }) => {
+      const apiKey = agentEnv.SCRAPPEY_API_KEY;
+      agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+      const service = FetchUrlContentRepository.getFetchUrlService();
+      const fetchUrl = service.fetchUrl.bind(service);
+      let scrapes = 0;
+      const fixture = proxyResponse(() => {
+        scrapes++;
+        return Response.json({
+          data: "success",
+          solution: { statusCode, verified, response: "fixture body" },
+        });
+      });
+      const serviceSpy = spyOn(service, "fetchUrl").mockImplementation((url) =>
+        fetchUrl(url, fixture),
+      );
+      const logger = createEndpointLogger(false, "en-US");
+      const reportError = spyOn(logger, "error").mockImplementation(() => {});
+      const { t } = scopedTranslation.scopedT("en-US");
+      try {
+        const result = await FetchUrlContentRepository.fetchUrl(
+          `https://example.test/${crypto.randomUUID()}`,
+          undefined,
+          logger,
+          t,
+          rootlessToolExecutionContext(),
+        );
+
+        expect(result).toMatchObject({
+          success: false,
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+          message: expect.stringContaining(detail),
+        });
+        expect(reportError).toHaveBeenCalledWith(
+          "Fetch URL error",
+          expect.objectContaining({
+            failureStage: "target-status",
+            upstreamStatus: 200,
+            targetStatusCode: statusCode,
+            solutionVerified: verified,
+          }),
+        );
+        expect(scrapes).toBe(1);
+      } finally {
+        reportError.mockRestore();
+        serviceSpy.mockRestore();
+        agentEnv.SCRAPPEY_API_KEY = apiKey;
+      }
+    },
+  );
 
   it("retains HTTP error HTML for raw page classifiers", async () => {
     const result =

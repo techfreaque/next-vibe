@@ -66,6 +66,14 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Chyba pri načítaní: {{message}}",
       },
+      target: {
+        badRequest:
+          "Web odmietol požiadavku (HTTP 400). Skontrolujte odkaz a jeho parametre.",
+        authenticationRequired:
+          "Web vyžaduje prihlásenie (HTTP 401). Použite verejný odkaz na obsah.",
+        notFound:
+          "Web túto stránku nenašiel (HTTP 404). Skontrolujte odkaz alebo použite aktuálnu adresu.",
+      },
       notConfigured: {
         title:
           "Chýba kľúč API pre {{label}}. Do súboru .env pridaj {{envKey}}=<your-key>. Kľúč získaš na {{url}}.",
