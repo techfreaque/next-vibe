@@ -32,7 +32,7 @@ it("records a local media wallet refusal before generation and accepts the exact
     const refused = await checkMediaBalance(user, 0.7, "en-GLOBAL", logger, ImageGenModelId.FLUX_PRO);
     expect(refused).toMatchObject({ success: false, errorType: ErrorResponseTypes.PAYMENT_REQUIRED });
     expect(warn).toHaveBeenCalledWith("[MediaGen] Wallet balance refused generation", {
-      refusalDetail: { model: ImageGenModelId.FLUX_PRO, balanceCredits: 0.5, requiredCredits: 0.7 },
+      refusalDetail: { model: ImageGenModelId.FLUX_PRO, balanceCredits: 0.5, requiredCredits: 0.7, stage: "before-provider-request" },
     });
     const granted = await checkMediaBalance(user, 0.5, "en-GLOBAL", logger, ImageGenModelId.FLUX_PRO);
     expect(granted.success).toBe(true);

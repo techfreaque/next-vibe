@@ -181,6 +181,9 @@ export class PublicCapRepository {
           model: event.model ?? null,
           cost: event.cost,
           poolSpendToday: event.spendToday,
+          poolThresholdCredits: isThreshold
+            ? event.capAmount * (event.kind === "threshold-80" ? 0.8 : 1)
+            : null,
           capAmount: event.capAmount,
           subCap: event.subCap ?? null,
           subCapSpend: event.subCapSpend ?? null,
@@ -786,7 +789,9 @@ export class PublicCapRepository {
       logger.error(
         "[PublicCap] failed to release free-tier reservation",
         parseError(error),
-        { poolKey: who.poolKey },
+        {
+          poolKey: who.poolKey,
+        },
       );
     }
   }

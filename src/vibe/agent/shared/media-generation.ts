@@ -168,6 +168,7 @@ export async function checkMediaBalance(
         model: model ?? null,
         balanceCredits: balanceResult.data.total,
         requiredCredits: creditCost,
+        stage: "before-provider-request",
       },
     });
     return fail({
@@ -252,6 +253,13 @@ export async function deductMediaCredits(
       creditCost,
       feature,
       errorKey: deductResult.errorType.errorKey,
+      refusalDetail: {
+        model: attribution.modelId,
+        apiProvider: attribution.apiProvider,
+        providerJobId: attribution.providerJobId ?? null,
+        priceSource: upstreamCost === undefined ? "listed" : "provider",
+        stage: "post-generation-settlement",
+      },
       causeKey: deductResult.cause?.errorType.errorKey,
     });
     if (creditPolicyReason(deductResult.errorType.errorKey)) {

@@ -360,6 +360,7 @@ export async function consumeSignupChallenge(
       reason,
       challengeType: proof.token ? "link" : "code",
       hasPendingId: Boolean(proof.pendingId),
+      hasMatchingPendingRow: row !== undefined,
       submittedProof:
         proof.token && entered
           ? "link-and-code"

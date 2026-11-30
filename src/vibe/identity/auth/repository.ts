@@ -264,14 +264,11 @@ export class AuthRepository {
       if (isValid !== false) {
         return { leadId: existingLeadId, shouldUpdateCookie: false };
       }
-      logger.warn(
-        "Invalid leadId in cookie (possibly after DB reset), creating new one",
-        {
-          invalidLeadId: existingLeadId,
-          platform,
-          leadIdSource: headerLeadId ? "bearer-suffix" : "cookie",
-        },
-      );
+      logger.warn("Guest lead reference missing, creating replacement", {
+        invalidLeadId: existingLeadId,
+        platform,
+        leadIdSource: headerLeadId ? "bearer-suffix" : "cookie",
+      });
     }
 
     // Anonymous document reads can pass middleware without an identity. Do

@@ -1711,6 +1711,7 @@ describe("finance ingest (mocked externals)", () => {
   });
 
   it("raises a stolen-key alert once, mails it, and dedups the repeat", async () => {
+    veniceBalance = 100;
     // Previous reading one hour earlier at usage 100; now usage 190 = $90/h > $25/h cap
     await seedPreviousReading(100);
     openRouterUsage = 190;
@@ -1745,6 +1746,7 @@ describe("finance ingest (mocked externals)", () => {
   });
 
   it("reconciles OpenRouter against its ledger window and still sends a later unexplained drain", async () => {
+    veniceBalance = 100;
     const walletId = crypto.randomUUID();
     const start = new Date(Date.UTC(2031, 2, 4, 11, 30));
     await db.insert(creditWallets).values({ id: walletId });

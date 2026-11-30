@@ -104,6 +104,11 @@ export class SubscriptionCheckoutRepository {
             requestedPlan: data.planId,
             requestedInterval: data.billingInterval,
             requestedProvider: data.provider,
+            repeatCheckout:
+              existingSubscription.data.plan === data.planId &&
+              existingSubscription.data.billingInterval ===
+                data.billingInterval &&
+              existingSubscription.data.provider === data.provider,
           });
           return fail({
             message: t("post.errors.alreadySubscribed.detail", {

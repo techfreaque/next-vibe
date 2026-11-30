@@ -290,6 +290,7 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
   const allowed = new Set([
     "challengeType",
     "hasPendingId",
+    "hasMatchingPendingRow",
     "reason",
     // Shape of a typed code, never the code itself.
     "enteredCodeShape",
@@ -310,6 +311,8 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
   }
   expect(warnings.at(-1)?.enteredCodeShape).toBe("six-digits");
   expect(warnings[0]?.linkState).toBe("none");
+  expect(warnings[0]?.hasMatchingPendingRow).toBe(false);
+  expect(warnings.at(-1)?.hasMatchingPendingRow).toBe(true);
 });
 
 it("distinguishes resend cooldown from hourly budgets without consuming more sends", async () => {

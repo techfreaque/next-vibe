@@ -70,6 +70,7 @@ export class UserRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
   ): Promise<ResponseType<UserType<T>>> {
+    let stage: "verify-session" | "lookup-account" = "verify-session";
     try {
       const {
         roles = [UserRole.CUSTOMER] as readonly UserRoleValue[],
@@ -113,6 +114,7 @@ export class UserRepository {
         });
       }
 
+      stage = "lookup-account";
       return (await UserRepository.getUserById(
         verifiedUser.id,
         detailLevel,
@@ -122,7 +124,9 @@ export class UserRepository {
     } catch (error) {
       if (error instanceof ErrorResponseError) {
         logger.error("Error getting authenticated user", {
+          stage,
           errorKey: error.errorResponse.errorType.errorKey,
+          causeKey: error.errorResponse.cause?.errorType.errorKey,
           roles: options.roles ?? [UserRole.CUSTOMER],
           detailLevel: options.detailLevel ?? UserDetailLevel.MINIMAL,
         });
@@ -133,6 +137,7 @@ export class UserRepository {
         ...databaseFailureDiagnostics(
           error instanceof Error ? error : parsedError,
         ),
+        stage,
         roles: options.roles ?? [UserRole.CUSTOMER],
         detailLevel: options.detailLevel ?? UserDetailLevel.MINIMAL,
       });

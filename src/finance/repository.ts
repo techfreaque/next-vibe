@@ -1616,7 +1616,9 @@ export class FinanceRepository {
         new Date(ms),
         now,
         firstSnapshotHour,
-        { persist: !data.dryRun },
+        {
+          persist: !data.dryRun,
+        },
       );
       days.push(comp.report);
     }
@@ -1947,7 +1949,21 @@ export class FinanceRepository {
     // Error level on purpose: lands in error_logs and the Thea error monitor.
     logger.error(`[Finance] ALERT ${c.type}: ${c.message}`, {
       subject: c.subject,
-      delivery,
+      delivery: delivery.startsWith("failed:") ? "failed" : delivery,
+      severity: c.severity,
+      ...(c.type === FinanceAlertType.BALANCE_DRAIN && {
+        spendEvidence: {
+          basis: c.metadata["spendBasis"] ?? null,
+          ledgerExplained: c.metadata["ledgerExplained"] ?? null,
+          ledgerUnderRecorded: c.metadata["ledgerUnderRecorded"] ?? null,
+          providerSpendUsd: c.metadata["spendUsd"] ?? null,
+          ledgerCostUsd: c.metadata["ledgerUpstreamCostUsd"] ?? null,
+          ledgerShortfallUsd: c.metadata["ledgerShortfallUsd"] ?? null,
+          coveredHours: c.metadata["trailingCoveredHours"] ?? null,
+          drainRatio: c.metadata["drainRatio"] ?? null,
+          drainMultiplier: c.metadata["drainMultiplier"] ?? null,
+        },
+      }),
       ...(c.type === FinanceAlertType.THIN_MARGIN
         ? { marginFacts: c.metadata }
         : {}),
