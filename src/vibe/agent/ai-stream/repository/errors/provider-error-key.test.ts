@@ -83,6 +83,17 @@ describe("providerErrorTranslationKey", () => {
     expect(providerErrorTranslationKey("Request took 546 ms")).toBeNull();
   });
 
+  it("offers another model when the provider has no route for the attachment", () => {
+    expect(
+      providerErrorTranslationKey(
+        'HTTP 400 {"error":{"message":"No available route for this model supports non-text media input","type":"invalid_request_error"}}',
+      ),
+    ).toBe("errors.modelUnavailable");
+    expect(
+      providerErrorTranslationKey("Request contains non-text media input"),
+    ).toBeNull();
+  });
+
   it("a malformed tool call says the partial reply is saved and to continue", () => {
     // NanoGPT, prod 2026-11-20 (GLM 5.3 Uncensored, two support reports)
     expect(
@@ -93,6 +104,14 @@ describe("providerErrorTranslationKey", () => {
     expect(
       providerErrorTranslationKey("Invalid tool call: arguments are not JSON"),
     ).toBe("errors.malformedToolCall");
+    expect(
+      providerErrorTranslationKey(
+        "Upstream error: The model generated a tool call with mismatched argument types. Retry the request.",
+      ),
+    ).toBe("errors.malformedToolCall");
+    expect(
+      providerErrorTranslationKey("Request has a mismatched argument type"),
+    ).toBeNull();
   });
 
   it("a context-length overflow tells the user to shorten or switch model", () => {

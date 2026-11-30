@@ -26,6 +26,9 @@ const API_CREDITS_PATTERN = /\binsufficient[ _-]+api[ _-]+credits?\b/i;
 const WORKER_RESOURCE_LIMIT_PATTERN =
   /\bWORKER_RESOURCE_LIMIT\b|\bworker exceeded (?:its )?resource limits\b/i;
 
+const MEDIA_ROUTE_UNAVAILABLE_PATTERN =
+  /\bno available route\b.{0,100}\bsupports non-text media input\b/i;
+
 const REQUEST_TOO_LARGE_PATTERN =
   /\bHTTP 413\b|\b(?:request (?:entity|body)|request payload|payload|content) too large\b|\b413[ :] *request too large\b/i;
 
@@ -39,7 +42,7 @@ const IMAGE_DECODE_PATTERN =
  * file). The partial reply is saved and a Continue usually succeeds.
  */
 const MALFORMED_TOOL_CALL_PATTERN =
-  /tool.?call.{0,40}(malformed|invalid|could not be parsed|failed to parse)|(malformed|invalid) tool.?call/i;
+  /tool.?call.{0,40}(malformed|invalid|could not be parsed|failed to parse|mismatched arguments?)|(malformed|invalid) tool.?call/i;
 
 export function providerErrorTranslationKey(
   providerErrorText: string | null,
@@ -78,6 +81,7 @@ export function providerErrorTranslationKey(
   }
   if (
     WORKER_RESOURCE_LIMIT_PATTERN.test(providerErrorText) ||
+    MEDIA_ROUTE_UNAVAILABLE_PATTERN.test(providerErrorText) ||
     UNAVAILABLE_PATTERN.test(providerErrorText)
   ) {
     return "errors.modelUnavailable";
