@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Editar archivo",
     titleShort: "Editar archivo",
     description:
-      "Cambiar parte de un archivo. Busque texto y reemplacelo, o edite líneas específicas.",
+      "Edita parte de un archivo. Incluye siempre path. Para sustituir texto, usa find y replace juntos. Para sustituir un rango de líneas, usa startLine, endLine y newContent juntos.",
     dynamicTitle: "Editado {{path}}",
     status: {
       loading: "Editando...",

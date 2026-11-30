@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Modifier un fichier",
     titleShort: "Modifier le fichier",
     description:
-      "Modifie une partie d'un fichier. Cherchez un texte et remplacez-le, ou modifiez des lignes précises.",
+      "Modifiez une partie du fichier. Indiquez toujours path. Pour remplacer du texte, utilisez find et replace ensemble. Pour remplacer une plage de lignes, indiquez startLine, endLine et newContent.",
     dynamicTitle: "{{path}} modifié",
     status: {
       loading: "Modification...",

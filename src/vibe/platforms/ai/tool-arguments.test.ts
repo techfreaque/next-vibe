@@ -123,6 +123,32 @@ describe("model tool arguments", () => {
     expect(raw.callbackMode).toBe("end_loop");
   });
 
+  it("shows both complete Cortex edit strategies in the tool catalog", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const readInferenceState = spyOn(
+      inferenceState,
+      "getInstanceInferenceState",
+    ).mockResolvedValue({ hasSystem: false, forceSystem: false });
+    const result = await loadTools({
+      requestedTools: ["cortex-edit"],
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      systemPrompt: "offline fixture",
+      toolExecutionContext: rootlessToolExecutionContext(),
+      user,
+    }).finally(() => readInferenceState.mockRestore());
+
+    expect(result.systemPrompt).toContain(
+      "Always provide path. To replace matching text, use find and replace together. " +
+        "To replace a range of lines, use startLine, endLine, and newContent together.",
+    );
+  });
+
   it("reports an unrecognized flag without silently changing it to wait", () => {
     const bad = {
       toolName: "rename-thread",

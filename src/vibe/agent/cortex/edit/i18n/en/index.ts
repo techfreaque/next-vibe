@@ -3,7 +3,7 @@ export const translations = {
     title: "Edit File",
     titleShort: "Edit File",
     description:
-      "Change part of a file. Find text and replace it, or edit specific lines.",
+      "Edit part of a file. Always provide path. To replace matching text, use find and replace together. To replace a range of lines, use startLine, endLine, and newContent together.",
     dynamicTitle: "Edited {{path}}",
     status: {
       loading: "Editing...",

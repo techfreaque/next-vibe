@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Upraviť súbor",
     titleShort: "Upraviť súbor",
     description:
-      "Upraví časť súboru. Môžeš nahradiť vyhľadaný text alebo upraviť konkrétne riadky.",
+      "Uprav časť súboru. Vždy uveď path. Pri nahrádzaní textu použi find a replace spolu. Pri nahrádzaní rozsahu riadkov uveď startLine, endLine a newContent.",
     dynamicTitle: "Upravené: {{path}}",
     status: {
       loading: "Upravuje sa…",
