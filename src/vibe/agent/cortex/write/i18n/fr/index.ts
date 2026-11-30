@@ -42,6 +42,10 @@ export const translations: typeof enTranslations = {
       content: { content: "Contenu" },
     },
     errors: {
+      invalidFilePath:
+        "Utilisez un chemin court avec des dossiers nommés. Évitez les points consécutifs et les caractères de contrôle.",
+      pathWildcards: "Remplacez les caractères % et _ du chemin par des tirets.",
+      pathNeedsFileName: "Ajoutez un nom de fichier au chemin du dossier, par exemple notes.md.",
       validation: {
         title: "Saisie invalide",
         description: "Vérifiez le chemin et le contenu",

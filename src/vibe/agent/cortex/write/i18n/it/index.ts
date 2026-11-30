@@ -41,6 +41,10 @@ export const translations: typeof enTranslations = {
       content: { content: "Contenuti" },
     },
     errors: {
+      invalidFilePath:
+        "Usa un percorso breve con cartelle che hanno un nome. Evita punti consecutivi e caratteri di controllo.",
+      pathWildcards: "Sostituisci i caratteri % e _ nel percorso con trattini.",
+      pathNeedsFileName: "Aggiungi al percorso della cartella un nome di file, ad esempio note.md.",
       validation: {
         title: "Bad Input",
         description: "Controllare il percorso e il contenuto",

@@ -39,6 +39,10 @@ export const translations = {
       content: { content: "Content" },
     },
     errors: {
+      invalidFilePath:
+        "Use a short file path with named folders. Leave out repeated dots and control characters.",
+      pathWildcards: "Replace any % or _ characters in the file path with hyphens.",
+      pathNeedsFileName: "Add a file name to the folder path, such as notes.md.",
       validation: { title: "Bad Input", description: "Check path and content" },
       network: { title: "Offline", description: "Can't reach server" },
       unauthorized: { title: "Not Logged In", description: "Log in first" },

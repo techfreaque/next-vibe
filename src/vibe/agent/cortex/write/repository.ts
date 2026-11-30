@@ -31,9 +31,10 @@ import type { VirtualSshWriteFailure } from "../mounts/resolver";
 import {
   ensureParentDirs,
   getMountPrefix,
-  isValidPath,
+  getPathValidationError,
   isVirtualWritable,
   isWritablePath,
+  NATIVE_WRITABLE_PREFIXES,
   normalizePath,
   normalizeToCanonicalPath,
   parseFrontmatter,
@@ -83,9 +84,18 @@ export class CortexWriteRepository {
     // Normalize locale-aware path to canonical English path for DB storage
     const path = normalizeToCanonicalPath(rawNormalized, locale);
 
-    if (!isValidPath(path)) {
+    const pathError = getPathValidationError(path);
+    if (pathError !== null) {
+      logger.warn("Cortex write rejected invalid file path", {
+        endpoint: "cortex-write",
+        pathError,
+        relayed,
+      });
       return fail({
-        message: t("post.errors.validation.title"),
+        message:
+          pathError === "sql-like-wildcard"
+            ? t("post.errors.pathWildcards")
+            : t("post.errors.invalidFilePath"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
@@ -166,9 +176,9 @@ export class CortexWriteRepository {
     }
 
     // Don't allow writing to root prefixes directly
-    if (path === "/documents" || path === "/memories") {
+    if (NATIVE_WRITABLE_PREFIXES.some((root) => root === path)) {
       return fail({
-        message: t("post.errors.validation.title"),
+        message: t("post.errors.pathNeedsFileName"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
