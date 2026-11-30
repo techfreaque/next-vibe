@@ -1,7 +1,6 @@
 import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { MAX_UPLOAD_BYTES } from "next-vibe/core/route/body-limit";
 import {
   ErrorResponseTypes,
   fail,
@@ -13,13 +12,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { agentEnv } from "../../env";
 import { classifyImageProviderError } from "../../image-generation/provider-error";
-import { parseBase64DataUri } from "../../shared/media-generation";
 import { pollDelay } from "../../shared/poll-delay";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
 import { scopedTranslation } from "../i18n";
+import { prepareInlineFrameImage } from "./inline-frame-image";
 
 type VideoProviderError =
   | string
@@ -120,39 +119,6 @@ export function detectMediaKind(
     return "audio_url";
   }
   return "image_url";
-}
-
-// Private generated images reach the provider as inline WebP. Some video
-// models only accept PNG or JPEG for bookends. Preserve alpha and dimensions.
-async function prepareFrameImage(
-  url: string,
-  logger: EndpointLogger,
-): Promise<string> {
-  if (!url.startsWith("data:image/webp;")) {
-    return url;
-  }
-  const inline = parseBase64DataUri(url);
-  if (!inline || inline.base64.length > Math.ceil(MAX_UPLOAD_BYTES / 3) * 4) {
-    return url;
-  }
-  try {
-    const { default: sharp } = await import("sharp");
-    const png = await sharp(Buffer.from(inline.base64, "base64"), {
-      limitInputPixels: 16_777_216,
-    })
-      .autoOrient()
-      .png()
-      .toBuffer();
-    if (png.length <= MAX_UPLOAD_BYTES) {
-      return `data:image/png;base64,${png.toString("base64")}`;
-    }
-  } catch (error) {
-    logger.warn("[OpenRouter Video] WebP frame conversion failed", {
-      reason: parseError(error).message,
-    });
-  }
-  // A model which accepts the original can still handle the request.
-  return url;
 }
 
 interface OpenRouterVideoStatusResponse {
@@ -282,7 +248,11 @@ export async function generateVideoWithOpenRouter(params: {
       frame.role === "first" ||
       (frame.role === "last" && supportedFrameImages?.includes("last_frame"));
     const url = isBookend
-      ? await prepareFrameImage(frame.url, logger)
+      ? await prepareInlineFrameImage(
+          frame.url,
+          logger,
+          "[OpenRouter Video] WebP frame conversion failed",
+        )
       : frame.url;
     if (frame.role === "first") {
       frameImageParts.push({

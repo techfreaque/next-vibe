@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import sharp from "sharp";
+import { z } from "zod";
 
 import { defaultLocale } from "../../../core/i18n/core/config";
 import { createEndpointLogger } from "../../../logger/server";
@@ -187,7 +189,7 @@ describe("generateVideoWithModelsLab init_image rejections", () => {
   const rejection = "The init_image is invalid. Make sure the image is a JPG or PNG.";
   // No network: the HEAD probe and the submit both answer from here.
   const fetchImpl: typeof globalThis.fetch = Object.assign(
-    async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
+    async (...[, init]: [RequestInfo | URL, RequestInit?]): Promise<Response> =>
       init?.method === "HEAD"
         ? new Response(null, { status: 200 })
         : Response.json({ status: "error", message: rejection }),
@@ -220,6 +222,20 @@ describe("generateVideoWithModelsLab init_image rejections", () => {
   });
 });
 
+function fetchFrom(
+  handler: (url: string, init?: RequestInit) => Response,
+  calls: string[],
+): typeof globalThis.fetch {
+  return Object.assign(
+    async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const url = String(input);
+      calls.push(url);
+      return handler(url, init);
+    },
+    { preconnect: (): void => undefined },
+  );
+}
+
 describe("generateVideoWithModelsLab staging and submit failures", () => {
   let originalKey: typeof agentEnv.MODELSLAB_API_KEY;
   beforeEach(() => {
@@ -229,20 +245,6 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
   afterEach(() => {
     agentEnv.MODELSLAB_API_KEY = originalKey;
   });
-
-  function fetchFrom(
-    handler: (url: string, init?: RequestInit) => Response,
-    calls: string[],
-  ): typeof globalThis.fetch {
-    return Object.assign(
-      async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-        const url = String(input);
-        calls.push(url);
-        return handler(url, init);
-      },
-      { preconnect: (): void => undefined },
-    );
-  }
 
   test("an inline image is staged through base64_to_url before the v7 submit", async () => {
     const calls: string[] = [];
@@ -275,6 +277,52 @@ describe("generateVideoWithModelsLab staging and submit failures", () => {
       "https://pub.modelslab.example/temp/a.png",
     );
     expect(submitted?.base64).toBeUndefined();
+  });
+
+  test("stages a generated WebP frame as PNG before the paid submit", async () => {
+    const webp = await sharp({
+      create: { width: 4, height: 3, channels: 4, background: "#1358" },
+    })
+      .webp()
+      .toBuffer();
+    const calls: string[] = [];
+    let uploadedFrame = "";
+    const fetchImpl = fetchFrom((url, init) => {
+      if (url.endsWith("/v6/base64_to_url")) {
+        uploadedFrame = z
+          .object({ base64_string: z.string() })
+          .parse(JSON.parse(String(init?.body))).base64_string;
+        return uploadedFrame.startsWith("data:image/png;base64,")
+          ? Response.json({
+              status: "success",
+              output: ["https://pub.modelslab.example/temp/a.png"],
+            })
+          : Response.json({ status: "error", message: "Unsupported format" });
+      }
+      return Response.json({
+        status: "success",
+        output: ["https://cdn.modelslab.example/v.mp4"],
+      });
+    }, calls);
+    const result = await generateVideoWithModelsLab({
+      providerModel: "wan2.6-i2v",
+      prompt: "waves",
+      durationSeconds: 5,
+      logger: createEndpointLogger(false, defaultLocale),
+      locale: defaultLocale,
+      inputImageUrl: `data:image/webp;base64,${webp.toString("base64")}`,
+      fetchImpl,
+    });
+    expect(result.success).toBe(true);
+    expect(calls).toEqual([
+      "https://modelslab.com/api/v6/base64_to_url",
+      `${V7}/image-to-video`,
+    ]);
+    expect(
+      await sharp(
+        Buffer.from(uploadedFrame.split(",")[1] ?? "", "base64"),
+      ).metadata(),
+    ).toMatchObject({ format: "png", width: 4, height: 3, hasAlpha: true });
   });
 
   test("a failed staging upload stops before the paid submit", async () => {

@@ -17,6 +17,7 @@ import {
   extractModelsLabJobId,
 } from "../../shared/provider-job-id";
 import { scopedTranslation } from "../i18n";
+import { prepareInlineFrameImage } from "./inline-frame-image";
 
 interface ModelsLabVideoResponse {
   /** v7 video-fusion reports a failed job as "failed", v6 as "error". */
@@ -315,10 +316,15 @@ async function stageModelsLabImage(params: {
   fetchImpl: typeof globalThis.fetch;
 }): Promise<string | null> {
   const { dataUri, key, providerModel, logger, signal, fetchImpl } = params;
+  const uploadDataUri = await prepareInlineFrameImage(
+    dataUri,
+    logger,
+    "[ModelsLab Video] WebP frame conversion failed",
+  );
   const response = await fetchImpl(MODELSLAB_BASE64_UPLOAD_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key, base64_string: dataUri }),
+    body: JSON.stringify({ key, base64_string: uploadDataUri }),
     signal,
   });
   const text = await response.text();
@@ -339,6 +345,7 @@ async function stageModelsLabImage(params: {
     providerStatus: parsed?.status ?? null,
     providerMessage: parsed?.message ?? text.slice(0, 300),
     mimeType: dataUri.slice(5, dataUri.indexOf(";")),
+    uploadedMimeType: uploadDataUri.slice(5, uploadDataUri.indexOf(";")),
     base64Chars: dataUri.length,
   });
   return null;
