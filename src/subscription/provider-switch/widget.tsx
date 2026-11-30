@@ -3,7 +3,7 @@
  *
  * GET: the "move your plan" card on the subscription page. Renders nothing
  * unless a switch provider is live and this account has a card plan to move.
- * POST (CLI / MCP / AI): the checkout link to finish the move.
+ * POST: start the move from the tools page and show the checkout link.
  */
 
 "use client";
@@ -13,28 +13,39 @@ import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { ArrowRight } from "next-vibe/ui/components/icons/ArrowRight";
 import { Shield } from "next-vibe/ui/components/icons/Shield";
 import { Link } from "next-vibe/ui/components/link";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { P } from "next-vibe/ui/components/typography";
+import { WidgetHeader } from "next-vibe/ui/components/widget-header";
+import { WidgetShell } from "next-vibe/ui/components/widget-shell";
 import { assignUrl } from "next-vibe/ui/lib/location";
 import {
   useWidgetEndpoint,
+  useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { useApiMutation } from "next-vibe/unified-ui/hooks/use-api-mutation";
+import { useApiQuery } from "next-vibe/unified-ui/hooks/use-api-query";
+import { SelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/select-field/widget";
+import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
+import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import { type JSX, useState } from "react";
 
 import {
   CRYPTO_FALLBACK_MIN_USD,
   cryptoAmountUsd,
 } from "@/payment/checkout/crypto-coins";
-import type { PaymentProviderValue } from "@/payment/enum";
+import { PaymentProvider, type PaymentProviderValue } from "@/payment/enum";
 import { getTierProductForPlan } from "@/products/repository-client";
 
 import { PlanProviderDialog } from "../create/plan-provider-dialog";
@@ -53,16 +64,22 @@ export function ProviderSwitchWidget(
 ): JSX.Element {
   const endpoint = useWidgetEndpoint<typeof definitions.POST>();
   if (endpoint?.method === Methods.POST) {
-    return <ProviderSwitchCheckoutResult />;
+    return <ProviderSwitchCheckout />;
   }
   return <ProviderSwitchCard />;
 }
 
-function ProviderSwitchCheckoutResult(): JSX.Element {
+function ProviderSwitchCheckout(): JSX.Element {
   const t = useWidgetTranslation<typeof definitions.POST>();
   const data = useWidgetValue<typeof definitions.POST>();
+  const responseOnly = useWidgetResponseOnly();
+  const interactive = useWidgetIsInteractive() && !responseOnly;
   if (!data) {
-    return <Div />;
+    return interactive ? (
+      <ProviderSwitchStart />
+    ) : (
+      <FormAlertWidget field={{}} />
+    );
   }
   return (
     <Div className="flex flex-col gap-2">
@@ -71,6 +88,68 @@ function ProviderSwitchCheckoutResult(): JSX.Element {
         {t("widget.openCheckout")}
       </Link>
     </Div>
+  );
+}
+
+function ProviderSwitchStart(): JSX.Element {
+  const t = useWidgetTranslation<typeof definitions.POST>();
+  const form = useWidgetForm<typeof definitions.POST>();
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const offer = useApiQuery({
+    endpoint: definitions.GET,
+    options: {},
+    logger,
+    user,
+  });
+  const provider = definitions.POST.fields.children.provider;
+  const target = offer.data?.targetProvider;
+  const providers = offer.data?.providers ?? (target ? [target] : []);
+  const options = provider.options.filter(
+    (option) =>
+      option.value !== PaymentProvider.STRIPE &&
+      providers.includes(option.value),
+  );
+  const selectedProvider = form?.watch("provider");
+  const canStart = options.some((option) => option.value === selectedProvider);
+
+  return (
+    <WidgetShell className="max-w-xl">
+      <WidgetHeader
+        size="page"
+        title={t("post.title")}
+        subtitle={t("post.description")}
+      />
+      {offer.isLoading ? (
+        <LoadingBlock />
+      ) : offer.isError ? (
+        <EmptyBlock
+          title={t("errors.server.title")}
+          message={offer.error?.message ?? t("errors.network.description")}
+        />
+      ) : offer.data?.offer === SwitchOfferState.PLAN_NOT_SUPPORTED ? (
+        <EmptyBlock
+          title={t("errors.unsupportedPlan.title")}
+          message={t("widget.unsupportedPlan")}
+        />
+      ) : offer.data?.offer === SwitchOfferState.AVAILABLE &&
+        options.length > 0 ? (
+        <>
+          <SelectFieldWidget
+            field={{ ...provider, options }}
+            fieldName="provider"
+          />
+          <FormAlertWidget field={{}} />
+          {canStart && (
+            <SubmitButtonWidget<typeof definitions.POST>
+              field={{ text: "widget.cta", loadingText: "widget.ctaLoading" }}
+            />
+          )}
+        </>
+      ) : (
+        <EmptyBlock title={t("widget.notEligible")} />
+      )}
+    </WidgetShell>
   );
 }
 
