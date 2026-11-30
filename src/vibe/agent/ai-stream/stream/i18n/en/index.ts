@@ -589,6 +589,8 @@ export const translations = {
       "{{model}} has been retired. Choose another model to continue.",
     modelUnavailable:
       "The selected AI model is currently unavailable. Please try a different model.",
+    providerCreditsUnavailable:
+      "This model's provider has run out of API credits. Choose another model to continue.",
     rateLimitExceeded: "Too many requests. Please wait a moment and try again.",
     insufficientCredits: "Not enough credits to complete this request.",
     connectionFailed:

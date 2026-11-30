@@ -590,6 +590,8 @@ export const translations: typeof enTranslations = {
       "Model {{model}} bol vyradený. Ak chceš pokračovať, vyber iný model.",
     modelUnavailable:
       "Vybraný model AI je momentálne nedostupný. Skús iný model.",
+    providerCreditsUnavailable:
+      "Poskytovateľ tohto modelu vyčerpal kredity API. Ak chceš pokračovať, vyber iný model.",
     rateLimitExceeded: "Príliš veľa požiadaviek. Chvíľu počkaj a skús znova.",
     insufficientCredits: "Na dokončenie požiadavky nemáš dosť kreditov.",
     connectionFailed:

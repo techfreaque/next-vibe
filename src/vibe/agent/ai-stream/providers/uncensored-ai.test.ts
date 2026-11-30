@@ -1,5 +1,5 @@
-import { describe, expect, it, mock, type Mock, spyOn } from "bun:test";
-import { generateText, type JSONValue, streamText } from "ai";
+import { APICallError, generateText, type JSONValue, streamText } from "ai";
+import { describe, expect, it, type Mock, mock, spyOn } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -8,6 +8,8 @@ import {
   type ModelOptionBase,
 } from "../../models/models";
 import { ChatModelId, getChatModelById } from "../models";
+import { providerErrorTranslationKey } from "../repository/errors/provider-error-key";
+import { isTransientErrorText } from "../repository/errors/transient";
 import {
   readCacheUsage,
   readStepUpstreamCost,
@@ -96,9 +98,45 @@ it("preserves a validation rejection even when its body mentions concurrency", a
   });
   const errors = [];
   for await (const part of result.fullStream) {
-    if (part.type === "error") errors.push(part.type);
+    if (part.type === "error") {
+      errors.push(part.type);
+    }
   }
   expect(errors).toEqual(["error"]);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(warn).not.toHaveBeenCalled();
+});
+
+it("surfaces an upstream API credit refusal without retrying the request", async () => {
+  const { model, send, warn } = modelWith(
+    Response.json(
+      {
+        error: {
+          type: "invalid_request_error",
+          message: "Insufficient API credits. Please purchase more credits.",
+        },
+      },
+      { status: 400 },
+    ),
+  );
+  const result = streamText({
+    model,
+    prompt: "offline fixture",
+    onError: () => undefined,
+  });
+  let upstream: APICallError | undefined;
+  for await (const part of result.fullStream) {
+    if (part.type === "error" && APICallError.isInstance(part.error)) {
+      upstream = part.error;
+    }
+  }
+
+  expect(upstream?.statusCode).toBe(400);
+  expect(providerErrorTranslationKey(upstream?.responseBody ?? null)).toBe(
+    "errors.providerCreditsUnavailable",
+  );
+  expect(isTransientErrorText(upstream?.responseBody ?? "")).toBe(false);
+  expect(providerErrorTranslationKey("Insufficient credits")).toBeNull();
   expect(send).toHaveBeenCalledTimes(1);
   expect(warn).not.toHaveBeenCalled();
 });
@@ -532,7 +570,7 @@ describe("Uncensored.ai billing and usage accounting", () => {
           forwardedChars: "Partial reply".length,
           usageReceived: false,
           sawDoneMarker: false,
-          streamFailureEvidence: {
+          streamFailureEvidence: expect.objectContaining({
             malformedEvents: 0,
             upstreamErrorReceived: false,
             httpStatus: 200,
@@ -543,7 +581,7 @@ describe("Uncensored.ai billing and usage accounting", () => {
             streamElapsedMs: expect.any(Number),
             firstChunkMs: expect.any(Number),
             lastChunkAgoMs: expect.any(Number),
-          },
+          }),
         }),
       );
       const meta = await result.providerMetadata;
@@ -699,7 +737,7 @@ describe("Uncensored.ai billing and usage accounting", () => {
 
   it("isolates reported costs across concurrent calls on the same model", async () => {
     const logger = createEndpointLogger(false, "en-US");
-    const fetchMock = mock((_input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchMock = mock((...[, init]: [RequestInfo | URL, RequestInit?]) => {
       const body = typeof init?.body === "string" ? init.body : "";
       const cost = body.includes("second") ? 0.09 : 0.04;
       return Promise.resolve(

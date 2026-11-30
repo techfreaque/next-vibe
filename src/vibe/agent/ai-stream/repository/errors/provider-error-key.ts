@@ -21,6 +21,8 @@ const BUSY_PATTERN =
 const UNAVAILABLE_PATTERN =
   /requires more credits|can only afford|insufficient (balance|quota|funds)|\b403\b|forbidden|cloudflare|model.{0,40}(not found|unavailable|does not exist)/i;
 
+const API_CREDITS_PATTERN = /\binsufficient[ _-]+api[ _-]+credits?\b/i;
+
 /**
  * The provider could not parse the model's tool call (NanoGPT: "Partial
  * response received, but the final tool call was malformed and was not
@@ -55,6 +57,9 @@ export function providerErrorTranslationKey(
   }
   if (CONTENT_FILTER_PATTERN.test(providerErrorText)) {
     return "errors.contentFiltered";
+  }
+  if (API_CREDITS_PATTERN.test(providerErrorText)) {
+    return "errors.providerCreditsUnavailable";
   }
   if (UNAVAILABLE_PATTERN.test(providerErrorText)) {
     return "errors.modelUnavailable";

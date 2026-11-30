@@ -32,6 +32,13 @@ it.each([
     "errors.streamError",
   ],
   [
+    "provider API credit refusal with a balance cap",
+    "stop",
+    true,
+    "Insufficient API credits. Please purchase more credits.",
+    "errors.providerCreditsUnavailable",
+  ],
+  [
     "balance cap exhaustion",
     "length",
     true,
