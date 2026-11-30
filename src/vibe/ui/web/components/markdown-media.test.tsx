@@ -1,7 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { isRenderableMarkdownMediaSrc, Markdown } from "./markdown";
+import { isRenderableMarkdownMediaSrc } from "../lib/markdown-media";
+import { Markdown } from "./markdown";
 
 describe("Markdown media", () => {
   it("renders a video link written as an image as playable video", () => {
