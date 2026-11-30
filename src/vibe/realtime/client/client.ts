@@ -36,6 +36,10 @@ import { isOnline } from "next-vibe/ui/lib/media";
 import { CSRF_TOKEN_COOKIE_NAME } from "@/env/constants";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
+import {
+  nearbyBrowserTransportFailure,
+  recordBrowserTransportFailure,
+} from "../../logger/browser-transport-evidence";
 import { navigationTimingEvidence } from "../../logger/resource-diagnostics";
 import type { EndpointLogger } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
@@ -100,6 +104,8 @@ interface ChannelState {
 /** RFC 6455 close code the server sends on a restart or deploy drain. */
 /** Our own close code: the tab's identity changed, reconnect with new cookies. */
 const WS_IDENTITY_CHANGED_CODE = 4001;
+/** Browser close code when the connection ends without a close frame. */
+const WS_ABNORMAL_CLOSE_CODE = 1006;
 /** How long the new socket waits before resubscribing pre-switch channels. */
 const IDENTITY_RESUBSCRIBE_GRACE_MS = 3_000;
 /** Report an ongoing drop after this much wall-clock time. */
@@ -341,6 +347,10 @@ function reportDrop(
       ...recovery,
       plannedRestart,
       dropCause,
+      browserTransportDetail:
+        pendingDrop?.code === WS_ABNORMAL_CLOSE_CODE
+          ? nearbyBrowserTransportFailure("http", pendingDrop.closedAtMs)
+          : undefined,
       offlineMs: Date.now() - disconnectedAt,
       noticeableDownMs: currentNoticeableDownMs(),
       attempts: dropReconnectCount,
@@ -429,6 +439,10 @@ function handleOpen(
           dropCause: pendingDrop
             ? classifyWsDrop({ ...pendingDrop, maxReconnectTimerOverrunMs })
             : null,
+          browserTransportDetail:
+            pendingDrop?.code === WS_ABNORMAL_CLOSE_CODE
+              ? nearbyBrowserTransportFailure("http", pendingDrop.closedAtMs)
+              : undefined,
           attempts: dropReconnectCount,
           failedHandshakesDuringDrop,
           lastFailedHandshakeRequestId,
@@ -765,6 +779,9 @@ function connect(logger: EndpointLogger): void {
     // Keep the first close of the episode. Recovery, the report timer, or
     // pagehide reports it once, even when several reconnects fail.
     if (disconnectedAt === null && !pageUnloading) {
+      if (event.code === WS_ABNORMAL_CLOSE_CODE) {
+        recordBrowserTransportFailure("websocket", requestId, closedAt);
+      }
       disconnectedAt = closedAt;
       dropReported = false;
       dropReconnectCount = 0;

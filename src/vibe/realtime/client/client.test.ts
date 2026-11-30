@@ -1,5 +1,9 @@
 import { expect, it, jest } from "bun:test";
 
+import {
+  nearbyBrowserTransportFailure,
+  recordBrowserTransportFailure,
+} from "../../logger/browser-transport-evidence";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 
 class TestSocket extends EventTarget {
@@ -150,6 +154,12 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     TestSocket.sockets[1]?.dispatchEvent(new Event("error"));
     TestSocket.sockets[1]?.drop(1006, "offline");
     jest.advanceTimersByTime(1000);
+    expect(nearbyBrowserTransportFailure("websocket", Date.now())).toEqual({
+      transport: "websocket",
+      requestId: retrySocketUrl.searchParams.get("requestId") ?? "",
+      offsetMs: -1000,
+    });
+    recordBrowserTransportFailure("http", "request-failed-offline", Date.now());
     TestSocket.sockets[2]?.dispatchEvent(new Event("error"));
     TestSocket.sockets[2]?.drop(1006, "retry failed");
     jest.advanceTimersByTime(19_000);
@@ -184,6 +194,11 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
           TestSocket.sockets[3]?.url ?? "",
         ).searchParams.get("requestId"),
         dropCause: "browser-offline",
+        browserTransportDetail: {
+          transport: "http",
+          requestId: "request-failed-offline",
+          offsetMs: 1000,
+        },
         noticeableDownMs: 300,
         reconnectHeldForVisibility: true,
         activeChannelCount: 1,
@@ -200,6 +215,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       "requestId",
     );
     droppedSocket?.drop(1006, "connection interrupted");
+    expect(nearbyBrowserTransportFailure("http", Date.now())).toBeUndefined();
     for (const delay of [1000, 2000, 4000, 8000, 16000, 30000]) {
       jest.advanceTimersByTime(delay);
       const attempt = TestSocket.sockets.at(-1);

@@ -36,6 +36,7 @@ import signupDefinition from "@/user/public/signup/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { coreClientEnv, platform } from "../../core/env-client";
+import { recordBrowserTransportFailure } from "../../logger/browser-transport-evidence";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 
 interface LogRow {
@@ -496,9 +497,9 @@ describe("request id propagation", () => {
   it("correlates an unconfirmed onboarding write with the transport error", async () => {
     const { trackOnboarding } =
       await import("../../agent/ai-stream/stream/widget/selector/selector-onboarding/track");
-    const location = await import("next-vibe/ui/lib/location");
+    const locationModule = await import("next-vibe/ui/lib/location");
     const dom = await import("next-vibe/ui/lib/dom");
-    const url = spyOn(location, "getCurrentUrl").mockReturnValue(
+    const url = spyOn(locationModule, "getCurrentUrl").mockReturnValue(
       "https://app.example/en-US",
     );
     const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
@@ -673,6 +674,11 @@ describe("request id propagation", () => {
     const clock = spyOn(Date, "now").mockReturnValue(1_795_407_002_300);
     try {
       const { callApi } = await import("./call-api");
+      recordBrowserTransportFailure(
+        "websocket",
+        "browser-socket-request",
+        Date.now() - 7_000,
+      );
       const rows: LogRow[] = [];
       const before = sentHeaders.length;
       fetchFailures = 2;
@@ -704,6 +710,11 @@ describe("request id propagation", () => {
           retryRequestId: ids[1],
           retryOutcome: "failed",
           retryStatus: null,
+          browserTransportDetail: {
+            transport: "websocket",
+            requestId: "browser-socket-request",
+            offsetMs: -7_000,
+          },
         }),
       );
       expect(failures[1]?.metadata).toContainEqual(

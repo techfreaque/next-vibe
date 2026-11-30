@@ -39,6 +39,10 @@ import {
 import { scopedTranslation as authScopedTranslation } from "../../identity/auth/i18n";
 import { AuthClientRepository } from "../../identity/auth/repository-client";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import {
+  nearbyBrowserTransportFailure,
+  recordBrowserTransportFailure,
+} from "../../logger/browser-transport-evidence";
 import { CLIENT_LOG_PATH } from "../../logger/error-monitor/client-log/constants";
 import {
   navigationTimingEvidence,
@@ -410,12 +414,14 @@ function networkFailureContext(
       : undefined;
   const timing = resourceTiming(diag.fetchUrl, diag.fetchStartedAt);
   const noRequestStart = timing.responseSource === "never-sent";
-  if (typeof document !== "undefined") {
+  const browser = typeof document !== "undefined";
+  if (browser) {
     previousTransportFailure = {
       requestId: diag.requestId,
       reportedAt,
       noRequestStart,
     };
+    recordBrowserTransportFailure("http", diag.requestId, reportedAt);
   }
   const visibilityAtFailure = currentVisibility();
   const online = browserOnline();
@@ -426,6 +432,9 @@ function networkFailureContext(
     requestDocumentEdgeTimingNode: documentEdgeTimingNode,
     requestStartedAtMs: diag.startedAt,
     previousTransportFailureRequestId: nearby?.requestId,
+    browserTransportDetail: browser
+      ? nearbyBrowserTransportFailure("websocket", reportedAt)
+      : undefined,
     preRequestFailure: describePreRequestFailure(
       noRequestStart,
       diag.fetchStartedAt,

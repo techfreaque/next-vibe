@@ -58,6 +58,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "hiddenTabRecoveryRequestId",
   "waitedForVisibleMs",
   "previousTransportFailureRequestId",
+  "browserTransportDetail",
   CLIENT_LOG_OCCURRENCES_KEY,
   "dedupWindowMs",
   "userAgent",
