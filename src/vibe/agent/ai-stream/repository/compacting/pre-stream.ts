@@ -297,11 +297,42 @@ export class CompactingHandler {
 
         return { success: false, compactingMessageId };
       }
+      case "no-finish": {
+        if (outcome.interruption === null && outcome.compactedSummary.trim()) {
+          return {
+            success: true,
+            compactedSummary: outcome.compactedSummary,
+            compactingMessageId,
+          };
+        }
+        if (outcome.interruption === "outer-stream") {
+          await ctx.dbWriter.emitCompactingFailed({
+            messageId: compactingMessageId,
+            errorMessage: "Interrupted",
+          });
+          return { success: false, compactingMessageId };
+        }
+        logger.error("[Compacting] Summarizer stream ended before finish", {
+          interruption: outcome.interruption,
+          ...outcome.diagnostics,
+        });
+        await ctx.dbWriter.emitCompactingFailed({
+          messageId: compactingMessageId,
+          errorMessage:
+            outcome.interruption === "compacting-deadline"
+              ? "Compacting summary request timed out"
+              : "Stream ended before producing a complete summary",
+        });
+        ctx.dbWriter.emitError(
+          fail({
+            message: t("errors.compactingException"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          }),
+          ctx.lastParentId,
+        );
+        return { success: false, compactingMessageId };
+      }
       case "done":
-      case "no-finish":
-        // Pre-stream compacting treats a missing finish part the same as done:
-        // whatever summary accumulated is used (matches the pre-extraction code,
-        // which returned success after the loop unconditionally).
         return {
           success: true,
           compactedSummary: outcome.compactedSummary,

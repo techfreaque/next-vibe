@@ -329,38 +329,49 @@ export class MidStreamCompactingHandler {
 
     const { compactedSummary } = outcome;
 
-    // Safety: if the loop exited without a finish part (provider quirk or early abort),
-    // and we have a summary, finalize it. If no summary, mark as failed.
+    // A clean finish-less stream can still supply its summary. An interrupted
+    // or blank summary cannot replace the middle turns.
     if (outcome.status === "no-finish") {
-      if (compactedSummary.length > 0) {
-        await ctx.dbWriter.emitCompactingDone({
+      if (outcome.interruption === "outer-stream") {
+        await ctx.dbWriter.emitCompactingFailed({
           messageId: compactingMessageId,
-          threadId,
-          content: compactedSummary,
-          inputTokens: 0,
-          outputTokens: 0,
-          totalTokens: 0,
-          uncachedInputTokens: 0,
-          model,
-          messagesToCompact: [],
-          user,
-          creditCost: 0,
-        });
-      } else if (!abortSignal.aborted) {
-        // Loop exited cleanly but no content and no finish — treat as failure
-        logger.warn(
-          "[MidStreamCompacting] Stream ended without finish part and no summary",
-          { compactingMessageId },
-        );
-        await MidStreamCompactingHandler.handleFailure({
-          compactingMessageId,
-          errorMessage: "Stream ended without producing a summary",
-          ctx,
-          streamAbortController,
-          t,
+          errorMessage: "Interrupted",
         });
         return null;
       }
+      if (outcome.interruption !== null || compactedSummary.trim() === "") {
+        logger.warn(
+          outcome.interruption === null
+            ? "[MidStreamCompacting] Stream ended without finish part and no summary"
+            : "[MidStreamCompacting] Summarizer stream interrupted before finish",
+          { interruption: outcome.interruption, ...outcome.diagnostics },
+        );
+        await MidStreamCompactingHandler.handleFailure({
+          compactingMessageId,
+          errorMessage:
+            outcome.interruption === "compacting-deadline"
+              ? "Compacting summary request timed out"
+              : "Stream ended before producing a complete summary",
+          ctx,
+          streamAbortController,
+          t,
+          messageKey: "errors.compactingException",
+        });
+        return null;
+      }
+      await ctx.dbWriter.emitCompactingDone({
+        messageId: compactingMessageId,
+        threadId,
+        content: compactedSummary,
+        inputTokens: 0,
+        outputTokens: 0,
+        totalTokens: 0,
+        uncachedInputTokens: 0,
+        model,
+        messagesToCompact: [],
+        user,
+        creditCost: 0,
+      });
     }
 
     // Build the compacted message array for the SDK.
@@ -387,6 +398,7 @@ export class MidStreamCompactingHandler {
     ctx: ToolExecutionContextImpl;
     streamAbortController: AbortController;
     t: AiStreamT;
+    messageKey?: "errors.compactingException";
   }): Promise<void> {
     const { compactingMessageId, errorMessage, ctx, streamAbortController, t } =
       params;
@@ -400,7 +412,7 @@ export class MidStreamCompactingHandler {
     // in the thread beneath the failed compacting, not as an orphaned root message.
     ctx.dbWriter.emitError(
       fail({
-        message: t("errors.compactingStreamError"),
+        message: t(params.messageKey ?? "errors.compactingStreamError"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       }),
       compactingMessageId,

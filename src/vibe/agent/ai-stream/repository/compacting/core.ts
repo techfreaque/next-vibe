@@ -7,11 +7,18 @@
 
 import "server-only";
 
-import { type FinishReason, type ModelMessage, streamText } from "ai";
+import {
+  type FinishReason,
+  type ModelMessage,
+  streamText,
+  type TextStreamPart,
+  type ToolSet,
+} from "ai";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ChatMessage } from "../../../chat/db";
+import type { ApiProvider } from "../../../models/models";
 import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
@@ -59,19 +66,43 @@ export function buildCompactingInstructions(): string {
 - Output ONLY the summary - no preamble, no meta-commentary, no section headers like "Summary:"`;
 }
 
+type CompactingInterruption =
+  | "compacting-deadline"
+  | "outer-stream"
+  | "stream-abort";
+
 /**
  * Outcome of the shared summarization stream. The caller decides the failure
  * policy per status:
  * - "done": finish part received, non-empty summary, emitCompactingDone emitted.
- * - "no-finish": stream ended without a finish part (provider quirk / early
- *   abort); no emitCompactingDone was emitted - caller decides.
+ * - "no-finish": stream ended or was interrupted before a finish part; no
+ *   emitCompactingDone was emitted.
  * - "empty": finish part received but the summary was blank; nothing emitted.
  * - "stream-error": the fullStream yielded an error part; nothing emitted.
  * - "exception": streamText / iteration threw; nothing emitted.
  */
 export type CompactingLLMOutcome =
   | { status: "done"; compactedSummary: string }
-  | { status: "no-finish"; compactedSummary: string }
+  | {
+      status: "no-finish";
+      compactedSummary: string;
+      interruption: CompactingInterruption | null;
+      diagnostics: {
+        model: ChatModelId;
+        apiProvider: ApiProvider;
+        providerModel: string;
+        streamFailureEvidence: {
+          compactingMessageId: string;
+          elapsedMs: number;
+          timeoutMs: number;
+          lastPartType: TextStreamPart<ToolSet>["type"] | null;
+          sdkProvider: string | null;
+          sdkModelId: string;
+          reasoningDeltaCount: number;
+          summaryChars: number;
+        };
+      };
+    }
   | {
       status: "empty";
       inputTokens: number;
@@ -123,9 +154,50 @@ export async function runCompactingLLM(params: {
 
   let compactedSummary = "";
   let finishHandled = false;
+  let lastPartType: TextStreamPart<ToolSet>["type"] | null = null;
+  let reasoningDeltaCount = 0;
+  const requestStartedAt = Date.now();
+  const monotonicStartedAt = performance.now();
+  const timeoutSignal = AbortSignal.timeout(COMPACTING_LLM_TIMEOUT_MS);
+  const compactingSignal = AbortSignal.any([abortSignal, timeoutSignal]);
+
+  const withoutFinish = (): CompactingLLMOutcome => {
+    let interruption: CompactingInterruption | null = null;
+    if (compactingSignal.aborted) {
+      interruption =
+        timeoutSignal.aborted && compactingSignal.reason === timeoutSignal.reason
+          ? "compacting-deadline"
+          : "outer-stream";
+    } else if (lastPartType === "abort") {
+      interruption = "stream-abort";
+    }
+    return {
+      status: "no-finish",
+      compactedSummary,
+      interruption,
+      diagnostics: {
+        model,
+        apiProvider: modelConfig.apiProvider,
+        providerModel: modelConfig.providerModel,
+        streamFailureEvidence: {
+          compactingMessageId,
+          elapsedMs: Math.round(performance.now() - monotonicStartedAt),
+          timeoutMs: COMPACTING_LLM_TIMEOUT_MS,
+          lastPartType,
+          sdkProvider:
+            typeof providerModel === "string" ? null : providerModel.provider,
+          sdkModelId:
+            typeof providerModel === "string"
+              ? providerModel
+              : providerModel.modelId,
+          reasoningDeltaCount,
+          summaryChars: compactedSummary.length,
+        },
+      },
+    };
+  };
 
   try {
-    const requestStartedAt = Date.now();
     const streamResult = await streamText({
       model: providerModel,
       // Do NOT pass system prompt or tools - compacting is a pure summarization
@@ -137,10 +209,7 @@ export async function runCompactingLLM(params: {
       // Hard cap: a stalled provider must fail the compacting call quickly
       // (the caller aborts the stream cleanly) instead of holding the
       // thread until a network-level timeout minutes later.
-      abortSignal: AbortSignal.any([
-        abortSignal,
-        AbortSignal.timeout(COMPACTING_LLM_TIMEOUT_MS),
-      ]),
+      abortSignal: compactingSignal,
     });
 
     // Inline <think>…</think> reasoning never belongs in the summary.
@@ -154,6 +223,13 @@ export async function runCompactingLLM(params: {
       }
     };
     for await (const part of streamResult.fullStream) {
+      lastPartType = part.type;
+      if (part.type === "abort") {
+        break;
+      }
+      if (part.type === "reasoning-delta") {
+        reasoningDeltaCount++;
+      }
       if (part.type === "text-delta") {
         appendSummary(inlineThink.push(part.text));
       } else if (part.type !== "text-start") {
@@ -233,6 +309,9 @@ export async function runCompactingLLM(params: {
       }
 
       if (part.type === "error") {
+        if (!finishHandled && compactingSignal.aborted) {
+          return withoutFinish();
+        }
         const errorObj =
           part.error instanceof Error
             ? part.error
@@ -241,12 +320,15 @@ export async function runCompactingLLM(params: {
       }
     }
   } catch (error) {
+    if (!finishHandled && compactingSignal.aborted) {
+      return withoutFinish();
+    }
     const errorObj = error instanceof Error ? error : new Error(String(error));
     return { status: "exception", error: errorObj };
   }
 
   if (!finishHandled) {
-    return { status: "no-finish", compactedSummary };
+    return withoutFinish();
   }
   return { status: "done", compactedSummary };
 }
