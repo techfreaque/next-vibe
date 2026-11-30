@@ -269,17 +269,46 @@ it("resolves several fingerprints at once and reopens them", async () => {
 });
 
 it.each([
-  ["id", { id: "00000000", resolved: true }, 1],
-  ["fingerprint", { fingerprint: "missing-fingerprint", resolved: true }, 1],
+  ["id", { id: "00000000", resolved: true }, [1, 1, 0, 1]],
+  [
+    "fingerprint",
+    { fingerprint: "AbCd-Ef_GhIjKlMn", resolved: true },
+    [1, 1, 1, 0],
+  ],
   [
     "fingerprints",
-    { fingerprints: ["missing-one", "missing-two"], resolved: true },
-    2,
+    {
+      fingerprints: [
+        "AbCd-Ef_GhIjKlMn",
+        "00000000-0000-0000-0000-000000000000",
+        "missing-fingerprint",
+        "missing-fingerprint",
+      ],
+      resolved: true,
+    },
+    [4, 3, 1, 1],
   ],
-  ["similarTo", { similarTo: "missing-reference", resolved: true }, 1],
-] satisfies Array<[string, ErrorLogsPatchRequestOutput, number]>)(
+  [
+    "similarTo",
+    { similarTo: "missing-reference", resolved: true },
+    [1, 1, 0, 0],
+  ],
+] satisfies Array<[
+  string,
+  ErrorLogsPatchRequestOutput,
+  [number, number, number, number],
+]>)(
   "reports a missing %s selector without logging its values",
-  async (selectorKind, selector, selectorCount) => {
+  async (
+    selectorKind,
+    selector,
+    [
+      selectorCount,
+      distinctSelectorCount,
+      fingerprintShapedCount,
+      rowIdShapedCount,
+    ],
+  ) => {
     const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
     try {
       const result = await ErrorLogsRepository.updateStatus(selector, t, logger);
@@ -290,7 +319,16 @@ it.each([
       expect(warning.mock.calls).toEqual([
         [
           "[ErrorLogs] Status update selector matched no rows",
-          { selectorKind, refusalDetail: { selectorCount, matchedRows: 0 } },
+          {
+            selectorKind,
+            refusalDetail: {
+              selectorCount,
+              distinctSelectorCount,
+              fingerprintShapedCount,
+              rowIdShapedCount,
+              matchedRows: 0,
+            },
+          },
         ],
       ]);
     } finally {
