@@ -116,6 +116,8 @@ export class GuestLeadDatabaseDeadlineError extends Error {
   constructor(
     readonly phase: LeadDatabasePhase,
     pool: Pool | null,
+    readonly phaseElapsedMs?: number,
+    readonly phaseStartBudgetMs?: number,
   ) {
     super("Guest lead database deadline exceeded");
     this.poolTotal = pool?.totalCount;
@@ -153,14 +155,23 @@ async function withBoundedCheckout<T>(
   let acquired: PoolClient | undefined;
   let expired = false;
   let phase: LeadDatabasePhase = "checkout";
+  let phaseStartedAt = now;
   const setPhase = (next: LeadDatabasePhase): void => {
     phase = next;
+    phaseStartedAt = performance.now();
   };
+  const deadlineFailure = (): GuestLeadDatabaseDeadlineError =>
+    new GuestLeadDatabaseDeadlineError(
+      phase,
+      pool,
+      Math.round(performance.now() - phaseStartedAt),
+      Math.max(0, Math.round(deadline - phaseStartedAt)),
+    );
   const timeout = Promise.withResolvers<never>();
   const checkout = new AbortController();
   const timer = setTimeout(() => {
     expired = true;
-    const failure = new GuestLeadDatabaseDeadlineError(phase, pool);
+    const failure = deadlineFailure();
     checkout.abort();
     const client = acquired;
     acquired = undefined;
@@ -171,7 +182,7 @@ async function withBoundedCheckout<T>(
   const run = async (): Promise<T> => {
     const client = await checkoutLeadClient(pool, deadline, checkout.signal);
     if (!client || expired || performance.now() >= deadline) {
-      const failure = new GuestLeadDatabaseDeadlineError(phase, pool);
+      const failure = deadlineFailure();
       client?.release();
       return Promise.reject(failure);
     }

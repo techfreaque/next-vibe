@@ -455,8 +455,16 @@ it("preserves the guest cookie when optional geo work exceeds its budget", async
   expect(create).toHaveBeenCalledWith(
     expect.objectContaining({ geoCountry: null }),
     defaultLocale,
-    leadLogger,
+    expect.objectContaining({ warn: expect.any(Function) }),
     expect.any(Number),
+  );
+  create.mock.calls[0]?.[2].warn("Guest link fixture warning", {
+    stage: "link-guest-pool",
+  });
+  expect(warn).toHaveBeenCalledWith(
+    "Guest link fixture warning",
+    { stage: "link-guest-pool" },
+    { requestId },
   );
   expect(warn).toHaveBeenCalledWith(
     "Guest geo lookup did not finish before lead provisioning",

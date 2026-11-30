@@ -43,6 +43,7 @@ import { Environment } from "../../../env/env-util";
 import { sanitizeRoutePath } from "../../../logger/client-context";
 import { createEndpointLogger } from "../../../logger/server";
 import type { EndpointLogger } from "../../../logger/types";
+import { withLogContext } from "../../../logger/with-log-context";
 import { frameExchangeTokens } from "../../../platforms/vibe-frame/db";
 import {
   canRenderWithoutLead,
@@ -266,6 +267,8 @@ export function leadFailureResponse(
       elapsedMs: budgetOverrunMs + GUEST_LEAD_DB_BUDGET_MS,
       budgetOverrunMs: Math.max(0, budgetOverrunMs),
       databaseDeadlinePhase: databaseDeadline?.phase,
+      databaseDeadlinePhaseElapsedMs: databaseDeadline?.phaseElapsedMs,
+      databaseDeadlinePhaseStartBudgetMs: databaseDeadline?.phaseStartBudgetMs,
       poolTotal: databaseDeadline?.poolTotal,
       poolIdle: databaseDeadline?.poolIdle,
       poolWaiting: databaseDeadline?.poolWaiting,
@@ -367,6 +370,9 @@ export async function createLeadId(
     return leadlessPublicDocument();
   }
 
+  const requestId = readEdgeRequestId(
+    request.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+  );
   const logger = createEndpointLogger(false, locale);
 
   const anonymousRead =
@@ -455,7 +461,15 @@ export async function createLeadId(
     // The insert itself uses a bounded transaction, so a timed-out checkout
     // cannot later create an identity after we have returned the document.
     stage = "provision";
-    leadId = await createAnonymousLead(clientInfo, locale, logger, deadlineMs);
+    const provisionLogger = requestId
+      ? withLogContext(logger, { requestId })
+      : logger;
+    leadId = await createAnonymousLead(
+      clientInfo,
+      locale,
+      provisionLogger,
+      deadlineMs,
+    );
   } catch (error) {
     return leadFailureResponse(
       request,
