@@ -74,6 +74,8 @@ export const translations: typeof enTranslations = {
           "Die Website verweigert den Zugriff (HTTP 403). Versuche es mit einem öffentlichen Link oder einer anderen Quelle.",
         notFound:
           "Die Website findet diese Seite nicht (HTTP 404). Prüfe den Link oder verwende die aktuelle Seitenadresse.",
+        methodNotAllowed:
+          "Die Website lässt für diese Adresse keine GET-Anfragen zu (HTTP 405). Verwende einen Link, der den Inhalt direkt im Browser öffnet.",
       },
       notConfigured: {
         title:

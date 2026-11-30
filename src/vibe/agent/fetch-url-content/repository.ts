@@ -82,6 +82,7 @@ interface ScrapeResponseEvidence {
   headersMs?: number;
   bodyMs?: number;
   proxyBodyRead?: "complete" | "deadline" | "stream-error" | "invalid-json";
+  proxyPageIssues?: string[];
   solutionVerified?: boolean;
   proxyRequestId?: string;
   proxyEdgeRequestId?: string;
@@ -128,6 +129,11 @@ type FetchResult<T> =
 
 type ScrappeyAttemptResult = FetchResult<ScrappeyResponse> &
   ScrapeResponseEvidence;
+
+interface CacheLookupEvidence {
+  elapsedMs: number;
+  outcome: "hit" | "miss" | "deadline";
+}
 
 /**
  * Loopback / private-network hosts. The fetch runs on a REMOTE scraper, so
@@ -189,6 +195,9 @@ const MAX_CHARS = 12_000;
 /** Cache TTL in milliseconds (5 minutes) */
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
+/** Keep the optional cache lookup within the 90 s route budget. */
+const CACHE_LOOKUP_DEADLINE_MS = 2_000;
+
 /** Virtual threadId namespace for URL cache - never a real chat thread */
 const CACHE_THREAD_ID = "url-fetch-cache";
 
@@ -202,7 +211,10 @@ function cacheFilename(url: string): string {
   return `${cacheKey(url)}.md`;
 }
 
-async function readFromCache(url: string): Promise<string | null> {
+async function readFromCache(
+  url: string,
+  signal: AbortSignal,
+): Promise<string | null> {
   try {
     const adapter = getStorageAdapter();
     const filename = cacheFilename(url);
@@ -210,7 +222,13 @@ async function readFromCache(url: string): Promise<string | null> {
 
     // The adapter stores files under a generated id - match on the original
     // filename and take the newest entry still inside the TTL.
-    const files = await adapter.listFilesByThread(CACHE_THREAD_ID);
+    const files = await adapter.listFilesByThread(CACHE_THREAD_ID, {
+      signal,
+      strict: true,
+    });
+    if (signal.aborted) {
+      return null;
+    }
     const metadata = files
       .filter(
         (file) =>
@@ -230,6 +248,25 @@ async function readFromCache(url: string): Promise<string | null> {
     return Buffer.from(base64, "base64").toString("utf-8");
   } catch {
     return null;
+  }
+}
+
+/** Undefined means the cache deadline expired and the scrape can start. */
+async function readFromCacheWithinBudget(
+  url: string,
+): Promise<string | null | undefined> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => {
+      resolve(undefined);
+      controller.abort();
+    }, CACHE_LOOKUP_DEADLINE_MS);
+  });
+  try {
+    return await Promise.race([readFromCache(url, controller.signal), deadline]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -327,6 +364,7 @@ function truncateMiddle(content: string): TruncateResult {
  */
 export function shouldRetryInRequestMode(failure: {
   isCallerError?: boolean;
+  solutionVerified?: boolean;
   upstreamStatus?: number;
   targetStatusCode?: number;
 }): boolean {
@@ -334,9 +372,15 @@ export function shouldRetryInRequestMode(failure: {
     return false;
   }
   const target = failure.targetStatusCode;
-  // The target page itself refused (404, 403, 429...): another mode gets the
-  // same answer. 407 is the scraper's own proxy asking for auth, not the site.
-  if (target !== undefined && target >= 400 && target < 500 && target !== 407) {
+  // Keep reporting known target refusals immediately. A proxy authentication
+  // or explicitly unverified status can recover in plain-request mode.
+  if (
+    failure.solutionVerified !== false &&
+    target !== undefined &&
+    target >= 400 &&
+    target < 500 &&
+    target !== 407
+  ) {
     return false;
   }
   const status = failure.upstreamStatus;
@@ -408,7 +452,7 @@ class FetchUrlService {
    * Books, Open Library, fandom wikis, AliExpress) regularly passed 30 s, and
    * every such run came back as a timeout (prod error log, Aug-Nov 2026).
    * The browser run gets 50 s, the plain-request fallback 25 s: both together
-   * stay under the 90 s default tool timeout (transport/direct.ts).
+   * leave room for cache lookup and conversion in the 90 s tool timeout.
    */
   readonly BROWSER_DEADLINE_MS = 50_000;
   /** Plain-request fallback: no rendering, so a page answers in seconds. */
@@ -420,17 +464,23 @@ class FetchUrlService {
   async fetchUrl(
     url: string,
     fetchImpl: typeof globalThis.fetch,
-  ): Promise<FetchResult<FetchUrlResult>> {
+  ): Promise<FetchResult<FetchUrlResult> & { cacheLookup?: CacheLookupEvidence }> {
     const validateResult = this.validateUrl(url);
     if (!validateResult.ok) {
       return validateResult;
     }
 
     // Check cache first
-    const cached = await readFromCache(url);
-    if (cached !== null) {
+    const cacheStartedAt = performance.now();
+    const cached = await readFromCacheWithinBudget(url);
+    const cacheLookup: CacheLookupEvidence = {
+      elapsedMs: Math.round(performance.now() - cacheStartedAt),
+      outcome: cached === undefined ? "deadline" : cached === null ? "miss" : "hit",
+    };
+    if (typeof cached === "string") {
       return {
         ok: true,
+        cacheLookup,
         data: {
           url,
           // Entries cached before inline images were stripped.
@@ -445,7 +495,7 @@ class FetchUrlService {
     const scrappeyResult = await this.fetchFromScrappey(url, fetchImpl, false);
 
     if (!scrappeyResult.ok) {
-      return scrappeyResult;
+      return { ...scrappeyResult, cacheLookup };
     }
 
     const scrappeyResponse = scrappeyResult.data;
@@ -457,6 +507,7 @@ class FetchUrlService {
     if (!markdownResult.ok) {
       return {
         ...markdownResult,
+        cacheLookup,
         scraperAttempts: scrappeyResult.scraperAttempts,
       };
     }
@@ -468,6 +519,7 @@ class FetchUrlService {
 
     return {
       ok: true,
+      cacheLookup,
       scraperAttempts: scrappeyResult.scraperAttempts,
       data: {
         url: scrappeyResponse.solution.currentUrl,
@@ -575,6 +627,7 @@ class FetchUrlService {
       bodyMs: result.bodyMs,
       transportCode: result.transportCode,
       proxyBodyRead: result.proxyBodyRead,
+      proxyPageIssues: result.proxyPageIssues,
       proxyBodyStatus: result.proxyBodyStatus,
       proxyRequestId: result.proxyRequestId,
       proxyEdgeRequestId: result.proxyEdgeRequestId,
@@ -640,6 +693,7 @@ class FetchUrlService {
       evidence.bodyMs = Math.round(performance.now() - headersAt);
 
       let page: z.infer<typeof proxyPageSchema> | undefined;
+      let proxyPageIssues: string[] | undefined;
       if (
         raw !== undefined &&
         (response.ok ||
@@ -666,7 +720,14 @@ class FetchUrlService {
             );
           }
           if (response.ok) {
-            page = proxyPageSchema.safeParse(body).data;
+            const parsed = proxyPageSchema.safeParse(body);
+            if (parsed.success) {
+              page = parsed.data;
+            } else {
+              proxyPageIssues = parsed.error.issues.map(
+                (issue) => issue.path.join(".") || "envelope",
+              );
+            }
           }
         } catch {
           evidence.proxyBodyRead = "invalid-json";
@@ -709,7 +770,11 @@ class FetchUrlService {
         targetStatusCode !== 407 &&
         allowTargetErrorHtml &&
         page !== undefined;
-      if (targetRejected && !rawTargetPage) {
+      if (
+        targetRejected &&
+        !rawTargetPage &&
+        evidence.solutionVerified !== false
+      ) {
         return {
           ...failure,
           ok: false,
@@ -739,6 +804,7 @@ class FetchUrlService {
       if (!page) {
         return {
           ...failure,
+          proxyPageIssues,
           ok: false,
           // eslint-disable-next-line i18next/no-literal-string
           error: "No content received from Scrappey API",
@@ -927,6 +993,7 @@ export class FetchUrlContentRepository {
         scraperMode: result.scraperAttempts?.at(-1)?.mode ?? null,
         attemptCount: result.scraperAttempts?.length ?? 0,
         phases,
+        cacheLookup: result.cacheLookup && { ...result.cacheLookup },
         error: result.error,
         isTimeout: result.isTimeout ?? false,
         isCallerError: result.isCallerError ?? false,
@@ -934,6 +1001,7 @@ export class FetchUrlContentRepository {
         proxyElapsedMs: result.proxyElapsedMs,
         proxyBodyStatus: result.proxyBodyStatus,
         proxyBodyRead: result.proxyBodyRead,
+        proxyPageIssues: result.proxyPageIssues,
         targetStatusCode: result.targetStatusCode,
         solutionVerified: result.solutionVerified,
         deadlineFired: result.deadlineFired,
@@ -975,6 +1043,9 @@ export class FetchUrlContentRepository {
           case 404:
             message = t("get.errors.target.notFound");
             break;
+          case 405:
+            message = t("get.errors.target.methodNotAllowed");
+            break;
         }
       }
 
@@ -996,6 +1067,7 @@ export class FetchUrlContentRepository {
         browserUpstreamStatus: recoveredFrom.upstreamStatus ?? null,
         browserTargetStatus: recoveredFrom.targetStatusCode ?? null,
         phases,
+        cacheLookup: result.cacheLookup && { ...result.cacheLookup },
         elapsedMs: Date.now() - startedAt,
       });
     }

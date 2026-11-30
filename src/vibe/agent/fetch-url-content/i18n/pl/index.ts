@@ -74,6 +74,8 @@ export const translations: typeof enTranslations = {
           "Witryna odmówiła dostępu (HTTP 403). Spróbuj użyć publicznego linku lub innego źródła.",
         notFound:
           "Witryna nie znalazła tej strony (HTTP 404). Sprawdź link lub użyj aktualnego adresu.",
+        methodNotAllowed:
+          "Witryna odrzuciła żądanie GET (HTTP 405). Użyj linku, który otwiera treść bezpośrednio w przeglądarce.",
       },
       notConfigured: {
         title:

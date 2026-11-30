@@ -75,6 +75,8 @@ export const translations: typeof enTranslations = {
           "Web odmietol prístup (HTTP 403). Skúste verejný odkaz alebo iný zdroj.",
         notFound:
           "Web túto stránku nenašiel (HTTP 404). Skontrolujte odkaz alebo použite aktuálnu adresu.",
+        methodNotAllowed:
+          "Web odmietol požiadavku GET (HTTP 405). Použite odkaz, ktorý otvorí obsah priamo v prehliadači.",
       },
       notConfigured: {
         title:

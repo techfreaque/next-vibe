@@ -77,6 +77,8 @@ export const translations: typeof enTranslations = {
           "El sitio denegó el acceso (HTTP 403). Prueba con un enlace público o con otra fuente.",
         notFound:
           "El sitio no encontró esta página (HTTP 404). Comprueba el enlace o usa su dirección actual.",
+        methodNotAllowed:
+          "El sitio rechazó la solicitud GET (HTTP 405). Usa un enlace que abra el contenido directamente en el navegador.",
       },
       notConfigured: {
         title:

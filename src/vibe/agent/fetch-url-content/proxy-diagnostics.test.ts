@@ -115,6 +115,88 @@ describe("Scrappey proxy failures", () => {
     ]);
   });
 
+  it.each([
+    { upstreamStatus: 500, failureStage: "proxy-status" },
+    { upstreamStatus: 200, failureStage: "proxy-result" },
+  ])(
+    "recovers an unverified target 405 from Scrappey HTTP $upstreamStatus",
+    async ({ upstreamStatus, failureStage }) => {
+      let attempts = 0;
+      const result =
+        await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+          "https://example.test",
+          proxyResponse(() =>
+            ++attempts === 1
+              ? Response.json(
+                  {
+                    data: "error",
+                    error: "CODE-0021 fixture provider details",
+                    solution: { statusCode: 405, verified: false },
+                  },
+                  { status: upstreamStatus },
+                )
+              : Response.json({
+                  data: "success",
+                  solution: {
+                    statusCode: 200,
+                    response: "fixture page",
+                    currentUrl: "https://example.test",
+                    verified: true,
+                  },
+                }),
+          ),
+        );
+      expect(result).toMatchObject({
+        ok: true,
+        data: { html: "fixture page", statusCode: 200 },
+        scraperAttempts: [
+          {
+            mode: "browser",
+            ok: false,
+            upstreamStatus,
+            targetStatusCode: 405,
+            failureStage,
+            solutionVerified: false,
+            proxyErrorCode: "CODE-0021",
+          },
+          { mode: "request", ok: true },
+        ],
+      });
+    },
+  );
+
+  it("reports the rejected schema field when a verified scraper response has no target status", async () => {
+    let attempts = 0;
+    const result =
+      await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+        "https://example.test",
+        proxyResponse(() => {
+          attempts++;
+          return Response.json({
+            data: "success",
+            solution: {
+              verified: true,
+              response: "fixture page",
+              ...(attempts === 2 ? { statusCode: 200 } : {}),
+            },
+          });
+        }),
+      );
+    expect(result).toMatchObject({
+      ok: true,
+      data: { html: "fixture page", statusCode: 200 },
+      scraperAttempts: [
+        {
+          mode: "browser",
+          ok: false,
+          failureStage: "proxy-body",
+          proxyPageIssues: ["solution.statusCode"],
+        },
+        { mode: "request", ok: true },
+      ],
+    });
+  });
+
   it("keeps the separate scraper request IDs and envelope statuses after a proxy refusal", async () => {
     let attempts = 0;
     const result =
@@ -385,9 +467,9 @@ describe("Scrappey proxy failures", () => {
       detail: "The site could not find this page",
     },
     {
-      statusCode: 401,
-      verified: false,
-      detail: "Fetch Error: Target HTTP 401.",
+      statusCode: 405,
+      verified: true,
+      detail: "The site rejected the GET request",
     },
   ])(
     "explains target HTTP $statusCode (verified: $verified) in the tool response",
@@ -495,6 +577,13 @@ describe("Scrappey proxy failures", () => {
     ).toBe(false);
     expect(
       shouldRetryInRequestMode({ upstreamStatus: 500, targetStatusCode: 429 }),
+    ).toBe(false);
+    expect(
+      shouldRetryInRequestMode({
+        upstreamStatus: 429,
+        targetStatusCode: 405,
+        solutionVerified: false,
+      }),
     ).toBe(false);
     expect(shouldRetryInRequestMode({ upstreamStatus: 401 })).toBe(false);
     expect(shouldRetryInRequestMode({ upstreamStatus: 402 })).toBe(false);

@@ -74,6 +74,8 @@ export const translations = {
           "The site denied access (HTTP 403). Try a public link or another source.",
         notFound:
           "The site could not find this page (HTTP 404). Check the link or use its current address.",
+        methodNotAllowed:
+          "The site rejected the GET request (HTTP 405). Use a link that opens the content directly in a browser.",
       },
       notConfigured: {
         title:
