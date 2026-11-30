@@ -97,6 +97,7 @@ import foldersDefinition from "../../folders/[rootFolderId]/definition";
 import { scopedTranslation as foldersScopedTranslation } from "../../folders/[rootFolderId]/i18n";
 import { FolderPermissionsDialog } from "../../folders/[rootFolderId]/widget/folder-permissions-dialog";
 import { FolderProjectDialog } from "../../folders/[rootFolderId]/widget/folder-project-dialog";
+import { supportsFolderProjects } from "../../folders/subfolders/[subFolderId]/project/project-roots";
 import renameDefinitions from "../../folders/subfolders/[subFolderId]/rename/definition";
 import { scopedTranslation as renameFolderTranslation } from "../../folders/subfolders/[subFolderId]/rename/i18n";
 import { useBootSeed, useChatBootContext } from "../../hooks/context";
@@ -1216,6 +1217,8 @@ function FolderRow({
   const isActive = activeFolderId === item.id;
   const isDefault = isDefaultFolder(item.id);
   const isIncognito = activeRootFolderId === DefaultFolderId.INCOGNITO;
+  const canOpenProject =
+    !isDefault && item.canManage && supportsFolderProjects(item.rootFolderId);
   const canCreateSubfolder =
     user !== undefined &&
     !user.isPublic &&
@@ -1588,7 +1591,7 @@ function FolderRow({
                         {t("widget.folderList.managePermissions")}
                       </DropdownMenuItem>
                     )}
-                    {!isDefault && item.canManage && (
+                    {canOpenProject && (
                       <DropdownMenuItem
                         onSelect={() => {
                           setDropdownOpen(false);
@@ -1787,15 +1790,17 @@ function FolderRow({
         </DialogContent>
       </Dialog>
 
-      <FolderProjectDialog
-        user={user}
-        open={projectDialogOpen}
-        onOpenChange={setProjectDialogOpen}
-        folderId={item.id}
-        folderName={folderDisplayName}
-        locale={locale}
-        logger={logger}
-      />
+      {canOpenProject && (
+        <FolderProjectDialog
+          user={user}
+          open={projectDialogOpen}
+          onOpenChange={setProjectDialogOpen}
+          folderId={item.id}
+          folderName={folderDisplayName}
+          locale={locale}
+          logger={logger}
+        />
+      )}
 
       <FolderPermissionsDialog
         user={user}

@@ -31,12 +31,10 @@ import { scopedTranslation as removeFileTranslation } from "./files/[fileId]/i18
 import type { FolderProjectAddFileResponseOutput } from "./files/definition";
 import { scopedTranslation as filesTranslation } from "./files/i18n";
 import { scopedTranslation } from "./i18n";
+import { supportsFolderProjects } from "./project-roots";
 
 /** Cortex directory that holds all project knowledge files. */
 export const KNOWLEDGE_ROOT = "/documents/projects";
-
-/** Root folders that support projects (not incognito / public / remote). */
-const PROJECT_ROOTS: readonly string[] = ["private", "shared"];
 
 /** Max ancestors walked when resolving inherited instructions. */
 const MAX_DEPTH = 12;
@@ -101,7 +99,7 @@ export async function loadProjectContext(
       currentId = row.parentId;
     }
     const self = chain[0];
-    if (!self || !PROJECT_ROOTS.includes(self.rootFolderId)) {
+    if (!self || !supportsFolderProjects(self.rootFolderId)) {
       return null;
     }
 
@@ -195,7 +193,10 @@ export class FolderProjectRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-      if (!PROJECT_ROOTS.includes(folder.rootFolderId)) {
+      if (!supportsFolderProjects(folder.rootFolderId)) {
+        logger.warn("Folder project read rejected for unsupported root", {
+          rootFolderId: folder.rootFolderId,
+        });
         return fail({
           message: t("get.errors.notSupported.title"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -271,7 +272,7 @@ export class FolderProjectRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-      if (!PROJECT_ROOTS.includes(folder.rootFolderId)) {
+      if (!supportsFolderProjects(folder.rootFolderId)) {
         return fail({
           message: t("patch.errors.notSupported.title"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -327,7 +328,7 @@ export class FolderProjectRepository {
           errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
-      if (!PROJECT_ROOTS.includes(folder.rootFolderId)) {
+      if (!supportsFolderProjects(folder.rootFolderId)) {
         return fail({
           message: t("post.errors.notSupported.title"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
