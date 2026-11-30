@@ -7,10 +7,12 @@
  */
 
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 
 import {
+  chatReady,
   createE2EUser,
   deleteE2EUser,
   rootFolderTab,
@@ -19,8 +21,10 @@ import {
   suppressOnboarding,
 } from "../../testing/e2e-seed";
 import foldersEndpoints from "./definition";
+import { scopedTranslation } from "./i18n";
 
 const endpoint = foldersEndpoints.GET;
+const { t } = scopedTranslation.scopedT(defaultLocale);
 
 describe("E2E: chat folder list", () => {
   const e2e = useE2E("agent/chat/folders");
@@ -46,6 +50,7 @@ describe("E2E: chat folder list", () => {
       canCreateFolder: true,
     });
     await page.getByText(folderName, { exact: true }).first().waitFor();
+    await page.getByTitle(t("widget.common.newSharedFolder")).waitFor();
   });
 
   e2e.it("an anonymous visitor switching to Public sees the community folders", async (fixtures) => {
@@ -64,7 +69,32 @@ describe("E2E: chat folder list", () => {
     // Anonymous visitors may read the community folders, never manage them
     expect(folders.every((f) => !f.canManage)).toBe(true);
     await page.getByText(folders[0].name, { exact: true }).first().waitFor();
+    expect(
+      await page.getByTitle(t("widget.common.newPublicFolder")).count(),
+    ).toBe(0);
   });
+
+  e2e.it(
+    "guests can use Incognito without a server folder-create action",
+    async ({ page, context, gotoReady }) => {
+      await suppressOnboarding(context);
+      await gotoReady("/threads/incognito", chatReady(page));
+
+      await page
+        .getByRole("button", { name: t("widget.common.newIncognitoChat") })
+        .and(page.locator("button"))
+        .waitFor();
+      expect(
+        await page.getByTitle(t("widget.common.newIncognitoFolder")).count(),
+      ).toBe(0);
+
+      await rootFolderTab(page, DefaultFolderId.PRIVATE).click();
+      await page
+        .getByRole("dialog", { name: t("widget.accessModal.privateTitle") })
+        .getByRole("button", { name: t("widget.accessModal.loginButton") })
+        .waitFor();
+    },
+  );
 
   e2e.it("rejects a root folder that does not exist", async (fixtures) => {
     const { open, uniqueEmail, cleanup } = fixtures;

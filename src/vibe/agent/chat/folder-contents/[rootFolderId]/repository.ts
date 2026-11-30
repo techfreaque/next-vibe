@@ -48,43 +48,9 @@ import type {
 } from "./definition";
 import definitions from "./definition";
 import type { FolderContentsT } from "./i18n";
+import { folderIdToChannelKind } from "./subscription";
 
 export class FolderContentsRepository {
-  /**
-   * Map a default root folder to a WS channel kind for the SUBSCRIBER —
-   * EXHAUSTIVE over DefaultFolderId (the only type a rootFolderId can be; the
-   * endpoint's url param is a `z.enum([DefaultFolderId.*])`). PUBLIC/SHARED are
-   * shared resource channels (many identities watch one); PRIVATE / BACKGROUND /
-   * REMOTE are the owner's own channel; INCOGNITO is owner-only too — nothing
-   * persists server-side, but live WS events are how ALL incognito updates
-   * reach the browser (same trust model as the messages channel): the AI's
-   * rename-thread during a stream emits `thread-updated` here, and the
-   * incognito onEvent handlers persist it to localStorage. Mirrors the
-   * emitter's emitChannelForFolder (INCOGNITO → user) so subscribe-admission
-   * and emit-delivery land on the same channel.
-   */
-  static folderIdToChannelKind(
-    user: JwtPayloadType,
-    rootFolderId: DefaultFolderId,
-  ): ChannelDecision["kind"] {
-    switch (rootFolderId) {
-      case DefaultFolderId.INCOGNITO:
-        // Owner's own channel. Guests have one too (`user/{leadId}/…`, which is
-        // where emitChannelForFolder delivers their incognito events), same as
-        // the messages channel's fresh-thread branch.
-        return (user.isPublic ? user.leadId : user.id) ? "user" : "deny";
-      case DefaultFolderId.PUBLIC:
-      case DefaultFolderId.SHARED:
-        // Many identities watch one channel.
-        return user.isPublic ? (user.leadId ? "resource" : "deny") : "resource";
-      case DefaultFolderId.PRIVATE:
-      case DefaultFolderId.BACKGROUND:
-      case DefaultFolderId.REMOTE:
-        // Owner-private — events ride the owner's own user channel.
-        return !user.isPublic && !!user.id ? "user" : "deny";
-    }
-  }
-
   /**
    * The emit-side channel kind for a folder event. The emitting user owns the
    * folder, so a PUBLIC/SHARED folder's events ride the shared resource channel
@@ -117,10 +83,7 @@ export class FolderContentsRepository {
     urlPathParams: { readonly rootFolderId: DefaultFolderId };
   }): ChannelDecision {
     return {
-      kind: FolderContentsRepository.folderIdToChannelKind(
-        ctx.user,
-        ctx.urlPathParams.rootFolderId,
-      ),
+      kind: folderIdToChannelKind(ctx.user, ctx.urlPathParams.rootFolderId),
     };
   }
 

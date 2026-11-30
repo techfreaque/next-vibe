@@ -49,6 +49,7 @@ import cortexSearchDefinitions from "../../../../cortex/search/definition";
 import { DEFAULT_FOLDER_CONFIGS, isDefaultFolderId } from "../../../config";
 import { NEW_MESSAGE_ID } from "../../../enum";
 import folderContentsDefinition from "../../../folder-contents/[rootFolderId]/definition";
+import { folderIdToChannelKind } from "../../../folder-contents/[rootFolderId]/subscription";
 import { useBootSeed, useChatBootContext } from "../../../hooks/context";
 import { useChatNavigationStore } from "../../../hooks/use-chat-navigation-store";
 import { ThreadsList } from "../../../threads/widget/widget";
@@ -295,6 +296,8 @@ export function FoldersListContainer(): React.JSX.Element {
   const activeRootFolderId = useChatNavigationStore(
     (s) => s.currentRootFolderId,
   );
+  const subscribeToFolderEvents =
+    folderIdToChannelKind(user, activeRootFolderId) !== "deny";
   const activeFolderId = useChatNavigationStore((s) => s.currentSubFolderId);
   const activeThreadId = useChatNavigationStore((s) => s.activeThreadId);
   const setNavigation = useChatNavigationStore((s) => s.setNavigation);
@@ -447,9 +450,10 @@ export function FoldersListContainer(): React.JSX.Element {
   const canCreateThread = field
     ? (rootFolderPermissions?.canCreateThread ?? false)
     : true;
-  const canCreateFolder = field
-    ? (rootFolderPermissions?.canCreateFolder ?? false)
-    : true;
+  const canCreateFolder =
+    isAuthenticated &&
+    activeRootFolderId !== DefaultFolderId.INCOGNITO &&
+    rootFolderPermissions?.canCreateFolder === true;
 
   return (
     <Div className="flex flex-col h-full bg-background">
@@ -566,7 +570,7 @@ export function FoldersListContainer(): React.JSX.Element {
                         staleTime: 30 * 1000,
                       },
                     },
-                    subscribeToEvents: true,
+                    subscribeToEvents: subscribeToFolderEvents,
                   }}
                 />
               </Div>
@@ -599,7 +603,7 @@ export function FoldersListContainer(): React.JSX.Element {
                       staleTime: 30 * 1000,
                     },
                   },
-                  subscribeToEvents: true,
+                  subscribeToEvents: subscribeToFolderEvents,
                 }}
               />
             </Div>
@@ -607,7 +611,10 @@ export function FoldersListContainer(): React.JSX.Element {
         </ScrollArea>
       </Div>
 
-      <Dialog open={newFolderDialogOpen} onOpenChange={setNewFolderDialogOpen}>
+      <Dialog
+        open={canCreateFolder && newFolderDialogOpen}
+        onOpenChange={setNewFolderDialogOpen}
+      >
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
             <DialogTitle>{t("widget.newFolder.title")}</DialogTitle>

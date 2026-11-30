@@ -110,6 +110,7 @@ import { handleThreadDeleteError } from "../../threads/[threadId]/stale-delete";
 import { scopedTranslation as threadsScopedTranslation } from "../../threads/i18n";
 import type { FolderContentsItem } from "./definition";
 import definitions from "./definition";
+import { folderIdToChannelKind } from "./subscription";
 
 type FolderFromList = FolderListResponseOutput["folders"][number];
 
@@ -1215,6 +1216,11 @@ function FolderRow({
   const isActive = activeFolderId === item.id;
   const isDefault = isDefaultFolder(item.id);
   const isIncognito = activeRootFolderId === DefaultFolderId.INCOGNITO;
+  const canCreateSubfolder =
+    user !== undefined &&
+    !user.isPublic &&
+    !isIncognito &&
+    item.canManage === true;
 
   // For display name + icons: pass name so scaffold mirrors ("private"/"background")
   // resolve the same icon/color/translation as their local root counterparts.
@@ -1558,7 +1564,7 @@ function FolderRow({
                           : t("widget.folderList.pin")}
                       </DropdownMenuItem>
                     )}
-                    {item.canManage && (
+                    {canCreateSubfolder && (
                       <DropdownMenuItem
                         onSelect={() => {
                           setDropdownOpen(false);
@@ -1701,7 +1707,8 @@ function FolderRow({
                   staleTime: 30_000,
                 },
               },
-              subscribeToEvents: true,
+              subscribeToEvents:
+                folderIdToChannelKind(user, activeRootFolderId) !== "deny",
             }}
           />
         </Div>
@@ -1746,7 +1753,7 @@ function FolderRow({
       </Dialog>
 
       <Dialog
-        open={newSubfolderDialogOpen}
+        open={canCreateSubfolder && newSubfolderDialogOpen}
         onOpenChange={setNewSubfolderDialogOpen}
       >
         <DialogContent className="sm:max-w-[400px]">

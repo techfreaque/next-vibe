@@ -56,7 +56,7 @@ export class ChatFoldersRepositoryClient {
       return success({
         rootFolderPermissions: {
           canCreateThread: true,
-          canCreateFolder: true,
+          canCreateFolder: false,
         },
         folders: folders
           .toSorted((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
