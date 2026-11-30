@@ -428498,14 +428498,11 @@
               "checks": [
                 {
                   "def": {
-                    "type": "string",
-                    "format": "url",
-                    "check": "string_format",
-                    "abort": false
+                    "type": "custom",
+                    "check": "custom"
                   },
-                  "type": "string"
-                },
-                {}
+                  "type": "custom"
+                }
               ]
             },
             "type": "string"
