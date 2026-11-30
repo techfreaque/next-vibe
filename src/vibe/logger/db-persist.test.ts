@@ -627,6 +627,19 @@ describe("fingerprintFromEvidence", () => {
         { ...evidence, hiddenTabRecovered: true },
       ]),
     ).not.toBe(credits);
+    // Automation behind a per-request rotating proxy is its own class
+    expect(
+      fingerprintFromEvidence("error", "TypeError", message, [
+        evidence,
+        { leadNetworkPattern: "per-request-rotation" },
+      ]),
+    ).not.toBe(credits);
+    expect(
+      fingerprintFromEvidence("error", "TypeError", message, [
+        evidence,
+        { leadNetworkPattern: "changed", recentEngagementCount: 3 },
+      ]),
+    ).toBe(credits);
     // Reads and writes stay apart
     expect(
       fingerprintFromEvidence(

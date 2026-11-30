@@ -5,6 +5,8 @@
 
 import "server-only";
 
+import type { NextRequest } from "next-vibe/ui/lib/request";
+
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { ResponseType } from "../../../core/route/response.schema";
 import { success } from "../../../core/route/response.schema";
@@ -13,6 +15,7 @@ import { persistErrorLog } from "../../db-persist";
 import { isFileLoggingEnabled } from "../../debug";
 import { isForeignErrorSource } from "../../error-source";
 import { clientFileLog } from "../../file";
+import { securityClientIp } from "../../security-event";
 import { CLIENT_LOG_OCCURRENCES_KEY } from "./constants";
 import type {
   ClientLogRequestOutput,
@@ -22,6 +25,7 @@ import {
   CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
   FOREIGN_SOURCE_FINGERPRINT_IGNORE_KEYS,
 } from "./fingerprint-keys";
+import { isNetworkFailureReport, leadNetworkEvidence } from "./lead-network";
 
 function extractTabId(
   metadata: ClientLogRequestOutput["metadata"],
@@ -94,8 +98,19 @@ export class ClientLogRepository {
     data: ClientLogRequestOutput,
     locale: CountryLanguage,
     user: JwtPayloadType,
+    request?: NextRequest,
   ): Promise<ResponseType<ClientLogResponseOutput>> {
     const message = `[client] ${data.message}`;
+    // A lost request from a client that routes every call through another
+    // network (rotating proxy automation) explains itself here: the browser
+    // cannot see it. Pattern only, never the addresses.
+    const leadNetwork =
+      request && isNetworkFailureReport(data.message)
+        ? await leadNetworkEvidence(
+            user.leadId,
+            securityClientIp(request.headers),
+          )
+        : null;
     // Who hit it, from the verified JWT - ids and roles only, never PII.
     const metadata = [
       ...(data.metadata ?? []),
@@ -105,6 +120,7 @@ export class ClientLogRepository {
         isPublic: user.isPublic,
         userRoles: (user.roles ?? []).join(","),
       },
+      ...(leadNetwork ? [leadNetwork] : []),
     ];
 
     // DB gets locale in metadata, file does not

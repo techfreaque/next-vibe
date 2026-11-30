@@ -66,6 +66,8 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "pageRestoreBeforeStartMs",
   "connectionRttMs",
   "connectionDownlinkMbps",
+  "recentEngagementCount",
+  "recentEngagementNetworkCount",
   "browserTransportDetail",
   CLIENT_LOG_OCCURRENCES_KEY,
   "dedupWindowMs",

@@ -83,6 +83,8 @@ function getEvidence(
       // Reconnect burst / page resume / steady link: different causes
       field("requestTrigger"),
       field("hiddenTabRecovered") === true,
+      // Server-observed: automation on a per-request rotating proxy
+      field("leadNetworkPattern") === "per-request-rotation",
     ];
   }
 
