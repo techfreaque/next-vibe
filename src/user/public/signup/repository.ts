@@ -5,8 +5,11 @@
 
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { and, desc, eq, gt } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { describeRequestForLog } from "next-vibe/core/route/next-response";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -402,6 +405,16 @@ export class SignupRepository {
           {
             resend: Boolean(data.resend),
             changeEmail: Boolean(data.newEmail),
+            statusCheck: Boolean(data.includeConfirmedStatus),
+            callerPlatform: platform,
+            isPublic: user.isPublic,
+            refusalDetail: {
+              leadFingerprint: createHash("sha256")
+                .update(user.leadId)
+                .digest("hex")
+                .slice(0, 16),
+              request: request ? describeRequestForLog(request) : null,
+            },
           },
         );
         return fail({
@@ -466,10 +479,13 @@ export class SignupRepository {
         // Another tab or device finished this signup. The status reader
         // can go directly to sign-in from this successful response.
         if (reportsConfirmedStatus) {
-          logger.info("Signup status reports confirmation completed elsewhere", {
-            lastPendingEvent,
-            lastPendingEventAgeMs,
-          });
+          logger.info(
+            "Signup status reports confirmation completed elsewhere",
+            {
+              lastPendingEvent,
+              lastPendingEventAgeMs,
+            },
+          );
           return success({
             address: "",
             message: t("confirmation.alreadyConfirmed"),
