@@ -10,6 +10,7 @@ import { leads } from "next-vibe/identity/lead/db";
 import { createAnonymousLead } from "next-vibe/identity/lead/middleware-ops";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
   afterAll,
@@ -19,12 +20,15 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from "vitest";
 
+import * as confirmationMail from "./confirmation-mail";
 import { pendingSignups, signupMailAttempts } from "./db";
 import signupEndpoints from "./definition";
 import { setMxResolverForTests } from "./disposable-mx";
 import { scopedTranslation } from "./i18n";
+import { SignupRepository } from "./repository";
 
 const endpoint = signupEndpoints.POST;
 const logger = createEndpointLogger(false, defaultLocale);
@@ -42,6 +46,9 @@ describe("POST /user/public/signup", () => {
 
   beforeEach(async () => {
     mailScopes = [];
+    vi.spyOn(confirmationMail, "sendSignupChallenge").mockResolvedValue(
+      "<signup-route@fixture.invalid>",
+    );
     const leadId = await createAnonymousLead(
       { userAgent: randomUUID() },
       defaultLocale,
@@ -52,6 +59,7 @@ describe("POST /user/public/signup", () => {
   });
 
   afterEach(async () => {
+    vi.restoreAllMocks();
     if (mailScopes.length === 0) {
       return;
     }
@@ -330,10 +338,9 @@ describe("POST /user/public/signup", () => {
 
   it("rejects an unknown referral code before creating the account", async () => {
     const email = uniqueEmail();
-    const res = await sendTestRequest({
-      toolExecutionContext: undefined,
-      endpoint,
-      data: {
+    const warn = vi.fn<typeof logger.warn>();
+    const res = await SignupRepository.registerUser(
+      {
         privateName: "Referral Test",
         publicName: "RefTester",
         email,
@@ -343,7 +350,15 @@ describe("POST /user/public/signup", () => {
         subscribeToNewsletter: false,
         referralCode: `NO-SUCH-CODE-${Date.now()}`,
       },
-      user: publicUser,
+      publicUser,
+      defaultLocale,
+      { ...logger, warn },
+      Platform.NEXT_API,
+      t,
+      undefined,
+    );
+    expect(warn).toHaveBeenCalledWith("Signup referral code rejected", {
+      lookupErrorKey: ErrorResponseTypes.NOT_FOUND.errorKey,
     });
 
     expect(res.success).toBe(false);

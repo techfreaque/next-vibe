@@ -140,6 +140,9 @@ export class SignupRepository {
           codeCheck.errorType.errorCode !==
             ErrorResponseTypes.INTERNAL_ERROR.errorCode
         ) {
+          logger.warn("Signup referral code rejected", {
+            lookupErrorKey: codeCheck.errorType.errorKey,
+          });
           return fail({
             message: t("fields.referralCode.validation.invalid"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
