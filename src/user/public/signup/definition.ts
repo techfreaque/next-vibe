@@ -261,7 +261,8 @@ const { POST: signupPost } = createEndpoint({
         description: "fields.referralCode.description",
         placeholder: "fields.referralCode.placeholder",
         columns: 12,
-        order: 17,
+        // Before the consent checkboxes: terms stays next to the submit button
+        order: 12,
         theme: {
           style: "none",
           descriptionStyle: "inline",

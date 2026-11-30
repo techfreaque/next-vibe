@@ -7,10 +7,14 @@
 interface PasswordStrengthResult {
   /** Strength score from 0-5 */
   strength: number;
-  /** Strength level: "weak" | "fair" | "good" | "strong" */
+  /** Strength level: "weak" | "fair" | "good" | "strong". "good" and
+   *  "strong" only once the required rules (length, upper, lower, number)
+   *  hold, so the meter never praises a password the form rejects. */
   level: "weak" | "fair" | "good" | "strong";
   /** Width percentage for progress bar (20-100) */
   widthPercentage: number;
+  /** Whether the password passes the signup rule */
+  meetsRequirements: boolean;
   /** Missing requirements */
   missing: {
     minLength: boolean;
@@ -33,6 +37,7 @@ export function calculatePasswordStrength(
       strength: 0,
       level: "weak",
       widthPercentage: 0,
+      meetsRequirements: false,
       missing: {
         minLength: true,
         uppercase: true,
@@ -71,25 +76,32 @@ export function calculatePasswordStrength(
     strength += 1;
   }
 
-  // Determine level
-  let level: "weak" | "fair" | "good" | "strong";
-  if (strength <= 2) {
-    level = "weak";
-  } else if (strength <= 3) {
-    level = "fair";
-  } else if (strength <= 4) {
-    level = "good";
-  } else {
-    level = "strong";
-  }
+  // The level never contradicts the signup rule (8+ chars, upper, lower,
+  // number): the old pure score called "abcdefgh!!12" Good and "Abcdefg1"
+  // Fair, so users submitted a rejected password and hit the complexity
+  // block (prod error log 2026-11-30, the most frequent signup block).
+  const meetsRequirements =
+    hasMinLength && hasUppercase && hasLowercase && hasNumber;
+  const level: "weak" | "fair" | "good" | "strong" = !meetsRequirements
+    ? "weak"
+    : strength >= 5
+      ? "strong"
+      : strength >= 4
+        ? "good"
+        : "fair";
 
-  // Calculate width percentage (minimum 20%, maximum 100%)
-  const widthPercentage = Math.max(20, Math.min(100, (strength / 5) * 100));
+  // Calculate width percentage (minimum 20%, maximum 100%). A rejected
+  // password never fills more than the "weak" share of the bar.
+  const widthPercentage = Math.max(
+    20,
+    Math.min(meetsRequirements ? 100 : 40, (strength / 5) * 100),
+  );
 
   return {
     strength,
     level,
     widthPercentage,
+    meetsRequirements,
     missing: {
       minLength: !hasMinLength,
       uppercase: !hasUppercase,

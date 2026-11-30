@@ -24,6 +24,36 @@ describe("signup form password confirmation", () => {
     expect(calculatePasswordStrength("Example123!").level).toBe("strong");
   });
 
+  it("never rates a password the signup schema rejects above weak", () => {
+    const accepts = (password: string): boolean =>
+      POST.formSchema.safeParse({
+        ...input,
+        password,
+        confirmPassword: password,
+      }).success;
+    for (const password of [
+      "abcdefgh!!12",
+      "ABCDEFGH!!12",
+      "Abcdefghij!!",
+      "Ab1!",
+      "abcdefghijkl",
+    ]) {
+      expect(accepts(password)).toBe(false);
+      const result = calculatePasswordStrength(password);
+      expect(result.meetsRequirements).toBe(false);
+      expect(result.level).toBe("weak");
+      expect(result.widthPercentage).toBeLessThanOrEqual(40);
+    }
+    for (const password of ["Abcdefg1", "Abcdefghi1", "Abcdefghi1!"]) {
+      expect(accepts(password)).toBe(true);
+      const result = calculatePasswordStrength(password);
+      expect(result.meetsRequirements).toBe(true);
+      expect(result.level).not.toBe("weak");
+    }
+    expect(calculatePasswordStrength("Abcdefg1").level).toBe("fair");
+    expect(calculatePasswordStrength("Abcdefghi1").level).toBe("good");
+  });
+
   it("asks for an empty confirmation and identifies an incomplete repeat as a mismatch", () => {
     const messagesFor = (confirmPassword: string): string[] =>
       POST.formSchema.safeParse({ ...input, confirmPassword }).error?.issues

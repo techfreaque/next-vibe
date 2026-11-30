@@ -326,6 +326,100 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
         />
         <PasswordMatchIndicator />
 
+        {/* Optional extras first, consent last: the terms checkbox sits
+            right above the submit button. With the referral field between
+            them, "accept the terms" was the most frequent signup block on
+            prod (2026-11-30): people scrolled past it to the button. */}
+        {/* Referral Code - readonly display if prefilled, editable field otherwise */}
+        {prefillCode ? (
+          <Div className="flex flex-col gap-2">
+            <Label>{t("fields.referralCode.labelPrefilled")}</Label>
+            <Div className="flex h-11 items-center gap-3 rounded-md border border-border bg-muted px-3 py-2">
+              <Gift className="h-4 w-4 text-muted-foreground shrink-0" />
+              <Span className="text-sm font-medium">{displayLabel}</Span>
+            </Div>
+            <P className="m-0 text-sm text-muted-foreground">
+              {t("fields.referralCode.descriptionPrefilled")}
+            </P>
+            {subscriptionBonus > 0 && (
+              <P className="m-0 text-sm font-medium text-primary">
+                {t("fields.referralCode.subscriptionBonus", {
+                  credits: subscriptionBonus,
+                })}
+              </P>
+            )}
+          </Div>
+        ) : (
+          <TextFieldWidget
+            fieldName="referralCode"
+            field={children.referralCode}
+          />
+        )}
+
+        {/* Creator support selector - only shown when user has UUID skills in localStorage */}
+        {hasUuidSkills && (
+          <FormField
+            control={form.control}
+            name="supportedSkillId"
+            render={({ field: formField }) => (
+              <FormItem className="space-y-3">
+                <Div className="flex items-center gap-2">
+                  <Heart className="h-4 w-4 shrink-0 text-primary" />
+                  <Label className="text-sm font-medium">
+                    {t("fields.supportedSkillId.selectorTitle")}
+                  </Label>
+                </Div>
+                <P className="m-0 text-sm text-muted-foreground">
+                  {t("fields.supportedSkillId.selectorDescription")}
+                </P>
+                <RadioGroup
+                  className="flex flex-col gap-2"
+                  value={formField.value ?? NO_SUPPORTED_SKILL}
+                  onValueChange={(value) =>
+                    formField.onChange(
+                      value === NO_SUPPORTED_SKILL ? undefined : value,
+                    )
+                  }
+                >
+                  {uuidSkills.map(({ skillId, name }) => (
+                    <Div
+                      key={skillId}
+                      className={`flex min-h-11 items-center gap-3 rounded-md border px-3 py-2 cursor-pointer transition-colors ${
+                        formField.value === skillId
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:border-muted-foreground/50"
+                      }`}
+                      onClick={() => formField.onChange(skillId)}
+                    >
+                      <FormControl>
+                        <RadioGroupItem value={skillId} />
+                      </FormControl>
+                      <Span className="text-sm">
+                        {name ?? `${skillId.slice(0, 8)}…`}
+                      </Span>
+                    </Div>
+                  ))}
+                  <Div
+                    className={`flex min-h-11 items-center gap-3 rounded-md border px-3 py-2 cursor-pointer transition-colors ${
+                      !formField.value
+                        ? "border-primary bg-primary/5"
+                        : "border-border hover:border-muted-foreground/50"
+                    }`}
+                    onClick={() => formField.onChange(undefined)}
+                  >
+                    <FormControl>
+                      <RadioGroupItem value={NO_SUPPORTED_SKILL} />
+                    </FormControl>
+                    <Span className="text-sm text-muted-foreground">
+                      {t("fields.supportedSkillId.selectorNone")}
+                    </Span>
+                  </Div>
+                </RadioGroup>
+              </FormItem>
+            )}
+          />
+        )}
+
         {/* Newsletter opt-in: explicit, never pre-ticked, details in the tooltip.
             Dropped when this visitor's lead already holds a confirmed
             subscription: it carries over to the new account on its own. */}
@@ -461,96 +555,6 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
             </FormItem>
           )}
         />
-
-        {/* Referral Code - readonly display if prefilled, editable field otherwise */}
-        {prefillCode ? (
-          <Div className="flex flex-col gap-2">
-            <Label>{t("fields.referralCode.labelPrefilled")}</Label>
-            <Div className="flex h-11 items-center gap-3 rounded-md border border-border bg-muted px-3 py-2">
-              <Gift className="h-4 w-4 text-muted-foreground shrink-0" />
-              <Span className="text-sm font-medium">{displayLabel}</Span>
-            </Div>
-            <P className="m-0 text-sm text-muted-foreground">
-              {t("fields.referralCode.descriptionPrefilled")}
-            </P>
-            {subscriptionBonus > 0 && (
-              <P className="m-0 text-sm font-medium text-primary">
-                {t("fields.referralCode.subscriptionBonus", {
-                  credits: subscriptionBonus,
-                })}
-              </P>
-            )}
-          </Div>
-        ) : (
-          <TextFieldWidget
-            fieldName="referralCode"
-            field={children.referralCode}
-          />
-        )}
-
-        {/* Creator support selector - only shown when user has UUID skills in localStorage */}
-        {hasUuidSkills && (
-          <FormField
-            control={form.control}
-            name="supportedSkillId"
-            render={({ field: formField }) => (
-              <FormItem className="space-y-3">
-                <Div className="flex items-center gap-2">
-                  <Heart className="h-4 w-4 shrink-0 text-primary" />
-                  <Label className="text-sm font-medium">
-                    {t("fields.supportedSkillId.selectorTitle")}
-                  </Label>
-                </Div>
-                <P className="m-0 text-sm text-muted-foreground">
-                  {t("fields.supportedSkillId.selectorDescription")}
-                </P>
-                <RadioGroup
-                  className="flex flex-col gap-2"
-                  value={formField.value ?? NO_SUPPORTED_SKILL}
-                  onValueChange={(value) =>
-                    formField.onChange(
-                      value === NO_SUPPORTED_SKILL ? undefined : value,
-                    )
-                  }
-                >
-                  {uuidSkills.map(({ skillId, name }) => (
-                    <Div
-                      key={skillId}
-                      className={`flex min-h-11 items-center gap-3 rounded-md border px-3 py-2 cursor-pointer transition-colors ${
-                        formField.value === skillId
-                          ? "border-primary bg-primary/5"
-                          : "border-border hover:border-muted-foreground/50"
-                      }`}
-                      onClick={() => formField.onChange(skillId)}
-                    >
-                      <FormControl>
-                        <RadioGroupItem value={skillId} />
-                      </FormControl>
-                      <Span className="text-sm">
-                        {name ?? `${skillId.slice(0, 8)}…`}
-                      </Span>
-                    </Div>
-                  ))}
-                  <Div
-                    className={`flex min-h-11 items-center gap-3 rounded-md border px-3 py-2 cursor-pointer transition-colors ${
-                      !formField.value
-                        ? "border-primary bg-primary/5"
-                        : "border-border hover:border-muted-foreground/50"
-                    }`}
-                    onClick={() => formField.onChange(undefined)}
-                  >
-                    <FormControl>
-                      <RadioGroupItem value={NO_SUPPORTED_SKILL} />
-                    </FormControl>
-                    <Span className="text-sm text-muted-foreground">
-                      {t("fields.supportedSkillId.selectorNone")}
-                    </Span>
-                  </Div>
-                </RadioGroup>
-              </FormItem>
-            )}
-          />
-        )}
 
         {/* Form Alert */}
         <FormAlertWidget field={children.formAlert} />
