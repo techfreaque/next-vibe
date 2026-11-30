@@ -6,16 +6,17 @@
  * normal answer for good.
  */
 
+import { streamText } from "ai";
 import { describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { createPromptEngineeredProvider } from "./openai-compatible-provider";
 import {
   forwardableEnd,
   MAX_TOOL_CALL_MARKUP_CHARS,
   processStreamingResponseWithToolCalls,
 } from "./streaming-tool-call-processor";
-
 import {
   generateToolSystemPrompt,
   parseToolCalls,
@@ -105,16 +106,19 @@ async function run(
   return { text, toolCalls, finishReason };
 }
 
+const promptFor = (name: string): string =>
+  generateToolSystemPrompt([{ type: "function", function: { name } }]);
+
 describe("generateToolSystemPrompt", () => {
   it("includes examples only for tools offered to this model", () => {
-    const promptFor = (name: string): string =>
-      generateToolSystemPrompt([{ type: "function", function: { name } }]);
     const limited = promptFor("execute-tool");
     expect(limited).toContain("execute-tool");
     expect(limited).not.toContain("cortex-write");
     expect(limited).not.toContain("web-search");
     expect(limited).not.toContain("fetch-url-content");
-    expect(promptFor("cortex-write")).toContain('{"name":"cortex-write","arguments":');
+    expect(promptFor("cortex-write")).toContain(
+      '{"name":"cortex-write","arguments":',
+    );
   });
 });
 
@@ -139,11 +143,74 @@ describe("forwardableEnd", () => {
 });
 
 describe("processStreamingResponseWithToolCalls", () => {
+  it("preserves a provider refusal with no choice index or finish reason", async () => {
+    const refusal = "I cannot help with that request.";
+    const send = mock(() =>
+      Promise.resolve(
+        new Response(
+          `data: ${JSON.stringify({ choices: [{ delta: { content: refusal } }] })}\n\ndata: [DONE]\n\n`,
+          { headers: { "Content-Type": "text/event-stream" } },
+        ),
+      ),
+    );
+    const warn = mock(() => undefined);
+    const provider = createPromptEngineeredProvider(
+      { ...logger, warn },
+      Object.assign(send, { preconnect: fetch.preconnect }),
+      {
+        label: "FreedomGPT",
+        provider: "freedomgpt",
+        apiKey: "fixture",
+        logTag: "fixture",
+        url: () => "https://provider.invalid/chat/completions",
+        waitForUsage: false,
+      },
+    );
+    const result = streamText({
+      model: provider.chat("liberty"),
+      prompt: "offline fixture",
+    });
+
+    expect(await result.text).toBe(refusal);
+    expect(await result.finishReason).toBe("stop");
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "[FreedomGPT] Upstream stream closed without a finish reason",
+      expect.objectContaining({
+        streamFailureEvidence: expect.objectContaining({
+          missingChoiceIndexEvents: 1,
+          recoveredTextOnly: true,
+        }),
+      }),
+    );
+  });
+
+  it("does not turn an unmarked disconnect into a normal finish", async () => {
+    const result = await run(
+      new Response('data: {"choices":[{"delta":{"content":"Partial"}}]}\n\n'),
+    );
+    expect(result.text).toBe("Partial");
+    expect(result.finishReason).toBeUndefined();
+  });
+
+  it("does not execute held tool markup when DONE omits the finish reason", async () => {
+    const content =
+      '<tool_calls>[{"name":"lookup","arguments":{}}]</tool_calls>';
+    const result = await run(
+      new Response(
+        `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\ndata: [DONE]\n\n`,
+      ),
+    );
+    expect(result.text).toBe("");
+    expect(result.toolCalls).toEqual([]);
+    expect(result.finishReason).toBeUndefined();
+  });
+
   it("keeps the finish reason when the final event lacks a line break", async () => {
     const result = await run(
       new Response(
         'data: {"id":"x","choices":[{"index":0,"delta":{"content":"Answer"}}]}\r\n\r\n' +
-        'data:{"id":"x","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}',
+          'data:{"id":"x","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}',
       ),
     );
     expect(result.text).toBe("Answer");
@@ -204,15 +271,29 @@ describe("processStreamingResponseWithToolCalls", () => {
   it("reports the shape of rejected markup without its arguments", async () => {
     const warn = mock(() => undefined);
     const response = await processStreamingResponseWithToolCalls(
-      upstream(['<tool_calls>{"arguments":{"value":"private fixture"}}</tool_calls>'], "stop"),
-      { ...logger, warn }, "test", true,
+      upstream(
+        ['<tool_calls>{"arguments":{"value":"private fixture"}}</tool_calls>'],
+        "stop",
+      ),
+      { ...logger, warn },
+      "test",
+      true,
     );
     await response.text();
     // A bare call object now parses; one without a tool name still cannot run.
-    expect(warn).toHaveBeenCalledWith("[test] Tool-call markup did not parse", expect.objectContaining({
-      markupBoundary: { endsWithArray: false, endsWithObject: true, endsWithCodeFence: false },
-      markupBodyKind: "object", hasJsonNameField: false, hasJsonArgumentsField: true,
-    }));
+    expect(warn).toHaveBeenCalledWith(
+      "[test] Tool-call markup did not parse",
+      expect.objectContaining({
+        markupBoundary: {
+          endsWithArray: false,
+          endsWithObject: true,
+          endsWithCodeFence: false,
+        },
+        markupBodyKind: "object",
+        hasJsonNameField: false,
+        hasJsonArgumentsField: true,
+      }),
+    );
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private fixture");
   });
 

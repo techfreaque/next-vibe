@@ -26,7 +26,7 @@ import type {
  */
 
 interface OpenAIChoice {
-  index: number;
+  index?: number | null;
   message?: {
     role?: string;
     content?: string;
@@ -364,8 +364,10 @@ export async function processStreamingResponseWithToolCalls(
       let lastChunkAt: number | null = null;
       let receivedChunks = 0;
       let sawDoneMarker = false;
+      let dataAfterDone = false;
       let upstreamErrorReceived = false;
       let malformedEvents = 0;
+      let missingChoiceIndexEvents = 0;
 
       try {
         while (true) {
@@ -403,6 +405,7 @@ export async function processStreamingResponseWithToolCalls(
               }
               continue;
             }
+            dataAfterDone ||= sawDoneMarker;
 
             try {
               const original = JSON.parse(jsonStr) as OpenAIResponse;
@@ -443,7 +446,18 @@ export async function processStreamingResponseWithToolCalls(
               }
 
               // Accumulate content and check for tool calls
-              const delta = data.choices?.[0]?.delta;
+              const choice = data.choices?.[0];
+              // A singleton choice has an unambiguous index even when the
+              // provider omits it. The OpenAI SDK requires that field.
+              const missingChoiceIndex =
+                choice &&
+                (choice.index === undefined || choice.index === null) &&
+                data.choices?.length === 1;
+              if (missingChoiceIndex) {
+                choice.index = 0;
+                missingChoiceIndexEvents += 1;
+              }
+              const delta = choice?.delta;
               const hasContentInThisChunk = !!delta?.content;
 
               // Visible text of this chunk: forwarded below unless this is the
@@ -485,7 +499,7 @@ export async function processStreamingResponseWithToolCalls(
               }
 
               // Check for finish but don't send finish chunk yet (wait for usage if needed)
-              const currentFinishReason = data.choices?.[0]?.finish_reason;
+              const currentFinishReason = choice?.finish_reason;
               if (currentFinishReason && !hasFinished) {
                 finishReason = currentFinishReason;
                 hasFinished = true;
@@ -505,9 +519,10 @@ export async function processStreamingResponseWithToolCalls(
                   forwardedUpTo === chunkStart &&
                   visibleEnd === accumulatedContent.length
                 ) {
-                  const forwarded = normalized
-                    ? JSON.stringify(normalized)
-                    : jsonStr;
+                  const forwarded =
+                    normalized || missingChoiceIndex
+                      ? JSON.stringify(data)
+                      : jsonStr;
                   controller.enqueue(encoder.encode(`data: ${forwarded}\n\n`));
                 } else if (visibleEnd > forwardedUpTo) {
                   enqueueContent(
@@ -572,6 +587,18 @@ export async function processStreamingResponseWithToolCalls(
               sendFinalChunks(controller);
             }
             if (!hasFinished) {
+              // FreedomGPT can end its short refusal text with [DONE] alone.
+              // Accept its clean text-only reply when every character already
+              // reached the SDK. A bare EOF or held tool markup is incomplete.
+              const recoveredTextOnly =
+                missingChoiceIndexEvents > 0 &&
+                sawDoneMarker &&
+                !dataAfterDone &&
+                !upstreamErrorReceived &&
+                malformedEvents === 0 &&
+                accumulatedContent.length > 0 &&
+                forwardedUpTo === accumulatedContent.length &&
+                !hasDetectedToolCalls;
               const closedAt = performance.now();
               logger.warn(
                 `[${providerName}] Upstream stream closed without a finish reason`,
@@ -585,6 +612,8 @@ export async function processStreamingResponseWithToolCalls(
                   sawDoneMarker,
                   streamFailureEvidence: {
                     malformedEvents,
+                    missingChoiceIndexEvents,
+                    recoveredTextOnly,
                     upstreamErrorReceived,
                     httpStatus: response.status,
                     responseId: readStreamTraceId(baseId),
@@ -609,6 +638,9 @@ export async function processStreamingResponseWithToolCalls(
                   },
                 },
               );
+              if (recoveredTextOnly) {
+                sendFinalChunks(controller);
+              }
             }
             break;
           }
