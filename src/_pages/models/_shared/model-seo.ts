@@ -166,6 +166,16 @@ function startHook(creditsPerUse: number): StartHook {
     : "hookPaid";
 }
 
+/**
+ * True when the model name does not already carry its lab ("GPT-5" by
+ * OpenAI), so "<lab> <model>" adds a term instead of a repeat
+ * ("DeepSeek DeepSeek R1").
+ */
+function nameOmitsLab(name: string, labName: string): boolean {
+  const labWord = labName.split(/[\s.]/)[0]?.toLowerCase() ?? "";
+  return labWord.length > 0 && !name.toLowerCase().includes(labWord);
+}
+
 export function chatModelMeta(
   facts: ModelFacts,
   locale: CountryLanguage,
@@ -193,7 +203,8 @@ export function chatModelMeta(
   if (facts.isLegacy) {
     // Retired pages still rank for the model name: lead with it and the
     // successor ("GPT-5 (replaced by GPT-6.1): chat online"), never a
-    // "(legacy)" label that tells searchers to skip the result.
+    // "(legacy)" label that tells searchers to skip the result. Searchers
+    // type the lab too ("openai gpt-5"), so the lab leads when it fits.
     return {
       title:
         facts.successor === null
@@ -203,6 +214,9 @@ export function chatModelMeta(
               t("meta.model.titleMin", vars),
             )
           : fitTitle(
+              nameOmitsLab(facts.name, facts.labName)
+                ? t("meta.model.titleLegacyLab", vars)
+                : t("meta.model.titleLegacy", vars),
               t("meta.model.titleLegacy", vars),
               t("meta.model.titleLegacyShort", vars),
               t("meta.model.titleLegacyMin", vars),

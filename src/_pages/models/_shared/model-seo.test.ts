@@ -59,6 +59,8 @@ const ALL: AgentEnvAvailability = {
   braveSearch: true,
   kagiSearch: true,
   anySearch: true,
+  mojeekSearch: true,
+  yepSearch: true,
   uncensoredAI: true,
   freedomGPT: true,
   gabAI: true,
@@ -160,6 +162,28 @@ describe("model page titles and descriptions", () => {
           expect(title.includes(facts.successor.name), title).toBe(true);
         }
       }
+    }
+  });
+
+  test("retired titles lead with the lab when the name omits it", () => {
+    // "openai gpt-5" is how people search a retired OpenAI model.
+    const gpt5 = factsOf(ChatModelId.GPT_5);
+    const en = chatModelMeta(gpt5, "en-US").title;
+    expect(en.startsWith("OpenAI GPT-5 (replaced by "), en).toBe(true);
+    expect(en.includes(gpt5.successor?.name ?? "missing successor"), en).toBe(
+      true,
+    );
+    expect(chatModelMeta(gpt5, "es-ES").title.startsWith("OpenAI GPT-5 ")).toBe(
+      true,
+    );
+    for (const facts of listModelFacts(ALL)) {
+      if (!facts.isLegacy) {
+        continue;
+      }
+      const { title } = chatModelMeta(facts, "en-US");
+      // Never a doubled lab ("DeepSeek DeepSeek R1").
+      const lab = facts.labName.split(/[\s.]/)[0] ?? "";
+      expect(title.toLowerCase().startsWith(`${lab} ${lab}`.toLowerCase()), title).toBe(false);
     }
   });
 

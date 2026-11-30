@@ -107,6 +107,10 @@ export const translations: typeof enTranslations = {
       q: "Gibt es einen unvoreingenommenen KI-Chatbot?",
       a: "Nein. Jedes Modell ist geprägt von seinen Trainingsdaten, den Menschen, die seine Antworten bewertet haben, und seinen Verweigerungsregeln. Die praktische Antwort: mehrere Modelle mit unterschiedlichem Blickwinkel fragen und vergleichen. Auf {{appName}} braucht das einen Chat und ein paar Klicks.",
     },
+    most: {
+      q: "Welche KI ist am unvoreingenommensten?",
+      a: "Diesen Titel verdient kein einzelnes Modell, und ein Chatbot, der ihn beansprucht, verkauft Ihnen seinen eigenen Blickwinkel. Am wenigsten einseitig wird es mit mehreren Modellen auf dieselbe Frage: ein Mainstream-Modell, ein abliteriertes ohne Verweigerungen und {{ownModel}}. Auf {{appName}} stehen sie im selben Chat. Sie vergleichen und urteilen selbst.",
+    },
     chatgpt: {
       q: "Ist ChatGPT politisch voreingenommen?",
       a: "Jedes Modell neigt irgendwohin, und Mainstream-Assistenten relativieren oder lehnen bei umstrittenen Themen ab. OpenAI veröffentlicht eigene Auswertungen zur politischen Voreingenommenheit seiner Modelle. Stellen Sie dieselbe Frage einem Modell mit anderem Blickwinkel, und der Unterschied wird sichtbar.",

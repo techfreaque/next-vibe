@@ -274,7 +274,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "chatgpt-alternative-without-filters",
-      "claude-without-filters",
+      "unbiased-ai-chatbot",
       "best-uncensored-llm",
     ],
   },
@@ -387,7 +387,7 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     related: [
       "best-uncensored-llm",
       "abliterated-vs-uncensored-models",
-      "model-refresh-uncensored-providers",
+      "unbiased-ai-chatbot",
     ],
   },
   "chatgpt-alternative-without-filters": {

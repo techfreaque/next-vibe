@@ -100,12 +100,13 @@ const STEPS: readonly ("ask" | "switch" | "steelman" | "check")[] = [
 
 const FAQ_KEYS: readonly (
   | "exists"
+  | "most"
   | "chatgpt"
   | "conservative"
   | "truth"
   | "side"
   | "free"
-)[] = ["exists", "chatgpt", "conservative", "truth", "side", "free"];
+)[] = ["exists", "most", "chatgpt", "conservative", "truth", "side", "free"];
 
 export interface UnbiasedPostPageData {
   locale: CountryLanguage;

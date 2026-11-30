@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chat IA gratuit sans inscription ni compte | {{appName}}",
+    title: "IA gratuite sans inscription : chat sans compte ni censure",
     description:
-      "Chat IA gratuit sans inscription sur {{appName}} : crédits offerts chaque mois, modèles grand public à non censurés, mode incognito dans le navigateur.",
+      "IA gratuite sans inscription sur {{appName}} : chat sans compte ni e-mail, crédits offerts chaque mois, modèles grand public et sans censure, mode incognito.",
     category: "Guide",
     imageAlt: "Un chat IA qui démarre sans formulaire d'inscription",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Retour au blog",
     category: "Guide",
     readTime: "6 min de lecture",
-    title: "Un chat IA gratuit et sans inscription. Sans e-mail. Sans numéro.",
+    title: "IA gratuite sans inscription. Sans e-mail. Sans numéro.",
     subtitle:
       "{{guestCredits}} crédits gratuits par mois, {{modelCount}} modèles de chat, un historique incognito qui reste dans votre navigateur. Et la liste honnête de ce que l'anonymat ne couvre pas.",
   },

@@ -22,6 +22,8 @@ export const translations: typeof enTranslations = {
       titleMin: "Chat {{model}} en ligne",
       titleUncensored: "Chat {{model}} en ligne, non censuré | {{appName}}",
       titleUncensoredShort: "Chat {{model}} en ligne, non censuré",
+      titleLegacyLab:
+        "{{lab}} {{model}} (remplacé par {{successor}}) : chat en ligne",
       titleLegacy:
         "{{model}} (remplacé par {{successor}}) : chat en ligne | {{appName}}",
       titleLegacyShort:

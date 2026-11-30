@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "I modelli senza censura, uno per uno | {{appName}}",
+    title: "Modelli IA senza censura e abliterati: a cosa serve ognuno",
     description:
-      "Tutti i modelli IA senza censura su unbottled.ai: modelli mainstream senza rifiuti e UncensoredLM, addestrato su libri e documenti banditi. Pregi e limiti.",
+      "Tutti i modelli IA senza censura di unbottled.ai: modelli mainstream abliterati e UncensoredLM, addestrato su libri banditi. La scelta giusta per ogni compito.",
     category: "Guida del modello",
     imageAlt: "Guida modello non censurata {{appName}}",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Torna al blog",
     category: "Guida del modello",
     readTime: "7 min lettura",
-    title: "I modelli senza censura, uno per uno.",
+    title: "Ogni modello IA senza censura, e cosa sa fare meglio.",
     subtitle:
       "Ogni modello ha un punto forte. Scopri cosa fa bene, dove ha dei limiti e come scegliere quello giusto.",
   },

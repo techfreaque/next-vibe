@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       titleMin: "{{model}} चैट ऑनलाइन",
       titleUncensored: "{{model}} अनसेंसर्ड चैट ऑनलाइन | {{appName}}",
       titleUncensoredShort: "{{model}} अनसेंसर्ड चैट ऑनलाइन",
+      titleLegacyLab: "{{lab}} {{model}} (अब {{successor}}): चैट ऑनलाइन",
       titleLegacy: "{{model}} (अब {{successor}}): चैट ऑनलाइन | {{appName}}",
       titleLegacyShort: "{{model}} (अब {{successor}}): चैट ऑनलाइन",
       titleLegacyMin: "{{model}}, अब {{successor}}: चैट ऑनलाइन",

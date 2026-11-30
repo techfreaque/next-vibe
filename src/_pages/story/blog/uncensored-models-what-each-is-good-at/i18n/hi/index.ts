@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "अनसेंसर्ड AI मॉडल, एक-एक करके: {{appName}}",
+    title: "अनसेंसर्ड और abliterated AI मॉडल: कौन किस काम का",
     description:
-      "unbottled.ai के हर अनसेंसर्ड AI मॉडल की गाइड: इनकार हटाए गए मुख्यधारा मॉडल, और प्रतिबंधित किताबों पर ट्रेन हुआ UncensoredLM। खूबियाँ और कमियाँ।",
+      "unbottled.ai के सभी अनसेंसर्ड AI मॉडल की तुलना: abliterated मुख्यधारा मॉडल और प्रतिबंधित किताबों पर ट्रेन हुआ UncensoredLM। हर काम के लिए सही मॉडल।",
     category: "मॉडल गाइड",
     imageAlt: "{{appName}} अनसेंसर्ड मॉडल गाइड",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "मॉडल गाइड",
     readTime: "7 मिनट पढ़ें",
-    title: "अनसेंसर्ड मॉडल, एक-एक करके।",
+    title: "हर अनसेंसर्ड AI मॉडल, और वह किस काम में सबसे अच्छा है।",
     subtitle:
       "कोई एक मॉडल हर काम में सबसे अच्छा नहीं होता। यहाँ देखें कि हर अनसेंसर्ड मॉडल किसमें अच्छा है, कहाँ कमज़ोर है, और काम के हिसाब से सही मॉडल कैसे चुनें।",
   },

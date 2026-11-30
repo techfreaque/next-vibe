@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Unbiased AI Chatbot? None Is Neutral. Ask Several. | {{appName}}",
+    title: "Unbiased AI? Why No Chatbot Is Neutral, and What Works",
     description:
-      "Every AI chatbot leans. Why no model is politically neutral, how mainstream, abliterated and contrary models frame one question, and how to hear every side.",
+      "Looking for the most unbiased AI? Every chatbot leans. See how mainstream, abliterated and uncensored models frame one question, then hear every side yourself.",
     category: "Guide",
     imageAlt: "Scales weighing the answers of several AI chatbots",
     keywords:
@@ -102,6 +102,10 @@ export const translations = {
     exists: {
       q: "Is there an unbiased AI chatbot?",
       a: "No. Every model is shaped by its training data, the people who rated its answers and its refusal rules. The practical answer is to ask several models with different frames and compare. On {{appName}} that takes one chat and a few clicks.",
+    },
+    most: {
+      q: "What is the most unbiased AI?",
+      a: "No single model earns that title, and a chatbot that claims it is selling you its own frame. The least one-sided setup is several models with different frames on the same question: a mainstream model, an abliterated one with the refusals removed, and {{ownModel}}. On {{appName}} they sit in one chat, so you compare and judge.",
     },
     chatgpt: {
       q: "Is ChatGPT politically biased?",

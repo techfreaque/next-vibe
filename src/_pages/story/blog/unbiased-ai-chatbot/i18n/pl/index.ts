@@ -106,6 +106,10 @@ export const translations: typeof enTranslations = {
       q: "Czy istnieje bezstronny chatbot AI?",
       a: "Nie. Każdy model kształtują jego dane treningowe, ludzie, którzy oceniali jego odpowiedzi, i jego zasady odmowy. Praktyczna odpowiedź: zapytaj kilka modeli o różnych punktach widzenia i porównaj. Na {{appName}} wystarczy jeden czat i kilka kliknięć.",
     },
+    most: {
+      q: "Która AI jest najbardziej bezstronna?",
+      a: "Żaden pojedynczy model nie zasługuje na ten tytuł, a chatbot, który go sobie przypisuje, sprzedaje ci własny punkt widzenia. Najmniej jednostronnie wychodzi, gdy to samo pytanie zadasz kilku modelom o różnych perspektywach: mainstreamowemu, abliterowanemu bez odmów i {{ownModel}}. Na {{appName}} masz je w jednym czacie, więc porównujesz i oceniasz sam.",
+    },
     chatgpt: {
       q: "Czy ChatGPT jest stronniczy politycznie?",
       a: "Każdy model gdzieś się przechyla, a asystenci z głównego nurtu przy spornych tematach kluczą albo odmawiają. OpenAI publikuje własne oceny stronniczości politycznej swoich modeli. Zadaj to samo pytanie modelowi z innym punktem widzenia, a różnica od razu wyjdzie.",

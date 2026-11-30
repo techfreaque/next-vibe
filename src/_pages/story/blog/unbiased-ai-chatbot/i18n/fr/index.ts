@@ -107,6 +107,10 @@ export const translations: typeof enTranslations = {
       q: "Existe-t-il un chatbot IA impartial ?",
       a: "Non. Chaque modèle est façonné par ses données d'entraînement, par les personnes qui ont noté ses réponses et par ses règles de refus. La réponse pratique : interroger plusieurs modèles aux angles différents et comparer. Sur {{appName}}, il suffit d'un chat et de quelques clics.",
     },
+    most: {
+      q: "Quelle est l'IA la plus impartiale ?",
+      a: "Aucun modèle ne mérite ce titre, et le chatbot qui le revendique vous vend son propre cadrage. Le dispositif le moins partial : poser la même question à plusieurs modèles aux angles différents, un modèle grand public, un modèle abliterated sans refus et {{ownModel}}. Sur {{appName}}, ils sont dans le même chat : vous comparez, vous jugez.",
+    },
     chatgpt: {
       q: "ChatGPT a-t-il un biais politique ?",
       a: "Chaque modèle penche quelque part, et les assistants grand public nuancent à l'excès ou refusent sur les sujets controversés. OpenAI publie ses propres évaluations du biais politique de ses modèles. Posez la même question à un modèle d'un autre angle et la différence saute aux yeux.",

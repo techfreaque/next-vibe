@@ -105,6 +105,10 @@ export const translations: typeof enTranslations = {
       q: "Existuje nestranný četbot?",
       a: "Nie. Každý model formujú tréningové dáta, ľudia, ktorí hodnotili jeho odpovede, aj pravidlá odmietania. Keď chceš širší pohľad, polož rovnakú otázku viacerým modelom a porovnaj výsledky. Na {{appName}} ti stačí jeden čet a pár kliknutí.",
     },
+    most: {
+      q: "Ktorá AI je najnestrannejšia?",
+      a: "Tento titul si nezaslúži žiadny model a četbot, ktorý si ho privlastňuje, ti predáva vlastný pohľad. Najmenej jednostranne to vyjde, keď rovnakú otázku položíš viacerým modelom s rôznym pohľadom: bežnému, abliterovanému bez odmietania a {{ownModel}}. Na {{appName}} ich máš v jednom čete, takže porovnávaš a posudzuješ sám.",
+    },
     chatgpt: {
       q: "Je ChatGPT politicky zaujatý?",
       a: "Každý model má určitý sklon a bežní asistenti pri sporných témach odpovedajú vyhýbavo alebo odmietnu odpovedať. OpenAI zverejňuje vlastné hodnotenia politickej zaujatosti svojich modelov. Polož rovnakú otázku modelu s iným pohľadom a rozdiel uvidíš.",

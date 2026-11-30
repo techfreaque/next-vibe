@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modele niecenzurowane, jeden po drugim: {{appName}}",
+    title: "Modele AI bez cenzury i abliterowane: który do czego",
     description:
-      "Każdy model AI bez cenzury na unbottled.ai: modele mainstreamowe bez odmów i UncensoredLM, trenowany na zakazanych książkach. Mocne i słabe strony.",
+      "Wszystkie modele AI bez cenzury na unbottled.ai: abliterowane modele mainstreamowe i UncensoredLM, trenowany na zakazanych książkach. Co wybrać do czego.",
     category: "Przewodnik po modelach",
     imageAlt: "{{appName}} przewodnik po modelach niecenzurowanych",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Powrót do bloga",
     category: "Przewodnik po modelach",
     readTime: "7 min czytania",
-    title: "Modele niecenzurowane, jeden po drugim.",
+    title: "Każdy model AI bez cenzury i do czego się nadaje.",
     subtitle:
       "Żaden model nie jest najlepszy we wszystkim. Oto w czym każdy niecenzurowany model jest dobry, gdzie zawodzi i jak wybrać właściwy do zadania.",
   },

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modely bez cenzúry a ich silné stránky | {{appName}}",
+    title: "AI modely bez cenzúry a abliterované: na čo je ktorý",
     description:
-      "Modely AI bez cenzúry na unbottled.ai: modely s potlačeným odmietaním aj UncensoredLM trénovaný na zakázaných knihách a dokumentoch. Silné stránky a limity.",
+      "Všetky AI modely bez cenzúry na unbottled.ai: abliterované bežné modely aj UncensoredLM trénovaný na zakázaných knihách. Najlepšia voľba pre každú úlohu.",
     category: "Sprievodca modelmi",
     imageAlt: "Sprievodca modelmi bez cenzúry na {{appName}}",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Sprievodca modelmi",
     readTime: "7 min čítania",
-    title: "Modely bez cenzúry jeden po druhom",
+    title: "Každý AI model bez cenzúry a na čo sa hodí.",
     subtitle:
       "Každý model vyniká v niečom inom. Zisti, čo zvládne, kde má slabiny a na ktorú úlohu sa hodí.",
   },

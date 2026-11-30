@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Die unzensierten Modelle, eins nach dem anderen: {{appName}}",
+    title: "Unzensierte und abliterierte KI-Modelle im Vergleich",
     description:
-      "Jedes unzensierte KI-Modell auf unbottled.ai: Mainstream-Modelle ohne Verweigerungen und UncensoredLM, trainiert mit verbannten Büchern. Stärken und Schwächen.",
+      "Alle unzensierten KI-Modelle auf unbottled.ai: abliterierte Mainstream-Modelle und UncensoredLM, trainiert mit verbannten Büchern. Stärken, Grenzen, beste Wahl.",
     category: "Modell-Guide",
     imageAlt: "{{appName}} Guide zu unzensierten Modellen",
     keywords:
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modell-Guide",
     readTime: "7 Min. Lesezeit",
-    title: "Die unzensierten Modelle, eins nach dem anderen.",
+    title: "Jedes unzensierte KI-Modell und wofür es taugt.",
     subtitle:
       "Kein Modell kann alles am besten. Hier steht, was jedes unzensierte Modell gut kann, wo es schwächelt und wie Sie das richtige für die Aufgabe wählen.",
   },

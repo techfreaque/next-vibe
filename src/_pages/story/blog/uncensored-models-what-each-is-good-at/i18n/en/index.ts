@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "The uncensored models, one by one: {{appName}}",
+    title: "Uncensored and Abliterated AI Models: What Each Does Best",
     description:
-      "Every uncensored AI model on unbottled.ai: mainstream models with refusals cut out, and UncensoredLM, trained on banned books and documents. Strengths, limits.",
+      "Every uncensored AI model on unbottled.ai compared: abliterated mainstream models and UncensoredLM, trained on banned books. Best pick per task, plus limits.",
     category: "Model Guide",
     imageAlt: "{{appName}} uncensored model guide",
     keywords:
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Model Guide",
     readTime: "7 min read",
-    title: "The uncensored models, one by one.",
+    title: "Every uncensored AI model, and what each is good at.",
     subtitle:
       "No single model is best at everything. Here is what each uncensored model does well, where it falls short, and how to pick the right one for the job.",
   },
