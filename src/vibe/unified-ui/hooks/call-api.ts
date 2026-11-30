@@ -974,10 +974,18 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     diag.csrfHeaderSent = isMutatingMethod ? Boolean(sentCsrfToken) : null;
     // Record the page's read decision on the tracking request itself. When
     // the token is unreadable, the browser log upload may also get a 403.
+    // Use `new URL()` instead of `URL.parse()` — Safari < 18 / Chrome < 126
+    // lack `URL.parse` and threw TypeError on every tracking request.
+    let urlOrigin: string | null = null;
+    if (platform.isBrowser && isTrackingPost) {
+      try {
+        urlOrigin = new URL(url, getCurrentOrigin()).origin;
+      } catch {
+        urlOrigin = null;
+      }
+    }
     const reportTrackingCookieRead =
-      platform.isBrowser &&
-      isTrackingPost &&
-      URL.parse(url)?.origin === getCurrentOrigin();
+      platform.isBrowser && isTrackingPost && urlOrigin === getCurrentOrigin();
 
     if (platform.isReactNative) {
       const { t: authT } = authScopedTranslation.scopedT(locale);

@@ -105,3 +105,59 @@ it("reports success only when the browser completes the write", async () => {
   expect(writeText).toHaveBeenCalledWith("fixture");
   expect(warn).not.toHaveBeenCalled();
 });
+
+it("recovers via execCommand copy when navigator.clipboard.writeText rejects", async () => {
+  writeText.mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"));
+  const removed = mock(() => undefined);
+  const fakeTextarea = {
+    value: "",
+    style: { position: "", top: "", left: "", opacity: "" },
+    setAttribute: mock(() => undefined),
+    focus: mock(() => undefined),
+    select: mock(() => undefined),
+    setSelectionRange: mock(() => undefined),
+    remove: removed,
+  };
+  const execCommand = mock(() => true);
+  Object.defineProperty(globalThis, "document", {
+    configurable: true,
+    value: {
+      hasFocus,
+      visibilityState: "visible",
+      activeElement: null,
+      body: { appendChild: mock(() => undefined) },
+      createElement: mock(() => fakeTextarea),
+      execCommand,
+    },
+  });
+
+  expect(
+    await copyToClipboard("copied fallback", logger, {
+      component: "CopyButton",
+      operation: "copyMessageContent",
+    }),
+  ).toBe(true);
+  expect(execCommand).toHaveBeenCalledWith("copy");
+  expect(removed).toHaveBeenCalledTimes(1);
+  expect(warn).not.toHaveBeenCalled();
+});
+
+it("logs a single attributed warning when caller passes component context and copy fails", async () => {
+  writeText.mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"));
+
+  expect(
+    await copyToClipboard("fixture", logger, {
+      component: "CopyButton",
+      operation: "copyMessageContent",
+    }),
+  ).toBe(false);
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(warn).toHaveBeenCalledWith(
+    "Clipboard write failed",
+    expect.objectContaining({
+      component: "CopyButton",
+      operation: "copyMessageContent",
+      errorName: "NotAllowedError",
+    }),
+  );
+});

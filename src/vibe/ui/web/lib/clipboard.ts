@@ -2,6 +2,52 @@ import type { EndpointLogger } from "../../../logger/types";
 
 type CodeCopySource = "CodeBlock" | "CodeSnippet";
 
+interface ClipboardCopyContext {
+  component?: string;
+  operation?: string;
+}
+
+/**
+ * Synchronous fallback via a temporary textarea + `document.execCommand("copy")`.
+ * Used only when the async Clipboard API fails (e.g. `NotAllowedError` after
+ * Radix menu focus handoff or strict clipboard-write permission policies).
+ */
+function fallbackExecCommandCopy(text: string): boolean {
+  const doc = globalThis.document;
+  if (
+    !doc ||
+    typeof doc.createElement !== "function" ||
+    typeof doc.execCommand !== "function" ||
+    !doc.body
+  ) {
+    return false;
+  }
+  const textarea = doc.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.top = "0";
+  textarea.style.left = "-9999px";
+  textarea.style.opacity = "0";
+  doc.body.appendChild(textarea);
+  const previousActive =
+    typeof HTMLElement !== "undefined" &&
+    doc.activeElement instanceof HTMLElement
+      ? doc.activeElement
+      : null;
+  try {
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
+    return doc.execCommand("copy");
+  } catch {
+    return false;
+  } finally {
+    textarea.remove();
+    previousActive?.focus();
+  }
+}
+
 /**
  * Copy text to the clipboard. Resolves false when the browser denies access
  * (insecure context, permission denied, document not focused). Pass a logger
@@ -10,7 +56,7 @@ type CodeCopySource = "CodeBlock" | "CodeSnippet";
 export async function copyToClipboard(
   text: string,
   logger: EndpointLogger,
-  codeSource?: CodeCopySource,
+  source?: CodeCopySource | ClipboardCopyContext,
 ): Promise<boolean> {
   // Focus and transient activation can change while the write is pending.
   const browserContext = {
@@ -20,7 +66,8 @@ export async function copyToClipboard(
       ? document.visibilityState === "visible"
       : null,
     isEmbeddedDocument: globalThis.window ? window.top !== window : null,
-    userActivationActive: globalThis.navigator?.userActivation?.isActive ?? null,
+    userActivationActive:
+      globalThis.navigator?.userActivation?.isActive ?? null,
   };
   let clipboardWriteTextAvailable: boolean | null = null;
   let errorName: string | undefined;
@@ -35,14 +82,25 @@ export async function copyToClipboard(
     errorName = "NotSupportedError";
   } catch (error) {
     errorName = error instanceof Error ? error.name : undefined;
+    if (fallbackExecCommandCopy(text)) {
+      return true;
+    }
   }
-  logger.warn(codeSource ? "Code block copy failed" : "Clipboard write failed", {
-    operation: codeSource ? "copyCode" : "copyToClipboard",
-    component: codeSource,
-    ...browserContext,
-    clipboardWriteTextAvailable,
-    errorName,
-  });
+  const isCodeSource = typeof source === "string";
+  const component = isCodeSource ? source : source?.component;
+  const operation = isCodeSource
+    ? "copyCode"
+    : (source?.operation ?? "copyToClipboard");
+  logger.warn(
+    isCodeSource ? "Code block copy failed" : "Clipboard write failed",
+    {
+      operation,
+      component,
+      ...browserContext,
+      clipboardWriteTextAvailable,
+      errorName,
+    },
+  );
   return false;
 }
 

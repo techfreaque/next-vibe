@@ -62,15 +62,11 @@ export function CopyButton({
         textToCopy = content || "";
       }
 
-      const copiedOk = await copyToClipboard(textToCopy, logger);
+      const copiedOk = await copyToClipboard(textToCopy, logger, {
+        component: "CopyButton",
+        operation: "copyMessageContent",
+      });
       if (!copiedOk) {
-        logger.warn("Clipboard write failed", {
-          component: "CopyButton",
-          operation: "copyMessageContent",
-          format,
-          textLength: textToCopy.length,
-          isSecureContext: globalThis.isSecureContext,
-        });
         return;
       }
       setCopied(true);
@@ -103,11 +99,19 @@ export function CopyButton({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem onClick={() => handleCopy("markdown")}>
+          <DropdownMenuItem
+            onSelect={() => {
+              void handleCopy("markdown");
+            }}
+          >
             <Copy className="mr-2 h-4 w-4" />
             {t("widget.common.copyButton.copyAsMarkdown")}
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handleCopy("text")}>
+          <DropdownMenuItem
+            onSelect={() => {
+              void handleCopy("text");
+            }}
+          >
             <Copy className="mr-2 h-4 w-4" />
             {t("widget.common.copyButton.copyAsText")}
           </DropdownMenuItem>
