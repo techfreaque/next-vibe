@@ -23,7 +23,6 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { StreamControl } from "../../agent/ai-stream/repository/core/stream-control";
 import { cronTaskExecutions, type CronTaskRow, cronTasks } from "../cron/db";
 import { translateTaskNames } from "../cron/task-names";
 import { CronTaskStatus, type CronTaskStatusValue } from "../enum";
@@ -95,8 +94,15 @@ export class TaskWatchdogRepository {
     const hadLocalRun = RunningTaskRegistry.cancel(row.id, params.reason);
 
     const threadIds = await TaskGuard.taskThreadIds(row.id, since);
-    for (const threadId of threadIds) {
-      StreamControl.deliver(threadId, "cancel", user, logger);
+    if (threadIds.length > 0) {
+      // Lazy-load StreamControl so importing task-watchdog-sweep at boot does
+      // not pull in ai-stream/stream/definition + realtime/remote-event-bridge
+      // unless a stuck task actually needs stream cancellation.
+      const { StreamControl } =
+        await import("../../agent/ai-stream/repository/core/stream-control");
+      for (const threadId of threadIds) {
+        StreamControl.deliver(threadId, "cancel", user, logger);
+      }
     }
 
     const durationMs = now.getTime() - since.getTime();

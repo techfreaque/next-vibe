@@ -16,6 +16,44 @@ import { tasksEnv } from "../env";
 import type { TasksTranslationKey } from "../i18n";
 import type { TaskRunner } from "../unified-runner/types";
 
+function yieldToEventLoop(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+}
+
+/**
+ * Warm PulseHealthRepository's heavier leaf modules in yielded slices before
+ * evaluating `./repository`. Importing `./repository` cold in a single turn
+ * evaluates auth, watchdog guard, cron emitter/repository, and notifications
+ * back to back (80+ ms locally, longer on cold container overlayfs - prod
+ * [EventLoop] n2Mk2s). Splitting the graph across event-loop turns lets
+ * incoming proxy/WS traffic and timers run in between.
+ */
+export async function warmPulseRepositoryModules(): Promise<void> {
+  const steps: ReadonlyArray<() => Promise<void>> = [
+    async () => {
+      await import("../../identity/auth/repository");
+    },
+    async () => {
+      await import("../watchdog/guard");
+    },
+    async () => {
+      await import("../cron/emitter");
+    },
+    async () => {
+      await import("../cron/repository");
+    },
+    async () => {
+      await import("@/notifications/repository");
+    },
+  ];
+  for (const step of steps) {
+    await step();
+    await yieldToEventLoop();
+  }
+}
+
 /**
  * Pulse Task Runner Implementation
  * Calls the pulse repository every minute to trigger scheduled tasks
@@ -44,8 +82,15 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
       ),
     );
 
-    // Import once outside the loop - dynamic to avoid circular dependencies at module load time
+    // Import once outside the loop in yielded slices to avoid a single
+    // synchronous cold-import stall on the first pulse.
+    await warmPulseRepositoryModules();
+    if (signal.aborted) {
+      logger.info("Pulse task runner stopped");
+      return;
+    }
     const { PulseHealthRepository } = await import("./repository");
+    await yieldToEventLoop();
 
     let pulseCount = 0;
 

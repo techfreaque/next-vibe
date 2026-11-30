@@ -71,6 +71,7 @@ export class UnifiedTaskRunnerRepository {
     systemLocale: CountryLanguage,
     logger: EndpointLogger,
     skipTanstack: boolean,
+    skipDataflowSeed = false,
   ): Promise<ResponseType<UnifiedRunnerResponseOutput>> {
     const { t } = tasksScopedTranslation.scopedT(systemLocale);
     try {
@@ -98,6 +99,7 @@ export class UnifiedTaskRunnerRepository {
             systemLocale,
             logger,
             skipTanstack,
+            skipDataflowSeed,
           );
           // Never reached when blocking - but needed for restart case
           return success({
@@ -122,6 +124,7 @@ export class UnifiedTaskRunnerRepository {
             systemLocale,
             logger,
             skipTanstack,
+            skipDataflowSeed,
           );
           return success({
             success: true,
@@ -398,18 +401,33 @@ export class UnifiedTaskRunnerRepository {
     systemLocale: CountryLanguage,
     logger: EndpointLogger,
     skipTanstack: boolean,
+    skipDataflowSeed = false,
   ): Promise<never> {
-    const { taskRegistry } = await import("@/generated/tasks/index");
+    // Load only the task runners (pulse, alert, dev-watcher). Cron tasks are
+    // seeded into Postgres during DB setup and resolved lazily by route inside
+    // PulseHealthRepository - importing all 30+ cron task definitions here
+    // blocked the event loop for 150-200+ ms on boot for zero runtime effect.
+    const { taskRunners } = await import("@/generated/tasks/runners");
 
-    // Upsert task definitions into DB so they appear in the UI
-    const { prod: seedTasks } = await import("../../dataflow/seeds");
-    await seedTasks(logger);
+    if (!skipDataflowSeed) {
+      await new Promise<void>((resolve) => {
+        setImmediate(resolve);
+      });
+      // Upsert dataflow seed graphs when launched standalone (outside vibe start
+      // DB seeding) so graphs appear in the UI.
+      const { prod: seedTasks } = await import("../../dataflow/seeds");
+      await seedTasks(logger);
+    }
+
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
 
     const abortController = new AbortController();
     const { signal } = abortController;
 
     const startResult = UnifiedTaskRunnerRepository.start(
-      taskRegistry.allTasks,
+      taskRunners,
       signal,
       systemLocale,
       logger,
@@ -423,7 +441,7 @@ export class UnifiedTaskRunnerRepository {
     }
 
     logger.debug(
-      `Task runner started with ${taskRegistry.allTasks.length} tasks. Press Ctrl+C to stop.`,
+      `Task runner started with ${taskRunners.length} runner(s). Press Ctrl+C to stop.`,
     );
 
     // Block forever - only exits via process signals

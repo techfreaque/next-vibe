@@ -1,7 +1,21 @@
-import { describe, expect, it } from "bun:test";
+import { afterEach, describe, expect, it } from "bun:test";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
+import { defaultLocale } from "../../../core/i18n/core/config";
+import { createEndpointLogger } from "../../../logger/server";
 import { runtimeEnvPlaceholder } from "../../cli/runtime/runtime-env-placeholders";
-import { replaceRuntimeEnvSentinels } from "./runtime-env-patch";
+import {
+  patchRuntimeEnvPlaceholders,
+  replaceRuntimeEnvSentinels,
+} from "./runtime-env-patch";
 
 function sentinel(
   key: string,
@@ -48,5 +62,56 @@ describe("replaceRuntimeEnvSentinels", () => {
     expect(
       replaceRuntimeEnvSentinels(Buffer.from(source), sentinels),
     ).toBeUndefined();
+  });
+});
+
+describe("patchRuntimeEnvPlaceholders", () => {
+  const tempDirs: string[] = [];
+
+  afterEach(() => {
+    while (tempDirs.length > 0) {
+      const dir = tempDirs.pop();
+      if (dir) {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("patches matching js files across subdirs and skips the cache dir", async () => {
+    const root = mkdtempSync(join(tmpdir(), "vibe-runtime-env-patch-"));
+    tempDirs.push(root);
+    mkdirSync(join(root, "static", "chunks"), { recursive: true });
+    mkdirSync(join(root, "cache", "webpack"), { recursive: true });
+
+    const envKey = "NEXT_PUBLIC_PATCH_TEST_URL";
+    const sentinelToken = runtimeEnvPlaceholder(envKey);
+    const previousValue = process.env[envKey];
+    Object.assign(process.env, { [envKey]: "https://patched.example" });
+
+    try {
+      const patchedFile = join(root, "static", "chunks", "app.js");
+      const plainFile = join(root, "static", "chunks", "plain.js");
+      const cacheFile = join(root, "cache", "webpack", "cached.js");
+      writeFileSync(patchedFile, `export const url="${sentinelToken}";`);
+      writeFileSync(plainFile, "export const value = 42;");
+      writeFileSync(cacheFile, `export const cached="${sentinelToken}";`);
+
+      const logger = createEndpointLogger(false, defaultLocale);
+      await patchRuntimeEnvPlaceholders(logger, root);
+
+      expect(readFileSync(patchedFile, "utf8")).toBe(
+        'export const url="https://patched.example";',
+      );
+      expect(readFileSync(plainFile, "utf8")).toBe("export const value = 42;");
+      expect(readFileSync(cacheFile, "utf8")).toBe(
+        `export const cached="${sentinelToken}";`,
+      );
+    } finally {
+      if (previousValue === undefined) {
+        delete process.env[envKey];
+      } else {
+        Object.assign(process.env, { [envKey]: previousValue });
+      }
+    }
   });
 });

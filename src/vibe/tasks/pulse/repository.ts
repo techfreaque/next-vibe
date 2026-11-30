@@ -502,6 +502,15 @@ export class PulseHealthRepository {
             );
           }
 
+          // Yield a full event-loop turn between due tasks so back-to-back
+          // cron prep/imports/post phases (especially on the first pulse after
+          // boot) never starve HTTP/WS I/O or timers (prod [EventLoop] n2Mk2s).
+          if (tasksExecuted.length > 0) {
+            await new Promise<void>((resolve) => {
+              setTimeout(resolve, 0);
+            });
+          }
+
           tasksExecuted.push(dbTask.id);
           logger.debug(
             `Pulse executing task: ${dbTask.displayName} (routeId: ${dbTask.routeId})`,
@@ -631,6 +640,11 @@ export class PulseHealthRepository {
             emitTaskQueue("task-updated", { responseData: unresolvedPayload });
           } else {
             try {
+              // Give timers and I/O a turn between cold route handler import
+              // and endpoint definition import / arg splitting.
+              await new Promise<void>((resolve) => {
+                setImmediate(resolve);
+              });
               const taskInput = dbTask.taskInput ?? {};
               const { urlPathParams, data } = await splitTaskArgs(
                 path,

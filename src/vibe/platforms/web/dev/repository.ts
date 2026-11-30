@@ -812,18 +812,18 @@ export class DevRepository {
     signal: AbortSignal,
   ): Promise<void> {
     try {
-      // Load the task registry
-      const { taskRegistry } = await import("@/generated/tasks/index");
+      // Load only task runners (cron tasks are dispatched from Postgres by pulse)
+      const { taskRunners } = await import("@/generated/tasks/runners");
 
       // Filter tasks for development environment
       const devTasks = DevRepository.filterTasksForDevelopment(
-        taskRegistry.allTasks,
+        taskRunners,
         data,
         logger,
       );
 
-      logger.debug("Loading task registry for development", {
-        totalAvailable: taskRegistry.allTasks.length,
+      logger.debug("Loading task runners for development", {
+        totalAvailable: taskRunners.length,
         filteredForDev: devTasks.length,
         taskNames: devTasks.map((t) => t.name),
       });

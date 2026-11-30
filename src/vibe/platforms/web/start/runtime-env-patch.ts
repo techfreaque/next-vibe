@@ -22,22 +22,40 @@ const SKIP_DIRS = new Set(["cache"]);
  * bundle files: on a cold container overlayfs that blocked the event loop
  * for 11.9 s right after boot (prod CRITICAL lag, 2026-11-25 03:59 UTC),
  * freezing the Bun proxy and WS server that already run in this process.
+ * Kept low (4) and paired with a time-sliced yield budget so multiple large
+ * bundle reads completing in one I/O turn never run Buffer.concat back to
+ * back without yielding to the event loop (prod 5-sCORS-r5SYzr5N: 343 ms
+ * stall in replaceRuntimeEnvSentinels).
  */
-const READ_CONCURRENCY = 16;
+const READ_CONCURRENCY = 4;
 
-async function walkJsFiles(dir: string, out: string[]): Promise<void> {
+/** Maximum synchronous main-thread work between event-loop yields. */
+const SLICE_BUDGET_MS = 8;
+
+function yieldToEventLoop(): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setImmediate(resolve);
+  });
+}
+
+async function walkJsFiles(
+  dir: string,
+  out: string[],
+  yieldIfNeeded: () => Promise<void>,
+): Promise<void> {
   let entries;
   try {
     entries = await readdir(dir, { withFileTypes: true });
   } catch {
     return;
   }
+  await yieldIfNeeded();
   for (const entry of entries) {
     if (entry.isDirectory()) {
       if (SKIP_DIRS.has(entry.name)) {
         continue;
       }
-      await walkJsFiles(join(dir, entry.name), out);
+      await walkJsFiles(join(dir, entry.name), out, yieldIfNeeded);
     } else if (entry.isFile() && entry.name.endsWith(".js")) {
       out.push(join(dir, entry.name));
     }
@@ -66,6 +84,7 @@ export function replaceRuntimeEnvSentinels(
   }
   const parts: Buffer[] = [];
   let copiedUntil = 0;
+  let totalLength = 0;
   let count = 0;
   while (at !== -1) {
     const match = sentinels.find(
@@ -80,7 +99,9 @@ export function replaceRuntimeEnvSentinels(
         ) === 0,
     );
     if (match) {
-      parts.push(content.subarray(copiedUntil, at), match.value);
+      const prefix = content.subarray(copiedUntil, at);
+      parts.push(prefix, match.value);
+      totalLength += prefix.length + match.value.length;
       copiedUntil = at + match.sentinel.length;
       count++;
       at = content.indexOf(SENTINEL_PREFIX_BYTES, copiedUntil);
@@ -95,8 +116,10 @@ export function replaceRuntimeEnvSentinels(
   if (count === 0) {
     return undefined;
   }
-  parts.push(content.subarray(copiedUntil));
-  return { content: Buffer.concat(parts), count };
+  const tail = content.subarray(copiedUntil);
+  parts.push(tail);
+  totalLength += tail.length;
+  return { content: Buffer.concat(parts, totalLength), count };
 }
 
 /**
@@ -107,12 +130,14 @@ export function replaceRuntimeEnvSentinels(
  * Silent no-op when no sentinels are present (local/dev/Hermes builds bake
  * real values directly and never see this token) - safe to call
  * unconditionally on every `vibe start`, including supervisor restarts.
- * Uses async fs with bounded concurrency so the event loop stays responsive.
+ * Uses async fs with bounded concurrency and time-sliced yields so the event
+ * loop stays responsive.
  */
 export async function patchRuntimeEnvPlaceholders(
   logger: EndpointLogger,
+  buildDir = NEXT_BUILD_DIR,
 ): Promise<void> {
-  if (!existsSync(NEXT_BUILD_DIR)) {
+  if (!existsSync(buildDir)) {
     return;
   }
 
@@ -136,8 +161,16 @@ export async function patchRuntimeEnvPlaceholders(
     .toSorted((a, b) => b.sentinel.length - a.sentinel.length);
 
   const startedAt = Date.now();
+  let lastYieldAt = performance.now();
+  const yieldIfNeeded = async (): Promise<void> => {
+    if (performance.now() - lastYieldAt >= SLICE_BUDGET_MS) {
+      await yieldToEventLoop();
+      lastYieldAt = performance.now();
+    }
+  };
+
   const files: string[] = [];
-  await walkJsFiles(NEXT_BUILD_DIR, files);
+  await walkJsFiles(buildDir, files, yieldIfNeeded);
 
   let patchedFiles = 0;
   let patchedTokens = 0;
@@ -155,15 +188,18 @@ export async function patchRuntimeEnvPlaceholders(
     } catch {
       return;
     }
+    // Several concurrent readFile() promises can resolve in one I/O turn;
+    // yield before scanning if earlier workers already spent this slice.
+    await yieldIfNeeded();
     const patched = replaceRuntimeEnvSentinels(content, sentinels);
     if (!patched) {
+      await yieldIfNeeded();
       return;
     }
     patchedTokens += patched.count;
-    // Let queued requests run between patched files.
-    await new Promise<void>((resolve) => {
-      setImmediate(resolve);
-    });
+    // Always let queued timers and requests run after rewriting a bundle.
+    await yieldToEventLoop();
+    lastYieldAt = performance.now();
     try {
       await writeFile(file, patched.content);
       patchedFiles++;

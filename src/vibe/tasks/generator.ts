@@ -21,6 +21,7 @@ import {
 } from "../core/generators/shared/utils";
 
 const OUTPUT_FILE = `${GENERATED_DIR}/tasks/index.ts`;
+const RUNNERS_OUTPUT_FILE = `${GENERATED_DIR}/tasks/runners.ts`;
 
 /**
  * Where Task/TaskRegistry actually live. The emitted import resolves from the
@@ -154,6 +155,54 @@ export default allTasks;
 `;
 }
 
+/**
+ * Build the lightweight runners-only index (src/generated/tasks/runners.ts).
+ * UnifiedTaskRunnerRepository only executes task-runner modules (pulse, alert,
+ * dev-watcher); cron tasks live in Postgres and are dispatched lazily by route
+ * inside PulseHealthRepository. Importing only runners at boot avoids
+ * synchronously loading all 30+ cron task modules and their endpoint graphs.
+ */
+function generateRunnersContent(
+  taskRunnerFiles: string[],
+  outputFile: string,
+): string {
+  const imports: string[] = [];
+  const exports: string[] = [];
+
+  for (const [index, runnerFile] of taskRunnerFiles.entries()) {
+    const relativePath = getRelativeImportPath(runnerFile, outputFile);
+    imports.push(
+      `import { taskRunners as runnerModule${index} } from "${relativePath}";`,
+    );
+    exports.push(`  ...runnerModule${index},`);
+  }
+
+  const header = generateFileHeader(
+    "AUTO-GENERATED TASK RUNNERS INDEX",
+    "Task Index Generator",
+    {
+      Implements: "spec.md unified task runner startup index",
+      "Task runner files": taskRunnerFiles.length,
+    },
+  );
+
+  return `${header}
+
+/* eslint-disable prettier/prettier */
+/* eslint-disable simple-import-sort/imports */
+
+import type { TaskRunner } from "${getRelativeImportPath(TASK_TYPES_MODULE, outputFile)}";
+
+${imports.join("\n")}
+
+export const taskRunners: TaskRunner<string>[] = [
+${exports.join("\n")}
+];
+
+export default taskRunners;
+`;
+}
+
 export const generator: GeneratorDefinition = {
   key: "tasks",
   phase: "default",
@@ -169,7 +218,7 @@ export const generator: GeneratorDefinition = {
       ...findFilesRecursively(apiDir, "task-runner.ts"),
     ].toSorted();
   },
-  output: OUTPUT_FILE,
+  output: [OUTPUT_FILE, RUNNERS_OUTPUT_FILE],
   async generate(ctx) {
     const taskFiles = ctx.files.task;
     const taskRunnerFiles = ctx.files.taskRunner;
@@ -184,6 +233,12 @@ export const generator: GeneratorDefinition = {
 
     const content = generateContent(taskFiles, taskRunnerFiles, OUTPUT_FILE);
     await writeGeneratedFile(OUTPUT_FILE, content);
+
+    const runnersContent = generateRunnersContent(
+      taskRunnerFiles,
+      RUNNERS_OUTPUT_FILE,
+    );
+    await writeGeneratedFile(RUNNERS_OUTPUT_FILE, runnersContent);
 
     return {
       summary: `task index (${taskFiles.length} tasks, ${taskRunnerFiles.length} runners)`,

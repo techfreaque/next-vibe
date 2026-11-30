@@ -72,7 +72,6 @@ import {
   summarizeNativeBodyReads,
   summarizeRecentRequests,
 } from "../../../realtime/server/http-proxy";
-import { TASK_WATCHDOG_SWEEP_ALIAS } from "../../../tasks/watchdog/constants";
 import { PhaseProfiler } from "../../../tasks/watchdog/phase-profiler";
 import { ServerFramework } from "../enum";
 import {
@@ -193,6 +192,20 @@ const OOM_CONSECUTIVE_THRESHOLD = 2;
 const TASK_RESTART_DELAYS_MS = [5000, 10000, 30000, 60000];
 
 /**
+ * Delay after the web listener becomes ready before starting the in-process
+ * task runner in combined (`mode=all`) processes. Lets readiness probes,
+ * initial HTTP requests, and post-deploy WebSocket reconnects settle before
+ * the first cron pulse warms task modules (prod [EventLoop] n2Mk2s/09gYt8/IkPlZi).
+ */
+const TASK_RUNNER_STARTUP_DELAY_MS = 5_000;
+
+/**
+ * Upper bound for the deferred task runner start when the web server never
+ * reports ready: the task runner starts anyway so monitoring keeps working.
+ */
+const TASK_RUNNER_FALLBACK_START_MS = 90_000;
+
+/**
  * Supervisor watchdog: max age of the health snapshot file in ms before we
  * consider the child frozen and force-kill it. 150s = 2.5x the 60s write interval.
  * Gives one full miss + half buffer to avoid false positives from slow I/O.
@@ -293,6 +306,7 @@ function describeStallProfile(
 
 export class ServerStartRepository {
   private static taskRunnerStarted = false;
+  private static taskRunnerStartupScheduled = false;
   private static emailRendererWarmupScheduled = false;
   /** Set once the in-process task runner is loaded; the lag monitor reads it. */
   private static runningTasksProbe:
@@ -1448,6 +1462,7 @@ export class ServerStartRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     skipTanstack: boolean,
+    skipDataflowSeed = false,
   ): Promise<void> {
     try {
       logger.debug(formatTask("Starting task runner"));
@@ -1506,6 +1521,7 @@ export class ServerStartRepository {
           locale,
           logger,
           skipTanstack,
+          skipDataflowSeed,
         ).catch((catchError) => {
           if (ServerStartRepository.nextServerShuttingDown) {
             return; // Intentional shutdown - do not restart
@@ -1662,49 +1678,67 @@ export class ServerStartRepository {
       logger.vibe(formatSkip("Database setup skipped"));
     }
 
-    // Load the watchdog's cold module graph before starting either listener.
-    // The first pulse otherwise imports it while the renderer is booting.
-    if (runTasks && runNext && data.framework !== ServerFramework.TANSTACK) {
-      ServerStartRepository.startHealthSnapshot(logger);
-      try {
-        const { getRouteHandler } = await import("@/generated/routes/handlers");
-        await getRouteHandler(TASK_WATCHDOG_SWEEP_ALIAS);
-        await new Promise<void>((resolve) => {
-          setImmediate(resolve);
-        });
-        const { getEndpoint } = await import("@/generated/endpoints/endpoint");
-        await getEndpoint(TASK_WATCHDOG_SWEEP_ALIAS);
-      } catch (error) {
-        logger.error("Failed to preload the task watchdog at startup", {
-          error: parseError(error).message,
-        });
-      }
+    if (!runTasks) {
+      logger.vibe(formatSkip("Task runner skipped"));
     }
 
-    // Start task runner if enabled.
-    const taskRunnerStartup = runTasks
-      ? ServerStartRepository.startTaskRunnerIfEnabled(
+    // In combined mode (`runNext && runTasks`), defer the task runner until
+    // AFTER the web listener is ready and serving initial requests so cold
+    // pulse/cron imports never contend with runtime-env patching, Next.js
+    // spawn, or initial post-deploy traffic. In tasks-only mode (`!runNext`),
+    // start immediately.
+    const skipDataflowSeed = runDb && runSeed;
+    const startTasksAndWarmup = (delayMs: number): void => {
+      if (!runTasks || ServerStartRepository.taskRunnerStartupScheduled) {
+        return;
+      }
+      ServerStartRepository.taskRunnerStartupScheduled = true;
+      const launch = async (): Promise<void> => {
+        if (delayMs > 0) {
+          await waitForTimer(delayMs, undefined, { ref: false });
+        }
+        if (ServerStartRepository.nextServerShuttingDown) {
+          return;
+        }
+        await ServerStartRepository.startTaskRunnerIfEnabled(
           user,
           locale,
           logger,
           data.framework !== ServerFramework.TANSTACK,
-        )
-      : undefined;
-    if (!runTasks) {
-      logger.vibe(formatSkip("Task runner skipped"));
-    }
-    const onServerReady = (): void => {
-      void taskRunnerStartup?.then(() => {
-        if (ServerStartRepository.taskRunnerStarted) {
+          skipDataflowSeed,
+        );
+        if (
+          ServerStartRepository.taskRunnerStarted &&
+          !ServerStartRepository.nextServerShuttingDown
+        ) {
           ServerStartRepository.scheduleEmailRendererWarmup(logger);
         }
-        return undefined;
+      };
+      void launch().catch((error) => {
+        logger.error("Deferred task runner startup failed", {
+          error: parseError(error).message,
+        });
       });
     };
+
+    const onServerReady = (): void => {
+      startTasksAndWarmup(runNext ? TASK_RUNNER_STARTUP_DELAY_MS : 0);
+    };
+
+    // The web server may never become ready (missing build, crash loop, slow
+    // start). The pulse, watchdog and alert runners must still run then, since
+    // they are what detects and reports exactly that.
+    if (runTasks && runNext) {
+      const fallbackTimer = setTimeout(() => {
+        startTasksAndWarmup(0);
+      }, TASK_RUNNER_FALLBACK_START_MS);
+      fallbackTimer.unref();
+    }
 
     // Start Next.js / TanStack and wait forever
     if (!runNext) {
       logger.vibe(formatSkip("Next.js server skipped"));
+      ServerStartRepository.startHealthSnapshot(logger);
       onServerReady();
       // Replace early exit handler with graceful shutdown
       process.off("SIGINT", ServerStartRepository.earlyExitOnInt);
@@ -1720,15 +1754,17 @@ export class ServerStartRepository {
       });
     }
 
-    // Patch Docker-build runtime-env placeholders with real values before
-    // Next.js starts serving. TanStack inlines NEXT_PUBLIC_APP_URL via
-    // Vite's `define` at build time instead - no sentinel involved there.
+    // Patch Docker-build runtime-env placeholders with real values BEFORE
+    // Next.js starts serving and BEFORE the task runner boots (no contention).
+    // TanStack inlines NEXT_PUBLIC_APP_URL via Vite's `define` at build time
+    // instead - no sentinel involved there.
     if (data.framework !== ServerFramework.TANSTACK) {
       await patchRuntimeEnvPlaceholders(logger);
     }
 
     if (data.framework === ServerFramework.TANSTACK) {
       try {
+        ServerStartRepository.startHealthSnapshot(logger);
         const tanstackResult = await ServerStartRepository.startTanstackServer(
           port,
           logger,
