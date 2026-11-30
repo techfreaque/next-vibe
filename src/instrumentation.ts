@@ -195,8 +195,20 @@ export async function register(): Promise<void> {
   });
 
   // The managed renderer gets this flag at runtime. Build workers do not
-  // need the table. Start loading it while the node warms up for traffic.
+  // listen for uncaught exceptions or need the geo table.
   if (process.env["NEXT_MANUAL_SIG_HANDLE"] === "true") {
+    // Next's console formatter may omit all frames. Persist the original error
+    // through the monitor so the renderer's normal error handling still runs.
+    process.on("uncaughtExceptionMonitor", (error, origin) => {
+      const code = "code" in error ? error.code : undefined;
+      logger.error("[Next] Uncaught renderer exception", error, {
+        origin,
+        errorCode:
+          typeof code === "string" && /^[A-Z_][A-Z0-9_]{0,47}$/.test(code)
+            ? code
+            : null,
+      });
+    });
     void import("@/leads/geo/lookup")
       .then(({ geoTableNow }) => geoTableNow(logger))
       .catch((error: Error) => {
