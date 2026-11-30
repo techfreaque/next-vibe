@@ -221,13 +221,22 @@ export class LoginRepository {
       }
       if (!userRow || !isPasswordValid) {
         logger.debug("Login failed: Invalid credentials", { email });
-        // Server-side only (never in the response - that stays generic to
-        // prevent account enumeration). Tells a typo'd password apart from
-        // "tried to log in before signing up" (most failures on prod) and from
-        // accounts that can't log in (banned/inactive). Email is masked.
-        const [emailLocal = "", emailDomain = ""] = email.split("@");
+        // The reply stays generic to prevent account enumeration.
         logger.warn("Login failed: invalid credentials", {
-          reason: userRow ? "wrong_password" : "no_account",
+          reason:
+            matchesPassword && isBootstrap
+              ? "setup_bootstrap_disabled"
+              : userRow
+                ? "wrong_password"
+                : pending
+                  ? "pending_signup_password_mismatch"
+                  : "no_account",
+          loginStage: "password-check",
+          browserPageRequest:
+            request?.headers.get("sec-fetch-site") === "same-origin",
+          requestedJson:
+            request?.headers.get("accept")?.includes("application/json") ??
+            false,
           hasPendingSignup: Boolean(pending),
           pendingLeadMatches: pending ? pending.leadId === leadId : null,
           attemptedResendWithoutPending:
@@ -238,7 +247,6 @@ export class LoginRepository {
           pendingSignupBounced: pending?.bounced ?? null,
           pendingSignupDeliveryFailed: pending?.deliveryFailed ?? null,
           requestedPendingResend: data.resendPending ?? false,
-          email: `${emailLocal.slice(0, 2)}***@${emailDomain}`,
           emailVerified: userRow?.emailVerified ?? null,
           isBanned: userRow?.isBanned ?? null,
           isActive: userRow?.isActive ?? null,
@@ -323,6 +331,22 @@ export class LoginRepository {
         userResponse.data.id !== userRow.id ||
         !userResponse.data.emailVerified
       ) {
+        logger.warn(
+          "Login failed: account could not be verified after password check",
+          {
+            loginStage: "account-reload",
+            reason: !userResponse.success
+              ? "account-lookup-failed"
+              : userResponse.data.id !== userRow.id
+                ? "account-id-changed"
+                : "email-unverified",
+            lookupErrorKey: userResponse.success
+              ? null
+              : userResponse.errorType.errorKey,
+            locale,
+            platform,
+          },
+        );
         return fail({
           message: t("errors.invalid_credentials"),
           errorType: ErrorResponseTypes.UNAUTHORIZED,

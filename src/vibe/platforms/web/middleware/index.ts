@@ -449,6 +449,22 @@ export async function middleware(
               sanitizeRoutePath(referer),
             )?.[1] ?? "other")
           : null;
+      const routeSegments = path.split("/").filter(Boolean).slice(2);
+      const routePath = routeSegments.join("/");
+      const isTelemetryEndpoint =
+        request.method === "POST" &&
+        (routePath === "analytics/web-vitals" ||
+          routePath === "vibe/logger/error-monitor/client-log" ||
+          routePath === "leads/tracking");
+      const identityRequestContext = isTelemetryEndpoint
+        ? "telemetry"
+        : fetchMode === "navigate"
+          ? "navigation"
+          : fetchSite === "same-origin"
+            ? "same-origin-api"
+            : fetchSite === null && routeSegments.length === 1
+              ? "single-segment-api-without-fetch-metadata"
+              : "other-api";
       createEndpointLogger(false, locale).warn(
         "API identity rejected in middleware",
         {
@@ -487,6 +503,7 @@ export async function middleware(
             authorizationPresent: authHeader !== null,
             leadCookiePresent: request.cookies.has(LEAD_ID_COOKIE_NAME),
             refererPage,
+            identityRequestContext,
           },
         },
       );

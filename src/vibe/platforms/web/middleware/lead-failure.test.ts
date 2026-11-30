@@ -58,6 +58,42 @@ afterEach(() => {
   mock.restore();
 });
 
+it("attributes leadless telemetry separately from direct API callers", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+  });
+
+  const telemetry = request(
+    `/api/${defaultLocale}/analytics/web-vitals`,
+    "POST",
+  );
+  telemetry.headers.set("sec-fetch-site", "same-origin");
+  const probe = request(`/api/${defaultLocale}/status`);
+  expect((await middleware(telemetry, options)).status).toBe(401);
+  expect((await middleware(probe, options)).status).toBe(401);
+  expect(warn.mock.calls).toEqual([
+    [
+      "API identity rejected in middleware",
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          identityRequestContext: "telemetry",
+        }),
+      }),
+    ],
+    [
+      "API identity rejected in middleware",
+      expect.objectContaining({
+        refusalDetail: expect.objectContaining({
+          identityRequestContext: "single-segment-api-without-fetch-metadata",
+        }),
+      }),
+    ],
+  ]);
+});
+
 it("reports missing and malformed API lead cookies without logging credentials", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();
@@ -124,6 +160,7 @@ it("reports missing and malformed API lead cookies without logging credentials",
           authorizationPresent: false,
           leadCookiePresent: false,
           refererPage: null,
+          identityRequestContext: "other-api",
         },
       },
     ],
@@ -150,6 +187,7 @@ it("reports missing and malformed API lead cookies without logging credentials",
           authorizationPresent: true,
           leadCookiePresent: true,
           refererPage: "threads",
+          identityRequestContext: "other-api",
         },
       },
     ],
