@@ -1,11 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+  cgroupCpuUsageMs,
   cpuPressureWindow,
   cpuThrottleWindow,
   describeHostCpuSteal,
   describeSchedulerEvidence,
   hostCpuStealPercent,
+  parseCgroupCpuStat,
   parseHostCpuSample,
   readSchedulerAfterStall,
   readThreadSchedulerSample,
@@ -184,6 +186,34 @@ describe("cpuThrottleWindow", () => {
     ).toEqual({ throttledPeriods: 3, throttledMs: 93 });
     expect(
       cpuThrottleWindow(initial, { periods: 1, microseconds: 19_000 }),
+    ).toBeUndefined();
+  });
+});
+
+describe("cgroupCpuUsageMs", () => {
+  it("records used CPU across cores even when there was no quota throttling", () => {
+    const before = parseCgroupCpuStat(
+      "usage_usec 1234000\nnr_throttled 0\nthrottled_usec 0\n",
+    );
+    const after = parseCgroupCpuStat(
+      "usage_usec 8234000\nnr_throttled 0\nthrottled_usec 0\n",
+    );
+    expect(cgroupCpuUsageMs(before, after)).toBe(7000);
+    expect(cpuThrottleWindow(before?.quota, after?.quota)).toEqual({
+      throttledPeriods: 0,
+      throttledMs: 0,
+    });
+  });
+
+  it("keeps missing and reset usage counters distinct from measured zero", () => {
+    const usageOnly = parseCgroupCpuStat("usage_usec 1000\n");
+    expect(usageOnly?.quota).toBeUndefined();
+    expect(cgroupCpuUsageMs(usageOnly, usageOnly)).toBe(0);
+    expect(
+      cgroupCpuUsageMs(usageOnly, parseCgroupCpuStat("usage_usec 0")),
+    ).toBeUndefined();
+    expect(
+      cgroupCpuUsageMs(usageOnly, parseCgroupCpuStat("usage_usec broken")),
     ).toBeUndefined();
   });
 });

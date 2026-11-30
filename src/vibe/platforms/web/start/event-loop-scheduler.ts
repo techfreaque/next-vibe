@@ -285,7 +285,7 @@ export async function readCpuPressureSample(): Promise<
     : { host, cgroup };
 }
 
-function pressureDeltaMs(before?: number, after?: number): number | undefined {
+function counterDeltaMs(before?: number, after?: number): number | undefined {
   return before !== undefined && after !== undefined && after >= before
     ? Math.round((after - before) / 1_000)
     : undefined;
@@ -296,8 +296,8 @@ export function cpuPressureWindow(
   before: Awaited<ReturnType<typeof readCpuPressureSample>>,
   after: Awaited<ReturnType<typeof readCpuPressureSample>>,
 ): { hostSomeMs?: number; cgroupSomeMs?: number } | undefined {
-  const hostSomeMs = pressureDeltaMs(before?.host, after?.host);
-  const cgroupSomeMs = pressureDeltaMs(before?.cgroup, after?.cgroup);
+  const hostSomeMs = counterDeltaMs(before?.host, after?.host);
+  const cgroupSomeMs = counterDeltaMs(before?.cgroup, after?.cgroup);
   return hostSomeMs === undefined && cgroupSomeMs === undefined
     ? undefined
     : { hostSomeMs, cgroupSomeMs };
@@ -308,24 +308,56 @@ interface CpuThrottleSample {
   microseconds: number;
 }
 
-/** Read the cgroup v2 CPU quota counters when Docker exposes them. */
-export async function readCpuThrottleSample(): Promise<
-  CpuThrottleSample | undefined
+interface CgroupCpuSample {
+  usageMicroseconds?: number;
+  quota?: CpuThrottleSample;
+}
+
+function parseCpuCounter(match: string | undefined): number | undefined {
+  const value = Number(match);
+  return Number.isSafeInteger(value) ? value : undefined;
+}
+
+export function parseCgroupCpuStat(stat: string): CgroupCpuSample | undefined {
+  const usageMicroseconds = parseCpuCounter(
+    /^usage_usec (\d+)$/m.exec(stat)?.[1],
+  );
+  const periods = parseCpuCounter(/^nr_throttled (\d+)$/m.exec(stat)?.[1]);
+  const microseconds = parseCpuCounter(
+    /^throttled_usec (\d+)$/m.exec(stat)?.[1],
+  );
+  const quota =
+    periods !== undefined && microseconds !== undefined
+      ? { periods, microseconds }
+      : undefined;
+  return usageMicroseconds !== undefined || quota
+    ? { usageMicroseconds, quota }
+    : undefined;
+}
+
+/** Read cgroup v2 CPU usage and quota counters when Docker exposes them. */
+export async function readCgroupCpuSample(): Promise<
+  CgroupCpuSample | undefined
 > {
   if (process.platform !== "linux") {
     return undefined;
   }
   try {
-    const stat = await readFile("/sys/fs/cgroup/cpu.stat", "utf8");
-    const periods = /^nr_throttled (\d+)$/m.exec(stat)?.[1];
-    const microseconds = /^throttled_usec (\d+)$/m.exec(stat)?.[1];
-    if (periods !== undefined && microseconds !== undefined) {
-      return { periods: Number(periods), microseconds: Number(microseconds) };
-    }
+    return parseCgroupCpuStat(
+      await readFile("/sys/fs/cgroup/cpu.stat", "utf8"),
+    );
   } catch {
     // Optional on platforms without a unified cgroup.
+    return undefined;
   }
-  return undefined;
+}
+
+/** CPU time of all container processes over the lag window, summed across cores. */
+export function cgroupCpuUsageMs(
+  before: CgroupCpuSample | undefined,
+  after: CgroupCpuSample | undefined,
+): number | undefined {
+  return counterDeltaMs(before?.usageMicroseconds, after?.usageMicroseconds);
 }
 
 export function cpuThrottleWindow(
@@ -335,7 +367,7 @@ export function cpuThrottleWindow(
   if (!before || !after || after.periods < before.periods) {
     return undefined;
   }
-  const throttledMs = pressureDeltaMs(before.microseconds, after.microseconds);
+  const throttledMs = counterDeltaMs(before.microseconds, after.microseconds);
   return throttledMs === undefined
     ? undefined
     : { throttledPeriods: after.periods - before.periods, throttledMs };

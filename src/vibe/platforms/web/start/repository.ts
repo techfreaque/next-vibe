@@ -94,13 +94,14 @@ import type {
   ServerStartResponseOutput,
 } from "./definition";
 import {
+  cgroupCpuUsageMs,
   cpuPressureWindow,
   cpuThrottleWindow,
   describeHostCpuSteal,
   describeSchedulerEvidence,
   hostCpuStealPercent,
+  readCgroupCpuSample,
   readCpuPressureSample,
-  readCpuThrottleSample,
   readHostCpuSample,
   readSchedulerAfterStall,
   readThreadSchedulerSample,
@@ -973,7 +974,7 @@ export class ServerStartRepository {
       // disk, fs ops = sync file IO, involuntary switches = CPU contention.
       let lastRusage = process.resourceUsage();
       let lastCpuPressure = readCpuPressureSample();
-      let lastCpuThrottle = readCpuThrottleSample();
+      let lastCgroupCpu = readCgroupCpuSample();
       let lastHostCpu = readHostCpuSample();
       let lagWindowStartedAt = Date.now();
       let collectingLagWindow = false;
@@ -1023,15 +1024,15 @@ export class ServerStartRepository {
           const [
             cpuPressure,
             previousCpuPressure,
-            cpuThrottle,
-            previousCpuThrottle,
+            cgroupCpu,
+            previousCgroupCpu,
             hostCpu,
             previousHostCpu,
           ] = await Promise.all([
             readCpuPressureSample(),
             lastCpuPressure,
-            readCpuThrottleSample(),
-            lastCpuThrottle,
+            readCgroupCpuSample(),
+            lastCgroupCpu,
             readHostCpuSample(),
             lastHostCpu,
           ]);
@@ -1041,10 +1042,14 @@ export class ServerStartRepository {
           );
           lastCpuPressure = Promise.resolve(cpuPressure);
           const windowCpuThrottle = cpuThrottleWindow(
-            previousCpuThrottle,
-            cpuThrottle,
+            previousCgroupCpu?.quota,
+            cgroupCpu?.quota,
           );
-          lastCpuThrottle = Promise.resolve(cpuThrottle);
+          const windowCgroupCpuMs = cgroupCpuUsageMs(
+            previousCgroupCpu,
+            cgroupCpu,
+          );
+          lastCgroupCpu = Promise.resolve(cgroupCpu);
           const windowHostCpuStealPct = hostCpuStealPercent(
             previousHostCpu,
             hostCpu,
@@ -1093,6 +1098,9 @@ export class ServerStartRepository {
             ...tickerEvidence,
             windowCpuPressure,
             windowCpuThrottle,
+            // Compare total container CPU with the process's own counters.
+            // This is window context, not a measurement of the stall itself.
+            windowCgroupCpuMs,
             windowHostCpuStealPct,
             stallHostCpuStealPct,
             // The watchdog's own profiler close, when it fell inside the stall
