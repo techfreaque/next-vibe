@@ -48,13 +48,13 @@ describe("hostCpuStealPercent", () => {
 describe("describeHostCpuSteal", () => {
   it("reports measured percentages for each qualifying interval", () => {
     expect(describeHostCpuSteal(40, 67)).toBe(
-      "40% host CPU steal in the lag window, 67% host CPU steal across the stall",
+      "40% host CPU steal in the lag window, 67% host CPU steal in the scheduler sample bracketing the stall",
     );
     expect(describeHostCpuSteal(30, 42)).toBe(
       "30% host CPU steal in the lag window",
     );
     expect(describeHostCpuSteal(undefined, 50)).toBe(
-      "50% host CPU steal across the stall",
+      "50% host CPU steal in the scheduler sample bracketing the stall",
     );
     expect(describeHostCpuSteal(29, 49)).toBeUndefined();
     expect(describeHostCpuSteal(undefined, undefined)).toBeUndefined();

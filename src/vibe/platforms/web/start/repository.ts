@@ -827,7 +827,7 @@ export class ServerStartRepository {
       const stallCaptureMs = EL_LAG_WARN_MS - STALL_TICK_MS;
       interface SchedulerSample {
         counters: Awaited<ReturnType<typeof readThreadSchedulerSample>>;
-        /** Host /proc/stat totals at the same moment (steal across a stall). */
+        /** Host /proc/stat totals used to measure steal between scheduler reads. */
         host: Awaited<ReturnType<typeof readHostCpuSample>>;
         readStartedAt: number;
         readElapsedMs: number;
@@ -936,7 +936,8 @@ export class ServerStartRepository {
                   : undefined,
                 afterReadMs: Math.round(sample.readElapsedMs),
                 afterStartedAfterStall: sample.readStartedAt >= now,
-                // The five-second host average can dilute a short burst.
+                // The read interval can include time outside the stall. It
+                // can still reveal bursts diluted by the five-second average.
                 stallHostCpuStealPct: bracketed
                   ? hostCpuStealPercent(before?.host, sample.host)
                   : undefined,
