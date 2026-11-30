@@ -11,6 +11,7 @@ import type { EndpointReturn } from "next-vibe/unified-ui/hooks/endpoint-types";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
 import { useMemo } from "react";
 
+import { isValidSkillLookupId } from "../../chat/slugify";
 import type { SkillGetResponseOutput } from "./definition";
 import definitions from "./definition";
 
@@ -28,6 +29,7 @@ export function useSkill(
   /** SSR-prefetched skill data - pre-populates React Query cache, skips initial fetch */
   initialData?: SkillGetResponseOutput | null,
 ): SkillEndpointReturn {
+  const canLookup = isValidSkillLookupId(skillId);
   const options = useMemo(
     () => ({
       read: {
@@ -36,15 +38,13 @@ export function useSkill(
           // Without it, SSR would fetch and render skill content that the client can't
           // match on initial render (no data yet) → hydration mismatch → blank flash.
           enabled:
-            !!skillId &&
-            skillId !== "null" &&
-            skillId !== "undefined" &&
+            canLookup &&
             ((initialData !== null && initialData !== undefined) ||
               typeof window !== "undefined"),
           refetchOnWindowFocus: false,
           staleTime: 5 * 60 * 1000, // 5 minutes
         },
-        urlPathParams: { id: skillId ?? "" },
+        urlPathParams: { id: canLookup ? (skillId ?? "") : "" },
         initialData: initialData ?? undefined,
       },
       update: {
@@ -54,7 +54,7 @@ export function useSkill(
         urlPathParams: { id: skillId ?? "" },
       },
     }),
-    [skillId, initialData],
+    [canLookup, skillId, initialData],
   );
   return useEndpoint(definitions, options, logger, user);
 }

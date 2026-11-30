@@ -53,6 +53,9 @@ export function ensureUniqueSlug(
  */
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Same character set the skill variant schema and slugify() produce. */
+const SKILL_SLUG_REGEX = /^[a-z0-9-]+$/;
+const MAX_SKILL_LOOKUP_ID_LENGTH = 256;
 
 export function isUuid(value: string): boolean {
   return UUID_REGEX.test(value);
@@ -165,6 +168,39 @@ export function formatSkillId(
     return skillId;
   }
   return `${skillId}${SKILL_VARIANT_SEPARATOR}${variantId}`;
+}
+
+/**
+ * True when a raw skill reference can match a real skill in GET /skills/[id]:
+ * resolves legacy aliases via parseSkillId, then requires a UUID or lowercase
+ * slug (and a slug variant if present, matching the variant schema), rejecting
+ * model-invented display names with whitespace, paths, literal
+ * "null"/"undefined", and removed bots.
+ */
+export function isValidSkillLookupId(
+  raw: string | null | undefined,
+): raw is string {
+  if (
+    !raw ||
+    raw === "null" ||
+    raw === "undefined" ||
+    raw.length > MAX_SKILL_LOOKUP_ID_LENGTH ||
+    /[\s/\\]/.test(raw)
+  ) {
+    return false;
+  }
+  const { skillId, variantId } = parseSkillId(raw);
+  if (!skillId || isRemovedSkillId(skillId)) {
+    return false;
+  }
+  const validBase = isUuid(skillId) || SKILL_SLUG_REGEX.test(skillId);
+  if (!validBase) {
+    return false;
+  }
+  if (variantId !== null && !SKILL_SLUG_REGEX.test(variantId)) {
+    return false;
+  }
+  return true;
 }
 
 /**

@@ -30,6 +30,7 @@ import {
 import { Icon } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icon-component";
 
 import { useModelSelectorState } from "../../../../chat/model-selector-state";
+import { isValidSkillLookupId } from "../../../../chat/slugify";
 import type { SkillGetResponseOutput } from "../../../../skills/[id]/definition";
 import { useSkill } from "../../../../skills/[id]/hooks";
 import { NO_SKILL_ID } from "../../../../skills/constants";
@@ -70,14 +71,23 @@ export function Selector({
 
   const isClient = useIsClient();
   const isModelOnly = skillId === NO_SKILL_ID;
+  // Saved tool cards can carry a model-invented skill reference (display name
+  // or path). Those can never match GET /skills/[id], so show the stored text
+  // instead of issuing a lookup that 404s on every page load.
+  const shouldLookupSkill = !isModelOnly && isValidSkillLookupId(skillId);
   const currentCharaterHook = useSkill(
-    isModelOnly ? undefined : skillId,
+    shouldLookupSkill ? skillId : undefined,
     user,
     logger,
     initialSkillData,
   );
   const currentSkill = currentCharaterHook.read?.data ?? null;
   const currentModel = useMemo(() => getChatModelById(modelId), [modelId]);
+  const displaySkillName =
+    !isModelOnly && isClient
+      ? (currentSkill?.name ??
+        (!shouldLookupSkill && skillId.trim() ? skillId : null))
+      : null;
 
   return (
     <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
@@ -108,20 +118,22 @@ export function Selector({
             className="flex min-w-0 items-center gap-2"
             suppressHydrationWarning
           >
-            {!isModelOnly && isClient && currentSkill?.name ? (
+            {displaySkillName ? (
               <>
                 <Span className="truncate font-medium leading-5">
-                  {currentSkill.name}
+                  {displaySkillName}
                 </Span>
-                <Span className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted-foreground">
-                  {currentModel?.icon ? (
-                    <Icon
-                      icon={currentModel.icon}
-                      className="h-3.5 w-3.5 shrink-0 opacity-80"
-                    />
-                  ) : null}
-                  <Span className="truncate">{currentModel?.name}</Span>
-                </Span>
+                {currentModel?.name && (
+                  <Span className="flex min-w-0 items-center gap-1.5 text-xs leading-5 text-muted-foreground">
+                    {currentModel.icon ? (
+                      <Icon
+                        icon={currentModel.icon}
+                        className="h-3.5 w-3.5 shrink-0 opacity-80"
+                      />
+                    ) : null}
+                    <Span className="truncate">{currentModel.name}</Span>
+                  </Span>
+                )}
               </>
             ) : (
               <Span className="truncate font-medium leading-5">
