@@ -53,6 +53,8 @@ interface RecentRequest {
   bytes?: number;
   /** Upstream Content-Length, when sent */
   contentLength?: number;
+  /** Start of an outstanding read from Bun's native response stream. */
+  nativeReadStartedAt?: number;
   /**
    * Body handed to the client as the native upstream stream: `bytes` is the
    * declared length, not a count (the proxy never touches the chunks).
@@ -78,6 +80,15 @@ const LARGE_RESPONSE_BYTES = 1024 * 1024;
 const PASSTHROUGH_DIRECT_BYTES = LARGE_RESPONSE_BYTES;
 const LARGE_RESPONSE_KEEP_MS = 5_000;
 const finishedLargeResponses: (RecentRequest & { endedAt: number })[] = [];
+const SLOW_NATIVE_READ_MS = 50;
+const MAX_RECENT_NATIVE_READS = 12;
+const recentNativeReads: {
+  method: string;
+  path: string;
+  startedAt: number;
+  endedAt: number;
+  bytesRead: number;
+}[] = [];
 
 /** Route without ids or opaque tokens (the query is never stored). */
 function routeClass(path: string): string {
@@ -117,6 +128,44 @@ export function summarizeLargeResponses(
     }
   }
   return shown.length > 0 ? shown.slice(0, 6).join("; ") : undefined;
+}
+
+/**
+ * Native body reads overlapping a timer stall, including small and chunked
+ * responses that do not qualify for the large response report. The read
+ * window includes upstream wait and is not a measure of CPU time.
+ */
+export function summarizeNativeBodyReads(
+  from: number,
+  to: number,
+): string | undefined {
+  const reads: { overlapMs: number; detail: string }[] = [];
+  for (const read of recentNativeReads) {
+    const overlapMs =
+      Math.min(read.endedAt, to) - Math.max(read.startedAt, from);
+    if (overlapMs > 0) {
+      reads.push({
+        overlapMs,
+        detail: `${read.method} ${read.path} ${String(read.endedAt - read.startedAt)}ms read (${String(read.bytesRead)} bytes)`,
+      });
+    }
+  }
+  for (const entry of inFlightRequests.values()) {
+    const startedAt = entry.nativeReadStartedAt;
+    if (startedAt !== undefined && to - startedAt >= SLOW_NATIVE_READ_MS) {
+      reads.push({
+        overlapMs: to - Math.max(startedAt, from),
+        detail: `${entry.method} ${routeClass(entry.path)} ${String(to - startedAt)}ms pending read`,
+      });
+    }
+  }
+  return reads.length > 0
+    ? reads
+        .toSorted((a, b) => b.overlapMs - a.overlapMs)
+        .slice(0, 4)
+        .map((read) => read.detail)
+        .join("; ")
+    : undefined;
 }
 
 /** Rolling log of the last N proxied requests — dumped on first ECONNREFUSED. */
@@ -644,6 +693,11 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
       // Pull-based with a zero high-water mark: the next upstream chunk is
       // only read when the client has drained the previous one.
       async pull(streamController): Promise<void> {
+        const startedAt = Date.now();
+        if (tracked) {
+          tracked.nativeReadStartedAt = startedAt;
+        }
+        let bytesRead = 0;
         try {
           const { done, value } = await reader.read();
           // cancel() can run while this pull awaits the upstream.
@@ -659,6 +713,7 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
           if (tracked) {
             tracked.bytes = (tracked.bytes ?? 0) + value.byteLength;
           }
+          bytesRead = value.byteLength;
           streamController.enqueue(value);
         } catch (error) {
           if (finished) {
@@ -685,6 +740,23 @@ async function fetchUpstream(a: FetchUpstreamArgs): Promise<Response | null> {
             elapsedMs: Date.now() - a.proxyStartMs,
           });
           streamController.error(error);
+        } finally {
+          if (tracked) {
+            delete tracked.nativeReadStartedAt;
+            const endedAt = Date.now();
+            if (endedAt - startedAt >= SLOW_NATIVE_READ_MS) {
+              recentNativeReads.push({
+                method: tracked.method,
+                path: routeClass(tracked.path),
+                startedAt,
+                endedAt,
+                bytesRead,
+              });
+              if (recentNativeReads.length > MAX_RECENT_NATIVE_READS) {
+                recentNativeReads.shift();
+              }
+            }
+          }
         }
       },
       async cancel(reason): Promise<void> {

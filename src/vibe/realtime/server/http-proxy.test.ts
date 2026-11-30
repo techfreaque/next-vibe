@@ -21,7 +21,11 @@ import { defaultLocale } from "../../core/i18n/core/config";
 import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import { readProxyTimingHeader } from "../core/proxy-timing";
-import { handleHttpProxy, summarizeInFlightRequests } from "./http-proxy";
+import {
+  handleHttpProxy,
+  summarizeInFlightRequests,
+  summarizeNativeBodyReads,
+} from "./http-proxy";
 
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -757,8 +761,9 @@ it("lets an open page response continue streaming past the header deadline", asy
       ),
   });
   try {
+    const startedAt = Date.now();
     const response = await handleHttpProxy(
-      new Request("http://localhost/en-US/story"),
+      new Request("http://localhost/en-US/story?probe=fixture-private"),
       {
         nextPort: streaming.port ?? 0,
         pageRenderTimeoutMs: 100,
@@ -769,6 +774,13 @@ it("lets an open page response continue streaming past the header deadline", asy
     expect(response.status).toBe(200);
     expect(summarizeInFlightRequests()).toContain("GET /en-US/story");
     expect(await response.text()).toBe("first last");
+    const windowEnd = Date.now();
+    const bodyReads = summarizeNativeBodyReads(startedAt, windowEnd);
+    expect(bodyReads).toMatch(/GET \/en-US\/story \d+ms read \(4 bytes\)/);
+    expect(bodyReads).not.toContain("fixture-private");
+    expect(
+      summarizeNativeBodyReads(windowEnd + 1, windowEnd + 5),
+    ).toBeUndefined();
   } finally {
     await streaming.stop(true);
   }

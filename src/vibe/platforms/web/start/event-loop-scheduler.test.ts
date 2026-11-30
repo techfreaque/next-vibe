@@ -9,6 +9,7 @@ import {
   parseHostCpuSample,
   readSchedulerAfterStall,
   readThreadSchedulerSample,
+  schedulerReadBeforeStall,
   schedulerReadWindow,
   schedulerStallBounds,
   threadSchedulerDelta,
@@ -117,6 +118,24 @@ describe("describeSchedulerEvidence", () => {
 });
 
 describe("scheduler sample coverage", () => {
+  it("keeps the last complete pre-stall read when a newer read overlaps", () => {
+    const preceding = { readStartedAt: 10, readElapsedMs: 8 };
+    const overlapping = { readStartedAt: 45, readElapsedMs: 90 };
+    const trailing = { readStartedAt: 252, readElapsedMs: 12 };
+    const before = schedulerReadBeforeStall(overlapping, preceding, 50);
+    expect(before).toBe(preceding);
+    expect(schedulerReadWindow(before, trailing, 50, 250)).toEqual({
+      coverage: "bracketed",
+      outsideStallMs: 54,
+    });
+    expect(schedulerReadBeforeStall(overlapping, preceding, 135)).toBe(
+      overlapping,
+    );
+    expect(schedulerReadBeforeStall(overlapping, preceding, 17)).toBe(
+      overlapping,
+    );
+  });
+
   it("starts a trailing read if the ticker shared a read already in flight", async () => {
     const pending = { readStartedAt: 50, readElapsedMs: 221 };
     const trailing = { readStartedAt: 272, readElapsedMs: 6 };

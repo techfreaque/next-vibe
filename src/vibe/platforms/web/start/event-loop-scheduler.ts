@@ -126,6 +126,20 @@ interface SchedulerReadTiming {
   readElapsedMs: number;
 }
 
+/** Use the preceding read if the latest one completed inside the stall. */
+export function schedulerReadBeforeStall<T extends SchedulerReadTiming>(
+  latest: T | undefined,
+  preceding: T | undefined,
+  stallStartedAt: number,
+): T | undefined {
+  return latest &&
+    latest.readStartedAt + latest.readElapsedMs > stallStartedAt &&
+    preceding &&
+    preceding.readStartedAt + preceding.readElapsedMs <= stallStartedAt
+    ? preceding
+    : latest;
+}
+
 /** The ticker may share a pending read that started before the stall ended. */
 export async function readSchedulerAfterStall<T extends SchedulerReadTiming>(
   pending: Promise<T>,

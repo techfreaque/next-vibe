@@ -69,6 +69,7 @@ import { takeWsActivitySummary } from "../../../realtime/server/activity";
 import {
   summarizeInFlightRequests,
   summarizeLargeResponses,
+  summarizeNativeBodyReads,
   summarizeRecentRequests,
 } from "../../../realtime/server/http-proxy";
 import { TASK_WATCHDOG_SWEEP_ALIAS } from "../../../tasks/watchdog/constants";
@@ -103,6 +104,7 @@ import {
   readHostCpuSample,
   readSchedulerAfterStall,
   readThreadSchedulerSample,
+  schedulerReadBeforeStall,
   schedulerReadWindow,
   schedulerStallBounds,
   threadSchedulerDelta,
@@ -830,6 +832,7 @@ export class ServerStartRepository {
         readElapsedMs: number;
       }
       let lastSchedulerSample: SchedulerSample | undefined;
+      let precedingSchedulerSample: SchedulerSample | undefined;
       let schedulerRead: Promise<SchedulerSample> | undefined;
       const sampleScheduler = (): Promise<SchedulerSample> => {
         if (schedulerRead) {
@@ -841,6 +844,7 @@ export class ServerStartRepository {
           readHostCpuSample(),
         ]).then(([counters, host]) => {
           const readElapsedMs = performance.now() - readStartedAt;
+          precedingSchedulerSample = lastSchedulerSample;
           lastSchedulerSample = {
             counters,
             host,
@@ -877,6 +881,7 @@ export class ServerStartRepository {
         taskOverlaps: { label: string; overlapMs: number }[];
         recentRequests: string;
         largeResponses: string | undefined;
+        nativeBodyReads: string | undefined;
         pgResultDecodes: ReturnType<typeof summarizePgResultDecodes>;
       } | null = null;
       const stallTicker = setInterval(() => {
@@ -885,9 +890,13 @@ export class ServerStartRepository {
         lastTickAt = now;
         maxTickerDelayMs = Math.max(maxTickerDelayMs, stallMs);
         tickerSamples++;
-        const previousSchedulerSample = lastSchedulerSample;
         const nextSchedulerSample = sampleScheduler();
         if (stallMs >= stallCaptureMs && stallMs > (worstStall?.ms ?? 0)) {
+          const before = schedulerReadBeforeStall(
+            lastSchedulerSample,
+            precedingSchedulerSample,
+            now - stallMs,
+          );
           const endedAt = Date.now();
           const startedAt = endedAt - stallMs;
           // Running now, or finished up to 1 s before the stall began: the
@@ -906,12 +915,11 @@ export class ServerStartRepository {
               now,
             ).then((sample) => {
               const readWindow = schedulerReadWindow(
-                previousSchedulerSample,
+                before,
                 sample,
                 now - stallMs,
                 now,
               );
-              const before = previousSchedulerSample;
               const bracketed = readWindow.coverage === "bracketed";
               return {
                 counters: bracketed
@@ -938,6 +946,7 @@ export class ServerStartRepository {
             taskOverlaps: probed?.overlaps ?? [],
             recentRequests: summarizeRecentRequests(),
             largeResponses: summarizeLargeResponses(startedAt, endedAt),
+            nativeBodyReads: summarizeNativeBodyReads(startedAt, endedAt),
             pgResultDecodes: summarizePgResultDecodes(startedAt, endedAt),
           };
           // Close the sampling window that covered the stall now, so its
@@ -1134,6 +1143,7 @@ export class ServerStartRepository {
             recentRequests: stall?.recentRequests,
             // Multi-MB proxied bodies near the stall (route + bytes, no URL)
             largeResponses: stall?.largeResponses,
+            nativeBodyReads: stall?.nativeBodyReads,
             largePgDispatches: stall
               ? largePgDispatchesDuring(stall.startedAt, stall.endedAt)
               : undefined,
