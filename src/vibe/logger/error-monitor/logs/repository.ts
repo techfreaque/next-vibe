@@ -679,6 +679,22 @@ export class ErrorLogsRepository {
     return rows;
   }
 
+  private static unmatchedStatusSelector(
+    selectorKind: "id" | "fingerprint" | "fingerprints" | "similarTo",
+    selectorCount: number,
+    logger: EndpointLogger,
+    t: ErrorLogsT,
+  ): ResponseType<ErrorLogsPatchResponseOutput> {
+    logger.warn("[ErrorLogs] Status update selector matched no rows", {
+      selectorKind,
+      refusalDetail: { selectorCount, matchedRows: 0 },
+    });
+    return fail({
+      message: t("patch.errors.notFound.title"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
+  }
+
   static async updateStatus(
     data: ErrorLogsPatchRequestOutput,
     t: ErrorLogsT,
@@ -703,10 +719,12 @@ export class ErrorLogsRepository {
             .where(eq(errorLogs.fingerprint, data.similarTo))
             .limit(1);
           if (!target) {
-            return fail({
-              message: t("patch.errors.notFound.title"),
-              errorType: ErrorResponseTypes.NOT_FOUND,
-            });
+            return ErrorLogsRepository.unmatchedStatusSelector(
+              "similarTo",
+              1,
+              logger,
+              t,
+            );
           }
         }
         return success({
@@ -723,10 +741,12 @@ export class ErrorLogsRepository {
           .where(inArray(errorLogs.fingerprint, data.fingerprints))
           .returning({ fingerprint: errorLogs.fingerprint });
         if (updated.length === 0) {
-          return fail({
-            message: t("patch.errors.notFound.title"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
+          return ErrorLogsRepository.unmatchedStatusSelector(
+            "fingerprints",
+            data.fingerprints.length,
+            logger,
+            t,
+          );
         }
         return success({
           responseFingerprint: updated.map((r) => r.fingerprint).join(","),
@@ -756,10 +776,7 @@ export class ErrorLogsRepository {
         }
         fingerprint = matches[0]?.fingerprint;
         if (!fingerprint) {
-          return fail({
-            message: t("patch.errors.notFound.title"),
-            errorType: ErrorResponseTypes.NOT_FOUND,
-          });
+          return ErrorLogsRepository.unmatchedStatusSelector("id", 1, logger, t);
         }
       }
       if (!fingerprint) {
@@ -783,10 +800,12 @@ export class ErrorLogsRepository {
         // Fingerprint matched no row - report it instead of a false success,
         // which previously made a typo'd/stale fingerprint indistinguishable
         // from a real update (both rendered the same "success" response).
-        return fail({
-          message: t("patch.errors.notFound.title"),
-          errorType: ErrorResponseTypes.NOT_FOUND,
-        });
+        return ErrorLogsRepository.unmatchedStatusSelector(
+          data.fingerprint ? "fingerprint" : "id",
+          1,
+          logger,
+          t,
+        );
       }
 
       return success({

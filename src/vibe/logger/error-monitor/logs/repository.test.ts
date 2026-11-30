@@ -1,13 +1,14 @@
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 
 import { defaultLocale } from "../../../core/i18n/core/config";
+import { ErrorResponseTypes } from "../../../core/route/response.schema";
 import { AnalyticsRange } from "../../../unified-ui/analytics/enum";
 import { createEndpointLogger } from "../../server";
 import type { recordErrorLogDaily as RecordErrorLogDaily } from "../daily";
 import { errorLogs } from "../db";
-import { GET } from "./definition";
+import { type ErrorLogsPatchRequestOutput, GET } from "./definition";
 import {
   ErrorLogSourceFilter,
   ErrorLogStatusFilter,
@@ -266,6 +267,37 @@ it("resolves several fingerprints at once and reopens them", async () => {
   );
   expect(reopened.success && reopened.data.affectedRows).toBe(2);
 });
+
+it.each([
+  ["id", { id: "00000000", resolved: true }, 1],
+  ["fingerprint", { fingerprint: "missing-fingerprint", resolved: true }, 1],
+  [
+    "fingerprints",
+    { fingerprints: ["missing-one", "missing-two"], resolved: true },
+    2,
+  ],
+  ["similarTo", { similarTo: "missing-reference", resolved: true }, 1],
+] satisfies Array<[string, ErrorLogsPatchRequestOutput, number]>)(
+  "reports a missing %s selector without logging its values",
+  async (selectorKind, selector, selectorCount) => {
+    const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
+    try {
+      const result = await ErrorLogsRepository.updateStatus(selector, t, logger);
+      expect(result).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.NOT_FOUND,
+      });
+      expect(warning.mock.calls).toEqual([
+        [
+          "[ErrorLogs] Status update selector matched no rows",
+          { selectorKind, refusalDetail: { selectorCount, matchedRows: 0 } },
+        ],
+      ]);
+    } finally {
+      warning.mockRestore();
+    }
+  },
+);
 
 it("groups classes with the same message and resolves the whole group", async () => {
   await db.insert(errorLogs).values([
