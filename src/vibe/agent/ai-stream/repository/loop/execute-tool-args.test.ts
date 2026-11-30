@@ -225,6 +225,52 @@ describe("normalizeExecuteToolArgs", () => {
     });
   });
 
+  it("unwraps a repeated local target envelope for Cortex write and tool help", () => {
+    for (const args of [
+      {
+        toolName: "cortex-write",
+        input: { path: "/documents/note.md", content: "Example" },
+        callbackMode: "wait",
+      },
+      {
+        toolName: "tool-help",
+        input: { toolName: "cortex-read" },
+        callbackMode: "wait",
+      },
+    ]) {
+      expect(
+        normalizeExecuteToolArgs({
+          ...args,
+          input: { toolName: args.toolName, input: args.input },
+        }),
+      ).toEqual(args);
+    }
+  });
+
+  it("keeps dispatch controls on repeated envelopes for validation", () => {
+    const input = { path: "/documents/note.md", content: "Example" };
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "cortex-write",
+        input: { toolName: "cortex-write", input, callbackMode: "detach" },
+      }),
+    ).toEqual({
+      toolName: "cortex-write",
+      input: { input, callbackMode: "detach" },
+    });
+    expect(
+      normalizeExecuteToolArgs({
+        toolName: "cortex-write",
+        input: { toolName: "cortex-write", input },
+        instanceId: "remote",
+      }),
+    ).toEqual({
+      toolName: "cortex-write",
+      input: { input },
+      instanceId: "remote",
+    });
+  });
+
   it("leaves conflicting toolName inside input for validation", () => {
     const conflicting = {
       toolName: "cortex-list",

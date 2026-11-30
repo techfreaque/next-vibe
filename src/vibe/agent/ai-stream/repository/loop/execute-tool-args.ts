@@ -26,6 +26,7 @@
  * all) still produce the validation error the model learns from.
  */
 
+import { CORTEX_WRITE_ALIAS } from "next-vibe/agent/cortex/constants";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import {
   CallbackModeDB,
@@ -258,7 +259,20 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     isRecord(targetInput) &&
     targetInput["toolName"] === targetTool
   ) {
-    out = { ...out, input: without(targetInput, "toolName") };
+    const repeatedInput = targetInput["input"];
+    // OpenRouter repeated the entire target envelope for these tools. Their
+    // schemas have no `input` field, so the exact two-key envelope is unambiguous.
+    const hasRepeatedEnvelope =
+      (targetTool === CORTEX_WRITE_ALIAS || targetTool === TOOL_HELP_ALIAS) &&
+      out["instanceId"] === undefined &&
+      Object.keys(targetInput).length === 2 &&
+      isRecord(repeatedInput);
+    out = {
+      ...out,
+      input: hasRepeatedEnvelope
+        ? repeatedInput
+        : without(targetInput, "toolName"),
+    };
   }
 
   // Target fields beside the envelope (minimax-m3.1-flash, prod 2026-11-30:
