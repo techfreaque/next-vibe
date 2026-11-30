@@ -1010,7 +1010,7 @@
     "instanceId": "local",
     "category": "credits",
     "tags": ["crediti", "saldo"],
-    "aliases": ["credits-balance"],
+    "aliases": ["credits-balance", "credits"],
     "credits": 0
   },
   {

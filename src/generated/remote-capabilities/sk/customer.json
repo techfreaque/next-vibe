@@ -1010,7 +1010,7 @@
     "instanceId": "local",
     "category": "credits",
     "tags": ["kredity", "zostatok"],
-    "aliases": ["credits-balance"],
+    "aliases": ["credits-balance", "credits"],
     "credits": 0
   },
   {

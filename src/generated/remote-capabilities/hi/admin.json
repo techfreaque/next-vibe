@@ -102145,7 +102145,7 @@
     "instanceId": "local",
     "category": "credits",
     "tags": ["क्रेडिट", "बैलेंस"],
-    "aliases": ["credits-balance"],
+    "aliases": ["credits-balance", "credits"],
     "credits": 0
   },
   {

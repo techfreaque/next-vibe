@@ -4465,7 +4465,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.customer",
       "enums.userRole.admin",
     ],
-    aliases: [],
+    aliases: ["credits"],
     title: "Get Credit Balance",
     titleShort: "Balance",
     description: "Retrieve current user's credit balance with breakdown",

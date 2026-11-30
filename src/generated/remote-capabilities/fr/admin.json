@@ -102151,7 +102151,7 @@
     "instanceId": "local",
     "category": "credits",
     "tags": ["crédits", "solde"],
-    "aliases": ["credits-balance"],
+    "aliases": ["credits-balance", "credits"],
     "credits": 0
   },
   {

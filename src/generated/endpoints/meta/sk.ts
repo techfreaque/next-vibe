@@ -4482,7 +4482,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.customer",
       "enums.userRole.admin",
     ],
-    aliases: [],
+    aliases: ["credits"],
     title: "Získať zostatok kreditov",
     titleShort: "Zostatok",
     description: "Načíta aktuálny zostatok kreditov podľa zdrojov",

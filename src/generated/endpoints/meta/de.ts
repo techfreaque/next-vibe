@@ -4482,7 +4482,7 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.customer",
       "enums.userRole.admin",
     ],
-    aliases: [],
+    aliases: ["credits"],
     title: "Credit-Guthaben abrufen",
     titleShort: "Guthaben",
     description: "Aktuelles Credit-Guthaben mit Aufschlüsselung abrufen",

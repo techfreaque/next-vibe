@@ -102145,7 +102145,7 @@
     "instanceId": "local",
     "category": "credits",
     "tags": ["credits", "guthaben"],
-    "aliases": ["credits-balance"],
+    "aliases": ["credits-balance", "credits"],
     "credits": 0
   },
   {
