@@ -427,7 +427,10 @@ it("reports the encoding of an invalid wrapped string without storing its conten
   );
   expect(warning?.[1]).toMatchObject({
     issueKind: "wrapper-input-not-object",
-    toolValidationTurnEvidence: { wrapperInputEncoding: "plain-text" },
+    toolValidationTurnEvidence: {
+      source: "recorded-input",
+      wrapperInputEncoding: "plain-text",
+    },
   });
   expect(JSON.stringify(warning)).not.toContain("private plain text");
 });
@@ -531,7 +534,7 @@ it("shows the correct envelope for a recursive execute-tool call", async () => {
 
 it("preserves a target validation error and lets the model correct an endLoop call", async () => {
   const missingTitle = { toolName: "rename-thread", callbackMode: "endLoop" };
-  const { loop, replay, dispatch, stored } = makeRenameReplay([
+  const { loop, replay, dispatch, stored, warnings } = makeRenameReplay([
     { answer: "Hello!", args: missingTitle },
     { args: rename },
   ]);
@@ -564,6 +567,15 @@ it("preserves a target validation error and lets the model correct an endLoop ca
     error: { errorType: ErrorResponseTypes.VALIDATION_ERROR },
   });
   expect(stored.mock.calls[0]?.[0].toolCall.args).toEqual(missingTitle);
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    toolValidationTurnEvidence: {
+      source: "tool-result",
+      responseErrorKey: ErrorResponseTypes.VALIDATION_ERROR.errorKey,
+    },
+  });
 });
 
 it("classifies a rejected nested wrapper by the repaired envelope", async () => {

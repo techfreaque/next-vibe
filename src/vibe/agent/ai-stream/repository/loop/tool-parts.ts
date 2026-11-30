@@ -172,6 +172,14 @@ function logValidationFailure(
   state: StreamLoopState,
   call: ToolCall,
   issues: string,
+  evidence: {
+    source:
+      | "recorded-input"
+      | "provider-input"
+      | "tool-result"
+      | "fallback-result";
+    response?: ErrorResponseType;
+  },
 ): string {
   const raw = call.rawArgs ?? call.args;
   const wire = takeToolCallWireEvidence(
@@ -194,6 +202,9 @@ function logValidationFailure(
       : validationIssueKind(call.toolName, raw),
     args: toolArgsForLog(raw),
     toolValidationTurnEvidence: {
+      source: evidence.source,
+      responseErrorKey: evidence.response?.errorType.errorKey,
+      causeErrorKey: evidence.response?.cause?.errorType.errorKey,
       issues: invalidJson ? detail : safeToolIssues(detail, raw),
       wrapperInputEncoding:
         call.toolName === EXECUTE_TOOL_ALIAS
@@ -460,7 +471,10 @@ export async function onToolResult(
     toolError?.errorType.errorKey ===
     ErrorResponseTypes.VALIDATION_ERROR.errorKey
   ) {
-    logValidationFailure(state, toolCallData.toolCall, toolError.message);
+    logValidationFailure(state, toolCallData.toolCall, toolError.message, {
+      source: "tool-result",
+      response: toolError,
+    });
   } else {
     applyEndLoop(state, toolCallData.toolCall);
   }
@@ -774,7 +788,9 @@ export async function onToolError(
         state,
         {
           ...part,
-          error: logValidationFailure(state, recoveredToolCall, issues),
+          error: logValidationFailure(state, recoveredToolCall, issues, {
+            source: "provider-input",
+          }),
         },
         toolMessageId,
         recovered,
@@ -791,6 +807,7 @@ export async function onToolError(
       state,
       toolCallData.toolCall,
       pendingToolMessage.validationIssues,
+      { source: "recorded-input" },
     );
     return emitOriginalToolError(
       state,
@@ -997,7 +1014,10 @@ export async function onToolError(
       errorResponse.errorType.errorKey ===
       ErrorResponseTypes.VALIDATION_ERROR.errorKey
     ) {
-      logValidationFailure(state, toolCallData.toolCall, errorResponse.message);
+      logValidationFailure(state, toolCallData.toolCall, errorResponse.message, {
+        source: "fallback-result",
+        response: errorResponse,
+      });
     }
     const toolCallWithError: ToolCall = {
       ...toolCallData.toolCall,
