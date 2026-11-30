@@ -4,6 +4,7 @@ import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";
 
 export const DEGRADED_PUBLIC_DOCUMENT_HEADER = "x-vibe-leadless-document";
 export const VERIFIED_CRAWLER_HEADER = "x-vibe-verified-crawler";
+export const VERIFIED_CRAWLER_META_NAME = "vibe-verified-crawler";
 
 const markedResponses = new WeakSet<Response>();
 const verifiedCrawlerResponses = new WeakSet<Response>();

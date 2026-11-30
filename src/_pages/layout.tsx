@@ -14,12 +14,15 @@ import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { htmlLang } from "next-vibe/core/i18n/core/language-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import { VERIFIED_CRAWLER_META_NAME } from "next-vibe/platforms/web/middleware/public-document";
+import { isVerifiedCrawlerDocument } from "next-vibe/platforms/web/middleware/public-document.server";
 import { Body } from "next-vibe/ui/components/body";
 import { devanagari, inter } from "next-vibe/ui/components/font";
 import { Head } from "next-vibe/ui/components/head";
 import { Html } from "next-vibe/ui/components/html";
 import { JsonLd, type JsonLdNode } from "next-vibe/ui/components/json-ld";
 import { LinkTag } from "next-vibe/ui/components/link-tag";
+import { Meta } from "next-vibe/ui/components/meta";
 import { Outlet } from "next-vibe/ui/components/outlet";
 import { Script } from "next-vibe/ui/components/script";
 import { Scripts } from "next-vibe/ui/components/scripts";
@@ -102,6 +105,7 @@ interface RootLayoutData {
   emailNotice: Awaited<ReturnType<typeof sessionNoticeRecipient>>;
   theme: ThemePreference;
   availability: AgentEnvAvailability;
+  verifiedCrawler: boolean;
   children?: ReactNode;
 }
 
@@ -125,13 +129,21 @@ export async function tanstackLoader({
   const theme: ThemePreference =
     themeCookie === "light" || themeCookie === "system" ? themeCookie : "dark";
   const availability = await getEnvAvailability();
+  const verifiedCrawler = await isVerifiedCrawlerDocument();
   const structuredData = buildSiteStructuredData({
     locale,
     modelCount: getAvailableChatModelCount(false, availability),
     providerCount: getAvailableChatProviderCount(false, availability),
   });
 
-  return { locale, structuredData, theme, availability, emailNotice };
+  return {
+    locale,
+    structuredData,
+    theme,
+    availability,
+    emailNotice,
+    verifiedCrawler,
+  };
 }
 
 export function TanstackPage({
@@ -140,6 +152,7 @@ export function TanstackPage({
   emailNotice,
   theme,
   availability,
+  verifiedCrawler,
   children,
 }: RootLayoutData): JSX.Element {
   return (
@@ -152,6 +165,9 @@ export function TanstackPage({
       suppressHydrationWarning
     >
       <Head>
+        {verifiedCrawler && (
+          <Meta name={VERIFIED_CRAWLER_META_NAME} content="1" />
+        )}
         <LinkTag rel="manifest" href={`/api/${locale}/manifest`} />
         {/* Sync cookie → localStorage before next-themes reads it, preventing theme flash */}
         <Script
@@ -166,6 +182,7 @@ export function TanstackPage({
           locale={locale}
           theme={theme}
           availability={availability}
+          verifiedCrawler={verifiedCrawler}
         >
           {emailNotice && (
             <SessionEmailBanner

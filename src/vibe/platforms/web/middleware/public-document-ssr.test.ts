@@ -17,14 +17,15 @@ import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import {
   DEGRADED_PUBLIC_DOCUMENT_HEADER,
   VERIFIED_CRAWLER_HEADER,
+  VERIFIED_CRAWLER_META_NAME,
 } from "./public-document";
 
 const requestHeaders = new Headers();
 let requestPath = "/en-US/story";
 const readCookies = mock(() => new Map<string, { value: string }>());
 mock.module("next-vibe/ui/lib/headers", () => ({
-  headers: async () => requestHeaders,
-  getPathname: async () => requestPath,
+  headers: async (): Promise<Headers> => requestHeaders,
+  getPathname: async (): Promise<string> => requestPath,
   cookies: readCookies,
 }));
 
@@ -32,7 +33,7 @@ mock.module("next-vibe/ui/lib/headers", () => ({
 const navigation = { ...navigationModule };
 mock.module("next-vibe/ui/hooks/use-navigation", () => ({
   ...navigation,
-  useRouter: () => ({}),
+  useRouter: (): Record<string, never> => ({}),
 }));
 mock.module("next-vibe/ui/components/font", () => ({
   inter: { className: "", variable: "" },
@@ -116,6 +117,7 @@ it("renders marked public documents without a lead or optional database reads", 
   expect(root).toMatchObject({
     locale,
     theme: "dark",
+    verifiedCrawler: false,
     structuredData: { "@graph": expect.any(Array) },
   });
   expect(await loadLayout(pageParams)).toMatchObject({
@@ -232,4 +234,24 @@ it("resolves verified crawler documents as leadless public users without enablin
   ).rejects.toThrow("Public user");
 
   requestHeaders.delete(VERIFIED_CRAWLER_HEADER);
+});
+
+it("marks verified crawler HTML before starting browser telemetry", async () => {
+  const { tanstackLoader, TanstackPage } = await import("@/_pages/layout");
+  const params = Promise.resolve({ locale: defaultLocale });
+  requestHeaders.set(VERIFIED_CRAWLER_HEADER, "1");
+  try {
+    const crawler = await tanstackLoader({ params });
+    expect(crawler.verifiedCrawler).toBe(true);
+    expect(renderToStaticMarkup(TanstackPage(crawler))).toContain(
+      `<meta name="${VERIFIED_CRAWLER_META_NAME}" content="1"/>`,
+    );
+  } finally {
+    requestHeaders.delete(VERIFIED_CRAWLER_HEADER);
+  }
+  const visitor = await tanstackLoader({ params });
+  expect(visitor.verifiedCrawler).toBe(false);
+  expect(renderToStaticMarkup(TanstackPage(visitor))).not.toContain(
+    VERIFIED_CRAWLER_META_NAME,
+  );
 });

@@ -27,11 +27,13 @@ export function RootProviders({
   locale,
   theme,
   availability,
+  verifiedCrawler = false,
   children,
 }: {
   locale: CountryLanguage;
   theme?: ThemePreference;
   availability: AgentEnvAvailability;
+  verifiedCrawler?: boolean;
   children: ReactNode;
 }): JSX.Element {
   return (
@@ -48,8 +50,12 @@ export function RootProviders({
             <LocaleQueryRefresh />
             <RootAgentAvailability availability={availability}>
               <ErrorBoundary locale={locale}>{children}</ErrorBoundary>
-              <LeadTrackingProvider />
-              <WebVitalsProvider locale={locale} />
+              {!verifiedCrawler && (
+                <>
+                  <LeadTrackingProvider />
+                  <WebVitalsProvider locale={locale} />
+                </>
+              )}
               <TabIdentitySync />
               <Toaster />
             </RootAgentAvailability>

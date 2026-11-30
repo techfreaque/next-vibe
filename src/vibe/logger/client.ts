@@ -4,11 +4,13 @@
  * Import this in all client code: "use client" components, client hooks, etc.
  */
 
+import { querySelector } from "next-vibe/ui/lib/dom";
 import type { ModuleNamespace, ViteHotContext } from "vite/types/hot.d.ts";
 import { z } from "zod";
 
 import { type CountryLanguage, defaultLocale } from "../core/i18n/core/config";
 import { UserPermissionRole } from "../identity/roles/enum";
+import { VERIFIED_CRAWLER_META_NAME } from "../platforms/web/middleware/public-document";
 import { getClientReportContext } from "./client-context";
 import { createLogger } from "./create-logger";
 import { CLIENT_LOG_OCCURRENCES_KEY } from "./error-monitor/client-log/constants";
@@ -301,6 +303,13 @@ function reportToServer(
   locale: CountryLanguage,
   tabId: string | undefined,
 ): void {
+  // Verified crawler documents render without the lead that client-log requires.
+  if (
+    typeof document !== "undefined" &&
+    querySelector(`meta[name="${VERIFIED_CRAWLER_META_NAME}"][content="1"]`)
+  ) {
+    return;
+  }
   reportState.lastLocale = locale;
   const safeMessage = sanitizeLogText(message);
   const allMeta = error !== undefined ? [error, ...metadata] : metadata;

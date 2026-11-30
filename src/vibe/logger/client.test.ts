@@ -5,6 +5,8 @@
 
 import { afterAll, beforeAll, describe, expect, it, jest, mock } from "bun:test";
 
+import type { createClientLogger as clientLoggerFactory } from "./client";
+
 interface SentReport {
   level: string;
   message: string;
@@ -20,7 +22,7 @@ void mock.module("../unified-ui/hooks/mutation-executor", () => ({
   },
 }));
 
-let createClientLogger: typeof import("./client").createClientLogger;
+let createClientLogger: typeof clientLoggerFactory;
 
 /** Drain microtasks until `count` reports for `message` went out. */
 async function waitForSent(message: string, count: number): Promise<void> {
@@ -84,6 +86,27 @@ describe("client logger dedup", () => {
     await waitForSent("Distinct B", 1);
     await waitForSent("Distinct A", 2);
     expect(sent.filter((r) => r.message.startsWith("Distinct "))).toHaveLength(3);
+  });
+
+  it("keeps reports local on a verified crawler document", async () => {
+    const logger = createClientLogger(false, "en-US", "tab-1");
+    const querySelector = mock(() => ({ content: "1" }));
+    Object.defineProperty(globalThis, "document", {
+      configurable: true,
+      value: { querySelector },
+    });
+    try {
+      logger.error("Crawler fixture failure");
+      await waitForSent("Crawler fixture failure", 1);
+      expect(querySelector).toHaveBeenCalledWith(
+        'meta[name="vibe-verified-crawler"][content="1"]',
+      );
+      expect(
+        sent.filter((r) => r.message === "Crawler fixture failure"),
+      ).toHaveLength(0);
+    } finally {
+      Reflect.deleteProperty(globalThis, "document");
+    }
   });
 
   it("counts repeats that differ only in per-occurrence measurements", async () => {
