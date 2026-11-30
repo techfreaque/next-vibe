@@ -1,6 +1,6 @@
 /**
- * Copy-paste examples for the API reference. Language-independent: every
- * snippet is built from the live base URL so it works as printed.
+ * Copy-paste examples for the API reference. Requests use the live base URL
+ * or a download URL returned by the API.
  * Coding-tool setups live in src/api-keys/coding-tools.ts, not here.
  */
 
@@ -90,6 +90,7 @@ export interface DocsSnippets {
 export function buildDocsSnippets(baseUrl: string): DocsSnippets {
   const auth = `-H "Authorization: Bearer ${API_KEY_PLACEHOLDER}"`;
   const anthropicBaseUrl = toAnthropicBaseUrl(baseUrl);
+  const apiOrigin = new URL(baseUrl).origin;
   return {
     models: `curl ${baseUrl}/models \\
   ${auth}`,
@@ -421,7 +422,7 @@ print(next(block.text for block in reply.content if block.type == "text"))`,
   "created": 1767225600,
   "model": "${DOCS_IMAGE_MODEL}",
   "data": [
-    { "url": "${baseUrl}/media/3f9c.../image-1.png?expires=1767830400&sig=..." }
+    { "url": "<signed media URL>" }
   ],
   "credits_charged": 1.17
 }`,
@@ -479,7 +480,7 @@ audio.write_to_file("speech.mp3")`,
   "progress": 100,
   "seconds": "5",
   "size": "1280x720",
-  "url": "${baseUrl}/media/<threadId>/video.mp4?expires=1767830400&sig=<signature>",
+  "url": "<signed media URL>",
   "credits_charged": 42,
   "error": null
 }`,
@@ -505,12 +506,18 @@ curl ${baseUrl}/videos/${DOCS_VIDEO_ID}/content \\
 curl ${baseUrl}/music/${DOCS_MUSIC_ID}/content \\
   ${auth} \\
   -o track.mp3`,
-    mediaFile: `# Signed link from a response: works without a key for 7 days
-curl -o image.png "${baseUrl}/media/3f9c.../image-1.png?expires=1767830400&sig=..."
+    mediaFile: `SIGNED_MEDIA_URL='PASTE_URL_FROM_MEDIA_RESPONSE'
 
-# Same file with your key, any time
-curl -o image.png ${baseUrl}/media/3f9c.../image-1.png \\
-  ${auth}`,
+# Download with the signed URL within 7 days
+curl -o image.png -- "$SIGNED_MEDIA_URL"
+
+# Download with your key after the signed URL expires
+case "$SIGNED_MEDIA_URL" in
+  "${apiOrigin}/"*)
+    curl -o image.png ${auth} -- "\${SIGNED_MEDIA_URL%%\\?*}"
+    ;;
+  *) printf '%s\\n' 'Use a media URL from this API host.' >&2 ;;
+esac`,
     responsesNode: `const reply = await client.responses.create({
   model: "${DOCS_EXAMPLE_MODEL}",
   input: "Why is the sky blue?",
