@@ -73,6 +73,7 @@ import {
 } from "../core/constants";
 import type { InlineThinkEvent } from "../core/inline-think-splitter";
 import { computeOutputCap, type OutputCap } from "../core/output-cost-cap";
+import { recordOwnedRunProgress } from "../core/run-heartbeat";
 import {
   claimResultToolCallId,
   type PendingToolData,
@@ -783,6 +784,15 @@ export class StreamLoop implements StreamLoopState {
           FirstPartWatchdog.arm(this.p.ctx, () => this.firstPartTimeout());
         } else {
           FirstPartWatchdog.clear(this.p.ctx);
+        }
+        if (
+          ((part.type === "text-delta" || part.type === "reasoning-delta") &&
+            part.text.length > 0) ||
+          part.type === "tool-call" ||
+          part.type === "tool-result" ||
+          part.type === "finish-step"
+        ) {
+          recordOwnedRunProgress(this.p.toolExecutionContext.streamRunId);
         }
         const { shouldAbort } = await this.onPart(part);
 
