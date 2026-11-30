@@ -46,69 +46,86 @@ interface ScrappeyResponse {
   solution: { response: string; currentUrl: string; statusCode: number };
   timeElapsed: number;
 }
+
+const httpStatusSchema = z.number().int().min(100).max(599);
+const proxyBodyStatusSchema = z.enum(["success", "error", "failed", "failure"]);
+
 // Extract status evidence even when the HTTP status and body disagree.
 const proxyStatusSchema = z.object({
-  status: z
-    .enum(["success", "error", "failed", "failure"])
-    .optional()
-    .catch(undefined),
+  data: proxyBodyStatusSchema.optional().catch(undefined),
+  status: proxyBodyStatusSchema.optional().catch(undefined),
+  session: z.uuid().optional().catch(undefined),
+  error: z.string().max(512).optional().catch(undefined),
+  timeElapsed: z.number().nonnegative().optional().catch(undefined),
   solution: z
     .object({
-      statusCode: z.number().int().min(100).max(599).optional(),
-      verified: z.boolean().optional(),
+      statusCode: httpStatusSchema.optional().catch(undefined),
+      verified: z.boolean().optional().catch(undefined),
     })
-    .optional(),
+    .optional()
+    .catch(undefined),
 });
+
+const proxyPageSchema = z.object({
+  solution: z.object({
+    response: z.string().min(1),
+    currentUrl: z.string().min(1).optional().catch(undefined),
+    statusCode: httpStatusSchema,
+  }),
+});
+
 /** Scrappey render mode: a full browser (default) or a plain HTTP request. */
 type ScrapeMode = "browser" | "request";
 
-/** One scraper call inside a fetch, kept for the log row of its outcome. */
-export interface ScrapeAttempt {
-  mode: ScrapeMode;
-  ok: boolean;
-  elapsedMs: number;
-  deadlineMs: number;
-  deadlineFired: boolean;
+interface ScrapeResponseEvidence {
   headersMs?: number;
   bodyMs?: number;
-  proxyBodyRead?: "complete" | "deadline" | "stream-error";
+  proxyBodyRead?: "complete" | "deadline" | "stream-error" | "invalid-json";
   solutionVerified?: boolean;
   proxyRequestId?: string;
+  proxyEdgeRequestId?: string;
+  proxySessionId?: string;
+  proxyErrorCode?: string;
+  proxyReportedElapsedMs?: number;
   proxyBodyStatus?: string;
   transportCode?: string;
   failureStage?:
     | "proxy-headers"
     | "proxy-body"
     | "proxy-status"
+    | "proxy-result"
     | "target-status";
   upstreamStatus?: number;
   targetStatusCode?: number;
+}
+
+/** One scraper call inside a fetch, kept for the log row of its outcome. */
+export interface ScrapeAttempt extends ScrapeResponseEvidence {
+  mode: ScrapeMode;
+  ok: boolean;
+  startedAt: string;
+  elapsedMs: number;
+  deadlineMs: number;
+  deadlineFired: boolean;
   error?: string;
 }
 
 type FetchResult<T> =
   | { ok: true; data: T; scraperAttempts?: ScrapeAttempt[] }
-  | {
+  | (ScrapeResponseEvidence & {
       ok: false;
       /** Every scraper call this fetch made, in order. */
       scraperAttempts?: ScrapeAttempt[];
       error: string;
       isTimeout?: boolean;
-      upstreamStatus?: number;
       proxyElapsedMs?: number;
-      headersMs?: number;
-      bodyMs?: number;
-      transportCode?: string;
-      proxyBodyStatus?: string;
-      proxyRequestId?: string;
-      proxyBodyRead?: "complete" | "deadline" | "stream-error";
-      targetStatusCode?: number;
-      solutionVerified?: boolean;
       deadlineFired?: boolean;
-      failureStage?: ScrapeAttempt["failureStage"];
       /** The caller's input was unfetchable (bad URL, scraper answered 4xx). */
       isCallerError?: boolean;
-    };
+    });
+
+type ScrappeyAttemptResult = FetchResult<ScrappeyResponse> &
+  ScrapeResponseEvidence;
 
 /**
  * Loopback / private-network hosts. The fetch runs on a REMOTE scraper, so
@@ -492,6 +509,7 @@ class FetchUrlService {
     attempts: ScrapeAttempt[],
   ): Promise<FetchResult<ScrappeyResponse>> {
     const startedAt = performance.now();
+    const startedAtUtc = new Date().toISOString();
     const signal = AbortSignal.timeout(deadlineMs);
     const result = await this.requestScrappey(
       url,
@@ -500,35 +518,29 @@ class FetchUrlService {
       mode,
       allowTargetErrorHtml,
     );
-    attempts.push(
-      result.ok
-        ? {
-            mode,
-            ok: true,
-            elapsedMs: Math.round(performance.now() - startedAt),
-            deadlineMs,
-            deadlineFired: false,
-            targetStatusCode: result.data.solution.statusCode,
-          }
-        : {
-            mode,
-            ok: false,
-            elapsedMs: Math.round(performance.now() - startedAt),
-            deadlineMs,
-            deadlineFired: result.deadlineFired ?? signal.aborted,
-            failureStage: result.failureStage,
-            headersMs: result.headersMs,
-            bodyMs: result.bodyMs,
-            transportCode: result.transportCode,
-            proxyBodyRead: result.proxyBodyRead,
-            proxyBodyStatus: result.proxyBodyStatus,
-            proxyRequestId: result.proxyRequestId,
-            solutionVerified: result.solutionVerified,
-            upstreamStatus: result.upstreamStatus,
-            targetStatusCode: result.targetStatusCode,
-            error: result.error,
-          },
-    );
+    attempts.push({
+      mode,
+      ok: result.ok,
+      startedAt: startedAtUtc,
+      elapsedMs: Math.round(performance.now() - startedAt),
+      deadlineMs,
+      deadlineFired: (!result.ok && result.deadlineFired) || signal.aborted,
+      failureStage: result.failureStage,
+      headersMs: result.headersMs,
+      bodyMs: result.bodyMs,
+      transportCode: result.transportCode,
+      proxyBodyRead: result.proxyBodyRead,
+      proxyBodyStatus: result.proxyBodyStatus,
+      proxyRequestId: result.proxyRequestId,
+      proxyEdgeRequestId: result.proxyEdgeRequestId,
+      proxySessionId: result.proxySessionId,
+      proxyErrorCode: result.proxyErrorCode,
+      proxyReportedElapsedMs: result.proxyReportedElapsedMs,
+      solutionVerified: result.solutionVerified,
+      upstreamStatus: result.upstreamStatus,
+      targetStatusCode: result.targetStatusCode,
+      error: result.ok ? undefined : result.error,
+    });
     return result;
   }
 
@@ -538,11 +550,10 @@ class FetchUrlService {
     fetchImpl: typeof globalThis.fetch,
     mode: ScrapeMode,
     allowTargetErrorHtml: boolean,
-  ): Promise<FetchResult<ScrappeyResponse>> {
+  ): Promise<ScrappeyAttemptResult> {
     const apiUrl = `${this.SCRAPPEY_API_URL}?key=${agentEnv.SCRAPPEY_API_KEY}`;
     const proxyStartedAt = performance.now();
-    let upstreamStatus: number | undefined;
-    let headersAt: number | undefined;
+    const evidence: ScrapeResponseEvidence = {};
 
     try {
       const response = await fetchImpl(apiUrl, {
@@ -558,54 +569,72 @@ class FetchUrlService {
         }),
         signal,
       });
-      headersAt = performance.now();
-      const headersMs = Math.round(headersAt - proxyStartedAt);
-      upstreamStatus = response.status;
-      const proxyRequestId = response.headers
+      const headersAt = performance.now();
+      evidence.headersMs = Math.round(headersAt - proxyStartedAt);
+      evidence.upstreamStatus = response.status;
+      evidence.proxyRequestId = response.headers
         .get("x-request-id")
         ?.match(/^[a-zA-Z0-9._:-]{1,128}$/)?.[0];
+      evidence.proxyEdgeRequestId = response.headers
+        .get("cf-ray")
+        ?.match(/^[a-f0-9]{16}-[A-Z]{3}$/)?.[0];
+
+      // Error bodies can contain target content, cookies and proxy details.
+      // Keep only documented correlation and outcome fields.
+      let raw: string | undefined;
+      try {
+        raw = await response.text();
+        evidence.proxyBodyRead = "complete";
+      } catch (error) {
+        evidence.proxyBodyRead = signal.aborted ? "deadline" : "stream-error";
+        if (error instanceof Error) {
+          evidence.transportCode = scraperTransportCode(error);
+        }
+      }
+      evidence.bodyMs = Math.round(performance.now() - headersAt);
+
+      let page: z.infer<typeof proxyPageSchema> | undefined;
+      if (
+        raw !== undefined &&
+        (response.ok ||
+          (raw.length <= 64_000 && raw.trimStart().startsWith("{")))
+      ) {
+        try {
+          const body = JSON.parse(raw);
+          const status = proxyStatusSchema.safeParse(body).data;
+          evidence.proxyBodyStatus = status?.data ?? status?.status;
+          evidence.proxySessionId = status?.session;
+          evidence.proxyReportedElapsedMs = status?.timeElapsed;
+          evidence.proxyErrorCode = status?.error?.match(/\bCODE-\d{4}\b/)?.[0];
+          evidence.targetStatusCode = status?.solution?.statusCode;
+          evidence.solutionVerified = status?.solution?.verified;
+          if (response.ok) {
+            page = proxyPageSchema.safeParse(body).data;
+          }
+        } catch {
+          evidence.proxyBodyRead = "invalid-json";
+        }
+      }
+
+      const failure = {
+        ...evidence,
+        proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
+        deadlineFired: signal.aborted,
+      };
 
       if (!response.ok) {
-        // Error bodies can contain the proxy IP and location or the scraped
-        // page itself. Only report validated outcome fields.
-        let proxyBodyRead: "complete" | "deadline" | "stream-error" =
-          "complete";
-        const raw = await response.text().catch(() => {
-          proxyBodyRead = signal.aborted ? "deadline" : "stream-error";
-          return "";
-        });
-        let statusEvidence: z.infer<typeof proxyStatusSchema> | undefined;
-        if (raw.length <= 64_000 && raw.trimStart().startsWith("{")) {
-          try {
-            statusEvidence = proxyStatusSchema.safeParse(JSON.parse(raw)).data;
-          } catch {
-            // The upstream can return malformed JSON or truncate its error page.
-          }
-        }
-        const targetStatus = statusEvidence?.solution?.statusCode;
-        const target = targetStatus
-          ? `Target HTTP ${targetStatus}.`
+        const target = evidence.targetStatusCode
+          ? `Target HTTP ${evidence.targetStatusCode}.`
           : "No target HTTP status reported.";
         const verification =
-          statusEvidence?.solution?.verified === false
+          evidence.solutionVerified === false
             ? " Scraper solution unverified."
             : "";
         return {
+          ...failure,
           ok: false,
           // eslint-disable-next-line i18next/no-literal-string
           error: `Scrappey HTTP ${response.status}. ${target}${verification}`,
-          upstreamStatus: response.status,
-          headersMs,
-          bodyMs: Math.round(performance.now() - headersAt),
-          proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
-          deadlineFired: signal.aborted,
-          proxyBodyStatus: statusEvidence?.status,
-          // Keep the scraper's correlation ID with each failed mode. A retry
-          // is a separate request, even when both return HTTP 500.
-          proxyRequestId,
-          proxyBodyRead,
-          targetStatusCode: statusEvidence?.solution?.statusCode,
-          solutionVerified: statusEvidence?.solution?.verified,
           failureStage: "proxy-status",
           // Scrappey's status is about OUR API call, not the target page (a
           // page 404 comes back as 200 + solution.statusCode). Only a rejected
@@ -615,74 +644,85 @@ class FetchUrlService {
         };
       }
 
-      const data = (await response.json()) as ScrappeyResponse;
-
-      const targetStatusCode =
-        proxyStatusSchema.safeParse(data).data?.solution?.statusCode;
-      if (
-        targetStatusCode !== undefined &&
-        targetStatusCode >= 400 &&
-        (!allowTargetErrorHtml || !data.solution?.response)
-      ) {
+      const targetStatusCode = evidence.targetStatusCode;
+      const targetRejected =
+        targetStatusCode !== undefined && targetStatusCode >= 400;
+      const rawTargetPage =
+        targetRejected &&
+        targetStatusCode !== 407 &&
+        allowTargetErrorHtml &&
+        page !== undefined;
+      if (targetRejected && !rawTargetPage) {
         return {
+          ...failure,
           ok: false,
           // eslint-disable-next-line i18next/no-literal-string
           error: `Target HTTP ${targetStatusCode}.`,
-          upstreamStatus,
-          headersMs,
-          bodyMs: Math.round(performance.now() - headersAt),
-          proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
-          deadlineFired: signal.aborted,
-          proxyRequestId,
-          proxyBodyRead: "complete",
-          targetStatusCode,
           failureStage: "target-status",
         };
       }
 
-      if (!data.solution?.response) {
+      const reportedFailure =
+        evidence.proxyBodyStatus !== undefined &&
+        evidence.proxyBodyStatus !== "success";
+      if (
+        !rawTargetPage &&
+        (reportedFailure || evidence.solutionVerified === false)
+      ) {
         return {
+          ...failure,
+          ok: false,
+          error: reportedFailure
+            ? "Scrappey reported a failed request"
+            : "Scrappey could not verify the page",
+          failureStage: "proxy-result",
+        };
+      }
+
+      if (!page) {
+        return {
+          ...failure,
           ok: false,
           // eslint-disable-next-line i18next/no-literal-string
           error: "No content received from Scrappey API",
-          upstreamStatus,
-          headersMs,
-          bodyMs: Math.round(performance.now() - headersAt),
-          targetStatusCode,
-          proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
-          deadlineFired: signal.aborted,
+          isTimeout: evidence.proxyBodyRead === "deadline",
           failureStage: "proxy-body",
         };
       }
 
-      return { ok: true, data };
-    } catch (error) {
-      // AbortSignal.timeout rejects with TimeoutError, a plain abort with
-      // AbortError: both mean this attempt's deadline fired.
-      const isTimeout =
-        error instanceof Error &&
-        (error.name === "AbortError" || error.name === "TimeoutError");
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
       return {
+        ...evidence,
+        ok: true,
+        data: {
+          solution: {
+            ...page.solution,
+            currentUrl: page.solution.currentUrl ?? url,
+          },
+          timeElapsed:
+            evidence.proxyReportedElapsedMs ?? failure.proxyElapsedMs,
+        },
+      };
+    } catch (error) {
+      // Transport messages may echo the authenticated scraper URL.
+      const isTimeout =
+        signal.aborted ||
+        (error instanceof Error &&
+          (error.name === "AbortError" || error.name === "TimeoutError"));
+      return {
+        ...evidence,
         ok: false,
-        error: `Failed to fetch from Scrappey: ${errorMessage}`,
-        headersMs:
-          headersAt === undefined
-            ? undefined
-            : Math.round(headersAt - proxyStartedAt),
-        bodyMs:
-          headersAt === undefined
-            ? undefined
-            : Math.round(performance.now() - headersAt),
+        error: isTimeout
+          ? "Scrappey request timed out"
+          : "Scrappey request failed",
         transportCode:
           error instanceof Error ? scraperTransportCode(error) : undefined,
         proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
         deadlineFired: signal.aborted,
         isTimeout,
-        upstreamStatus,
         failureStage:
-          upstreamStatus === undefined ? "proxy-headers" : "proxy-body",
+          evidence.upstreamStatus === undefined
+            ? "proxy-headers"
+            : "proxy-body",
       };
     }
   }
