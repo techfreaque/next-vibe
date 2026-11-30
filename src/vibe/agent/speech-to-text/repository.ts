@@ -68,6 +68,7 @@ import {
   getBestSttModel,
   type SttModelSelection,
 } from "./models";
+import { MIN_STT_AUDIO_BYTES } from "./recording";
 /**
  * Map from MIME type to file extension for Eden AI filename hints.
  * Eden AI uses the filename extension as an additional format signal on top of Content-Type.
@@ -143,12 +144,7 @@ export class SpeechToTextRepository {
   /** Timeout for each Eden AI poll fetch (ms) */
   private static readonly POLL_FETCH_TIMEOUT_MS = 15_000;
 
-  /**
-   * Below this a recording holds no audio: an empty mp4/webm container is
-   * ~0.7 KB (iOS Safari sent 772 bytes and 0 bytes, prod 2026-11-17, both
-   * rejected by Eden as "too short" / "failed to extract media metadata").
-   */
-  static readonly MIN_AUDIO_BYTES = 1024;
+  static readonly MIN_AUDIO_BYTES = MIN_STT_AUDIO_BYTES;
 
   /** Provider wording for an empty or sub-0.1 s recording. */
   private static readonly TOO_SHORT_PATTERN =

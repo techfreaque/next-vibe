@@ -182,13 +182,17 @@ export function useVoiceRecording({
     }
 
     logger.debug("Direct submit: Getting audio blob");
-    const audioFile = await stopRecordingAndGetBlob();
+    const result = await stopRecordingAndGetBlob();
 
-    if (!audioFile) {
+    if (!result) {
       logger.error("Direct submit: Failed to get audio file");
       return;
     }
+    if (result.status === "too-short") {
+      return;
+    }
 
+    const audioFile = result.file;
     logger.debug("Direct submit: Sending audio", {
       fileSize: audioFile.size,
       fileType: audioFile.type,

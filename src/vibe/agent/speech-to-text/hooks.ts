@@ -23,6 +23,7 @@ import {
   scopedTranslation as chatScopedTranslation,
 } from "../chat/i18n";
 import speechToTextDefinitions from "./definition";
+import { type DirectRecordingResult, finishDirectRecording } from "./recording";
 
 /** Machine-readable context for a user-visible STT failure (for logging). */
 export interface SttErrorDetails {
@@ -49,8 +50,8 @@ interface UseEdenAISpeechReturn {
   isProcessing: boolean;
   startRecording: () => Promise<void>;
   stopRecording: () => void;
-  /** Stop recording and return raw audio blob without transcribing */
-  stopRecordingAndGetBlob: () => Promise<File | null>;
+  /** Stop recording and validate the raw audio without transcribing. */
+  stopRecordingAndGetBlob: () => Promise<DirectRecordingResult | null>;
   /** Cancel recording and discard all audio data */
   cancelRecording: () => void;
   pauseRecording: () => void;
@@ -705,7 +706,7 @@ export function useEdenAISpeech({
    * Used for direct audio submission to ai-stream
    */
   const stopRecordingAndGetBlob =
-    useCallback(async (): Promise<File | null> => {
+    useCallback(async (): Promise<DirectRecordingResult | null> => {
       logger.debug("STT: Stop recording and get blob called");
 
       if (!mediaRecorderRef.current || !isRecording) {
@@ -761,13 +762,19 @@ export function useEdenAISpeech({
 
           // Note: Don't restore handler since we nullified mediaRecorderRef
 
-          resolve(audioFile);
+          resolve(
+            finishDirectRecording(audioFile, () => {
+              const message = t("hooks.stt.audio-too-short");
+              setError(message);
+              onError?.(message);
+            }),
+          );
         };
 
         // Stop recording to trigger onstop
         mediaRecorder.stop();
       });
-    }, [isRecording, logger]);
+    }, [isRecording, logger, onError, t]);
 
   const pauseRecording = useCallback((): void => {
     logger.debug("STT: Pause recording called");
