@@ -259,6 +259,7 @@ export class MessageRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<MessageDeleteResponseOutput>> {
     try {
+      const actor = user.isPublic ? "guest" : "authenticated";
       // Get thread
       const [thread] = await db
         .select()
@@ -267,6 +268,10 @@ export class MessageRepository {
         .limit(1);
 
       if (!thread) {
+        logger.warn("[Chat] Thread missing for message request", {
+          operation: "delete-message",
+          actor,
+        });
         return fail({
           message: t("delete.errors.threadNotFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
@@ -294,6 +299,11 @@ export class MessageRepository {
         .limit(1);
 
       if (!existingMessage) {
+        logger.warn("[Chat] Message missing from thread during delete", {
+          operation: "delete-message",
+          actor,
+          rootFolder: thread.rootFolderId,
+        });
         return fail({
           message: t("delete.errors.messageNotFound.title"),
           errorType: ErrorResponseTypes.NOT_FOUND,
