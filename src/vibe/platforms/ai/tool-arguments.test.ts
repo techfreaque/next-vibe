@@ -1,3 +1,4 @@
+import { asSchema } from "ai";
 import { describe, expect, it, spyOn } from "bun:test";
 import {
   DefaultFolderId,
@@ -147,6 +148,61 @@ describe("model tool arguments", () => {
       "Always provide path. To replace matching text, use find and replace together. " +
         "To replace a range of lines, use startLine, endLine, and newContent together.",
     );
+  });
+
+  it("requires a skill or favorite in a model's nested ai-run call", async () => {
+    const user: JwtPrivatePayloadType = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserRole.CUSTOMER],
+    };
+    const readInferenceState = spyOn(
+      inferenceState,
+      "getInstanceInferenceState",
+    ).mockResolvedValue({ hasSystem: false, forceSystem: false });
+    const result = await loadTools({
+      requestedTools: ["ai-run"],
+      locale: defaultLocale,
+      logger: createEndpointLogger(false, defaultLocale),
+      systemPrompt: "offline fixture",
+      toolExecutionContext: rootlessToolExecutionContext(),
+      user,
+    }).finally(() => readInferenceState.mockRestore());
+
+    const tool = result.tools?.["execute-tool"];
+    expect(tool).toBeDefined();
+    expect(result.systemPrompt).toContain(
+      "Include an existing skill or favoriteId inside input",
+    );
+    const schema = asSchema(tool?.inputSchema);
+    const input = {
+      prompt: "Delegate the offline fixture.",
+      instructions: "Use one paragraph.",
+      maxTurns: 2,
+      rootFolderId: DefaultFolderId.INCOGNITO,
+    };
+    const invalid = await schema.validate?.({ toolName: "ai-run", input });
+    expect(invalid).toMatchObject({ success: false });
+    if (invalid?.success === false) {
+      expect(invalid.error.message).toContain(
+        "Include an existing skill or favoriteId inside input",
+      );
+    }
+    for (const modelSource of [{ skill: "fixture" }, { favoriteId: "fixture" }]) {
+      expect(
+        await schema.validate?.({
+          toolName: "agent-run",
+          input: { ...input, ...modelSource },
+        }),
+      ).toMatchObject({ success: true });
+    }
+    expect(
+      await schema.validate?.({
+        toolName: "ai-run",
+        input: { ...input, skill: "  " },
+      }),
+    ).toMatchObject({ success: false });
   });
 
   it("reports an unrecognized flag without silently changing it to wait", () => {

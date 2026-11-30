@@ -15,6 +15,10 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 import { claimExecuteToolCallId } from "../../agent/ai-stream/repository/core/stream";
 import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
 import {
+  AI_RUN_ALIAS,
+  hasAiRunModelSource,
+} from "../../agent/ai-stream/run/constants";
+import {
   FOLDER_ALLOWS_REMOTE_TOOLS,
   FOLDER_BLOCKED_CALLBACK_MODES,
 } from "../../agent/chat/config";
@@ -579,6 +583,14 @@ type PendingToolEntry =
     : never;
 
 const allCallbackModes = ["detach", "wakeUp", "endLoop", "approve"];
+const AI_RUN_MODEL_SOURCE_HINT =
+  "Include an existing skill or favoriteId inside input to select the model for ai-run.";
+const aiRunModelSourceSchema = z
+  .object({
+    skill: z.string().optional(),
+    favoriteId: z.string().optional(),
+  })
+  .refine(hasAiRunModelSource);
 
 /**
  * Generate Zod input schema from endpoint fields
@@ -677,7 +689,21 @@ export async function modelTargetIssues(
       ),
     );
   }
-  return unknownToolFields(toolInputToJsonSchema(schema), modelInput, "input");
+  const issues = unknownToolFields(
+    toolInputToJsonSchema(schema),
+    modelInput,
+    "input",
+  );
+  if (
+    source === "model" &&
+    endpoint.aliases?.includes(AI_RUN_ALIAS) &&
+    !aiRunModelSourceSchema.safeParse(modelInput).success
+  ) {
+    // The AI field schema omits model and is rebuilt from individual fields.
+    // Restore this endpoint's cross-field requirement for model arguments.
+    issues.push(AI_RUN_MODEL_SOURCE_HINT);
+  }
+  return issues;
 }
 
 /**
@@ -745,8 +771,10 @@ function buildToolCatalog(
   for (const e of localEntries) {
     const confirm = e.requiresConfirmation ? " [confirm]" : "";
     const credits = e.credits > 0 ? ` | ${e.credits} credits` : "";
+    const sourceHint =
+      e.preferredName === AI_RUN_ALIAS ? ` ${AI_RUN_MODEL_SOURCE_HINT}` : "";
     lines.push(
-      `${e.preferredName}${confirm} — ${e.description} | input: ${e.schemaSummary}${credits}`,
+      `${e.preferredName}${confirm} — ${e.description}${sourceHint} | input: ${e.schemaSummary}${credits}`,
     );
   }
   if (remoteEntries.length > 0) {
