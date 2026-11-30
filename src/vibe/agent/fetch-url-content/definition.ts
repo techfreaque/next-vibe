@@ -23,6 +23,7 @@ import { FEATURE_COSTS } from "@/products/repository-client";
 
 import { FETCH_URL_ALIAS, FETCH_URL_SHORT_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
+import { publicFetchUrlSchema } from "./public-url";
 
 /**
  * GET /fetch_url_content - Fetch and convert URL content to markdown
@@ -79,7 +80,7 @@ const { GET } = createEndpoint({
         description: "get.fields.url.description" as const,
         placeholder: "get.fields.url.placeholder" as const,
         columns: 12,
-        schema: z.string().url().min(1),
+        schema: publicFetchUrlSchema,
       }),
 
       query: requestField(scopedTranslation, {

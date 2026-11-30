@@ -24,7 +24,11 @@ import {
 } from "../../agent/chat/config";
 import { withMediaMarkdownLink } from "../../agent/chat/storage/storage-url";
 import { getEnvAvailability } from "../../agent/env-availability";
+import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
+import { publicFetchUrlSchema } from "../../agent/fetch-url-content/public-url";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
+import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
+import { viewImageToolReferenceSchema } from "../../agent/view-image/reference";
 import {
   endpointToToolName,
   getPreferredToolName,
@@ -720,6 +724,25 @@ export async function modelTargetIssues(
     modelInput,
     "input",
   );
+  if (
+    modelInput &&
+    typeof modelInput === "object" &&
+    !Array.isArray(modelInput) &&
+    !(modelInput instanceof Date) &&
+    Object.hasOwn(modelInput, "url")
+  ) {
+    const urlSchema = endpoint.aliases?.includes(FETCH_URL_ALIAS)
+      ? publicFetchUrlSchema
+      : endpoint.aliases?.includes(AGENT_VIEW_IMAGE_ALIAS)
+        ? viewImageToolReferenceSchema
+        : null;
+    const urlResult = urlSchema?.safeParse(modelInput["url"]);
+    if (urlResult && !urlResult.success) {
+      issues.push(
+        ...urlResult.error.issues.map((issue) => `input.url: ${issue.message}`),
+      );
+    }
+  }
   if (source === "model" && endpoint.aliases?.includes(AI_RUN_ALIAS)) {
     // The AI field schema omits model and is rebuilt from individual fields.
     // Restore this endpoint's cross-field requirement for model arguments.
@@ -854,6 +877,8 @@ export async function loadTools(params: {
     };
   }
 
+  let stage = "model-availability";
+  let activeTool: string | null = null;
   try {
     const toolNames = params.requestedTools ?? [];
 
@@ -880,7 +905,17 @@ export async function loadTools(params: {
     );
 
     // ── Local tools — build toolsMeta + catalog entries ───────────────────────
-    const loaded = await Promise.all(localToolNames.map((n) => getEndpoint(n)));
+    stage = "local-endpoint-discovery";
+    const loaded: CreateApiEndpointAny[] = [];
+    for (const name of localToolNames) {
+      activeTool = name;
+      const endpoint = await getEndpoint(name);
+      if (endpoint) {
+        loaded.push(endpoint);
+      }
+    }
+    activeTool = null;
+    stage = "local-endpoint-permissions";
     const enabledEndpoints = loaded.filter(
       (e): e is CreateApiEndpointAny =>
         e !== null &&
@@ -906,7 +941,9 @@ export async function loadTools(params: {
       requiresConfirmation: boolean;
     }> = [];
 
+    stage = "local-tool-catalog";
     for (const endpoint of enabledEndpoints) {
+      activeTool = getPreferredToolName(endpoint);
       const internalToolName = endpointToToolName(endpoint);
       const preferredToolName = getPreferredToolName(endpoint);
 
@@ -956,6 +993,8 @@ export async function loadTools(params: {
       credits: number;
     }> = [];
 
+    activeTool = null;
+    stage = "remote-tool-catalog";
     if (
       remoteToolNames.length > 0 &&
       !params.user.isPublic &&
@@ -1034,6 +1073,8 @@ export async function loadTools(params: {
     // ── Single execute-tool CoreTool ───────────────────────────────────────────
     // All tool calls go through execute-tool. The AI knows available tools via
     // the catalog injected into the system prompt below.
+    activeTool = EXECUTE_TOOL_ALIAS;
+    stage = "dispatch-endpoint-discovery";
     if (!executeToolEndpoint) {
       // execute-tool was not in the requested list — load it directly (it must always be available)
       const etEndpoint = await getEndpoint(EXECUTE_TOOL_ALIAS);
@@ -1054,6 +1095,7 @@ export async function loadTools(params: {
       };
     }
 
+    stage = "dispatch-tool-schema";
     const executeTool = createToolFromEndpoint(executeToolEndpoint, {
       user: params.user,
       locale: params.locale,
@@ -1068,6 +1110,7 @@ export async function loadTools(params: {
     };
 
     // ── Inject tool catalog into system prompt ─────────────────────────────────
+    stage = "dispatch-json-schema";
     const executeToolSchema = await asSchema(executeTool.inputSchema)
       .jsonSchema;
     const catalogText = buildToolCatalog(
@@ -1085,8 +1128,12 @@ export async function loadTools(params: {
 
     return { tools, toolsMeta, systemPrompt: enrichedSystemPrompt };
   } catch (error) {
-    params.logger.error("Failed to load tools", {
-      error: parseError(error).message,
+    params.logger.error("Failed to load tools", parseError(error), {
+      stage,
+      toolAlias:
+        activeTool && /^[a-z\d_-]{1,120}$/i.test(activeTool)
+          ? activeTool
+          : null,
     });
     return {
       tools: undefined,

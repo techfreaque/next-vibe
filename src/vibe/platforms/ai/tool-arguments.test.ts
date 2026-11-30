@@ -9,6 +9,7 @@ import type {
   JwtPrivatePayloadType,
   JWTPublicPayloadType,
 } from "next-vibe/identity/auth/types";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
@@ -16,6 +17,9 @@ import { z } from "zod";
 import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
 import { CallbackModeDB } from "../../execute-tool/constants";
 import * as inferenceState from "../../remote-connection/inference-state";
+import * as endpoints from "@/generated/endpoints/endpoint";
+import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
+import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   rawToolArgumentSchema,
@@ -42,6 +46,66 @@ const rename = z.object({
 });
 
 describe("model tool arguments", () => {
+  it("keeps the exception and tool alias when a definition fails to load", async () => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const error = new TypeError("Invalid tool definition");
+    const readInferenceState = spyOn(
+      inferenceState,
+      "getInstanceInferenceState",
+    ).mockResolvedValue({ hasSystem: false, forceSystem: false });
+    const readEndpoint = spyOn(endpoints, "getEndpoint").mockRejectedValueOnce(
+      error,
+    );
+    const logError = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const result = await loadTools({
+        requestedTools: ["rename-thread"],
+        locale: defaultLocale,
+        logger,
+        systemPrompt: "offline fixture",
+        toolExecutionContext: rootlessToolExecutionContext(),
+        user: {
+          isPublic: true,
+          leadId: crypto.randomUUID(),
+          roles: [UserPermissionRole.PUBLIC],
+        },
+      });
+      expect(result.tools).toBeUndefined();
+      expect(logError).toHaveBeenCalledWith("Failed to load tools", error, {
+        stage: "local-endpoint-discovery",
+        toolAlias: "rename-thread",
+      });
+    } finally {
+      readInferenceState.mockRestore();
+      readEndpoint.mockRestore();
+      logError.mockRestore();
+    }
+  });
+
+  it("guides the model to public fetch targets and stored image references", async () => {
+    const user = {
+      isPublic: true,
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.PUBLIC],
+    } satisfies JwtPayloadType;
+    for (const url of ["https://localhost./private", "http://192.168.10.1/"]) {
+      expect(await modelTargetIssues(FETCH_URL_ALIAS, { url }, user)).toEqual([
+        expect.stringContaining("Use a public HTTP or HTTPS page URL"),
+      ]);
+    }
+    const url = "https://example.test/screen.png";
+    expect(await modelTargetIssues(FETCH_URL_ALIAS, { url }, user)).toEqual([]);
+    expect(
+      await modelTargetIssues(AGENT_VIEW_IMAGE_ALIAS, { url }, user),
+    ).toEqual([
+      expect.stringContaining("Copy the image URL from a previous tool result"),
+    ]);
+    const stored =
+      "/api/en-GLOBAL/vibe/agent/chat/threads/files/thread-123/screenshot.png";
+    expect(
+      await modelTargetIssues(AGENT_VIEW_IMAGE_ALIAS, { url: stored }, user),
+    ).toEqual([]);
+  });
   it("tells a guest to omit a callback mode the tool schema never offered", () => {
     const guestDispatch = dispatch.omit({ callbackMode: true });
     const guestArguments = rawToolArgumentSchema(
@@ -232,7 +296,10 @@ describe("model tool arguments", () => {
         "Include an existing skill or favoriteId inside input",
       );
     }
-    for (const modelSource of [{ skill: "fixture" }, { favoriteId: "fixture" }]) {
+    for (const modelSource of [
+      { skill: "fixture" },
+      { favoriteId: "fixture" },
+    ]) {
       expect(
         await schema.validate?.({
           toolName: "agent-run",

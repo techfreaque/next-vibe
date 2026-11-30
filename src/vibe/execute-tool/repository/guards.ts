@@ -10,7 +10,10 @@ import type {
   ToolExecutionContext,
 } from "next-vibe/core/execution-context";
 
-import { getPreferredName } from "../../core/core-utils/path";
+import {
+  getPreferredName,
+  getPreferredToolName,
+} from "../../core/core-utils/path";
 import type { ResponseType } from "../../core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -19,6 +22,7 @@ import {
 } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { httpValidationEvidence } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import type { AiT } from "../../platforms/ai/i18n";
 import { Platform } from "../../platforms/platforms";
@@ -348,7 +352,17 @@ export class ExecuteToolGuards {
       const { FOLDER_DENIED_TOOL_IDS } =
         await import("../../agent/chat/config");
       const canonicalToolName = getPreferredName(toolName);
+      const { getEndpoint } = await import("@/generated/endpoints/endpoint");
+      const target = await getEndpoint(canonicalToolName).catch(
+        () => undefined,
+      );
       logger.warn("[RouteExecute] execute-tool denied by permission cascade", {
+        targetAlias: target ? getPreferredToolName(target) : "[unrecognized]",
+        targetRequiredRoles: target?.allowedRoles ?? null,
+        targetLookupFailed: target === undefined,
+        callerPlatform: ctx.platform,
+        callerRoles: user.roles,
+        ...httpValidationEvidence(logger),
         toolName,
         canonicalToolName,
         folderDeniesTarget: (

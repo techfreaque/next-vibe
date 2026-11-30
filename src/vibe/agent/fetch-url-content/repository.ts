@@ -29,6 +29,7 @@ import type { FetchUrlContentGetResponseOutput } from "./definition";
 import { htmlToMarkdown } from "./html-to-markdown";
 import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
+import { fetchUrlRejection, PUBLIC_FETCH_URL_HINT } from "./public-url";
 
 interface TruncateResult {
   content: string;
@@ -131,6 +132,7 @@ type FetchResult<T> =
       deadlineFired?: boolean;
       /** The caller's input was unfetchable (bad URL, scraper answered 4xx). */
       isCallerError?: boolean;
+      urlRejection?: NonNullable<ReturnType<typeof fetchUrlRejection>>;
     });
 
 type ScrappeyAttemptResult = FetchResult<ScrappeyResponse> &
@@ -139,58 +141,6 @@ type ScrappeyAttemptResult = FetchResult<ScrappeyResponse> &
 interface CacheLookupEvidence {
   elapsedMs: number;
   outcome: "hit" | "miss" | "deadline" | "read-failed";
-}
-
-/**
- * Loopback / private-network hosts. The fetch runs on a REMOTE scraper, so
- * these can never resolve to anything the caller means (models try to fetch
- * the app's own `http://localhost:3000/api/...` routes).
- */
-function isPrivateHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
-  if (
-    host === "localhost" ||
-    host.endsWith(".localhost") ||
-    host.endsWith(".local") ||
-    host === "0.0.0.0" ||
-    host === "::" ||
-    host === "::1"
-  ) {
-    return true;
-  }
-  // IPv6 unique-local (fc00::/7), link-local (fe80::/10), IPv4-mapped (::ffff:)
-  if (host.includes(":")) {
-    if (/^f[cd][0-9a-f]{0,2}:/.test(host) || /^fe[89ab][0-9a-f]?:/.test(host)) {
-      return true;
-    }
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(host);
-    if (mapped?.[1]) {
-      return isPrivateHost(mapped[1]);
-    }
-    // WHATWG URL normalizes ::ffff:127.0.0.1 to ::ffff:7f00:1
-    const mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(host);
-    if (mappedHex?.[1] && mappedHex[2]) {
-      const hi = Number.parseInt(mappedHex[1], 16);
-      const lo = Number.parseInt(mappedHex[2], 16);
-      return isPrivateHost(`${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`);
-    }
-    return false;
-  }
-  const octets = host.split(".").map(Number);
-  if (octets.length !== 4 || octets.some((o) => !Number.isInteger(o))) {
-    return false;
-  }
-  const a = octets[0] ?? -1;
-  const b = octets[1] ?? -1;
-  return (
-    a === 127 ||
-    a === 10 ||
-    (a === 192 && b === 168) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 169 && b === 254) ||
-    (a === 100 && b >= 64 && b <= 127) ||
-    a === 0
-  );
 }
 
 // ─── Constants ───────────────────────────────────────────────────────────────
@@ -268,7 +218,10 @@ async function readFromCacheWithinBudget(
     }, CACHE_LOOKUP_DEADLINE_MS);
   });
   try {
-    return await Promise.race([readFromCache(url, controller.signal), deadline]);
+    return await Promise.race([
+      readFromCache(url, controller.signal),
+      deadline,
+    ]);
   } finally {
     clearTimeout(timer);
   }
@@ -468,7 +421,9 @@ class FetchUrlService {
   async fetchUrl(
     url: string,
     fetchImpl: typeof globalThis.fetch,
-  ): Promise<FetchResult<FetchUrlResult> & { cacheLookup?: CacheLookupEvidence }> {
+  ): Promise<
+    FetchResult<FetchUrlResult> & { cacheLookup?: CacheLookupEvidence }
+  > {
     const validateResult = this.validateUrl(url);
     if (!validateResult.ok) {
       return validateResult;
@@ -732,7 +687,9 @@ class FetchUrlService {
             );
           }
           if (response.ok) {
-            const parsed = proxyPageSchema.safeParse(body, { reportInput: true });
+            const parsed = proxyPageSchema.safeParse(body, {
+              reportInput: true,
+            });
             if (parsed.success) {
               page = parsed.data;
             } else {
@@ -931,37 +888,15 @@ class FetchUrlService {
   }
 
   private validateUrl(url: string): FetchResult<void> {
-    if (!url || url.trim().length === 0) {
-      return { ok: false, error: "URL cannot be empty" };
-    }
-
-    try {
-      const urlObj = new URL(url);
-      if (!["http:", "https:"].includes(urlObj.protocol)) {
-        return {
+    const refusal = fetchUrlRejection(url);
+    return refusal
+      ? {
           ok: false,
-          error: "Only HTTP and HTTPS URLs are allowed",
+          error: PUBLIC_FETCH_URL_HINT,
           isCallerError: true,
-        };
-      }
-      if (isPrivateHost(urlObj.hostname)) {
-        return {
-          ok: false,
-          // eslint-disable-next-line i18next/no-literal-string
-          error: `${urlObj.hostname} is a local/private address - the page is fetched from the public internet, so only public URLs work`,
-          isCallerError: true,
-        };
-      }
-      return { ok: true, data: undefined };
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      return {
-        ok: false,
-        error: `Invalid URL format: ${errorMessage}`,
-        isCallerError: true,
-      };
-    }
+          urlRejection: refusal,
+        }
+      : { ok: true, data: undefined };
   }
 }
 
@@ -1030,30 +965,34 @@ export class FetchUrlContentRepository {
       // stage, status, elapsed, deadline). Deadline and caller-input failures
       // stay warn, scraper failures (5xx, empty solution, conversion) error.
       const isWarn = result.isTimeout === true || result.isCallerError;
-      (isWarn ? logger.warn : logger.error).bind(logger)("Fetch URL error", {
-        provider: "scrappey",
-        scraperMode: result.scraperAttempts?.at(-1)?.mode ?? null,
-        attemptCount: result.scraperAttempts?.length ?? 0,
-        phases,
-        cacheLookup: result.cacheLookup && { ...result.cacheLookup },
-        scrapeCallerContext,
-        error: result.error,
-        isTimeout: result.isTimeout ?? false,
-        isCallerError: result.isCallerError ?? false,
-        timeoutMs: fetchService.TIMEOUT,
-        proxyElapsedMs: result.proxyElapsedMs,
-        proxyBodyStatus: result.proxyBodyStatus,
-        proxyBodyRead: result.proxyBodyRead,
-        proxyPageIssues: result.proxyPageIssues,
-        invalidTargetStatusShape: result.invalidTargetStatusShape,
-        targetStatusCode: result.targetStatusCode,
-        solutionVerified: result.solutionVerified,
-        deadlineFired: result.deadlineFired,
-        elapsedMs: Date.now() - startedAt,
-        upstreamStatus: result.upstreamStatus,
-        failureStage: result.failureStage,
-        targetHost,
-      });
+      (isWarn ? logger.warn : logger.error).bind(logger)(
+        result.urlRejection ? "[Fetch URL] Target rejected" : "Fetch URL error",
+        {
+          urlRejection: result.urlRejection,
+          provider: "scrappey",
+          scraperMode: result.scraperAttempts?.at(-1)?.mode ?? null,
+          attemptCount: result.scraperAttempts?.length ?? 0,
+          phases,
+          cacheLookup: result.cacheLookup && { ...result.cacheLookup },
+          scrapeCallerContext,
+          error: result.error,
+          isTimeout: result.isTimeout ?? false,
+          isCallerError: result.isCallerError ?? false,
+          timeoutMs: fetchService.TIMEOUT,
+          proxyElapsedMs: result.proxyElapsedMs,
+          proxyBodyStatus: result.proxyBodyStatus,
+          proxyBodyRead: result.proxyBodyRead,
+          proxyPageIssues: result.proxyPageIssues,
+          invalidTargetStatusShape: result.invalidTargetStatusShape,
+          targetStatusCode: result.targetStatusCode,
+          solutionVerified: result.solutionVerified,
+          deadlineFired: result.deadlineFired,
+          elapsedMs: Date.now() - startedAt,
+          upstreamStatus: result.upstreamStatus,
+          failureStage: result.failureStage,
+          targetHost: result.urlRejection ? undefined : targetHost,
+        },
+      );
 
       if (result.isCallerError) {
         return fail({
