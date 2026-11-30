@@ -10,6 +10,8 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
  */
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import type { SshWriteFailure } from "./ssh";
+
 export interface VirtualReadResult {
   content: string;
   nodeType: "file" | "dir";
@@ -39,6 +41,8 @@ export interface VirtualWriteResult {
   path: string;
   created: boolean;
 }
+
+export type VirtualSshWriteFailure = SshWriteFailure | "admin-required";
 
 export interface VirtualDeleteResult {
   path: string;
@@ -217,6 +221,7 @@ export async function resolveVirtualWrite(
   path: string,
   content: string,
   mountPrefix: string,
+  onSshFailure?: (failure: VirtualSshWriteFailure) => void,
 ): Promise<VirtualWriteResult | null> {
   switch (mountPrefix) {
     case "/skills": {
@@ -226,9 +231,15 @@ export async function resolveVirtualWrite(
     case "/ssh": {
       const { writeSshPath } = await import("./ssh");
       if (!isSshAllowed(ctx.user)) {
+        onSshFailure?.("admin-required");
         return null;
       }
-      return writeSshPath(ctx.userId, path, content);
+      const result = await writeSshPath(ctx.userId, path, content);
+      if ("failure" in result) {
+        onSshFailure?.(result.failure);
+        return null;
+      }
+      return result;
     }
     default:
       return null;

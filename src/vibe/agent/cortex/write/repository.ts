@@ -27,6 +27,7 @@ import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
 
 import { cortexNodes } from "../db";
 import { CortexCreditFeature, CortexNodeType } from "../enum";
+import type { VirtualSshWriteFailure } from "../mounts/resolver";
 import {
   ensureParentDirs,
   getMountPrefix,
@@ -92,12 +93,13 @@ export class CortexWriteRepository {
     // Virtual writable mount - delegate to mount handler
     if (isVirtualWritable(path)) {
       const mountPrefix = getMountPrefix(path, locale);
+      const pathDepth = path.split("/").length - 1;
       if (!mountPrefix) {
         logger.warn("Cortex write denied", {
           endpoint: "cortex-write",
           reason: "unrecognized-virtual-mount",
           relayed,
-          pathDepth: path.split("/").length - 1,
+          pathDepth,
         });
         return fail({
           message: t("post.errors.forbidden.title"),
@@ -106,18 +108,23 @@ export class CortexWriteRepository {
       }
       try {
         const { resolveVirtualWrite } = await import("../mounts/resolver");
+        let sshFailure: VirtualSshWriteFailure | undefined;
         const result = await resolveVirtualWrite(
           { userId, user, locale, logger, toolExecutionContext },
           path,
           content,
           mountPrefix,
+          (failure) => {
+            sshFailure = failure;
+          },
         );
         if (!result) {
           logger.error("Cortex virtual write returned no result", {
             endpoint: "cortex-write",
             mount: mountPrefix,
-            pathDepth: path.split("/").length - 1,
+            pathDepth,
             relayed,
+            ...(sshFailure ? { sshFailure } : {}),
           });
           return fail({
             message: t("post.errors.server.title"),

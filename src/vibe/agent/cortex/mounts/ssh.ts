@@ -668,7 +668,7 @@ export async function mkdirSshPath(
   path: string,
 ): Promise<boolean> {
   const r = await resolveRealPath(userId, path);
-  if (!r) {
+  if ("failure" in r) {
     return false;
   }
   const { conn, realPath } = r;
@@ -709,19 +709,33 @@ export async function mkdirSshPath(
 
 // ─── Write / Delete / Move ────────────────────────────────────────────────────
 
+type SshPathFailure =
+  | "invalid-file-path"
+  | "connection-not-found"
+  | "remote-instance-read-only";
+
+export type SshWriteFailure =
+  | SshPathFailure
+  | "credentials-unavailable"
+  | "ssh-handshake-failed"
+  | "sftp-write-failed";
+
 /** Resolve real filesystem path for a write/delete/move operation */
 async function resolveRealPath(
   userId: string,
   path: string,
-): Promise<{ conn: SshRow; realPath: string } | null> {
+): Promise<{ conn: SshRow; realPath: string } | { failure: SshPathFailure }> {
   const segments = path.split("/").filter(Boolean);
   if (segments.length < 3) {
-    return null; // /ssh or /ssh/<slug> — not a file path
+    return { failure: "invalid-file-path" };
   }
   const connectionId = segments[1]!;
   const resolved = await getConnection(userId, connectionId);
-  if (!resolved || resolved.kind === "remote") {
-    return null;
+  if (!resolved) {
+    return { failure: "connection-not-found" };
+  }
+  if (resolved.kind === "remote") {
+    return { failure: "remote-instance-read-only" };
   }
   const conn = resolved.row;
   const mounts = await getMountsForConnection(conn.id, userId);
@@ -735,10 +749,10 @@ export async function writeSshPath(
   userId: string,
   path: string,
   content: string,
-): Promise<VirtualWriteResult | null> {
+): Promise<VirtualWriteResult | { failure: SshWriteFailure }> {
   const r = await resolveRealPath(userId, path);
-  if (!r) {
-    return null;
+  if ("failure" in r) {
+    return r;
   }
   const { conn, realPath } = r;
   if (conn.authType === SshAuthType.LOCAL) {
@@ -756,18 +770,18 @@ export async function writeSshPath(
     await import("@/ssh/client");
   const credsResult = await getConnectionCredentials(conn.id, userId, stubT);
   if (!credsResult.success) {
-    return null;
+    return { failure: "credentials-unavailable" };
   }
   const clientResult = await openSshClient(credsResult.data, stubT);
   if (!clientResult.success) {
-    return null;
+    return { failure: "ssh-handshake-failed" };
   }
   const { client } = clientResult.data;
   try {
     await sftpWriteFile(client, realPath, content, true);
     return { path, created: true };
   } catch {
-    return null;
+    return { failure: "sftp-write-failed" };
   } finally {
     client.end();
   }
@@ -778,7 +792,7 @@ export async function deleteSshPath(
   path: string,
 ): Promise<VirtualDeleteResult | null> {
   const r = await resolveRealPath(userId, path);
-  if (!r) {
+  if ("failure" in r) {
     return null;
   }
   const { conn, realPath } = r;
@@ -821,7 +835,7 @@ export async function moveSshPath(
 ): Promise<VirtualMoveResult | null> {
   const fromR = await resolveRealPath(userId, fromPath);
   const toR = await resolveRealPath(userId, toPath);
-  if (!fromR || !toR || fromR.conn.id !== toR.conn.id) {
+  if ("failure" in fromR || "failure" in toR || fromR.conn.id !== toR.conn.id) {
     return null; // cross-machine moves not supported
   }
   const { conn, realPath: realFrom } = fromR;
