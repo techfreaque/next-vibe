@@ -1081,15 +1081,16 @@ if (typeof document !== "undefined") {
     if (isTabVisible()) {
       clearParkTimer();
       if (
-        backgroundParkedAt !== null &&
+        (backgroundParkedAt !== null || reconnectHeldForVisibility) &&
         !sharedWs &&
         channels.size > 0 &&
         !pageUnloading &&
         isOnline()
       ) {
         // Give mobile / desktop OS network stacks a brief beat to resume
-        // after waking a background-parked tab so the first /ws upgrade does
-        // not race into a 0-6ms 1006 abort or 15s stale-socket hang.
+        // after waking a background-parked or visibility-held tab so the
+        // first /ws upgrade does not race into a 0-6ms 1006 abort or 15s
+        // stale-socket hang.
         clearVisibilityResumeTimer();
         visibilityResumeTimer = setTimeout(() => {
           visibilityResumeTimer = null;

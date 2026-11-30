@@ -242,12 +242,28 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       },
     });
 
+    // A reconnect attempt that drops while the tab is hidden holds reconnection
+    // until visibility restores (`reconnectHeldForVisibility = true`), and then
+    // waits the same 200ms network-wake settle beat before opening /ws.
+    hide();
+    afterDrain?.drop(1006, "");
+    jest.advanceTimersByTime(1_000);
+    const hiddenRetry = WrappedSocket.sockets.at(-1);
+    hiddenRetry?.drop(1006, "");
+    const socketsBeforeVisibilityWake = WrappedSocket.sockets.length;
+    show();
+    expect(WrappedSocket.sockets).toHaveLength(socketsBeforeVisibilityWake);
+    jest.advanceTimersByTime(200);
+    expect(WrappedSocket.sockets).toHaveLength(socketsBeforeVisibilityWake + 1);
+    const afterHeldWake = WrappedSocket.sockets.at(-1);
+    afterHeldWake?.open();
+
     // Firefox clean 1001 Going Away followed immediately by pagehide is part
     // of normal navigation/unload, not a mid-session error.
-    afterDrain?.drop(1001, "", true);
+    afterHeldWake?.drop(1001, "", true);
     jest.advanceTimersByTime(50);
     fakeWindow.dispatchEvent(new Event("pagehide"));
-    expect(errors).toHaveLength(1);
+    expect(errors).toHaveLength(2);
     expect(infos.at(-1)).toMatchObject({
       message: "[WS Client] Socket closed on page unload",
       context: {
