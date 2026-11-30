@@ -255,7 +255,9 @@ export class ThreadByIdRepository {
             logger,
             user,
             existingThread.rootFolderId,
-            { subFolderId: existingThread.folderId },
+            {
+              subFolderId: existingThread.folderId,
+            },
           )("thread-updated", {
             responseData: { items: [threadUpdatedItem] },
           });
@@ -395,7 +397,15 @@ export class ThreadByIdRepository {
         try {
           const { deliverStreamCancel } =
             await import("../../../ai-stream/cancel/cancel-signal");
-          deliverStreamCancel(threadId, user, logger);
+          const cancellation = deliverStreamCancel(threadId, user, logger);
+          logger.info("[thread-delete] Stream cancellation dispatched", {
+            threadId,
+            runId: deletedThread.streamingRunId,
+            localRunFound: cancellation.run !== null,
+            localRunMatchesDeletedRun:
+              cancellation.run?.runId === deletedThread.streamingRunId,
+            localRunAbortedNow: cancellation.abortedNow,
+          });
         } catch (cancelError) {
           logger.warn("[thread-delete] stream cancel delivery failed", {
             threadId,
@@ -542,7 +552,10 @@ export class ThreadByIdRepository {
     if (!userId || (existingThread && existingThread.userId !== userId)) {
       logger.warn(
         "[threads/[threadId]] thread-updated: thread not owned by user — dropped",
-        { userId, threadId: urlPathParams.threadId },
+        {
+          userId,
+          threadId: urlPathParams.threadId,
+        },
       );
       return;
     }
@@ -696,7 +709,10 @@ export class ThreadByIdRepository {
     if (!userId || !target || target.userId !== userId) {
       logger.warn(
         "[threads/[threadId]] thread-deleted: thread not owned by user — dropped",
-        { userId, threadId: urlPathParams.threadId },
+        {
+          userId,
+          threadId: urlPathParams.threadId,
+        },
       );
       return;
     }

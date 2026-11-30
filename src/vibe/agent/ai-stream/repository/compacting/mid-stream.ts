@@ -222,6 +222,11 @@ export class MidStreamCompactingHandler {
         reasoningTokens,
         finishReason,
         model,
+        streamFailureEvidence: {
+          compactionInputMessages: compactingMessages.length,
+          attemptedCompactedTurns: middleTurns.length,
+          originalContextRetained: true,
+        },
       };
       if (outputTokens > 0) {
         // Model produced tokens but no text (reasoning-only response, e.g. kimi-k2.6).
@@ -285,7 +290,9 @@ export class MidStreamCompactingHandler {
       if (abortSignal.aborted) {
         logger.debug(
           "[MidStreamCompacting] Compacting interrupted by stream abort",
-          { compactingMessageId },
+          {
+            compactingMessageId,
+          },
         );
         await ctx.dbWriter.emitCompactingFailed({
           messageId: compactingMessageId,

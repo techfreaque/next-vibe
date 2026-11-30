@@ -292,6 +292,8 @@ export class TaskGuard {
               capKey: budget.key,
               spent: budget.spent,
               cap: budget.cap,
+              overCapCredits: Math.max(0, budget.spent - budget.cap),
+              enforcementPhase: "after-billed-step",
               turns: stats.turns,
               toolCalls: stats.toolCalls,
             },

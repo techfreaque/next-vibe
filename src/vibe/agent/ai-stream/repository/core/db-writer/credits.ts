@@ -94,7 +94,14 @@ async function guardTaskStep(
         taskId,
         threadId: w.lastThreadId,
         abortReason: verdict.abortReason,
+        incidentType: verdict.incidentType,
         reason: verdict.reason,
+        streamFailureEvidence: {
+          chargeKind: params.type,
+          billedStepCredits: params.amount,
+          cancelHandlerRegistered: w.onTaskGuardTripped !== undefined,
+          streamAlreadyAborted: w.toolExecutionContext.abortSignal.aborted,
+        },
       },
     );
     w.onTaskGuardTripped?.(verdict.abortReason, verdict.reason);

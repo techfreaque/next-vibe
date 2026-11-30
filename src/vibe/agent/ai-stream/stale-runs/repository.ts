@@ -520,6 +520,10 @@ export class StaleRunReaperRepository {
             candidate.streamingHeartbeatAt?.toISOString() ?? null,
           localCutoff: cutoffs.local.toISOString(),
           remoteCutoff: cutoffs.remote.toISOString(),
+          cutoffScope: candidate.loopInstanceId === null ? "local" : "remote",
+          lastLivenessSignal: candidate.streamingHeartbeatAt
+            ? "run-heartbeat"
+            : "thread-update",
         },
       });
 
