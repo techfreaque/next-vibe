@@ -141,7 +141,7 @@ function isProviderSideFailure(body: {
   );
 }
 
-interface ModelsLabAttemptEvidence {
+type ModelsLabAttemptEvidence = {
   stage: "submit" | "poll";
   httpStatus: number;
   status: string | null;
@@ -150,7 +150,7 @@ interface ModelsLabAttemptEvidence {
   jobId: string | null;
   pollAttempt: number | null;
   elapsedMs: number;
-}
+};
 
 type AttemptOutcome =
   | {

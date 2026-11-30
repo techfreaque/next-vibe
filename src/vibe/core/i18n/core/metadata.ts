@@ -58,7 +58,6 @@ export function metadataGenerator(
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const appName = configT("appName");
   const groupName = configT("group.name");
-  const twitterHandle = configT("social.twitterHandle");
   const baseUrl = configT("websiteUrl");
   // The width/height below are only true for 1200x630 images.
   const image = options.image ?? `${baseUrl.replace(/\/+$/, "")}/og-image.jpg`;
@@ -136,8 +135,6 @@ export function metadataGenerator(
       card: "summary_large_image",
       title: options.title,
       description: options.description,
-      site: twitterHandle,
-      creator: twitterHandle,
       images: [image],
     };
   }
