@@ -530,6 +530,14 @@ describe("request id propagation", () => {
       );
       const id = transport ? requestIdsOf(transport)[0] : undefined;
       expect(id).toBeDefined();
+      expect(transport?.metadata).toContainEqual(
+        expect.objectContaining({
+          trackingEngagementType: EngagementTypes.FORM_SUBMIT,
+        }),
+      );
+      expect(JSON.stringify(transport?.metadata)).not.toContain(
+        "https://app.example/en-US",
+      );
       expect(rows.at(-1)?.metadata).toContainEqual(
         expect.objectContaining({
           requestId: id,
@@ -543,6 +551,38 @@ describe("request id propagation", () => {
       fetchFailures = 0;
       url.mockRestore();
       visibility.mockRestore();
+    }
+  });
+
+  it("keeps unrecognized tracking event values out of transport logs", async () => {
+    const { callApi } = await import("./call-api");
+    const rows: LogRow[] = [];
+    const customValue = "private-unrecognized-engagement-value";
+    try {
+      fetchFailures = 1;
+      await callApi<CreateApiEndpointAny>(
+        trackingDefinition.POST,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        { engagementType: customValue },
+        undefined,
+      );
+      const transport = rows.find(
+        (row) =>
+          row.message === "Endpoint transport failed: leads/tracking/POST",
+      );
+      expect(transport).toBeDefined();
+      expect(JSON.stringify(transport?.metadata)).not.toContain(customValue);
+      expect(JSON.stringify(transport?.metadata)).not.toContain(
+        "trackingEngagementType",
+      );
+    } finally {
+      fetchFailures = 0;
     }
   });
 

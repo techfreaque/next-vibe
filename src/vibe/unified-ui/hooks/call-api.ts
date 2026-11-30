@@ -39,6 +39,7 @@ import {
 import { scopedTranslation as authScopedTranslation } from "../../identity/auth/i18n";
 import { AuthClientRepository } from "../../identity/auth/repository-client";
 import type { JwtPayloadType } from "../../identity/auth/types";
+import { EngagementTypesDB } from "../../identity/lead/enum";
 import {
   nearbyBrowserTransportFailure,
   recordBrowserTransportFailure,
@@ -261,6 +262,8 @@ interface CallDiagnostics {
    * so a server that saw an empty body is provably a transit loss.
    */
   requestBody?: { kind: "json" | "form-data"; size: number } | null;
+  /** Validated enum only. Tracking payloads can include private URLs and metadata. */
+  trackingEngagementType?: (typeof EngagementTypesDB)[number];
   /** Edge `via` header of the response (Caddy) - which proxy chain answered. */
   via?: string | null;
   responseRequestId?: string | null;
@@ -616,6 +619,9 @@ function reportApiFailure(
     durationMs,
     requestBodyKind: diag.requestBody?.kind ?? null,
     requestBodySize: diag.requestBody?.size ?? null,
+    ...(diag.trackingEngagementType === undefined
+      ? {}
+      : { trackingEngagementType: diag.trackingEngagementType }),
     via: diag.via ?? null,
     isPublicUser: user.isPublic,
     // Match against the server's error_logs rows for the same request
@@ -934,6 +940,15 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
   const postBody = buildBody(endpoint, requestData);
   diag.requestBody =
     endpoint.method === Methods.GET ? null : describeRequestBody(postBody);
+  const isTrackingPost =
+    endpoint.method === Methods.POST &&
+    endpoint.path.join("/") === "leads/tracking";
+  if (isTrackingPost && isJsonObject(requestData)) {
+    const engagementType = requestData["engagementType"];
+    diag.trackingEngagementType = EngagementTypesDB.find(
+      (value) => value === engagementType,
+    );
+  }
 
   try {
     diag.phase = "prepare";
@@ -961,8 +976,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     // the token is unreadable, the browser log upload may also get a 403.
     const reportTrackingCookieRead =
       platform.isBrowser &&
-      endpoint.method === Methods.POST &&
-      endpoint.path.join("/") === "leads/tracking" &&
+      isTrackingPost &&
       URL.parse(url)?.origin === getCurrentOrigin();
 
     if (platform.isReactNative) {
