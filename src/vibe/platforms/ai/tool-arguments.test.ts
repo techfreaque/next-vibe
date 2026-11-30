@@ -68,7 +68,7 @@ describe("model tool arguments", () => {
     expect(guestArguments.safeParse(renameCall).success).toBe(true);
   });
 
-  it("advertises only the callback modes the tool schema exposes", async () => {
+  it("advertises the dispatch envelope and available callback modes", async () => {
     const guest: JWTPublicPayloadType = {
       isPublic: true,
       leadId: crypto.randomUUID(),
@@ -104,6 +104,14 @@ describe("model tool arguments", () => {
     expect(guestTools.tools?.["execute-tool"]?.description).toContain(
       EXECUTE_TOOL_ENVELOPE_HINT,
     );
+    for (const loaded of [guestTools, accountTools]) {
+      const dispatchTool = loaded.tools?.["execute-tool"];
+      expect(dispatchTool).toBeDefined();
+      if (dispatchTool) {
+        const schema = await asSchema(dispatchTool.inputSchema).jsonSchema;
+        expect(schema.required).toEqual(expect.arrayContaining(["toolName", "input"]));
+      }
+    }
     expect(accountTools.systemPrompt).toContain("Set it alongside toolName");
     expect(accountTools.systemPrompt).toContain("endLoop (stop the turn");
     expect(accountTools.systemPrompt).not.toContain("detach (");

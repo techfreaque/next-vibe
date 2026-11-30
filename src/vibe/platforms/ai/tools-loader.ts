@@ -114,6 +114,11 @@ export function createToolFromEndpoint(
   const schemaObj = jsonSchemaObject as JSONSchema7 & {
     properties?: Record<string, JSONSchema7>;
   };
+  if (toolName === EXECUTE_TOOL_ALIAS) {
+    // The shared endpoint defaults omitted input for zero-argument calls.
+    // Tell the model to supply the target's input explicitly, even if empty.
+    schemaObj.required = [...new Set([...(schemaObj.required ?? []), "input"])];
+  }
   const blockedModes = new Set(
     FOLDER_BLOCKED_CALLBACK_MODES[context.toolExecutionContext.rootFolderId] ??
       [],
