@@ -61,3 +61,89 @@ it("keeps seeded incognito messages offline and subscribes for saved threads", a
     read: { urlPathParams: { threadId } },
   });
 });
+
+it("refuses to embed a thread already present in the ancestor chain", async () => {
+  const { EmbeddedMessagesView, EmbeddedThreadAncestorProvider } =
+    await import("./embedded-messages");
+  const props = {
+    rootFolderId: DefaultFolderId.PRIVATE,
+    locale: defaultLocale,
+    platform: Platform.NEXT_PAGE,
+    user: {
+      isPublic: false,
+      leadId: "fixture-lead",
+      id: "fixture-user",
+      roles: [],
+    },
+  } satisfies Pick<
+    Parameters<typeof EmbeddedMessagesView>[0],
+    "rootFolderId" | "locale" | "platform" | "user"
+  >;
+  const parentThreadId = crypto.randomUUID();
+  const childThreadId = crypto.randomUUID();
+  useEndpoint.mockClear();
+
+  const selfEmbedHtml = renderToStaticMarkup(
+    <EmbeddedThreadAncestorProvider threadId={parentThreadId}>
+      <EmbeddedMessagesView {...props} threadId={parentThreadId} />
+    </EmbeddedThreadAncestorProvider>,
+  );
+  expect(selfEmbedHtml).toBe("");
+  expect(useEndpoint).not.toHaveBeenCalled();
+
+  const childEmbedHtml = renderToStaticMarkup(
+    <EmbeddedThreadAncestorProvider threadId={parentThreadId}>
+      <EmbeddedMessagesView {...props} threadId={childThreadId} />
+    </EmbeddedThreadAncestorProvider>,
+  );
+  expect(childEmbedHtml).not.toBe("");
+  expect(useEndpoint.mock.lastCall?.[1]).toMatchObject({
+    read: { urlPathParams: { threadId: childThreadId } },
+  });
+});
+
+it("never falls back to the enclosing thread id when AiRunWidget is disabled", async () => {
+  const { resolveAiRunDisplayThreadId } = await import("../../run/widget");
+  const parentThreadId = crypto.randomUUID();
+  const childThreadId = crypto.randomUUID();
+
+  expect(
+    resolveAiRunDisplayThreadId({
+      isDisabled: true,
+      responseThreadId: undefined,
+      contextThreadId: parentThreadId,
+      appendThreadId: undefined,
+      isSubmitting: false,
+    }),
+  ).toBeUndefined();
+
+  expect(
+    resolveAiRunDisplayThreadId({
+      isDisabled: true,
+      responseThreadId: parentThreadId,
+      contextThreadId: parentThreadId,
+      appendThreadId: undefined,
+      isSubmitting: false,
+    }),
+  ).toBeUndefined();
+
+  expect(
+    resolveAiRunDisplayThreadId({
+      isDisabled: true,
+      responseThreadId: childThreadId,
+      contextThreadId: parentThreadId,
+      appendThreadId: undefined,
+      isSubmitting: false,
+    }),
+  ).toBe(childThreadId);
+
+  expect(
+    resolveAiRunDisplayThreadId({
+      isDisabled: false,
+      responseThreadId: undefined,
+      contextThreadId: parentThreadId,
+      appendThreadId: undefined,
+      isSubmitting: false,
+    }),
+  ).toBe(parentThreadId);
+});

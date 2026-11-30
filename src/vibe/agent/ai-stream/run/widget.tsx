@@ -86,7 +86,10 @@ import { AIToolsModal } from "../../tools/widget/ai-tools-modal";
 import cancelEndpoints from "../cancel/definition";
 import { type ChatModelId } from "../models";
 import { WidgetChatInput } from "../stream/widget/chat-input";
-import { EmbeddedMessagesView } from "../stream/widget/embedded-messages";
+import {
+  EmbeddedMessagesView,
+  EmbeddedThreadAncestorProvider,
+} from "../stream/widget/embedded-messages";
 import type definition from "./definition";
 import type { AiStreamRunPostRequestOutput } from "./definition";
 import { scopedTranslation as runScopedTranslation } from "./i18n";
@@ -147,6 +150,39 @@ type PreCall = NonNullable<AiStreamRunPostRequestOutput["preCalls"]>[number];
 
 interface CustomWidgetProps {
   field: (typeof definition.POST)["fields"];
+}
+
+/**
+ * Resolve which thread transcript AiRunWidget should embed.
+ * In read-only/disabled tool-call views inside an enclosing chat thread, never
+ * fall back to the parent thread's activeThreadId or re-embed the parent thread
+ * itself - doing so nests the same thread recursively and triggers React #185.
+ */
+export function resolveAiRunDisplayThreadId(params: {
+  isDisabled: boolean;
+  responseThreadId: string | null | undefined;
+  contextThreadId: string | null | undefined;
+  appendThreadId: string | null | undefined;
+  isSubmitting: boolean;
+}): string | undefined {
+  const {
+    isDisabled,
+    responseThreadId,
+    contextThreadId,
+    appendThreadId,
+    isSubmitting,
+  } = params;
+  if (isDisabled) {
+    if (!responseThreadId || responseThreadId === contextThreadId) {
+      return undefined;
+    }
+    return responseThreadId;
+  }
+  return (
+    responseThreadId ??
+    contextThreadId ??
+    (isSubmitting ? (appendThreadId ?? undefined) : undefined)
+  );
 }
 
 // ─── Hook to read thread ID from navigation store ────────────────────────────
@@ -714,10 +750,13 @@ function AiRunFormView({ field }: CustomWidgetProps): JSX.Element {
   const contextThreadId = useAiRunThreadId();
   // Show messages from appendThreadId while submitting (before POST response arrives)
   const appendThreadId = form.watch("appendThreadId") ?? undefined;
-  const displayThreadId =
-    responseData?.threadId ??
-    contextThreadId ??
-    (isSubmitting ? appendThreadId : undefined);
+  const displayThreadId = resolveAiRunDisplayThreadId({
+    isDisabled,
+    responseThreadId: responseData?.threadId,
+    contextThreadId,
+    appendThreadId,
+    isSubmitting: isSubmitting ?? false,
+  });
   const rootFolderValue =
     form.watch("rootFolderId") ?? DefaultFolderId.BACKGROUND;
   const threadHref = displayThreadId
@@ -848,24 +887,28 @@ function AiRunFormView({ field }: CustomWidgetProps): JSX.Element {
 
             {/* Response thread messages - real threadId OR mock incognito data */}
             {(displayThreadId ?? mockMessagesInitialData) && (
-              <ChatNavigationProvider
-                activeThreadId={displayThreadId ?? "mock"}
-                currentRootFolderId={DefaultFolderId.PRIVATE}
-                currentSubFolderId={null}
-                leafMessageId={null}
-                isEmbedded
+              <EmbeddedThreadAncestorProvider
+                threadId={isDisabled ? contextThreadId : undefined}
               >
-                <EmbeddedMessagesView
-                  threadId={displayThreadId ?? "mock"}
-                  rootFolderId={rootFolderValue}
-                  locale={locale}
-                  user={user}
-                  platform={widgetPlatform}
-                  className="rounded-lg bg-background"
-                  refetchInterval={isSubmitting ? 2000 : false}
-                  initialData={mockMessagesInitialData}
-                />
-              </ChatNavigationProvider>
+                <ChatNavigationProvider
+                  activeThreadId={displayThreadId ?? "mock"}
+                  currentRootFolderId={DefaultFolderId.PRIVATE}
+                  currentSubFolderId={null}
+                  leafMessageId={null}
+                  isEmbedded
+                >
+                  <EmbeddedMessagesView
+                    threadId={displayThreadId ?? "mock"}
+                    rootFolderId={rootFolderValue}
+                    locale={locale}
+                    user={user}
+                    platform={widgetPlatform}
+                    className="rounded-lg bg-background"
+                    refetchInterval={isSubmitting ? 2000 : false}
+                    initialData={mockMessagesInitialData}
+                  />
+                </ChatNavigationProvider>
+              </EmbeddedThreadAncestorProvider>
             )}
           </Div>
         </Div>

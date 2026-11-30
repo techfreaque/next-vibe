@@ -48,7 +48,7 @@ export function WidgetContextProvider<TEndpoint extends CreateApiEndpointAny>({
     store
       .getState()
       .setContext(context as ReactWidgetContext<CreateApiEndpointAny>);
-  });
+  }, [context, store]);
 
   // Expose form.setValue on window for browser E2E tests so programmatic
   // field filling can bypass custom UI components (e.g. Radix Select).

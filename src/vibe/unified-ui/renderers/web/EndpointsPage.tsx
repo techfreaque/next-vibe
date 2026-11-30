@@ -674,53 +674,62 @@ function EndpointsPageInternal<
       : undefined,
   );
 
-  // Build endpoint mutations for context - widgets can call these directly
-  const endpointMutations = {
-    create: endpointState.create
-      ? {
-          submit: async (): Promise<void> => {
-            await endpointState.create?.onSubmit();
-          },
-          isSubmitting: endpointState.create.isSubmitting,
-        }
-      : undefined,
-    update: endpointState.update
-      ? {
-          submit: async (data: Record<string, WidgetData>): Promise<void> => {
-            await endpointState.update?.submit(data as never);
-            if (endpointState.read) {
-              await endpointState.read.refetch();
-            }
-          },
-          isSubmitting: endpointState.update.isSubmitting,
-        }
-      : undefined,
-    delete: endpointState.delete
-      ? {
-          submit: async (): Promise<void> => {
-            await endpointState.delete?.submit();
-            if (endpointState.read) {
-              await endpointState.read.refetch();
-            }
-          },
-          isSubmitting: endpointState.delete.isSubmitting,
-        }
-      : undefined,
-    read: endpointState.read
-      ? {
-          refetch: async (): Promise<void> => {
-            await endpointState.read?.refetch();
-          },
-          refetchResult: endpointState.read.refetch,
-          remove: (): void => {
-            endpointState.read?.remove();
-          },
-          isLoading: endpointState.read.isLoading,
-          isLoadingFresh: endpointState.read.isLoadingFresh,
-          isFetching: endpointState.read.isFetching,
-        }
-      : undefined,
-  };
+  // Build endpoint mutations for context - memoized so WidgetContextProvider
+  // does not broadcast a new context object on unrelated parent re-renders.
+  const endpointMutations = useMemo(
+    () => ({
+      create: endpointState.create
+        ? {
+            submit: async (): Promise<void> => {
+              await endpointState.create?.onSubmit();
+            },
+            isSubmitting: endpointState.create.isSubmitting,
+          }
+        : undefined,
+      update: endpointState.update
+        ? {
+            submit: async (data: Record<string, WidgetData>): Promise<void> => {
+              await endpointState.update?.submit(data as never);
+              if (endpointState.read) {
+                await endpointState.read.refetch();
+              }
+            },
+            isSubmitting: endpointState.update.isSubmitting,
+          }
+        : undefined,
+      delete: endpointState.delete
+        ? {
+            submit: async (): Promise<void> => {
+              await endpointState.delete?.submit();
+              if (endpointState.read) {
+                await endpointState.read.refetch();
+              }
+            },
+            isSubmitting: endpointState.delete.isSubmitting,
+          }
+        : undefined,
+      read: endpointState.read
+        ? {
+            refetch: async (): Promise<void> => {
+              await endpointState.read?.refetch();
+            },
+            refetchResult: endpointState.read.refetch,
+            remove: (): void => {
+              endpointState.read?.remove();
+            },
+            isLoading: endpointState.read.isLoading,
+            isLoadingFresh: endpointState.read.isLoadingFresh,
+            isFetching: endpointState.read.isFetching,
+          }
+        : undefined,
+    }),
+    [
+      endpointState.create,
+      endpointState.update,
+      endpointState.delete,
+      endpointState.read,
+    ],
+  );
 
   // Modal state tracking
   const [modalOpenState, setModalOpenState] = useState<Record<number, boolean>>(
