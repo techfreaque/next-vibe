@@ -17,7 +17,11 @@ import {
   type TokenCounters,
   type UpstreamBilledModel,
 } from "../repository/loop/token-accumulator";
-import { createUncensoredAI } from "./uncensored-ai";
+import {
+  CONCURRENCY_RETRY,
+  createUncensoredAI,
+  nextConcurrencyRetryDelayMs,
+} from "./uncensored-ai";
 
 function rejected(code: string, type: string, message: string): Response {
   return Response.json(
@@ -31,16 +35,21 @@ function rejected(code: string, type: string, message: string): Response {
   );
 }
 
-function modelWith(firstResponse: Response): {
+function modelWith(
+  firstResponse: Response,
+  refusals = 1,
+): {
   model: ReturnType<ReturnType<typeof createUncensoredAI>["chat"]>;
   send: Mock<() => Promise<Response>>;
   warn: Mock<() => undefined>;
+  info: Mock<() => undefined>;
+  error: Mock<() => undefined>;
 } {
   let attempts = 0;
   const send = mock(() =>
     Promise.resolve(
-      ++attempts === 1
-        ? firstResponse
+      ++attempts <= refusals
+        ? firstResponse.clone()
         : Response.json({
             id: "fixture",
             model: "uncensored-lm",
@@ -56,35 +65,84 @@ function modelWith(firstResponse: Response): {
   );
   const logger = createEndpointLogger(false, "en-US");
   const warn = mock(() => undefined);
+  const info = mock(() => undefined);
+  const error = mock(() => undefined);
   const provider = createUncensoredAI(
-    { ...logger, warn },
+    { ...logger, warn, info, error },
     Object.assign(send, { preconnect: fetch.preconnect }),
   );
-  return { model: provider.chat("uncensored-lm"), send, warn };
+  return { model: provider.chat("uncensored-lm"), send, warn, info, error };
 }
 
-it("retries a rejected pre-stream concurrency limit through the SDK", async () => {
-  const { model, send, warn } = modelWith(
-    rejected(
-      "429",
-      "rate_limit_exceeded",
-      "Concurrent request limit reached. The limit applies per account.",
-    ),
+const concurrencyRefusal = (): Response =>
+  rejected(
+    "429",
+    "rate_limit_exceeded",
+    "Concurrent request limit reached. The limit applies per account.",
   );
+
+it("retries a rejected pre-stream concurrency limit and logs the recovery once", async () => {
+  const { model, send, warn, info, error } = modelWith(concurrencyRefusal());
   const result = streamText({ model, prompt: "offline fixture" });
   expect(await result.text).toBe("Recovered");
   expect(send).toHaveBeenCalledTimes(2);
-  expect(warn).toHaveBeenCalledWith(
-    "[UncensoredAI] Upstream concurrency limit rejected request",
+  expect(warn).not.toHaveBeenCalled();
+  expect(error).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    "[UncensoredAI] Upstream concurrency limit cleared after retry",
     {
-      proxyStatus: 400,
-      upstreamStatus: 429,
       model: "uncensored-lm",
       stream: true,
-      streamFailureEvidence: { retryAfterSeconds: null, retryAfterMs: 1 },
-      hasRetryAfter: true,
+      upstreamStatus: 429,
+      attempts: 2,
+      waitedMs: CONCURRENCY_RETRY.minDelayMs,
+      retryAfterMs: [1],
+      outcome: "recovered",
     },
   );
+});
+
+it("stops after the retry budget with one error and no SDK retry round", async () => {
+  const { model, send, error } = modelWith(concurrencyRefusal(), 99);
+  const result = streamText({
+    model,
+    prompt: "offline fixture",
+    onError: () => undefined,
+  });
+  let upstream: APICallError | undefined;
+  for await (const part of result.fullStream) {
+    if (part.type === "error" && APICallError.isInstance(part.error)) {
+      upstream = part.error;
+    }
+  }
+  expect(send).toHaveBeenCalledTimes(CONCURRENCY_RETRY.maxAttempts);
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "[UncensoredAI] Upstream concurrency limit persisted after retries",
+    expect.objectContaining({
+      attempts: CONCURRENCY_RETRY.maxAttempts,
+      outcome: "exhausted",
+      proxyStatus: 400,
+      hasRetryAfter: true,
+    }),
+  );
+  expect(upstream?.statusCode).toBe(429);
+  expect(upstream?.isRetryable).toBe(false);
+  const text = [upstream?.message, upstream?.responseBody].join(" ");
+  expect(providerErrorTranslationKey(text)).toBe("errors.providerBusy");
+});
+
+describe("nextConcurrencyRetryDelayMs", () => {
+  it("backs off exponentially without a Retry-After", () => {
+    expect(nextConcurrencyRetryDelayMs(1, null, 0, 1)).toBe(1500);
+    expect(nextConcurrencyRetryDelayMs(2, null, 1500, 1)).toBe(3000);
+    expect(nextConcurrencyRetryDelayMs(3, null, 4500, 1)).toBeNull();
+  });
+  it("respects Retry-After and gives up when it exceeds the budget", () => {
+    expect(nextConcurrencyRetryDelayMs(1, 4000, 0, 1)).toBe(4000);
+    expect(nextConcurrencyRetryDelayMs(1, 30_000, 0, 1)).toBeNull();
+    expect(nextConcurrencyRetryDelayMs(2, 9000, 4000, 1)).toBeNull();
+  });
 });
 
 it("preserves a validation rejection even when its body mentions concurrency", async () => {
@@ -145,12 +203,18 @@ it("preserves text carried on an upstream delta with a nonstandard role", async 
   const chunks = [
     {
       choices: [
-        { delta: { role: "provider-output", content: "First" }, finish_reason: null },
+        {
+          delta: { role: "provider-output", content: "First" },
+          finish_reason: null,
+        },
       ],
     },
     {
       choices: [
-        { delta: { role: "provider-output", content: " second" }, finish_reason: null },
+        {
+          delta: { role: "provider-output", content: " second" },
+          finish_reason: null,
+        },
       ],
     },
     {
@@ -158,7 +222,9 @@ it("preserves text carried on an upstream delta with a nonstandard role", async 
       usage: { prompt_tokens: 12, completion_tokens: 2, total_tokens: 14 },
     },
   ];
-  const body = chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("");
+  const body = chunks
+    .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
+    .join("");
   const { model, send } = modelWith(
     new Response(`${body}data: [DONE]\n\n`, {
       headers: { "content-type": "text/event-stream" },
@@ -167,7 +233,10 @@ it("preserves text carried on an upstream delta with a nonstandard role", async 
   const result = streamText({ model, prompt: "offline fixture" });
   expect(await result.text).toBe("First second");
   expect(await result.finishReason).toBe("stop");
-  expect(await result.usage).toMatchObject({ inputTokens: 12, outputTokens: 2 });
+  expect(await result.usage).toMatchObject({
+    inputTokens: 12,
+    outputTokens: 2,
+  });
   expect(send).toHaveBeenCalledTimes(1);
 });
 
@@ -201,7 +270,10 @@ it("keeps the upstream error when an SSE response ends after partial text", asyn
   expect(errors[0]).toMatchObject({ message: "Upstream connection timed out" });
   expect(await result.text).toBe("Partial reply");
   expect(await result.finishReason).toBe("error");
-  expect(await result.usage).toMatchObject({ inputTokens: 12, outputTokens: 2 });
+  expect(await result.usage).toMatchObject({
+    inputTokens: 12,
+    outputTokens: 2,
+  });
   expect(warn).toHaveBeenCalledWith(
     "[UncensoredAI] Upstream stream closed without a finish reason",
     expect.objectContaining({
@@ -259,7 +331,11 @@ describe("Uncensored.ai billing and usage accounting", () => {
             created: 1794519215,
             model: "uaia18lqf6dn-uncensoredlm",
             choices: [
-              { index: 0, delta: { role: "assistant", content: "" }, finish_reason: null },
+              {
+                index: 0,
+                delta: { role: "assistant", content: "" },
+                finish_reason: null,
+              },
             ],
           },
           {
@@ -267,14 +343,18 @@ describe("Uncensored.ai billing and usage accounting", () => {
             object: "chat.completion.chunk",
             created: 1794519215,
             model: "uaia18lqf6dn-uncensoredlm",
-            choices: [{ index: 0, delta: { content: "blue" }, finish_reason: null }],
+            choices: [
+              { index: 0, delta: { content: "blue" }, finish_reason: null },
+            ],
           },
           {
             id: "chatcmpl-live-1",
             object: "chat.completion.chunk",
             created: 1794519215,
             model: "uaia18lqf6dn-uncensoredlm",
-            choices: [{ index: 0, delta: { content: "" }, finish_reason: "stop" }],
+            choices: [
+              { index: 0, delta: { content: "" }, finish_reason: "stop" },
+            ],
           },
           {
             id: "chatcmpl-live-1",
@@ -348,7 +428,9 @@ describe("Uncensored.ai billing and usage accounting", () => {
             sseResponse([
               {
                 id: "c-cost",
-                choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: null }],
+                choices: [
+                  { index: 0, delta: { content: "Hi" }, finish_reason: null },
+                ],
               },
               {
                 id: "c-cost",
@@ -357,7 +439,11 @@ describe("Uncensored.ai billing and usage accounting", () => {
               {
                 id: "c-cost",
                 choices: [],
-                usage: { prompt_tokens: 100, completion_tokens: 20, cost: 0.08 },
+                usage: {
+                  prompt_tokens: 100,
+                  completion_tokens: 20,
+                  cost: 0.08,
+                },
               },
             ]),
           ),
@@ -412,7 +498,11 @@ describe("Uncensored.ai billing and usage accounting", () => {
                   finish_reason: "stop",
                 },
               ],
-              usage: { prompt_tokens: 50, completion_tokens: 10, total_tokens: 60 },
+              usage: {
+                prompt_tokens: 50,
+                completion_tokens: 10,
+                total_tokens: 60,
+              },
               cost: { usd: 0.07 },
             }),
           ),
@@ -446,7 +536,11 @@ describe("Uncensored.ai billing and usage accounting", () => {
                   finish_reason: "stop",
                 },
               ],
-              usage: { prompt_tokens: 42, completion_tokens: 7, total_tokens: 49 },
+              usage: {
+                prompt_tokens: 42,
+                completion_tokens: 7,
+                total_tokens: 49,
+              },
               cost: { usd: 0.06 },
             }),
           ),
@@ -460,8 +554,13 @@ describe("Uncensored.ai billing and usage accounting", () => {
       prompt: "Legacy",
     });
     expect(await result.text).toBe("Legacy JSON");
-    expect(await result.usage).toMatchObject({ inputTokens: 42, outputTokens: 7 });
-    expect(readStepUpstreamCost(await result.providerMetadata).costUsd).toBe(0.06);
+    expect(await result.usage).toMatchObject({
+      inputTokens: 42,
+      outputTokens: 7,
+    });
+    expect(readStepUpstreamCost(await result.providerMetadata).costUsd).toBe(
+      0.06,
+    );
   });
 
   it("bills multi-step turns without double counting", async () => {
@@ -474,7 +573,9 @@ describe("Uncensored.ai billing and usage accounting", () => {
             sseResponse([
               {
                 id: "step-id",
-                choices: [{ index: 0, delta: { content: "ok" }, finish_reason: null }],
+                choices: [
+                  { index: 0, delta: { content: "ok" }, finish_reason: null },
+                ],
               },
               {
                 id: "step-id",
@@ -541,7 +642,11 @@ describe("Uncensored.ai billing and usage accounting", () => {
                   {
                     id: "cut-1",
                     choices: [
-                      { index: 0, delta: { content: "Partial reply" }, finish_reason: null },
+                      {
+                        index: 0,
+                        delta: { content: "Partial reply" },
+                        finish_reason: null,
+                      },
                     ],
                   },
                 ],
@@ -632,7 +737,13 @@ describe("Uncensored.ai billing and usage accounting", () => {
             sseResponse([
               {
                 id: "tok-1",
-                choices: [{ index: 0, delta: { content: "Hello" }, finish_reason: null }],
+                choices: [
+                  {
+                    index: 0,
+                    delta: { content: "Hello" },
+                    finish_reason: null,
+                  },
+                ],
               },
               {
                 id: "tok-1",

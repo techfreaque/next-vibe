@@ -7,7 +7,10 @@ import { z } from "zod";
 import { agentEnv } from "../../env";
 import { ApiProvider } from "../../models/models";
 import { imageGenModelDefinitions } from "../models";
-import { generateImageWithModelsLab, MODELSLAB_IMAGE_MODELS } from "./modelslab";
+import {
+  generateImageWithModelsLab,
+  MODELSLAB_IMAGE_MODELS,
+} from "./modelslab";
 
 const API = "https://modelslab.com/api";
 const IMAGE = "https://example.com/image.png";
@@ -203,11 +206,11 @@ test("does not start an edit if the reference upload fails", async () => {
   expect(calls).toHaveLength(1);
 });
 
-test("stops when a v6 job reports terminal failure", async () => {
+test("stops when a v6 job reports a final (non provider-side) failure", async () => {
   using warning = spyOn(logger, "warn").mockImplementation(() => undefined);
   const { result, calls } = run("z-image-base", [
     mockResponse({ status: "processing", id: 123 }),
-    mockResponse({ status: "failed" }),
+    mockResponse({ status: "error", message: "NSFW content detected" }),
   ]);
   expect((await result).success).toBe(false);
   expect(warning).toHaveBeenCalledWith(
@@ -227,6 +230,96 @@ test("stops when a v6 job reports terminal failure", async () => {
     `${API}/v6/images/text2img`,
     `${API}/v6/images/fetch/123`,
   ]);
+});
+
+test("resubmits once after a provider-side poll failure and logs the recovery", async () => {
+  using info = spyOn(logger, "info").mockImplementation(() => undefined);
+  using warning = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const { result, calls } = run("flux-pro-1.1", [
+    mockResponse({ status: "processing", id: 123 }),
+    mockResponse({
+      status: "failed",
+      message: "Request failed, try new API call",
+    }),
+    mockResponse({ status: "processing", id: 124 }),
+    mockResponse({ status: "success", output: [IMAGE] }),
+  ]);
+  expect(await result).toMatchObject({
+    success: true,
+    data: { imageUrl: IMAGE, providerJobId: "124" },
+  });
+  expect(calls.map(({ url }) => url)).toEqual([
+    `${API}/v6/images/text2img`,
+    `${API}/v6/images/fetch/123`,
+    `${API}/v6/images/text2img`,
+    `${API}/v6/images/fetch/124`,
+  ]);
+  expect(warning).not.toHaveBeenCalled();
+  expect(info).toHaveBeenCalledWith(
+    "[ModelsLab Image] Recovered after resubmitting",
+    expect.objectContaining({
+      outcome: "recovered-via-retry",
+      attempts: [
+        expect.objectContaining({
+          stage: "poll",
+          status: "failed",
+          jobId: "123",
+          pollAttempt: 1,
+        }),
+      ],
+    }),
+  );
+});
+
+test("logs one error with both attempts when a provider_error persists", async () => {
+  using error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const providerError = (): Response =>
+    Response.json(
+      {
+        status: "error",
+        code: "provider_error",
+        message: "BlackForestLabs API request failed",
+      },
+      { status: 422 },
+    );
+  const { result, calls } = run("flux-pro-1.1", [
+    providerError(),
+    providerError(),
+  ]);
+  expect((await result).success).toBe(false);
+  expect(calls).toHaveLength(2);
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "[ModelsLab Image] Generation failed after retry",
+    expect.objectContaining({
+      providerModel: "flux-pro-1.1",
+      outcome: "exhausted",
+      attempts: [
+        expect.objectContaining({
+          stage: "submit",
+          httpStatus: 422,
+          code: "provider_error",
+        }),
+        expect.objectContaining({ stage: "submit", httpStatus: 422 }),
+      ],
+    }),
+  );
+});
+
+test("does not resubmit a final submit rejection", async () => {
+  using error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const { result, calls } = run("flux-pro-1.1", [
+    Response.json(
+      { status: "error", message: "Invalid prompt" },
+      { status: 400 },
+    ),
+  ]);
+  expect((await result).success).toBe(false);
+  expect(calls).toHaveLength(1);
+  expect(error).toHaveBeenCalledWith(
+    "[ModelsLab Image] Failed to submit request",
+    expect.objectContaining({ status: 400 }),
+  );
 });
 
 test("continues a v6 job when the polling response has a string output", async () => {

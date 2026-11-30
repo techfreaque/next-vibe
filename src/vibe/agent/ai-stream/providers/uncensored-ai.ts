@@ -16,6 +16,7 @@ import {
   type MetadataExtractor,
   OpenAICompatibleChatLanguageModel,
 } from "@ai-sdk/openai-compatible";
+import { APICallError } from "@ai-sdk/provider";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -124,6 +125,195 @@ async function isWrappedConcurrencyRefusal(
   } catch {
     return false;
   }
+}
+
+/**
+ * Marks a response that customFetch restored from the proxy's wrapped 400 to
+ * the upstream 429 account concurrency refusal. Value = the proxy status.
+ */
+const CONCURRENCY_REFUSAL_HEADER = "x-vibe-uncensored-concurrency-refusal";
+
+/**
+ * Retry budget for the account-wide concurrency limit (prod 2026-11-29: a
+ * refused Uncensored LM turn, no Retry-After sent). Total attempts including
+ * the first; total wait across retries. Without a Retry-After the waits are
+ * ~1.5 s then ~3 s. The AI SDK's own retry is switched off for this error
+ * once the budget is spent, so attempts never multiply.
+ */
+export const CONCURRENCY_RETRY = {
+  maxAttempts: 3,
+  maxTotalWaitMs: 12_000,
+  baseDelayMs: 1_500,
+  minDelayMs: 250,
+} as const;
+
+function readRetryAfterMs(
+  headers: Record<string, string> | undefined,
+): number | null {
+  const retryAfterMs = Number.parseFloat(headers?.["retry-after-ms"] ?? "");
+  if (Number.isFinite(retryAfterMs) && retryAfterMs >= 0) {
+    return retryAfterMs;
+  }
+  const retryAfter = headers?.["retry-after"];
+  if (!retryAfter) {
+    return null;
+  }
+  const seconds = Number.parseFloat(retryAfter);
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return seconds * 1000;
+  }
+  const date = Date.parse(retryAfter);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : null;
+}
+
+/** Next wait, or null when the budget cannot cover it (give up now). */
+export function nextConcurrencyRetryDelayMs(
+  failedAttempt: number,
+  retryAfterMs: number | null,
+  waitedMs: number,
+  jitter: number = 0.8 + Math.random() * 0.4,
+): number | null {
+  if (failedAttempt >= CONCURRENCY_RETRY.maxAttempts) {
+    return null;
+  }
+  const remaining = CONCURRENCY_RETRY.maxTotalWaitMs - waitedMs;
+  const delay =
+    retryAfterMs === null
+      ? Math.min(
+          remaining,
+          Math.round(
+            CONCURRENCY_RETRY.baseDelayMs * 2 ** (failedAttempt - 1) * jitter,
+          ),
+        )
+      : Math.max(CONCURRENCY_RETRY.minDelayMs, Math.ceil(retryAfterMs));
+  return delay > remaining || delay < CONCURRENCY_RETRY.minDelayMs
+    ? null
+    : delay;
+}
+
+function waitMs(
+  ms: number,
+  abortSignal: AbortSignal | undefined,
+): Promise<void> {
+  return new Promise((resolve) => {
+    if (abortSignal?.aborted) {
+      resolve();
+      return;
+    }
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      abortSignal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    abortSignal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+interface ConcurrencyRetryState {
+  attempt: number;
+  waitedMs: number;
+  retryAfterMs: (number | null)[];
+}
+
+/**
+ * Runs a model call (doStream/doGenerate resolve only after the response
+ * status was checked, so no byte has been streamed yet) and retries the
+ * upstream account concurrency refusal within CONCURRENCY_RETRY. Logs the
+ * outcome once: recovered (info) or exhausted (error). An exhausted refusal
+ * is returned non-retryable so the AI SDK does not start another round; its
+ * text still carries the 429 so the user sees "provider busy".
+ */
+async function retryConcurrencyRefusals<T>(
+  call: () => Promise<T>,
+  context: {
+    logger: EndpointLogger;
+    model: string;
+    stream: boolean;
+    abortSignal: AbortSignal | undefined;
+  },
+  state: ConcurrencyRetryState = { attempt: 1, waitedMs: 0, retryAfterMs: [] },
+): Promise<T> {
+  let outcome:
+    | { kind: "value"; value: T }
+    | { kind: "refusal"; error: APICallError }
+    | { kind: "failure"; error: Error };
+  try {
+    outcome = { kind: "value", value: await call() };
+  } catch (error) {
+    outcome =
+      APICallError.isInstance(error) &&
+      error.statusCode === 429 &&
+      error.responseHeaders?.[CONCURRENCY_REFUSAL_HEADER] !== undefined
+        ? { kind: "refusal", error }
+        : {
+            kind: "failure",
+            error: error instanceof Error ? error : new Error(String(error)),
+          };
+  }
+  if (outcome.kind === "failure") {
+    return Promise.reject(outcome.error);
+  }
+  const evidence = {
+    model: context.model,
+    stream: context.stream,
+    upstreamStatus: 429,
+    attempts: state.attempt,
+    waitedMs: state.waitedMs,
+    retryAfterMs: state.retryAfterMs,
+  };
+  if (outcome.kind === "value") {
+    if (state.attempt > 1) {
+      context.logger.info(
+        "[UncensoredAI] Upstream concurrency limit cleared after retry",
+        { ...evidence, outcome: "recovered" },
+      );
+    }
+    return outcome.value;
+  }
+  const refusal = outcome.error;
+  const retryAfterMs = readRetryAfterMs(refusal.responseHeaders);
+  const delay = context.abortSignal?.aborted
+    ? null
+    : nextConcurrencyRetryDelayMs(state.attempt, retryAfterMs, state.waitedMs);
+  const retryAfterHistory = [...state.retryAfterMs, retryAfterMs];
+  if (delay === null) {
+    context.logger.error(
+      "[UncensoredAI] Upstream concurrency limit persisted after retries",
+      {
+        ...evidence,
+        retryAfterMs: retryAfterHistory,
+        outcome: context.abortSignal?.aborted ? "aborted" : "exhausted",
+        proxyStatus: Number(
+          refusal.responseHeaders?.[CONCURRENCY_REFUSAL_HEADER] ?? 0,
+        ),
+        hasRetryAfter: retryAfterHistory.some((ms) => ms !== null),
+        nextRetryAfterMs: retryAfterMs,
+        budgetMs: CONCURRENCY_RETRY.maxTotalWaitMs,
+      },
+    );
+    return Promise.reject(
+      new APICallError({
+        message: refusal.message,
+        url: refusal.url,
+        requestBodyValues: refusal.requestBodyValues,
+        statusCode: refusal.statusCode,
+        responseHeaders: refusal.responseHeaders,
+        responseBody: refusal.responseBody,
+        cause: refusal,
+        isRetryable: false,
+        data: refusal.data,
+      }),
+    );
+  }
+  await waitMs(delay, context.abortSignal);
+  return retryConcurrencyRefusals(call, context, {
+    attempt: state.attempt + 1,
+    waitedMs: state.waitedMs + delay,
+    retryAfterMs: retryAfterHistory,
+  });
 }
 
 /** Per-call reported USD cost captured before SSE re-emission strips unknown fields. */
@@ -271,6 +461,7 @@ class UncensoredAiChatModel extends OpenAICompatibleChatLanguageModel {
   constructor(
     modelId: string,
     config: ChatConfig,
+    private readonly logger: EndpointLogger,
     private readonly listedRoute?: ModelOptionBase,
   ) {
     super(modelId, config);
@@ -360,8 +551,14 @@ class UncensoredAiChatModel extends OpenAICompatibleChatLanguageModel {
 
   override async doGenerate(options: CallOptions): Promise<GenerateResult> {
     const capture: UncensoredAiCallCapture = { costUsd: null };
-    const result = await uncensoredAiCalls.run(capture, () =>
-      super.doGenerate(options),
+    const result = await retryConcurrencyRefusals(
+      () => uncensoredAiCalls.run(capture, () => super.doGenerate(options)),
+      {
+        logger: this.logger,
+        model: this.modelId,
+        stream: false,
+        abortSignal: options.abortSignal,
+      },
     );
     const metaReported =
       result.providerMetadata?.[ApiProvider.UNCENSORED_AI]?.reportedCost;
@@ -402,8 +599,14 @@ class UncensoredAiChatModel extends OpenAICompatibleChatLanguageModel {
 
   override async doStream(options: CallOptions): Promise<StreamResult> {
     const capture: UncensoredAiCallCapture = { costUsd: null };
-    const result = await uncensoredAiCalls.run(capture, () =>
-      super.doStream(options),
+    const result = await retryConcurrencyRefusals(
+      () => uncensoredAiCalls.run(capture, () => super.doStream(options)),
+      {
+        logger: this.logger,
+        model: this.modelId,
+        stream: true,
+        abortSignal: options.abortSignal,
+      },
     );
     let outputChars = 0;
 
@@ -587,28 +790,20 @@ export function createUncensoredAI(
       if (await isWrappedConcurrencyRefusal(response)) {
         const retryAfter = response.headers.get("retry-after") ?? "";
         const retryAfterMs = response.headers.get("retry-after-ms") ?? "";
-        logger.warn(
-          "[UncensoredAI] Upstream concurrency limit rejected request",
-          {
-            proxyStatus: response.status,
-            upstreamStatus: 429,
-            model: parsedBody.model,
-            stream: parsedBody.stream === true,
-            streamFailureEvidence: {
-              retryAfterSeconds: /^\d{1,9}$/.test(retryAfter)
-                ? Number(retryAfter)
-                : null,
-              retryAfterMs: /^\d{1,9}$/.test(retryAfterMs)
-                ? Number(retryAfterMs)
-                : null,
-            },
-            hasRetryAfter: retryAfter.length > 0 || retryAfterMs.length > 0,
-          },
-        );
+        // Restore the real status (429) so the error reads as a rate limit.
+        // The model's retry wrapper (retryConcurrencyRefusals) retries it
+        // before any byte is streamed and logs the outcome once.
+        logger.debug("[UncensoredAI] Upstream concurrency limit refusal", {
+          proxyStatus: response.status,
+          retryAfter: retryAfter || null,
+          retryAfterMs: retryAfterMs || null,
+        });
+        const headers = new Headers(response.headers);
+        headers.set(CONCURRENCY_REFUSAL_HEADER, String(response.status));
         return new Response(response.body, {
           status: 429,
           statusText: "Too Many Requests",
-          headers: response.headers,
+          headers,
         });
       }
       return response;
@@ -682,6 +877,7 @@ export function createUncensoredAI(
             preconnect: fetchImpl.preconnect,
           }),
         },
+        logger,
         listedRoute,
       );
     },

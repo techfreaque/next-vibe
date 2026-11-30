@@ -105,6 +105,63 @@ export const MODELSLAB_IMAGE_MODELS: ReadonlyMap<string, ModelsLabImageModel> =
 
 const POLL_INTERVAL_MS = coreEnv.NODE_ENV === Environment.TEST ? 50 : 3000;
 const MAX_POLL_ATTEMPTS = 40;
+/** Pause before the single resubmit after a provider-side job failure. */
+const RESUBMIT_DELAY_MS = coreEnv.NODE_ENV === Environment.TEST ? 10 : 2000;
+
+/** ModelsLab's JSON error body on a non-2xx submit. */
+const modelsLabErrorBody = z.object({
+  status: z.string().nullish(),
+  code: z.string().nullish(),
+  message: z.string().nullish(),
+});
+
+function safeJson(text: string): z.core.util.JSONType | null {
+  try {
+    return z.json().parse(JSON.parse(text));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * ModelsLab's own upstream failed this job ("provider_error", e.g.
+ * "BlackForestLabs API request failed"; a job that ends "failed" with
+ * "Request failed, try new API call"). A fresh submit usually succeeds.
+ * Content/validation refusals never match, they are final.
+ */
+function isProviderSideFailure(body: {
+  status?: string | null;
+  code?: string | null;
+  message?: string | null;
+}): boolean {
+  return (
+    body.code === "provider_error" ||
+    body.status === "failed" ||
+    /\btry (?:a )?new API call\b/i.test(body.message ?? "")
+  );
+}
+
+interface ModelsLabAttemptEvidence {
+  stage: "submit" | "poll";
+  httpStatus: number;
+  status: string | null;
+  code: string | null;
+  message: string | null;
+  jobId: string | null;
+  pollAttempt: number | null;
+  elapsedMs: number;
+}
+
+type AttemptOutcome =
+  | {
+      kind: "done";
+      result: ResponseType<{ imageUrl: string; providerJobId?: string }>;
+    }
+  | {
+      kind: "retryable";
+      result: ResponseType<{ imageUrl: string; providerJobId?: string }>;
+      evidence: ModelsLabAttemptEvidence;
+    };
 
 export async function generateImageWithModelsLab(params: {
   providerModel: string;
@@ -224,6 +281,212 @@ export async function generateImageWithModelsLab(params: {
     return success({ imageUrl, providerJobId });
   };
 
+  /**
+   * One submit + poll round. A provider-side failure of this job comes back
+   * as "retryable" (logged by the caller once, with every attempt); anything
+   * else is final and logged here as before.
+   */
+  const submitAndPoll = async (
+    referenceUrl: string | undefined,
+  ): Promise<AttemptOutcome> => {
+    const submitResponse = await fetchImpl(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        key,
+        model_id: modelId,
+        prompt,
+        ...(spec.version === "v6"
+          ? { num_inference_steps: 30, samples: 1 }
+          : {}),
+        ...(spec.size === "pixels" ? dimensions : {}),
+        ...(spec.size === "ratio" ? { aspect_ratio: ratio } : {}),
+        ...(spec.resolution ? { resolution: spec.resolution } : {}),
+        ...(referenceUrl ? { init_image: [referenceUrl] } : {}),
+      }),
+      signal,
+    });
+
+    if (!submitResponse.ok) {
+      const errorText = await submitResponse.text();
+      const failed = fail({
+        message: t("post.errors.externalServiceError", { message: errorText }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+      const body = modelsLabErrorBody.safeParse(safeJson(errorText));
+      if (
+        submitResponse.status >= 500 ||
+        (body.success && isProviderSideFailure(body.data))
+      ) {
+        return {
+          kind: "retryable",
+          result: failed,
+          evidence: {
+            stage: "submit",
+            httpStatus: submitResponse.status,
+            status: body.success ? (body.data.status ?? null) : null,
+            code: body.success ? (body.data.code ?? null) : null,
+            message: body.success
+              ? (body.data.message ?? null)
+              : errorText.slice(0, 500),
+            jobId: null,
+            pollAttempt: null,
+            elapsedMs: Math.round(performance.now() - startedAt),
+          },
+        };
+      }
+      logger.error("[ModelsLab Image] Failed to submit request", {
+        providerModel,
+        status: submitResponse.status,
+        error: errorText,
+      });
+      return { kind: "done", result: failed };
+    }
+
+    const result = modelsLabImageResponse.parse(await submitResponse.json());
+    const submittedJobId = extractModelsLabJobId(
+      result.id,
+      undefined,
+      submitResponse.headers,
+    );
+    if (submittedJobId) {
+      onProviderJobId?.(submittedJobId);
+    }
+
+    if (result.status === "success") {
+      return { kind: "done", result: completed(result, submittedJobId) };
+    }
+
+    if (
+      result.status === "processing" &&
+      (typeof result.id === "number" || result.id)
+    ) {
+      const fetchUrl = `${apiBase}/fetch/${encodeURIComponent(result.id)}`;
+      logger.debug("[ModelsLab Image] Request queued, polling", {
+        id: result.id,
+      });
+
+      let lastResponse: Response = submitResponse;
+      for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
+        if (signal?.aborted) {
+          return {
+            kind: "done",
+            result: fail({
+              message: t("post.errors.requestAborted"),
+              errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+            }),
+          };
+        }
+        await pollDelay(POLL_INTERVAL_MS, lastResponse);
+
+        const pollResponse = await fetchImpl(fetchUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key }),
+          signal,
+        });
+        lastResponse = pollResponse;
+
+        if (!pollResponse.ok) {
+          logger.debug("[ModelsLab Image] Poll request failed, retrying", {
+            status: pollResponse.status,
+            attempt: attempt + 1,
+          });
+          continue;
+        }
+
+        const pollResult = modelsLabImageResponse.parse(
+          await pollResponse.json(),
+        );
+
+        if (pollResult.status === "success") {
+          return {
+            kind: "done",
+            result: completed(pollResult, submittedJobId),
+          };
+        }
+
+        if (pollResult.status !== "processing") {
+          const failed = fail({
+            message: pollResult.message
+              ? t("post.errors.externalServiceError", {
+                  message: pollResult.message,
+                })
+              : t("post.errors.generationFailed"),
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+          const evidence: ModelsLabAttemptEvidence = {
+            stage: "poll",
+            httpStatus: pollResponse.status,
+            status: pollResult.status,
+            code: pollResult.code ?? null,
+            message: pollResult.message ?? null,
+            jobId:
+              extractModelsLabJobId(pollResult.id) ?? submittedJobId ?? null,
+            pollAttempt: attempt + 1,
+            elapsedMs: Math.round(performance.now() - startedAt),
+          };
+          if (isProviderSideFailure(pollResult)) {
+            return { kind: "retryable", result: failed, evidence };
+          }
+          logger.warn("[ModelsLab Image] Generation failed while polling", {
+            providerModel,
+            status: pollResult.status,
+            streamFailureEvidence: {
+              submittedJobId: submittedJobId ?? null,
+              reportedJobId: extractModelsLabJobId(pollResult.id) ?? null,
+              httpStatus: pollResponse.status,
+              elapsedMs: evidence.elapsedMs,
+            },
+            code: pollResult.code ?? null,
+            message: pollResult.message ?? null,
+            attempt: attempt + 1,
+          });
+          return { kind: "done", result: failed };
+        }
+      }
+
+      return {
+        kind: "done",
+        result: fail({
+          message: t("post.errors.requestTimedOut"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        }),
+      };
+    }
+
+    const rejected = fail({
+      message: result.message
+        ? t("post.errors.externalServiceError", { message: result.message })
+        : t("post.errors.generationFailed"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    if (isProviderSideFailure(result)) {
+      return {
+        kind: "retryable",
+        result: rejected,
+        evidence: {
+          stage: "submit",
+          httpStatus: submitResponse.status,
+          status: result.status,
+          code: result.code ?? null,
+          message: result.message ?? null,
+          jobId: submittedJobId ?? null,
+          pollAttempt: null,
+          elapsedMs: Math.round(performance.now() - startedAt),
+        },
+      };
+    }
+    // Error response
+    logger.warn("[ModelsLab Image] Provider rejected the request", {
+      providerModel,
+      status: result.status,
+      code: result.code ?? null,
+      message: result.message ?? null,
+    });
+    return { kind: "done", result: rejected };
+  };
+
   try {
     let referenceUrl = inputMediaUrl;
     if (referenceUrl?.startsWith("data:")) {
@@ -257,137 +520,46 @@ export async function generateImageWithModelsLab(params: {
       referenceUrl = url;
     }
 
-    const submitResponse = await fetchImpl(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        key,
-        model_id: modelId,
-        prompt,
-        ...(spec.version === "v6"
-          ? { num_inference_steps: 30, samples: 1 }
-          : {}),
-        ...(spec.size === "pixels" ? dimensions : {}),
-        ...(spec.size === "ratio" ? { aspect_ratio: ratio } : {}),
-        ...(spec.resolution ? { resolution: spec.resolution } : {}),
-        ...(referenceUrl ? { init_image: [referenceUrl] } : {}),
-      }),
-      signal,
-    });
-
-    if (!submitResponse.ok) {
-      const errorText = await submitResponse.text();
-      logger.error("[ModelsLab Image] Failed to submit request", {
-        status: submitResponse.status,
-        error: errorText,
-      });
+    const first = await submitAndPoll(referenceUrl);
+    if (first.kind === "done") {
+      return first.result;
+    }
+    if (signal?.aborted) {
       return fail({
-        message: t("post.errors.externalServiceError", { message: errorText }),
+        message: t("post.errors.requestAborted"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
-
-    const result = modelsLabImageResponse.parse(await submitResponse.json());
-    const submittedJobId = extractModelsLabJobId(
-      result.id,
-      undefined,
-      submitResponse.headers,
-    );
-    if (submittedJobId) {
-      onProviderJobId?.(submittedJobId);
-    }
-
-    if (result.status === "success") {
-      return completed(result, submittedJobId);
-    }
-
-    if (
-      result.status === "processing" &&
-      (typeof result.id === "number" || result.id)
-    ) {
-      const fetchUrl = `${apiBase}/fetch/${encodeURIComponent(result.id)}`;
-      logger.debug("[ModelsLab Image] Request queued, polling", {
-        id: result.id,
-      });
-
-      let lastResponse: Response = submitResponse;
-      for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
-        if (signal?.aborted) {
-          return fail({
-            message: t("post.errors.requestAborted"),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          });
-        }
-        await pollDelay(POLL_INTERVAL_MS, lastResponse);
-
-        const pollResponse = await fetchImpl(fetchUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ key }),
-          signal,
+    // "provider_error" / "Request failed, try new API call" is ModelsLab's
+    // upstream (e.g. BlackForestLabs) failing this one job, not our request:
+    // a fresh submit usually works (prod 2026-11-29, flux-pro-1.1). Nothing
+    // is billed for a failed attempt (the repository bills only a stored
+    // image), so the retry costs the user nothing.
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, RESUBMIT_DELAY_MS);
+    });
+    const second = await submitAndPoll(referenceUrl);
+    const attempts = [first.evidence];
+    if (second.kind === "done") {
+      if (second.result.success) {
+        logger.info("[ModelsLab Image] Recovered after resubmitting", {
+          providerModel,
+          outcome: "recovered-via-retry",
+          attempts,
         });
-        lastResponse = pollResponse;
-
-        if (!pollResponse.ok) {
-          logger.debug("[ModelsLab Image] Poll request failed, retrying", {
-            status: pollResponse.status,
-            attempt: attempt + 1,
-          });
-          continue;
-        }
-
-        const pollResult = modelsLabImageResponse.parse(
-          await pollResponse.json(),
-        );
-
-        if (pollResult.status === "success") {
-          return completed(pollResult, submittedJobId);
-        }
-
-        if (pollResult.status !== "processing") {
-          logger.warn("[ModelsLab Image] Generation failed while polling", {
-            providerModel,
-            status: pollResult.status,
-            streamFailureEvidence: {
-              submittedJobId: submittedJobId ?? null,
-              reportedJobId: extractModelsLabJobId(pollResult.id) ?? null,
-              httpStatus: pollResponse.status,
-              elapsedMs: Math.round(performance.now() - startedAt),
-            },
-            code: pollResult.code ?? null,
-            message: pollResult.message ?? null,
-            attempt: attempt + 1,
-          });
-          return fail({
-            message: pollResult.message
-              ? t("post.errors.externalServiceError", {
-                  message: pollResult.message,
-                })
-              : t("post.errors.generationFailed"),
-            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-          });
-        }
       }
-
-      return fail({
-        message: t("post.errors.requestTimedOut"),
-        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-      });
+      return second.result;
     }
-
-    // Error response
-    logger.warn("[ModelsLab Image] Provider rejected the request", {
+    attempts.push(second.evidence);
+    logger.error("[ModelsLab Image] Generation failed after retry", {
       providerModel,
-      status: result.status,
-      code: result.code ?? null,
-      message: result.message ?? null,
+      outcome: "exhausted",
+      // No other provider serves this model on this instance: the model
+      // definition's alternative routes are picked by the repository.
+      attempts,
+      elapsedMs: Math.round(performance.now() - startedAt),
     });
-    return fail({
-      message: result.message
-        ? t("post.errors.externalServiceError", { message: result.message })
-        : t("post.errors.generationFailed"),
-      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-    });
+    return second.result;
   } catch (error) {
     if (signal?.aborted) {
       return fail({
