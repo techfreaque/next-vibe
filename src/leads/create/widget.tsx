@@ -33,7 +33,7 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { TextareaFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/textarea-field/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import type definition from "./definition";
 
@@ -61,6 +61,7 @@ export function LeadCreateContainer({
   const logger = useWidgetLogger();
   const { t: leadsT } = leadsScopedTranslation.scopedT(locale);
   const form = useWidgetForm<typeof definition.POST>();
+  const [copiedId, setCopiedId] = useState(false);
 
   // Smart default: the admin's own locale is the most likely country and
   // language for a hand-entered lead. Never overwrite a choice.
@@ -116,7 +117,13 @@ export function LeadCreateContainer({
     if (!createdLeadId) {
       return;
     }
-    void copyToClipboard(createdLeadId, logger);
+    void copyToClipboard(createdLeadId, logger).then((copied) => {
+      if (copied) {
+        setCopiedId(true);
+        setTimeout(() => setCopiedId(false), 1500);
+      }
+      return undefined;
+    });
   }, [createdLeadId, logger]);
 
   // Auto-navigate to lead detail on successful creation
@@ -194,6 +201,12 @@ export function LeadCreateContainer({
                   className="text-xs h-auto p-0"
                   onClick={handleCopyId}
                 >
+                  {copiedId && (
+                    <CheckCircle
+                      className="size-3 text-success"
+                      aria-hidden="true"
+                    />
+                  )}
                   {t("widget.buttonCopyId")}
                 </Button>
               </Div>

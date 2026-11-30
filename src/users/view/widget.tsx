@@ -174,6 +174,38 @@ function billingIntervalLabel(
     : "-";
 }
 
+function subscriptionCancellation(
+  subscription: UserViewResponseOutput["subscriptions"][number],
+  locale: CountryLanguage,
+  t: ViewT,
+): { scheduled: boolean; timing: string | null; reason: string } | null {
+  const canceled = enumTail(subscription.status) === "canceled";
+  const scheduled =
+    !canceled &&
+    Boolean(subscription.cancelAt || subscription.cancelAtPeriodEnd);
+  if (!canceled && !scheduled) {
+    return null;
+  }
+  const date = canceled
+    ? subscription.canceledAt
+    : (subscription.cancelAt ?? subscription.currentPeriodEnd);
+  const timing = date
+    ? t(canceled ? "billing.canceledOn" : "billing.cancelsOn", {
+        date: formatDay(date, locale),
+      })
+    : scheduled
+      ? t("billing.cancels")
+      : null;
+  const reason = subscription.cancellationReason
+    ? t("billing.cancellationReason", {
+        reason: subscriptionTranslation
+          .scopedT(locale)
+          .t(subscription.cancellationReason),
+      })
+    : t("billing.cancellationReasonUnavailable");
+  return { scheduled, timing, reason };
+}
+
 function paymentStatusVariant(
   status: string,
 ): "success" | "warning" | "danger" | "muted" {
@@ -224,6 +256,16 @@ function renderText(
         : t("payment.none")
     }`,
   );
+  for (const subscription of data.subscriptions) {
+    const cancellation = subscriptionCancellation(subscription, locale, t);
+    if (cancellation) {
+      lines.push(
+        cancellation.timing
+          ? `${cancellation.timing} · ${cancellation.reason}`
+          : cancellation.reason,
+      );
+    }
+  }
   lines.push(
     `${t("kpi.credits")}: ${formatNumber(data.creditInfo.currentBalance, locale)} (+${formatNumber(data.creditInfo.freeCreditsRemaining, locale)} ${t("credits.free")}) | ${t("kpi.spent")}: ${formatNumber(data.creditInfo.totalCreditsSpent, locale)} | ${t("credits.purchased")}: ${formatNumber(data.creditInfo.totalCreditsPurchased, locale)}`,
   );
@@ -397,7 +439,9 @@ export function UserViewContainer({
     if (!userId) {
       return;
     }
-    await copyToClipboard(userId, logger);
+    if (!(await copyToClipboard(userId, logger))) {
+      return;
+    }
     setCopyIdSuccess(true);
     setTimeout(() => {
       setCopyIdSuccess(false);
@@ -1380,6 +1424,11 @@ function BillingTab({
                 subscription.billingInterval,
                 locale,
               );
+              const cancellation = subscriptionCancellation(
+                subscription,
+                locale,
+                t,
+              );
               return (
                 <ListItem
                   key={subscription.id}
@@ -1402,7 +1451,7 @@ function BillingTab({
                           date: formatDay(subscription.createdAt, locale),
                         })}
                       </Span>
-                      {subscription.currentPeriodEnd && (
+                      {!cancellation && subscription.currentPeriodEnd && (
                         <Span>
                           {t("billing.periodEndsOn", {
                             date: formatDay(
@@ -1412,11 +1461,16 @@ function BillingTab({
                           })}
                         </Span>
                       )}
-                      {subscription.cancelAtPeriodEnd && (
-                        <Span className="text-warning">
-                          {t("billing.cancels")}
+                      {cancellation?.timing && (
+                        <Span
+                          className={
+                            cancellation.scheduled ? "text-warning" : undefined
+                          }
+                        >
+                          {cancellation.timing}
                         </Span>
                       )}
+                      {cancellation && <Span>{cancellation.reason}</Span>}
                     </>
                   }
                 />

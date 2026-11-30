@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     search: {
       label: "Ricerca di Query",
       description:
-        "Termine di ricerca per filtrare i cavi via e-mail, nome commerciale o note",
+        "Cerca per indirizzo e-mail, nome dell’azienda, ID del contatto, indirizzo IP o note.",
       placeholder: "Inserisci il termine di ricerca...",
     },
     status: {
@@ -99,7 +99,8 @@ export const translations: typeof enTranslations = {
     filterLabel: "Filtro:",
     clearFilter: "Azzera",
     noResultsTitle: "Nessun risultato",
-    noResultsSubtitle: "Ricerca per e-mail, nome commerciale o telefono",
+    noResultsSubtitle:
+      "Prova con un indirizzo e-mail, un nome aziendale, un ID contatto, un indirizzo IP o del testo presente nelle note.",
     createLead: "Crea contatto",
     noLeadsMatchFilter: "Nessun cavo corrisponde ai filtri selezionati.",
     clearFilters: "Cancella filtri",

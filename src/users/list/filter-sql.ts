@@ -651,7 +651,8 @@ export function buildUserFilterConditions(
   // Attribution free text: channel / utm / referrer host / referral code
   const source = data.source?.trim();
   if (source) {
-    conditions.push(ilike(e.sourceSearch, `%${source}%`));
+    const literal = source.replaceAll(/[\\%_]/g, (char) => `\\${char}`);
+    conditions.push(ilike(e.sourceSearch, `%${literal}%`));
   }
 
   // Referral activity (as a referrer)

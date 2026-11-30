@@ -173,6 +173,10 @@ export const translations: typeof enTranslations = {
     failedPending: "In sospeso / in attesa",
     noPayments: "Nessun tentativo di pagamento",
     cancels: "cancellazioni a fine periodo",
+    cancellationReason: "Motivo della disdetta: {{reason}}",
+    cancellationReasonUnavailable: "Motivo della disdetta non registrato",
+    canceledOn: "Annullato il {{date}}",
+    cancelsOn: "Termina il {{date}}",
   },
   modelUsage: {
     title: "Trascorrere per modello",

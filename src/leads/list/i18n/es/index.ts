@@ -341,6 +341,8 @@ export const translations: typeof enTranslations = {
     colVisits: "Visitas",
     openLead: "Abrir lead",
     batchUpdate: "Edición masiva",
+    exportFiltersUnsupported: "La exportación no admite estos filtros.",
+    batchFiltersUnsupported: "La actualización masiva no admite estos filtros.",
     newLead: "Nuevo lead",
     analyticsFilters: "Más filtros",
     apply: "Aplicar",

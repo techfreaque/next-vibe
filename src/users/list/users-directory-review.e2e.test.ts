@@ -13,7 +13,9 @@ import { authAtlas } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
 import { ChannelType } from "@/leads/growth/enum";
 import { scopedTranslation as growthTranslation } from "@/leads/growth/i18n";
 
+import { scopedTranslation as statsTranslation } from "../stats/i18n";
 import { scopedTranslation as detailTranslation } from "../view/i18n";
+import { UsersAudience } from "./enum";
 import { scopedTranslation } from "./i18n";
 
 const viewports = [
@@ -201,6 +203,48 @@ describe("User directory and detail readability", () => {
         expect(await row.count()).toBe(0);
         await humans.click();
         await row.waitFor();
+
+        if (locale === "en-US") {
+          await search.fill(name);
+          await row.waitFor();
+          const stats = page.getByRole("button", {
+            name: t("widget.actions.stats"),
+            exact: true,
+          });
+          await stats.click();
+          await page.waitForURL(/\/tools\/users-stats(?:\?|$)/);
+          await page.goBack();
+          await row.waitFor();
+          expect(await search.inputValue()).toBe(name);
+          expect(new URL(page.url()).searchParams.get("arg.search")).toBe(name);
+
+          await stats.click();
+          await page.waitForURL(/\/tools\/users-stats(?:\?|$)/);
+          const { t: statsT } = statsTranslation.scopedT(locale);
+          await page.getByRole("button", {
+            name: statsT("widget.openUsers"),
+            exact: true,
+          }).click();
+          await page.waitForURL(/\/tools\/users-list(?:\?|$)/);
+          await search.fill("");
+          const humansOnly = humans.and(page.locator('[aria-pressed="true"]'));
+          const allAccounts = humans.and(page.locator('[aria-pressed="false"]'));
+          await humans.waitFor();
+          if (await humans.getAttribute("aria-pressed") !== "true") {
+            await humans.click();
+          }
+          await humansOnly.waitFor();
+          await humans.click();
+          await allAccounts.waitFor();
+          await stats.click();
+          await page.waitForURL(/\/tools\/users-stats(?:\?|$)/);
+          await page.goBack();
+          await allAccounts.waitFor();
+          expect(await search.inputValue()).toBe("");
+          expect(new URL(page.url()).searchParams.get("arg.audience")).toBe(
+            UsersAudience.ALL,
+          );
+        }
 
         const detail = new URL(`/${locale}/tools/users-view`, baseUrl);
         detail.searchParams.set("userId", userId);

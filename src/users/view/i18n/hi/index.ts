@@ -170,6 +170,10 @@ export const translations: typeof enTranslations = {
     failedPending: "फ़ेल / पेंडिंग",
     noPayments: "अभी कोई पेमेंट कोशिश नहीं",
     cancels: "अवधि के अंत पर रद्द होगा",
+    cancellationReason: "रद्द करने की वजह: {{reason}}",
+    cancellationReasonUnavailable: "रद्द करने की वजह दर्ज नहीं है",
+    canceledOn: "{{date}} को रद्द हुआ",
+    cancelsOn: "{{date}} को रद्द होगा",
   },
   modelUsage: {
     title: "मॉडल के हिसाब से ख़र्च",

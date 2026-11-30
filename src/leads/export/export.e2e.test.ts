@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { Countries, Languages } from "next-vibe/core/i18n/core/config";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -29,13 +29,15 @@ describe("Lead spreadsheet export", () => {
       async (fixtures) => {
         const { page } = fixtures;
         const id = crypto.randomUUID();
-        const email = fixtures.uniqueEmail("export");
+        const decoy = crypto.randomUUID();
+        const email = fixtures.uniqueEmail("export").replace("e2e-", "e2e_%");
+        const decoyEmail = email.replace("_%", "XYZ");
         const unmatched = fixtures.uniqueEmail("export-no-matches");
         fixtures.cleanup(async () => {
-          await db.delete(leads).where(eq(leads.id, id));
+          await db.delete(leads).where(inArray(leads.id, [id, decoy]));
         });
         const createdAt = new Date("2026-03-25T14:20:00.000Z");
-        await db.insert(leads).values({
+        const record = {
           id,
           email,
           businessName: "E2E Bookshop",
@@ -48,7 +50,11 @@ describe("Lead spreadsheet export", () => {
           status: LeadStatus.NEW,
           source: LeadSource.WEBSITE,
           createdAt,
-        });
+        };
+        await db.insert(leads).values([
+          record,
+          { ...record, id: decoy, email: decoyEmail },
+        ]);
         const auth = await authAtlas(fixtures, await resolveTestAdminUser());
         const http = atlasRequest(
           auth.authorization.slice("Bearer ".length),

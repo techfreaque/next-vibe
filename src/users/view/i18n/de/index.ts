@@ -171,6 +171,10 @@ export const translations: typeof enTranslations = {
     failedPending: "Fehlgeschlagen / offen",
     noPayments: "Noch keine Zahlungsversuche",
     cancels: "endet zum Periodenende",
+    cancellationReason: "Kündigungsgrund: {{reason}}",
+    cancellationReasonUnavailable: "Kein Kündigungsgrund erfasst",
+    canceledOn: "Gekündigt am {{date}}",
+    cancelsOn: "Kündigung zum {{date}}",
   },
   modelUsage: {
     title: "Verbrauch pro Modell",

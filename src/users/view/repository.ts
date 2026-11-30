@@ -460,19 +460,9 @@ export class UserViewRepository {
     }));
   }
 
-  private static async getSubscriptions(userId: string): Promise<
-    Array<{
-      id: string;
-      status: string;
-      planId: string;
-      billingInterval: string;
-      provider: string;
-      createdAt: Date;
-      currentPeriodEnd: Date | null;
-      cancelAtPeriodEnd: boolean;
-      canceledAt: Date | null;
-    }>
-  > {
+  private static async getSubscriptions(
+    userId: string,
+  ): Promise<UserViewResponseOutput["subscriptions"]> {
     return db
       .select({
         id: subscriptions.id,
@@ -483,7 +473,9 @@ export class UserViewRepository {
         createdAt: subscriptions.createdAt,
         currentPeriodEnd: subscriptions.currentPeriodEnd,
         cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
+        cancelAt: subscriptions.cancelAt,
         canceledAt: subscriptions.canceledAt,
+        cancellationReason: subscriptions.cancellationReason,
       })
       .from(subscriptions)
       .where(eq(subscriptions.userId, userId))

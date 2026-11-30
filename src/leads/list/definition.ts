@@ -61,6 +61,7 @@ import {
 } from "../shared-filter-fields";
 import { LEADS_LIST_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
+import { leadListIncludeBotsSchema } from "./selection-actions";
 
 const LeadsListContainer = lazyWidget(() =>
   import("./widget").then((m) => ({ default: m.LeadsListContainer })),
@@ -150,7 +151,7 @@ const { GET } = createEndpoint({
         label: "get.includeBots.label",
         description: "get.includeBots.description",
         columns: 3,
-        schema: z.union([z.boolean(), z.stringbool()]).optional(),
+        schema: leadListIncludeBotsSchema,
       }),
 
       // === SORTING OPTIONS ===

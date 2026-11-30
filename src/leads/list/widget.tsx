@@ -64,6 +64,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { AnalyticsFilterPanel } from "next-vibe/unified-ui/analytics/filter-panel";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { CompactFieldHelpContext } from "next-vibe/unified-ui/widgets/form-fields/_shared/description-style";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { MultiSelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/multiselect-field/widget";
@@ -83,8 +84,10 @@ import {
 } from "../analytics/widget-parts";
 import { AcquisitionSourceFilter } from "../growth/acquisition";
 import { AcquisitionFilterInputs } from "../growth/acquisition-filter-inputs";
+import { LEADS_LIST_ALIAS } from "./constants";
 import type definition from "./definition";
 import type { LeadListGetResponseTypeOutput } from "./definition";
+import { includesLeadBots, leadSelectionActions } from "./selection-actions";
 
 type Lead = NonNullable<
   LeadListGetResponseTypeOutput["response"]
@@ -434,6 +437,10 @@ export function LeadsListContainer({
   const leadsT = leadsScopedTranslation.scopedT(locale).t;
   const st = useLeadAnalyticsT(locale);
   const form = useWidgetForm<typeof definition.GET>();
+  const preserveDirectory = useDirectoryHistory(
+    LEADS_LIST_ALIAS,
+    form.getValues,
+  );
   const navigation = useWidgetNavigation();
   const widgetData = useWidgetValue<typeof definition.GET>();
   const onPick = usePickerCallback<Lead>();
@@ -442,6 +449,7 @@ export function LeadsListContainer({
   const onSubmit = useWidgetOnSubmit();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const filtersId = useId();
+  const restrictedActionsId = useId();
 
   const activeStatuses: (typeof LeadStatusFilterValue)[] =
     form.watch("statusFilters.status") ?? [];
@@ -518,6 +526,7 @@ export function LeadsListContainer({
         navigation.pop();
         return;
       }
+      preserveDirectory();
       void (async (): Promise<void> => {
         const leadDef = await import("@/leads/[id]/definition");
         navigation.push(leadDef.default.GET, {
@@ -525,82 +534,82 @@ export function LeadsListContainer({
         });
       })();
     },
-    [navigation, onPick],
+    [navigation, onPick, preserveDirectory],
   );
 
   const handleCreate = useCallback((): void => {
+    preserveDirectory();
     void (async (): Promise<void> => {
       const createDef = await import("@/leads/create/definition");
       navigation.push(createDef.default.POST);
     })();
-  }, [navigation]);
+  }, [navigation, preserveDirectory]);
 
   const handleRefresh = useCallback((): void => {
     endpointMutations?.read?.refetch?.();
   }, [endpointMutations]);
 
   const handleExport = useCallback((): void => {
+    const selection = leadSelectionActions(form.getValues()).export;
+    if (!selection) {
+      return;
+    }
     void (async (): Promise<void> => {
       const exportDef = await import("@/leads/export/definition");
-      const currentSearch = form.getValues("statusFilters.search") ?? "";
       navigation.push(exportDef.default.GET, {
         renderInModal: true,
-        data: {
-          search: currentSearch || undefined,
-        },
+        data: selection,
       });
     })();
   }, [navigation, form]);
 
   const handleImport = useCallback((): void => {
+    preserveDirectory();
     void (async (): Promise<void> => {
       const importDef = await import("@/leads/import/definition");
       navigation.push(importDef.default.POST);
     })();
-  }, [navigation]);
+  }, [navigation, preserveDirectory]);
 
   const handleBatchUpdate = useCallback((): void => {
+    const selection = leadSelectionActions(form.getValues()).batch;
+    if (!selection) {
+      return;
+    }
     void (async (): Promise<void> => {
       const batchDef = await import("@/leads/batch/definition");
-      const currentSearch = form.getValues("statusFilters.search") ?? "";
-      const currentStatus = form.getValues("statusFilters.status") ?? [];
-      const currentSource = form.getValues("statusFilters.source") ?? [];
-      const currentCampaignStage =
-        form.getValues("statusFilters.currentCampaignStage") ?? [];
       navigation.push(batchDef.default.PATCH, {
         renderInModal: true,
-        data: {
-          search: currentSearch || undefined,
-          status: currentStatus,
-          currentCampaignStage: currentCampaignStage,
-          source: currentSource,
-        },
+        data: { ...selection, dryRun: true },
       });
     })();
   }, [navigation, form]);
 
   const handleStats = useCallback((): void => {
+    preserveDirectory();
     void (async (): Promise<void> => {
       const statsDef = await import("@/leads/stats/definition");
       navigation.push(statsDef.default.GET);
     })();
-  }, [navigation]);
+  }, [navigation, preserveDirectory]);
 
   const handleGraphs = useCallback((): void => {
+    preserveDirectory();
     void (async (): Promise<void> => {
       const graphsDef = await import("next-vibe/dataflow/graphs/definition");
       navigation.push(graphsDef.default.GET, {
         data: { search: "lead" },
       });
     })();
-  }, [navigation]);
+  }, [navigation, preserveDirectory]);
 
   const handleSearch = useCallback((): void => {
+    preserveDirectory();
     void (async (): Promise<void> => {
       const searchDef = await import("@/leads/search/definition");
       navigation.push(searchDef.default.GET);
     })();
-  }, [navigation]);
+  }, [navigation, preserveDirectory]);
 
   // Pagination
   const currentPage = form.watch("paginationInfo.page") ?? 1;
@@ -624,7 +633,7 @@ export function LeadsListContainer({
   const { sourceType, ...acquisitionFilters } =
     form.watch("acquisitionFilters") ?? {};
   const activeSources = form.watch("statusFilters.source") ?? [];
-  const includeBots = form.watch("includeBots") === true;
+  const includeBots = includesLeadBots(form.watch("includeBots"));
 
   const drillValues: LeadDrillFilters = {
     traffic: form.watch("traffic"),
@@ -710,6 +719,9 @@ export function LeadsListContainer({
     (form.watch("locationFilters.language")?.length ?? 0) +
     (includeBots ? 1 : 0);
 
+  const currentSelection = leadSelectionActions(form.watch());
+  const exportBlocked = currentSelection.export === null;
+  const batchBlocked = currentSelection.batch === null;
   const moreActions = [
     {
       key: "search",
@@ -734,6 +746,7 @@ export function LeadsListContainer({
       label: t("widget.batchUpdate"),
       icon: Users,
       run: handleBatchUpdate,
+      disabled: batchBlocked,
     },
     {
       key: "refresh",
@@ -761,7 +774,9 @@ export function LeadsListContainer({
         variant="outline"
         size="sm"
         onClick={handleExport}
+        disabled={exportBlocked}
         aria-label={t("widget.export")}
+        aria-describedby={exportBlocked ? restrictedActionsId : undefined}
         className="gap-1.5"
       >
         <Download className="size-4" />
@@ -781,10 +796,14 @@ export function LeadsListContainer({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48">
-          {moreActions.map(({ key, label, icon: ActionIcon, run }) => (
-            <DropdownMenuItem key={key} onSelect={() => run()}>
-              <ActionIcon className="size-4" />
-              {label}
+          {moreActions.map((action) => (
+            <DropdownMenuItem
+              key={action.key}
+              disabled={"disabled" in action && action.disabled}
+              onSelect={action.run}
+            >
+              <action.icon className="size-4" />
+              {action.label}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -824,6 +843,15 @@ export function LeadsListContainer({
         backButton={<NavigateButtonWidget field={children.backButton} />}
         actions={headerActions}
       />
+      {!isPickerMode && (exportBlocked || batchBlocked) && (
+        <Div
+          id={restrictedActionsId}
+          className="flex flex-wrap gap-x-2 text-xs text-muted-foreground"
+        >
+          {exportBlocked && <Span>{t("widget.exportFiltersUnsupported")}</Span>}
+          {batchBlocked && <Span>{t("widget.batchFiltersUnsupported")}</Span>}
+        </Div>
+      )}
 
       {/* Status tabs */}
       {!isPickerMode && (

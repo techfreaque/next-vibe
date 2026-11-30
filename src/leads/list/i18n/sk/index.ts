@@ -338,6 +338,8 @@ export const translations: typeof enTranslations = {
     colVisits: "Návštevy",
     openLead: "Otvoriť lead",
     batchUpdate: "Hromadná úprava",
+    exportFiltersUnsupported: "Export nepodporuje tieto filtre.",
+    batchFiltersUnsupported: "Hromadná úprava nepodporuje tieto filtre.",
     newLead: "Nový lead",
     analyticsFilters: "Viac filtrov",
     apply: "Použiť",

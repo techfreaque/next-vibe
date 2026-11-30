@@ -15,7 +15,7 @@ export const translations = {
     search: {
       label: "Search Query",
       description:
-        "Search term to filter leads by email, business name, or notes",
+        "Search by email address, business name, lead ID, IP address, or notes.",
       placeholder: "Enter search term...",
     },
     status: {
@@ -92,7 +92,8 @@ export const translations = {
     filterLabel: "Filter:",
     clearFilter: "Clear",
     noResultsTitle: "No results found",
-    noResultsSubtitle: "Search by email, business name, or phone",
+    noResultsSubtitle:
+      "Try an email address, business name, lead ID, IP address, or text from the notes.",
     createLead: "Create Lead",
     noLeadsMatchFilter: "No leads match the selected filters.",
     clearFilters: "Clear filters",

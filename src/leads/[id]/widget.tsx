@@ -253,11 +253,11 @@ function CopyButton({
   const [copied, setCopied] = useState(false);
   const logger = useWidgetLogger();
   const handleCopy = useCallback((): void => {
-    void copyToClipboard(text, logger).then(() => {
-      setCopied(true);
-      setTimeout(() => {
-        setCopied(false);
-      }, 1500);
+    void copyToClipboard(text, logger).then((success) => {
+      if (success) {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }
       return undefined;
     });
   }, [text, logger]);
@@ -1407,6 +1407,7 @@ export function LeadDetailContainer(): React.JSX.Element {
   const endpointMutations = useWidgetEndpointMutations();
   const logger = useWidgetLogger();
   const [activeTab, setActiveTab] = useState("overview");
+  const [copiedId, setCopiedId] = useState(false);
 
   const fieldValue = useWidgetValue<typeof definition.GET>();
   const isLoading = endpointMutations?.read?.isLoading ?? false;
@@ -1622,9 +1623,25 @@ export function LeadDetailContainer(): React.JSX.Element {
           )}
           {leadId && (
             <DropdownMenuItem
-              onSelect={() => void copyToClipboard(leadId, logger)}
+              onSelect={(event) => {
+                event.preventDefault();
+                void copyToClipboard(leadId, logger).then((copied) => {
+                  if (copied) {
+                    setCopiedId(true);
+                    setTimeout(() => setCopiedId(false), 1500);
+                  }
+                  return undefined;
+                });
+              }}
             >
-              <Copy className="size-4" />
+              {copiedId ? (
+                <CheckCircle
+                  className="size-4 text-success"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Copy className="size-4" aria-hidden="true" />
+              )}
               {t("widget.copyLeadId")}
             </DropdownMenuItem>
           )}

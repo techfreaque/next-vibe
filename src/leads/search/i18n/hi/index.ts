@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     },
     search: {
       label: "सर्च क्वेरी",
-      description: "ईमेल, बिज़नेस नाम या नोट्स से लीड छाँटने का शब्द",
+      description: "ईमेल पते, बिज़नेस के नाम, लीड आईडी, आईपी पते या नोट्स से खोजें।",
       placeholder: "सर्च शब्द डालें...",
     },
     status: {
@@ -93,7 +93,8 @@ export const translations: typeof enTranslations = {
     filterLabel: "फ़िल्टर:",
     clearFilter: "साफ़ करें",
     noResultsTitle: "कोई नतीजा नहीं मिला",
-    noResultsSubtitle: "ईमेल, बिज़नेस नाम या फ़ोन से सर्च करें",
+    noResultsSubtitle:
+      "ईमेल पता, बिज़नेस का नाम, लीड आईडी, आईपी पता या नोट्स का कोई शब्द डालें।",
     createLead: "लीड बनाएँ",
     noLeadsMatchFilter: "चुने फ़िल्टर से कोई लीड नहीं मिला।",
     clearFilters: "फ़िल्टर साफ़ करें",

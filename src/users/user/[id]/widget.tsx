@@ -182,7 +182,9 @@ export function UserDetailContainer({
       return;
     }
     void (async (): Promise<void> => {
-      await copyToClipboard(userId, logger);
+      if (!(await copyToClipboard(userId, logger))) {
+        return;
+      }
       setCopiedId(true);
       setTimeout((): void => {
         setCopiedId(false);

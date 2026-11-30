@@ -10,7 +10,7 @@
 import "server-only";
 
 import type { SQL } from "drizzle-orm";
-import { and, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -43,6 +43,7 @@ import {
 } from "../analytics/segment-sql";
 import { AcquisitionSourceFilter } from "../growth/acquisition";
 import { AcquisitionRepository } from "../growth/acquisition-repository";
+import { leadSearchFilter } from "../search/filter-sql";
 import type {
   LeadListGetRequestTypeOutput,
   LeadListGetResponseTypeOutput,
@@ -183,17 +184,9 @@ export class LeadsListRepository {
       if (languages.length > 0) {
         base.push(inArray(leads.language, languages));
       }
-      if (search) {
-        const pattern = `%${search}%`;
-        const condition = or(
-          ilike(leads.email, pattern),
-          ilike(leads.businessName, pattern),
-          ilike(leads.ipAddress, pattern),
-          sql`${leads.id}::text = ${search}`,
-        );
-        if (condition) {
-          base.push(condition);
-        }
+      const searchCondition = leadSearchFilter(search);
+      if (searchCondition) {
+        base.push(searchCondition);
       }
       const { sourceType, ...acquisitionFields } =
         data.acquisitionFilters ?? {};

@@ -337,6 +337,9 @@ export const translations: typeof enTranslations = {
     colVisits: "Besuche",
     openLead: "Lead öffnen",
     batchUpdate: "Sammelbearbeitung",
+    exportFiltersUnsupported: "Der Export unterstützt diese Filter nicht.",
+    batchFiltersUnsupported:
+      "Die Sammelbearbeitung unterstützt diese Filter nicht.",
     newLead: "Neuer Lead",
     analyticsFilters: "Weitere Filter",
     apply: "Anwenden",

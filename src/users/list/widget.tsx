@@ -39,11 +39,6 @@ import {
 } from "next-vibe/ui/components/table";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { useSilentHistory } from "next-vibe/ui/hooks/use-navigation";
-import {
-  getCurrentPathname,
-  getCurrentSearch,
-} from "next-vibe/ui/lib/location";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
 import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
@@ -59,7 +54,7 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { serializeNavigationData } from "next-vibe/unified-ui/hooks/use-url-nav-stack";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { BooleanFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/boolean-field/widget";
 import { DateFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/date-field/widget";
 import { MultiSelectFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/multiselect-field/widget";
@@ -664,10 +659,13 @@ export function UsersListContainer({
   const platform = useWidgetPlatform();
   const responseOnly = useWidgetResponseOnly();
   const { push: navigate } = useWidgetNavigation();
-  const history = useSilentHistory();
   const openRelated = useRelatedEntityNavigation();
   const t = useWidgetTranslation<typeof definition.GET>();
   const form = useWidgetForm<typeof definition.GET>();
+  const preserveDirectory = useDirectoryHistory(
+    USERS_LIST_ALIAS,
+    form.getValues,
+  );
   const onSubmit = useWidgetOnSubmit();
   const onPick = usePickerCallback<UserListRow>();
   const isPickerMode = !!onPick;
@@ -817,41 +815,26 @@ export function UsersListContainer({
       onPick(user);
       return;
     }
-    const pathname = getCurrentPathname();
-    if (pathname.endsWith(`/tools/${USERS_LIST_ALIAS}`)) {
-      // Browser Back reconstructs this entry from its URL.
-      const params = new URLSearchParams(getCurrentSearch());
-      const values = form.getValues();
-      for (const key of Object.keys(values)) {
-        params.delete(key);
-        params.delete(`arg.${key}`);
-        params.delete(`arg.${key}[]`);
-        params.delete(`arg.${key}:bool`);
-      }
-      for (const [key, value] of Object.entries(
-        serializeNavigationData(values),
-      )) {
-        params.set(`arg.${key}`, value);
-      }
-      history.replaceState(`${pathname}?${params.toString()}`);
-    }
+    preserveDirectory();
     openRelated(() => import("../view/definition").then((m) => m.GET), {
       data: { userId: user.id },
     });
   };
 
   const handleCreate = useCallback((): void => {
+    preserveDirectory();
     void (async (): Promise<void> => {
       const createDef = await import("../create/definition");
       navigate(createDef.default.POST);
     })();
-  }, [navigate]);
+  }, [navigate, preserveDirectory]);
 
   const handleRefresh = useCallback((): void => {
     endpointMutations?.read?.refetch?.();
   }, [endpointMutations]);
 
   const handleViewStats = useCallback((): void => {
+    preserveDirectory();
     openRelated(
       () => import("../stats/definition").then((m) => m.default.GET),
       {
@@ -866,7 +849,7 @@ export function UsersListContainer({
         },
       },
     );
-  }, [openRelated, form]);
+  }, [openRelated, form, preserveDirectory]);
 
   const audience = form.watch("audience");
   const watchedAccountState = form.watch("accountState");

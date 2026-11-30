@@ -335,6 +335,8 @@ export const translations = {
     colVisits: "Visits",
     openLead: "Open lead",
     batchUpdate: "Batch update",
+    exportFiltersUnsupported: "Export cannot use these filters.",
+    batchFiltersUnsupported: "Batch update cannot use these filters.",
     newLead: "New lead",
     analyticsFilters: "More filters",
     apply: "Apply",

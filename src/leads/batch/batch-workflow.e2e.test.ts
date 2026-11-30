@@ -20,8 +20,8 @@ describe("Lead batch actions", () => {
     e2e.it(`previews, updates and deletes only the targeted lead in ${locale}`, async (fixture) => {
       const target = crypto.randomUUID();
       const control = crypto.randomUUID();
-      const targetEmail = fixture.uniqueEmail("batch-target");
-      const controlEmail = fixture.uniqueEmail("batch-control");
+      const targetEmail = fixture.uniqueEmail("batch-target").replace("e2e-", "e2e_%");
+      const controlEmail = targetEmail.replace("_%", "XYZ");
       fixture.cleanup(async () => {
         await db.delete(leads).where(inArray(leads.id, [target, control]));
       });
@@ -40,7 +40,7 @@ describe("Lead batch actions", () => {
       const { page } = fixture;
       const { t } = scopedTranslation.scopedT(locale);
       const api = `/api/${locale}/leads/batch`;
-      const selectiveRequest = z.object({ search: z.literal(targetEmail), maxRecords: z.literal(1) });
+      const selectiveRequest = z.object({ search: z.literal(targetEmail), maxRecords: z.literal(2) });
       await page.route((url) => url.pathname === api, (route) => {
         if (!selectiveRequest.safeParse(route.request().postDataJSON()).success) {
           return route.abort();
@@ -49,7 +49,7 @@ describe("Lead batch actions", () => {
       });
       const waitForBatch = (method: "PATCH" | "DELETE") =>
         page.waitForResponse((result) => new URL(result.url()).pathname === api && result.request().method() === method);
-      const query = new URLSearchParams({ "arg.search": targetEmail, "arg.maxRecords": "1" });
+      const query = new URLSearchParams({ "arg.search": targetEmail, "arg.maxRecords": "2" });
       await fixture.goto(`/tools/leads/batch/PATCH?${query}`, locale);
       const submit = page.getByTestId("endpoint-submit").filter({ visible: true });
       const updatePreview = page.getByRole("checkbox", { name: t("patch.dryRun.label") });
@@ -68,6 +68,8 @@ describe("Lead batch actions", () => {
       expect(updateSchema.parse(await updated.json()).data.response?.totalUpdated).toBe(1);
       const [stored] = await db.select().from(leads).where(eq(leads.id, target));
       expect(stored?.notes).toBe("Verified on the import call");
+      const [untouched] = await db.select().from(leads).where(eq(leads.id, control));
+      expect(untouched?.notes).toBeNull();
 
       const deletePath = `/tools/leads/batch/DELETE?${query}`;
       await fixture.goto(deletePath, locale);

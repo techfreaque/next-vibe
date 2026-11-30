@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     search: {
       label: "Hľadaný výraz",
       description:
-        "Hľadaný výraz na filtrovanie podľa e-mailu, názvu firmy alebo poznámok",
+        "Vyhľadávajte podľa e-mailovej adresy, názvu firmy, ID kontaktu, IP adresy alebo poznámok.",
       placeholder: "Zadajte hľadaný výraz…",
     },
     status: {
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     clearFilter: "Zrušiť",
     noResultsTitle: "Nenašli sa žiadne výsledky",
     noResultsSubtitle:
-      "Vyhľadávať podľa e-mailu, názvu firmy alebo telefónneho čísla",
+      "Skúste zadať e-mailovú adresu, názov firmy, ID kontaktu, IP adresu alebo text z poznámok.",
     createLead: "Vytvoriť kontakt",
     noLeadsMatchFilter: "Žiadne kontakty nezodpovedajú vybraným filtrom.",
     clearFilters: "Zrušiť filtre",

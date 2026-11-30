@@ -341,6 +341,9 @@ export const translations: typeof enTranslations = {
     colVisits: "Visite",
     openLead: "Apri lead",
     batchUpdate: "Modifica multipla",
+    exportFiltersUnsupported: "L’esportazione non supporta questi filtri.",
+    batchFiltersUnsupported:
+      "La modifica in blocco non supporta questi filtri.",
     newLead: "Nuovo lead",
     analyticsFilters: "Altri filtri",
     apply: "Applica",

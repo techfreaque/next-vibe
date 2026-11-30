@@ -337,6 +337,8 @@ export const translations: typeof enTranslations = {
     colVisits: "विज़िट",
     openLead: "लीड खोलें",
     batchUpdate: "बैच अपडेट",
+    exportFiltersUnsupported: "इन फ़िल्टर के साथ एक्सपोर्ट उपलब्ध नहीं है।",
+    batchFiltersUnsupported: "इन फ़िल्टर के साथ एक साथ बदलाव नहीं कर सकते।",
     newLead: "नई लीड",
     analyticsFilters: "और फ़िल्टर",
     apply: "लागू करें",

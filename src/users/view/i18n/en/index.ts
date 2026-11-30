@@ -169,6 +169,10 @@ export const translations = {
     failedPending: "Failed / pending",
     noPayments: "No payment attempts yet",
     cancels: "cancels at period end",
+    cancellationReason: "Cancellation reason: {{reason}}",
+    cancellationReasonUnavailable: "Cancellation reason unavailable",
+    canceledOn: "Canceled {{date}}",
+    cancelsOn: "Cancels {{date}}",
   },
   modelUsage: {
     title: "Spend by model",

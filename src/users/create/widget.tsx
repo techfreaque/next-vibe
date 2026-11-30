@@ -73,7 +73,9 @@ export function UserCreateContainer({
 
   const handleCopyId = (userId: string): void => {
     void (async (): Promise<void> => {
-      await copyToClipboard(userId, logger);
+      if (!(await copyToClipboard(userId, logger))) {
+        return;
+      }
       setIdCopied(true);
       setTimeout(() => {
         setIdCopied(false);

@@ -21,6 +21,8 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { CancellationReason } from "@/subscription/enum";
+
 import { USERS_VIEW_ALIAS } from "./constants";
 import { scopedTranslation } from "./i18n";
 
@@ -198,7 +200,9 @@ export const { GET } = createEndpoint({
             createdAt: z.coerce.date(),
             currentPeriodEnd: z.coerce.date().nullable(),
             cancelAtPeriodEnd: z.boolean(),
+            cancelAt: z.coerce.date().nullish(),
             canceledAt: z.coerce.date().nullable(),
+            cancellationReason: z.enum(CancellationReason).nullish(),
           }),
         ),
       }),
@@ -489,7 +493,9 @@ export const { GET } = createEndpoint({
             createdAt: "2026-10-15T10:00:00.000Z",
             currentPeriodEnd: "2026-12-15T00:00:00.000Z",
             cancelAtPeriodEnd: false,
+            cancelAt: null,
             canceledAt: null,
+            cancellationReason: null,
           },
         ],
         newsletterInfo: {

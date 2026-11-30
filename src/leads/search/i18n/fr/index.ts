@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     search: {
       label: "Requête de recherche",
       description:
-        "Terme pour filtrer les leads par e-mail, nom d'entreprise ou notes",
+        "Recherchez par adresse e-mail, nom d’entreprise, identifiant du lead, adresse IP ou notes.",
       placeholder: "Saisir un terme de recherche...",
     },
     status: {
@@ -96,7 +96,8 @@ export const translations: typeof enTranslations = {
     filterLabel: "Filtre :",
     clearFilter: "Effacer",
     noResultsTitle: "Aucun résultat",
-    noResultsSubtitle: "Recherchez par e-mail, nom d'entreprise ou téléphone",
+    noResultsSubtitle:
+      "Essayez une adresse e-mail, un nom d’entreprise, un identifiant de lead, une adresse IP ou un mot des notes.",
     createLead: "Créer un lead",
     noLeadsMatchFilter: "Aucun lead ne correspond aux filtres choisis.",
     clearFilters: "Effacer les filtres",

@@ -59,7 +59,6 @@ export class LeadSearchRepository {
     // Calculate pagination parameters
     const offset = data.offset ?? 0;
     const limit = data.limit ?? 10;
-
     const leadsT: LeadsT = leadsScopedTranslation.scopedT(locale).t;
 
     // Map LeadStatus value → LeadStatusFilter value (same keys, different i18n paths)
@@ -80,7 +79,7 @@ export class LeadSearchRepository {
     const searchResult = await LeadsRepository.listLeads(
       {
         statusFilters: {
-          search: data.search?.trim() || undefined,
+          search: data.search,
           status: statusFilterValue,
           currentCampaignStage: undefined,
           source: undefined,

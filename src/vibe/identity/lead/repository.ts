@@ -4,7 +4,7 @@
  */
 
 import type { SQL } from "drizzle-orm";
-import { and, count, desc, eq, gte, ilike, lte, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, lte, or, sql } from "drizzle-orm";
 
 import type { BatchUpdateRequestOutput } from "@/leads/batch/definition";
 import { BatchOperationScope } from "@/leads/batch/definition";
@@ -16,6 +16,7 @@ import type {
 import { AcquisitionSourceFilter } from "@/leads/growth/acquisition";
 import { AcquisitionRepository } from "@/leads/growth/acquisition-repository";
 import type { LeadListGetRequestTypeOutput } from "@/leads/list/definition";
+import { leadSearchFilter } from "@/leads/search/filter-sql";
 import type { LeadEngagementResponseOutput } from "@/leads/tracking/definition";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
@@ -445,13 +446,9 @@ export class LeadsRepository {
       }
 
       // Handle search filter
-      if (search) {
-        conditions.push(
-          or(
-            ilike(leads.email, `%${search}%`),
-            ilike(leads.businessName, `%${search}%`),
-          )!,
-        );
+      const searchCondition = leadSearchFilter(search);
+      if (searchCondition) {
+        conditions.push(searchCondition);
       }
 
       const { sourceType, ...sourceFields } = query.acquisitionFilters ?? {};
@@ -522,13 +519,8 @@ export class LeadsRepository {
           )!,
         );
       }
-      if (search) {
-        baseConditions.push(
-          or(
-            ilike(leads.email, `%${search}%`),
-            ilike(leads.businessName, `%${search}%`),
-          )!,
-        );
+      if (searchCondition) {
+        baseConditions.push(searchCondition);
       }
       const baseWhereClause =
         baseConditions.length > 0 ? and(...baseConditions) : undefined;
@@ -1610,18 +1602,9 @@ export class LeadsRepository {
         conditions.push(eq(leads.source, query.source));
       }
 
-      if (query.search) {
-        const searchConditions = [
-          ilike(leads.email, `%${query.search}%`),
-          ilike(leads.businessName, `%${query.search}%`),
-        ].filter((condition): condition is SQL => condition !== undefined);
-
-        if (searchConditions.length > 0) {
-          const orCondition = or(...searchConditions);
-          if (orCondition) {
-            conditions.push(orCondition);
-          }
-        }
+      const searchCondition = leadSearchFilter(query.search);
+      if (searchCondition) {
+        conditions.push(searchCondition);
       }
 
       if (query.dateFrom) {
@@ -1916,13 +1899,9 @@ export class LeadsRepository {
         }
       }
 
-      if (search) {
-        conditions.push(
-          or(
-            ilike(leads.email, `%${search}%`),
-            ilike(leads.businessName, `%${search}%`),
-          )!,
-        );
+      const searchCondition = leadSearchFilter(search);
+      if (searchCondition) {
+        conditions.push(searchCondition);
       }
 
       // Build the query - Drizzle maintains type through method chaining
@@ -2147,18 +2126,11 @@ export class LeadsRepository {
       }
 
       // Build the query using the same logic as list endpoint and batchUpdateLeads
-      const conditions: SQL[] = [];
+      const conditions: SQL[] = [eq(leads.isBot, false)];
 
-      // Search filter
-      if (search?.trim()) {
-        const searchTerm = `%${search.trim().toLowerCase()}%`;
-        conditions.push(
-          or(
-            ilike(leads.businessName, searchTerm),
-            ilike(leads.email, searchTerm),
-            ilike(leads.notes, searchTerm),
-          )!,
-        );
+      const searchCondition = leadSearchFilter(search);
+      if (searchCondition) {
+        conditions.push(searchCondition);
       }
 
       // Handle status filters (can be array)

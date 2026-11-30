@@ -171,6 +171,10 @@ export const translations: typeof enTranslations = {
     failedPending: "Nieudane / w toku",
     noPayments: "Brak prób płatności",
     cancels: "kończy się z końcem okresu",
+    cancellationReason: "Powód anulowania: {{reason}}",
+    cancellationReasonUnavailable: "Brak zapisanego powodu anulowania",
+    canceledOn: "Anulowano {{date}}",
+    cancelsOn: "Wygaśnie {{date}}",
   },
   modelUsage: {
     title: "Wydatki wg modelu",

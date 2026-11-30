@@ -171,6 +171,10 @@ export const translations: typeof enTranslations = {
     failedPending: "Neúspešné a čakajúce",
     noPayments: "Zatiaľ žiadne pokusy o platbu",
     cancels: "ukončí sa na konci obdobia",
+    cancellationReason: "Dôvod zrušenia: {{reason}}",
+    cancellationReasonUnavailable: "Dôvod zrušenia nie je zaznamenaný",
+    canceledOn: "Zrušené {{date}}",
+    cancelsOn: "Zruší sa {{date}}",
   },
   modelUsage: {
     title: "Spotreba podľa modelu",

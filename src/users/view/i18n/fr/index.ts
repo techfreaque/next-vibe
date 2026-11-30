@@ -174,6 +174,10 @@ export const translations: typeof enTranslations = {
     failedPending: "Échoués / en attente",
     noPayments: "Aucune tentative de paiement",
     cancels: "résiliation en fin de période",
+    cancellationReason: "Motif de résiliation : {{reason}}",
+    cancellationReasonUnavailable: "Aucun motif de résiliation enregistré",
+    canceledOn: "Résilié le {{date}}",
+    cancelsOn: "Résiliation prévue le {{date}}",
   },
   modelUsage: {
     title: "Dépenses par modèle",

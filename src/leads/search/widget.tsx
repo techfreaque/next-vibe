@@ -23,7 +23,6 @@ import { Label } from "next-vibe/ui/components/label";
 import { Span } from "next-vibe/ui/components/span";
 import { WidgetHeader } from "next-vibe/ui/components/widget-header";
 import { WidgetShell } from "next-vibe/ui/components/widget-shell";
-import { useTouchDevice } from "next-vibe/ui/hooks/use-touch-device";
 import { copyToClipboard } from "next-vibe/ui/lib/clipboard";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import { usePickerCallback } from "next-vibe/unified-ui/_shared/picker-context";
@@ -37,11 +36,13 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useDirectoryHistory } from "next-vibe/unified-ui/hooks/use-directory-history";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import React, { useCallback, useState } from "react";
 
+import { LEADS_SEARCH_ALIAS } from "./constants";
 import type definition from "./definition";
 
 type Lead = NonNullable<
@@ -163,17 +164,18 @@ function CopyEmail({
   copyEmailTitle: string;
 }): React.JSX.Element {
   const [copied, setCopied] = useState(false);
-  const isTouch = useTouchDevice();
   const logger = useWidgetLogger();
 
   const handleCopy = useCallback(
     (e: ButtonMouseEvent): void => {
       e.stopPropagation();
-      void copyToClipboard(email, logger).then(() => {
-        setCopied(true);
-        setTimeout(() => {
-          setCopied(false);
-        }, 1500);
+      void copyToClipboard(email, logger).then((success) => {
+        if (success) {
+          setCopied(true);
+          setTimeout(() => {
+            setCopied(false);
+          }, 1500);
+        }
         return undefined;
       });
     },
@@ -183,22 +185,17 @@ function CopyEmail({
   return (
     <Button
       type="button"
+      variant="ghost"
       onClick={handleCopy}
       title={copyEmailTitle}
-      className="group/copy relative z-10 flex items-center gap-1 hover:text-foreground transition-colors"
+      aria-label={`${copyEmailTitle}: ${email}`}
+      className="relative z-10 h-auto min-h-9 min-w-0 max-w-full justify-start gap-1.5 whitespace-normal p-0 text-left text-xs text-muted-foreground hover:bg-transparent hover:text-foreground"
     >
-      <Span className="truncate max-w-[160px]">{email}</Span>
+      <Span className="min-w-0 [overflow-wrap:anywhere]">{email}</Span>
       {copied ? (
-        <Check className="h-3 w-3 text-success flex-shrink-0" />
+        <Check className="size-3 shrink-0 text-success" aria-hidden="true" />
       ) : (
-        <Copy
-          className={cn(
-            "h-3 w-3 flex-shrink-0",
-            isTouch
-              ? "opacity-100"
-              : "opacity-0 group-hover/copy:opacity-100 transition-opacity",
-          )}
-        />
+        <Copy className="size-3 shrink-0" aria-hidden="true" />
       )}
     </Button>
   );
@@ -215,6 +212,10 @@ export function LeadsSearchContainer({
   const locale = useWidgetLocale();
   const { push: navigate, pop } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
+  const preserveSearch = useDirectoryHistory(
+    LEADS_SEARCH_ALIAS,
+    form.getValues,
+  );
   const isLoadingFresh = endpointMutations?.read?.isLoadingFresh ?? false;
   const isFetching = endpointMutations?.read?.isFetching ?? false;
   const isLoading = isLoadingFresh;
@@ -236,8 +237,6 @@ export function LeadsSearchContainer({
   const limit = form.watch("limit") ?? 10;
   const filtered = Boolean(search?.trim() || activeStatus);
 
-  // ── Navigation helpers ────────────────────────────────────────────────────
-
   const handleViewLead = useCallback(
     (lead: Lead): void => {
       if (isPickerMode && onPick) {
@@ -245,16 +244,18 @@ export function LeadsSearchContainer({
         pop();
         return;
       }
+      preserveSearch();
       void (async (): Promise<void> => {
         const leadDef = await import("@/leads/[id]/definition");
         navigate(leadDef.default.GET, { urlPathParams: { id: lead.id } });
       })();
     },
-    [isPickerMode, onPick, pop, navigate],
+    [isPickerMode, onPick, pop, navigate, preserveSearch],
   );
 
   const handleEditLead = useCallback(
     (lead: Lead): void => {
+      preserveSearch();
       void (async (): Promise<void> => {
         const leadDef = await import("@/leads/[id]/definition");
         navigate(leadDef.default.PATCH, {
@@ -264,25 +265,27 @@ export function LeadsSearchContainer({
         });
       })();
     },
-    [navigate],
+    [navigate, preserveSearch],
   );
 
   const handleDeleteLead = useCallback(
     (lead: Lead): void => {
+      preserveSearch();
       void (async (): Promise<void> => {
         const leadDef = await import("@/leads/[id]/definition");
         navigate(leadDef.default.DELETE, { urlPathParams: { id: lead.id } });
       })();
     },
-    [navigate],
+    [navigate, preserveSearch],
   );
 
   const handleCreateLead = useCallback((): void => {
+    preserveSearch();
     void (async (): Promise<void> => {
       const createDef = await import("@/leads/create/definition");
       navigate(createDef.default.POST);
     })();
-  }, [navigate]);
+  }, [navigate, preserveSearch]);
 
   const changePage = (nextOffset: number): void => {
     form.setValue("offset", nextOffset, { shouldDirty: true });
@@ -324,8 +327,8 @@ export function LeadsSearchContainer({
         </Div>
         <SubmitButtonWidget<typeof definition.GET>
           field={{
-            text: "get.search.label",
-            loadingText: "get.search.label",
+            text: "tags.search",
+            loadingText: "tags.search",
             icon: "search",
             variant: "primary",
             className: "min-h-10",
@@ -348,6 +351,7 @@ export function LeadsSearchContainer({
                 <Button
                   key={status}
                   type="button"
+                  aria-pressed={isActive}
                   onClick={() => {
                     form.setValue("status", isActive ? undefined : status, {
                       shouldDirty: true,
@@ -491,14 +495,14 @@ export function LeadsSearchContainer({
                       )}
                     </Div>
 
-                    {/* Row 2 - email (copyable) + country + source */}
+                    {/* Email has its own line so long addresses can wrap. */}
+                    {lead.email && (
+                      <CopyEmail
+                        email={lead.email}
+                        copyEmailTitle={t("widget.copyEmailTitle")}
+                      />
+                    )}
                     <Div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mt-0.5">
-                      {lead.email && (
-                        <CopyEmail
-                          email={lead.email}
-                          copyEmailTitle={t("widget.copyEmailTitle")}
-                        />
-                      )}
                       {lead.country && <Span>{lead.country}</Span>}
                       {lead.source && <Span>{leadT(lead.source)}</Span>}
                     </Div>
