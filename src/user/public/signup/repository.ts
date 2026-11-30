@@ -460,10 +460,22 @@ export class SignupRepository {
           data.includeConfirmedStatus === true &&
           !data.resend &&
           !data.newEmail;
+        // Another tab or device finished this signup. The status reader
+        // can go directly to sign-in from this successful response.
+        if (reportsConfirmedStatus) {
+          logger.info("Signup status reports confirmation completed elsewhere", {
+            lastPendingEvent,
+            lastPendingEventAgeMs,
+          });
+          return success({
+            address: "",
+            message: t("confirmation.alreadyConfirmed"),
+            alreadyConfirmed: true,
+          });
+        }
         logger.warn("Signup confirmation has no pending signup for this lead", {
           resend: Boolean(data.resend),
           changeEmail: Boolean(data.newEmail),
-          ...(reportsConfirmedStatus ? { reportsConfirmedStatus } : {}),
           lastPendingEvent,
           lastPendingEventAgeMs,
           pendingEventLookupFailed,
@@ -474,15 +486,6 @@ export class SignupRepository {
                 ? "different-lead"
                 : "missing-pending-row",
         });
-        // Another tab or device finished this signup: point to login instead
-        // of "start again", which ends at "account already exists".
-        if (reportsConfirmedStatus) {
-          return success({
-            address: "",
-            message: t("confirmation.alreadyConfirmed"),
-            alreadyConfirmed: true,
-          });
-        }
         if (alreadyConfirmed) {
           return fail({
             message: t("confirmation.alreadyConfirmed"),

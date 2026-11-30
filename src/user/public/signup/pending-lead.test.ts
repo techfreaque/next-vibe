@@ -398,6 +398,7 @@ it("reports completed signup status only to the original lead and sends no secon
   const { t } = scopedTranslation.scopedT(defaultLocale);
   const logger = createEndpointLogger(false, defaultLocale);
   const warn = spyOn(logger, "warn").mockImplementation((): void => undefined);
+  const info = spyOn(logger, "info").mockImplementation((): void => undefined);
   const deliver = mock(async () => "fixture");
   const confirm = (
     data: SignupPatchRequestOutput,
@@ -438,12 +439,20 @@ it("reports completed signup status only to the original lead and sends no secon
     success: false,
     errorType: ErrorResponseTypes.NOT_FOUND,
   });
+  expect(info).toHaveBeenCalledWith(
+    "Signup status reports confirmation completed elsewhere",
+    expect.objectContaining({
+      lastPendingEvent: SignupEventType.CONFIRMED,
+      lastPendingEventAgeMs: expect.any(Number),
+    }),
+  );
+  expect(warn).toHaveBeenCalledTimes(3);
   expect(warn).toHaveBeenCalledWith(
     "Signup confirmation has no pending signup for this lead",
     expect.objectContaining({
       lastPendingEvent: SignupEventType.CONFIRMED,
       pendingLookup: "missing-pending-row",
-      reportsConfirmedStatus: true,
+      resend: true,
     }),
   );
   expect(deliver).not.toHaveBeenCalled();
