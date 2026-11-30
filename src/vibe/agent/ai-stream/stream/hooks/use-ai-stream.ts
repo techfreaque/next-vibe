@@ -34,6 +34,7 @@ import { z } from "zod";
 import { creditPolicyReason } from "@/credits/anti-farming/reason";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
+import { nearbyBrowserTransportFailure } from "../../../../logger/browser-transport-evidence";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
 import {
   addErrorMessageToChat,
@@ -254,6 +255,8 @@ export function useAIStream(): UseAIStreamReturn {
       });
 
       const attempt: { requestId?: string } = {};
+      const requestStartedAt = performance.now();
+      const requestVisibility = getVisibilityState();
       const post = streamMutation.mutateAsync({
         requestData: data,
         onRequestId: (id) => {
@@ -355,6 +358,22 @@ export function useAIStream(): UseAIStreamReturn {
           operation: data.operation,
           errorMessageId,
           online: isOnline(),
+          ...(isBrowserNetworkLoss
+            ? {
+                browserTransportDetail: nearbyBrowserTransportFailure(
+                  "websocket",
+                  Date.now(),
+                ),
+                refusalDetail: {
+                  visibilityAtStart: requestVisibility,
+                  visibilityAtFailure: getVisibilityState(),
+                  requestDurationMs: Math.round(
+                    performance.now() - requestStartedAt,
+                  ),
+                  chatErrorCached: errorMessageId !== null,
+                },
+              }
+            : {}),
           // A credit refusal is ONE client row per refusal (callApi leaves it
           // to the server, the rollback below is its designed recovery). The
           // translated amounts, model and thread stay out of the fingerprint.

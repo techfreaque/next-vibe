@@ -11,6 +11,7 @@ import { z } from "zod";
 import { type CountryLanguage, defaultLocale } from "../core/i18n/core/config";
 import { UserPermissionRole } from "../identity/roles/enum";
 import { VERIFIED_CRAWLER_META_NAME } from "../platforms/web/middleware/public-document";
+import { currentBuildId } from "./chunk-reload";
 import { getClientReportContext } from "./client-context";
 import { createLogger } from "./create-logger";
 import { CLIENT_LOG_OCCURRENCES_KEY } from "./error-monitor/client-log/constants";
@@ -346,6 +347,10 @@ function reportToServer(
 
   // Context: where the user was, what they ran - so every row is fixable.
   metaPayload.push(getClientReportContext());
+  const pageBuildId = currentBuildId();
+  if (pageBuildId !== null) {
+    metaPayload.push({ pageBuildId });
+  }
   // Append tab identity so server-side logs are traceable per browser tab
   if (tabId) {
     metaPayload.push({ tabId });

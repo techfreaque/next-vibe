@@ -1128,7 +1128,16 @@ export function startWebSocketServer(
             diagnosis.meta.idleEvidence === "silent-window"
               ? "[WS] Socket closed after inactivity without a close reason"
               : "[WS] Closed idle socket - client stopped answering pings",
-            diagnosis.meta,
+            {
+              ...diagnosis.meta,
+              socketCloseEvidence: {
+                authSource: ws.data.socketAuthSource ?? null,
+                browserHandshake: ws.data.browserHandshake ?? null,
+                restartFrameSupported: ws.data.restartFrame === true,
+                selfHub: ws.data.selfHub === true,
+                hadSubscriptions: diagnosis.meta.channelCount > 0,
+              },
+            },
           );
         } else if (diagnosis?.kind === "dropped") {
           // Ended without a close frame (network cut, middlebox, sleep, tab
