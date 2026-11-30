@@ -28,6 +28,7 @@ import {
   isForeignErrorSource,
   readServerRenderDigest,
 } from "./error-source";
+import { renderLoopMetadata } from "./render-loop-monitor";
 import {
   describeUrl,
   isApplicationBundlePath,
@@ -579,6 +580,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     logger.error(report.text, error, {
       ...context,
       ...report.meta,
+      ...renderLoopMetadata(error.message),
       ...(digest ? { digest } : {}),
       ...(inlineElse ?? {}),
       ...(foreignPage ?? {}),
@@ -953,6 +955,7 @@ function handleUnhandledRejection(
     logger.error(report.text, reason, {
       source: "unhandledrejection",
       ...report.meta,
+      ...renderLoopMetadata(reason.message),
       extensionOrigin: extensionOrigin(reason.stack),
     });
     return;

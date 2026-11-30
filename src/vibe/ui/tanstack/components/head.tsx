@@ -2,6 +2,7 @@
 import { HeadContent } from "@tanstack/react-router";
 import type { JSX, ReactNode } from "react";
 
+import { RENDER_LOOP_MONITOR_SCRIPT } from "../../../logger/render-loop-monitor";
 import { Script } from "./script";
 
 export interface HeadProps {
@@ -11,6 +12,11 @@ export interface HeadProps {
 export function Head({ children }: HeadProps): JSX.Element {
   return (
     <head>
+      {/* Before React DOM and React Refresh load: React reads the DevTools
+          hook at startup, React Refresh wraps an existing hook. */}
+      <Script
+        dangerouslySetInnerHTML={{ __html: RENDER_LOOP_MONITOR_SCRIPT }}
+      />
       {import.meta.env?.DEV && (
         <>
           {/* Synchronous placeholder so $RefreshReg$/$RefreshSig$ exist before

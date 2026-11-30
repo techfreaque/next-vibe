@@ -1,5 +1,7 @@
 import type { JSX, ReactNode } from "react";
 
+import { RENDER_LOOP_MONITOR_SCRIPT } from "../../../logger/render-loop-monitor";
+
 export interface HeadProps {
   children: ReactNode;
 }
@@ -19,6 +21,11 @@ export function Head({ children }: HeadProps): JSX.Element {
     <head>
       <script
         dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }}
+        suppressHydrationWarning
+      />
+      {/* Before React DOM loads: it reads the DevTools hook at startup. */}
+      <script
+        dangerouslySetInnerHTML={{ __html: RENDER_LOOP_MONITOR_SCRIPT }}
         suppressHydrationWarning
       />
       {children}
