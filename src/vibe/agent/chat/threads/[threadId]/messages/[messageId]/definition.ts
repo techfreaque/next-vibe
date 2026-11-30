@@ -452,10 +452,36 @@ const { DELETE } = createEndpoint({
         if (data.error.errorType.errorCode !== 404) {
           return;
         }
-        const { removeMessage } = await import("../hooks/update-messages");
+        const { getCachedMessages, removeMessage } =
+          await import("../hooks/update-messages");
+        // What the client held for this id: a 404 on a just-streamed leaf
+        // means the delete raced the stream's own write of that row.
+        const cachedMessages = getCachedMessages(
+          data.pathParams.threadId,
+          data.requestData.rootFolderId,
+          data.logger,
+        );
+        const cached = cachedMessages.find(
+          (m) => m.id === data.pathParams.messageId,
+        );
+        const cachedAgeMs = cached
+          ? Date.now() - new Date(cached.createdAt).getTime()
+          : null;
         data.logger.warn(
           "Delete message: not found, removing from local cache",
           {
+            cachedRow: cached ? "present" : "absent",
+            cachedRole: cached?.role ?? null,
+            cachedAgeMs:
+              cachedAgeMs !== null && Number.isFinite(cachedAgeMs)
+                ? cachedAgeMs
+                : null,
+            cachedIsLeaf: cached
+              ? !cachedMessages.some((m) => m.parentId === cached.id)
+              : null,
+            cachedHasContent: cached ? !!cached.content : null,
+            cachedErrorType: cached?.errorType ?? null,
+            threadCachedMessageCount: cachedMessages.length,
             messageId: data.pathParams.messageId,
             threadId: data.pathParams.threadId,
             rootFolderId: data.requestData.rootFolderId,

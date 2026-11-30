@@ -170,6 +170,8 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "textLength",
   "parkedForMs",
   "requestDurationMs",
+  "cachedAgeMs",
+  "threadCachedMessageCount",
   "fetchToPlayMs",
   "chunkIndex",
   "totalChunks",
