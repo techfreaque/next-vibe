@@ -103,9 +103,10 @@ describe("model tool arguments", () => {
     expect(guestTools.tools?.["execute-tool"]?.description).toContain(
       EXECUTE_TOOL_ENVELOPE_HINT,
     );
-    expect(accountTools.systemPrompt).toContain("endLoop=stop-turn");
-    expect(accountTools.systemPrompt).not.toContain("detach=fire-forget");
-    expect(accountTools.systemPrompt).not.toContain("wakeUp=async-revival");
+    expect(accountTools.systemPrompt).toContain("Set it alongside toolName");
+    expect(accountTools.systemPrompt).toContain("endLoop (stop the turn");
+    expect(accountTools.systemPrompt).not.toContain("detach (");
+    expect(accountTools.systemPrompt).not.toContain("wakeUp (");
   });
 
   it("keeps omitted defaults and recognized spelling variants exactly as sent", () => {

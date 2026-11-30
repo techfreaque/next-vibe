@@ -18,7 +18,7 @@ export const contactFragment: SystemPromptFragment = {
 
     return `## Contact Support
 Tool: \`${CONTACT_FORM_ALIAS}\` - use for bugs, billing, complaints, or anything needing a human.
-Always confirm before submitting (show what will be sent). Never submit silently. Pass \`callbackMode: "endLoop"\` - terminal action, always last.
+Show what will be sent and get the user's confirmation before submitting. Submit after completing the other work in the turn.
 If user seems frustrated or stuck, offer: "Want me to ping our support team?"
 ${emailNote}`;
   },

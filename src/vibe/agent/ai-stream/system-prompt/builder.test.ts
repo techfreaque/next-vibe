@@ -6,12 +6,19 @@ import {
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { buildSystemPrompt, formatAbsoluteTimestamp, type SystemPromptParams } from "./builder";
+import {
+  buildSystemPrompt,
+  formatAbsoluteTimestamp,
+  type SystemPromptParams,
+} from "./builder";
 
 // Prompt rendering uses the model catalog without any remote inference connections.
 mock.module("next-vibe/remote-connection/inference-state", () => ({
-  getInstanceInferenceState: async () => ({ hasSystem: false, forceSystem: false }),
-  invalidateInstanceInferenceState: () => undefined,
+  getInstanceInferenceState: async (): Promise<{
+    hasSystem: boolean;
+    forceSystem: boolean;
+  }> => ({ hasSystem: false, forceSystem: false }),
+  invalidateInstanceInferenceState: (): void => undefined,
 }));
 
 const params: SystemPromptParams = {
@@ -67,5 +74,13 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).toContain("tool-help");
     expect(systemPrompt).toContain("## Web");
     expect(trailingSystemMessage).toContain("rename-thread");
+  });
+
+  it("keeps unsupported dispatch modes out of the guest rename prompt", async () => {
+    const { systemPrompt, trailingSystemMessage } = await buildSystemPrompt(params);
+
+    expect(systemPrompt).not.toContain("callbackMode");
+    expect(trailingSystemMessage).toContain("include only toolName and input");
+    expect(trailingSystemMessage).not.toContain("endLoop");
   });
 });

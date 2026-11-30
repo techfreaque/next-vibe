@@ -176,8 +176,7 @@ export function createToolFromEndpoint(
       ctx.addIssue({
         code: "custom",
         path: ["toolName"],
-        message:
-          "Nested execute-tool envelope is ambiguous. Use the target toolName, its input object, and one top-level callbackMode.",
+        message: `Nested execute-tool envelope is ambiguous. ${EXECUTE_TOOL_ENVELOPE_HINT}`,
       });
       return;
     }
@@ -725,11 +724,11 @@ function buildToolCatalog(
   callbackModes: readonly CallbackModeValue[],
 ): string {
   const modeDescriptions: Record<CallbackModeValue, string> = {
-    [CallbackMode.WAIT]: "sync result",
-    [CallbackMode.DETACH]: "fire-forget+taskId",
-    [CallbackMode.WAKE_UP]: "async-revival",
-    [CallbackMode.END_LOOP]: "stop-turn",
-    [CallbackMode.APPROVE]: "request confirmation",
+    [CallbackMode.WAIT]: "wait for a remote result",
+    [CallbackMode.DETACH]: "return a taskId, then use await-task if needed",
+    [CallbackMode.WAKE_UP]: "resume automatically when the result is ready",
+    [CallbackMode.END_LOOP]: "stop the turn after this final action",
+    [CallbackMode.APPROVE]: "request confirmation before execution",
   };
   const supportsCallbacks = callbackModes.length > 0;
   const lines: string[] = [
@@ -739,7 +738,7 @@ function buildToolCatalog(
       : "Execute any tool via: execute-tool({ toolName, input })",
     EXECUTE_TOOL_ENVELOPE_HINT,
     supportsCallbacks
-      ? `Omit callbackMode for a synchronous result. Available modes: ${callbackModes.map((mode) => `${mode}=${modeDescriptions[mode]}`).join(" | ")}`
+      ? `Omit callbackMode for a synchronous result. Set it alongside toolName when needed. Use async modes for long tasks whose result can arrive later. Choose from ${callbackModes.map((mode) => `${mode} (${modeDescriptions[mode]})`).join(", ")}.`
       : "Tool calls run synchronously in this conversation. Omit callbackMode.",
     "",
   ];

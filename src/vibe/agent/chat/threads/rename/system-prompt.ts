@@ -16,8 +16,6 @@ import { getIncognitoRename } from "./incognito-title-cache";
 // Per-turn thread titling: the model silently calls `rename-thread` (via
 // execute-tool) in the SAME turn as its real answer, naming the thread from the
 // conversation so far. Required on a still-default thread; never announced.
-// callbackMode:"endLoop" is always used — rename is a final side-action, so the
-// loop stops cleanly instead of spawning an empty follow-up acknowledgement turn.
 export const threadRenameFragment: SystemPromptFragment = {
   id: "thread-rename",
   // TRAILING on purpose: it carries the LIVE thread title (changes per turn) so it
@@ -111,7 +109,7 @@ export const threadRenameFragment: SystemPromptFragment = {
       ) ?? false;
     const callShape = executeToolDenied
       ? `${renameToolName} with arguments ${JSON.stringify(renameInput)}`
-      : `execute-tool with arguments ${JSON.stringify({ toolName: renameToolName, input: renameInput, ...(params.user.isPublic ? {} : { callbackMode: "endLoop" }) })}`;
+      : `execute-tool with arguments ${JSON.stringify({ toolName: renameToolName, input: renameInput, ...(params.user.isPublic ? {} : { callbackMode: "endLoop" }) })}${params.user.isPublic ? " (include only toolName and input)" : ""}`;
     const timing =
       "Finish the user's request first. Once all work is complete, write the visible answer and silently call the rename tool in the same response. If you already answered this turn, send only the rename. Never end the turn with work pending.";
     const fields = `Example: ${callShape}. Replace the example title and description with a title of up to eight words and a one-sentence summary of this conversation (under 300 characters).`;

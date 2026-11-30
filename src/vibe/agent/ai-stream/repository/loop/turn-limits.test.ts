@@ -266,6 +266,7 @@ const rename = {
 
 function makeRenameReplay(
   recording: NonNullable<Parameters<typeof makeToolLoop>[0]["recording"]>,
+  asGuest = false,
 ): ToolLoopFixture & {
   dispatch: Mock<typeof RouteExecuteRepository.execute>;
   stored: Mock<Writer["emitToolResult"]>;
@@ -273,12 +274,14 @@ function makeRenameReplay(
 } {
   const replay = makeToolLoop({ creditBalance: 100_000, recording });
   const p = replay.loop.p;
-  p.user = {
-    isPublic: false,
-    id: crypto.randomUUID(),
-    leadId: crypto.randomUUID(),
-    roles: [UserPermissionRole.CUSTOMER],
-  };
+  if (!asGuest) {
+    p.user = {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+  }
   p.tools = {
     "execute-tool": createToolFromEndpoint(executeToolDefinition.POST, {
       user: p.user,
@@ -409,6 +412,46 @@ it("explains a missing wrapper target before the model retries", async () => {
       issues: expect.stringContaining(EXECUTE_TOOL_ENVELOPE_HINT),
     },
   });
+});
+
+it.each([
+  { ...rename },
+  {
+    toolName: rename.toolName,
+    input: { ...rename.input, callbackMode: rename.callbackMode },
+  },
+])("rejects a guest rename with a dispatch control and accepts the corrected input", async (badArgs) => {
+  const corrected = { toolName: rename.toolName, input: rename.input };
+  const { loop, dispatch, stored, requestBodies } = makeRenameReplay(
+    [{ answer: "Hello!", args: badArgs }, { args: corrected }],
+    true,
+  );
+
+  await loop.run();
+
+  expect(dispatch.mock.calls.map(([data]) => data.input)).toEqual([rename.input]);
+  expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
+    "Omit callbackMode",
+  );
+  expect(requestBodies[1]).toContain("Omit callbackMode");
+});
+
+it("shows the correct envelope for a recursive execute-tool call", async () => {
+  const recursive = { ...rename, toolName: "execute-tool" };
+  const { loop, dispatch, stored, requestBodies } = makeRenameReplay([
+    { answer: "Hello!", args: recursive },
+    { args: rename },
+  ]);
+
+  await loop.run();
+
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
+    EXECUTE_TOOL_ENVELOPE_HINT,
+  );
+  expect(requestBodies[1]).toContain(
+    "Set toolName to the exact target name from the tool catalog.",
+  );
 });
 
 it("preserves a target validation error and lets the model correct an endLoop call", async () => {
