@@ -637,4 +637,180 @@ describe("fingerprintFromEvidence", () => {
     expect(bubbleFp2).toBe(bubbleFp1);
     expect(bubbleFp3).not.toBe(bubbleFp1);
   });
+
+  it("groups foreign-source browser extensions, injected globals, and opaque errors while keeping our bundle separate", () => {
+    const extErr1 = fingerprintFromEvidence(
+      "error",
+      "TypeError",
+      "[client] Uncaught error [browser-extension: chrome-extension://dcmdiknbnpjcbecpfpipeadobeldbijh]: Cannot read properties of undefined (reading 'onMessage')",
+      [
+        {
+          source: "window.onerror",
+          errorSource: "browser-extension",
+          extensionScheme: "chrome-extension",
+          extensionOrigin:
+            "chrome-extension://dcmdiknbnpjcbecpfpipeadobeldbijh",
+        },
+      ],
+    );
+    const extErr2 = fingerprintFromEvidence(
+      "error",
+      "i",
+      "[client] Uncaught error [browser-extension: MetaMask (chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn)]: Failed to connect to MetaMask",
+      [
+        {
+          source: "window.onerror",
+          errorSource: "browser-extension",
+          extensionScheme: "chrome-extension",
+          extensionName: "MetaMask",
+          extensionOrigin:
+            "chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn",
+        },
+      ],
+    );
+    const extRej = fingerprintFromEvidence(
+      "error",
+      "TypeError",
+      "[client] Unhandled promise rejection [browser-extension: Urban VPN Proxy (chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon)]: Cannot read properties of undefined (reading 'M_ID')",
+      [
+        {
+          source: "unhandledrejection",
+          errorSource: "browser-extension",
+          extensionScheme: "chrome-extension",
+          extensionName: "Urban VPN Proxy",
+          extensionOrigin:
+            "chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon",
+        },
+      ],
+    );
+    const extErr3 = fingerprintFromEvidence(
+      "error",
+      "Error",
+      "[client] Uncaught error [browser-extension: MetaMask (chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn)]: another failure",
+      [
+        {
+          source: "window.onerror",
+          errorSource: "browser-extension",
+          extensionScheme: "chrome-extension",
+          extensionName: "MetaMask",
+          extensionOrigin:
+            "chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn",
+        },
+      ],
+    );
+    const extUnknown2 = fingerprintFromEvidence(
+      "error",
+      "Error",
+      "[client] Uncaught error [browser-extension: chrome-extension://aaaabbbbccccddddeeeeffffgggghhhh]: boom",
+      [
+        {
+          source: "window.onerror",
+          errorSource: "browser-extension",
+          extensionScheme: "chrome-extension",
+          extensionOrigin:
+            "chrome-extension://aaaabbbbccccddddeeeeffffgggghhhh",
+        },
+      ],
+    );
+    expect(extErr1).toBeDefined();
+    // Unknown ids collapse per scheme; a known extension keeps its own row.
+    expect(extUnknown2).toBe(extErr1);
+    expect(extErr2).not.toBe(extErr1);
+    expect(extErr3).toBe(extErr2);
+    expect(extRej).toBeDefined();
+    expect(extRej).not.toBe(extErr1);
+
+    const ethSafari = fingerprintFromEvidence(
+      "error",
+      "TypeError",
+      "[client] Uncaught error [injected-global: ethereum]: undefined is not an object",
+      [
+        {
+          source: "window.onerror",
+          errorSource: "injected-global",
+          injectedGlobal: "ethereum",
+        },
+      ],
+    );
+    const ethChrome = fingerprintFromEvidence(
+      "error",
+      "TypeError",
+      "[client] Uncaught error [injected-global: ethereum]: Cannot set properties of undefined",
+      [
+        {
+          source: "window.onerror",
+          errorSource: "injected-global",
+          injectedGlobal: "ethereum",
+        },
+      ],
+    );
+    const firefoxReader = fingerprintFromEvidence(
+      "error",
+      "ReferenceError",
+      "[client] Uncaught error [injected-global: __firefox__]: Can't find variable: __firefox__",
+      [
+        {
+          source: "window.onerror",
+          errorSource: "injected-global",
+          injectedGlobal: "__firefox__",
+        },
+      ],
+    );
+    expect(ethSafari).toBeDefined();
+    expect(ethChrome).toBe(ethSafari);
+    expect(firefoxReader).not.toBe(ethSafari);
+
+    const opaque1 = fingerprintFromEvidence(
+      "error",
+      null,
+      "[client] Uncaught error [opaque-cross-origin]: Script error.",
+      [
+        {
+          source: "window.onerror",
+          errorSource: "opaque-cross-origin",
+          opaqueErrorHint: "ios-brave-webkit",
+          sameOriginScriptsWithoutCors: 0,
+        },
+      ],
+    );
+    const opaque2 = fingerprintFromEvidence(
+      "error",
+      null,
+      "[client] Uncaught error [opaque-cross-origin]: Script error.",
+      [
+        {
+          source: "window.onerror",
+          errorSource: "opaque-cross-origin",
+          opaqueErrorHint: "ereader-qtwebengine",
+          sameOriginScriptsWithoutCors: 12,
+        },
+      ],
+    );
+    expect(opaque1).toBeDefined();
+    // Different likely causes stay on separate rows; sibling counters do not split.
+    expect(opaque2).not.toBe(opaque1);
+    const opaque3 = fingerprintFromEvidence(
+      "error",
+      null,
+      "[client] Uncaught error [opaque-cross-origin]: Script error.",
+      [
+        {
+          source: "window.onerror",
+          errorSource: "opaque-cross-origin",
+          opaqueErrorHint: "ios-brave-webkit",
+          sameOriginScriptsWithoutCors: 7,
+        },
+      ],
+    );
+    expect(opaque3).toBe(opaque1);
+
+    expect(
+      fingerprintFromEvidence(
+        "error",
+        "TypeError",
+        "[client] Uncaught error: Cannot read properties of null",
+        [{ source: "window.onerror", errorSource: "our-bundle" }],
+      ),
+    ).toBeUndefined();
+  });
 });

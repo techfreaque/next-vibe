@@ -83,13 +83,35 @@ describe("classifyErrorSource", () => {
     expect(errorSourceTag(result)).toBe("[opaque-cross-origin]");
   });
 
-  it("tags extension frames as browser-extension", () => {
-    const result = classify("x is undefined", {
+  it("tags extension frames as browser-extension and names known extensions", () => {
+    const unknown = classify("x is undefined", {
       stack:
         "TypeError: x is undefined\n    at f (chrome-extension://abcdefgh/content.js:10:5)",
     });
-    expect(result.errorSource).toBe("browser-extension");
-    expect(result.extensionOrigin).toBe("chrome-extension://abcdefgh");
+    expect(unknown.errorSource).toBe("browser-extension");
+    expect(unknown.extensionOrigin).toBe("chrome-extension://abcdefgh");
+    expect(unknown.extensionScheme).toBe("chrome-extension");
+    expect(unknown.extensionName).toBeNull();
+    expect(errorSourceTag(unknown)).toBe(
+      "[browser-extension: chrome-extension://abcdefgh]",
+    );
+
+    const metamask = classify("Failed to connect to MetaMask", {
+      stack:
+        "i: Failed to connect to MetaMask\n    at Object.connect (chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn/scripts/inpage.js:9:5361)",
+    });
+    expect(metamask.errorSource).toBe("browser-extension");
+    expect(metamask.extensionScheme).toBe("chrome-extension");
+    expect(metamask.extensionName).toBe("MetaMask");
+    expect(errorSourceTag(metamask)).toBe(
+      "[browser-extension: MetaMask (chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn)]",
+    );
+
+    const urbanVpn = classify("Cannot read properties of undefined", {
+      stack:
+        "TypeError: Cannot read properties of undefined\n    at h (chrome-extension://eppiocemhmnlbhjplcgkofciiegomcon/executors/200.js:1:761)",
+    });
+    expect(urbanVpn.extensionName).toBe("Urban VPN Proxy");
   });
 
   it("attributes our chunks to our-bundle and keeps their tag empty", () => {

@@ -1,11 +1,14 @@
 import { createHash } from "node:crypto";
 
+import { isForeignErrorSource } from "./error-source";
 import type { ErrorLogLevel, LoggerMetadata } from "./types";
 
 const BROWSER_TRANSPORT =
   /^\[client\] Endpoint transport failed: [\w./[\]-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
 const DOM_GUARD_PREFIX = "[client] [dom-guard] ";
 const CHAT_ERROR_BUBBLE = "[client] Chat: Error message bubble shown to user";
+const CLIENT_UNCAUGHT_PREFIX = "[client] Uncaught error";
+const CLIENT_REJECTION_PREFIX = "[client] Unhandled promise rejection";
 const WS_DROPS = new Set([
   "[client] [WS Client] Connection lost",
   "[client] [WS Client] Reconnected after disconnect",
@@ -156,6 +159,67 @@ function getEvidence(
 }
 
 /**
+ * Group foreign-source uncaught errors and unhandled rejections (browser
+ * extensions, injected globals, opaque cross-origin scripts) by their
+ * attributed source class instead of splitting one row per user extension ID,
+ * minified error class name, or browser-specific error wording. Every report
+ * is still persisted with its full metadata and stack trace.
+ */
+function foreignSourceEvidence(
+  message: string,
+  metadata: readonly LoggerMetadata[],
+): EvidenceValue[] | undefined {
+  if (
+    !message.startsWith(CLIENT_UNCAUGHT_PREFIX) &&
+    !message.startsWith(CLIENT_REJECTION_PREFIX)
+  ) {
+    return undefined;
+  }
+  const fields = new Map(
+    metadata.filter(isEvidenceRecord).flatMap((entry) => Object.entries(entry)),
+  );
+  const field = (key: string): EvidenceValue => {
+    const value = fields.get(key);
+    return typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean"
+      ? value
+      : null;
+  };
+  const errorSource = field("errorSource");
+  if (typeof errorSource !== "string" || !isForeignErrorSource(errorSource)) {
+    return undefined;
+  }
+  const source =
+    field("source") ??
+    (message.startsWith(CLIENT_REJECTION_PREFIX)
+      ? "unhandledrejection"
+      : "window.onerror");
+  if (errorSource === "browser-extension") {
+    const scheme =
+      field("extensionScheme") ??
+      ((): string | null => {
+        const origin = field("extensionOrigin");
+        if (typeof origin !== "string") {
+          return null;
+        }
+        const colon = origin.indexOf("://");
+        return colon > 0 ? origin.slice(0, colon) : null;
+      })();
+    // A known extension keeps its own row (MetaMask vs Urban VPN stay
+    // distinguishable); unknown ids collapse per scheme so one row per user
+    // extension cannot pile up.
+    return ["browser-extension", source, field("extensionName") ?? scheme];
+  }
+  if (errorSource === "injected-global") {
+    return ["injected-global", source, field("injectedGlobal")];
+  }
+  // The hint is a small closed set of likely causes; keep it in the key so a
+  // missing-CORS script is never merged with a WebView/extension injection.
+  return ["opaque-cross-origin", source, field("opaqueErrorHint")];
+}
+
+/**
  * Fingerprint for high-volume reports with an explicit failure classification.
  * Legacy reports missing that classification keep the general fingerprint.
  */
@@ -165,6 +229,15 @@ export function fingerprintFromEvidence(
   message: string,
   metadata: readonly LoggerMetadata[],
 ): string | undefined {
+  const foreignEvidence = foreignSourceEvidence(message, metadata);
+  if (foreignEvidence) {
+    return createHash("sha256")
+      .update(
+        JSON.stringify(["evidence", "foreign-source", level, foreignEvidence]),
+      )
+      .digest("base64url")
+      .slice(0, 16);
+  }
   if (
     !BROWSER_TRANSPORT.test(message) &&
     !WS_DROPS.has(message) &&

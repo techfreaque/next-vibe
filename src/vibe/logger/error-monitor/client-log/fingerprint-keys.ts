@@ -188,6 +188,8 @@ export const FOREIGN_SOURCE_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> =
     "opaqueErrorHint",
     "translatedClass",
     "extensionMarkers",
+    "extensionName",
+    "extensionScheme",
     "googleSearchApp",
     "browserAutomation",
   ]);

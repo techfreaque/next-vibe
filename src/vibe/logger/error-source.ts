@@ -65,6 +65,26 @@ export const INJECTED_GLOBALS: readonly {
   },
 ];
 
+/**
+ * Well-known browser extension IDs seen in prod error logs or widely installed
+ * browser tooling. Used only for human-readable attribution alongside the raw
+ * `extensionOrigin` (never to suppress or drop a report).
+ */
+export const KNOWN_BROWSER_EXTENSIONS: Readonly<Record<string, string>> = {
+  nkbihfbeogaeaoehlefnkodbefgpgknn: "MetaMask",
+  eppiocemhmnlbhjplcgkofciiegomcon: "Urban VPN Proxy",
+  bfnaelmomeimhlpmgjnjophhpkkoljpa: "Phantom",
+  acmacodkjbdgmoleebolmdjonilkdbch: "Rabby Wallet",
+  hnfanknocfeofbddgcijnmhnfnkdnaad: "Coinbase Wallet",
+  kbfnbcaeplbcioakkpcpgfkobkghlhen: "Grammarly",
+  nngceckbapebfimnlniiiahkandclblb: "Bitwarden",
+  aeblfdkhhhdcdjpifhhbdiojplfjncoa: "1Password",
+  hdokiejnpimakedhajhdlcegeplioahd: "LastPass",
+  eimadpbcbfnmbkopoojfekhnkhdbieeh: "Dark Reader",
+  cfhdojbkjhnklbpkdaibdccddilifddb: "Adblock Plus",
+  cjpalhdlnbpafiamejdnhcphjbkeiagm: "uBlock Origin",
+};
+
 export interface ErrorSourceInput {
   message: string;
   /** ErrorEvent.filename (may be empty). */
@@ -86,12 +106,16 @@ export interface ErrorSourceResult {
   injectedBy: string | null;
   /** Extension origin (browser-extension only). */
   extensionOrigin: string | null;
+  /** Extension URL scheme (e.g. "chrome-extension", "moz-extension"). */
+  extensionScheme: string | null;
+  /** Human-readable extension name when the ID is known (browser-extension only). */
+  extensionName: string | null;
   /** Top stack frame URL (or the event file) the classification used. */
   topFrameUrl: string | null;
 }
 
 const EXTENSION_URL =
-  /((?:chrome|moz|safari|safari-web|ms-browser)-extension:\/\/[^/\s)]+)/;
+  /(((?:chrome|moz|safari|safari-web|ms-browser)-extension):\/\/([^/\s)]+))/;
 /** First http(s) URL with :line:col in a V8 / JSC / SpiderMonkey stack. */
 const STACK_FRAME_URL = /(https?:\/\/[^\s()@]+?):\d+(?::\d+)?/;
 const SCRIPT_PATH =
@@ -143,16 +167,23 @@ export function classifyErrorSource(
     injectedGlobal: null,
     injectedBy: null,
     extensionOrigin: null,
+    extensionScheme: null,
+    extensionName: null,
     topFrameUrl,
   };
 
-  const extension =
-    EXTENSION_URL.exec(stack)?.[1] ?? EXTENSION_URL.exec(filename)?.[1] ?? null;
-  if (extension) {
+  const extensionMatch =
+    EXTENSION_URL.exec(stack) ?? EXTENSION_URL.exec(filename);
+  if (extensionMatch?.[1]) {
+    const scheme = extensionMatch[2] ?? null;
+    const extensionId = extensionMatch[3]?.toLowerCase() ?? "";
+    const extensionName = KNOWN_BROWSER_EXTENSIONS[extensionId] ?? null;
     return {
       ...base,
       errorSource: "browser-extension",
-      extensionOrigin: extension,
+      extensionOrigin: extensionMatch[1],
+      extensionScheme: scheme,
+      extensionName,
     };
   }
 
@@ -217,8 +248,12 @@ export function errorSourceTag(result: ErrorSourceResult): string | null {
   switch (result.errorSource) {
     case "injected-global":
       return `[injected-global: ${result.injectedGlobal ?? "?"}]`;
-    case "browser-extension":
-      return `[browser-extension: ${result.extensionOrigin ?? "?"}]`;
+    case "browser-extension": {
+      const origin = result.extensionOrigin ?? "?";
+      return result.extensionName
+        ? `[browser-extension: ${result.extensionName} (${origin})]`
+        : `[browser-extension: ${origin}]`;
+    }
     case "opaque-cross-origin":
       return "[opaque-cross-origin]";
     case "our-bundle":

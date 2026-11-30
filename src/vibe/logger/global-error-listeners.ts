@@ -251,6 +251,8 @@ function sourceReport(
       errorSource: source.errorSource,
       injectedGlobal: source.injectedGlobal,
       injectedBy: source.injectedBy,
+      extensionScheme: source.extensionScheme,
+      extensionName: source.extensionName,
       topFrameUrl: describeUrl(source.topFrameUrl) ?? source.extensionOrigin,
     },
   };
