@@ -487,7 +487,7 @@ export class PulseHealthRepository {
                   ? NotificationType.TASK_FAILED
                   : NotificationType.TASK_COMPLETE,
                 params: { name },
-                link: `/tools/cron-history?taskId=${encodeURIComponent(dbTask.id)}`,
+                link: null,
                 dedupeKey: `cron:${dbTask.id}:${claimed.claimedAt.toISOString()}`,
                 metadata: { taskId: dbTask.id, status },
               },

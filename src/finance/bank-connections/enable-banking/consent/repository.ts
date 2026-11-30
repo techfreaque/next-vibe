@@ -634,7 +634,7 @@ export async function sendEnableBankingConsentReminders(
           userId: claim.actorId,
           type: NotificationType.SYSTEM,
           title: t("expiryTitle"),
-          link: "/tools/bank-connections",
+          link: null,
           dedupeKey: `enable-banking-expiry:${candidate.id}`,
         })
         .onConflictDoNothing();

@@ -41,7 +41,11 @@ import type {
   UserCreateResponseOutput,
 } from "@/users/create/definition";
 
-import { type ConversionMailInput, loadConversionContext } from "./context";
+import {
+  adminUserUrl,
+  type ConversionMailInput,
+  loadConversionContext,
+} from "./context";
 import {
   composeConversionSubject,
   ConversionAdminMail,
@@ -88,8 +92,8 @@ export const conversionMailExample: ConversionMailProps = {
   balance: "820",
   topModel: "glm-5.3-uncensored (412 credits)",
   abuse: "",
-  adminUserUrl: `${APP}/en-GLOBAL/tools/users-view?arg.userId=${USER_ID}`,
-  adminBillingUrl: `${APP}/en-GLOBAL/tools/users-view?arg.userId=${USER_ID}&arg.tab=billing`,
+  adminUserUrl: adminUserUrl(USER_ID, APP),
+  adminBillingUrl: adminUserUrl(USER_ID, APP, "billing"),
 };
 
 async function renderForUser(

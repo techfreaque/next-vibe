@@ -354,7 +354,7 @@ test("scheduled ai-run records an empty provider error and notifies the owner on
   const bell = await db.select().from(notifications).where(eq(notifications.userId, admin.id));
   expect(bell).toHaveLength(2);
   expect(new Set(bell.map((row) => row.dedupeKey)).size).toBe(2);
-  expect(bell[0]).toMatchObject({ type: NotificationType.TASK_FAILED, link: `/tools/cron-history?taskId=${taskId}` });
+  expect(bell[0]).toMatchObject({ type: NotificationType.TASK_FAILED, link: null });
   await db.update(cronTasks).set({ outputMode: TaskOutputMode.STORE_ONLY }).where(eq(cronTasks.id, taskId));
   const silent = await pulse();
   expect(silent.success && silent.data.summary.tasksFailed).toEqual([taskId]);

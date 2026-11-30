@@ -32,6 +32,18 @@ const ALLOWED_FILES: Record<string, string> = {
   // Framework story page: shows the URL scheme of a tool as code, not a link.
   [join("_pages", "story", "_shared", "surface-snippets.ts")]:
     "framework code sample",
+  // Enable Banking OAuth return: redirects the admin who started the consent
+  // back to the admin-only bank-connections tool.
+  [join(
+    "finance",
+    "bank-connections",
+    "enable-banking",
+    "callback",
+    "repository.ts",
+  )]: "admin-only",
+  // Conversion mail: internal ops mail to hi@/thea@ linking the admin user view.
+  [join("leads", "growth", "conversion-mail", "context.ts")]:
+    "internal ops mail",
   // This guard.
   [join("_pages", "no-tool-page-links.test.ts")]: "this file",
   // AGENTS.md generator: tells coding agents how to test endpoints.
@@ -45,7 +57,7 @@ const ALLOWED_FILES: Record<string, string> = {
  * /tools/) don't match.
  */
 const TOOL_LINK_PATTERN =
-  /(?:\$\{[^}]*\}|\/[a-z]{2}-[A-Z]{2}|unbottled\.ai(?:\/[a-z]{2}-[A-Z]{2})?|["'`(])\/tools\/[\w$<{]/;
+  /(?:\$\{[^}]*\}|\/[a-z]{2}-[A-Z]{2,}|unbottled\.ai(?:\/[a-z]{2}-[A-Z]{2,})?|["'`(])\/tools\/[\w$<{]/;
 
 /** Reading the current route is valid. Check any links on the same line. */
 function hasToolLink(line: string): boolean {
@@ -120,6 +132,7 @@ describe("no user-facing links to /tools/*", () => {
       "href={`/${locale}/tools/${IMAGE_GEN_ALIAS}`}",
       'link: "/tools/notifications"',
       "see https://unbottled.ai/en-US/tools/models",
+      "see https://unbottled.ai/en-GLOBAL/tools/users-view",
       "web: /en-US/tools/desktop-get-focused-window",
       'if (pathname.endsWith("/tools/a")) go("/tools/b")',
     ];
