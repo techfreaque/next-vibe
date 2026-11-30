@@ -70,12 +70,14 @@ describe("handleChunkLoadFailure", () => {
   let session: FakeSessionStorage;
   let buildId = "old-build";
   let appRouter = false;
+  let pagePath = "/en-US/chat";
   let pageEvents = new EventTarget();
 
   beforeEach(() => {
     reloads = 0;
     buildId = "old-build";
     appRouter = false;
+    pagePath = "/en-US/chat";
     session = new FakeSessionStorage();
     resetChunkReloadForTests();
     Object.defineProperty(globalThis, "sessionStorage", {
@@ -91,7 +93,9 @@ describe("handleChunkLoadFailure", () => {
         location: {
           href: "https://unbottled.ai/en-US/chat",
           origin: "https://unbottled.ai",
-          pathname: "/en-US/chat",
+          get pathname(): string {
+            return pagePath;
+          },
           reload: (): void => {
             reloads++;
           },
@@ -326,7 +330,15 @@ describe("handleChunkLoadFailure", () => {
       {
         level: "error",
         message: "[chunk] Load failed while a reload is pending",
-        context: { chunkId: "4522", recoveredByReload: null, reloadRequestedAt: null },
+        context: {
+          chunkId: "4522",
+          firstChunkId: "4521",
+          firstSource: "test",
+          firstFailKind: "error",
+          sameFailedAsset: false,
+          recoveredByReload: null,
+          reloadRequestedAt: null,
+        },
       },
     ]);
     await waitForReload();
@@ -493,7 +505,7 @@ describe("handleChunkLoadFailure", () => {
       await waitForReload();
       resetChunkReloadForTests();
       // The next document of this tab opened another route.
-      window.location.pathname = "/en-US/story";
+      pagePath = "/en-US/story";
       observeChunkReloadOutcome(logger);
       observeChunkReloadOutcome(logger);
       expect(calls).toMatchObject([

@@ -326,7 +326,11 @@ function findChildOf<N extends GuardTreeNode<N>>(parent: N, node: N): N | null {
 
 export interface InsertPlan<N> {
   /** null = the reference node is a real child, run the native call as-is */
-  resolution: "insertedBeforeWrapper" | "appended" | null;
+  resolution:
+    | "insertedBeforeWrapper"
+    | "insertedBeforeReplacement"
+    | "appended"
+    | null;
   reference: N | null;
 }
 
@@ -334,14 +338,25 @@ export interface InsertPlan<N> {
 export function planInsertBefore<N extends GuardTreeNode<N>>(
   parent: N,
   reference: N | null,
+  detachedReplacement: NoInfer<N> | null = null,
 ): InsertPlan<N> {
   if (!reference || reference.parentNode === parent) {
     return { resolution: null, reference };
   }
   const wrapper = findChildOf(parent, reference);
-  return wrapper
-    ? { resolution: "insertedBeforeWrapper", reference: wrapper }
-    : { resolution: "appended", reference: null };
+  if (wrapper) {
+    return { resolution: "insertedBeforeWrapper", reference: wrapper };
+  }
+  if (
+    reference.parentNode === null &&
+    detachedReplacement?.parentNode === parent
+  ) {
+    return {
+      resolution: "insertedBeforeReplacement",
+      reference: detachedReplacement,
+    };
+  }
+  return { resolution: "appended", reference: null };
 }
 
 export interface RemovePlan<N> {
@@ -411,7 +426,16 @@ export function installDomMutationGuard(): void {
     node: T,
     child: Node | null,
   ): T {
-    const plan = planInsertBefore<Node>(this, child);
+    // Translate can replace the original text entirely. The sole direct
+    // translator wrapper then occupies the missing reference's position.
+    const replacement =
+      child?.nodeType === Node.TEXT_NODE &&
+      child.parentNode === null &&
+      this instanceof Element &&
+      this.childNodes.length === 1
+        ? this.querySelector(':scope > font[style*="vertical-align"]')
+        : null;
+    const plan = planInsertBefore<Node>(this, child, replacement);
     if (plan.resolution && child) {
       record("insertBefore", plan.resolution, this, child);
     }

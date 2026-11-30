@@ -57,7 +57,7 @@ import type { EndpointLogger, ErrorLogLevel, LoggerMetadata } from "./types";
 const CHUNK_LOADER_TIMEOUT_MS = 120_000;
 
 /** One reload per page, including when several chunks fail before it starts. */
-let pendingReloadAt: number | null = null;
+let pendingReload: ChunkReloadRecord | null = null;
 let reloadRequestedAt: number | null = null;
 let failedAfterReloadAt: number | null = null;
 let observedReloadAt: number | null = null;
@@ -66,7 +66,7 @@ const reportedPostReloadChunks = new Set<string>();
 
 /** Test hook: forget the reload scheduled on this page. */
 export function resetChunkReloadForTests(): void {
-  pendingReloadAt = null;
+  pendingReload = null;
   reloadRequestedAt = null;
   failedAfterReloadAt = null;
   observedReloadAt = null;
@@ -246,7 +246,7 @@ export function observeChunkReloadOutcome(logger: EndpointLogger): void {
   const navigation = performance.getEntriesByType("navigation")[0];
   if (
     !previous ||
-    pendingReloadAt !== null ||
+    pendingReload !== null ||
     observedReloadAt === previous.at ||
     // Still the document that failed (it reports on its own).
     performance.timeOrigin < previous.at
@@ -414,13 +414,25 @@ export function handleChunkLoadFailure(
         : null,
     ...context,
   };
-  if (pendingReloadAt !== null) {
+  if (pendingReload !== null) {
     logChunk(logger, level, "[chunk] Load failed while a reload is pending", {
       ...details,
-      chunkReloadAt: pendingReloadAt,
+      chunkReloadAt: pendingReload.at,
       reloadRequestedAt,
-      reloadTimerElapsedMs: (reloadRequestedAt ?? Date.now()) - pendingReloadAt,
-      buildIdBefore: buildId,
+      reloadTimerElapsedMs:
+        (reloadRequestedAt ?? Date.now()) - pendingReload.at,
+      firstSource: pendingReload.source,
+      firstChunkId: pendingReload.chunkId,
+      firstFailKind: pendingReload.failKind,
+      firstResponseStatus: pendingReload.responseStatus,
+      firstEdgeRequestId: pendingReload.edgeRequestId,
+      firstEdgeTimingNode: pendingReload.edgeTimingNode,
+      firstResourceStartedAtMs: pendingReload.resourceStartedAtMs,
+      sameFailedAsset:
+        diagnostics.chunkUrl && pendingReload.chunkUrl
+          ? diagnostics.chunkUrl === pendingReload.chunkUrl
+          : null,
+      buildIdBefore: pendingReload.buildId,
       buildIdAfter: null,
       recoveredByReload: null,
     });
@@ -527,7 +539,7 @@ export function handleChunkLoadFailure(
     );
     return false;
   }
-  pendingReloadAt = record.at;
+  pendingReload = record;
   // The report waits for the reloaded page, which sends it with its outcome.
   // Leaving before the reload starts means no next page will: send it now.
   addWindowListener(

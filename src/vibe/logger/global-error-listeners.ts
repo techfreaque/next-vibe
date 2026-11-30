@@ -270,6 +270,10 @@ export function foreignPageEvidence(
   };
 }
 
+const recentForeignSources = new Map<string, number>();
+const FOREIGN_SOURCE_WINDOW_MS = 10_000;
+const FOREIGN_SOURCE_SAMPLE_LIMIT = 6;
+
 /** Metadata fields + tagged message prefix for an attributed error. */
 function sourceReport(
   prefix: string,
@@ -277,12 +281,35 @@ function sourceReport(
   source: ErrorSourceResult,
 ): { text: string; meta: Record<string, string | null> } {
   const tag = errorSourceTag(source);
+  const isForeign = isForeignErrorSource(source.errorSource);
+  let nearbyForeignSources: string | null = null;
+  if (isForeign) {
+    const now = performance.now();
+    const label = source.injectedGlobal ?? source.errorSource;
+    nearbyForeignSources =
+      [...recentForeignSources]
+        .filter(
+          ([name, seenAt]) =>
+            name !== label && now - seenAt <= FOREIGN_SOURCE_WINDOW_MS,
+        )
+        .map(([name]) => name)
+        .join(",") || null;
+    recentForeignSources.delete(label);
+    recentForeignSources.set(label, now);
+    if (recentForeignSources.size > FOREIGN_SOURCE_SAMPLE_LIMIT) {
+      const oldest = recentForeignSources.keys().next().value;
+      if (oldest !== undefined) {
+        recentForeignSources.delete(oldest);
+      }
+    }
+  }
   return {
     text: `${prefix}${tag ? ` ${tag}` : ""}: ${message}`,
     meta: {
       errorSource: source.errorSource,
       injectedGlobal: source.injectedGlobal,
       injectedBy: source.injectedBy,
+      ...(isForeign ? { nearbyForeignSources } : {}),
       extensionScheme: source.extensionScheme,
       extensionName: source.extensionName,
       topFrameUrl: describeUrl(source.topFrameUrl) ?? source.extensionOrigin,

@@ -42,6 +42,22 @@ describe("planInsertBefore", () => {
     expect(plan.reference).toBe(outer);
   });
 
+  it("keeps a detached text reference's position at the replacement wrapper", () => {
+    const root = node("div");
+    const replacement = node("font", root);
+    const original = node("#text");
+    expect(planInsertBefore(root, original, replacement)).toEqual({
+      resolution: "insertedBeforeReplacement",
+      reference: replacement,
+    });
+
+    const unrelated = node("span");
+    expect(planInsertBefore(root, original, unrelated)).toEqual({
+      resolution: "appended",
+      reference: null,
+    });
+  });
+
   it("appends when the reference left the parent entirely", () => {
     const root = node("div");
     const elsewhere = node("section");
@@ -60,7 +76,7 @@ describe("describeAppendAnchor", () => {
   it("distinguishes a local font replacement from unrelated document-wide markers", () => {
     const button = {
       childNodes: { length: 1 },
-      querySelector: (selector: string) =>
+      querySelector: (selector: string): { nodeName: string } | null =>
         selector === ':scope > font[style*="vertical-align"]' ? { nodeName: "FONT" } : null,
     };
     expect(describeAppendAnchor(button, false)).toBe("detached-reference/one-child/direct-font-wrapper");
