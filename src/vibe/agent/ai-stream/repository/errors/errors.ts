@@ -12,13 +12,11 @@ import {
   ErrorResponseTypes,
   fail,
 } from "next-vibe/core/route/response.schema";
-import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
 import type { DefaultFolderId } from "../../../../core/execution-context";
-import { chatMessages } from "../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
@@ -32,6 +30,7 @@ import {
   StreamErrorType,
 } from "../core/constants";
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
+import { restorePendingToolMessage } from "../core/db-writer/tools";
 import type { MessageDbWriter } from "../core/message-db-writer";
 import type { ToolExecutionContextImpl } from "../core/stream";
 import { clearStreamingState } from "../core/stream";
@@ -624,31 +623,23 @@ export class AbortErrorHandler {
               },
             );
 
-            for (const [, pendingTool] of ctx.pendingToolMessages) {
+            for (const pendingTool of ctx.pendingToolMessages.values()) {
               const { messageId, toolCallData } = pendingTool;
               const { toolCall, parentId } = toolCallData;
 
-              await db.insert(chatMessages).values({
-                id: messageId,
-                threadId: threadId,
-                role: ChatMessageRole.TOOL,
-                content: null,
-                parentId: parentId,
+              await restorePendingToolMessage({
+                messageId,
+                threadId,
+                parentId,
                 sequenceId: ctx.sequenceId,
-                authorId: userId ?? null,
-                isAI: true,
-                model: model,
-                skill: null,
-                metadata: { toolCall: toolCall },
+                userId,
+                model,
+                toolCall,
+                logger,
               });
 
               // No tool billing here: a tool that ran was charged by its
               // own handler; one that never ran must not be charged.
-
-              logger.debug("[AI Stream] Saved pending tool message", {
-                messageId,
-                toolName: toolCall.toolName,
-              });
             }
           }
 

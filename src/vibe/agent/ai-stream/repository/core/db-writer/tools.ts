@@ -13,6 +13,8 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { chatMessages, chatThreads, type ToolCall } from "../../../../chat/db";
 import { ChatMessageRole, ThreadStreamingState } from "../../../../chat/enum";
@@ -20,6 +22,53 @@ import { MessagesRepository } from "../../../../chat/threads/[threadId]/messages
 import type { ChatModelId } from "../../../models";
 import { type DbWriterState, noteThreadGoneWrite } from "./shared";
 import { buildSseMessageRow } from "./sse-row";
+
+/** Backfill a missing tool row on abort without overwriting a committed result. */
+export async function restorePendingToolMessage(params: {
+  messageId: string;
+  threadId: string;
+  parentId: string | null;
+  userId: string | undefined;
+  sequenceId: string | null;
+  model: ChatModelId;
+  toolCall: ToolCall;
+  logger: EndpointLogger;
+}): Promise<void> {
+  const { messageId, threadId, parentId, userId, sequenceId, model, toolCall } =
+    params;
+  try {
+    await db
+      .insert(chatMessages)
+      .values({
+        id: messageId,
+        threadId,
+        role: ChatMessageRole.TOOL,
+        content: null,
+        parentId,
+        authorId: userId ?? null,
+        sequenceId,
+        isAI: true,
+        model,
+        skill: null,
+        metadata: { toolCall },
+      })
+      // The pending map tracks result delivery. emitToolCall already writes
+      // the row, and a result writer might have updated it by the time we abort.
+      .onConflictDoNothing({ target: chatMessages.id });
+  } catch (error) {
+    params.logger.error(
+      "[AI Stream] Failed to save pending tool message on abort",
+      {
+        threadId,
+        messageId,
+        parentId,
+        ...(error instanceof Error
+          ? databaseFailureDiagnostics(error)
+          : { errorType: typeof error }),
+      },
+    );
+  }
+}
 
 /**
  * Emit MESSAGE_CREATED + TOOL_CALL SSE for a new tool message,
