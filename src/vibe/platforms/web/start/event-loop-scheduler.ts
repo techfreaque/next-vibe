@@ -121,6 +121,55 @@ export function threadSchedulerDelta(
   };
 }
 
+interface SchedulerReadTiming {
+  readStartedAt: number;
+  readElapsedMs: number;
+}
+
+/** The ticker may share a pending read that started before the stall ended. */
+export async function readSchedulerAfterStall<T extends SchedulerReadTiming>(
+  pending: Promise<T>,
+  read: () => Promise<T>,
+  stallEndedAt: number,
+): Promise<T> {
+  const sample = await pending;
+  return sample.readStartedAt >= stallEndedAt ? sample : read();
+}
+
+/** File reads can be slow. Bounds use the actual read interval in that case. */
+export function schedulerReadWindow(
+  before: SchedulerReadTiming | undefined,
+  after: SchedulerReadTiming,
+  stallStartedAt: number,
+  stallEndedAt: number,
+): {
+  coverage:
+    | "bracketed"
+    | "no-before-read"
+    | "before-read-overlapped-stall"
+    | "after-read-started-during-stall";
+  outsideStallMs?: number;
+} {
+  if (!before) {
+    return { coverage: "no-before-read" };
+  }
+  if (before.readStartedAt + before.readElapsedMs > stallStartedAt) {
+    return { coverage: "before-read-overlapped-stall" };
+  }
+  if (after.readStartedAt < stallEndedAt) {
+    return { coverage: "after-read-started-during-stall" };
+  }
+  return {
+    coverage: "bracketed",
+    outsideStallMs: Math.ceil(
+      stallStartedAt -
+        before.readStartedAt +
+        (after.readStartedAt - stallEndedAt) +
+        after.readElapsedMs,
+    ),
+  };
+}
+
 /** The kernel reads complete asynchronously and counters are rounded to milliseconds. */
 export function schedulerStallBounds(
   scheduler: ReturnType<typeof threadSchedulerDelta>,

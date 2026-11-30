@@ -7,7 +7,9 @@ import {
   describeSchedulerEvidence,
   hostCpuStealPercent,
   parseHostCpuSample,
+  readSchedulerAfterStall,
   readThreadSchedulerSample,
+  schedulerReadWindow,
   schedulerStallBounds,
   threadSchedulerDelta,
 } from "./event-loop-scheduler";
@@ -19,7 +21,9 @@ describe("hostCpuStealPercent", () => {
       "cpu  230 0 120 890 30 0 0 730 40 0\ncpu0 0 0 0 0 0 0 0 0",
     );
     expect(hostCpuStealPercent(before, after)).toBe(63);
-    expect(hostCpuStealPercent(before, { totalTicks: 1100, stealTicks: 100 })).toBe(0);
+    expect(
+      hostCpuStealPercent(before, { totalTicks: 1100, stealTicks: 100 }),
+    ).toBe(0);
   });
 
   it("omits missing, reset and inconsistent measurements", () => {
@@ -29,8 +33,12 @@ describe("hostCpuStealPercent", () => {
     expect(parseHostCpuSample("cpu  1 2 3 4 5 6 broken 8")).toBeUndefined();
     expect(hostCpuStealPercent(before, undefined)).toBeUndefined();
     expect(hostCpuStealPercent(before, before)).toBeUndefined();
-    expect(hostCpuStealPercent(before, { totalTicks: 1100, stealTicks: 99 })).toBeUndefined();
-    expect(hostCpuStealPercent(before, { totalTicks: 1100, stealTicks: 201 })).toBeUndefined();
+    expect(
+      hostCpuStealPercent(before, { totalTicks: 1100, stealTicks: 99 }),
+    ).toBeUndefined();
+    expect(
+      hostCpuStealPercent(before, { totalTicks: 1100, stealTicks: 201 }),
+    ).toBeUndefined();
   });
 });
 
@@ -39,8 +47,12 @@ describe("describeHostCpuSteal", () => {
     expect(describeHostCpuSteal(40, 67)).toBe(
       "40% host CPU steal in the lag window, 67% host CPU steal across the stall",
     );
-    expect(describeHostCpuSteal(30, 42)).toBe("30% host CPU steal in the lag window");
-    expect(describeHostCpuSteal(undefined, 50)).toBe("50% host CPU steal across the stall");
+    expect(describeHostCpuSteal(30, 42)).toBe(
+      "30% host CPU steal in the lag window",
+    );
+    expect(describeHostCpuSteal(undefined, 50)).toBe(
+      "50% host CPU steal across the stall",
+    );
     expect(describeHostCpuSteal(29, 49)).toBeUndefined();
     expect(describeHostCpuSteal(undefined, undefined)).toBeUndefined();
   });
@@ -80,11 +92,17 @@ describe("describeSchedulerEvidence", () => {
     // 94 ms of timer delay, 144 ms between read starts and 22 ms for the trailing read.
     const counters = { stallThreadCpuMs: 18, stallRunQueueMs: 90 };
     expect(schedulerStallBounds(counters, 94, 72)).toEqual({
-      maxOutsideStallMs: 72, minOffCpuMs: 75, minRunnableWaitMs: 17,
+      maxOutsideStallMs: 72,
+      minOffCpuMs: 75,
+      minRunnableWaitMs: 17,
     });
-    expect(describeSchedulerEvidence(counters, 94, 72)).toBe("mostly-off-cpu-with-runnable-wait");
+    expect(describeSchedulerEvidence(counters, 94, 72)).toBe(
+      "mostly-off-cpu-with-runnable-wait",
+    );
     // All 90 ms of runnable wait could have fallen outside a shorter stall.
-    expect(describeSchedulerEvidence(counters, 70, 90)).toBe("no-dominant-scheduler-counter");
+    expect(describeSchedulerEvidence(counters, 70, 90)).toBe(
+      "no-dominant-scheduler-counter",
+    );
     expect(schedulerStallBounds(undefined, 94, 72)).toBeUndefined();
   });
 
@@ -95,6 +113,43 @@ describe("describeSchedulerEvidence", () => {
     expect(describeSchedulerEvidence(undefined, 200)).toBe(
       "no-scheduler-sample",
     );
+  });
+});
+
+describe("scheduler sample coverage", () => {
+  it("starts a trailing read if the ticker shared a read already in flight", async () => {
+    const pending = { readStartedAt: 50, readElapsedMs: 221 };
+    const trailing = { readStartedAt: 272, readElapsedMs: 6 };
+    let additionalReads = 0;
+    const read = async (): Promise<typeof trailing> => {
+      additionalReads++;
+      return trailing;
+    };
+    expect(
+      await readSchedulerAfterStall(Promise.resolve(pending), read, 270),
+    ).toBe(trailing);
+    expect(
+      await readSchedulerAfterStall(Promise.resolve(trailing), read, 270),
+    ).toBe(trailing);
+    expect(additionalReads).toBe(1);
+  });
+
+  it("bounds counters across slow reads that still bracket the delay", () => {
+    const before = { readStartedAt: 0, readElapsedMs: 85 };
+    const after = { readStartedAt: 252, readElapsedMs: 82 };
+    expect(schedulerReadWindow(before, after, 50, 252)).toEqual({
+      coverage: "before-read-overlapped-stall",
+    });
+    expect(schedulerReadWindow(before, after, 90, 252)).toEqual({
+      coverage: "bracketed",
+      outsideStallMs: 172,
+    });
+    expect(schedulerReadWindow(undefined, after, 90, 252)).toEqual({
+      coverage: "no-before-read",
+    });
+    expect(schedulerReadWindow(before, after, 90, 270)).toEqual({
+      coverage: "after-read-started-during-stall",
+    });
   });
 });
 
@@ -149,7 +204,10 @@ describe("threadSchedulerDelta", () => {
       while (performance.now() < target) {
         // Burn CPU on the calling thread.
       }
-      const delta = threadSchedulerDelta(before, await readThreadSchedulerSample());
+      const delta = threadSchedulerDelta(
+        before,
+        await readThreadSchedulerSample(),
+      );
       expect(delta?.stallThreadCpuMs).toBeGreaterThan(0);
     }
   });
