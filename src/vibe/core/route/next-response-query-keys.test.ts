@@ -25,7 +25,6 @@ import * as serverLogger from "../../logger/server";
 import { Platform } from "../../platforms/platforms";
 import { Methods } from "../definition/enums";
 import { createNextHandler } from "./next-handler";
-
 import { describeRequestForLog, queryKeysForLog } from "./next-response";
 import { validateHandlerRequestData } from "./request-validator";
 import { success } from "./response.schema";
@@ -161,7 +160,7 @@ it.each([
   async ({ claim, reported }) => {
     const locale = "en-US";
     const logger = serverLogger.createEndpointLogger(false, locale);
-    const warn = mock(() => undefined);
+    const warn = mock<typeof logger.warn>();
     const impl = spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
       ...logger,
       warn,
@@ -183,6 +182,9 @@ it.each([
           headers: {
             cookie: `${CSRF_TOKEN_COOKIE_NAME}=fixture-private-cookie`,
             [CSRF_COOKIE_READABLE_HEADER_NAME]: claim,
+            "user-agent": "Mozilla/5.0 Chrome/100.0 fixture-private-agent",
+            referer: "https://example.test/en-US/threads/fixture-private-thread",
+            "x-request-id": "fixture invalid request id",
           },
         },
       );
@@ -201,11 +203,22 @@ it.each([
           hasCsrfHeader: false,
           csrfCookieCount: 1,
           csrfClientReportedCookieReadable: reported,
+          csrfCallerContext: {
+            client: "chrome",
+            refererPage: "threads",
+            requestIdHeader: "malformed",
+          },
         }),
       );
       const logs = JSON.stringify(warn.mock.calls);
       expect(logs).not.toContain("fixture-private-cookie");
       expect(logs).not.toContain("fixture-unrecognized-claim");
+      expect(logs).not.toContain("fixture-private-agent");
+      expect(logs).not.toContain("fixture invalid request id");
+      const csrfLog = warn.mock.calls.find(
+        ([message]) => message === "[CSRF] Mutating request rejected",
+      );
+      expect(JSON.stringify(csrfLog)).not.toContain("fixture-private-thread");
     } finally {
       impl.mockRestore();
     }

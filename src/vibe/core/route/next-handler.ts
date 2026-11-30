@@ -25,6 +25,7 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 
+import { userAgentFamily } from "../../logger/client-context";
 import {
   isAuthorityKey,
   logSecurityRejection,
@@ -199,6 +200,15 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         const cookieReadClaim = request.headers.get(
           CSRF_COOKIE_READABLE_HEADER_NAME,
         );
+        const callerRequestId = request.headers.get(REQUEST_ID_HEADER_NAME);
+        const refererFromApp =
+          refererMatchesPublicApp === true ||
+          parsedReferer?.origin === request.nextUrl.origin;
+        const refererPage = refererFromApp
+          ? parsedReferer?.pathname.match(
+              /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|skill|tools|login|signup|frame)(?:\/|$)/,
+            )?.[1] ?? "other"
+          : null;
         // Compare the wire headers with the tracking client's read claim.
         // The claim can be absent in older clients or removed in transit.
         const csrfDetails = {
@@ -239,7 +249,17 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
                       : null,
               }
             : {}),
-          hasRequestId: request.headers.get(REQUEST_ID_HEADER_NAME) !== null,
+          hasRequestId: callerRequestId !== null,
+          csrfCallerContext: {
+            client: userAgentFamily(request.headers.get("user-agent")),
+            refererPage,
+            requestIdHeader:
+              callerRequestId === null
+                ? "absent"
+                : REQUEST_ID_PATTERN.test(callerRequestId)
+                  ? "accepted"
+                  : "malformed",
+          },
           hasLeadCookie: request.cookies.has(LEAD_ID_COOKIE_NAME),
           hasSessionCookie: request.cookies.has(AUTH_TOKEN_COOKIE_NAME),
           refererRelation:
