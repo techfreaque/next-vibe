@@ -573,6 +573,8 @@ export const translations = {
       "Out of credits. The reply stopped where your balance ran out. Top up to keep going.",
     emptyAnswer:
       "The model ended without writing an answer. You paid only what the provider charged, no platform fee. Try again or pick another model.",
+    outputLimitBeforeAnswer:
+      "The model reached its output limit before writing an answer. There is no platform fee on the model’s usage. Try a shorter prompt or choose another model.",
     contentFiltered:
       "This response was blocked by the provider's content filter. Try a different model.",
     contextTooLong:
@@ -591,6 +593,8 @@ export const translations = {
     insufficientCredits: "Not enough credits to complete this request.",
     connectionFailed:
       "Failed to connect to the AI service. Please check your connection and try again.",
+    upstreamConnectionClosed:
+      "The connection to the AI provider dropped mid-response. Try again or choose another model.",
     invalidRequest: "Invalid request. Please check your input and try again.",
     compactingStreamError:
       "Context limit reached - your conversation is too long for automatic compacting. Try branching from an earlier message, switching to a model with a larger context window, or adjusting the context window in your favorite settings.",

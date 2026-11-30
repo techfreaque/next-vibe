@@ -604,6 +604,10 @@ export const translations: typeof enTranslations = {
       "No hay suficientes créditos para completar esta solicitud.",
     connectionFailed:
       "No se conecta al servicio AI. Por favor, compruebe su conexión e inténtelo de nuevo.",
+    upstreamConnectionClosed:
+      "Se perdió la conexión con el proveedor de IA durante la respuesta. Inténtalo de nuevo o elige otro modelo.",
+    outputLimitBeforeAnswer:
+      "El modelo alcanzó su límite de generación antes de responder. El uso del modelo no tiene comisión de plataforma. Acorta tu solicitud o elige otro modelo.",
     invalidRequest:
       "Solicitud inválida. Por favor, compruebe su entrada e inténtelo de nuevo.",
     compactingStreamError:

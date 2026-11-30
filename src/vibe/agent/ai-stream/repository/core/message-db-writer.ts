@@ -565,6 +565,7 @@ export class MessageDbWriter {
    */
   emitErrorMessage(params: {
     threadId: string;
+    messageId?: string;
     errorType: string;
     error: ErrorResponseType;
     parentId: string | null;

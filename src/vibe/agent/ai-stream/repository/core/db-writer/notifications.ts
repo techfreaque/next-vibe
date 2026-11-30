@@ -147,6 +147,7 @@ export async function emitErrorMessage(
   w: DbWriterState,
   params: {
     threadId: string;
+    messageId?: string;
     errorType: string;
     error: ErrorResponseType;
     parentId: string | null;
@@ -159,7 +160,7 @@ export async function emitErrorMessage(
   },
 ): Promise<void> {
   const { threadId, errorType, error, parentId, sequenceId, user } = params;
-  const errorMessageId = crypto.randomUUID();
+  const errorMessageId = params.messageId ?? crypto.randomUUID();
   const serializedError = params.content ?? serializeError(error);
   const streamError = {
     key: error.errorType.errorKey,

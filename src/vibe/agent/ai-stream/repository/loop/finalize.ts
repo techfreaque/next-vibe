@@ -471,6 +471,10 @@ export async function complete(
     ? "errors.insufficientCredits"
     : "errors.creditBudgetReached";
   const budgetMessage = state.p.dailyLimitMessage ?? t(budgetMessageKey);
+  const outputLimitedBeforeAnswer = isEmptyAnswer && finishReason === "length";
+  const emptyAnswerKey = outputLimitedBeforeAnswer
+    ? "errors.outputLimitBeforeAnswer"
+    : "errors.emptyAnswer";
   const usage = {
     inputTokens: finalInputTokens,
     outputTokens: finalOutputTokens,
@@ -620,6 +624,10 @@ export async function complete(
       // tool calls with no reply): without this the user sees a
       // blank/thinking-only bubble with a charge. content-filter already
       // showed its own message.
+      const errorKey = providerFailed
+        ? (providerKey ?? "errors.streamError")
+        : emptyAnswerKey;
+      const errorMessageId = crypto.randomUUID();
       if (isEmptyAnswer) {
         const [rawFinishReason, toolCalls] = await Promise.all([
           streamResult.rawFinishReason,
@@ -640,15 +648,18 @@ export async function complete(
           creditCost: actualCreditCost,
           creditCostBeforeMarkupWaiver: fullCreditCost,
           providerStepEvidence,
+          streamFailureEvidence: {
+            errorMessageId,
+            presentedErrorKey: errorKey,
+            assistantContentChars: ctx.currentAssistantContent.length,
+          },
           stepLimitReached: ctx.reachedTurnStepLimit,
           forcedAnswerStep: ctx.forcedAnswerStepUsed,
         });
       }
-      const errorKey = providerFailed
-        ? (providerKey ?? "errors.streamError")
-        : "errors.emptyAnswer";
       await ctx.dbWriter.emitErrorMessage({
         threadId,
+        messageId: errorMessageId,
         errorType: StreamErrorType.STREAM_ERROR,
         error: fail({
           message: t(errorKey),
@@ -723,8 +734,8 @@ export async function complete(
         ? (providerKey ?? "errors.streamError")
         : ctx.creditBudgetStopped || ctx.creditBudgetCapped
           ? budgetMessageKey
-          : actualCreditCost > 0
-            ? "errors.emptyAnswer"
+          : outputLimitedBeforeAnswer || actualCreditCost > 0
+            ? emptyAnswerKey
             : "errors.noResponse";
       const emptyMessage =
         emptyKey === budgetMessageKey ? budgetMessage : t(emptyKey);
@@ -737,7 +748,7 @@ export async function complete(
             emptyKey === "errors.creditBudgetReached" ||
             emptyKey === "errors.insufficientCredits"
               ? ErrorResponseTypes.PAYMENT_REQUIRED
-              : providerFailed
+              : providerFailed || emptyKey === "errors.outputLimitBeforeAnswer"
                 ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
                 : ErrorResponseTypes.INTERNAL_ERROR,
         }),

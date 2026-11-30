@@ -571,6 +571,10 @@ export const translations: typeof enTranslations = {
       "Niewystarczająca liczba kredytów do wykonania tego żądania.",
     connectionFailed:
       "Nie udało się połączyć z usługą AI. Sprawdź połączenie i spróbuj ponownie.",
+    upstreamConnectionClosed:
+      "Połączenie z dostawcą AI zerwało się w trakcie odpowiedzi. Spróbuj ponownie lub wybierz inny model.",
+    outputLimitBeforeAnswer:
+      "Model osiągnął limit generowania, zanim napisał odpowiedź. Nie pobieramy opłaty platformowej za użycie modelu. Skróć wiadomość lub wybierz inny model.",
     invalidRequest:
       "Nieprawidłowe żądanie. Sprawdź swoje dane i spróbuj ponownie.",
     compactingStreamError:

@@ -2014,6 +2014,7 @@ export class AiStreamRepository {
               error: error as Error | JSONValue,
               ctx,
               model: data.model,
+              modelConfig,
               threadId: threadResultThreadId,
               user,
               logger,

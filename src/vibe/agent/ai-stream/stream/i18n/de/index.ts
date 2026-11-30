@@ -579,6 +579,10 @@ export const translations: typeof enTranslations = {
     insufficientCredits: "Nicht genügend Credits für diese Anfrage.",
     connectionFailed:
       "Verbindung zum KI-Dienst fehlgeschlagen. Bitte überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    upstreamConnectionClosed:
+      "Die Verbindung zum KI-Anbieter ist während der Antwort abgebrochen. Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
+    outputLimitBeforeAnswer:
+      "Das Modell hat sein Ausgabelimit erreicht, ohne eine Antwort zu schreiben. Für die Modellnutzung fällt keine Plattformgebühr an. Kürzen Sie Ihre Anfrage oder wählen Sie ein anderes Modell.",
     invalidRequest:
       "Ungültige Anfrage. Bitte überprüfen Sie Ihre Eingabe und versuchen Sie es erneut.",
     compactingStreamError:

@@ -41,7 +41,7 @@ import {
   estimateCutOffStepCost,
 } from "../loop/token-accumulator";
 import { abortInterruptionMessage } from "./abort-message";
-import { serializeError } from "./error-utils";
+import { serializeError, upstreamDisconnectCode } from "./error-utils";
 import { providerErrorTranslationKey } from "./provider-error-key";
 
 /**
@@ -260,6 +260,7 @@ export class StreamErrorCatchHandler {
     error: Error | JSONValue;
     ctx: ToolExecutionContextImpl;
     model: ChatModelId;
+    modelConfig: Pick<ChatModelOption, "apiProvider" | "providerModel">;
     threadId: string;
     user: JwtPayloadType;
     logger: EndpointLogger;
@@ -290,8 +291,10 @@ export class StreamErrorCatchHandler {
         await StreamErrorHandler.handleStreamError({
           error: error instanceof Error ? error : (error as JSONValue),
           model,
+          modelConfig: params.modelConfig,
           providerErrorText: ctx.lastProviderErrorText,
           streamFailureEvidence: {
+            streamRunId: ctx.streamRunId ?? null,
             providerRequestIds: ctx.providerJobIds.filter((id) =>
               /^[a-z0-9_.:-]{1,128}$/i.test(id),
             ),
@@ -740,9 +743,11 @@ export class StreamErrorHandler {
   static async handleStreamError(params: {
     error: Error | JSONValue;
     model: ChatModelId;
+    modelConfig: Pick<ChatModelOption, "apiProvider" | "providerModel">;
     /** The upstream error part that preceded the failure (if any) */
     providerErrorText: string | null;
     streamFailureEvidence: {
+      streamRunId: string | null;
       providerRequestIds: readonly string[];
       streamedChars: number;
       completedSteps: number;
@@ -759,6 +764,7 @@ export class StreamErrorHandler {
     const {
       error,
       model,
+      modelConfig,
       providerErrorText,
       threadId,
       user,
@@ -774,22 +780,7 @@ export class StreamErrorHandler {
     // (every row read errorType "p").
     const errorName = error instanceof Error ? error.name : typeof error;
     const providerKey = providerErrorTranslationKey(providerErrorText);
-
-    // Pass the raw error: the logger serializes name/message/stack/cause plus
-    // provider fields (statusCode, url, responseBody) - never `{}`.
-    // providerError = the upstream error part behind a generic
-    // "No output generated", so the row names its real cause.
-    logger.error("Stream error", error, {
-      errorType: errorName,
-      model,
-      providerError: providerErrorText,
-      providerErrorKey: providerKey,
-      sawProviderErrorPart: providerErrorText !== null,
-      streamFailureEvidence: params.streamFailureEvidence,
-      threadId,
-      userId: user.isPublic ? null : user.id,
-      leadId: user.leadId,
-    });
+    const disconnectCode = upstreamDisconnectCode(error);
 
     let translationKey: AiStreamTranslationKey;
     let errorType = ErrorResponseTypes.UNKNOWN_ERROR;
@@ -798,6 +789,9 @@ export class StreamErrorHandler {
       // The provider said why (overload, content filter, unavailable): tell
       // the user that, not a generic "no response".
       translationKey = providerKey;
+      errorType = ErrorResponseTypes.EXTERNAL_SERVICE_ERROR;
+    } else if (disconnectCode !== null) {
+      translationKey = "errors.upstreamConnectionClosed";
       errorType = ErrorResponseTypes.EXTERNAL_SERVICE_ERROR;
     } else if (
       errorName === "AI_MissingToolResultsError" ||
@@ -853,10 +847,31 @@ export class StreamErrorHandler {
       message: t(translationKey),
       errorType,
     });
+    const errorMessageId = crypto.randomUUID();
+    logger.error("Stream error", error, {
+      errorType: errorName,
+      model,
+      apiProvider: modelConfig.apiProvider,
+      providerModel: modelConfig.providerModel,
+      providerError: providerErrorText,
+      providerErrorKey: providerKey,
+      sawProviderErrorPart: providerErrorText !== null,
+      streamFailureEvidence: {
+        ...params.streamFailureEvidence,
+        upstreamDisconnectCode: disconnectCode,
+        errorMessageId,
+        presentedErrorKey: translationKey,
+        presentedErrorStatus: errorType.errorCode,
+      },
+      threadId,
+      userId: user.isPublic ? null : user.id,
+      leadId: user.leadId,
+    });
 
     // Emit MESSAGE_CREATED SSE + save to DB + emit ERROR SSE
     await dbWriter.emitErrorMessage({
       threadId,
+      messageId: errorMessageId,
       errorType: StreamErrorType.STREAM_ERROR,
       error: structuredError,
       parentId: lastParentId,
