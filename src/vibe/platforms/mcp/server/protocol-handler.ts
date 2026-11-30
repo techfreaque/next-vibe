@@ -53,6 +53,13 @@ interface IMCPProtocolHandler {
  */
 class MCPProtocolHandler implements IMCPProtocolHandler {
   private initialized = false;
+  /**
+   * Pending initialization gate. Set synchronously as soon as an `initialize`
+   * request with valid params is received so pipelined requests (`tools/list`,
+   * `tools/call`) arriving before the `initialize` response is written queue
+   * until initialization completes instead of failing with -32600.
+   */
+  private initializePromise: Promise<boolean> | null = null;
   private logger: EndpointLogger;
   private locale: CountryLanguage;
   private user: JwtPayloadType;
@@ -114,8 +121,7 @@ class MCPProtocolHandler implements IMCPProtocolHandler {
               "Initialize params are required",
             );
           }
-          result = await this.handleInitialize(request.params);
-          this.initialized = true;
+          result = await this.startInitialize(request.params);
           break;
         }
 
@@ -124,7 +130,7 @@ class MCPProtocolHandler implements IMCPProtocolHandler {
           break;
 
         case MCPMethod.TOOLS_LIST:
-          if (!this.initialized) {
+          if (!(await this.ensureInitialized())) {
             return this.fail(
               request.id ?? null,
               MCPErrorCode.INVALID_REQUEST,
@@ -137,7 +143,7 @@ class MCPProtocolHandler implements IMCPProtocolHandler {
           break;
 
         case MCPMethod.TOOLS_CALL:
-          if (!this.initialized) {
+          if (!(await this.ensureInitialized())) {
             return this.fail(
               request.id ?? null,
               MCPErrorCode.INVALID_REQUEST,
@@ -197,6 +203,45 @@ class MCPProtocolHandler implements IMCPProtocolHandler {
         parsedError.message,
       );
     }
+  }
+
+  /**
+   * Start initialization and expose a promise that concurrent requests can
+   * await while initialization is in flight.
+   */
+  private startInitialize(params: WidgetData): Promise<MCPInitializeResult> {
+    let ready: Promise<boolean> | null = null;
+    const run = (async (): Promise<MCPInitializeResult> => {
+      const initResult = await this.handleInitialize(params);
+      this.initialized = true;
+      return initResult;
+    })();
+    ready = run.then(
+      () => true,
+      () => {
+        if (this.initializePromise === ready) {
+          this.initializePromise = null;
+        }
+        return false;
+      },
+    );
+    this.initializePromise = ready;
+    return run;
+  }
+
+  /**
+   * Return true once initialized, awaiting an in-flight `initialize` request
+   * if one has already been received. Returns false when no `initialize`
+   * request has been received yet (or initialization failed).
+   */
+  private async ensureInitialized(): Promise<boolean> {
+    if (this.initialized) {
+      return true;
+    }
+    if (!this.initializePromise) {
+      return false;
+    }
+    return await this.initializePromise;
   }
 
   /**
@@ -272,6 +317,11 @@ class MCPProtocolHandler implements IMCPProtocolHandler {
         permissionsRegistry.checkMcpDiscoveryAccess(endpoint.allowedRoles)
           .allowed,
     );
+
+    if (discoverableEndpoints.length === 0) {
+      this.logger.debug("[MCP Protocol] Tools listed count=0");
+      return { tools: [] };
+    }
 
     // Convert to MCP tool format with proper JSON Schema and translated descriptions
     const userRoles = filterUserPermissionRoles(this.user.roles);
