@@ -975,6 +975,7 @@ export function startWebSocketServer(
               msg.descriptor,
               logger,
               msg.locale,
+              ws.data.requestId,
             );
             if (!access.allowed) {
               const malformed =

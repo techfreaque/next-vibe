@@ -4,7 +4,7 @@
  */
 
 import { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, describe, expect, it, mock } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, mock, spyOn } from "bun:test";
 import { eq, getTableColumns, type SQL, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 
@@ -24,6 +24,7 @@ import { leads, userLeadLinks } from "../../identity/lead/db";
 import { UserPermissionRole } from "../../identity/roles/enum";
 import { sessions } from "../../identity/session/db";
 import { userRoles, users } from "../../identity/user/db";
+import * as logPersistence from "../../logger/db-persist";
 import { createEndpointLogger } from "../../logger/server";
 import { buildUserWsChannel, buildWsChannel } from "../core/channel";
 import {
@@ -45,7 +46,8 @@ mock.module("../../database", () => ({
   jsonbBool: (): SQL => sql.raw("false"),
   pgliteClient: pg,
   rawPool: undefined,
-  retryPgliteOperation: <T>(operation: () => PromiseLike<T>) => operation(),
+  retryPgliteOperation: <T>(operation: () => PromiseLike<T>): PromiseLike<T> =>
+    operation(),
   supportsAdvancedSql: false,
   trackPendingDbWork: (): void => undefined,
 }));
@@ -411,6 +413,68 @@ describe("WebSocket browser session authorization", () => {
         defaultLocale,
       ),
     ).toEqual({ allowed: false, reason: "resource-denied" });
+  });
+
+  it("correlates the private message denial with the socket request", async () => {
+    const threadId = crypto.randomUUID();
+    await pg.query(
+      "INSERT INTO chat_threads (id, user_id, root_folder_id, moderation_status) VALUES ($1, $2, $3, $4)",
+      [threadId, OTHER, DefaultFolderId.PRIVATE, ThreadModerationStatus.VISIBLE],
+    );
+    const messageEndpoint = messagesEndpoints.GET;
+    const params = { threadId };
+    const requestData = { rootFolderId: DefaultFolderId.PRIVATE };
+    const requestId = crypto.randomUUID();
+    const messageChannel = buildWsChannel(
+      messageEndpoint,
+      params,
+      requestData,
+      logger,
+    );
+    const savedLogTarget = process.env["VIBE_LOG_TARGET"];
+    process.env["VIBE_LOG_TARGET"] = "db";
+    const persist = spyOn(logPersistence, "persistErrorLog").mockImplementation(
+      (): void => undefined,
+    );
+    try {
+      expect(
+        await authorizeWsChannel(
+          guest,
+          messageChannel,
+          {
+            endpointPath: messageEndpoint.path,
+            method: messageEndpoint.method,
+            urlPathParams: params,
+            requestData,
+          },
+          logger,
+          defaultLocale,
+          requestId,
+        ),
+      ).toEqual({ allowed: false, reason: "resource-denied" });
+      expect(persist).toHaveBeenCalledWith(
+        "warn",
+        "[Chat] Thread message access denied",
+        undefined,
+        expect.arrayContaining([
+          expect.objectContaining({
+            operation: "subscribe-messages",
+            gate: "owner-only",
+            actor: "guest",
+          }),
+          expect.objectContaining({ requestId }),
+        ]),
+        defaultLocale,
+        expect.anything(),
+      );
+    } finally {
+      persist.mockRestore();
+      if (savedLogTarget === undefined) {
+        delete process.env["VIBE_LOG_TARGET"];
+      } else {
+        process.env["VIBE_LOG_TARGET"] = savedLogTarget;
+      }
+    }
   });
 });
 

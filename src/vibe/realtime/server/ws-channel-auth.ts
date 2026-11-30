@@ -22,6 +22,7 @@ import {
 import type { EndpointAccessDenial } from "../../core/permissions/types";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import { buildWsChannel } from "../core/channel";
 import type { WsChannelDescriptor } from "../core/types";
@@ -409,6 +410,7 @@ export async function authorizeWsChannel(
   descriptor: WsChannelDescriptor | undefined,
   logger: EndpointLogger,
   locale: CountryLanguage,
+  requestId?: string,
 ): Promise<WsChannelAccess> {
   const userId = user.isPublic ? user.leadId : user.id;
 
@@ -499,7 +501,9 @@ export async function authorizeWsChannel(
     user,
     urlPathParams: descriptor.urlPathParams,
     requestData: descriptor.requestData,
-    logger,
+    logger: requestId
+      ? createEndpointLogger(logger.isDebugEnabled, locale, { requestId })
+      : logger,
     locale,
   });
   return decision.kind === "deny"
