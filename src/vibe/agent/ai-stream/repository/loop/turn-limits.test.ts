@@ -14,6 +14,7 @@ import { RouteExecuteRepository } from "next-vibe/execute-tool/repository";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { EXECUTE_TOOL_ENVELOPE_HINT } from "next-vibe/platforms/ai/tool-arguments";
 import { createToolFromEndpoint } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
 import { z } from "zod";
@@ -127,10 +128,9 @@ function makeToolLoop(params: {
     CreditRepository,
     "releaseCreditHolds",
   ).mockResolvedValue(undefined);
-  const shrink = spyOn(
-    CreditRepository,
-    "shrinkCreditHold",
-  ).mockResolvedValue(undefined);
+  const shrink = spyOn(CreditRepository, "shrinkCreditHold").mockResolvedValue(
+    undefined,
+  );
 
   let step = 0;
   const requestBodies: string[] = [];
@@ -335,13 +335,19 @@ it.each([
       errorKey: "errorTypes.validation_error",
     });
     const nestedMode = "callbackMode" in badArgs.input;
-    const badKey = nestedMode ? "callbackMode" : "endloop" in badArgs ? "endloop" : "name";
+    const badKey = nestedMode
+      ? "callbackMode"
+      : "endloop" in badArgs
+        ? "endloop"
+        : "name";
     expect(first?.error?.message).toContain(badKey);
     const { messages: secondPrompt } = z
       .object({ messages: z.array(z.json()) })
       .parse(JSON.parse(requestBodies[1] ?? "{}"));
     expect(JSON.stringify(secondPrompt)).toContain("sample-secret");
-    expect(JSON.stringify(secondPrompt)).toContain(nestedMode ? "Misplaced callbackMode" : "Unknown key");
+    expect(JSON.stringify(secondPrompt)).toContain(
+      nestedMode ? "Misplaced callbackMode" : "Unknown key",
+    );
     const warning = warnings.mock.calls.find(
       ([message]) => message === "[AI Stream] Invalid model tool arguments",
     );
@@ -374,6 +380,35 @@ it("reports the encoding of an invalid wrapped string without storing its conten
     toolValidationTurnEvidence: { wrapperInputEncoding: "plain-text" },
   });
   expect(JSON.stringify(warning)).not.toContain("private plain text");
+});
+
+it("explains a missing wrapper target before the model retries", async () => {
+  const { loop, dispatch, requestBodies, stored, warnings } = makeRenameReplay([
+    { answer: "Hello!", args: { input: { title: "Weekend plans" } } },
+    { args: rename },
+  ]);
+
+  await loop.run();
+
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
+    EXECUTE_TOOL_ENVELOPE_HINT,
+  );
+  const followup = z
+    .object({ messages: z.array(z.json()) })
+    .parse(JSON.parse(requestBodies[1] ?? "{}"));
+  expect(JSON.stringify(followup.messages)).toContain(
+    "Set toolName to the exact target name from the tool catalog.",
+  );
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    issueKind: "wrapper-target-missing",
+    toolValidationTurnEvidence: {
+      issues: expect.stringContaining(EXECUTE_TOOL_ENVELOPE_HINT),
+    },
+  });
 });
 
 it("preserves a target validation error and lets the model correct an endLoop call", async () => {
@@ -576,7 +611,9 @@ it.each([
       model,
       modelCost,
     });
-    const info = spyOn(loop.p.logger, "info").mockImplementation(() => {});
+    const info = spyOn(loop.p.logger, "info").mockImplementation(
+      () => undefined,
+    );
 
     await loop.run();
 
@@ -585,7 +622,9 @@ it.each([
     expect(loop.p.ctx.creditBudgetStopped).toBe(true);
     const refusedStep = loop.p.ctx.creditBudgetNextStep;
     if (!refusedStep) {
-      expect.unreachable("Expected affordability evidence for the refused step");
+      expect.unreachable(
+        "Expected affordability evidence for the refused step",
+      );
     }
     expect(refusedStep.inputTokens).toBeGreaterThan(0);
     expect(refusedStep.requiredCredits).toBeGreaterThan(
@@ -665,12 +704,13 @@ it("stops before dispatch when preparing the next step spends its budget", async
     finalAnswerAfter: 2,
   });
   loop.p.midStreamCompactingThreshold = 1;
-  const compact = spyOn(MidStreamCompactingHandler, "compact").mockImplementation(
-    async ({ ctx, stepMessages }) => {
-      ctx.dbWriter.totalCreditsDeducted += 17;
-      return { messages: stepMessages, compactingMessageId: crypto.randomUUID() };
-    },
-  );
+  const compact = spyOn(
+    MidStreamCompactingHandler,
+    "compact",
+  ).mockImplementation(async ({ ctx, stepMessages }) => {
+    ctx.dbWriter.totalCreditsDeducted += 17;
+    return { messages: stepMessages, compactingMessageId: crypto.randomUUID() };
+  });
 
   await loop.run();
 
@@ -806,7 +846,13 @@ it("refuses the first request before inference when other requests hold the bala
     creditBalance: 100_000,
   });
   reserve.mockResolvedValue(
-    success({ holdId: null, granted: 0, available: 0.4, spendable: 5, reserved: 4.6 }),
+    success({
+      holdId: null,
+      granted: 0,
+      available: 0.4,
+      spendable: 5,
+      reserved: 4.6,
+    }),
   );
 
   const refusal = await loop.run();
@@ -820,9 +866,11 @@ it("refuses the first request before inference when other requests hold the bala
 });
 
 it("releases a free reservation and reports the deciding gate when the first model hold is refused", async () => {
-  const { PublicCapRepository } = await import("@/credits/public-cap/repository");
-  const { scopedTranslation } = await import("@/credits/public-cap/i18n");
-  const capT = scopedTranslation.scopedT(locale).t;
+  const { PublicCapRepository } =
+    await import("@/credits/public-cap/repository");
+  const { scopedTranslation: publicCapTranslation } =
+    await import("@/credits/public-cap/i18n");
+  const capT = publicCapTranslation.scopedT(locale).t;
   const { loop, replay, reserve, deduction, notice } = makeToolLoop({
     model: ChatModelId.UNCENSORED_LM_V1_2,
     modelCost: 6.5,
@@ -831,15 +879,30 @@ it("releases a free reservation and reports the deciding gate when the first mod
   const reservationId = crypto.randomUUID();
   loop.p.freeTierReservationId = reservationId;
   loop.p.dailyLimitMessage = capT("repository.leadCapExceeded");
-  reserve.mockResolvedValue(success({ holdId: null, granted: 0, available: 0.5, spendable: 7, reserved: 6.5 }));
-  const release = spyOn(PublicCapRepository, "releaseUnusedReservation").mockResolvedValue(undefined);
+  reserve.mockResolvedValue(
+    success({
+      holdId: null,
+      granted: 0,
+      available: 0.5,
+      spendable: 7,
+      reserved: 6.5,
+    }),
+  );
+  const release = spyOn(
+    PublicCapRepository,
+    "releaseUnusedReservation",
+  ).mockResolvedValue(undefined);
   try {
     const result = await loop.run();
     expect(result).toMatchObject({
       errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
       message: capT("repository.reservedByRunningReply"),
     });
-    expect(notice).toHaveBeenCalledWith(expect.objectContaining({ content: capT("repository.reservedByRunningReply") }));
+    expect(notice).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: capT("repository.reservedByRunningReply"),
+      }),
+    );
     expect(release).toHaveBeenCalledWith(reservationId, loop.p.logger);
     expect(replay).not.toHaveBeenCalled();
     expect(deduction).not.toHaveBeenCalled();
@@ -863,7 +926,15 @@ it("ends the loop when a later request's hold is refused and bills the finished 
         reserved: 0,
       }),
     )
-    .mockResolvedValue(success({ holdId: null, granted: 0, available: 0, spendable: 10, reserved: 10 }));
+    .mockResolvedValue(
+      success({
+        holdId: null,
+        granted: 0,
+        available: 0,
+        spendable: 10,
+        reserved: 10,
+      }),
+    );
   const info = spyOn(loop.p.logger, "info");
 
   await loop.run();

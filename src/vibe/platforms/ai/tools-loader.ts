@@ -47,6 +47,7 @@ import {
 } from "../../unified-ui/_shared/utils";
 import { Platform } from "../platforms";
 import {
+  EXECUTE_TOOL_ENVELOPE_HINT,
   rawToolArgumentSchema,
   toolCallbackModes,
   toolSchemaSummary,
@@ -207,7 +208,10 @@ export function createToolFromEndpoint(
   });
 
   return tool({
-    description,
+    description:
+      toolName === EXECUTE_TOOL_ALIAS
+        ? `${description} ${EXECUTE_TOOL_ENVELOPE_HINT}`
+        : description,
     inputSchema,
     execute: async (params, options) => {
       if (!validatedCalls.delete(params)) {
@@ -733,6 +737,7 @@ function buildToolCatalog(
     supportsCallbacks
       ? "Execute any tool via: execute-tool({ toolName, input, callbackMode? })"
       : "Execute any tool via: execute-tool({ toolName, input })",
+    EXECUTE_TOOL_ENVELOPE_HINT,
     supportsCallbacks
       ? `Omit callbackMode for a synchronous result. Available modes: ${callbackModes.map((mode) => `${mode}=${modeDescriptions[mode]}`).join(" | ")}`
       : "Tool calls run synchronously in this conversation. Omit callbackMode.",

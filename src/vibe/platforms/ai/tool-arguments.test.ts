@@ -16,6 +16,7 @@ import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/
 import { CallbackModeDB } from "../../execute-tool/constants";
 import * as inferenceState from "../../remote-connection/inference-state";
 import {
+  EXECUTE_TOOL_ENVELOPE_HINT,
   rawToolArgumentSchema,
   safeToolIssues,
   toolArgsForLog,
@@ -98,6 +99,10 @@ describe("model tool arguments", () => {
 
     expect(guestTools.systemPrompt).toContain("Omit callbackMode.");
     expect(guestTools.systemPrompt).not.toContain("callbackMode?");
+    expect(guestTools.systemPrompt).toContain(EXECUTE_TOOL_ENVELOPE_HINT);
+    expect(guestTools.tools?.["execute-tool"]?.description).toContain(
+      EXECUTE_TOOL_ENVELOPE_HINT,
+    );
     expect(accountTools.systemPrompt).toContain("endLoop=stop-turn");
     expect(accountTools.systemPrompt).not.toContain("detach=fire-forget");
     expect(accountTools.systemPrompt).not.toContain("wakeUp=async-revival");

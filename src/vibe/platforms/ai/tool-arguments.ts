@@ -11,6 +11,9 @@ import {
   EXECUTE_TOOL_ALIAS,
 } from "../../execute-tool/constants";
 
+export const EXECUTE_TOOL_ENVELOPE_HINT =
+  'Set toolName to the exact target name from the tool catalog. Put its arguments directly inside input. Example format: {"toolName":"catalog-name","input":{"field":"value"}}.';
+
 export function toolSchemaSummary(schema: JSONSchema7): string {
   const fields = Object.entries(schema.properties ?? {}).map(
     ([name, field]) => {
@@ -237,10 +240,14 @@ export function rawToolArgumentSchema(
       const parsed = validator.safeParse(args);
       if (!parsed.success) {
         for (const issue of parsed.error.issues) {
+          const hint =
+            normalize && issue.path[0] === "toolName"
+              ? ` ${EXECUTE_TOOL_ENVELOPE_HINT}`
+              : "";
           ctx.addIssue({
             code: "custom",
             path: issue.path,
-            message: `${issue.message}. Expected ${toolSchemaSummary(schema)}`,
+            message: `${issue.message}. Expected ${toolSchemaSummary(schema)}${hint}`,
           });
         }
       }
