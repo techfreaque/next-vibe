@@ -17,7 +17,9 @@ import {
   MAX_TOOL_CALL_MARKUP_CHARS,
   processStreamingResponseWithToolCalls,
 } from "./streaming-tool-call-processor";
+import { stripEchoedToolResults } from "./prompt-tool-call-parser";
 import {
+  convertToolMessagesToUserMessages,
   generateToolSystemPrompt,
   parseToolCalls,
 } from "./tool-calling-prompt-engineering";
@@ -119,6 +121,63 @@ describe("generateToolSystemPrompt", () => {
     expect(promptFor("cortex-write")).toContain(
       '{"name":"cortex-write","arguments":',
     );
+  });
+});
+
+/**
+ * Prod 2026-11-30 (Uncensored LM): replies opened with the previous
+ * rename-thread result, header and JSON, copied from the prompt.
+ */
+describe("echoed tool results", () => {
+  const RESULT =
+    '[Tool Result for call_chatcmpl-0ccc_0]\n{"result":{"updatedTitle":"Street Notes","updatedThreadId":"t-1"}}  \n\n';
+
+  it("drops the echo from a complete reply and keeps the answer", () => {
+    const { textContent, toolCalls } = parseToolCalls(
+      `${RESULT}Your thread title is already up to date.`,
+      logger,
+    );
+    expect(toolCalls).toBeNull();
+    expect(textContent).toBe("Your thread title is already up to date.");
+  });
+
+  it("never streams any part of an echo split across chunks", async () => {
+    const pieces = [
+      "[Tool",
+      " Result for call_chatcmpl-0ccc_0]\n",
+      '{"result":{"updatedTitle":',
+      '"Street Notes"}}\n\nDone. ',
+      "See [1] for details.",
+    ];
+    const { text, toolCalls } = await run(upstream(pieces, "stop"));
+    expect(text).toBe("Done. See [1] for details.");
+    expect(toolCalls).toEqual([]);
+  });
+
+  it("keeps ordinary bracketed text and an unfinished header at the end", () => {
+    expect(stripEchoedToolResults("See [Tool docs] and [1].", 0, true)).toEqual(
+      {
+        content: "See [Tool docs] and [1].",
+        holdFrom: null,
+        stripped: 0,
+      },
+    );
+    expect(stripEchoedToolResults("Done [Tool Res", 0, false).holdFrom).toBe(5);
+    expect(stripEchoedToolResults("Done [Tool Res", 0, true).content).toBe(
+      "Done [Tool Res",
+    );
+  });
+
+  it("removes echoes from assistant history but not from tool results", () => {
+    const messages = convertToolMessagesToUserMessages([
+      { role: "assistant", content: `${RESULT}Title kept.` },
+      { role: "tool", tool_call_id: "call_1", content: '{"ok":true}' },
+    ]);
+    expect(messages[0]).toEqual({ role: "assistant", content: "Title kept." });
+    expect(messages[1]).toEqual({
+      role: "user",
+      content: '[Tool Result for call_1]\n{"ok":true}',
+    });
   });
 });
 

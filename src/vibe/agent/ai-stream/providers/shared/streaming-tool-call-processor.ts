@@ -15,6 +15,7 @@ import {
   indexPromptTools,
   type PromptToolIndex,
   scanToolCalls,
+  stripEchoedToolResults,
 } from "./prompt-tool-call-parser";
 import type {
   OpenAITool,
@@ -145,6 +146,8 @@ export async function processStreamingResponseWithToolCalls(
   let runawayCutOff = false;
   /** Content length at the last scan (bounds rescans of a long held block). */
   let lastScanLength = 0;
+  /** Echoed "[Tool Result for ...]" blocks dropped from the visible text. */
+  let echoedToolResults = 0;
 
   const enqueueContent = (
     controller: ReadableStreamDefaultController,
@@ -175,6 +178,22 @@ export async function processStreamingResponseWithToolCalls(
       usage,
       hasDetectedToolCalls,
     });
+
+    if (!hasDetectedToolCalls) {
+      const echo = stripEchoedToolResults(
+        accumulatedContent,
+        forwardedUpTo,
+        true,
+      );
+      echoedToolResults += echo.stripped;
+      accumulatedContent = echo.content;
+    }
+    if (echoedToolResults > 0) {
+      logger.info(`[${providerName}] Dropped echoed tool-result blocks`, {
+        model,
+        blocks: echoedToolResults,
+      });
+    }
 
     // Decide everything still held back (a block that only closed in the
     // finish chunk, or a candidate that turned out to be text).
@@ -463,8 +482,25 @@ export async function processStreamingResponseWithToolCalls(
               // Visible text of this chunk: forwarded below unless this is the
               // finish chunk (then sendFinalChunks releases it).
               let visibleEnd = forwardedUpTo;
+              /** An echoed tool result was cut from the unforwarded text. */
+              let echoEdited = false;
+              /** Start of an echoed tool result that is still streaming. */
+              let echoHoldFrom: number | null = null;
               if (delta?.content) {
                 accumulatedContent += delta.content;
+                if (!hasDetectedToolCalls) {
+                  const echo = stripEchoedToolResults(
+                    accumulatedContent,
+                    forwardedUpTo,
+                    false,
+                  );
+                  if (echo.stripped > 0) {
+                    echoEdited = true;
+                    echoedToolResults += echo.stripped;
+                    accumulatedContent = echo.content;
+                  }
+                  echoHoldFrom = echo.holdFrom;
+                }
                 // A long undecided block (e.g. a fenced call still streaming)
                 // only needs a rescan when a chunk could close it; rescanning
                 // it on every token is quadratic.
@@ -483,7 +519,10 @@ export async function processStreamingResponseWithToolCalls(
                     forwardedUpTo,
                     toolIndex,
                   );
-                  visibleEnd = end;
+                  visibleEnd =
+                    echoHoldFrom === null || confirmed
+                      ? end
+                      : Math.min(end, echoHoldFrom);
                   if (confirmed) {
                     hasDetectedToolCalls = true;
                     toolMarkupStart = end;
@@ -516,6 +555,7 @@ export async function processStreamingResponseWithToolCalls(
                 const chunkStart =
                   accumulatedContent.length - (delta?.content?.length ?? 0);
                 if (
+                  !echoEdited &&
                   forwardedUpTo === chunkStart &&
                   visibleEnd === accumulatedContent.length
                 ) {

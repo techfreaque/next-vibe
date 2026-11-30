@@ -9,6 +9,7 @@ import FETCH_URL_DEFINITION from "../../../fetch-url-content/definition";
 import { WEB_SEARCH_ALIAS } from "../../../web-search/constants";
 import SEARCH_DEFINITION from "../../../web-search/definition";
 import type { CacheControl } from "./prompt-cache";
+import { stripEchoedToolResults } from "./prompt-tool-call-parser";
 
 /**
  * OpenAI API Types
@@ -114,7 +115,7 @@ RULES:
 1. Inside the tags: only a JSON array of {"name", "arguments"} objects. No prose, no comments, no \`\`\` fences.
 2. Never use another format: no "Tool calls:" or "[Tool Calls]" header, no \`\`\`json block, no <tool_call> or <function=...> tags. Those are shown to the user as text and do nothing.
 3. Several calls go into the ONE array. Text for the user goes BEFORE the block; write nothing after </tool_calls>.
-4. Results arrive later as "[Tool Result for ...]" messages. Never describe or invent results before they arrive.
+4. Results arrive later as "[Tool Result for ...]" messages. Only you see them: never describe or invent results before they arrive, and never copy a "[Tool Result for ...]" block or its JSON into your reply. Tell the user what it means in plain words.
 5. No tool needed: answer normally, without the block.
 
 After a result: answer if you have enough, otherwise call again with different arguments (never repeat the exact same call). Use only the listed tool names and their declared parameters. When the selected tool accepts callbackMode, use "endLoop" for a call that needs no follow-up response.${examples}`;
@@ -176,7 +177,13 @@ export function convertDeveloperToSystemMessages(
 export function convertToolMessagesToUserMessages(
   messages: OpenAIMessage[],
 ): OpenAIMessage[] {
-  return messages.map((msg) => {
+  return messages.map((original) => {
+    // A reply that echoed a tool result (stored before the stream filter
+    // existed) would teach the model to echo again: show it without the echo.
+    const msg =
+      original.role === "assistant"
+        ? withoutEchoedToolResults(original)
+        : original;
     if (
       msg.role === "assistant" &&
       msg.tool_calls &&
@@ -223,6 +230,30 @@ export function convertToolMessagesToUserMessages(
 
     return msg;
   });
+}
+
+function withoutEchoedToolResults(message: OpenAIMessage): OpenAIMessage {
+  const content = message.content;
+  if (typeof content === "string") {
+    const echo = stripEchoedToolResults(content, 0, true);
+    return echo.stripped > 0 ? { ...message, content: echo.content } : message;
+  }
+  if (!Array.isArray(content)) {
+    return message;
+  }
+  let changed = false;
+  const parts = content.map((part) => {
+    if (part.type !== "text" || typeof part.text !== "string") {
+      return part;
+    }
+    const echo = stripEchoedToolResults(part.text, 0, true);
+    if (echo.stripped === 0) {
+      return part;
+    }
+    changed = true;
+    return { ...part, text: echo.content };
+  });
+  return changed ? { ...message, content: parts } : message;
 }
 
 /**

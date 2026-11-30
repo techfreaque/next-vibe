@@ -1342,13 +1342,102 @@ export function parseToolCalls(
   textContent: string;
   toolCalls: ParsedToolCall[] | null;
 } {
-  const scan = scanToolCalls(content, 0, tools, true, logger);
+  const echo = stripEchoedToolResults(content, 0, true);
+  if (echo.stripped > 0) {
+    logger.info("[PromptTools] Dropped echoed tool-result blocks", {
+      blocks: echo.stripped,
+    });
+  }
+  const text = echo.content;
+  const scan = scanToolCalls(text, 0, tools, true, logger);
   const toolCalls = scan.blocks.flatMap((block) => block.calls);
   if (toolCalls.length === 0) {
-    return { textContent: content, toolCalls: null };
+    return { textContent: text, toolCalls: null };
   }
   return {
-    textContent: content.slice(0, scan.blocks[0].start).trim(),
+    textContent: text.slice(0, scan.blocks[0].start).trim(),
     toolCalls,
   };
+}
+
+// --- echoed tool results ---------------------------------------------------
+
+/**
+ * Prompt-engineered models receive tool results as user messages headed
+ * "[Tool Result for <id>]" (tool-calling-prompt-engineering.ts). Some echo
+ * that block at the start of their next reply (prod 2026-11-30, Uncensored
+ * LM: four replies opened with the rename-thread result JSON). It is never
+ * meant for the user: drop it from visible text and from history.
+ */
+const TOOL_RESULT_ECHO_HEADER = "[Tool Result for ";
+const TOOL_RESULT_ECHO = /\[Tool Result for [^\]\n]{1,200}\][ \t]*\r?\n?/y;
+
+/**
+ * Remove complete echoed tool-result blocks (header plus a JSON body, or the
+ * header alone before plain text) from `content` at or after `from`.
+ * `holdFrom`: where an echo that may still be streaming starts (a partial
+ * header or an unclosed JSON body); always null when `final`.
+ */
+export function stripEchoedToolResults(
+  content: string,
+  from: number,
+  final: boolean,
+): { content: string; holdFrom: number | null; stripped: number } {
+  let out = content;
+  let stripped = 0;
+  let pos = from;
+  while (pos < out.length) {
+    const at = out.indexOf("[", pos);
+    if (at < 0) {
+      break;
+    }
+    const rest = out.slice(at, at + TOOL_RESULT_ECHO_HEADER.length);
+    if (rest.length < TOOL_RESULT_ECHO_HEADER.length) {
+      if (!final && TOOL_RESULT_ECHO_HEADER.startsWith(rest)) {
+        return { content: out, holdFrom: at, stripped };
+      }
+      break;
+    }
+    if (rest !== TOOL_RESULT_ECHO_HEADER) {
+      pos = at + 1;
+      continue;
+    }
+    TOOL_RESULT_ECHO.lastIndex = at;
+    const header = TOOL_RESULT_ECHO.exec(out);
+    if (!header) {
+      const lineEnd = out.indexOf("\n", at);
+      const closed = out.indexOf("]", at);
+      if (
+        !final &&
+        lineEnd < 0 &&
+        closed < 0 &&
+        out.length - at <= TOOL_RESULT_ECHO_HEADER.length + 200
+      ) {
+        return { content: out, holdFrom: at, stripped };
+      }
+      pos = at + 1;
+      continue;
+    }
+    let end = at + header[0].length;
+    const bodyStart = end + (/^\s*/.exec(out.slice(end))?.[0].length ?? 0);
+    const opener = out[bodyStart];
+    if (opener === "{" || opener === "[") {
+      const bodyEnd = balancedJsonEnd(out, bodyStart);
+      if (bodyEnd === null) {
+        if (!final) {
+          return { content: out, holdFrom: at, stripped };
+        }
+      } else {
+        end = bodyEnd;
+      }
+    } else if (bodyStart >= out.length && !final) {
+      // Header only so far: the body decides how much to drop.
+      return { content: out, holdFrom: at, stripped };
+    }
+    end += /^[ \t]*(?:\r?\n)*/.exec(out.slice(end))?.[0].length ?? 0;
+    out = out.slice(0, at) + out.slice(end);
+    stripped += 1;
+    pos = at;
+  }
+  return { content: out, holdFrom: null, stripped };
 }
