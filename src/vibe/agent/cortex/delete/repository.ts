@@ -96,6 +96,11 @@ export class CortexDeleteRepository {
           mountPrefix,
         );
         if (!result) {
+          logger.warn("Cortex delete target not found", {
+            lookup: "virtual-mount",
+            mountPrefix,
+            refusalDetail: { recursive, relayed },
+          });
           return fail({
             message: t("delete.errors.notFound.title"),
             errorType: ErrorResponseTypes.NOT_FOUND,
@@ -129,6 +134,11 @@ export class CortexDeleteRepository {
 
     const node = await getNode(userId, path);
     if (!node) {
+      logger.warn("Cortex delete target not found", {
+        lookup: "native-node",
+        mountPrefix: getMountPrefix(path, locale),
+        refusalDetail: { recursive, relayed },
+      });
       return fail({
         message: t("delete.errors.notFound.title"),
         errorType: ErrorResponseTypes.NOT_FOUND,
