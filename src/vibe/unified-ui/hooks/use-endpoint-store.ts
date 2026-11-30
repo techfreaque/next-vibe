@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -386,14 +387,22 @@ export function useEndpointManaged<
   // Owner uses a no-op subscribe so useSyncExternalStore never re-renders it
   // (the owner already re-renders when its own hooks change; subscribing to its
   // own notifications would create an infinite loop).
+  // subscribe/getSnapshot are memoized per key so React does not tear down and
+  // re-attach the store subscription on every subscriber render.
+  const subscribeSubscriber = useCallback(
+    (listener: () => void): (() => void) =>
+      subscribeToKey(instanceKey, listener),
+    [instanceKey],
+  );
+  const getSnapshot = useCallback(
+    (): EndpointReturn<AnyEndpointMap> =>
+      getEntry(instanceKey)?.value ?? EMPTY_ENDPOINT_RETURN,
+    [instanceKey],
+  );
   const sharedValue = useSyncExternalStore(
-    isOwner
-      ? noopSubscribe
-      : (listener): (() => void) => subscribeToKey(instanceKey, listener),
-    (): EndpointReturn<AnyEndpointMap> =>
-      getEntry(instanceKey)?.value ?? EMPTY_ENDPOINT_RETURN,
-    (): EndpointReturn<AnyEndpointMap> =>
-      getEntry(instanceKey)?.value ?? EMPTY_ENDPOINT_RETURN,
+    isOwner ? noopSubscribe : subscribeSubscriber,
+    getSnapshot,
+    getSnapshot,
   );
 
   // Owner returns own result directly (no round-trip lag).
