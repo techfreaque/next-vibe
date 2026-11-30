@@ -150,5 +150,8 @@ it.each([
       expect.objectContaining({ content: t(errorKey) }),
     );
     expect(done).toHaveBeenCalledTimes(1);
+    expect(ctx.providerFinishReason).toBe(
+      finishReason === "content_filter" ? "content-filter" : finishReason,
+    );
   },
 );

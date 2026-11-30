@@ -85,6 +85,7 @@ import {
 } from "./context/token-budget";
 import {
   AbortReason,
+  isStreamAbort,
   StreamAbortError,
   StreamErrorType,
 } from "./core/constants";
@@ -1962,17 +1963,15 @@ export class AiStreamRepository {
           // on the writer is updated on every write so it always holds the final one.
           capturedQueueInjected = ctx.queueInjectedInStream;
           if (!ctx.dbWriter.lastAssistantMessageId && awaitResult) {
-            // No assistant message was written - the stream errored before the
-            // first emit. The pre-generated aiMessageId never reached the DB,
-            // and callers chain follow-up messages off lastAiMessageId - a
-            // phantom id would force the parent-not-committed fallback on the
-            // next message. Resolve to the thread's newest committed message.
+            // The pre-generated assistant ID never reached the DB. Find a
+            // committed ID for callers that chain follow-up messages.
             const lastCommitted = isIncognito
               ? null
               : await findLatestThreadMessage(threadResultThreadId);
             if (lastCommitted) {
               capturedLastAiMessageId = lastCommitted.id;
             }
+            const abortReason = streamAbortController.signal.reason;
             logger.warn(
               "[AI Stream] Headless stream completed with no assistant message written",
               {
@@ -1989,6 +1988,26 @@ export class AiStreamRepository {
                 providerModel: modelConfig.providerModel,
                 isIncognito,
                 parentThreadId: parentThreadId ?? null,
+                streamFailureEvidence: {
+                  finishReason: ctx.providerFinishReason,
+                  aborted: streamAbortController.signal.aborted,
+                  abortHandled: ctx.abortHandled,
+                  abortReason:
+                    abortReason instanceof Error && isStreamAbort(abortReason)
+                      ? abortReason.reason
+                      : null,
+                  providerRequestIds: [
+                    ...new Set([
+                      ...ctx.providerJobIds,
+                      ctx.activeProviderRequestId,
+                    ]),
+                  ].filter(
+                    (id) => id !== null && /^[a-z0-9_.:-]{1,128}$/i.test(id),
+                  ),
+                  answerTextStreamed: ctx.turnHasAnswerText,
+                  completedSteps: ctx.tokenStepCount,
+                  threadGoneWrites: ctx.dbWriter.threadGoneWrites,
+                },
               },
             );
           }

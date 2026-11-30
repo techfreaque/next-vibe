@@ -6,6 +6,7 @@
 
 import "server-only";
 
+import type { FinishReason } from "ai";
 import { and, eq, isNull, like, ne, or, sql } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
@@ -170,6 +171,8 @@ export class ToolExecutionContextImpl {
    *  transient/real, where it arrived). finalize uses it to avoid re-logging a
    *  finishReason=error that carries no detail of its own. */
   lastProviderErrorText: string | null = null;
+  /** Normalized finish reason when the loop reached its completion handler. */
+  providerFinishReason: FinishReason | null = null;
   /** Terminal provider failure, including a finish with no separate error part. */
   providerFailureFinishReason: "error" | "content-filter" | null = null;
 

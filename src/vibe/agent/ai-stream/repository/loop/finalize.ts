@@ -353,6 +353,7 @@ export async function complete(
     streamResult.finishReason,
     streamResult.warnings,
   ]);
+  state.p.ctx.providerFinishReason = finishReason;
 
   const providerErrorText = state.p.ctx.lastProviderErrorText;
   const providerFailed = finishReason === "error" || providerErrorText !== null;
