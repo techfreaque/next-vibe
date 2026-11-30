@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
           "Die Website hat die Anfrage abgelehnt (HTTP 400). Prüfe den Link und seine Parameter.",
         authenticationRequired:
           "Die Website verlangt eine Anmeldung (HTTP 401). Verwende einen öffentlich zugänglichen Link zum Inhalt.",
+        accessDenied:
+          "Die Website verweigert den Zugriff (HTTP 403). Versuche es mit einem öffentlichen Link oder einer anderen Quelle.",
         notFound:
           "Die Website findet diese Seite nicht (HTTP 404). Prüfe den Link oder verwende die aktuelle Seitenadresse.",
       },

@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
           "Witryna odrzuciła żądanie (HTTP 400). Sprawdź link i jego parametry.",
         authenticationRequired:
           "Witryna wymaga zalogowania (HTTP 401). Użyj publicznego linku do treści.",
+        accessDenied:
+          "Witryna odmówiła dostępu (HTTP 403). Spróbuj użyć publicznego linku lub innego źródła.",
         notFound:
           "Witryna nie znalazła tej strony (HTTP 404). Sprawdź link lub użyj aktualnego adresu.",
       },

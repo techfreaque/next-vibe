@@ -70,6 +70,8 @@ export const translations = {
           "The site rejected the request (HTTP 400). Check the link and its parameters.",
         authenticationRequired:
           "The site requires sign-in (HTTP 401). Use a public link to the content.",
+        accessDenied:
+          "The site denied access (HTTP 403). Try a public link or another source.",
         notFound:
           "The site could not find this page (HTTP 404). Check the link or use its current address.",
       },

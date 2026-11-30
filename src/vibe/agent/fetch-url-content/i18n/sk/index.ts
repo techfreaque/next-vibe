@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
           "Web odmietol požiadavku (HTTP 400). Skontrolujte odkaz a jeho parametre.",
         authenticationRequired:
           "Web vyžaduje prihlásenie (HTTP 401). Použite verejný odkaz na obsah.",
+        accessDenied:
+          "Web odmietol prístup (HTTP 403). Skúste verejný odkaz alebo iný zdroj.",
         notFound:
           "Web túto stránku nenašiel (HTTP 404). Skontrolujte odkaz alebo použite aktuálnu adresu.",
       },

@@ -75,7 +75,9 @@ describe("Scrappey proxy failures", () => {
     const bodies: string[] = [];
     const signals: Array<AbortSignal | null | undefined> = [];
     const fetchImpl = Object.assign(
-      async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      async (
+        ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
+      ): Promise<Response> => {
         bodies.push(typeof init?.body === "string" ? init.body : "");
         signals.push(init?.signal);
         return bodies.length === 1
@@ -248,7 +250,9 @@ describe("Scrappey proxy failures", () => {
   it("falls back to plain-request mode when the browser run sends no headers", async () => {
     const bodies: string[] = [];
     const fetchImpl = Object.assign(
-      async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      async (
+        ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
+      ): Promise<Response> => {
         bodies.push(typeof init?.body === "string" ? init.body : "");
         if (bodies.length === 1) {
           return Promise.reject(
@@ -364,9 +368,22 @@ describe("Scrappey proxy failures", () => {
   });
 
   it.each([
-    { statusCode: 400, verified: true, detail: "The site rejected the request" },
-    { statusCode: 401, verified: true, detail: "Use a public link to the content" },
-    { statusCode: 404, verified: true, detail: "The site could not find this page" },
+    {
+      statusCode: 400,
+      verified: true,
+      detail: "The site rejected the request",
+    },
+    {
+      statusCode: 401,
+      verified: true,
+      detail: "Use a public link to the content",
+    },
+    { statusCode: 403, verified: true, detail: "The site denied access" },
+    {
+      statusCode: 404,
+      verified: true,
+      detail: "The site could not find this page",
+    },
     {
       statusCode: 401,
       verified: false,
@@ -384,18 +401,26 @@ describe("Scrappey proxy failures", () => {
         scrapes++;
         return Response.json({
           data: "success",
-          solution: { statusCode, verified, response: "fixture body" },
+          solution: {
+            statusCode,
+            verified,
+            response: "fixture body",
+            currentUrl:
+              "https://example.test/private-landing?value=landing-fixture",
+          },
         });
       });
       const serviceSpy = spyOn(service, "fetchUrl").mockImplementation((url) =>
         fetchUrl(url, fixture),
       );
       const logger = createEndpointLogger(false, "en-US");
-      const reportError = spyOn(logger, "error").mockImplementation(() => {});
+      const reportError = spyOn(logger, "error").mockImplementation(
+        () => undefined,
+      );
       const { t } = scopedTranslation.scopedT("en-US");
       try {
         const result = await FetchUrlContentRepository.fetchUrl(
-          `https://example.test/${crypto.randomUUID()}`,
+          `https://example.test/${crypto.randomUUID()}/private-request?value=request-fixture`,
           undefined,
           logger,
           t,
@@ -414,8 +439,24 @@ describe("Scrappey proxy failures", () => {
             upstreamStatus: 200,
             targetStatusCode: statusCode,
             solutionVerified: verified,
+            phases: [
+              expect.objectContaining({
+                targetUrlEvidence: verified
+                  ? {
+                      reportedRelation: "different-path",
+                      requestedPathDepth: 2,
+                      requestedHasQuery: true,
+                    }
+                  : undefined,
+              }),
+            ],
           }),
         );
+        const recordedError = JSON.stringify(reportError.mock.calls);
+        expect(recordedError).not.toContain("private-request");
+        expect(recordedError).not.toContain("private-landing");
+        expect(recordedError).not.toContain("request-fixture");
+        expect(recordedError).not.toContain("landing-fixture");
         expect(scrapes).toBe(1);
       } finally {
         reportError.mockRestore();

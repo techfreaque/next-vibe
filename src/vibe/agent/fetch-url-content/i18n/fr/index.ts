@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
           "Le site a rejeté la requête (HTTP 400). Vérifiez le lien et ses paramètres.",
         authenticationRequired:
           "Le site exige une connexion (HTTP 401). Utilisez un lien public vers le contenu.",
+        accessDenied:
+          "Le site refuse l’accès (HTTP 403). Essayez un lien public ou une autre source.",
         notFound:
           "Le site ne trouve pas cette page (HTTP 404). Vérifiez le lien ou utilisez son adresse actuelle.",
       },

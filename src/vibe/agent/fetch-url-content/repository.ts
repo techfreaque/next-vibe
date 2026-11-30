@@ -61,6 +61,7 @@ const proxyStatusSchema = z.object({
     .object({
       statusCode: httpStatusSchema.optional().catch(undefined),
       verified: z.boolean().optional().catch(undefined),
+      currentUrl: z.string().max(8192).optional().catch(undefined),
     })
     .optional()
     .catch(undefined),
@@ -97,6 +98,7 @@ interface ScrapeResponseEvidence {
     | "target-status";
   upstreamStatus?: number;
   targetStatusCode?: number;
+  targetUrlEvidence?: ReturnType<typeof describeTargetUrl>;
 }
 
 /** One scraper call inside a fetch, kept for the log row of its outcome. */
@@ -357,6 +359,49 @@ function scraperTransportCode(error: Error): string | undefined {
   return undefined;
 }
 
+type TargetUrlEvidence = Readonly<{
+  reportedRelation:
+    | "unreported"
+    | "different-origin"
+    | "different-path"
+    | "different-query"
+    | "same-url";
+  requestedPathDepth: number;
+  requestedHasQuery: boolean;
+}>;
+
+/** Compare the target addresses without retaining their paths or query values. */
+function describeTargetUrl(
+  requestUrl: string,
+  reportedUrl: string | undefined,
+): TargetUrlEvidence | undefined {
+  const requested = URL.parse(requestUrl);
+  if (!requested) {
+    return undefined;
+  }
+  const reported = reportedUrl ? URL.parse(reportedUrl) : null;
+  let reportedRelation: TargetUrlEvidence["reportedRelation"] = "unreported";
+  if (reported?.protocol === "http:" || reported?.protocol === "https:") {
+    if (reported.origin !== requested.origin) {
+      reportedRelation = "different-origin";
+    } else if (reported.pathname !== requested.pathname) {
+      reportedRelation = "different-path";
+    } else if (reported.search !== requested.search) {
+      reportedRelation = "different-query";
+    } else {
+      reportedRelation = "same-url";
+    }
+  }
+  return {
+    reportedRelation,
+    requestedPathDepth: Math.min(
+      requested.pathname.split("/").filter(Boolean).length,
+      16,
+    ),
+    requestedHasQuery: requested.search.length > 0,
+  };
+}
+
 class FetchUrlService {
   /**
    * Scrappey solves anti-bot pages in a real browser; ordinary pages (Google
@@ -539,6 +584,7 @@ class FetchUrlService {
       solutionVerified: result.solutionVerified,
       upstreamStatus: result.upstreamStatus,
       targetStatusCode: result.targetStatusCode,
+      targetUrlEvidence: result.targetUrlEvidence,
       error: result.ok ? undefined : result.error,
     });
     return result;
@@ -608,6 +654,17 @@ class FetchUrlService {
           evidence.proxyErrorCode = status?.error?.match(/\bCODE-\d{4}\b/)?.[0];
           evidence.targetStatusCode = status?.solution?.statusCode;
           evidence.solutionVerified = status?.solution?.verified;
+          if (
+            response.ok &&
+            evidence.solutionVerified === true &&
+            evidence.targetStatusCode !== undefined &&
+            evidence.targetStatusCode >= 400
+          ) {
+            evidence.targetUrlEvidence = describeTargetUrl(
+              url,
+              status?.solution?.currentUrl,
+            );
+          }
           if (response.ok) {
             page = proxyPageSchema.safeParse(body).data;
           }
@@ -911,6 +968,9 @@ export class FetchUrlContentRepository {
             break;
           case 401:
             message = t("get.errors.target.authenticationRequired");
+            break;
+          case 403:
+            message = t("get.errors.target.accessDenied");
             break;
           case 404:
             message = t("get.errors.target.notFound");
