@@ -1,6 +1,7 @@
 import type { JSX } from "react";
 
 import { coreClientEnv as envClient } from "../../../../core/env-client";
+import { ImageLogo } from "./ImageLogo";
 
 /**
  * Tay Logo for Web
@@ -8,8 +9,7 @@ import { coreClientEnv as envClient } from "../../../../core/env-client";
 
 export function TayLogo({ className }: { className?: string }): JSX.Element {
   return (
-    // oxlint-disable-next-line nextjs/no-img-element, i18n/no-literal-string
-    <img
+    <ImageLogo
       src={`${envClient.NEXT_PUBLIC_APP_URL}/images/providers/tay.webp`}
       // oxlint-disable-next-line i18n/no-literal-string
       alt="Tay"
