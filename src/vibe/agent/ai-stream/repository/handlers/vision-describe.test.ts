@@ -1,9 +1,11 @@
-import { describe, expect, mock, test } from "bun:test";
 import type { generateText } from "ai";
+import { describe, expect, mock, test } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import type { ImageVisionModelOption } from "../../vision-models";
-import { imageVisionModelOptions } from "../../vision-models";
+import {
+  type ImageVisionModelOption,
+  imageVisionModelOptions,
+} from "../../vision-models";
 import { describeWithVisionFallback } from "./vision-describe";
 
 type GenerateResult = Awaited<ReturnType<typeof generateText>>;
@@ -62,7 +64,7 @@ describe("describeWithVisionFallback", () => {
       resolveFallback: () => fallback!,
       run: async (model) => {
         if (model.id === primary!.id) {
-          throw new Error("PROHIBITED_CONTENT");
+          return Promise.reject(new Error("PROHIBITED_CONTENT"));
         }
         return fakeResult("", "content-filter");
       },
@@ -97,5 +99,81 @@ describe("describeWithVisionFallback", () => {
       logTag: "[Test]",
     });
     expect(outcome.ok).toBe(false);
+  });
+
+  test("cancels a stalled primary attempt and gives fallback a fresh deadline", async () => {
+    if (!primary || !fallback) {
+      expect.unreachable("expected two vision routes");
+    }
+    const modelIds: string[] = [];
+    const warn = mock<typeof logger.warn>();
+    const outcome = await describeWithVisionFallback({
+      model: primary,
+      mediaSource: "inline-upload",
+      resolveFallback: () => fallback,
+      attemptBudget: {
+        timeoutMs: 10,
+        callerSignal: new AbortController().signal,
+      },
+      run: (model, signal) => {
+        modelIds.push(model.id);
+        if (!signal) {
+          return Promise.reject(new Error("Missing attempt signal"));
+        }
+        if (model.id === primary.id) {
+          const { promise, reject } = Promise.withResolvers<never>();
+          signal.addEventListener("abort", () => reject(signal.reason), {
+            once: true,
+          });
+          return promise;
+        }
+        expect(signal.aborted).toBe(false);
+        return Promise.resolve(fakeResult("Red bicycle.", "stop"));
+      },
+      logger: { ...logger, warn },
+      logTag: "[Test]",
+    });
+    expect(modelIds).toEqual([primary.id, fallback.id]);
+    expect(warn).toHaveBeenCalledWith(
+      "[Test] Vision model failed",
+      expect.objectContaining({
+        visionAttempt: expect.objectContaining({
+          deadlineMs: 10,
+          endReason: "deadline",
+        }),
+      }),
+    );
+    expect(outcome).toMatchObject({ ok: true, text: "Red bicycle." });
+  });
+
+  test("a caller cancellation ends the description without starting fallback", async () => {
+    if (!primary) {
+      expect.unreachable("expected a vision route");
+    }
+    const caller = new AbortController();
+    const resolveFallback = mock(() => null);
+    const warn = mock<typeof logger.warn>();
+    const outcome = await describeWithVisionFallback({
+      model: primary,
+      mediaSource: "inline-upload",
+      resolveFallback,
+      attemptBudget: { timeoutMs: 1_000, callerSignal: caller.signal },
+      run: (model, signal) => {
+        expect(model.id).toBe(primary.id);
+        caller.abort();
+        expect(signal?.aborted).toBe(true);
+        return Promise.reject(new Error("Cancelled fixture"));
+      },
+      logger: { ...logger, warn },
+      logTag: "[Test]",
+    });
+    expect(outcome).toEqual({ ok: false, reason: "Vision description cancelled" });
+    expect(resolveFallback).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      "[Test] Vision model failed",
+      expect.objectContaining({
+        visionAttempt: expect.objectContaining({ endReason: "caller-cancelled" }),
+      }),
+    );
   });
 });

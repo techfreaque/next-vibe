@@ -56,6 +56,10 @@ import type {
 import type { DescribeImageT } from "./i18n";
 
 export class DescribeImageRepository {
+  // Leave time for media resolution, credit checks and the fallback inside the
+  // 90-second endpoint budget. Both provider attempts are individually bounded.
+  private static readonly VISION_ATTEMPT_TIMEOUT_MS = 35_000;
+
   static async describeImage(
     data: DescribeImagePostRequestOutput,
     user: JwtPayloadType,
@@ -180,8 +184,13 @@ export class DescribeImageRepository {
           ),
         logger,
         logTag: "[DescribeImage]",
-        run: (model) =>
+        attemptBudget: {
+          timeoutMs: DescribeImageRepository.VISION_ATTEMPT_TIMEOUT_MS,
+          callerSignal: toolExecutionContext.abortSignal,
+        },
+        run: (model, abortSignal) =>
           aiGenerateText({
+            abortSignal,
             model: ProviderFactory.getProviderForModel(
               model,
               logger,

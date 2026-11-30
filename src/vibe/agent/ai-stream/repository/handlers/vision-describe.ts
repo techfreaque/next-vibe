@@ -47,7 +47,8 @@ export async function describeWithVisionFallback<
   /** Second-chance model after `failedId` refused/failed; null = none. */
   resolveFallback: (failedId: string) => TOption | null;
   checkCredits?: (model: TOption) => Promise<ResponseType<number>>;
-  run: (model: TOption) => Promise<VisionGenerateResult>;
+  attemptBudget?: { timeoutMs: number; callerSignal: AbortSignal };
+  run: (model: TOption, signal?: AbortSignal) => Promise<VisionGenerateResult>;
   logger: EndpointLogger;
   /** Log prefix, e.g. "[DescribeImage]". */
   logTag: string;
@@ -57,6 +58,7 @@ export async function describeWithVisionFallback<
     mediaSource,
     mediaContext,
     resolveFallback,
+    attemptBudget,
     run,
     logger,
     logTag,
@@ -67,6 +69,9 @@ export async function describeWithVisionFallback<
   let isFallback = false;
 
   while (current) {
+    if (attemptBudget?.callerSignal.aborted) {
+      return { ok: false, reason: "Vision description cancelled" };
+    }
     const gate = await params.checkCredits?.(current);
     if (gate && !gate.success) {
       return { ok: false, reason: gate.message, creditRefusal: gate };
@@ -74,8 +79,15 @@ export async function describeWithVisionFallback<
     let reason: string;
     const startedAt = Date.now();
     attemptedModels.push(current.id);
+    const deadline = attemptBudget
+      ? AbortSignal.timeout(attemptBudget.timeoutMs)
+      : undefined;
+    const signal =
+      attemptBudget && deadline
+        ? AbortSignal.any([attemptBudget.callerSignal, deadline])
+        : undefined;
     try {
-      const result = await run(current);
+      const result = await run(current, signal);
       const text = result.text.trim();
       const refusal = detectVisionRefusal(text, result.finishReason);
       if (!refusal) {
@@ -102,7 +114,16 @@ export async function describeWithVisionFallback<
         },
       });
     } catch (error) {
-      reason = parseError(error).message;
+      const callerSignal = attemptBudget?.callerSignal;
+      const cancelled =
+        callerSignal?.aborted === true && signal?.reason === callerSignal.reason;
+      const timedOut =
+        deadline?.aborted === true && signal?.reason === deadline.reason;
+      reason = cancelled
+        ? "Vision description cancelled"
+        : timedOut
+          ? "Vision model attempt timed out"
+          : parseError(error).message;
       const upstreamError = APICallError.isInstance(error) ? error : undefined;
       logger.warn(
         isModerationError(reason)
@@ -115,6 +136,12 @@ export async function describeWithVisionFallback<
             providerModel: current.providerModel,
             isFallback,
             elapsedMs: Date.now() - startedAt,
+            deadlineMs: attemptBudget?.timeoutMs,
+            endReason: cancelled
+              ? "caller-cancelled"
+              : timedOut
+                ? "deadline"
+                : undefined,
             upstreamStatus: upstreamError?.statusCode,
             upstreamRetryable: upstreamError?.isRetryable,
           },
@@ -123,6 +150,9 @@ export async function describeWithVisionFallback<
           error: reason,
         },
       );
+      if (cancelled) {
+        return { ok: false, reason };
+      }
     }
     reasons.push(`${current.id}: ${reason}`);
     if (isFallback) {
