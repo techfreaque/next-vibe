@@ -9,11 +9,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { JSX, ReactNode } from "react";
 import { useState } from "react";
 
+import { installVisibilityAwareOnlineManager } from "./online-manager";
 import { queryClient } from "./store";
 
 // Expose queryClient for browser E2E test helpers (evaluate-script reads window.__queryClient)
 if (typeof globalThis !== "undefined" && typeof document !== "undefined") {
   Object.assign(globalThis, { __queryClient: queryClient });
+  installVisibilityAwareOnlineManager();
 }
 
 export function QueryProvider({
