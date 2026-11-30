@@ -58,6 +58,8 @@ import {
   JournalSourceTypeOptions,
 } from "../../enum";
 import periodListDefinition from "../../period/list/definition";
+import journalExportDefinition from "../../reports/journal-export/definition";
+import { formatAccountingDateInput } from "../../shared/calendar-date";
 import type definition from "./definition";
 
 const ALL_SOURCES = "__all__";
@@ -94,6 +96,7 @@ export function CoaJournalListWidget(
       >[number]
     >();
   const isPickerMode = !!onPick;
+  const showActions = interactive && !isPickerMode;
 
   const workspace = useWorkspaceCompany();
   const toolCompanyId = useToolCompanyId();
@@ -145,61 +148,63 @@ export function CoaJournalListWidget(
   const user = useWidgetUser();
   const watchedCompanyId = form.watch("companyId") ?? toolCompanyId;
   const watchedPeriodId = form.watch("periodId");
-  const companyPeriods = useApiQuery({
+  const explicitFrom = formatAccountingDateInput(form.watch("dateFrom"));
+  const explicitTo = formatAccountingDateInput(form.watch("dateTo"));
+  const needsPeriod = Boolean(
+    watchedPeriodId && (!explicitFrom || !explicitTo),
+  );
+  const periodLookup = useApiQuery({
     endpoint: periodListDefinition.GET,
     requestData: { companyId: watchedCompanyId },
     options: {
-      enabled: interactive && Boolean(watchedCompanyId && watchedPeriodId),
+      enabled: showActions && !!watchedCompanyId && needsPeriod,
+      queryKey: JSON.stringify([
+        "journal-export-periods",
+        user.isPublic ? null : user.id,
+        watchedCompanyId,
+      ]),
     },
     logger,
     user,
-  }).data?.periods;
+  });
+  const matchedPeriod = needsPeriod
+    ? periodLookup.data?.periods.find(
+        ({ id, companyId }) =>
+          id === watchedPeriodId && companyId === watchedCompanyId,
+      )
+    : undefined;
+  const dateFrom =
+    explicitFrom ?? formatAccountingDateInput(matchedPeriod?.startDate);
+  const dateTo =
+    explicitTo ?? formatAccountingDateInput(matchedPeriod?.endDate);
+  const exportBlocked = needsPeriod && (!dateFrom || !dateTo);
+  const loadingPeriod =
+    exportBlocked && (periodLookup.isLoadingFresh || periodLookup.isFetching);
 
   const handleExport = (): void => {
-    void (async (): Promise<void> => {
-      const def = await import("../../reports/journal-export/definition");
-      const currentCompanyId = form.getValues("companyId") ?? toolCompanyId;
-      const currentPeriodId = form.getValues("periodId");
-      const rawDateFrom = form.getValues("dateFrom")?.trim();
-      const rawDateTo = form.getValues("dateTo")?.trim();
-      const matchedPeriod = currentPeriodId
-        ? companyPeriods?.find(
-            (p) => p.id === currentPeriodId && p.companyId === currentCompanyId,
-          )
-        : undefined;
-      const parsedDateFrom =
-        rawDateFrom && /^\d{4}-\d{2}-\d{2}$/u.test(rawDateFrom)
-          ? new Date(`${rawDateFrom}T00:00:00.000Z`)
-          : matchedPeriod
-            ? new Date(matchedPeriod.startDate)
-            : undefined;
-      const parsedDateTo =
-        rawDateTo && /^\d{4}-\d{2}-\d{2}$/u.test(rawDateTo)
-          ? new Date(`${rawDateTo}T00:00:00.000Z`)
-          : matchedPeriod
-            ? new Date(matchedPeriod.endDate)
-            : undefined;
-      const parsedStatus = z
-        .enum([JournalEntryStatus.POSTED, JournalEntryStatus.REVERSED])
-        .safeParse(form.getValues("status"));
-      const parsedSource = z
-        .enum(JournalSourceTypeDB)
-        .safeParse(form.getValues("sourceType"));
-      navigation.push(def.default.GET, {
-        data: currentCompanyId
-          ? {
-              companyId: currentCompanyId,
-              ...(currentPeriodId ? { periodId: currentPeriodId } : {}),
-              ...(parsedDateFrom ? { dateFrom: parsedDateFrom } : {}),
-              ...(parsedDateTo ? { dateTo: parsedDateTo } : {}),
-              ...(parsedStatus.success ? { status: parsedStatus.data } : {}),
-              ...(parsedSource.success
-                ? { sourceType: parsedSource.data }
-                : {}),
-            }
-          : undefined,
-      });
-    })();
+    if (exportBlocked) {
+      return;
+    }
+    const parsedStatus = z
+      .enum([JournalEntryStatus.POSTED, JournalEntryStatus.REVERSED])
+      .safeParse(form.getValues("status"));
+    const parsedSource = z
+      .enum(JournalSourceTypeDB)
+      .safeParse(form.getValues("sourceType"));
+    navigation.push(journalExportDefinition.GET, {
+      data: watchedCompanyId
+        ? {
+            companyId: watchedCompanyId,
+            ...(watchedPeriodId ? { periodId: watchedPeriodId } : {}),
+            ...(dateFrom
+              ? { dateFrom: new Date(`${dateFrom}T00:00:00.000Z`) }
+              : {}),
+            ...(dateTo ? { dateTo: new Date(`${dateTo}T00:00:00.000Z`) } : {}),
+            ...(parsedStatus.success ? { status: parsedStatus.data } : {}),
+            ...(parsedSource.success ? { sourceType: parsedSource.data } : {}),
+          }
+        : undefined,
+    });
   };
 
   const selectedStatus = form.watch("status") ?? "";
@@ -223,7 +228,6 @@ export function CoaJournalListWidget(
     form.setValue("page", next, { shouldDirty: true });
     onSubmit?.();
   };
-  const showActions = interactive && !isPickerMode;
   const statusLabel = (status: string): string => {
     const option = JournalEntryStatusOptions.find((o) => o.value === status);
     return option ? t(option.label) : status;
@@ -424,6 +428,7 @@ export function CoaJournalListWidget(
                 variant="outline"
                 size="sm"
                 onClick={handleExport}
+                disabled={exportBlocked}
                 className="gap-1.5"
               >
                 <Download className="size-4" aria-hidden="true" />
@@ -445,6 +450,27 @@ export function CoaJournalListWidget(
           )
         }
       />
+      {showActions && exportBlocked && (
+        <Div className="flex flex-wrap items-center gap-2">
+          <Span aria-live="polite" className="text-sm text-muted-foreground">
+            {t(
+              loadingPeriod
+                ? "reports.widget.running"
+                : "reports.widget.loadError",
+            )}
+          </Span>
+          {!loadingPeriod && watchedCompanyId && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => void periodLookup.refetch()}
+            >
+              {t("reports.widget.retry")}
+            </Button>
+          )}
+        </Div>
+      )}
       {interactive && !isPickerMode && (
         <Div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card p-3">
           <Div className="flex flex-wrap items-center gap-1.5">
