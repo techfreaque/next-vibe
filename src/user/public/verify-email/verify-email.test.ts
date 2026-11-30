@@ -5,11 +5,13 @@
 
 import { eq } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { success } from "next-vibe/core/route/response.schema";
+import { ErrorResponseTypes, success } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import type { EndpointLogger } from "next-vibe/logger/types";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
 import {
   createTestUser,
@@ -18,6 +20,7 @@ import {
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { SmtpSendingRepository } from "@/messenger/providers/email/smtp-client/sending/repository";
+
 import { requestAccountChallenge } from "./account-challenge";
 import definition from "./definition";
 import { createVerificationToken } from "./token";
@@ -30,8 +33,8 @@ describe("verify-email", () => {
   let email = "";
   let userId = "";
 
-  const publicUser = () => ({
-    isPublic: true as const,
+  const publicUser = (): JWTPublicPayloadType => ({
+    isPublic: true,
     leadId,
     roles: [UserPermissionRole.PUBLIC],
   });
@@ -64,7 +67,7 @@ describe("verify-email", () => {
     }
   });
 
-  it("a legacy unverified account builds a verification mail with a valid link", async () => {
+  it("sends an unverified account a valid link and reports an early resend", async () => {
     expect(await verifiedFlag()).toBe(false);
     const smtp = vi.spyOn(SmtpSendingRepository, "sendEmail").mockResolvedValue(
       success({
@@ -89,6 +92,24 @@ describe("verify-email", () => {
       expect(mail?.text).toMatch(/\b[0-9]{6}\b/);
       expect(mail?.text).toContain(`/${defaultLocale}/user/verify-email/`);
       expect(mail?.html).toContain(`/${defaultLocale}/user/verify-email/`);
+
+      const warn = vi.fn<EndpointLogger["warn"]>();
+      const resend = await requestAccountChallenge(
+        { id: userId, email, leadId, privateName: "Verify Test" },
+        "resend",
+        defaultLocale,
+        { ...logger, warn },
+      );
+      expect(resend).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.CONFLICT,
+      });
+      expect(smtp).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        "Account verification resend rejected during cooldown",
+        { refusalDetail: { remainingSeconds: expect.any(Number) } },
+      );
+      expect(JSON.stringify(warn.mock.calls)).not.toContain(email);
     } finally {
       smtp.mockRestore();
     }

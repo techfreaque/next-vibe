@@ -141,6 +141,12 @@ export async function requestAccountChallenge(
       return deliveryFailure();
     }
     if (mode === "resend") {
+      const remainingMs = previous.sentAt.getTime() + resendAfter - now.getTime();
+      logger.warn("Account verification resend rejected during cooldown", {
+        refusalDetail: {
+          remainingSeconds: Math.max(0, Math.ceil(remainingMs / 1_000)),
+        },
+      });
       return fail({
         message: t("accountChallenge.cooldown"),
         errorType: ErrorResponseTypes.CONFLICT,
