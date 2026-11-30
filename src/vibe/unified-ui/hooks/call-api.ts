@@ -1,11 +1,16 @@
 import { getCookie } from "next-vibe/ui/lib/cookies";
 import { addWindowListener, getVisibilityState } from "next-vibe/ui/lib/dom";
-import { getCurrentPathname, reloadPage } from "next-vibe/ui/lib/location";
+import {
+  getCurrentOrigin,
+  getCurrentPathname,
+  reloadPage,
+} from "next-vibe/ui/lib/location";
 import { isOnline } from "next-vibe/ui/lib/media";
 import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
 
 import {
   BEARER_LEAD_ID_SEPARATOR,
+  CSRF_COOKIE_READABLE_HEADER_NAME,
   CSRF_REJECTED_HEADER_NAME,
   CSRF_RETRY_HEADER_NAME,
   CSRF_TOKEN_COOKIE_NAME,
@@ -18,6 +23,7 @@ import { type CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { Methods } from "../../core/definition/enums";
 import { coreClientEnv as envClient, platform } from "../../core/env-client";
 import type { CountryLanguage } from "../../core/i18n/core/config";
+import type { CsrfReason } from "../../core/route/csrf";
 import { errorResponseSchema } from "../../core/route/error-response.schema";
 import {
   type ErrorResponseType,
@@ -53,6 +59,15 @@ import { scopedTranslation as hooksTranslation } from "./i18n";
 
 async function getCsrfToken(logger: EndpointLogger): Promise<string | null> {
   return (await getCookie(CSRF_TOKEN_COOKIE_NAME, logger)) ?? null;
+}
+
+function readCsrfRejection(response: Response): CsrfReason | null {
+  const reason = response.headers.get(CSRF_REJECTED_HEADER_NAME);
+  return reason === "csrf_header_missing" ||
+    reason === "csrf_token_mismatch" ||
+    reason === "csrf_cross_site"
+    ? reason
+    : null;
 }
 
 function isJsonObject(value: WidgetData): value is Record<string, WidgetData> {
@@ -249,11 +264,17 @@ interface CallDiagnostics {
   /** Page visibility when the call started (network-failure diagnosis). */
   visibilityAtStart?: string | null;
   /**
-   * Mutating call: whether the page could read the CSRF cookie and sent the
-   * X-CSRF-Token header (a csrf_header_missing 403 with false here = the
-   * cookie is invisible to JS: duplicate/foreign-path cookie, webview).
+   * Mutating call: whether the page populated the CSRF header for the most
+   * recent attempt before handing it to fetch.
    */
   csrfHeaderSent?: boolean | null;
+  csrfRejection?: {
+    reason: CsrfReason;
+    initialHeaderSent: boolean;
+    responseRequestId: string | null;
+    edgeRequestId: string | null;
+    cookieRecheck: "unreadable" | "unchanged" | "changed" | null;
+  };
   /** Failure-time context captured before a retry can change the page state. */
   deferredFailureContext?: Record<string, LoggerMetadata>;
   /** Includes successful retries that do not produce a report themselves. */
@@ -505,7 +526,7 @@ function reportApiFailure(
     response.errorType;
   const errorKey = errorType?.errorKey ?? "errorTypes.unknown_error";
   const errorCode = errorType?.errorCode ?? diag.status ?? 500;
-  if (!callApiReportsFailure(errorKey, user.isPublic)) {
+  if (!diag.csrfRejection && !callApiReportsFailure(errorKey, user.isPublic)) {
     logger.debug("callApi: expected sign-in step or public-user denial", {
       endpoint: endpointPath,
       errorKey,
@@ -534,9 +555,10 @@ function reportApiFailure(
   // Any other refusal our API answered for this exact request (4xx envelope,
   // our request id echoed back): the server logged it at warn with the page,
   // client and translated chain ("API Error: request refused [key / code]",
-  // plus the deciding layer's row, same requestId). A browser row on top made
-  // one wrong code or one taken email 3 rows (2026-11-27 auth lane).
+  // plus the deciding layer's row, same requestId). A marked CSRF refusal
+  // needs the browser report because the server cannot see the cookie read.
   if (
+    !diag.csrfRejection &&
     status !== null &&
     status >= 400 &&
     status < 500 &&
@@ -610,6 +632,15 @@ function reportApiFailure(
         }
       : {}),
     csrfHeaderSent: diag.csrfHeaderSent ?? null,
+    ...(diag.csrfRejection
+      ? {
+          csrfRejectionReason: diag.csrfRejection.reason,
+          csrfInitialHeaderSent: diag.csrfRejection.initialHeaderSent,
+          csrfInitialResponseRequestId: diag.csrfRejection.responseRequestId,
+          csrfInitialEdgeRequestId: diag.csrfRejection.edgeRequestId,
+          csrfCookieRecheck: diag.csrfRejection.cookieRecheck,
+        }
+      : {}),
     keepalive: diag.keepalive ?? false,
     ...(diag.hiddenRecovery
       ? {
@@ -916,7 +947,14 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     if (sentCsrfToken) {
       headers[CSRF_TOKEN_HEADER_NAME] = sentCsrfToken;
     }
-    diag.csrfHeaderSent = isMutatingMethod ? sentCsrfToken !== null : null;
+    diag.csrfHeaderSent = isMutatingMethod ? Boolean(sentCsrfToken) : null;
+    // Record the page's read decision on the tracking request itself. When
+    // the token is unreadable, the browser log upload may also get a 403.
+    const reportTrackingCookieRead =
+      platform.isBrowser &&
+      endpoint.method === Methods.POST &&
+      endpoint.path.join("/") === "leads/tracking" &&
+      URL.parse(url)?.origin === getCurrentOrigin();
 
     if (platform.isReactNative) {
       const { t: authT } = authScopedTranslation.scopedT(locale);
@@ -941,6 +979,10 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       headers,
       credentials: "include",
     };
+    if (reportTrackingCookieRead) {
+      headers[CSRF_COOKIE_READABLE_HEADER_NAME] = sentCsrfToken ? "1" : "0";
+      options.mode = "same-origin";
+    }
 
     if (
       platform.isBrowser &&
@@ -984,10 +1026,34 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       response.status === 403 &&
       response.headers.has(CSRF_REJECTED_HEADER_NAME)
     ) {
+      const reason = readCsrfRejection(response);
+      if (reason) {
+        diag.csrfRejection = {
+          reason,
+          initialHeaderSent: Boolean(sentCsrfToken),
+          responseRequestId: readEdgeRequestId(
+            response.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+          ),
+          edgeRequestId: readEdgeRequestTimingHeader(
+            response.headers.get("server-timing"),
+          ),
+          cookieRecheck: null,
+        };
+      }
       const freshCsrfToken = await getCsrfToken(logger);
+      if (diag.csrfRejection) {
+        diag.csrfRejection.cookieRecheck = !freshCsrfToken
+          ? "unreadable"
+          : freshCsrfToken === sentCsrfToken
+            ? "unchanged"
+            : "changed";
+      }
       if (freshCsrfToken && freshCsrfToken !== sentCsrfToken) {
         headers[CSRF_TOKEN_HEADER_NAME] = freshCsrfToken;
         headers[CSRF_RETRY_HEADER_NAME] = "1";
+        if (reportTrackingCookieRead) {
+          headers[CSRF_COOKIE_READABLE_HEADER_NAME] = "1";
+        }
         diag.fetchStartedAt = Date.now();
         diag.csrfHeaderSent = true;
         // oxlint-disable-next-line restricted/no-raw-fetch

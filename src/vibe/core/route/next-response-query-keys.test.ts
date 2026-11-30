@@ -3,6 +3,12 @@ import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-ba
 import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
+import {
+  CSRF_COOKIE_READABLE_HEADER_NAME,
+  CSRF_REJECTED_HEADER_NAME,
+  CSRF_TOKEN_COOKIE_NAME,
+} from "@/env/constants";
+import trackingDefinitions from "@/leads/tracking/definition";
 import summaryDefinitions from "@/users/summary/definition";
 
 import {
@@ -139,3 +145,63 @@ it("answers a request with an unsafe key once and skips the endpoint handler", a
     impl.mockRestore();
   }
 });
+
+it.each([
+  { claim: "1", reported: true },
+  { claim: "0", reported: false },
+  { claim: "fixture-unrecognized-claim", reported: null },
+])(
+  "logs only canonical tracking cookie-read evidence on a CSRF rejection",
+  async ({ claim, reported }) => {
+    const locale = "en-US";
+    const logger = serverLogger.createEndpointLogger(false, locale);
+    const warn = mock(() => undefined);
+    const impl = spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+      ...logger,
+      warn,
+    });
+    const handler = mock(() =>
+      Promise.resolve(
+        success(trackingDefinitions.POST.examples.responses.default),
+      ),
+    );
+    const route = createNextHandler<CreateApiEndpointAny>({
+      endpoint: trackingDefinitions.POST,
+      handler,
+    });
+    try {
+      const request = new NextRequest(
+        "https://example.test/api/en-US/leads/tracking",
+        {
+          method: "POST",
+          headers: {
+            cookie: `${CSRF_TOKEN_COOKIE_NAME}=fixture-private-cookie`,
+            [CSRF_COOKIE_READABLE_HEADER_NAME]: claim,
+          },
+        },
+      );
+      const response = await route(request, {
+        params: Promise.resolve({ locale }),
+      });
+      expect(response.status).toBe(403);
+      expect(response.headers.get(CSRF_REJECTED_HEADER_NAME)).toBe(
+        "csrf_header_missing",
+      );
+      expect(handler).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith(
+        "[CSRF] Mutating request rejected",
+        expect.objectContaining({
+          reason: "csrf_header_missing",
+          hasCsrfHeader: false,
+          csrfCookieCount: 1,
+          csrfClientReportedCookieReadable: reported,
+        }),
+      );
+      const logs = JSON.stringify(warn.mock.calls);
+      expect(logs).not.toContain("fixture-private-cookie");
+      expect(logs).not.toContain("fixture-unrecognized-claim");
+    } finally {
+      impl.mockRestore();
+    }
+  },
+);

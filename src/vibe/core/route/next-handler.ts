@@ -16,6 +16,7 @@ import { z } from "zod";
 
 import {
   AUTH_TOKEN_COOKIE_NAME,
+  CSRF_COOKIE_READABLE_HEADER_NAME,
   CSRF_REJECTED_HEADER_NAME,
   CSRF_RETRY_HEADER_NAME,
   CSRF_TOKEN_COOKIE_NAME,
@@ -194,9 +195,11 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         );
         const cookieToken = request.cookies.get(CSRF_TOKEN_COOKIE_NAME)?.value;
         const headerToken = request.headers.get(CSRF_TOKEN_HEADER_NAME);
-        // Our own client always echoes the cookie, so a rejection means the
-        // page could not read it (duplicate cookie, foreign frame/webview)
-        // or the request was not ours: say which from the wire.
+        const cookieReadClaim = request.headers.get(
+          CSRF_COOKIE_READABLE_HEADER_NAME,
+        );
+        // Compare the wire headers with the tracking client's read claim.
+        // The claim can be absent in older clients or removed in transit.
         const csrfDetails = {
           reason: csrfCheck.reason,
           endpoint: endpoint.path.join("/"),
@@ -225,6 +228,16 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
                   ? "same-origin"
                   : "different-origin",
           hasCsrfHeader: request.headers.has(CSRF_TOKEN_HEADER_NAME),
+          ...(endpointPath === "leads/tracking"
+            ? {
+                csrfClientReportedCookieReadable:
+                  cookieReadClaim === "1"
+                    ? true
+                    : cookieReadClaim === "0"
+                      ? false
+                      : null,
+              }
+            : {}),
           hasRequestId: request.headers.get(REQUEST_ID_HEADER_NAME) !== null,
           hasLeadCookie: request.cookies.has(LEAD_ID_COOKIE_NAME),
           hasSessionCookie: request.cookies.has(AUTH_TOKEN_COOKIE_NAME),

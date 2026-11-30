@@ -19,10 +19,14 @@ import {
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import * as cookies from "next-vibe/ui/lib/cookies";
+import * as location from "next-vibe/ui/lib/location";
 
 import ledgerDefinition from "@/chart-of-accounts/ledger/[accountId]/definition";
 import creditsDefinition from "@/credits/definition";
 import {
+  CSRF_COOKIE_READABLE_HEADER_NAME,
+  CSRF_REJECTED_HEADER_NAME,
+  CSRF_RETRY_HEADER_NAME,
   CSRF_TOKEN_COOKIE_NAME,
   CSRF_TOKEN_HEADER_NAME,
   REQUEST_ID_HEADER_NAME,
@@ -31,6 +35,7 @@ import trackingDefinition from "@/leads/tracking/definition";
 import signupDefinition from "@/user/public/signup/definition";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
+import { coreClientEnv, platform } from "../../core/env-client";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 
 interface LogRow {
@@ -104,7 +109,7 @@ void mock.module("../../logger/db-persist", () => ({
 }));
 
 const originalFetch = globalThis.fetch;
-const sentHeaders: Array<Record<string, string>> = [];
+const sentHeaders: Array<Partial<Record<string, string>>> = [];
 const queuedResponses: Array<Response | Promise<Response>> = [];
 let fetchFailures = 0;
 let malformedError = false;
@@ -308,6 +313,136 @@ describe("request id propagation", () => {
       getCookie.mockRestore();
     }
   });
+
+  it.each([
+    {
+      reason: "csrf_header_missing",
+      initialToken: null,
+      freshToken: null,
+      cookieRecheck: "unreadable",
+      sameOrigin: true,
+    },
+    {
+      reason: "csrf_token_mismatch",
+      initialToken: "fixture-initial-token",
+      freshToken: "fixture-initial-token",
+      cookieRecheck: "unchanged",
+      sameOrigin: true,
+    },
+    {
+      reason: "csrf_header_missing",
+      initialToken: null,
+      freshToken: "fixture-fresh-token",
+      cookieRecheck: "changed",
+      sameOrigin: true,
+    },
+    {
+      reason: "csrf_header_missing",
+      initialToken: null,
+      freshToken: null,
+      cookieRecheck: "unreadable",
+      sameOrigin: false,
+    },
+  ])(
+    "reports the visit CSRF refusal with cookie state $cookieRecheck and same origin $sameOrigin",
+    async ({ reason, initialToken, freshToken, cookieRecheck, sameOrigin }) => {
+      const { callApi } = await import("./call-api");
+      const getCookie = spyOn(cookies, "getCookie")
+        .mockResolvedValueOnce(initialToken)
+        .mockResolvedValueOnce(freshToken);
+      const originalIsBrowser = platform.isBrowser;
+      platform.isBrowser = true;
+      const currentOrigin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+        sameOrigin
+          ? new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin
+          : "https://unrelated.example",
+      );
+      const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
+        "/en-GLOBAL",
+      );
+      const rows: LogRow[] = [];
+      const edgeRequestId = "4b0c1d7e-8f1a-4c2b-9d3e-5f6a7b8c9d0e";
+      const beforeFetch = sentHeaders.length;
+      const retried = cookieRecheck === "changed";
+      const refusal = (requestId: string): Response =>
+        Response.json(
+          {
+            success: false,
+            message: "CSRF validation failed",
+            errorType: { errorKey: "errorTypes.forbidden", errorCode: 403 },
+          },
+          {
+            status: 403,
+            headers: {
+              [CSRF_REJECTED_HEADER_NAME]: reason,
+              [REQUEST_ID_HEADER_NAME]: requestId,
+              "server-timing": `vibe-edge-request;desc="${edgeRequestId}"`,
+            },
+          },
+        );
+      try {
+        const result = await callApi<CreateApiEndpointAny>(
+          trackingDefinition.POST,
+          recordingLogger(rows),
+          {
+            isPublic: true,
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          "en-GLOBAL",
+          { engagementType: EngagementTypes.WEBSITE_VISIT },
+          undefined,
+          (id) => {
+            queuedResponses.push(refusal(id));
+            if (retried) {
+              queuedResponses.push(refusal(id));
+            }
+          },
+        );
+        expect(result).toMatchObject({ success: false });
+        const requests = sentHeaders.slice(beforeFetch);
+        expect(requests).toHaveLength(retried ? 2 : 1);
+        expect(requests[0]?.[CSRF_TOKEN_HEADER_NAME]).toBe(
+          initialToken ?? undefined,
+        );
+        expect(requests[0]?.[CSRF_COOKIE_READABLE_HEADER_NAME]).toBe(
+          sameOrigin ? (initialToken ? "1" : "0") : undefined,
+        );
+        if (retried) {
+          expect(requests[1]?.[CSRF_RETRY_HEADER_NAME]).toBe("1");
+          expect(requests[1]?.[CSRF_TOKEN_HEADER_NAME]).toBe(freshToken);
+          expect(requests[1]?.[CSRF_COOKIE_READABLE_HEADER_NAME]).toBe("1");
+        }
+        const requestId = requests[0]?.[REQUEST_ID_HEADER_NAME];
+        expect(rows).toContainEqual(
+          expect.objectContaining({
+            level: "warn",
+            message: "Endpoint call rejected: leads/tracking/POST",
+            metadata: expect.arrayContaining([
+              expect.objectContaining({
+                requestId,
+                status: 403,
+                csrfHeaderSent: retried || initialToken !== null,
+                csrfRejectionReason: reason,
+                csrfInitialResponseRequestId: requestId,
+                csrfInitialHeaderSent: initialToken !== null,
+                csrfInitialEdgeRequestId: edgeRequestId,
+                csrfCookieRecheck: cookieRecheck,
+              }),
+            ]),
+          }),
+        );
+        expect(JSON.stringify(rows)).not.toContain("fixture-initial-token");
+        expect(JSON.stringify(rows)).not.toContain("fixture-fresh-token");
+      } finally {
+        platform.isBrowser = originalIsBrowser;
+        currentOrigin.mockRestore();
+        currentPath.mockRestore();
+        getCookie.mockRestore();
+        queuedResponses.length = 0;
+      }
+    },
+  );
 
   it("distinguishes overlapping same-origin pre-request failures from sequential retries", async () => {
     const { describePreRequestFailure } = await import("./call-api");

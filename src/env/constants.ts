@@ -107,6 +107,8 @@ export const CSRF_TOKEN_HEADER_NAME = "x-csrf-token";
 export const CSRF_REJECTED_HEADER_NAME = "x-csrf-rejected";
 /** Links a retry to the original rejection via the same request id. */
 export const CSRF_RETRY_HEADER_NAME = "x-csrf-retry";
+/** Lead tracking diagnostic (0/1). It has no role in CSRF validation. */
+export const CSRF_COOKIE_READABLE_HEADER_NAME = "x-vibe-csrf-cookie-readable";
 
 /**
  * Per-call correlation id. The browser mints one per endpoint call
