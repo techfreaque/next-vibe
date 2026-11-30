@@ -161,77 +161,83 @@ export class WebSearchRepository {
 
     // Failover: on error or empty results continue with the next provider
     // (explicit providers have a chain of one, so no failover there).
-    const emptyAttempts: Array<{
+    const unsuccessfulAttempts: Array<{
       provider: SearchProviderValue;
-      attempt: number;
-      nextProvider?: SearchProviderValue;
+      outcome: "empty" | "failed";
+      errorKey?: string;
     }> = [];
     let lastResult: ResponseType<WebSearchResponse> | null = null;
     let lastProvider: SearchProviderValue | null = null;
-    try {
-      for (const [index, providerConfig] of chain.entries()) {
-        logger.info("Web search dispatching", {
-          provider: providerConfig.id,
-          query: data.query.slice(0, 50),
-        });
+    for (const [index, providerConfig] of chain.entries()) {
+      logger.info("Web search dispatching", {
+        provider: providerConfig.id,
+        query: data.query.slice(0, 50),
+      });
 
-        lastProvider = providerConfig.id;
-        lastResult = null;
-        const result = await providerConfig.search(
-          data.query,
-          options,
-          logger,
-          locale,
-          user,
-          toolExecutionContext,
-        );
-        lastResult = result;
-
-        if (result.success && result.data.results.length === 0) {
-          emptyAttempts.push({
-            provider: providerConfig.id,
-            attempt: index + 1,
-            nextProvider: chain[index + 1]?.id,
-          });
-          continue;
-        }
-        if (!result.success) {
-          logger.warn("Web search provider failed, trying next", {
-            provider: providerConfig.id,
-          });
-          continue;
-        }
+      lastProvider = providerConfig.id;
+      const result = await providerConfig.search(
+        data.query,
+        options,
+        logger,
+        locale,
+        user,
+        toolExecutionContext,
+      );
+      lastResult = result;
+      if (
+        result.success &&
+        (result.data.results.length > 0 || result.data.output?.trim())
+      ) {
         break;
       }
-    } finally {
-      const finalResultCount = lastResult?.success
-        ? lastResult.data.results.length
-        : null;
-      for (const { provider, attempt, nextProvider } of emptyAttempts) {
-        logger.warn(
-          nextProvider
-            ? "Web search provider returned no results, trying next"
-            : "Web search provider returned no results, chain exhausted",
-          {
-            provider,
-            phases: {
-              attempt,
-              providerCount: chain.length,
-              nextProvider: nextProvider ?? null,
-              freshness: options.freshness ?? null,
-              includeNews: options.includeNews ?? false,
-              maxResults: options.maxResults ?? null,
-              finalProvider: lastProvider,
-              finalResultCount,
-              finalErrorType:
-                lastResult && !lastResult.success ? lastResult.errorType : null,
-            },
+      if (!result.success) {
+        logger.warn("Web search provider failed", {
+          provider: providerConfig.id,
+          phases: {
+            errorKey: result.errorType.errorKey,
+            nextProvider: chain[index + 1]?.id ?? null,
           },
+        });
+      }
+      unsuccessfulAttempts.push(
+        result.success
+          ? { provider: providerConfig.id, outcome: "empty" }
+          : {
+              provider: providerConfig.id,
+              outcome: "failed",
+              errorKey: result.errorType.errorKey,
+            },
+      );
+    }
+
+    const resultCount = lastResult?.success ? lastResult.data.results.length : 0;
+    const hasAnswer =
+      lastResult?.success === true && Boolean(lastResult.data.output?.trim());
+    if (unsuccessfulAttempts.length > 0) {
+      const evidence = {
+        provider: lastProvider,
+        phases: {
+          attempts: unsuccessfulAttempts,
+          providerCount: chain.length,
+          freshness: options.freshness ?? null,
+          includeNews: options.includeNews ?? false,
+          maxResults: options.maxResults ?? null,
+          resultCount,
+          hasAnswer,
+        },
+      };
+      if (resultCount > 0 || hasAnswer) {
+        logger.info("Web search recovered through provider fallback", evidence);
+      } else {
+        logger.error(
+          "Web search exhausted providers without results",
+          undefined,
+          evidence,
         );
       }
     }
 
-    if (lastResult?.success && lastResult.data.results.length > 0) {
+    if (lastResult?.success && resultCount > 0) {
       await this.settleCharge(
         user,
         [lastResult.data.usedProvider],

@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { makeHeadlessContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  type ResponseType,
+  success,
+} from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -14,7 +19,7 @@ import { FEATURE_COSTS } from "@/products/repository-client";
 import definitions from "./definition";
 import { SearchProvider, type SearchProviderValue } from "./enum";
 import { scopedTranslation } from "./i18n";
-import { SEARCH_PROVIDER_REGISTRY } from "./provider";
+import { SEARCH_PROVIDER_REGISTRY, type WebSearchResponse } from "./provider";
 import { WebSearchRepository } from "./repository";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -40,7 +45,7 @@ afterEach(() => {
 
 function stubEngine(
   id: SearchProviderValue,
-  results: ReturnType<typeof hit>[],
+  results: ReturnType<typeof hit>[] | ResponseType<WebSearchResponse>,
 ): void {
   const config = SEARCH_PROVIDER_REGISTRY[id];
   expect(config).toBeDefined();
@@ -49,7 +54,7 @@ function stubEngine(
   }
   const available = spyOn(config, "isAvailable").mockReturnValue(true);
   const search = spyOn(config, "search").mockResolvedValue(
-    success({ usedProvider: id, results }),
+    Array.isArray(results) ? success({ usedProvider: id, results }) : results,
   );
   restores.push(
     () => available.mockRestore(),
@@ -137,38 +142,35 @@ describe("web search settlement", () => {
     );
   });
 
-  it("records the next engine and distinguishes an exhausted empty-result chain", async () => {
+  it("logs one terminal error and preserves an empty response when every engine is empty", async () => {
     stubEngine(SearchProvider.BRAVE, []);
     stubEngine(SearchProvider.MOJEEK, []);
     disableEngine(SearchProvider.YEP);
     disableEngine(SearchProvider.KAGI);
     const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
-    restores.push(() => warning.mockRestore());
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    restores.push(
+      () => warning.mockRestore(),
+      () => error.mockRestore(),
+    );
+
     const result = await run({}, Platform.AI);
-    expect(result.success).toBe(true);
-    expect(warning.mock.calls).toEqual([
+
+    expect(result).toMatchObject({ success: true, data: { results: [] } });
+    expect(warning).not.toHaveBeenCalled();
+    expect(error.mock.calls).toEqual([
       [
-        "Web search provider returned no results, trying next",
-        expect.objectContaining({
-          provider: SearchProvider.BRAVE,
-          phases: expect.objectContaining({
-            attempt: 1,
-            providerCount: 2,
-            nextProvider: SearchProvider.MOJEEK,
-            finalProvider: SearchProvider.MOJEEK,
-            finalResultCount: 0,
-            finalErrorType: null,
-          }),
-        }),
-      ],
-      [
-        "Web search provider returned no results, chain exhausted",
+        "Web search exhausted providers without results",
+        undefined,
         expect.objectContaining({
           provider: SearchProvider.MOJEEK,
           phases: expect.objectContaining({
-            attempt: 2,
+            attempts: [
+              { provider: SearchProvider.BRAVE, outcome: "empty" },
+              { provider: SearchProvider.MOJEEK, outcome: "empty" },
+            ],
             providerCount: 2,
-            nextProvider: null,
+            resultCount: 0,
           }),
         }),
       ],
@@ -181,12 +183,16 @@ describe("web search settlement", () => {
     disableEngine(SearchProvider.YEP);
     disableEngine(SearchProvider.KAGI);
     const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
     const deduct = spyOn(
       CreditRepository,
       "deductCreditsForFeature",
     ).mockResolvedValue(success({}));
     restores.push(
       () => warning.mockRestore(),
+      () => error.mockRestore(),
+      () => info.mockRestore(),
       () => deduct.mockRestore(),
     );
 
@@ -196,20 +202,87 @@ describe("web search settlement", () => {
       success: true,
       data: { usedProvider: SearchProvider.MOJEEK },
     });
-    expect(warning.mock.calls).toEqual([
-      [
-        "Web search provider returned no results, trying next",
-        expect.objectContaining({
-          provider: SearchProvider.BRAVE,
-          phases: expect.objectContaining({
-            finalProvider: SearchProvider.MOJEEK,
-            finalResultCount: 1,
-            finalErrorType: null,
-          }),
+    expect(warning).not.toHaveBeenCalled();
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "Web search recovered through provider fallback",
+      expect.objectContaining({
+        provider: SearchProvider.MOJEEK,
+        phases: expect.objectContaining({
+          attempts: [{ provider: SearchProvider.BRAVE, outcome: "empty" }],
+          resultCount: 1,
         }),
-      ],
-    ]);
+      }),
+    );
     expect(deduct).not.toHaveBeenCalled();
+  });
+
+  it("keeps provider failures and records an error when no engine serves the search", async () => {
+    const unavailable = fail({
+      message: t("get.errors.searchFailed.title"),
+      errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+    });
+    stubEngine(SearchProvider.BRAVE, unavailable);
+    stubEngine(SearchProvider.MOJEEK, unavailable);
+    disableEngine(SearchProvider.YEP);
+    disableEngine(SearchProvider.KAGI);
+    const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    restores.push(
+      () => warning.mockRestore(),
+      () => error.mockRestore(),
+    );
+
+    expect(await run({}, Platform.AI)).toEqual(unavailable);
+    expect(warning).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenCalledWith(
+      "Web search exhausted providers without results",
+      undefined,
+      expect.objectContaining({
+        phases: expect.objectContaining({
+          attempts: [SearchProvider.BRAVE, SearchProvider.MOJEEK].map(
+            (provider) => ({
+              provider,
+              outcome: "failed",
+              errorKey: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR.errorKey,
+            }),
+          ),
+          resultCount: 0,
+        }),
+      }),
+    );
+  });
+
+  it("recognizes a fallback answer without search links", async () => {
+    stubEngine(SearchProvider.BRAVE, []);
+    disableEngine(SearchProvider.MOJEEK);
+    disableEngine(SearchProvider.YEP);
+    stubEngine(
+      SearchProvider.KAGI,
+      success({
+        usedProvider: SearchProvider.KAGI,
+        results: [],
+        output: "Fixture answer",
+      }),
+    );
+    const info = spyOn(logger, "info").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    restores.push(
+      () => info.mockRestore(),
+      () => error.mockRestore(),
+    );
+
+    expect(await run({}, Platform.AI)).toMatchObject({
+      success: true,
+      data: { output: "Fixture answer" },
+    });
+    expect(error).not.toHaveBeenCalled();
+    expect(info).toHaveBeenCalledWith(
+      "Web search recovered through provider fallback",
+      expect.objectContaining({
+        phases: expect.objectContaining({ resultCount: 0, hasAnswer: true }),
+      }),
+    );
   });
 
   it("failover to Kagi bills the cost difference to Kagi", async () => {
