@@ -7,14 +7,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { SkillOwnershipType } from "./enum";
 
-const select = mock(() => ({
-  from: () => ({
-    where: () => ({
-      limit,
-    }),
-  }),
-}));
 const limit = mock<() => Promise<Array<{ ownershipType: string }>>>();
+const where = (): { limit: typeof limit } => ({ limit });
+const from = (): { where: typeof where } => ({ where });
+const select = mock(() => ({ from }));
 void mock.module("next-vibe/database", () => ({ db: { select } }));
 
 it.each([
@@ -33,7 +29,14 @@ it.each([
     variant: "sample",
   },
   {
-    id: "invalid/?content=" + "x".repeat(2_000),
+    id: `invalid/?content=${"x".repeat(2_000)}`,
+    loggedId: null,
+    idShape: "other",
+    hidden: null,
+    variant: null,
+  },
+  {
+    id: "Example private display name",
     loggedId: null,
     idShape: "other",
     hidden: null,
@@ -56,6 +59,7 @@ it.each([
       },
       logger,
       defaultLocale,
+      "chat-selected-skill",
     );
 
     expect(result).toMatchObject({
@@ -71,7 +75,15 @@ it.each([
         existsHidden: hidden,
         variantId: variant,
         hasExplicitVariant: variant !== null,
+        refusalDetail: {
+          source: "chat-selected-skill",
+          containsWhitespace: id.includes(" "),
+          containsPathSeparator: id.includes("/"),
+        },
       }),
     );
+    if (loggedId === null) {
+      expect(JSON.stringify(warn.mock.calls)).not.toContain(id);
+    }
   },
 );

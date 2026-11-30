@@ -450,6 +450,7 @@ export async function tanstackLoader({
             user,
             logger,
             locale,
+            "chat-selected-skill",
           )
         : Promise.resolve(null),
     ]);
@@ -526,6 +527,7 @@ export async function tanstackLoader({
       user,
       logger,
       locale,
+      "chat-default-skill",
     );
     if (defaultSkillResult.success) {
       initialSkillData = defaultSkillResult.data;

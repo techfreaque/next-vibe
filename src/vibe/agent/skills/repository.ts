@@ -938,6 +938,7 @@ export class SkillsRepository {
     user: JwtPayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
+    source?: "single-skill-endpoint" | "chat-selected-skill" | "chat-default-skill",
   ): Promise<ResponseType<SkillGetResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -1090,6 +1091,11 @@ export class SkillsRepository {
           existsHidden: hidden?.ownershipType ?? null,
           matchesKnownModelId: Object.hasOwn(chatModelOptionsIndex, skillId),
           isPublic: user.isPublic,
+          refusalDetail: {
+            source: source ?? null,
+            containsWhitespace: /\s/.test(skillId),
+            containsPathSeparator: /[/\\]/.test(skillId),
+          },
         });
         return fail({
           message: t("id.get.errors.notFound.title"),
