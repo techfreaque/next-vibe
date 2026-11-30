@@ -1058,13 +1058,23 @@ export function generateRoleFilteredRequestSchema<F>(
   field: F,
   userRoles: readonly (typeof UserPermissionRoleValue)[],
   platform: Platform,
-): InferSchemaFromField<F, FieldUsage.RequestData> {
-  return generateSchemaForUsage<F, FieldUsage.RequestData>(
+  definitionSchema: z.ZodType,
+): z.ZodType {
+  const schema: z.ZodType = generateSchemaForUsage<F, FieldUsage.RequestData>(
     field,
     FieldUsage.RequestData,
     userRoles,
     platform,
   );
+  // Definition-level cross-field checks run on the filtered values, so a
+  // hidden field cannot satisfy an endpoint's requirement.
+  const checks = definitionSchema.def.checks;
+  return checks?.length
+    ? schema.clone({
+        ...schema.def,
+        checks: [...new Set([...(schema.def.checks ?? []), ...checks])],
+      })
+    : schema;
 }
 
 /**

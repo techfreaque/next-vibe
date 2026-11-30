@@ -384,6 +384,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       endpoint.fields,
       permissionRoles,
       platform,
+      endpoint.requestSchema,
     );
 
     // 3a. Apply pre-parse requestDefaults — runs BEFORE validation so the patch

@@ -1,4 +1,6 @@
-import { describe, expect, it, spyOn } from "bun:test";
+import { describe, expect, it, mock, spyOn } from "bun:test";
+import type { CreateApiEndpointAny } from "next-vibe/core/definition/endpoint-base";
+import { createGenericHandler } from "next-vibe/core/route/handler";
 import {
   DefaultFolderId,
   makeHeadlessContext,
@@ -11,6 +13,7 @@ import {
 import * as dispatch from "next-vibe/execute-tool/repository/run-endpoint-by-name";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import { ChatModelId } from "../models";
 import { AbortReason, StreamAbortError } from "../repository/core/constants";
@@ -40,6 +43,32 @@ describe("ai-run model source", () => {
         );
       }
     }
+  });
+
+  it("applies the definition refinement after model is filtered on MCP", async () => {
+    const handler = mock(async () => success({}));
+    const run = createGenericHandler<CreateApiEndpointAny>({
+      endpoint: POST,
+      handler,
+    });
+    const result = await run({
+      data: POST.requestSchema.parse(POST.examples.requests.simple),
+      urlPathParams: {},
+      user: {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      locale: "en-US",
+      logger: createEndpointLogger(false, "en-US"),
+      platform: Platform.MCP,
+      toolExecutionContext: makeHeadlessContext(undefined, undefined, "UTC"),
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    expect(handler).not.toHaveBeenCalled();
   });
 
   it("rejects direct dispatch before executing pre-calls", async () => {
@@ -114,7 +143,10 @@ describe("ai-run task deadline", () => {
         return success({});
       },
     );
-    const stream = spyOn(AiStreamRepository, "createAiStream").mockResolvedValue(
+    const stream = spyOn(
+      AiStreamRepository,
+      "createAiStream",
+    ).mockResolvedValue(
       fail({
         message: t("info.taskWatchdog"),
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -143,7 +175,11 @@ describe("ai-run task deadline", () => {
         locale: "en-US",
         t,
         logger,
-        toolExecutionContext: makeHeadlessContext(abort.signal, undefined, "UTC"),
+        toolExecutionContext: makeHeadlessContext(
+          abort.signal,
+          undefined,
+          "UTC",
+        ),
       });
     try {
       expect(await invoke()).toMatchObject({

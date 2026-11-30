@@ -83,6 +83,7 @@ export async function validateBeforeConfirmation(params: {
     endpoint.fields,
     filterUserPermissionRoles(ctx.user.roles),
     ctx.platform,
+    endpoint.requestSchema,
   );
   const result = validateHandlerRequestData(
     { requestSchema, requestUrlPathParamsSchema: urlSchema },
