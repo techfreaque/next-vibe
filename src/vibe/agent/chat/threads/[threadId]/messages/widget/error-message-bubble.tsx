@@ -174,6 +174,9 @@ export function ErrorMessageBubble({
         actor: user.isPublic ? "guest" : "account",
         retriesAvailable: canRetry,
         continuesAvailable: canContinue,
+        messageCreatedAheadOfClient: ageMs < 0,
+        hasStructuredStreamMetadata:
+          message.metadata?.streamError !== undefined,
       },
       ageMs,
       // A credit refusal bubble is one class per error key: the translated

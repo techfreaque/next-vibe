@@ -265,7 +265,11 @@ export class LeadTrackingRepository {
         createdAt: engagementData.createdAt,
       });
     } catch (error) {
-      logger.error("Engagement record error", parseError(error).message);
+      logger.error("Engagement record error", {
+        engagementType: data.engagementType,
+        hasCampaign: Boolean(data.campaignId),
+        error: parseError(error).message,
+      });
       return fail({
         message: t("tracking.errors.default"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
@@ -742,6 +746,16 @@ export class LeadTrackingRepository {
             newLeadId: leadId,
           });
         } else {
+          logger.warn(
+            "[LeadTracking] Engagement lead provisioning returned no identity",
+            {
+              engagementType: data.engagementType,
+              actor: user.isPublic ? "guest" : "signed-in",
+              errorKey: anonymousLeadResult.success
+                ? null
+                : anonymousLeadResult.errorType.errorKey,
+            },
+          );
           return fail({
             message: t("tracking.errors.default"),
             errorType: ErrorResponseTypes.INTERNAL_ERROR,

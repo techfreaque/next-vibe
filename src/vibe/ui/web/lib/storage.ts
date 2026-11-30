@@ -581,6 +581,11 @@ export type LargeStoreResult<T> = { ok: true; value: T } | LargeStoreFailure;
 
 interface LargeStoreFailure {
   ok: false;
+  transaction?: {
+    requestSucceeded: boolean;
+    elapsedMs: number;
+    durability: IDBTransactionDurability;
+  };
   error: Error | string;
   stage?:
     | "open-call"
@@ -715,10 +720,15 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
     }
     return new Promise<LargeStoreResult<true>>((resolve) => {
       try {
+        const transactionStartedAt = performance.now();
         const tx = db.value.transaction(IDB_STORE, "readwrite");
         const store = tx.objectStore(IDB_STORE);
         const request =
           mode === "put" ? store.put(value, key) : store.delete(key);
+        let requestSucceeded = false;
+        request.addEventListener("success", () => {
+          requestSucceeded = true;
+        });
         // A request error bubbles to the transaction before tx.error is set.
         // Preserve the actual DOMException instead of reporting UnknownError.
         request.addEventListener("error", () =>
@@ -737,6 +747,11 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
             ok: false,
             error: domError(tx.error, "transaction aborted"),
             stage: "transaction-abort",
+            transaction: {
+              requestSucceeded,
+              elapsedMs: Math.round(performance.now() - transactionStartedAt),
+              durability: tx.durability,
+            },
           }),
         );
         tx.addEventListener("error", () =>
@@ -833,6 +848,11 @@ async function reportIdb(
     extra: {
       indexedDbStage: failure.stage ?? null,
       fallbackValueFound: fallbackValueFound ?? null,
+      ...(failure.transaction && {
+        indexedDbRequestSucceeded: failure.transaction.requestSucceeded,
+        indexedDbTransactionElapsedMs: failure.transaction.elapsedMs,
+        indexedDbDurability: failure.transaction.durability,
+      }),
     },
   });
 }

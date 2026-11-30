@@ -101,6 +101,8 @@ export function trackOnboarding(
           durationMs: Date.now() - startedAt,
           reason: result.message,
           causeKey: result.cause?.errorType.errorKey,
+          hasRequestId: requestId !== undefined,
+          retriedWithNewRequestId: firstRequestId !== requestId,
           online: isOnline(),
           visibilityState: getVisibilityState(),
         });
