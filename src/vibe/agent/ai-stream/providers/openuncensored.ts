@@ -266,14 +266,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   private priceUsage(
     usage: ReturnType<typeof readBillableUsage>,
     rates: HostPriceLookup["rates"],
-    finishReason?: string,
   ): { cost: number | null; estimatedCost: number | null } {
-    // A stalled/errored stream (ReadTimeout) never gets a final usage chunk;
-    // price its estimated partial output at the host/listed tariff so billing
-    // uses the known rate without claiming exact upstream invoice cost.
-    const erroredPartialEstimate =
-      finishReason === "error" && usage.estimatedOutput;
-    if (!usage.usageReported && !erroredPartialEstimate) {
+    // A stream can deliver output and finish normally or at a length limit
+    // without sending the usage chunk. Price the estimates at the known rate
+    // and keep them separate from exact upstream cost.
+    if (!usage.usageReported && !usage.estimatedOutput) {
       return { cost: null, estimatedCost: null };
     }
     if (rates) {
@@ -560,7 +557,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
             const pricing =
               typeof reportedCost === "number"
                 ? { cost: reportedCost, estimatedCost: null }
-                : this.priceUsage(tokens, rates, part.finishReason.unified);
+                : this.priceUsage(tokens, rates);
             const {
               inputTokens,
               outputTokens,

@@ -608,12 +608,21 @@ describe("OpenUncensored chat model", () => {
     });
   });
 
-  it.each([false, true])("keeps delivered text billable with incomplete usage (reported: %s)", async (usageReported) => {
+  it.each([
+    { finishReason: "length", usageReported: false },
+    { finishReason: "stop", usageReported: true },
+  ])("prices delivered output at the serving tariff with incomplete usage ($finishReason)", async ({
+    finishReason,
+    usageReported,
+  }) => {
     if (!BILLING_ROUTE) {
       expect.unreachable("missing OpenUncensored GLM 5.3 route");
     }
+    const modelId = BILLING_ROUTE.providerModel;
     const chunk = {
-      choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: "stop" }],
+      choices: [
+        { index: 0, delta: { content: "Hi" }, finish_reason: finishReason },
+      ],
     };
     const usageChunk = usageReported
       ? 'data: {"choices":[],"usage":{"prompt_tokens":12}}\n\n'
@@ -622,34 +631,41 @@ describe("OpenUncensored chat model", () => {
       logger,
       fakeFetch(
         [],
-        () =>
-          new Response(`data: ${JSON.stringify(chunk)}\n\n${usageChunk}data: [DONE]\n\n`, {
-            headers: { "content-type": "text/event-stream" },
-          }),
+        ({ url }) =>
+          url.endsWith("/chat/completions")
+            ? new Response(
+                `data: ${JSON.stringify(chunk)}\n\n${usageChunk}data: [DONE]\n\n`,
+                {
+                  headers: {
+                    "content-type": "text/event-stream",
+                    "x-ou-provider": "served-host",
+                  },
+                },
+              )
+            : Response.json({
+                id: modelId,
+                providers: [
+                  {
+                    name: "served-host",
+                    status: "online",
+                    pricing: { input_per_mtok: 1, output_per_mtok: 2 },
+                  },
+                ],
+              }),
       ),
       undefined,
       BILLING_ROUTE,
     );
     const result = streamText({
-      model: provider.chat(BILLING_ROUTE.providerModel),
+      model: provider.chat(modelId),
       prompt: "Hi",
     });
     expect(await result.text).toBe("Hi");
     const usage = await result.usage;
     const metadata = await result.providerMetadata;
+    const expectedCost = ((usage.inputTokens ?? 0) + 2) / 1_000_000;
+    expect(await result.finishReason).toBe(finishReason);
     expect(usage.outputTokens).toBe(1);
-    expect(readStepUpstreamCost(metadata).reportedUsage).toMatchObject({
-      estimatedOutput: true,
-      usageReported,
-      usageComplete: false,
-      streamFailureEvidence: {
-        endKind: "finish",
-        receivedUsage: usageReported,
-        reportedInputTokens: usageReported ? 12 : null,
-        reportedOutputTokens: null,
-      },
-    });
-
     const warn = mock<typeof logger.warn>();
     const charge = TokenAccumulator.chargeSingleCall(
       BILLING_ROUTE,
@@ -662,11 +678,32 @@ describe("OpenUncensored chat model", () => {
       metadata,
       { ...logger, warn },
     );
+    const upstream = readStepUpstreamCost(metadata);
+    expect(upstream.costUsd).toBeNull();
+    expect(upstream.metadataProvider).toBe(ApiProvider.OPENUNCENSORED);
+    expect(
+      isJsonRecord(upstream.reportedUsage)
+        ? upstream.reportedUsage.estimatedCost
+        : null,
+    ).toBeCloseTo(expectedCost, 12);
+    expect(upstream.reportedUsage).toMatchObject({
+      estimatedOutput: true,
+      usageReported,
+      usageComplete: false,
+      hostPriceStatus: "found",
+      streamFailureEvidence: {
+        endKind: "finish",
+        receivedUsage: usageReported,
+        reportedInputTokens: usageReported ? 12 : null,
+        reportedOutputTokens: null,
+      },
+    });
+
+    expect(charge.upstreamCost?.billingBasis).toBe("token_price");
+    expect(charge.upstreamCost?.fallbackCostUsd).toBeCloseTo(expectedCost, 12);
     expect(charge.credits).toBeGreaterThan(0);
     expect(warn.mock.calls[0]?.[0]).toBe(
-      usageReported
-        ? "[AI Stream] OpenUncensored token usage incomplete - billing estimated usage"
-        : "[AI Stream] Upstream cost missing for step - billing fallback price",
+      "[AI Stream] OpenUncensored token usage incomplete - billing estimated usage",
     );
   });
 
