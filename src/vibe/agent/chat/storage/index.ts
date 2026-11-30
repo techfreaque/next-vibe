@@ -38,6 +38,13 @@ export interface FileMetadata {
   messageId?: string;
 }
 
+export interface FileListOptions {
+  strict?: boolean;
+  signal?: AbortSignal;
+  /** Only return files uploaded after this cutoff. */
+  uploadedAfter?: Date;
+}
+
 export interface StorageAdapter {
   /**
    * Upload a file and return its metadata and URL
@@ -123,7 +130,7 @@ export interface StorageAdapter {
    */
   listFilesByThread(
     threadId: string,
-    options?: { strict?: boolean; signal?: AbortSignal },
+    options?: FileListOptions,
   ): Promise<FileMetadata[]>;
 
   /**

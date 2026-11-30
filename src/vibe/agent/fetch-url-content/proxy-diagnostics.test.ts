@@ -550,6 +550,13 @@ describe("Scrappey proxy failures", () => {
             upstreamStatus: 200,
             targetStatusCode: statusCode,
             solutionVerified: verified,
+            scrapeCallerContext: {
+              hasAssistantTurn: false,
+              hasToolMessage: false,
+              headless: true,
+              relayReceiver: false,
+              subAgent: false,
+            },
             phases: [
               expect.objectContaining({
                 targetUrlEvidence: verified

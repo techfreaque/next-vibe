@@ -138,7 +138,7 @@ type ScrappeyAttemptResult = FetchResult<ScrappeyResponse> &
 
 interface CacheLookupEvidence {
   elapsedMs: number;
-  outcome: "hit" | "miss" | "deadline";
+  outcome: "hit" | "miss" | "deadline" | "read-failed";
 }
 
 /**
@@ -206,6 +206,7 @@ const CACHE_LOOKUP_DEADLINE_MS = 2_000;
 
 /** Virtual threadId namespace for URL cache - never a real chat thread */
 const CACHE_THREAD_ID = "url-fetch-cache";
+const CACHE_READ_FAILED = Symbol("URL cache read failed");
 
 // ─── Cache helpers ────────────────────────────────────────────────────────────
 
@@ -220,27 +221,24 @@ function cacheFilename(url: string): string {
 async function readFromCache(
   url: string,
   signal: AbortSignal,
-): Promise<string | null> {
+): Promise<string | null | typeof CACHE_READ_FAILED> {
   try {
     const adapter = getStorageAdapter();
     const filename = cacheFilename(url);
-    const freshSince = Date.now() - CACHE_TTL_MS;
+    const freshSince = new Date(Date.now() - CACHE_TTL_MS);
 
     // The adapter stores files under a generated id - match on the original
-    // filename and take the newest entry still inside the TTL.
+    // filename. S3 skips expired entries before fetching individual metadata.
     const files = await adapter.listFilesByThread(CACHE_THREAD_ID, {
       signal,
       strict: true,
+      uploadedAfter: freshSince,
     });
     if (signal.aborted) {
       return null;
     }
     const metadata = files
-      .filter(
-        (file) =>
-          file.originalFilename === filename &&
-          file.uploadedAt.getTime() > freshSince,
-      )
+      .filter((file) => file.originalFilename === filename)
       .toSorted((a, b) => b.uploadedAt.getTime() - a.uploadedAt.getTime())[0];
     if (!metadata) {
       return null;
@@ -248,19 +246,19 @@ async function readFromCache(
 
     const base64 = await adapter.readFileAsBase64(metadata.id, CACHE_THREAD_ID);
     if (!base64) {
-      return null;
+      return CACHE_READ_FAILED;
     }
 
     return Buffer.from(base64, "base64").toString("utf-8");
   } catch {
-    return null;
+    return CACHE_READ_FAILED;
   }
 }
 
 /** Undefined means the cache deadline expired and the scrape can start. */
 async function readFromCacheWithinBudget(
   url: string,
-): Promise<string | null | undefined> {
+): Promise<string | null | typeof CACHE_READ_FAILED | undefined> {
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<undefined>((resolve) => {
@@ -481,7 +479,14 @@ class FetchUrlService {
     const cached = await readFromCacheWithinBudget(url);
     const cacheLookup: CacheLookupEvidence = {
       elapsedMs: Math.round(performance.now() - cacheStartedAt),
-      outcome: cached === undefined ? "deadline" : cached === null ? "miss" : "hit",
+      outcome:
+        cached === undefined
+          ? "deadline"
+          : cached === CACHE_READ_FAILED
+            ? "read-failed"
+            : cached === null
+              ? "miss"
+              : "hit",
     };
     if (typeof cached === "string") {
       return {
@@ -1011,6 +1016,13 @@ export class FetchUrlContentRepository {
     const targetHost = URL.canParse(url) ? new URL(url).hostname : null;
     const phases =
       result.scraperAttempts?.map((attempt) => ({ ...attempt })) ?? [];
+    const scrapeCallerContext = {
+      hasAssistantTurn: !!toolExecutionContext.aiMessageId,
+      hasToolMessage: !!toolExecutionContext.currentToolMessageId,
+      headless: toolExecutionContext.headless === true,
+      relayReceiver: toolExecutionContext.relayReceiver === true,
+      subAgent: toolExecutionContext.subAgentDepth > 0,
+    };
 
     if (!result.ok) {
       // ONE row per failed tool call, after the fallback mode ran: the top
@@ -1024,6 +1036,7 @@ export class FetchUrlContentRepository {
         attemptCount: result.scraperAttempts?.length ?? 0,
         phases,
         cacheLookup: result.cacheLookup && { ...result.cacheLookup },
+        scrapeCallerContext,
         error: result.error,
         isTimeout: result.isTimeout ?? false,
         isCallerError: result.isCallerError ?? false,
@@ -1099,6 +1112,7 @@ export class FetchUrlContentRepository {
         browserTargetStatus: recoveredFrom.targetStatusCode ?? null,
         phases,
         cacheLookup: result.cacheLookup && { ...result.cacheLookup },
+        scrapeCallerContext,
         elapsedMs: Date.now() - startedAt,
       });
     }

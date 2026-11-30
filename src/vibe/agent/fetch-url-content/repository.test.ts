@@ -63,6 +63,32 @@ it("continues to Scrappey when an optional cache lookup does not finish", async 
       scraperAttempts: [{ mode: "browser", failureStage: "target-status" }],
     });
     expect(listCacheFiles.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+    expect(listCacheFiles.mock.calls[0]?.[1]?.uploadedAfter).toBeInstanceOf(Date);
+    expect(scraper).toHaveBeenCalledTimes(1);
+  } finally {
+    listCacheFiles.mockRestore();
+    scraper.mockRestore();
+  }
+});
+
+it("distinguishes a cache read failure from an ordinary miss", async () => {
+  const listCacheFiles = spyOn(
+    getStorageAdapter(),
+    "listFilesByThread",
+  ).mockRejectedValue(new Error("storage fixture unavailable"));
+  const scraper = spyOn(globalThis, "fetch").mockResolvedValue(
+    Response.json({ solution: { statusCode: 404, verified: true } }),
+  );
+  try {
+    const result = await FetchUrlContentRepository.getFetchUrlService().fetchUrl(
+      "https://example.test/item",
+      globalThis.fetch,
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      targetStatusCode: 404,
+      cacheLookup: { outcome: "read-failed" },
+    });
     expect(scraper).toHaveBeenCalledTimes(1);
   } finally {
     listCacheFiles.mockRestore();

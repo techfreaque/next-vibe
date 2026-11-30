@@ -13,6 +13,7 @@ import { v4 as uuidv4 } from "uuid";
 import { agentEnv } from "../../env";
 import type {
   ByteRange,
+  FileListOptions,
   FileMetadata,
   StorageAdapter,
   StoredFileContent,
@@ -396,7 +397,7 @@ export class LocalStorageAdapter implements StorageAdapter {
 
   async listFilesByThread(
     threadId: string,
-    options?: { strict?: boolean; signal?: AbortSignal },
+    options?: FileListOptions,
   ): Promise<FileMetadata[]> {
     if (agentEnv.CHAT_STORAGE_TYPE !== "filesystem") {
       return [];
@@ -423,7 +424,12 @@ export class LocalStorageAdapter implements StorageAdapter {
           });
           const metadata = JSON.parse(raw) as FileMetadata;
           metadata.uploadedAt = new Date(metadata.uploadedAt);
-          results.push(metadata);
+          if (
+            !options?.uploadedAfter ||
+            metadata.uploadedAt > options.uploadedAfter
+          ) {
+            results.push(metadata);
+          }
         } catch (error) {
           if (options?.strict && !this.isMissing(parseError(error))) {
             return Promise.reject(error);

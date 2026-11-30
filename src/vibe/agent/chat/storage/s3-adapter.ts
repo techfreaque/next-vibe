@@ -19,6 +19,7 @@ import { RunningTaskRegistry } from "../../../tasks/watchdog/registry";
 import { agentEnv } from "../../env";
 import type {
   ByteRange,
+  FileListOptions,
   FileMetadata,
   StorageAdapter,
   StoredFileContent,
@@ -428,7 +429,7 @@ export class S3StorageAdapter implements StorageAdapter {
 
   async listFilesByThread(
     threadId: string,
-    options?: { strict?: boolean; signal?: AbortSignal },
+    options?: FileListOptions,
   ): Promise<FileMetadata[]> {
     if (agentEnv.CHAT_STORAGE_TYPE !== "s3") {
       return [];
@@ -441,6 +442,11 @@ export class S3StorageAdapter implements StorageAdapter {
       const { keys } = await this.listAllKeys(prefix, {
         maxKeys: ATTACHMENT_LIST_PAGE_SIZE,
         signal: options?.signal,
+        // Listings can round LastModified down to a whole second. The
+        // metadata timestamp below applies the exact cache cutoff.
+        modifiedAfter: options?.uploadedAfter
+          ? new Date(options.uploadedAfter.getTime() - 1_000)
+          : undefined,
       });
 
       for (const key of keys) {
@@ -448,7 +454,11 @@ export class S3StorageAdapter implements StorageAdapter {
           continue;
         }
         const metadata = await this.readMetadataObject(key, options);
-        if (metadata) {
+        if (
+          metadata &&
+          (!options?.uploadedAfter ||
+            metadata.uploadedAt > options.uploadedAfter)
+        ) {
           results.push(metadata);
         }
         await yieldToEventLoop();
@@ -485,7 +495,12 @@ export class S3StorageAdapter implements StorageAdapter {
    */
   private async listAllKeys(
     prefix: string,
-    options?: { delimiter?: string; maxKeys?: number; signal?: AbortSignal },
+    options?: {
+      delimiter?: string;
+      maxKeys?: number;
+      signal?: AbortSignal;
+      modifiedAfter?: Date;
+    },
   ): Promise<{ keys: string[]; prefixes: string[] }> {
     const keys: string[] = [];
     const prefixes: string[] = [];
@@ -503,7 +518,12 @@ export class S3StorageAdapter implements StorageAdapter {
         { abortSignal: options?.signal },
       );
       for (const obj of response.Contents ?? []) {
-        if (obj.Key) {
+        if (
+          obj.Key &&
+          (!options?.modifiedAfter ||
+            !obj.LastModified ||
+            obj.LastModified > options.modifiedAfter)
+        ) {
           keys.push(obj.Key);
         }
       }

@@ -101,6 +101,7 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "sampledSpanMs",
   "proxyElapsedMs",
   "cacheLookup",
+  "scrapeCallerContext",
   "deadlineFired",
   "timeoutProgress",
   "promptToolHistory",

@@ -51,6 +51,66 @@ test("attachment namespace listing bounds each page and follows continuation tok
   }
 });
 
+test("URL cache listing skips expired S3 metadata before fetching it", async () => {
+  const cutoff = new Date("2026-11-30T14:00:00.100Z");
+  const metadataRequests: string[] = [];
+  const fresh = "2026-11-30T14:01:00Z";
+  const boundary = "2026-11-30T14:00:00.400Z";
+  const expired = "2026-11-30T13:59:00Z";
+  const prefix = "chat-attachments/url-fetch-cache/.metadata/";
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const url = new URL(request.url);
+      if (url.searchParams.has("list-type")) {
+        const contents = [
+          `<Contents><Key>${prefix}old.json</Key><LastModified>${expired}</LastModified></Contents>`,
+          `<Contents><Key>${prefix}new.json</Key><LastModified>${fresh}</LastModified></Contents>`,
+          `<Contents><Key>${prefix}boundary.json</Key><LastModified>2026-11-30T14:00:00Z</LastModified></Contents>`,
+          `<Contents><Key>${prefix}no-timestamp.json</Key></Contents>`,
+        ].join("");
+        return new Response(
+          `<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><IsTruncated>false</IsTruncated>${contents}</ListBucketResult>`,
+          { headers: { "Content-Type": "application/xml" } },
+        );
+      }
+      const id = url.pathname.split("/").at(-1)?.replace(/\.json$/, "") ?? "";
+      metadataRequests.push(id);
+      return Response.json({
+        id,
+        filename: `${id}.md`,
+        originalFilename: "cache-entry.md",
+        mimeType: "text/markdown",
+        size: 16,
+        threadId: "url-fetch-cache",
+        uploadedAt: id === "new" ? fresh : id === "boundary" ? boundary : expired,
+      });
+    },
+  });
+  void mock.module("../../env", () => ({
+    agentEnv: {
+      CHAT_STORAGE_TYPE: "s3",
+      S3_ENDPOINT: server.url.origin,
+      S3_REGION: "us-east-1",
+      S3_BUCKET: "fixture-media",
+      S3_ACCESS_KEY_ID: "fixture-access-key",
+      S3_SECRET_ACCESS_KEY: "fixture-secret-key",
+    },
+  }));
+  try {
+    const { S3StorageAdapter } = await import("./s3-adapter");
+    const adapter = new S3StorageAdapter();
+    const files = await adapter.listFilesByThread("url-fetch-cache", {
+      uploadedAfter: cutoff,
+    });
+    expect(files.map(({ id }) => id)).toEqual(["new", "boundary"]);
+    expect(metadataRequests).toEqual(["new", "boundary", "no-timestamp"]);
+  } finally {
+    await server.stop(true);
+  }
+});
+
 test("readFileBytes returns raw bytes and metadata with a single metadata read", async () => {
   const fileBytes = new Uint8Array([0, 1, 2, 250, 251, 252, 253, 254, 255]);
   const paths: string[] = [];
