@@ -18,6 +18,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
 import { PROVIDER_SETUP_INSTRUCTIONS } from "../../env-availability";
+import { SearchProvider } from "../enum";
+import { type RawSearchResultAge, readSearchResultAge } from "../result-age";
 import type { YepSearchGetResponseOutput } from "./definition";
 import type { YepT } from "./i18n";
 
@@ -35,7 +37,7 @@ interface YepApiResult {
     title?: string | null;
     description?: string | null;
     highlights?: string[] | null;
-    publish_time?: string | null;
+    publish_time?: RawSearchResultAge;
     site_name?: string | null;
   };
 }
@@ -232,7 +234,7 @@ export class YepSearchRepository {
       }
 
       const data = (await response.json()) as YepApiResponse;
-      return success({ results: this.parseResults(data) });
+      return success({ results: this.parseResults(data, logger) });
     } catch (error) {
       clearTimeout(timeoutId);
       const isTimeout = error instanceof Error && error.name === "AbortError";
@@ -255,7 +257,10 @@ export class YepSearchRepository {
   /**
    * Parse and normalize API results
    */
-  static parseResults(data: YepApiResponse): YepSearchResult[] {
+  static parseResults(
+    data: YepApiResponse,
+    logger: EndpointLogger,
+  ): YepSearchResult[] {
     const results: YepSearchResult[] = [];
     for (const result of data.results ?? []) {
       const fields = result.fields;
@@ -268,7 +273,12 @@ export class YepSearchRepository {
         title: this.sanitizeText(fields.title ?? fields.url),
         url: fields.url,
         snippet: this.sanitizeText(snippet),
-        age: fields.publish_time ?? undefined,
+        age: readSearchResultAge(
+          fields.publish_time,
+          logger,
+          SearchProvider.YEP,
+          "publish_time",
+        ),
         source: fields.site_name ?? undefined,
       });
     }

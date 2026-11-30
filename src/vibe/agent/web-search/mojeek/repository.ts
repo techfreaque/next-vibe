@@ -18,6 +18,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
 import { PROVIDER_SETUP_INSTRUCTIONS } from "../../env-availability";
+import { SearchProvider } from "../enum";
+import { type RawSearchResultAge, readSearchResultAge } from "../result-age";
 import type { MojeekSearchGetResponseOutput } from "./definition";
 import type { MojeekT } from "./i18n";
 
@@ -32,7 +34,7 @@ interface MojeekApiResult {
   title?: string;
   url?: string;
   desc?: string;
-  date?: string;
+  date?: RawSearchResultAge;
 }
 interface MojeekApiResponse {
   response?: {
@@ -242,7 +244,7 @@ export class MojeekSearchRepository {
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
       }
-      return success({ results: this.parseResults(data) });
+      return success({ results: this.parseResults(data, logger) });
     } catch (error) {
       clearTimeout(timeoutId);
       const isTimeout = error instanceof Error && error.name === "AbortError";
@@ -265,7 +267,10 @@ export class MojeekSearchRepository {
   /**
    * Parse and normalize API results
    */
-  static parseResults(data: MojeekApiResponse): MojeekSearchResult[] {
+  static parseResults(
+    data: MojeekApiResponse,
+    logger: EndpointLogger,
+  ): MojeekSearchResult[] {
     const results: MojeekSearchResult[] = [];
     for (const result of data.response?.results ?? []) {
       if (!result.url) {
@@ -275,7 +280,12 @@ export class MojeekSearchRepository {
         title: this.sanitizeText(result.title ?? result.url),
         url: result.url,
         snippet: this.sanitizeText(result.desc ?? ""),
-        age: result.date,
+        age: readSearchResultAge(
+          result.date,
+          logger,
+          SearchProvider.MOJEEK,
+          "date",
+        ),
       });
     }
     return results;

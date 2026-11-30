@@ -1,12 +1,16 @@
 "use client";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { parseError } from "next-vibe/core/utils/parse-error";
+import {
+  isBrowserNetworkLossMessage,
+  parseError,
+} from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { UserPermissionRoleValue } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { getReferrer } from "next-vibe/ui/lib/dom";
 import { getCurrentOrigin } from "next-vibe/ui/lib/location";
+import { isOnline } from "next-vibe/ui/lib/media";
 import { executeQuery } from "next-vibe/unified-ui/hooks/query-executor";
 import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
@@ -61,9 +65,59 @@ export function defaultVariantOf<T extends SeedVariant>(
   return variants.find((v) => v.isDefault) ?? variants[0] ?? null;
 }
 
+/** Pause before the one retry of a favorite create that never got an answer. */
+const FAVORITE_RETRY_DELAY_MS = 1500;
+
+function wait(ms: number): Promise<void> {
+  return new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
 /**
- * Create one favorite per given variant of a skill. One failed create never
- * aborts the rest: it is logged with context and skipped.
+ * Worth one more try: the request never got an answer ("Failed to fetch",
+ * "Load failed") or the server/proxy failed with a 5xx. Validation and
+ * permission refusals fail the same way again.
+ */
+function isRetryableFavoriteFailure(failure: {
+  message: string;
+  errorType: { errorKey: string; errorCode: number };
+}): boolean {
+  return (
+    isBrowserNetworkLossMessage(failure.message) ||
+    failure.errorType.errorKey === "errorTypes.http_error" ||
+    failure.errorType.errorCode >= 500
+  );
+}
+
+/**
+ * A create whose response was lost may still have stored the favorite.
+ * Look it up before creating it again, so a retry never duplicates a card.
+ */
+async function findStoredFavorite(
+  skillId: string,
+  deps: SeedDeps,
+): Promise<SeededFavorite | null> {
+  const response = await apiClient.fetch(
+    favoritesDefinition.GET,
+    deps.logger,
+    deps.user,
+    {},
+    undefined,
+    deps.locale,
+  );
+  if (!response.success) {
+    return null;
+  }
+  const stored = response.data.favorites.find((f) => f.skillId === skillId);
+  return stored ? { id: stored.id, skillId: stored.skillId } : null;
+}
+
+/**
+ * Create one favorite per given variant of a skill. A create that never got
+ * an answer is retried once after a short pause (after checking the first
+ * one did not land). One failed create never aborts the rest: it is logged
+ * with context and skipped.
  */
 export async function addSkillFavorites({
   skillId,
@@ -80,8 +134,10 @@ export async function addSkillFavorites({
   const created: SeededFavorite[] = [];
   for (const variant of variants) {
     const merged = formatSkillId(skillId, variant.id);
-    try {
-      const result = await apiClient.mutate(
+    const createOnce = (): ReturnType<
+      typeof apiClient.mutate<typeof favoriteCreateDefinitions.POST>
+    > =>
+      apiClient.mutate(
         favoriteCreateDefinitions.POST,
         logger,
         user,
@@ -104,6 +160,38 @@ export async function addSkillFavorites({
         undefined,
         locale,
       );
+    let attempts = 1;
+    try {
+      let result = await createOnce();
+      const firstFailure = result.success ? null : result;
+      if (firstFailure && isRetryableFavoriteFailure(firstFailure)) {
+        await wait(FAVORITE_RETRY_DELAY_MS);
+        const stored = await findStoredFavorite(merged, deps);
+        if (stored) {
+          logger.info(
+            "Onboarding: favorite was stored despite a lost response",
+            {
+              component: "SelectorOnboarding",
+              operation: "addSkillFavorites",
+              skillId: merged,
+              firstReason: firstFailure.message,
+            },
+          );
+          created.push(stored);
+          continue;
+        }
+        attempts = 2;
+        result = await createOnce();
+        if (result.success) {
+          logger.info("Onboarding: favorite added on retry", {
+            component: "SelectorOnboarding",
+            operation: "addSkillFavorites",
+            skillId: merged,
+            firstReason: firstFailure.message,
+            firstErrorType: firstFailure.errorType.errorKey,
+          });
+        }
+      }
       if (result.success) {
         created.push({ id: result.data.id, skillId: merged });
       } else {
@@ -112,7 +200,11 @@ export async function addSkillFavorites({
           operation: "addSkillFavorites",
           skillId: merged,
           errorType: result.errorType.errorKey,
+          errorCode: result.errorType.errorCode,
           reason: result.message,
+          attempts,
+          retried: attempts > 1,
+          online: isOnline(),
         });
       }
     } catch (error) {
@@ -120,6 +212,8 @@ export async function addSkillFavorites({
         component: "SelectorOnboarding",
         operation: "addSkillFavorites",
         skillId: merged,
+        attempts,
+        online: isOnline(),
       });
     }
   }

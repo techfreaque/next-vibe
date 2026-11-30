@@ -58,6 +58,12 @@ export interface StorageFailure {
    * caller switched to an in-memory store and reports this once per page.
    */
   disabled?: boolean;
+  /**
+   * Browser environment of a disabled area (e.g. "android-webview",
+   * "instagram-webview"). Part of the message, so each environment groups
+   * into one error row instead of one row per route / first key.
+   */
+  environment?: string;
   /** Extra diagnostic context (e.g. which fallback took over). */
   extra?: Record<string, string | number | boolean | null>;
 }
@@ -111,9 +117,16 @@ export function reportStorageFailure(
     };
     if (failure.disabled) {
       // Values only live for this page view: data is lost on reload
+      const environment = failure.environment
+        ? ` (${failure.environment})`
+        : "";
       logger.error(
-        `[storage] ${failure.area} disabled by the browser, using in-memory storage for this page`,
-        { ...context, disabled: true },
+        `[storage] ${failure.area} disabled by the browser${environment}, using in-memory storage for this page`,
+        {
+          ...context,
+          disabled: true,
+          uaFamily: failure.environment ?? null,
+        },
       );
       return;
     }

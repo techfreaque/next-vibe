@@ -299,6 +299,42 @@ function foreignSourceEvidence(
 }
 
 /**
+ * Web Storage disabled by the browser (src/vibe/ui/web/lib/storage.ts): one
+ * row per environment (named in the message), area and failure kind. The
+ * route and the first key that touched storage are per page view and stay
+ * only on the stored sample.
+ */
+const STORAGE_DISABLED =
+  /^\[client\] \[storage\] (localStorage|sessionStorage) disabled by the browser \(([\w-]+)\)/;
+
+function storageDisabledEvidence(
+  message: string,
+  metadata: readonly LoggerMetadata[],
+): EvidenceValue[] | undefined {
+  const match = STORAGE_DISABLED.exec(message);
+  if (!match) {
+    return undefined;
+  }
+  const fields = new Map(
+    metadata.filter(isEvidenceRecord).flatMap((entry) => Object.entries(entry)),
+  );
+  const field = (key: string): EvidenceValue => {
+    const value = fields.get(key);
+    return typeof value === "string" ||
+      typeof value === "number" ||
+      typeof value === "boolean"
+      ? value
+      : null;
+  };
+  return [
+    match[1] ?? null,
+    match[2] ?? null,
+    field("errorName"),
+    field("disabledAreas"),
+  ];
+}
+
+/**
  * Fingerprint for high-volume reports with an explicit failure classification.
  * Legacy reports missing that classification keep the general fingerprint.
  */
@@ -308,6 +344,20 @@ export function fingerprintFromEvidence(
   message: string,
   metadata: readonly LoggerMetadata[],
 ): string | undefined {
+  const storageEvidence = storageDisabledEvidence(message, metadata);
+  if (storageEvidence) {
+    return createHash("sha256")
+      .update(
+        JSON.stringify([
+          "evidence",
+          "storage-disabled",
+          level,
+          storageEvidence,
+        ]),
+      )
+      .digest("base64url")
+      .slice(0, 16);
+  }
   const foreignEvidence = foreignSourceEvidence(message, metadata);
   if (foreignEvidence) {
     return createHash("sha256")

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 
+import { fingerprintFromEvidence } from "../../../logger/fingerprint-evidence";
 import type { EndpointLogger, LoggerMetadata } from "../../../logger/types";
 import {
+  classifyWebStorageEnvironment,
   createIndexedDbBackend,
   createLargeStorage,
   getLocalItem,
@@ -12,6 +14,7 @@ import {
   resetWebStorageFallbackForTests,
   setIndexedDbBackendForTests,
   setLocalItem,
+  type WebStorageEnvironment,
 } from "./storage";
 
 interface LoggedCall {
@@ -381,14 +384,33 @@ describe("setLocalItem quota failure", () => {
   });
 });
 
+const ALOHA_ANDROID_WEBVIEW =
+  "Mozilla/5.0 (Linux; Android 11; 21121119SG Build/RP1A.200720.011; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/151.0.7922.199 Mobile Safari/537.36 AlohaLite/1.7.3 AlohaBrowser/4.1.4";
+
+function installUserAgent(userAgent: string | undefined): void {
+  Object.defineProperty(globalThis, "navigator", {
+    value:
+      userAgent === undefined ? undefined : { userAgent, cookieEnabled: true },
+    configurable: true,
+    writable: true,
+  });
+}
+
 describe("localStorage disabled by the browser (null, Android WebView)", () => {
+  const realNavigator = globalThis.navigator;
   afterEach(() => {
     installLocalStorage(undefined);
     resetWebStorageFallbackForTests();
+    Object.defineProperty(globalThis, "navigator", {
+      value: realNavigator,
+      configurable: true,
+      writable: true,
+    });
   });
 
   it("reports once per page and keeps values in memory for the page view", () => {
     installLocalStorage(null);
+    installUserAgent(ALOHA_ANDROID_WEBVIEW);
     const calls: LoggedCall[] = [];
     const logger = createCapturingLogger(calls);
 
@@ -403,13 +425,54 @@ describe("localStorage disabled by the browser (null, Android WebView)", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0]?.level).toBe("error");
     expect(calls[0]?.message).toBe(
-      "[storage] localStorage disabled by the browser, using in-memory storage for this page",
+      "[storage] localStorage disabled by the browser (android-webview), using in-memory storage for this page",
     );
     expect(calls[0]?.context).toMatchObject({
       key: "theme_v2",
       operation: "open",
       disabled: true,
+      uaFamily: "android-webview",
+      disabledAreas: "localStorage",
+      errorName: "UnknownError",
     });
+  });
+
+  it("groups one environment into one row across routes and first keys", () => {
+    const sample = (route: string, key: string): string | undefined => {
+      installLocalStorage(null);
+      installUserAgent(ALOHA_ANDROID_WEBVIEW);
+      const calls: LoggedCall[] = [];
+      getLocalItem(key, createCapturingLogger(calls));
+      resetWebStorageFallbackForTests();
+      const call = calls[0];
+      if (!call) {
+        return undefined;
+      }
+      return fingerprintFromEvidence("error", null, `[client] ${call.message}`, [
+        { locale: "en-GLOBAL" },
+        call.context,
+        { route, userAgent: ALOHA_ANDROID_WEBVIEW },
+      ]);
+    };
+    const first = sample("/en-GLOBAL/story", "theme_v2");
+    expect(first).toBeDefined();
+    expect(sample("/de-DE/threads/private/new", "locale")).toBe(first);
+
+    installUserAgent(
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0.0.0",
+    );
+    installLocalStorage(null);
+    const calls: LoggedCall[] = [];
+    getLocalItem("theme_v2", createCapturingLogger(calls));
+    expect(calls[0]?.message).toContain("(instagram-webview)");
+    const instagram = fingerprintFromEvidence(
+      "error",
+      null,
+      `[client] ${calls[0]?.message ?? ""}`,
+      [calls[0]?.context ?? null],
+    );
+    expect(instagram).toBeDefined();
+    expect(instagram).not.toBe(first);
   });
 
   it("still uses real storage when it works", () => {
@@ -421,5 +484,48 @@ describe("localStorage disabled by the browser (null, Android WebView)", () => {
 
     expect(local.items.get("k")).toBe("v");
     expect(calls).toHaveLength(0);
+  });
+});
+
+const ENVIRONMENT_CASES: readonly (readonly [string, WebStorageEnvironment])[] =
+  [
+    [ALOHA_ANDROID_WEBVIEW, "android-webview"],
+    [
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8 Build/AP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/150.0.0.0 Mobile Safari/537.36 Instagram 350.0.0.0 Android",
+      "instagram-webview",
+    ],
+    [
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/480.0]",
+      "facebook-webview",
+    ],
+    [
+      "Mozilla/5.0 (Linux; Android 13; SM-A536B; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/150.0 Mobile Safari/537.36 musical_ly_2023",
+      "tiktok-webview",
+    ],
+    [
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
+      "ios-webview",
+    ],
+    [
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+      "safari",
+    ],
+    [
+      "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36",
+      "chromium",
+    ],
+    [
+      "Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0",
+      "firefox",
+    ],
+  ];
+
+describe("classifyWebStorageEnvironment", () => {
+  it.each(ENVIRONMENT_CASES)("classifies %s", (userAgent, expected) => {
+    expect(classifyWebStorageEnvironment(userAgent)).toBe(expected);
+  });
+
+  it("returns unknown without a user agent", () => {
+    expect(classifyWebStorageEnvironment(null)).toBe("unknown");
   });
 });

@@ -73,6 +73,99 @@ const memoryFallback: Record<WebStorageArea, MemoryWebStorage | null> = {
 };
 
 /**
+ * Browser environment a disabled Web Storage comes from. Small closed set so
+ * every page view of one environment lands on one error row (the family is
+ * part of the message); the raw user agent stays on the row as metadata.
+ */
+export type WebStorageEnvironment =
+  | "instagram-webview"
+  | "facebook-webview"
+  | "tiktok-webview"
+  | "snapchat-webview"
+  | "line-webview"
+  | "android-webview"
+  | "ios-webview"
+  | "safari"
+  | "firefox"
+  | "chromium"
+  | "other"
+  | "unknown";
+
+/** Classify a user agent into the environments that disable Web Storage. */
+export function classifyWebStorageEnvironment(
+  userAgent: string | null,
+): WebStorageEnvironment {
+  if (!userAgent) {
+    return "unknown";
+  }
+  if (/Instagram/i.test(userAgent)) {
+    return "instagram-webview";
+  }
+  if (/FBAN|FBAV|FB_IAB|FBIOS|\[FB/.test(userAgent)) {
+    return "facebook-webview";
+  }
+  if (/musical_ly|BytedanceWebview|TikTok/i.test(userAgent)) {
+    return "tiktok-webview";
+  }
+  if (/Snapchat/i.test(userAgent)) {
+    return "snapchat-webview";
+  }
+  if (/\bLine\//.test(userAgent)) {
+    return "line-webview";
+  }
+  const isAndroid = /Android/i.test(userAgent);
+  // Android System WebView marks itself with "; wv)" (third-party browsers
+  // built on it, e.g. Aloha, keep the marker)
+  if (isAndroid && /;\s*wv\)/.test(userAgent)) {
+    return "android-webview";
+  }
+  const isIos = /iPhone|iPad|iPod/.test(userAgent);
+  // WKWebView has no "Safari/" token; real Safari and iOS Chrome/Firefox do
+  if (isIos && /AppleWebKit/.test(userAgent) && !/Safari\//.test(userAgent)) {
+    return "ios-webview";
+  }
+  if (/Firefox\/|FxiOS\//.test(userAgent)) {
+    return "firefox";
+  }
+  if (/Chrome\/|Chromium\/|CriOS\/|Edg\//.test(userAgent)) {
+    return "chromium";
+  }
+  if (/Safari\//.test(userAgent) && /Version\//.test(userAgent)) {
+    return "safari";
+  }
+  return "other";
+}
+
+function currentUserAgent(): string | null {
+  try {
+    return typeof navigator === "undefined" ? null : navigator.userAgent;
+  } catch {
+    return null;
+  }
+}
+
+/** The area itself, or why the browser refuses it (null or a thrown error). */
+function openWebStorageArea(
+  area: WebStorageArea,
+): { store: WebStorageLike } | { disabledBy: Error | string } {
+  try {
+    const store: WebStorageLike | null =
+      area === "localStorage" ? localStorage : sessionStorage;
+    if (store) {
+      return { store };
+    }
+    return {
+      disabledBy: `${area} is null (Web Storage disabled by the browser)`,
+    };
+  } catch (error) {
+    return { disabledBy: error instanceof Error ? error : String(error) };
+  }
+}
+
+/** Disabled Web Storage is reported once per page, for all areas together. */
+let disabledStorageReported = false;
+
+/**
  * The Web Storage area to use, or null when there is none (SSR / workers:
  * "nothing stored", debug-logged only).
  *
@@ -80,10 +173,11 @@ const memoryFallback: Record<WebStorageArea, MemoryWebStorage | null> = {
  * DOM storage off expose `localStorage === null`, sandboxed frames and some
  * privacy modes throw a SecurityError on access. Every get/set/remove would
  * then fail the same way (one log row per key per call). Instead the page
- * switches to an in-memory store and reports the condition ONCE per area:
- * values still work for this page view but are lost on reload, so it is an
- * error. Per-call failures on a working area (quota) are still reported by
- * the callers below.
+ * switches to an in-memory store and reports the condition ONCE per page
+ * (both areas are probed together): values still work for this page view but
+ * are lost on reload, so it is an error. The report names the browser
+ * environment so one environment is one error row. Per-call failures on a
+ * working area (quota) are still reported by the callers below.
  */
 function resolveWebStorage(
   area: WebStorageArea,
@@ -102,26 +196,48 @@ function resolveWebStorage(
   if (fallback) {
     return fallback;
   }
-  let disabledBy: Error | string | null = null;
-  try {
-    const store: WebStorageLike | null =
-      area === "localStorage" ? localStorage : sessionStorage;
-    if (store) {
-      return store;
-    }
-    disabledBy = `${area} is null (Web Storage disabled by the browser)`;
-  } catch (error) {
-    disabledBy = error instanceof Error ? error : String(error);
+  const opened = openWebStorageArea(area);
+  if ("store" in opened) {
+    return opened.store;
   }
   const memory = new MemoryWebStorage();
   memoryFallback[area] = memory;
+  if (disabledStorageReported) {
+    // Already reported for this page (the other area was probed then)
+    return memory;
+  }
+  disabledStorageReported = true;
+  const otherArea: WebStorageArea =
+    area === "localStorage" ? "sessionStorage" : "localStorage";
+  const otherMissing =
+    otherArea === "localStorage"
+      ? typeof localStorage === "undefined"
+      : typeof sessionStorage === "undefined";
+  const other = otherMissing ? null : openWebStorageArea(otherArea);
+  const otherDisabled = other !== null && "disabledBy" in other;
+  if (otherDisabled) {
+    memoryFallback[otherArea] = new MemoryWebStorage();
+  }
+  const userAgent = currentUserAgent();
   reportStorageFailure(logger, {
     platform: "web",
     area,
     operation: "open",
     key,
-    error: disabledBy,
+    error: opened.disabledBy,
     disabled: true,
+    environment: classifyWebStorageEnvironment(userAgent),
+    extra: {
+      disabledAreas: otherDisabled ? "localStorage+sessionStorage" : area,
+      otherAreaErrorName:
+        other !== null && "disabledBy" in other
+          ? other.disabledBy instanceof Error
+            ? other.disabledBy.name
+            : "UnknownError"
+          : null,
+      cookieEnabled:
+        typeof navigator === "undefined" ? null : navigator.cookieEnabled,
+    },
   });
   return memory;
 }
@@ -130,6 +246,7 @@ function resolveWebStorage(
 export function resetWebStorageFallbackForTests(): void {
   memoryFallback.localStorage = null;
   memoryFallback.sessionStorage = null;
+  disabledStorageReported = false;
 }
 
 // ─── Sync localStorage helpers ────────────────────────────────────────────────

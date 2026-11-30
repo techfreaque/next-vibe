@@ -18,6 +18,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
 import { PROVIDER_SETUP_INSTRUCTIONS } from "../../env-availability";
+import { SearchProvider } from "../enum";
+import { type RawSearchResultAge, readSearchResultAge } from "../result-age";
 import type { BraveSearchGetResponseOutput } from "./definition";
 import type { BraveT } from "./i18n";
 
@@ -32,15 +34,15 @@ interface BraveWebResult {
   title: string;
   url: string;
   description: string;
-  age?: string;
-  page_age?: string;
+  age?: RawSearchResultAge;
+  page_age?: RawSearchResultAge;
   thumbnail?: { src: string };
 }
 interface BraveNewsResult {
   title: string;
   url: string;
   description: string;
-  age: string;
+  age?: RawSearchResultAge;
   source: string;
 }
 interface BraveSearchApiResponse {
@@ -224,7 +226,9 @@ export class BraveSearchRepository {
       }
 
       const data = (await response.json()) as BraveSearchApiResponse;
-      return success({ results: this.parseResults(data, config.includeNews) });
+      return success({
+        results: this.parseResults(data, logger, config.includeNews),
+      });
     } catch (error) {
       clearTimeout(timeoutId);
       const isTimeout = error instanceof Error && error.name === "AbortError";
@@ -247,8 +251,9 @@ export class BraveSearchRepository {
   /**
    * Parse and normalize API results
    */
-  private static parseResults(
+  static parseResults(
     data: BraveSearchApiResponse,
+    logger: EndpointLogger,
     includeNews = false,
   ): BraveSearchResult[] {
     const results: BraveSearchResult[] = [];
@@ -260,7 +265,19 @@ export class BraveSearchRepository {
           title: this.sanitizeText(result.title),
           url: result.url,
           snippet: this.sanitizeText(result.description),
-          age: result.age ?? result.page_age,
+          age:
+            readSearchResultAge(
+              result.age,
+              logger,
+              SearchProvider.BRAVE,
+              "age",
+            ) ??
+            readSearchResultAge(
+              result.page_age,
+              logger,
+              SearchProvider.BRAVE,
+              "page_age",
+            ),
         })),
       );
     }
@@ -272,7 +289,12 @@ export class BraveSearchRepository {
           title: this.sanitizeText(result.title),
           url: result.url,
           snippet: this.sanitizeText(result.description),
-          age: result.age,
+          age: readSearchResultAge(
+            result.age,
+            logger,
+            SearchProvider.BRAVE,
+            "age",
+          ),
           source: result.source,
         })),
       );
