@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { FinanceSource } from "../enum";
 import { detectCreditLowBalance, USD_BALANCE_FLOOR_SOURCES } from "../logic";
+import kagiEnrichBalanceFixture from "./fixtures/kagi-enrich-balance.json";
 import type { FinanceHttp, HttpRequest, JsonValue } from "./http";
 import {
   createPrepaidSearchAdapter,
@@ -207,20 +208,20 @@ describe("Mojeek / Yep ledger-tracked balance", () => {
 });
 
 describe("Kagi balance", () => {
-  it("reads meta.api_balance from an unbilled FastGPT call", async () => {
-    const { http, calls } = fakeHttp(200, {
-      meta: { id: "x", node: "us-central1", ms: 277, api_balance: 4.025 },
-      error: [{ code: 1, msg: "Invalid Input", ref: null }],
-    });
+  it("reads meta.api_balance from a zero-result Enrichment API call", async () => {
+    // Saved live HTTP 200 response from GET /api/v0/enrich/web?q= (2026-11-30, key redacted).
+    const { http, calls } = fakeHttp(200, kagiEnrichBalanceFixture);
     const result = await readBalance(FinanceSource.KAGI, http, "kagi-key");
-    expect(result).toMatchObject({
+    expect(result).toEqual({
       status: "ok",
-      balanceUsd: 4.025,
+      balanceUsd: 3.995,
+      balanceNative: 3.995,
       unit: "usd",
+      cumulativeUsageUsd: null,
     });
-    expect(calls[0]).toMatchObject({
-      method: "POST",
-      url: "https://kagi.com/api/v0/fastgpt",
+    expect(calls[0]).toEqual({
+      method: "GET",
+      url: "https://kagi.com/api/v0/enrich/web?q=",
       headers: { Authorization: "Bot kagi-key" },
     });
   });
@@ -229,6 +230,9 @@ describe("Kagi balance", () => {
     expect(
       await readBalance(FinanceSource.KAGI, fakeHttp(200, {}).http, "k"),
     ).toMatchObject({ status: "failed" });
+    expect(
+      await readBalance(FinanceSource.KAGI, fakeHttp(400, {}).http, "k"),
+    ).toMatchObject({ status: "failed", reason: "HTTP 400" });
     expect(
       await readBalance(FinanceSource.KAGI, fakeHttp(401, {}).http, "k"),
     ).toMatchObject({ status: "failed", reason: "HTTP 401" });

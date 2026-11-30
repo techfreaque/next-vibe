@@ -693,26 +693,29 @@ const brave = createBraveAdapter({
 });
 
 /**
- * Kagi reports the remaining API balance in USD in the `meta.api_balance` of
- * every API response (verified live 2026-11-28). A FastGPT call with an input
- * Kagi rejects ("Invalid Input") still returns the meta and is not billed, so
- * the balance read costs nothing. Spend is the balance drop between readings.
+ * Kagi reports the remaining API balance in USD in `meta.api_balance` of every
+ * API response. The Enrichment API (`GET /api/v0/enrich/web`, documented at
+ * help.kagi.com/kagi/api/enrich.html) only bills when non-zero results are
+ * returned: querying with an empty `q=` returns HTTP 200 with `data: []` and
+ * the live `meta.api_balance` at zero cost (verified live 2026-11-30 across
+ * back-to-back calls). Spend is the balance drop between readings.
  */
 const kagiSchema = z.object({ meta: z.object({ api_balance: numeric }) });
+
+const KAGI_BALANCE_ENDPOINT = "https://kagi.com/api/v0/enrich/web?q=";
 
 const kagi: ProviderAdapter = {
   source: FinanceSource.KAGI,
   label: "Kagi",
-  endpoint: "https://kagi.com/api/v0/fastgpt",
+  endpoint: KAGI_BALANCE_ENDPOINT,
   noEndpointReason: null,
   spendBasis: "provider-api",
   apiProviders: ["kagi"],
   async fetchBalance(http, apiKey) {
     const res = await http({
-      url: "https://kagi.com/api/v0/fastgpt",
-      method: "POST",
+      url: KAGI_BALANCE_ENDPOINT,
+      method: "GET",
       headers: { Authorization: `Bot ${apiKey}` },
-      body: { query: "test", web_search: false },
     });
     if (res.status !== 200) {
       return httpFailure(res.status);
