@@ -595,6 +595,10 @@ export const translations: typeof enTranslations = {
       "Die Verbindung zum KI-Anbieter ist während der Antwort abgebrochen. Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
     outputLimitBeforeAnswer:
       "Das Modell hat sein Ausgabelimit erreicht, ohne eine Antwort zu schreiben. Für die Modellnutzung fällt keine Plattformgebühr an. Kürzen Sie Ihre Anfrage oder wählen Sie ein anderes Modell.",
+    emptyAnswerFree:
+      "Das Modell hat ohne Antwort beendet. Ihnen wurde nichts berechnet. Versuchen Sie es erneut oder wählen Sie ein anderes Modell.",
+    outputLimitBeforeAnswerFree:
+      "Das Modell hat sein Ausgabelimit erreicht, ohne eine Antwort zu schreiben. Ihnen wurde nichts berechnet. Kürzen Sie Ihre Anfrage oder wählen Sie ein anderes Modell.",
     invalidRequest:
       "Ungültige Anfrage. Bitte überprüfen Sie Ihre Eingabe und versuchen Sie es erneut.",
     compactingStreamError:

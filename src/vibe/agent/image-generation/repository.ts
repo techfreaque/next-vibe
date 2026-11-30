@@ -45,6 +45,10 @@ import {
 } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import {
+  type MediaDownload,
+  readDeliveredMedia,
+} from "../shared/delivered-media";
+import {
   chargeMediaGeneration,
   checkMediaBalance,
   deductMediaCredits,
@@ -404,7 +408,7 @@ export class ImageGenerationRepository {
 
     let generationResult: ResponseType<{
       imageUrl: string;
-      /** Final credits already charged by a remote instance (UNBOTTLED). */
+      /** Final credits to bill for a remote instance's result (UNBOTTLED). */
       creditCost?: number;
       /** Real upstream USD charge (no markup), when the provider reports one. */
       upstreamCostUsd?: number;
@@ -502,8 +506,6 @@ export class ImageGenerationRepository {
           user,
           locale,
           logger,
-          creditFeature: IMAGE_GEN_ALIAS,
-          modelId: imageModel.id,
           platform,
           // The media-gen context is a narrowed shape — rebuild a headless
           // context carrying its abort wiring + fixture chain for dispatch.
@@ -587,38 +589,58 @@ export class ImageGenerationRepository {
       ? toolExecutionContext.rootFolderId === DefaultFolderId.INCOGNITO
       : user.isPublic;
     let dimensions: ImageDimensions | null = null;
+    let undelivered: Extract<MediaDownload, { delivered: false }> | null = null;
     try {
-      const imgRes = await fetchImpl(imageUrl);
-      if (!imgRes.ok) {
-        // eslint-disable-next-line restricted/restricted-syntax -- intentional throw to fall through to catch
-        throw new Error(`Image fetch failed: ${String(imgRes.status)}`);
+      const download = await readDeliveredMedia(await fetchImpl(imageUrl));
+      if (!download.delivered) {
+        // A 4xx/5xx or zero-byte image is no image: never bill for it. A
+        // remote instance's own file URL is not readable from here (its
+        // repository already verified delivery): keep its URL as before.
+        if (
+          download.reason === "empty" ||
+          imageModel.apiProvider !== ApiProvider.UNBOTTLED
+        ) {
+          undelivered = download;
+        }
+      } else {
+        const imageBuffer = download.buffer;
+        dimensions = readImageDimensions(imageBuffer);
+        // Detect format from magic bytes (providers often return PNG despite .jpg URL)
+        const magic = imageBuffer.subarray(0, 4);
+        const ext =
+          magic[0] === 0x89 && magic[1] === 0x50
+            ? "png"
+            : magic[0] === 0xff && magic[1] === 0xd8
+              ? "jpeg"
+              : magic[0] === 0x52 && magic[1] === 0x49
+                ? "webp"
+                : "png";
+        const storage = getStorageAdapter();
+        const uploadResult = await storage.uploadFile(imageBuffer, {
+          filename: `generated-image-${Date.now()}.${ext}`,
+          mimeType: `image/${ext}`,
+          threadId: scThreadId,
+          userId: isLeadOwned ? undefined : user.id,
+          leadId: isLeadOwned ? user.leadId : undefined,
+        });
+        imageUrl = uploadResult.url;
       }
-      const arrayBuf = await imgRes.arrayBuffer();
-      const imageBuffer = Buffer.from(new Uint8Array(arrayBuf));
-      dimensions = readImageDimensions(imageBuffer);
-      // Detect format from magic bytes (providers often return PNG despite .jpg URL)
-      const magic = imageBuffer.subarray(0, 4);
-      const ext =
-        magic[0] === 0x89 && magic[1] === 0x50
-          ? "png"
-          : magic[0] === 0xff && magic[1] === 0xd8
-            ? "jpeg"
-            : magic[0] === 0x52 && magic[1] === 0x49
-              ? "webp"
-              : "png";
-      const storage = getStorageAdapter();
-      const uploadResult = await storage.uploadFile(imageBuffer, {
-        filename: `generated-image-${Date.now()}.${ext}`,
-        mimeType: `image/${ext}`,
-        threadId: scThreadId,
-        userId: isLeadOwned ? undefined : user.id,
-        leadId: isLeadOwned ? user.leadId : undefined,
-      });
-      imageUrl = uploadResult.url;
     } catch (uploadErr) {
       logger.error("[ImageGen] Failed to process image, using provider URL", {
         error:
           uploadErr instanceof Error ? uploadErr.message : String(uploadErr),
+      });
+    }
+    if (undelivered) {
+      logger.error("[ImageGen] Provider returned no image - not billed", {
+        model: imageModel.id,
+        provider: imageModel.apiProvider,
+        reason: undelivered.reason,
+        status: undelivered.status,
+      });
+      return fail({
+        message: t("post.errors.noImageGenerated"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
     // An inline data URI must never reach a tool result (it floods the model
@@ -643,24 +665,24 @@ export class ImageGenerationRepository {
         logger,
       });
 
-    if (imageModel.apiProvider !== ApiProvider.UNBOTTLED) {
-      const deductResult = await deductMediaCredits(
-        user,
-        finalCreditCost,
-        IMAGE_GEN_ALIAS, // ledger id, translated when shown
-        locale,
-        logger,
-        tCredits,
-        {
-          modelId: imageModel.id,
-          apiProvider: imageModel.apiProvider,
-          providerJobId: generationResult.data.providerJobId,
-        },
-        generationResult.data.upstreamCostUsd,
-      );
-      if (!deductResult.success) {
-        return deductResult;
-      }
+    // Billed only here, after the image is stored: a remote (UNBOTTLED)
+    // result is billed at the remote's charge, never before these checks.
+    const deductResult = await deductMediaCredits(
+      user,
+      finalCreditCost,
+      IMAGE_GEN_ALIAS, // ledger id, translated when shown
+      locale,
+      logger,
+      tCredits,
+      {
+        modelId: imageModel.id,
+        apiProvider: imageModel.apiProvider,
+        providerJobId: generationResult.data.providerJobId,
+      },
+      generationResult.data.upstreamCostUsd,
+    );
+    if (!deductResult.success) {
+      return deductResult;
     }
 
     logger.debug("[ImageGen] Image generated successfully", {

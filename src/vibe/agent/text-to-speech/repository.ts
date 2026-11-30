@@ -45,6 +45,7 @@ import {
 } from "../models/eden-ai";
 import { ApiProvider, calculateTtsCreditCost } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
+import { isDeliveredMediaUrl } from "../shared/delivered-media";
 import {
   extractHeaderRequestId,
   normalizeProviderJobId,
@@ -860,6 +861,20 @@ export class TextToSpeechRepository {
       const providerJobId = audioResult.data.providerJobId;
       if (providerJobId) {
         onProviderJobId?.(providerJobId);
+      }
+      // A 200 with an empty body (`data:audio/mpeg;base64,`) is no speech:
+      // never bill for it.
+      if (!isDeliveredMediaUrl(audioUrl)) {
+        logger.error("[TTS] Provider returned empty audio - not billed", {
+          voiceId: modelOption.id,
+          apiProvider: modelOption.apiProvider,
+          characterCount,
+          providerJobId,
+        });
+        return fail({
+          message: t("post.errors.noAudioUrl"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
       }
 
       // Upload to storage so message history only ever carries a URL — a data

@@ -61,6 +61,8 @@ import {
   isContentResponse,
   isFileResponse,
   isStreamingResponse,
+  type ResponseType,
+  success,
 } from "./response.schema";
 import type { ServerDefaultContext } from "./server-default";
 
@@ -491,14 +493,16 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       }
     }
 
-    // 4. Check and deduct credits if endpoint has credit cost
-    let chargeMessageId: string | undefined;
-    let chargeFeature: string | undefined;
-    if (endpoint.credits && endpoint.credits > 0) {
+    // 4. Credit-priced endpoints: check the balance up front, but bill only
+    // after the handler succeeded. A failed search or fetch (every provider
+    // down, timeout, thrown handler) never costs the caller credits.
+    const endpointCredits =
+      endpoint.credits && endpoint.credits > 0 ? endpoint.credits : 0;
+    if (endpointCredits > 0) {
       const { CreditRepository } = await import("@/credits/repository");
       const hasSufficient = await CreditRepository.hasSufficientCredits(
         user,
-        endpoint.credits,
+        endpointCredits,
         logger,
         tCredits,
         locale,
@@ -508,19 +512,25 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         logger.warn("Insufficient credits for endpoint", {
           routePath: `${endpoint.path.join("/")}/${endpoint.method}`,
           userId: user.isPublic ? "public" : user.id,
-          cost: endpoint.credits,
+          cost: endpointCredits,
           walletKind: user.isPublic ? "lead" : "account",
           checkStage: "balance-precheck",
         });
         return {
           success: false,
           message: tCredits("errors.insufficientCredits", {
-            cost: endpoint.credits,
+            cost: endpointCredits,
           }),
           errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
         };
       }
+    }
 
+    /** Bills the endpoint's credit price; called only on a successful result. */
+    const chargeEndpointCredits = async (): Promise<
+      ResponseType<{ messageId: string | undefined; feature: string }>
+    > => {
+      const { CreditRepository } = await import("@/credits/repository");
       // Ledger stores the endpoint's stable tool name; reports translate it
       // into the viewer's locale when shown (credits/feature-label.ts).
       const feature = getPreferredToolName(endpoint);
@@ -531,23 +541,18 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       );
       const deductResult = await CreditRepository.deductCreditsForFeature(
         user,
-        endpoint.credits,
+        endpointCredits,
         feature,
         logger,
         tCredits,
         locale,
         resolveToolChargeAttribution(feature, chargeRequest.data),
       );
-
-      chargeMessageId = deductResult.success
-        ? deductResult.data.messageId
-        : undefined;
-      chargeFeature = feature;
       if (!deductResult.success) {
         logger.error("Failed to deduct credits for endpoint", {
           routePath: `${endpoint.path.join("/")}/${endpoint.method}`,
           userId: user.isPublic ? "public" : user.id,
-          cost: endpoint.credits,
+          cost: endpointCredits,
           walletKind: user.isPublic ? "lead" : "account",
           chargeFeature: feature,
           chargeErrorKey: deductResult.errorType.errorKey,
@@ -555,7 +560,8 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         });
         return deductResult;
       }
-    }
+      return success({ messageId: deductResult.data.messageId, feature });
+    };
 
     const effectiveTimeoutMs =
       endpoint.timeoutMs === 0
@@ -607,7 +613,21 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       };
     });
 
-    // 5. Handle file responses - return immediately without email/SMS processing
+    // 5. File, streaming and content responses are delivered results: bill
+    // them before handing them out.
+    if (
+      endpointCredits > 0 &&
+      (isFileResponse(result) ||
+        isStreamingResponse(result) ||
+        isContentResponse(result))
+    ) {
+      const charge = await chargeEndpointCredits();
+      if (!charge.success) {
+        return charge;
+      }
+    }
+
+    // 5a. Handle file responses - return immediately without email/SMS processing
     if (isFileResponse(result)) {
       logger.debug("File response detected - returning immediately");
       return result;
@@ -646,15 +666,22 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       return responseValidation;
     }
 
-    if (chargeMessageId && chargeFeature) {
-      const { reattributeSearchChargeFromResponse } =
-        await import("@/credits/tool-charge-attribution");
-      await reattributeSearchChargeFromResponse(
-        chargeFeature,
-        chargeMessageId,
-        responseValidation.data,
-        logger,
-      );
+    // 7b. Bill a validated success (an error-shaped success is not billed).
+    if (endpointCredits > 0 && !result.isErrorResponse) {
+      const charge = await chargeEndpointCredits();
+      if (!charge.success) {
+        return charge;
+      }
+      if (charge.data.messageId) {
+        const { reattributeSearchChargeFromResponse } =
+          await import("@/credits/tool-charge-attribution");
+        await reattributeSearchChargeFromResponse(
+          charge.data.feature,
+          charge.data.messageId,
+          responseValidation.data,
+          logger,
+        );
+      }
     }
 
     await runAfterHandlerMessaging<T>(

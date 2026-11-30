@@ -36,6 +36,10 @@ import { toStudioSettings } from "../media-studio/settings";
 import { ApiProvider } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import {
+  type MediaDownload,
+  readDeliveredMedia,
+} from "../shared/delivered-media";
+import {
   chargeMediaGeneration,
   checkMediaBalance,
   deductMediaCredits,
@@ -74,7 +78,7 @@ import { generateVideoWithVenice } from "./providers/venice";
  * response / a one-time link, never a URL worth keeping).
  */
 type GeneratedVideo = {
-  /** Final credits already charged by a remote instance (UNBOTTLED). */
+  /** Final credits to bill for a remote instance's result (UNBOTTLED). */
   creditCost?: number;
   /** Real upstream USD charge (no markup), when the provider reports one. */
   upstreamCostUsd?: number;
@@ -467,8 +471,6 @@ export class VideoGenerationRepository {
           user,
           locale,
           logger,
-          creditFeature: VIDEO_GEN_ALIAS,
-          modelId: videoModel.id,
           toolExecutionContext,
           platform,
         });
@@ -594,40 +596,54 @@ export class VideoGenerationRepository {
     let videoUrl: string | undefined = generated.videoUrl;
     // Measured clip length (mp4 mvhd) of what was actually delivered.
     let measuredSeconds: number | undefined;
+    let undelivered: Extract<MediaDownload, { delivered: false }> | null = null;
     try {
       const storage = getStorageAdapter();
-      let videoBuffer: Buffer;
-      let ext: string;
+      let videoBuffer: Buffer | null = null;
+      let ext = "mp4";
       if (generated.videoBytes) {
-        videoBuffer = Buffer.from(generated.videoBytes);
-        ext = generated.mimeType.includes("webm") ? "webm" : "mp4";
+        if (generated.videoBytes.byteLength === 0) {
+          undelivered = { delivered: false, reason: "empty", status: 200 };
+        } else {
+          videoBuffer = Buffer.from(generated.videoBytes);
+          ext = generated.mimeType.includes("webm") ? "webm" : "mp4";
+        }
       } else {
         // Some providers (OpenRouter) serve the finished video from an authed
         // endpoint — download WITH the provider's headers, else it 401s and we
         // store a tiny error JSON as a broken .mp4.
-        const downloadRes = await fetchImpl(generated.videoUrl, {
-          headers: generated.downloadHeaders,
-        });
-        if (!downloadRes.ok) {
-          // oxlint-disable-next-line restricted/restricted-syntax -- intentional throw to fall through to catch
-          throw new Error(
-            `Video download failed: HTTP ${String(downloadRes.status)}`,
-          );
+        const download = await readDeliveredMedia(
+          await fetchImpl(generated.videoUrl, {
+            headers: generated.downloadHeaders,
+          }),
+        );
+        if (download.delivered) {
+          videoBuffer = download.buffer;
+          ext = generated.videoUrl.includes("webm") ? "webm" : "mp4";
+        } else if (
+          // A remote instance's own file URL is not readable from here (its
+          // repository already verified delivery): keep its URL as before.
+          download.reason === "empty" ||
+          videoModel.apiProvider !== ApiProvider.UNBOTTLED
+        ) {
+          undelivered = download;
         }
-        const arrayBuf = await downloadRes.arrayBuffer();
-        videoBuffer = Buffer.from(new Uint8Array(arrayBuf));
-        ext = generated.videoUrl.includes("webm") ? "webm" : "mp4";
       }
-      measuredSeconds =
-        ext === "mp4" ? readMp4DurationSeconds(videoBuffer) : undefined;
-      const uploadResult = await storage.uploadFile(videoBuffer, {
-        filename: `generated-video-${Date.now()}.${ext}`,
-        mimeType: `video/${ext}`,
-        threadId: scThreadId,
-        userId: isLeadOwned ? undefined : user.id,
-        leadId: isLeadOwned ? user.leadId : undefined,
-      });
-      videoUrl = uploadResult.url;
+      if (videoBuffer) {
+        measuredSeconds =
+          ext === "mp4" ? readMp4DurationSeconds(videoBuffer) : undefined;
+        const uploadResult = await storage.uploadFile(videoBuffer, {
+          filename: `generated-video-${Date.now()}.${ext}`,
+          mimeType: `video/${ext}`,
+          threadId: scThreadId,
+          userId: isLeadOwned ? undefined : user.id,
+          leadId: isLeadOwned ? user.leadId : undefined,
+        });
+        videoUrl = uploadResult.url;
+      } else if (!undelivered) {
+        // eslint-disable-next-line restricted/restricted-syntax -- intentional throw to fall through to catch
+        throw new Error("Remote video not readable from this instance");
+      }
     } catch (uploadErr) {
       logger.error(
         "[VideoGen] Failed to upload to storage, using provider URL",
@@ -637,6 +653,19 @@ export class VideoGenerationRepository {
           hasProviderUrl: generated.videoUrl !== undefined,
         },
       );
+    }
+    // A 4xx/5xx or zero-byte video is no video: never bill for it.
+    if (undelivered) {
+      logger.error("[VideoGen] Provider returned no video - not billed", {
+        model: videoModel.id,
+        provider: videoModel.apiProvider,
+        reason: undelivered.reason,
+        status: undelivered.status,
+      });
+      return fail({
+        message: t("post.errors.generationFailedUnknown"),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
     }
     // Byte results (Venice) have no URL to fall back to: never bill for a
     // video the user cannot open, never inline the bytes as a data: URI.
@@ -672,24 +701,24 @@ export class VideoGenerationRepository {
       finalDurationSeconds = billableSeconds;
     }
 
-    if (videoModel.apiProvider !== ApiProvider.UNBOTTLED) {
-      const deductResult = await deductMediaCredits(
-        user,
-        finalCreditCost,
-        VIDEO_GEN_ALIAS, // ledger id, translated when shown
-        locale,
-        logger,
-        tCredits,
-        {
-          modelId: videoModel.id,
-          apiProvider: videoModel.apiProvider,
-          providerJobId: generated.providerJobId,
-        },
-        generated.upstreamCostUsd,
-      );
-      if (!deductResult.success) {
-        return deductResult;
-      }
+    // Billed only here, after the clip is stored: a remote (UNBOTTLED)
+    // result is billed at the remote's charge, never before these checks.
+    const deductResult = await deductMediaCredits(
+      user,
+      finalCreditCost,
+      VIDEO_GEN_ALIAS, // ledger id, translated when shown
+      locale,
+      logger,
+      tCredits,
+      {
+        modelId: videoModel.id,
+        apiProvider: videoModel.apiProvider,
+        providerJobId: generated.providerJobId,
+      },
+      generated.upstreamCostUsd,
+    );
+    if (!deductResult.success) {
+      return deductResult;
     }
 
     logger.debug("[VideoGen] Video generated successfully", {

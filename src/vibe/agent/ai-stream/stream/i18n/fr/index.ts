@@ -616,6 +616,10 @@ export const translations: typeof enTranslations = {
       "La connexion au fournisseur d’IA a été interrompue en cours de réponse. Réessayez ou choisissez un autre modèle.",
     outputLimitBeforeAnswer:
       "Le modèle a atteint sa limite de génération avant de répondre. Aucun frais de plateforme ne s’applique à l’utilisation du modèle. Raccourcissez votre demande ou choisissez un autre modèle.",
+    emptyAnswerFree:
+      "Le modèle s'est arrêté sans écrire de réponse. Rien ne vous a été facturé. Réessayez ou choisissez un autre modèle.",
+    outputLimitBeforeAnswerFree:
+      "Le modèle a atteint sa limite de génération avant de répondre. Rien ne vous a été facturé. Raccourcissez votre demande ou choisissez un autre modèle.",
     invalidRequest: "Requête invalide. Vérifiez votre saisie et réessayez.",
     compactingStreamError:
       "Limite de contexte atteinte : votre conversation est trop longue pour la compaction automatique. Créez une branche depuis un message plus ancien, passez à un modèle avec une fenêtre de contexte plus large ou ajustez la fenêtre de contexte dans les réglages de votre favori.",

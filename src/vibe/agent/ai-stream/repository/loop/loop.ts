@@ -814,6 +814,7 @@ export class StreamLoop implements StreamLoopState {
                 response: stepResult.response,
                 files: stepResult.files,
                 text: stepResult.text,
+                toolCallCount: stepResult.toolCalls.length,
                 requestedEndLoop: endLoopCalls.length > 0,
                 endLoopOnlyRename:
                   endLoopCalls.length > 0 &&
@@ -1940,6 +1941,7 @@ export class StreamLoop implements StreamLoopState {
     };
     files?: ReadonlyArray<{ mediaType: string }>;
     text: string;
+    toolCallCount: number;
     requestedEndLoop: boolean;
     endLoopOnlyRename: boolean;
   }): void {

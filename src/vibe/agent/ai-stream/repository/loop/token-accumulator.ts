@@ -404,7 +404,13 @@ export class TokenAccumulator {
     cacheWriteTokens: number;
     imageOutputTokens: number;
   } {
-    const noStepData = ctx.tokenLastInput === 0 && ctx.tokenOutput === 0;
+    // A billed step that reported zero usage (flat-priced providers) still
+    // counts as step data: the SDK aggregate would also carry the tokens of
+    // empty steps that are deliberately left unbilled.
+    const noStepData =
+      ctx.tokenStepCount === 0 &&
+      ctx.tokenLastInput === 0 &&
+      ctx.tokenOutput === 0;
     const cacheWriteTokens =
       ctx.tokenCacheWrite > 0 ? ctx.tokenCacheWrite : providerCacheWriteTokens;
     return noStepData

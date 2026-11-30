@@ -581,6 +581,10 @@ export const translations = {
       "The model ended without writing an answer. You paid only what the provider charged, no platform fee. Try again or pick another model.",
     outputLimitBeforeAnswer:
       "The model reached its output limit before writing an answer. There is no platform fee on the model’s usage. Try a shorter prompt or choose another model.",
+    emptyAnswerFree:
+      "The model ended without writing an answer. You were not charged. Try again or pick another model.",
+    outputLimitBeforeAnswerFree:
+      "The model hit its output limit before writing an answer. You were not charged. Try a shorter prompt or pick another model.",
     contentFiltered:
       "This response was blocked by the provider's content filter. Try a different model.",
     contextTooLong:

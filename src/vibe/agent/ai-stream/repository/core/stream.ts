@@ -261,6 +261,11 @@ export class ToolExecutionContextImpl {
   /** Steps that reported finishing (onStepFinish), even with empty usage:
    *  flat-priced models can report no tokens and still cost per request. */
   tokenStepCount = 0;
+  /** Finished provider requests that delivered nothing (no visible text, no
+   *  tool call, no file): kept OUT of the token counters, so they are never
+   *  billed (see stepProducedOutput). Their presence still marks the turn as
+   *  step-tracked, so complete() never re-bills them from the SDK aggregate. */
+  emptyModelSteps = 0;
   /** Sum of the REAL upstream USD cost the provider reported per finished
    *  step (OpenRouter usage.cost). Billed instead of listed token prices. */
   upstreamCostUsd = 0;
@@ -588,7 +593,11 @@ export async function clearStreamingState(
   ) {
     logger.debug(
       "[clearStreamingState] claim superseded by another stream - skipping",
-      { threadId, ownerRunId, currentRunId: threadMeta.streamingRunId },
+      {
+        threadId,
+        ownerRunId,
+        currentRunId: threadMeta.streamingRunId,
+      },
     );
     return {
       state: ThreadStreamingState.WAITING,

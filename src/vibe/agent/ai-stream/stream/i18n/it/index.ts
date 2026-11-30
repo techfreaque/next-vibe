@@ -623,6 +623,10 @@ export const translations: typeof enTranslations = {
       "La connessione al fornitore di IA si è interrotta durante la risposta. Riprova o scegli un altro modello.",
     outputLimitBeforeAnswer:
       "Il modello ha raggiunto il limite di generazione prima di rispondere. Non ci sono commissioni di piattaforma sull’uso del modello. Accorcia la richiesta o scegli un altro modello.",
+    emptyAnswerFree:
+      "Il modello si è concluso senza scrivere una risposta. Non ti è stato addebitato nulla. Prova di nuovo o scegli un altro modello.",
+    outputLimitBeforeAnswerFree:
+      "Il modello ha raggiunto il limite di generazione prima di rispondere. Non ti è stato addebitato nulla. Accorcia la richiesta o scegli un altro modello.",
     invalidRequest:
       "Richiesta non valida. Si prega di controllare il vostro input e riprovare.",
     compactingStreamError:

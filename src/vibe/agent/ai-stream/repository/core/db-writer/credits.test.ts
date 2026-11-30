@@ -200,6 +200,7 @@ describe("deductAndEmitCredits — fail closed", () => {
       model: ChatModelId.GLM_5_3_UNCENSORED,
       providerCredits: 10,
       listedCost: 5,
+      deliveredOutput: true,
       instanceId: "fixture-peer",
       logger: createEndpointLogger(false, defaultLocale),
       locale: defaultLocale,
@@ -208,6 +209,26 @@ describe("deductAndEmitCredits — fail closed", () => {
     expect(await settleInferenceRelay(request)).toBe(3);
     expect(await settleInferenceRelay(request)).toBe(0);
     expect(ledger.mock.calls[0]?.[1]).toBe(chargeForProviderCredits(10));
+  });
+
+  it("an inference relay that delivered nothing is never billed the listed estimate", async () => {
+    const ledger = vi
+      .spyOn(CreditRepository, "deductCreditsForModelUsage")
+      .mockResolvedValue(success({}));
+    const request = {
+      user,
+      model: ChatModelId.GLM_5_3_UNCENSORED,
+      providerCredits: 0,
+      listedCost: 5,
+      instanceId: "fixture-peer",
+      logger: createEndpointLogger(false, defaultLocale),
+      locale: defaultLocale,
+    };
+    expect(await settleInferenceRelay({ ...request, deliveredOutput: false })).toBe(0);
+    expect(ledger).not.toHaveBeenCalled();
+    // A provider that served output but reported no charge: listed estimate.
+    expect(await settleInferenceRelay({ ...request, deliveredOutput: true })).toBe(5);
+    expect(ledger.mock.calls[0]?.[1]).toBe(5);
   });
 
   it("zero-cost usage never touches billing", async () => {

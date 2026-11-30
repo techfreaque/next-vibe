@@ -588,6 +588,12 @@ export async function runRelayBranch(
           model: data.model,
           providerCredits: relayResult.data.totalCreditsDeducted ?? 0,
           listedCost: originatorModelCost,
+          deliveredOutput:
+            relayResult.data.finishReason !== "error" &&
+            Boolean(
+              relayResult.data.lastAiMessageContent?.trim() ||
+              relayResult.data.lastGeneratedMediaUrl,
+            ),
           instanceId: remoteTarget.instanceId,
           logger,
           locale,

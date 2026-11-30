@@ -1,9 +1,6 @@
 import { streamText } from "ai";
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
-import {
-  DefaultFolderId,
-  rootlessToolExecutionContext,
-} from "next-vibe/core/execution-context";
+import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
@@ -52,19 +49,14 @@ it.each([
     "HTTP 400 The image data could not be decoded. Send a complete base64 encoded image.",
     "errors.providerInvalidImage",
   ],
-  [
-    "balance cap exhaustion",
-    "length",
-    true,
-    null,
-    "errors.creditBudgetReached",
-  ],
+  ["balance cap exhaustion", "length", true, null, "errors.creditBudgetReached"],
   [
     "model output limit",
     "length",
     false,
     null,
-    "errors.outputLimitBeforeAnswer",
+    // Nothing was delivered, so nothing was billed.
+    "errors.outputLimitBeforeAnswerFree",
   ],
 ] as const)(
   "shows one error for %s with no text",
@@ -104,10 +96,7 @@ it.each([
       state: ThreadStreamingState.IDLE,
       updatedAt: new Date(),
     });
-    const reportedError = spyOn(
-      ctx.dbWriter,
-      "emitErrorMessage",
-    ).mockResolvedValue(undefined);
+    const reportedError = spyOn(ctx.dbWriter, "emitErrorMessage").mockResolvedValue(undefined);
     const done = spyOn(ctx.dbWriter, "emitContentDoneRaw");
     spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
     const chunk = {
@@ -118,8 +107,7 @@ it.each([
     const provider = createNanoGPT(
       logger,
       Object.assign(
-        async () =>
-          new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`),
+        async () => new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`),
         { preconnect: fetch.preconnect },
       ),
     );
@@ -161,15 +149,10 @@ it.each([
       },
     });
 
-    await complete(
-      loop,
-      streamText({ model: providerModel, prompt: "fixture" }),
-    );
+    await complete(loop, streamText({ model: providerModel, prompt: "fixture" }));
 
     expect(reportedError).toHaveBeenCalledTimes(1);
-    expect(reportedError).toHaveBeenCalledWith(
-      expect.objectContaining({ content: t(errorKey) }),
-    );
+    expect(reportedError).toHaveBeenCalledWith(expect.objectContaining({ content: t(errorKey) }));
     expect(done).toHaveBeenCalledTimes(1);
     expect(ctx.providerFinishReason).toBe(
       finishReason === "content_filter" ? "content-filter" : finishReason,

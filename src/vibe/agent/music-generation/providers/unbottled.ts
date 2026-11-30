@@ -10,24 +10,21 @@ import type { Platform } from "next-vibe/platforms/platforms";
 
 import { STANDARD_MARKUP_PERCENTAGE } from "@/products/constants";
 
-import { ApiProvider, roundMediaCost } from "../../models/models";
-import {
-  checkMediaBalance,
-  deductMediaCredits,
-} from "../../shared/media-generation";
+import { roundMediaCost } from "../../models/models";
 import definitions, {
   type MusicGenerationPostRequestOutput,
 } from "../definition";
-import type { MusicGenModelId } from "../models";
 
+/**
+ * Runs the generation on the connected unbottled.ai instance and returns the
+ * marked-up price. It never bills: the repository bills after it verified the
+ * delivered file, so a remote result that fails locally is never charged.
+ */
 export async function generateMusicWithUnbottled(params: {
   input: MusicGenerationPostRequestOutput;
-  modelId: MusicGenModelId;
   user: JwtPayloadType;
   logger: EndpointLogger;
   locale: CountryLanguage;
-  /** Ledger feature id (endpoint alias), translated when shown. */
-  creditFeature: string;
   toolExecutionContext: ToolExecutionContext;
   platform: Platform;
 }): Promise<
@@ -37,16 +34,8 @@ export async function generateMusicWithUnbottled(params: {
     durationSeconds: number;
   }>
 > {
-  const {
-    input,
-    modelId,
-    user,
-    logger,
-    locale,
-    creditFeature,
-    toolExecutionContext,
-    platform,
-  } = params;
+  const { input, user, logger, locale, toolExecutionContext, platform } =
+    params;
 
   const remoteResult = await runEndpointAsSystemProvider({
     definition: definitions.POST,
@@ -67,30 +56,6 @@ export async function generateMusicWithUnbottled(params: {
   const creditCost = roundMediaCost(
     remoteCreditCost * (1 + STANDARD_MARKUP_PERCENTAGE),
   );
-
-  const balanceCheck = await checkMediaBalance(
-    user,
-    creditCost,
-    locale,
-    logger,
-    modelId,
-  );
-  if (!balanceCheck.success) {
-    return balanceCheck;
-  }
-
-  const deductResult = await deductMediaCredits(
-    user,
-    creditCost,
-    creditFeature,
-    locale,
-    logger,
-    balanceCheck.data.tCredits,
-    { modelId, apiProvider: ApiProvider.UNBOTTLED },
-  );
-  if (!deductResult.success) {
-    return deductResult;
-  }
 
   return {
     success: true,

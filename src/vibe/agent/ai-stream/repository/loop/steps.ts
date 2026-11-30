@@ -23,6 +23,7 @@ import {
   ANSWER_STEP_INSTRUCTIONS,
   endLoopNeedsAnswerStep,
   FINAL_STEP_INSTRUCTIONS,
+  stepProducedOutput,
 } from "./helpers";
 import type { StreamLoopState } from "./state";
 import {
@@ -146,7 +147,9 @@ export async function onFinishStep(
     toolExecutionContext.pendingTimeoutMs = undefined; // consume - only fire once
     logger.debug(
       "[AI Stream] Starting stream timeout timer (remote result pending)",
-      { timeoutMs },
+      {
+        timeoutMs,
+      },
     );
     const timer = setTimeout(() => {
       logger.debug("[AI Stream] Stream timeout reached - aborting stream", {
@@ -249,7 +252,11 @@ export async function prepareStep(
     state.p.ctx.forcedAnswerStepUsed = true;
     state.p.logger.info(
       "[prepareStep] Forcing a text-only answer step after tool calls",
-      { stepNumber, threadId: state.p.threadId, model: state.p.model },
+      {
+        stepNumber,
+        threadId: state.p.threadId,
+        model: state.p.model,
+      },
     );
     const answerMessages = JSON.parse(
       JSON.stringify([
@@ -649,6 +656,8 @@ export function onStepFinish(
     files?: ReadonlyArray<{ mediaType: string }>;
     /** Visible text of this step (reasoning excluded). */
     text: string;
+    /** Tool calls the model made in this step (native or prompt-parsed). */
+    toolCallCount: number;
     /** This step called a tool with callbackMode endLoop. */
     requestedEndLoop: boolean;
     /** Every endLoop call of this step was the silent rename-thread. */
@@ -690,6 +699,43 @@ export function onStepFinish(
     state.p.ctx.lastStepInputTokens = inputTokens;
   }
 
+  const stepProviderJobId = extractLanguageModelRequestId(stepResult.response);
+  if (
+    stepProviderJobId &&
+    !state.p.ctx.providerJobIds.includes(stepProviderJobId)
+  ) {
+    state.p.ctx.providerJobIds.push(stepProviderJobId);
+  }
+
+  // A request that delivered nothing (empty stream, reasoning-only, provider
+  // error part, cut before the first token) is never billed: it stays out of
+  // the token counters, so complete(), billCompletedSteps() and the flat
+  // per-request charge all skip it. The provider may still have charged us.
+  if (
+    !stepProducedOutput({
+      text: stepResult.text,
+      toolCallCount: stepResult.toolCallCount,
+      fileCount: stepResult.files?.length ?? 0,
+    })
+  ) {
+    ctx.emptyModelSteps += 1;
+    ctx.stepImageCount = 0;
+    state.p.logger.info("[AI Stream] Step delivered no output - not billed", {
+      model: modelConfig.id,
+      apiProvider: modelConfig.apiProvider,
+      finishReason: stepResult.finishReason ?? null,
+      inputTokens,
+      outputTokens,
+      providerRequestId:
+        stepProviderJobId && /^[a-z0-9_.:-]{1,128}$/i.test(stepProviderJobId)
+          ? stepProviderJobId
+          : null,
+      billedSteps: ctx.tokenStepCount,
+      emptySteps: ctx.emptyModelSteps,
+    });
+    return;
+  }
+
   const imageOutputTokens = readImageOutputTokens(
     stepResult.usage,
     producedImageFile(stepResult.files),
@@ -708,13 +754,6 @@ export function onStepFinish(
   // This step's images are billed from its real usage now; only images of a
   // later, cut-off step are left for the abort path's estimate.
   state.p.ctx.stepImageCount = 0;
-  const stepProviderJobId = extractLanguageModelRequestId(stepResult.response);
-  if (
-    stepProviderJobId &&
-    !state.p.ctx.providerJobIds.includes(stepProviderJobId)
-  ) {
-    state.p.ctx.providerJobIds.push(stepProviderJobId);
-  }
   const upstream = readStepUpstreamCost(stepResult.providerMetadata);
   const stepCharge = TokenAccumulator.recordUpstreamCost(
     state.p.ctx,

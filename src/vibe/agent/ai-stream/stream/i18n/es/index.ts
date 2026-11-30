@@ -620,6 +620,10 @@ export const translations: typeof enTranslations = {
       "Se perdió la conexión con el proveedor de IA durante la respuesta. Inténtalo de nuevo o elige otro modelo.",
     outputLimitBeforeAnswer:
       "El modelo alcanzó su límite de generación antes de responder. El uso del modelo no tiene comisión de plataforma. Acorta tu solicitud o elige otro modelo.",
+    emptyAnswerFree:
+      "El modelo terminó sin escribir una respuesta. No se te cobró nada. Prueba de nuevo o elige otro modelo.",
+    outputLimitBeforeAnswerFree:
+      "El modelo alcanzó su límite de generación antes de responder. No se te cobró nada. Acorta tu solicitud o elige otro modelo.",
     invalidRequest:
       "Solicitud inválida. Por favor, compruebe su entrada e inténtelo de nuevo.",
     compactingStreamError:

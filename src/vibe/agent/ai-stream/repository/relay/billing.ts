@@ -16,6 +16,8 @@ export async function settleInferenceRelay(params: {
   model: ChatModelId;
   providerCredits: number;
   listedCost: number;
+  /** The remote run returned answer text or media and did not fail. */
+  deliveredOutput: boolean;
   instanceId: string;
   logger: EndpointLogger;
   locale: CountryLanguage;
@@ -25,10 +27,20 @@ export async function settleInferenceRelay(params: {
     model,
     providerCredits,
     listedCost,
+    deliveredOutput,
     instanceId,
     logger,
     locale,
   } = params;
+  // The provider bills nothing for a run that delivered nothing (empty or
+  // failed turns are free there): the listed estimate must not bill it here.
+  if (providerCredits <= 0 && !deliveredOutput) {
+    logger.info("[Relay] Remote run delivered no output - not billed", {
+      model,
+      instanceId,
+    });
+    return 0;
+  }
   const charge =
     providerCredits > 0
       ? chargeForProviderCredits(providerCredits)

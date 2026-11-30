@@ -38,6 +38,7 @@ import {
   parseEdenAiTtsProviderModel,
 } from "../../../models/eden-ai";
 import { ApiProvider, calculateTtsCreditCost } from "../../../models/models";
+import { isDeliveredMediaUrl } from "../../../shared/delivered-media";
 import { checkMediaBalance } from "../../../shared/media-generation";
 import { parseElevenLabsProviderModel } from "../../../text-to-speech/elevenlabs";
 import {
@@ -279,19 +280,22 @@ export class StreamingTTSHandler {
 
     try {
       const generated = await this.generateTTS(cleanText);
-      const audioDataUrl = generated?.audioUrl
-        ? await toStoredAudioUrl({
-            audioUrl: generated.audioUrl,
-            threadId: this.threadId,
-            messageId: this.messageId,
-            chunkIndex: chunkIdx,
-            owner: this.isIncognito
-              ? { leadId: this.user.leadId }
-              : { userId: this.user.id },
-            storage: getStorageAdapter(),
-            logger: this.logger,
-          })
-        : null;
+      // An empty provider answer (`data:audio/mpeg;base64,`) is a failed
+      // chunk: never stored, emitted or billed.
+      const audioDataUrl =
+        generated?.audioUrl && isDeliveredMediaUrl(generated.audioUrl)
+          ? await toStoredAudioUrl({
+              audioUrl: generated.audioUrl,
+              threadId: this.threadId,
+              messageId: this.messageId,
+              chunkIndex: chunkIdx,
+              owner: this.isIncognito
+                ? { leadId: this.user.leadId }
+                : { userId: this.user.id },
+              storage: getStorageAdapter(),
+              logger: this.logger,
+            })
+          : null;
 
       if (generated && audioDataUrl) {
         if (this.wsEmit) {

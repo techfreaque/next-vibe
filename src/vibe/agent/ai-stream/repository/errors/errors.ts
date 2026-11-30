@@ -481,15 +481,31 @@ export class AbortErrorHandler {
           );
           const { completionTokens, imageOutputTokens } = stepEstimate;
           const totalTokens = tokenEstimate.promptTokens + completionTokens;
-          // Price the cut step from the provider's own record where one
-          // exists (OpenRouter generation stats). Started now, awaited just
-          // before the charge, so saving the partial reply never waits on it.
-          const costLookup = billsUpstreamCost(modelConfig)
-            ? reconcileCutOffStepCost({
+          const providerTimedOut =
+            streamAbort !== null && isProviderTimeoutAbort(streamAbort);
+          const billsCutOffStep =
+            !providerTimedOut || ctx.stepHasAnswerText || cutOffImageCount > 0;
+          if (!billsCutOffStep) {
+            logger.info(
+              "[AI Stream] Provider timed out before any answer text - cut-off step not billed",
+              {
+                model,
                 apiProvider: modelConfig.apiProvider,
-                generationId: ctx.activeProviderRequestId,
-              })
-            : null;
+                abortReason: streamAbort?.reason ?? error.name,
+                estimatedCredits: stepEstimate.credits,
+                streamedChars: ctx.currentAssistantContent.length,
+              },
+            );
+          }
+
+          // Start the provider cost lookup before saving the partial reply.
+          const costLookup =
+            billsCutOffStep && billsUpstreamCost(modelConfig)
+              ? reconcileCutOffStepCost({
+                  apiProvider: modelConfig.apiProvider,
+                  generationId: ctx.activeProviderRequestId,
+                })
+              : null;
 
           logger.debug("[AI Stream] Estimated usage for aborted stream", {
             messageId: partialMessageId,
@@ -548,7 +564,9 @@ export class AbortErrorHandler {
             costResult?.kind === "reconciled" &&
             typeof modelConfig.creditCost !== "number"
               ? upstreamCostToCredits(costResult.costUsd)
-              : stepEstimate.credits;
+              : billsCutOffStep
+                ? stepEstimate.credits
+                : 0;
           totalCredits += modelCreditCost;
 
           if (costResult?.kind === "reconciled") {

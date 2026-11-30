@@ -13,6 +13,7 @@ import { THREAD_RENAME_ALIAS } from "../../../chat/threads/rename/constants";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import { AUDIO_GEN_TOOL_NAME } from "../../../music-generation/constants";
 import { VIDEO_GEN_TOOL_NAME } from "../../../video-generation/constants";
+import { splitInlineThink } from "../core/inline-think-splitter";
 
 export const DEFAULT_TEMPERATURE = 0.7;
 
@@ -49,6 +50,26 @@ export function endLoopNeedsAnswerStep(toolExecutionContext: {
   cronTaskId?: string;
 }): boolean {
   return !toolExecutionContext.cronTaskId;
+}
+
+/**
+ * True when one finished provider request delivered something: visible text
+ * (reasoning and inline <think> blocks excluded), a tool call, or a file.
+ * A request without any of these (empty stream, reasoning-only, provider
+ * error, cut before the first token) is never billed: the user got nothing.
+ * Prompt-engineered tool calls arrive as native tool calls (the provider
+ * adapter strips the markup), so they count the same way.
+ */
+export function stepProducedOutput(step: {
+  text: string;
+  toolCallCount: number;
+  fileCount: number;
+}): boolean {
+  return (
+    step.toolCallCount > 0 ||
+    step.fileCount > 0 ||
+    splitInlineThink(step.text).text.trim().length > 0
+  );
 }
 
 /**

@@ -32,6 +32,10 @@ import { toStudioSettings } from "../media-studio/settings";
 import { ApiProvider, calculateCreditCost } from "../models/models";
 import { UncensoredConsentRepository } from "../models/uncensored-consent/repository";
 import {
+  isDeliveredMediaUrl,
+  readDeliveredMedia,
+} from "../shared/delivered-media";
+import {
   chargeMediaGeneration,
   checkMediaBalance,
   deductMediaCredits,
@@ -211,7 +215,7 @@ export class MusicGenerationRepository {
 
     let generationResult: ResponseType<{
       audioUrl: string;
-      /** Final credits already charged by a remote instance (UNBOTTLED). */
+      /** Final credits to bill for a remote instance's result (UNBOTTLED). */
       creditCost?: number;
       /** Real upstream USD charge (no markup), when the provider reports one. */
       upstreamCostUsd?: number;
@@ -282,8 +286,6 @@ export class MusicGenerationRepository {
           user,
           locale,
           logger,
-          creditFeature: MUSIC_GEN_ALIAS,
-          modelId: audioModel.id,
           toolExecutionContext,
           platform,
         });
@@ -336,16 +338,21 @@ export class MusicGenerationRepository {
     if (scThreadId) {
       try {
         const storage = getStorageAdapter();
-        const media = await fetchImpl(audioUrl);
-        if (!media.ok) {
+        // A 4xx/5xx or zero-byte track is no track: never bill for it.
+        const media = await readDeliveredMedia(await fetchImpl(audioUrl));
+        if (!media.delivered) {
+          logger.error("[MusicGen] Provider returned no audio - not billed", {
+            model: audioModel.id,
+            provider: audioModel.apiProvider,
+            reason: media.reason,
+            status: media.status,
+          });
           return fail({
             message: t("post.errors.generationFailed"),
             errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
           });
         }
-        const arrayBuf = await media.arrayBuffer();
-        const audioBuffer = Buffer.from(new Uint8Array(arrayBuf));
-        const uploadResult = await storage.uploadFile(audioBuffer, {
+        const uploadResult = await storage.uploadFile(media.buffer, {
           filename: `generated-audio-${Date.now()}.mp3`,
           mimeType: "audio/mpeg",
           threadId: scThreadId,
@@ -366,30 +373,33 @@ export class MusicGenerationRepository {
       }
     }
 
-    if (data.saveToStudio && !isStorageUrl(audioUrl)) {
+    if (
+      !isDeliveredMediaUrl(audioUrl) ||
+      (data.saveToStudio && !isStorageUrl(audioUrl))
+    ) {
       return fail({
         message: t("post.errors.generationFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
-    if (audioModel.apiProvider !== ApiProvider.UNBOTTLED) {
-      const deductResult = await deductMediaCredits(
-        user,
-        finalCreditCost,
-        MUSIC_GEN_ALIAS, // ledger id, translated when shown
-        locale,
-        logger,
-        tCredits,
-        {
-          modelId: audioModel.id,
-          apiProvider: audioModel.apiProvider,
-          providerJobId: generationResult.data.providerJobId,
-        },
-        generationResult.data.upstreamCostUsd,
-      );
-      if (!deductResult.success) {
-        return deductResult;
-      }
+    // Billed only here, after the track is stored: a remote (UNBOTTLED)
+    // result is billed at the remote's charge, never before these checks.
+    const deductResult = await deductMediaCredits(
+      user,
+      finalCreditCost,
+      MUSIC_GEN_ALIAS, // ledger id, translated when shown
+      locale,
+      logger,
+      tCredits,
+      {
+        modelId: audioModel.id,
+        apiProvider: audioModel.apiProvider,
+        providerJobId: generationResult.data.providerJobId,
+      },
+      generationResult.data.upstreamCostUsd,
+    );
+    if (!deductResult.success) {
+      return deductResult;
     }
 
     logger.debug("[MusicGen] Music generated successfully", {

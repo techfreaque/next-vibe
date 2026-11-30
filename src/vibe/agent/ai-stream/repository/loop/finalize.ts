@@ -257,7 +257,20 @@ export async function complete(
   };
   // Models without tools never register onStepFinish, so their single step's
   // real upstream cost is read from the aggregate provider metadata here.
-  if (state.p.ctx.tokenStepCount === 0) {
+  // A turn whose steps were tracked but all delivered nothing (empty steps
+  // are kept out of the counters) must not fall back to that aggregate.
+  const producedMedia =
+    generatedFiles.length > 0 ||
+    Boolean(state.p.ctx.dbWriter.lastGeneratedMediaUrl);
+  const stepTracked =
+    state.p.ctx.tokenStepCount > 0 || state.p.ctx.emptyModelSteps > 0;
+  // Nothing delivered at all (empty stream, reasoning-only, provider error,
+  // no tool call, no media): the turn is free. Step-tracked turns bill only
+  // the steps that delivered something (onStepFinish drops the others).
+  const turnProducedOutput = stepTracked
+    ? state.p.ctx.tokenStepCount > 0
+    : state.p.ctx.turnHasAnswerText || producedMedia;
+  if (!stepTracked && turnProducedOutput) {
     TokenAccumulator.recordUpstreamCost(
       state.p.ctx,
       modelConfig,
@@ -292,22 +305,22 @@ export async function complete(
   // hits were billed below zero and long cached tool loops went negative
   // (deductAndEmitCredits skips amount <= 0, so the whole turn was free).
   // Actual-cost models bill the summed real per-step cost.
-  const { credits: fullCreditCost, upstreamCost } =
-    TokenAccumulator.resolveCharge(state.p.ctx, modelConfig, {
-      inputTokens: finalUncachedInputTokens + finalCachedInputTokens,
-      outputTokens: finalOutputTokens,
-      cachedInputTokens: finalCachedInputTokens,
-      cacheWriteTokens: finalCacheWriteTokens,
-      imageOutputTokens: finalImageOutputTokens,
-    });
-  // Empty answer: the turn streamed no visible text (provider returned
-  // nothing, reasoning-only output, tool-only turn that never answered) and
-  // produced no media. The provider still charged for the tokens, so the user
-  // pays that real cost; the platform waives its markup. Background task
-  // turns may legitimately end without prose and keep the normal charge.
-  const producedMedia =
-    generatedFiles.length > 0 ||
-    Boolean(state.p.ctx.dbWriter.lastGeneratedMediaUrl);
+  const resolvedCharge = turnProducedOutput
+    ? TokenAccumulator.resolveCharge(state.p.ctx, modelConfig, {
+        inputTokens: finalUncachedInputTokens + finalCachedInputTokens,
+        outputTokens: finalOutputTokens,
+        cachedInputTokens: finalCachedInputTokens,
+        cacheWriteTokens: finalCacheWriteTokens,
+        imageOutputTokens: finalImageOutputTokens,
+      })
+    : { credits: 0, upstreamCost: undefined };
+  const { credits: fullCreditCost, upstreamCost } = resolvedCharge;
+  // Empty answer: the turn streamed no visible text and produced no media.
+  // With nothing delivered at all the charge above is already 0. A tool-only
+  // turn that never answered pays the provider's real cost of its tool steps
+  // (the empty last request is free); the platform waives its markup.
+  // Background task turns may legitimately end without prose and keep the
+  // normal charge.
   const isEmptyAnswer =
     !state.p.ctx.turnHasAnswerText &&
     !producedMedia &&
@@ -343,6 +356,8 @@ export async function complete(
     ...(isEmptyAnswer
       ? { emptyAnswer: true, creditCostBeforeMarkupWaiver: fullCreditCost }
       : {}),
+    ...(turnProducedOutput ? {} : { noOutputDelivered: true }),
+    unbilledEmptySteps: state.p.ctx.emptyModelSteps,
     upstreamCostUsd: upstreamCost?.upstreamCostUsd ?? null,
     fallbackCostUsd: upstreamCost?.fallbackCostUsd ?? null,
     upstreamProvider:
@@ -539,9 +554,16 @@ export async function complete(
     : "errors.creditBudgetReached";
   const budgetMessage = state.p.dailyLimitMessage ?? t(budgetMessageKey);
   const outputLimitedBeforeAnswer = isEmptyAnswer && finishReason === "length";
-  const emptyAnswerKey = outputLimitedBeforeAnswer
-    ? "errors.outputLimitBeforeAnswer"
-    : "errors.emptyAnswer";
+  // The copy states the charge: free when nothing was billed, provider cost
+  // without platform fee when earlier tool steps were billed.
+  const emptyAnswerKey =
+    actualCreditCost > 0
+      ? outputLimitedBeforeAnswer
+        ? "errors.outputLimitBeforeAnswer"
+        : "errors.emptyAnswer"
+      : outputLimitedBeforeAnswer
+        ? "errors.outputLimitBeforeAnswerFree"
+        : "errors.emptyAnswerFree";
   const usage = {
     inputTokens: finalInputTokens,
     outputTokens: finalOutputTokens,
@@ -803,7 +825,7 @@ export async function complete(
         ? (providerKey ?? "errors.streamError")
         : ctx.creditBudgetStopped || ctx.creditBudgetCapped
           ? budgetMessageKey
-          : outputLimitedBeforeAnswer || actualCreditCost > 0
+          : isEmptyAnswer || actualCreditCost > 0
             ? emptyAnswerKey
             : "errors.noResponse";
       const emptyMessage =
@@ -817,7 +839,9 @@ export async function complete(
             emptyKey === "errors.creditBudgetReached" ||
             emptyKey === "errors.insufficientCredits"
               ? ErrorResponseTypes.PAYMENT_REQUIRED
-              : providerFailed || emptyKey === "errors.outputLimitBeforeAnswer"
+              : providerFailed ||
+                  emptyKey === "errors.outputLimitBeforeAnswer" ||
+                  emptyKey === "errors.outputLimitBeforeAnswerFree"
                 ? ErrorResponseTypes.EXTERNAL_SERVICE_ERROR
                 : ErrorResponseTypes.INTERNAL_ERROR,
         }),
