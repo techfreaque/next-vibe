@@ -230,14 +230,14 @@ export const translations: typeof enTranslations = {
     },
     retryCard: "Riprova con la carta",
     retryCardHint:
-      "Un'altra carta, PayPal o Google Pay funzionano sulla stessa pagina.",
+      "Un'altra carta funziona sulla stessa pagina.",
     payCrypto: "Paga in cripto",
     payCryptoHint:
       "Bitcoin, USDT, Ethereum e oltre 100 monete. Nessuna banca in mezzo.",
     localMethods:
       "La carta continua a non funzionare? Dove Whop lo supporta, la stessa pagina offre metodi locali per i pacchetti, come M-Pesa, UPI, PIX o GCash.",
     planMethods:
-      "I piani si rinnovano a ogni periodo, quindi servono carta, PayPal o cripto.",
+      "I piani si rinnovano a ogni periodo, quindi servono carta o cripto.",
     seePlans: "Vedi i piani",
     seePacks: "Compra crediti",
     dismiss: "Non ora",

@@ -795,7 +795,7 @@ export const translations: typeof enTranslations = {
       working: "Upgrade läuft...",
     },
     opening: "Checkout wird geöffnet...",
-    secure: "Karte, PayPal, Apple Pay, Google Pay.",
+    secure: "Karte oder Krypto.",
     secureCard: "Zahlung per Karte, in Sekunden erledigt.",
     allPlans: "Alle Pläne und Krypto",
     moreOptions: "Krypto und weitere Optionen",
@@ -839,7 +839,7 @@ export const translations: typeof enTranslations = {
       pay: {
         question: "Wie kann ich bezahlen?",
         answer:
-          "Mit Karte oder PayPal über Stripe oder mit Krypto über NOWPayments.",
+          "Mit Karte über Whop oder mit Krypto über NOWPayments.",
       },
       more: "Mehr Antworten im Hilfe-Center",
     },

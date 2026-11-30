@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
           q2: {
             question: "¿Qué métodos de pago aceptáis?",
             answer:
-              "Tarjeta, PayPal, Apple Pay y Google Pay mediante Stripe. Criptomonedas (Bitcoin, Ethereum y monedas estables) mediante NOWPayments. Los planes empiezan en {{subscriptionPrice}} al mes. Con una suscripción puedes recargar con paquetes de créditos.",
+              "Tarjeta mediante Whop. Criptomonedas (Bitcoin, Ethereum y monedas estables) mediante NOWPayments. Los planes empiezan en {{subscriptionPrice}} al mes. Con una suscripción puedes recargar con paquetes de créditos.",
           },
           q3: {
             question: "¿Cómo funciona el sistema de créditos?",

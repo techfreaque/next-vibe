@@ -231,14 +231,14 @@ export const translations: typeof enTranslations = {
     },
     retryCard: "Réessayer par carte",
     retryCardHint:
-      "Une autre carte, PayPal ou Google Pay fonctionnent sur la même page.",
+      "Une autre carte fonctionne sur la même page.",
     payCrypto: "Payer en crypto",
     payCryptoHint:
       "Bitcoin, USDT, Ethereum et plus de 100 cryptos. Sans banque au milieu.",
     localMethods:
       "La carte échoue encore ? Là où Whop le permet, la même page propose des moyens locaux pour les packs, comme M-Pesa, UPI, PIX ou GCash.",
     planMethods:
-      "Les plans se renouvellent à chaque période, ils demandent donc une carte, PayPal ou la crypto.",
+      "Les plans se renouvellent à chaque période, ils demandent donc une carte ou la crypto.",
     seePlans: "Voir les plans",
     seePacks: "Acheter des crédits",
     dismiss: "Plus tard",

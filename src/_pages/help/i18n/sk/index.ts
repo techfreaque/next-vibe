@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
           q2: {
             question: "Ako môžem zaplatiť?",
             answer:
-              "Kartou, cez PayPal, Apple Pay alebo Google Pay prostredníctvom Stripe. Cez NOWPayments prijímame aj kryptomeny vrátane bitcoinu, etheru a stablecoinov. Predplatné stojí od {{subscriptionPrice}} mesačne. Predplatitelia si môžu dokúpiť aj balíky kreditov.",
+              "Kartou cez Whop. Cez NOWPayments prijímame aj kryptomeny vrátane bitcoinu, etheru a stablecoinov. Predplatné stojí od {{subscriptionPrice}} mesačne. Predplatitelia si môžu dokúpiť aj balíky kreditov.",
           },
           q3: {
             question: "Ako fungujú kredity?",

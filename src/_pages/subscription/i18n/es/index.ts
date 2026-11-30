@@ -273,7 +273,7 @@ export const translations: typeof enTranslations = {
     buyCredits: {
       title: "Planes y paquetes de créditos | {{appName}}",
       description:
-        "Planes desde {{subPrice}} por {{subCredits}} créditos/mes, hasta {{maxCredits}}. Recargas que no caducan. Tarjeta, PayPal o cripto. {{modelCount}} modelos de IA.",
+        "Planes desde {{subPrice}} por {{subCredits}} créditos/mes, hasta {{maxCredits}}. Recargas que no caducan. Tarjeta o cripto. {{modelCount}} modelos de IA.",
     },
     history: {
       title: "Historial de créditos | {{appName}}",

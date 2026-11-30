@@ -113,11 +113,7 @@ function buildOrganization(locale: CountryLanguage): JsonLdNode {
       height: 512,
     },
     email: configT("emails.support"),
-    sameAs: [
-      configT("social.twitterUrl"),
-      configT("social.discordInvite"),
-      GITHUB_REPO_URL,
-    ],
+    sameAs: [configT("social.discordInvite"), GITHUB_REPO_URL],
     contactPoint: {
       "@type": "ContactPoint",
       email: configT("emails.support"),

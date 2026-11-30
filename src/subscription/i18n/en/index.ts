@@ -780,7 +780,7 @@ export const translations = {
       working: "Upgrading...",
     },
     opening: "Opening checkout...",
-    secure: "Card, PayPal, Apple Pay, Google Pay.",
+    secure: "Card or crypto.",
     secureCard: "Pay by card, checkout in seconds.",
     allPlans: "All plans and crypto",
     moreOptions: "Crypto and more options",
@@ -823,7 +823,7 @@ export const translations = {
       },
       pay: {
         question: "How can I pay?",
-        answer: "Card or PayPal through Stripe, or crypto through NOWPayments.",
+        answer: "Card through Whop, or crypto through NOWPayments.",
       },
       more: "More answers in the help center",
     },

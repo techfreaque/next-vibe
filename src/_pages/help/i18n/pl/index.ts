@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
           q2: {
             question: "Jakie metody płatności akceptujecie?",
             answer:
-              "Karta, PayPal, Apple Pay i Google Pay przez Stripe oraz krypto (Bitcoin, Ethereum, stablecoiny) przez NOWPayments. Plany od {{subscriptionPrice}} miesięcznie. Pakiety kredytów to doładowanie dla subskrybentów.",
+              "Karta przez Whop oraz krypto (Bitcoin, Ethereum, stablecoiny) przez NOWPayments. Plany od {{subscriptionPrice}} miesięcznie. Pakiety kredytów to doładowanie dla subskrybentów.",
           },
           q3: {
             question: "Jak działa system kredytów?",

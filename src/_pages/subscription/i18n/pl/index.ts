@@ -275,7 +275,7 @@ export const translations: typeof enTranslations = {
     buyCredits: {
       title: "Plany i pakiety kredytów | {{appName}}",
       description:
-        "Plany od {{subPrice}} za {{subCredits}} kredytów miesięcznie, aż do {{maxCredits}}. Pakiety doładowują dowolny plan i nigdy nie wygasają. Karta, PayPal lub krypto. {{modelCount}} modeli AI.",
+        "Plany od {{subPrice}} za {{subCredits}} kredytów miesięcznie, aż do {{maxCredits}}. Pakiety doładowują dowolny plan i nigdy nie wygasają. Karta lub krypto. {{modelCount}} modeli AI.",
     },
     history: {
       title: "Historia kredytów | {{appName}}",

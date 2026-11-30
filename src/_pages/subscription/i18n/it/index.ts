@@ -273,7 +273,7 @@ export const translations: typeof enTranslations = {
     buyCredits: {
       title: "Piani e pacchetti di crediti | {{appName}}",
       description:
-        "Piani da {{subPrice}} per {{subCredits}} crediti/mese, fino a {{maxCredits}}. Pacchetti ricarica senza scadenza. Carta, PayPal o crypto. {{modelCount}} modelli AI.",
+        "Piani da {{subPrice}} per {{subCredits}} crediti/mese, fino a {{maxCredits}}. Pacchetti ricarica senza scadenza. Carta o crypto. {{modelCount}} modelli AI.",
     },
     history: {
       title: "Storico dei crediti | {{appName}}",

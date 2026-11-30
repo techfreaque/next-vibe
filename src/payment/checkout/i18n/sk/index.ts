@@ -229,14 +229,14 @@ export const translations: typeof enTranslations = {
     },
     retryCard: "Skúsiť znova kartou",
     retryCardHint:
-      "Iná karta, PayPal alebo Google Pay fungujú na tej istej stránke.",
+      "Iná karta funguje na tej istej stránke.",
     payCrypto: "Zaplatiť kryptom",
     payCryptoHint:
       "Bitcoin, USDT, Ethereum a viac ako 100 mincí. Bez banky medzi tým.",
     localMethods:
       "Karta stále nejde? Kde to Whop podporuje, tá istá stránka ponúka pri balíkoch lokálne metódy ako M-Pesa, UPI, PIX alebo GCash.",
     planMethods:
-      "Plány sa obnovujú každé obdobie, preto potrebujú kartu, PayPal alebo krypto.",
+      "Plány sa obnovujú každé obdobie, preto potrebujú kartu alebo krypto.",
     seePlans: "Pozrieť plány",
     seePacks: "Kúpiť kredity",
     dismiss: "Teraz nie",

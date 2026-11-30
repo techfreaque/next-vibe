@@ -36,8 +36,6 @@ export const translations: typeof enTranslations = {
     supportLevel: "Podpora 24/7",
   },
   social: {
-    twitterHandle: "@unbottled_ai",
-    twitterUrl: "https://twitter.com/unbottled_ai",
     discordInvite: "https://discord.gg/hBuA22SzkR",
   },
   timezone: {

@@ -77,7 +77,7 @@ export const translations: typeof enTranslations = {
           q2: {
             question: "आप कौन से पेमेंट तरीक़े लेते हैं?",
             answer:
-              "Stripe से कार्ड, PayPal, Apple Pay और Google Pay, और NOWPayments से क्रिप्टो (Bitcoin, Ethereum, स्टेबलकॉइन)। प्लान {{subscriptionPrice}} महीने से शुरू होते हैं। क्रेडिट पैक सब्सक्राइबर्स के लिए टॉप अप हैं।",
+              "Whop से कार्ड, और NOWPayments से क्रिप्टो (Bitcoin, Ethereum, स्टेबलकॉइन)। प्लान {{subscriptionPrice}} महीने से शुरू होते हैं। क्रेडिट पैक सब्सक्राइबर्स के लिए टॉप अप हैं।",
           },
           q3: {
             question: "क्रेडिट सिस्टम कैसे काम करता है?",

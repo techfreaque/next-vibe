@@ -225,14 +225,14 @@ export const translations = {
       other: "The payment was declined.",
     },
     retryCard: "Try again by card",
-    retryCardHint: "Another card, PayPal or Google Pay work on the same page.",
+    retryCardHint: "Another card works on the same page.",
     payCrypto: "Pay with crypto",
     payCryptoHint:
       "Bitcoin, USDT, Ethereum and 100+ coins. No bank in between.",
     localMethods:
       "Card keeps failing? Where Whop supports it, the same page offers local methods for packs, like M-Pesa, UPI, PIX or GCash.",
     planMethods:
-      "Plans renew every period, so they need a card, PayPal or crypto.",
+      "Plans renew every period, so they need a card or crypto.",
     seePlans: "See plans",
     seePacks: "Buy credits",
     dismiss: "Not now",

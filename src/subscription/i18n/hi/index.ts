@@ -749,7 +749,7 @@ export const translations: typeof enTranslations = {
       working: "अपग्रेड हो रहा है...",
     },
     opening: "चेकआउट खुल रहा है...",
-    secure: "कार्ड, PayPal, Apple Pay, Google Pay।",
+    secure: "कार्ड या क्रिप्टो।",
     secureCard: "कार्ड से भुगतान, कुछ ही सेकंड में।",
     allPlans: "सभी प्लान और क्रिप्टो",
     moreOptions: "क्रिप्टो और दूसरे विकल्प",
@@ -792,7 +792,7 @@ export const translations: typeof enTranslations = {
       },
       pay: {
         question: "मैं पेमेंट कैसे कर सकता हूँ?",
-        answer: "Stripe से कार्ड या PayPal, या NOWPayments से क्रिप्टो।",
+        answer: "Whop से कार्ड, या NOWPayments से क्रिप्टो।",
       },
       more: "हेल्प सेंटर में और जवाब",
     },

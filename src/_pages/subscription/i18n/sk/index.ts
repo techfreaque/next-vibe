@@ -272,7 +272,7 @@ export const translations: typeof enTranslations = {
     buyCredits: {
       title: "Predplatné a balíky kreditov | {{appName}}",
       description:
-        "Plány od {{subPrice}} za {{subCredits}} kreditov mesačne, až do {{maxCredits}}. Balíky neprepadnú. Karta, PayPal alebo krypto. {{modelCount}} modelov AI.",
+        "Plány od {{subPrice}} za {{subCredits}} kreditov mesačne, až do {{maxCredits}}. Balíky neprepadnú. Karta alebo krypto. {{modelCount}} modelov AI.",
     },
     history: {
       title: "História kreditov | {{appName}}",

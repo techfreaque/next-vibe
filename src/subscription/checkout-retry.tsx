@@ -5,8 +5,8 @@
  * buyer's latest checkout (last 24 h) was declined or left unfinished, or
  * when a provider sent them back with a failed/canceled status. Says why
  * (decline reason from the provider's code), then offers the two ways out
- * side by side: card again (same provider page, other card / PayPal /
- * Google Pay) and crypto (NOWPayments). Packs also get the honest line about
+ * side by side: card again (same provider page, other card) and crypto
+ * (NOWPayments). Packs also get the honest line about
  * Whop's local methods (one-time payments only, where Whop offers them).
  */
 

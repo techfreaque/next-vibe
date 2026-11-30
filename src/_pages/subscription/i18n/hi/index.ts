@@ -268,7 +268,7 @@ export const translations: typeof enTranslations = {
     buyCredits: {
       title: "AI प्लान और क्रेडिट पैक | {{appName}}",
       description:
-        "{{subPrice}} से प्लान, हर महीने {{subCredits}} क्रेडिट, {{maxCredits}} तक। पैक कभी एक्सपायर नहीं होते। कार्ड, PayPal या क्रिप्टो। {{modelCount}} AI मॉडल।",
+        "{{subPrice}} से प्लान, हर महीने {{subCredits}} क्रेडिट, {{maxCredits}} तक। पैक कभी एक्सपायर नहीं होते। कार्ड या क्रिप्टो। {{modelCount}} AI मॉडल।",
     },
     history: {
       title: "क्रेडिट हिस्ट्री | {{appName}}",

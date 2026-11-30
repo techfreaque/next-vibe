@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
     buyCredits: {
       title: "Formules et packs de crédits | {{appName}}",
       description:
-        "Formules dès {{subPrice}} pour {{subCredits}} crédits/mois, jusqu'à {{maxCredits}}. Packs de recharge sans expiration. Carte, PayPal ou crypto. {{modelCount}} modèles IA.",
+        "Formules dès {{subPrice}} pour {{subCredits}} crédits/mois, jusqu'à {{maxCredits}}. Packs de recharge sans expiration. Carte ou crypto. {{modelCount}} modèles IA.",
     },
     history: {
       title: "Historique des crédits | {{appName}}",

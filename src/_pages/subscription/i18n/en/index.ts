@@ -269,7 +269,7 @@ export const translations = {
     buyCredits: {
       title: "Plans and credit packs | {{appName}}",
       description:
-        "Plans from {{subPrice}} for {{subCredits}} credits a month, up to {{maxCredits}}. Packs top up any plan and never expire. Card, PayPal or crypto. {{modelCount}} AI models.",
+        "Plans from {{subPrice}} for {{subCredits}} credits a month, up to {{maxCredits}}. Packs top up any plan and never expire. Card or crypto. {{modelCount}} AI models.",
     },
     history: {
       title: "Credit history | {{appName}}",

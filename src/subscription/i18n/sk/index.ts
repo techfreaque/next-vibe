@@ -786,7 +786,7 @@ export const translations: typeof enTranslations = {
       working: "Prebieha prechod na vyšší plán…",
     },
     opening: "Otvára sa platobná stránka…",
-    secure: "Karta, PayPal, Apple Pay a Google Pay.",
+    secure: "Karta alebo krypto.",
     secureCard: "Platba kartou, hotovo za pár sekúnd.",
     allPlans: "Všetky plány a platba kryptomenami",
     moreOptions: "Kryptomeny a ďalšie možnosti",
@@ -830,7 +830,7 @@ export const translations: typeof enTranslations = {
       pay: {
         question: "Ako môžem zaplatiť?",
         answer:
-          "Kartou alebo cez PayPal prostredníctvom Stripe, prípadne kryptomenou cez NOWPayments.",
+          "Kartou cez Whop, prípadne kryptomenou cez NOWPayments.",
       },
       more: "Ďalšie odpovede v centre pomoci",
     },

@@ -78,7 +78,7 @@ export const translations = {
           q2: {
             question: "What payment methods do you accept?",
             answer:
-              "Card, PayPal, Apple Pay and Google Pay via Stripe, plus crypto (Bitcoin, Ethereum, stablecoins) via NOWPayments. Plans start at {{subscriptionPrice}} a month. Credit packs are a top-up for subscribers.",
+              "Card via Whop, plus crypto (Bitcoin, Ethereum, stablecoins) via NOWPayments. Plans start at {{subscriptionPrice}} a month. Credit packs are a top-up for subscribers.",
           },
           q3: {
             question: "How does the credit system work?",

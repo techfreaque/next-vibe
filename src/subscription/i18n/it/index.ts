@@ -793,7 +793,7 @@ export const translations: typeof enTranslations = {
       working: "Cambio di piano in corso…",
     },
     opening: "Apertura della pagina di pagamento…",
-    secure: "Carta, PayPal, Apple Pay e Google Pay.",
+    secure: "Carta o cripto.",
     secureCard: "Paghi con carta, fatto in pochi secondi.",
     allPlans: "Tutti i piani e le criptovalute",
     moreOptions: "Criptovalute e altre opzioni",
@@ -837,7 +837,7 @@ export const translations: typeof enTranslations = {
       pay: {
         question: "Come posso pagare?",
         answer:
-          "Con carta o PayPal tramite Stripe, oppure in cripto tramite NOWPayments.",
+          "Con carta tramite Whop, oppure in cripto tramite NOWPayments.",
       },
       more: "Altre risposte nel centro assistenza",
     },
