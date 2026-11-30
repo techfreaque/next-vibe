@@ -17,6 +17,7 @@ import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import type {
   EndpointReturn,
+  FormAlertState,
   OptionsOptional,
   UseEndpointOptions,
   UseEndpointOptionsBase,
@@ -59,6 +60,13 @@ interface EndpointOwnership {
  */
 const releasedOwnerships = new WeakSet<EndpointOwnership>();
 
+/**
+ * Owner registrations that already published their first value during render.
+ * After that first value, an owner publishes only from its layout effect and
+ * only when something subscribers render changed (see useEndpointManaged).
+ */
+const publishedOwnerships = new WeakSet<EndpointOwnership>();
+
 function releaseOwnership(ownership: EndpointOwnership): void {
   if (releasedOwnerships.has(ownership)) {
     return;
@@ -84,13 +92,6 @@ function setEntryValue(
     entry.value = value;
   }
   if (notify) {
-    entry.listeners.forEach((l) => l());
-  }
-}
-
-function notifyListeners(key: string): void {
-  const entry = valueRegistry.get(key);
-  if (entry) {
     entry.listeners.forEach((l) => l());
   }
 }
@@ -259,6 +260,84 @@ function generateInstanceKey<
 }
 
 // ---------------------------------------------------------------------------
+// Owner publish criteria
+// ---------------------------------------------------------------------------
+
+/** Concrete map so EndpointReturn resolves every operation (not "never"). */
+interface ConcreteMap {
+  GET: CreateApiEndpointAny;
+  POST: CreateApiEndpointAny;
+  PATCH: CreateApiEndpointAny;
+  DELETE: CreateApiEndpointAny;
+}
+type ConcreteReturn = EndpointReturn<ConcreteMap>;
+
+/** What subscribers render from the owner's result; a change republishes. */
+interface PublishedState {
+  readResponse: ConcreteReturn["read"]["response"] | undefined;
+  readData: ConcreteReturn["read"]["data"] | undefined;
+  readIsLoading: boolean | undefined;
+  readIsFetching: boolean | undefined;
+  error: ConcreteReturn["error"] | undefined;
+  alertVariant: FormAlertState["variant"] | undefined;
+  createResponse: ConcreteReturn["create"]["response"] | undefined;
+  createIsSubmitting: boolean | undefined;
+  createIsSuccess: boolean | undefined;
+  createIsDirty: boolean | undefined;
+  updateResponse: ConcreteReturn["update"]["response"] | undefined;
+  updateIsSubmitting: boolean | undefined;
+  updateIsSuccess: boolean | undefined;
+  updateIsDirty: boolean | undefined;
+  deleteResponse: ConcreteReturn["delete"]["response"] | undefined;
+  deleteIsSubmitting: boolean | undefined;
+}
+
+function toPublishedState(result: ConcreteReturn): PublishedState {
+  return {
+    readResponse: result.read?.response,
+    readData: result.read?.data,
+    readIsLoading: result.read?.isLoading,
+    readIsFetching: result.read?.isFetching,
+    error: result.error,
+    alertVariant: result.alert?.variant,
+    createResponse: result.create?.response,
+    createIsSubmitting: result.create?.isSubmitting,
+    createIsSuccess: result.create?.isSuccess,
+    createIsDirty: result.create?.isDirty,
+    updateResponse: result.update?.response,
+    updateIsSubmitting: result.update?.isSubmitting,
+    updateIsSuccess: result.update?.isSuccess,
+    updateIsDirty: result.update?.isDirty,
+    deleteResponse: result.delete?.response,
+    deleteIsSubmitting: result.delete?.isSubmitting,
+  };
+}
+
+const PUBLISHED_FIELDS: readonly (keyof PublishedState)[] = [
+  "readResponse",
+  "readData",
+  "readIsLoading",
+  "readIsFetching",
+  "error",
+  "alertVariant",
+  "createResponse",
+  "createIsSubmitting",
+  "createIsSuccess",
+  "createIsDirty",
+  "updateResponse",
+  "updateIsSubmitting",
+  "updateIsSuccess",
+  "updateIsDirty",
+  "deleteResponse",
+  "deleteIsSubmitting",
+];
+
+/** Reference/primitive equality per field; never deep or whole-object. */
+function samePublishedState(a: PublishedState, b: PublishedState): boolean {
+  return PUBLISHED_FIELDS.every((field) => a[field] === b[field]);
+}
+
+// ---------------------------------------------------------------------------
 // Main hook
 // ---------------------------------------------------------------------------
 
@@ -327,9 +406,17 @@ export function useEndpointManaged<
     user,
   );
 
-  // Owner: write latest value into registry during render (no setState = no loop).
-  // Do NOT notify listeners here - defer to an effect to avoid render-phase side effects.
-  if (isOwner) {
+  // Owner: publish its FIRST value during render (no setState, no notify), so
+  // subscribers rendered after it in the same pass see it right away.
+  // Every later owner render must NOT change what subscribers read: the
+  // owner's result is a new object on every render (React Query result
+  // objects, watched form values), and a subscriber that is an ancestor of
+  // the owner (ownership moved to a descendant after the first owner
+  // unmounted) would then see a changed snapshot after each commit, be
+  // force-re-rendered by React, re-render the owner, and get yet another new
+  // snapshot: an infinite synchronous loop (prod React #185, 2026-11-30).
+  if (isOwner && !publishedOwnerships.has(currentOwnership)) {
+    publishedOwnerships.add(currentOwnership);
     setEntryValue(
       instanceKey,
       ownResult as EndpointReturn<AnyEndpointMap>,
@@ -337,37 +424,27 @@ export function useEndpointManaged<
     );
   }
 
-  // Owner: notify subscribers after commit, but only when meaningful data
-  // changed. We compare read.data + read.isLoading by reference only —
-  // form value subscriptions create new objects every render even with
-  // identical data, so including create.values would always notify and loop.
-  // Cast to a concrete map type so TypeScript resolves "read" (not "never").
-  interface ConcreteMap {
-    GET: CreateApiEndpointAny;
-    POST: CreateApiEndpointAny;
-  }
-  type ConcreteReturn = EndpointReturn<ConcreteMap>;
-  const ownRead = (ownResult as ConcreteReturn).read;
-  const readData = ownRead?.data;
-  const readIsLoading = ownRead?.isLoading;
-  const lastNotifiedRef = useRef<{
-    data: ConcreteReturn["read"]["data"];
-    isLoading: boolean | undefined;
-  } | null>(null);
+  // Owner: publish + notify after commit, only when something subscribers
+  // render changed. read.data / error are compared by reference (React Query
+  // keeps them stable via structural sharing); everything else is a
+  // primitive. Never compare whole objects (create.values etc. are new on
+  // every render and would publish + notify forever).
+  const published = toPublishedState(ownResult as ConcreteReturn);
+  const lastNotifiedRef = useRef<PublishedState | null>(null);
   useLayoutEffect(() => {
     if (!isOwner) {
       return;
     }
     const prev = lastNotifiedRef.current;
-    if (
-      prev !== null &&
-      prev.data === readData &&
-      prev.isLoading === readIsLoading
-    ) {
+    if (prev !== null && samePublishedState(prev, published)) {
       return;
     }
-    lastNotifiedRef.current = { data: readData, isLoading: readIsLoading };
-    notifyListeners(instanceKey);
+    lastNotifiedRef.current = published;
+    setEntryValue(
+      instanceKey,
+      ownResult as EndpointReturn<AnyEndpointMap>,
+      true,
+    );
   });
 
   // Lifecycle: register on mount/key-change, unregister on unmount.
