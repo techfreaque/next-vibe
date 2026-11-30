@@ -1,5 +1,5 @@
 import { getCookie } from "next-vibe/ui/lib/cookies";
-import { getVisibilityState } from "next-vibe/ui/lib/dom";
+import { addWindowListener, getVisibilityState } from "next-vibe/ui/lib/dom";
 import { getCurrentPathname, reloadPage } from "next-vibe/ui/lib/location";
 import { isOnline } from "next-vibe/ui/lib/media";
 import { getSessionItem, setSessionItem } from "next-vibe/ui/lib/storage";
@@ -254,11 +254,15 @@ interface CallDiagnostics {
    * cookie is invisible to JS: duplicate/foreign-path cookie, webview).
    */
   csrfHeaderSent?: boolean | null;
-  /**
-   * A read that failed while the tab was hidden is reported after the visible
-   * refetch: whether it recovered and which request recovered it.
-   */
+  /** Failure-time context captured before a retry can change the page state. */
   deferredFailureContext?: Record<string, LoggerMetadata>;
+  /** Includes successful retries that do not produce a report themselves. */
+  retryOutcome?: {
+    requestId: string;
+    outcome: "succeeded" | "failed" | "pending";
+    status: number | null;
+    serverTiming: string | null;
+  };
   hiddenRecovery?: {
     recovered: boolean | null;
     recoveryRequestId: string | null;
@@ -287,6 +291,8 @@ function currentVisibility(): string | null {
 
 /** Longest a hidden-tab read failure waits for the tab to come back. */
 const HIDDEN_FAILURE_WAIT_MS = 10 * 60 * 1000;
+/** A retry without a response must not hold the first failure report indefinitely. */
+const RETRY_REPORT_WAIT_MS = 5000;
 
 /**
  * Resolves true once the page is visible (at once if it is), false after
@@ -568,7 +574,6 @@ function reportApiFailure(
     errorKey,
     errorCode: noHttpResponse ? null : errorCode,
     failurePhase: diag.phase ?? null,
-    ...requestProgress(diag),
     // Translated, display-ready text (field list for validation errors)
     errorMessage: String(response.message).slice(0, 500),
     causeKey: response.cause?.errorType?.errorKey ?? null,
@@ -591,6 +596,19 @@ function reportApiFailure(
       diag.responseServerTiming ?? null,
     ),
     retryOfRequestId: diag.retryOf ?? null,
+    ...(diag.retryOutcome
+      ? {
+          retryRequestId: diag.retryOutcome.requestId,
+          retryOutcome: diag.retryOutcome.outcome,
+          retryStatus: diag.retryOutcome.status,
+          retryEdgeTimingNode: readEdgeTimingHeader(
+            diag.retryOutcome.serverTiming,
+          ),
+          retryEdgeRequestId: readEdgeRequestTimingHeader(
+            diag.retryOutcome.serverTiming,
+          ),
+        }
+      : {}),
     csrfHeaderSent: diag.csrfHeaderSent ?? null,
     keepalive: diag.keepalive ?? false,
     ...(diag.hiddenRecovery
@@ -630,13 +648,24 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
   onRequestId?: (requestId: string) => void,
   { retryReadOnlyTransport = false }: { retryReadOnlyTransport?: boolean } = {},
 ): Promise<ResponseType<TEndpoint["types"]["ResponseOutput"]>> {
+  const reportFailure = (
+    result: ErrorResponseType,
+    diag: CallDiagnostics,
+    durationMs: number,
+  ): void => {
+    try {
+      reportApiFailure(endpoint, logger, user, result, diag, durationMs);
+    } catch {
+      // Reporting must never turn a handled failure into a thrown one.
+    }
+  };
   let retryOf: string | undefined;
-  let pendingHidden:
+  let pendingRetry:
     | {
         result: ErrorResponseType;
         diag: CallDiagnostics;
         durationMs: number;
-        waitedForVisibleMs: number;
+        waitedForVisibleMs?: number;
       }
     | undefined;
   for (;;) {
@@ -649,6 +678,44 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       initiatingPage: platform.isBrowser ? getCurrentPathname() : undefined,
       startedAt: Date.now(),
     };
+    const previous = pendingRetry;
+    pendingRetry = undefined;
+    let retryReportTimer: ReturnType<typeof setTimeout> | undefined;
+    let removePageHide: (() => void) | undefined;
+    const reportPrevious = (recovered: boolean | null): void => {
+      if (!previous || retryReportTimer === undefined) {
+        return;
+      }
+      clearTimeout(retryReportTimer);
+      retryReportTimer = undefined;
+      removePageHide?.();
+      previous.diag.retryOutcome = {
+        requestId,
+        outcome:
+          recovered === null ? "pending" : recovered ? "succeeded" : "failed",
+        status: diag.status ?? null,
+        serverTiming: diag.responseServerTiming ?? null,
+      };
+      if (previous.waitedForVisibleMs !== undefined) {
+        previous.diag.hiddenRecovery = {
+          recovered,
+          recoveryRequestId: requestId,
+          waitedForVisibleMs: previous.waitedForVisibleMs,
+        };
+      }
+      reportFailure(previous.result, previous.diag, previous.durationMs);
+    };
+    if (previous) {
+      retryReportTimer = setTimeout(
+        () => reportPrevious(null),
+        RETRY_REPORT_WAIT_MS,
+      );
+      if (platform.isBrowser) {
+        removePageHide = addWindowListener("pagehide", () =>
+          reportPrevious(null),
+        );
+      }
+    }
     const result = await callApiInner(
       endpoint,
       withLogContext(logger, { requestId }),
@@ -658,26 +725,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       pathParams,
       diag,
     );
-    if (pendingHidden) {
-      pendingHidden.diag.hiddenRecovery = {
-        recovered: result.success,
-        recoveryRequestId: requestId,
-        waitedForVisibleMs: pendingHidden.waitedForVisibleMs,
-      };
-      try {
-        reportApiFailure(
-          endpoint,
-          logger,
-          user,
-          pendingHidden.result,
-          pendingHidden.diag,
-          pendingHidden.durationMs,
-        );
-      } catch {
-        // Reporting must never turn a handled failure into a thrown one.
-      }
-      pendingHidden = undefined;
-    }
+    reportPrevious(result.success);
     if (result.success) {
       return result;
     }
@@ -704,7 +752,7 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       };
       const visible = await waitUntilVisible(HIDDEN_FAILURE_WAIT_MS);
       if (visible && browserOnline()) {
-        pendingHidden = {
+        pendingRetry = {
           result,
           diag,
           durationMs,
@@ -718,19 +766,6 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
         recoveryRequestId: null,
         waitedForVisibleMs: Date.now() - failedAt,
       };
-    }
-    try {
-      reportApiFailure(
-        endpoint,
-        // Plain logger: the context record already carries requestId
-        logger,
-        user,
-        result,
-        diag,
-        durationMs,
-      );
-    } catch {
-      // Reporting must never turn a handled failure into a thrown one
     }
     // Query hooks return typed errors as data, so React Query does not retry
     // them. Give interrupted reads and malformed framework errors one retry.
@@ -750,9 +785,15 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
       currentVisibility() === "visible" &&
       browserOnline()
     ) {
+      diag.deferredFailureContext = {
+        ...requestProgress(diag),
+        ...(interruptedResponse ? networkFailureContext(diag, durationMs) : {}),
+      };
+      pendingRetry = { result, diag, durationMs };
       retryOf = requestId;
       continue;
     }
+    reportFailure(result, diag, durationMs);
     return result;
   }
 }

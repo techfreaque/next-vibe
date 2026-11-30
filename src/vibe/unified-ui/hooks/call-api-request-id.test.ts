@@ -105,7 +105,7 @@ void mock.module("../../logger/db-persist", () => ({
 
 const originalFetch = globalThis.fetch;
 const sentHeaders: Array<Record<string, string>> = [];
-const queuedResponses: Response[] = [];
+const queuedResponses: Array<Response | Promise<Response>> = [];
 let fetchFailures = 0;
 let malformedError = false;
 /** When set, answer with this 4xx envelope and echo the request id back. */
@@ -203,7 +203,8 @@ describe("request id propagation", () => {
       );
       expect(result).toMatchObject({
         success: false,
-        message: "NetFree blocked this request. Contact your network administrator.",
+        message:
+          "NetFree blocked this request. Contact your network administrator.",
       });
       expect(rows).toContainEqual(
         expect.objectContaining({
@@ -247,7 +248,8 @@ describe("request id propagation", () => {
       );
       expect(result).toMatchObject({
         success: false,
-        message: "The server rejected this upload as too large. Remove or shrink files and try again.",
+        message:
+          "The server rejected this upload as too large. Remove or shrink files and try again.",
       });
       expect(rows).toContainEqual(
         expect.objectContaining({
@@ -561,6 +563,14 @@ describe("request id propagation", () => {
         (row) => row.message === "Endpoint transport failed: credits/GET",
       );
       expect(failures).toHaveLength(2);
+      expect(failures[0]?.metadata).toContainEqual(
+        expect.objectContaining({
+          requestId: ids[0],
+          retryRequestId: ids[1],
+          retryOutcome: "failed",
+          retryStatus: null,
+        }),
+      );
       expect(failures[1]?.metadata).toContainEqual(
         expect.objectContaining({
           errorCode: null,
@@ -739,7 +749,17 @@ describe("request id propagation", () => {
         address: "fixture@example.test",
         message: "Check your email.",
       };
-      queuedResponses.push(Response.json({ success: true, data: statusData }));
+      const retryEdgeRequestId = "4b0c1d7e-8f1a-4c2b-9d3e-5f6a7b8c9d0e";
+      queuedResponses.push(
+        Response.json(
+          { success: true, data: statusData },
+          {
+            headers: {
+              "server-timing": `vibe-edge;desc="s2", vibe-edge-request;desc="${retryEdgeRequestId}"`,
+            },
+          },
+        ),
+      );
       const beforeStatus = sentHeaders.length;
       const status = await run({ pendingId }, options);
       expect(status).toMatchObject({ success: true, data: statusData });
@@ -754,6 +774,11 @@ describe("request id propagation", () => {
             expect.objectContaining({
               requestId: ids[0],
               failurePhase: "fetch",
+              retryRequestId: ids[1],
+              retryOutcome: "succeeded",
+              retryStatus: 200,
+              retryEdgeTimingNode: "s2",
+              retryEdgeRequestId,
             }),
           ]),
         }),
@@ -786,6 +811,68 @@ describe("request id propagation", () => {
       );
     }
   });
+
+  it("reports a first failure once when the retry stalls", async () => {
+    const { callApi } = await import("./call-api");
+    const dom = await import("next-vibe/ui/lib/dom");
+    const media = await import("next-vibe/ui/lib/media");
+    const visibility = spyOn(dom, "getVisibilityState").mockReturnValue(
+      "visible",
+    );
+    const online = spyOn(media, "isOnline").mockReturnValue(true);
+    const retry = Promise.withResolvers<Response>();
+    const reported = Promise.withResolvers<void>();
+    const rows: LogRow[] = [];
+    const logger = recordingLogger(rows);
+    const message = "Endpoint transport failed: credits/GET";
+    const finishRetry = (): void => {
+      retry.resolve(
+        Response.json({
+          success: true,
+          data: creditsDefinition.GET.examples.responses?.default,
+        }),
+      );
+    };
+    fetchFailures = 1;
+    queuedResponses.push(retry.promise);
+    const result = callApi<CreateApiEndpointAny>(
+      creditsDefinition.GET,
+      {
+        ...logger,
+        error: (text, error, ...metadata): void => {
+          logger.error(text, error, ...metadata);
+          if (text === message) {
+            reported.resolve();
+          }
+        },
+      },
+      {
+        isPublic: true,
+        leadId: "00000000-0000-4000-8000-000000000002",
+        roles: [],
+      },
+      "en-GLOBAL",
+      undefined,
+      undefined,
+    );
+    try {
+      await reported.promise;
+      const reports = rows.filter((row) => row.message === message);
+      expect(reports).toHaveLength(1);
+      expect(reports[0]?.metadata).toContainEqual(
+        expect.objectContaining({ retryOutcome: "pending", retryStatus: null }),
+      );
+      finishRetry();
+      expect((await result).success).toBe(true);
+      expect(rows.filter((row) => row.message === message)).toHaveLength(1);
+    } finally {
+      finishRetry();
+      fetchFailures = 0;
+      queuedResponses.length = 0;
+      visibility.mockRestore();
+      online.mockRestore();
+    }
+  }, 8000);
 
   it.each([true, false])(
     "preserves the original hidden failure when recovery succeeds=%s",
@@ -860,6 +947,8 @@ describe("request id propagation", () => {
         expect(failures[0]?.metadata).toContainEqual(
           expect.objectContaining({
             requestId: ids[0],
+            retryRequestId: ids[1],
+            retryOutcome: recovers ? "succeeded" : "failed",
             hiddenTabRecoveryRequestId: ids[1],
             hiddenTabRecovered: recovers,
             waitedForVisibleMs: suspended,
