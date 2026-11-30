@@ -134,8 +134,10 @@ describe("describeSchedulerEvidence", () => {
     const counters = { stallThreadCpuMs: 18, stallRunQueueMs: 90 };
     expect(schedulerStallBounds(counters, 94, 72)).toEqual({
       maxOutsideStallMs: 72,
+      minOnCpuMs: 0,
       minOffCpuMs: 75,
       minRunnableWaitMs: 17,
+      minOffCpuOutsideRunnableWaitMs: 0,
     });
     expect(describeSchedulerEvidence(counters, 94, 72)).toBe(
       "mostly-off-cpu-with-runnable-wait",
@@ -154,6 +156,28 @@ describe("describeSchedulerEvidence", () => {
     expect(describeSchedulerEvidence(undefined, 200)).toBe(
       "no-scheduler-sample",
     );
+  });
+
+  it("reports the measured CPU and off-CPU lower bounds for mixed stalls", () => {
+    expect(
+      schedulerStallBounds(
+        { stallThreadCpuMs: 60, stallRunQueueMs: 31 },
+        120,
+        50,
+      ),
+    ).toEqual({
+      maxOutsideStallMs: 50,
+      minOnCpuMs: 9,
+      minOffCpuMs: 59,
+      minRunnableWaitMs: 0,
+      minOffCpuOutsideRunnableWaitMs: 28,
+    });
+    expect(
+      schedulerStallBounds({ stallThreadCpuMs: 60 }, 120, 50),
+    ).toMatchObject({
+      minOnCpuMs: 9,
+      minOffCpuOutsideRunnableWaitMs: undefined,
+    });
   });
 });
 

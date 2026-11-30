@@ -267,8 +267,10 @@ export function schedulerStallBounds(
 ):
   | {
       maxOutsideStallMs: number;
+      minOnCpuMs: number;
       minOffCpuMs: number;
       minRunnableWaitMs?: number;
+      minOffCpuOutsideRunnableWaitMs?: number;
     }
   | undefined {
   if (!scheduler) {
@@ -276,6 +278,10 @@ export function schedulerStallBounds(
   }
   return {
     maxOutsideStallMs: outsideStallMs,
+    minOnCpuMs: Math.max(
+      0,
+      Math.floor(scheduler.stallThreadCpuMs - outsideStallMs - 0.5),
+    ),
     minOffCpuMs: Math.max(
       0,
       Math.floor(stallMs - scheduler.stallThreadCpuMs - 0.5),
@@ -286,6 +292,15 @@ export function schedulerStallBounds(
         : Math.max(
             0,
             Math.floor(scheduler.stallRunQueueMs - outsideStallMs - 0.5),
+          ),
+    minOffCpuOutsideRunnableWaitMs:
+      scheduler.stallRunQueueMs === undefined
+        ? undefined
+        : Math.max(
+            0,
+            Math.floor(
+              stallMs - scheduler.stallThreadCpuMs - scheduler.stallRunQueueMs - 1,
+            ),
           ),
   };
 }
