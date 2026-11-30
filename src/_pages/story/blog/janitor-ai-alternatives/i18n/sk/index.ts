@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     price: "Od {{subPrice}} mesačne",
     title: "{{appName}} pre scény, ktoré chceš písať po svojom",
     models:
-      "{{appName}} prevádzkujeme my. V katalógu je {{modelCount}} četových modelov, z toho {{uncensored}} necenzurovaných. Pred ich použitím musí hosť aj prihlásený používateľ osobne potvrdiť vek aspoň 18 rokov a súhlas s nefiltrovanými odpoveďami. Súhlas môže v nastaveniach odvolať.",
+      "{{appName}} prevádzkujeme my. V katalógu je {{modelCount}} četových modelov, z toho {{uncensored}} necenzurovaných. Pred ich použitím musí hosť aj prihlásený používateľ osobne potvrdiť vek aspoň 18 rokov a súhlas s necenzurovanými odpoveďami. Súhlas môže v nastaveniach odvolať.",
     example: "Jedným z dostupných necenzurovaných modelov je {{ownModel}}.",
     skills:
       "Zručnosť Roleplay dáva modelu pokyn zostať v role a nerozhodovať o činoch tvojej postavy. Thea a Hermes sú vstavaní spoločníci na dlhšie rozhovory. Ak si chceš len vybrať z množstva hotových postáv, jednoduchšie je začať v katalógu Janitor AI.",

@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       title: "{{appName}}: अनसेंसर्ड AI चैट, बिना सेंसरशिप",
       category: "AI चैट प्लेटफ़ॉर्म",
       description:
-        "{{modelCount}} मॉडल के साथ सच में अनसेंसर्ड AI चैट। कोई फ़िल्टर नहीं, कोई पाबंदी नहीं, बस ईमानदार AI। हिंदी में पूछें, फ़्री क्रेडिट से शुरू करें।",
+        "{{modelCount}} मॉडल के साथ सच में अनसेंसर्ड AI चैट। शून्य सेंसरशिप, कोई लेक्चर नहीं, बस ईमानदार AI।",
       imageAlt: "{{appName}}: अनसेंसर्ड AI चैट प्लेटफ़ॉर्म",
       keywords:
         "अनसेंसर्ड AI, AI चैट, हिंदी में AI, GPT-4, Claude, Gemini, AI मॉडल, बिना फ़िल्टर, ईमानदार AI, AI बातचीत",
@@ -199,7 +199,7 @@ export const translations: typeof enTranslations = {
       defaultTitle: "{{appName}}: अनसेंसर्ड AI चैट, बिना सेंसरशिप",
       category: "AI चैट प्लेटफ़ॉर्म",
       description:
-        "{{modelCount}} मॉडल के साथ सच में अनसेंसर्ड AI चैट। कोई फ़िल्टर नहीं, कोई पाबंदी नहीं, बस ईमानदार AI। हिंदी में पूछें, फ़्री क्रेडिट से शुरू करें।",
+        "{{modelCount}} मॉडल के साथ सच में अनसेंसर्ड AI चैट। शून्य सेंसरशिप, कोई लेक्चर नहीं, बस ईमानदार AI।",
     },
     openGraph: {
       imageAlt: "{{appName}}: अनसेंसर्ड AI चैट प्लेटफ़ॉर्म",

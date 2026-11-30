@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       a: "Du kannst bis zum nächsten Monat warten oder ein kostenloses Konto anlegen und deine E-Mail-Adresse bestätigen. Mit bestätigter Adresse kannst du bis zu {{credits}} Gratis-Credits pro Monat erhalten. Was du im selben Monat als Gast verbraucht hast, zählt mit.",
     },
     chatgpt: {
-      q: "Gibt es ChatGPT ohne Filter?",
+      q: "Gibt es ein unzensiertes ChatGPT?",
       a: "Nein. Die GPT-Modelle von OpenAI behalten ihre Filter überall, auch hier. Jailbreak-Prompts halten nur bis zum nächsten Update. Der verlässliche Weg ist ein anderes Modell: Wähl eins aus der Kategorie „Unzensiert“ und stell deine Frage direkt.",
     },
     kinds: {
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
     },
   },
   guides: "Modelle und Plattformen vergleichen",
-  chatgptGuide: "ChatGPT ohne Filter: die Alternative",
+  chatgptGuide: "Unzensierte ChatGPT-Alternative",
   abliteratedChat: "Ein Modell mit Abliteration im Chat testen",
   compare: "Plattformen für unzensierten KI-Chat vergleichen",
   benchmark: "Antworten verschiedener Modelle auf dieselben Testfragen ansehen",

@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
       readTime: "9 min čítania",
     },
     claudeAlternatives: {
-      title: "Alternatívy k Claude s filtrami aj bez nich",
+      title: "Alternatívy k Claude: bežné aj bez cenzúry",
       category: "Porovnanie",
       excerpt:
         "Bežní asistenti na chvíle, keď minieš limit v Claude, a modely bez cenzúry na to, čo Claude odmieta. Ceny, filtre a súkromie podľa stránok poskytovateľov.",
@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
       readTime: "7 min čítania",
     },
     claudeWithoutFilters: {
-      title: "Claude bez filtrov: čo funguje v praxi",
+      title: "Claude bez cenzúry? Prečo neexistuje a čo funguje v praxi.",
       category: "Sprievodca modelmi",
       excerpt:
         "Claude nemá prepínač, ktorým vypneš odmietanie. Niektoré služby sa za necenzurovaný Claude iba vydávajú. Claude môže písať prózu a zvyšok prevezme model bez cenzúry v rovnakom vlákne.",
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
     },
     azureOpenAiAlternatives: {
       title:
-        "Alternatívy k Azure OpenAI bez cenzúry. Rovnaké SDK, žiadna vrstva filtrov.",
+        "Alternatívy k Azure OpenAI bez cenzúry. Rovnaké SDK, žiadna cenzúra.",
       category: "Pre vývojárov",
       excerpt:
         "Azure predvolene filtruje každý model, vypnutie filtra povolí len po schválenej žiadosti a erotické a romantické chatboty aj tak zakazuje. Čo ho nahradí, aj so zmenou kódu.",
@@ -234,11 +234,11 @@ export const translations: typeof enTranslations = {
       title: "Generátory obrázkov bez cenzúry a ich ceny",
       category: "Porovnanie modelov",
       excerpt:
-        "Ktoré modely tvoria bez filtra? Porovnaj úroveň filtrovania aj ceny za obrázok. Ukážeme, ako obrázok vytvoriť alebo upraviť priamo z četu.",
+        "Ktoré obrazové modely sú skutočne bez cenzúry? Porovnaj úroveň filtrovania aj reálnu cenu za obrázok a zisti, ako obrázok vytvoriť alebo upraviť priamo z četu.",
       readTime: "8 min čítania",
     },
     roleplayWithoutFilter: {
-      title: "Hranie rolí s AI bez filtra: kam príbeh povedieš?",
+      title: "Hranie rolí s AI bez cenzúry. Príbeh ide tam, kam ho povedieš.",
       category: "Návod",
       excerpt:
         "Alternatíva k Character.AI. Ktorý model bez cenzúry udrží postavu, ktorý si zapamätá celú kampaň, ako si postavu za dve minúty nastavíš a koľko stojí odpoveď.",
@@ -430,7 +430,7 @@ export const translations: typeof enTranslations = {
     uncensored: {
       title: "AI bez cenzúry",
       intro:
-        "Ako vybrať model bez cenzúry, ako funguje abliterácia a kde četovať bez filtrov alebo bez účtu.",
+        "Ktorý model bez cenzúry vybrať, ako funguje abliterácia a kde četovať bez cenzúry a bez účtu.",
     },
     media: {
       title: "Obrázky, video a hlas",

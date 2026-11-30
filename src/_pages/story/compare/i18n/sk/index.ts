@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     price:
       "Predplatné mesačne: {{planList}}. Balíkom {{packCredits}} kr. za {{packPrice}} doplníš kredity pri aktívnom predplatnom. Kredity z balíka neprepadnú. Platba kartou, cez PayPal alebo v kryptomene.",
     models:
-      "Počet četovacích modelov: {{modelCount}}. Počet laboratórií: {{labCount}}. Bežné modely: {{mainstream}}, otvorené: {{open}}, bez cenzúry: {{uncensored}}. Z modelov bez cenzúry je {{refusalsRemoved}} odvodených z bežných alebo otvorených modelov s odstráneným odmietaním. Model {{ownModel}} má vlastný pohľad na svet. Trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu.",
+      "{{modelCount}} četovacích modelov z {{labCount}} laboratórií ({{currentCount}} aktuálnych: {{mainstream}} bežných, {{open}} otvorených, {{uncensored}} bez cenzúry). Z modelov bez cenzúry je {{refusalsRemoved}} odvodených z bežných alebo otvorených modelov s odstráneným odmietaním. Model {{ownModel}} má vlastný pohľad na svet. Trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu.",
     filter:
       "Tri úrovne: bežné, otvorené a necenzurované modely. Model si vyberáš pri každej správe. Modely bez cenzúry sprístupní jednorazové potvrdenie veku aspoň 18 rokov. Nepridávame vlastnú vrstvu odmietania. Bežné modely si zachovávajú filtre poskytovateľov.",
     privacy:
@@ -646,7 +646,7 @@ export const translations: typeof enTranslations = {
         a: "Modely v kategórii bez cenzúry áno. Filter obsahu pre dospelých je však predvolene zapnutý a môže ho vypnúť až predplatiteľ Pro. Bežné modely Claude, GPT a Gemini si zachovávajú filtre poskytovateľov.",
       },
       characterAi: {
-        q: "Existuje Character.AI bez filtra?",
+        q: "Existuje Character.AI bez cenzúry?",
         a: "Character.AI uvádza, že pornografický obsah nebude podporovať. Hranie rolí pre dospelých ponúkajú napríklad Janitor AI s botmi Limitless, CrushOn s prepínačom Unfiltered, Kindroid, SillyTavern s modelom bez cenzúry alebo {{appName}} s necenzurovanými modelmi na hranie rolí.",
       },
       gabAi: {
@@ -700,7 +700,7 @@ export const translations: typeof enTranslations = {
       relation:
         "Sme zákazníkom Venice. Počet našich modelov cez jej API: {{veniceModels}}, z toho bez cenzúry {{veniceUncensored}}. Príklady: {{veniceExamples}}. Modely sú rovnaké, aplikácia je iná.",
       verdict:
-        "Vyber si Venice, ak chceš celý jej katalóg, lokálnu históriu a najnižšiu cenu za token pri jej vlastných modeloch a vyhovuje ti platiť za Pro na vypnutie filtra pre dospelých. Vyber si {{appName}}, ak chceš modely Venice bez cenzúry, Claude, GPT, model od uncensored.ai a upravené modely GLM a DeepSeek od iných poskytovateľov v jednom čete. Stačí jednorazové potvrdenie veku aspoň 18 rokov.",
+        "Vyber si Venice, ak chceš celý jej katalóg, lokálnu históriu a najnižšiu cenu za token pri jej vlastných modeloch a vyhovuje ti platiť za Pro na vypnutie filtra pre dospelých. Vyber si {{appName}}, ak chceš modely Venice bez cenzúry, Claude, GPT, model od uncensored.ai a upravené modely GLM a DeepSeek od iných poskytovateľov v jednom čete, pričom modely bez cenzúry odomkne jednorazové potvrdenie veku 18+.",
       themPros: {
         a: "Jeho katalóg API uvádza 145 textových, 52 obrazových, 160 video, 11 hlasových a 19 hudobných modelov.",
         b: "História predvolene zostáva v zariadení. Silná ochrana súkromia.",
@@ -758,14 +758,14 @@ export const translations: typeof enTranslations = {
     },
     characterAi: {
       meta: {
-        title: "Alternatíva k Character.AI bez filtra | {{appName}} a C.AI",
+        title: "Alternatíva k Character.AI bez cenzúry | {{appName}}",
         description:
           "{{appName}} a Character.AI vedľa seba. Filtre, overenie veku, modely, súkromie a cena. Kedy sa hodí Character.AI a kedy alternatíva bez cenzúry.",
         keywords:
           "alternatíva k Character.AI, Character.AI bez filtra, filter Character.AI, cena c.ai+, Character.AI NSFW, overenie veku Character.AI, postavy AI bez cenzúry, hranie rolí s AI bez filtra, {{appName}} a Character.AI",
       },
       hero: {
-        title: "{{appName}} a Character.AI | Alternatíva bez filtra",
+        title: "{{appName}} a Character.AI | Alternatíva bez cenzúry",
         subtitle:
           "Najväčšia platforma na čet s postavami vedľa otvorenej platformy bez cenzúry. Čo umožňujú, koľko stoja a kam sa dostanú tvoje čety.",
         readTime: "Čítanie na 7 minút",
@@ -823,7 +823,7 @@ export const translations: typeof enTranslations = {
           a: "Áno. Používatelia prechádzajú overením veku cez službu Persona. Overení používatelia mladší ako 18 rokov môžu iba čítať.",
         },
         q3: {
-          q: "Je {{appName}} alternatíva k Character.AI bez filtra?",
+          q: "Je {{appName}} alternatíva k Character.AI bez cenzúry?",
           a: "Áno, pre dospelých. Modely bez cenzúry sprístupní jednorazové potvrdenie veku aspoň 18 rokov. Viaceré sú určené na hranie rolí. Bežné modely si zachovávajú filtre poskytovateľov. Na scény pre dospelých si vyber model bez cenzúry.",
         },
         q4: {
@@ -831,7 +831,7 @@ export const translations: typeof enTranslations = {
           a: "Áno. Vlož odkaz postavy do importu zručností. Prenesie sa len to, čo autor zverejnil na Character.AI.",
         },
       },
-      cta: { title: "Pokračuj v príbehu bez filtra" },
+      cta: { title: "Pokračuj v príbehu bez cenzúry" },
     },
     janitorAi: {
       meta: {

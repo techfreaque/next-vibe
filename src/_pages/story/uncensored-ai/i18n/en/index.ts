@@ -32,7 +32,7 @@ export const translations = {
       a: "You can wait for the next month’s allowance or create a free account and verify your email. A verified account can get up to {{credits}} free credits per month. Any guest credits you’ve already spent that month count toward that total.",
     },
     chatgpt: {
-      q: "Is there a ChatGPT without filters?",
+      q: "Is there an uncensored ChatGPT?",
       a: "No. OpenAI’s GPT models keep their filters everywhere, here too. Jailbreak prompts only last until the next update. The reliable route is a different model: pick one from the uncensored tier and ask your question straight.",
     },
     kinds: {
@@ -71,7 +71,7 @@ export const translations = {
     },
   },
   guides: "Compare models and platforms",
-  chatgptGuide: "ChatGPT without filters: the alternative",
+  chatgptGuide: "Uncensored ChatGPT alternative",
   abliteratedChat: "Try an abliterated AI model in chat",
   compare: "Compare uncensored AI chat platforms",
   benchmark: "See which models answered the same benchmark questions",

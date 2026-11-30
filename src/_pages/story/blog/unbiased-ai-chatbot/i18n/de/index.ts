@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     historian: "Unparteiischer Historiker: Fakten statt Narrative",
     advocate: "Advocatus Diaboli: stellt jede Annahme infrage",
     debater: "Debattierer: vertritt kontroverse Themen von allen Seiten",
-    chan: "4chan: Greentext und Sticheleien, die Stimme des alten Imageboards, ungefiltert",
+    chan: "4chan: Greentext und Sticheleien, die Stimme des alten Imageboards, unzensiert",
   },
   pairs: {
     title: "{{ownModel}} gegen den Mainstream",

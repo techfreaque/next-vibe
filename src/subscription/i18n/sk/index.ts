@@ -576,14 +576,14 @@ export const translations: typeof enTranslations = {
   // Email translations
   email: {
     success: {
-      headline: "Predplatné je aktívne. Môžeš chatovať bez filtrov.",
+      headline: "Predplatné je aktívne. Bez cenzúry, bez poučovania.",
       subject: "Tvoje predplatné {{appName}} je aktívne",
       previewText:
         "{{privateName}}, predplatné je aktívne. Mesačné kredity: {{subscriptionCredits}}. Počet modelov: {{modelCount}}. Prístup bez obmedzení.",
       activeBadge: "Aktívne",
       greeting: "Ahoj, {{privateName}},",
       intro:
-        "tvoje predplatné {{appName}} je potvrdené. Kredity na každý mesiac: {{subscriptionCredits}}. Môžeš ich použiť na všetky modely. Bez denných limitov, bez filtrov obsahu a bez vysvetľovania.",
+        "Tvoje predplatné {{appName}} je potvrdené a pripravené. Každý mesiac máš {{subscriptionCredits}} kreditov na všetky modely. Bez denných limitov, modely bez cenzúry v cene, bez vysvetľovania.",
       models: {
         title: "Modely: {{modelCount}} v troch kategóriách",
         mainstream: "Bežné",
@@ -596,7 +596,7 @@ export const translations: typeof enTranslations = {
           "Mesačné kredity: {{subscriptionCredits}} (obnovujú sa automaticky)",
         models: "Prístup ku všetkým modelom AI ({{modelCount}})",
         nolimits: "Žiadne denné limity. Kredity používaj, kedy chceš",
-        uncensored: "Modely bez cenzúry a filtrov obsahu",
+        uncensored: "Modely bez cenzúry a bez odmietania",
         packs: "Možnosť dokúpiť balíky kreditov bez obmedzenia platnosti",
         cancel: "Predplatné môžeš zrušiť kedykoľvek",
       },

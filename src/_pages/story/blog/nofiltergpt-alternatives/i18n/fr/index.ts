@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Alternatives à NoFilterGPT : chats IA sans censure (2026)",
     description:
-      "Comparez NoFilterGPT à Venice, Unrestricted.chat, {{appName}} et aux modèles locaux avec Ollama. Choix de modèles, limites gratuites, confidentialité et API.",
+      "Comparez NoFilterGPT à Venice, Unrestricted.chat, {{appName}} et Ollama en local. Choix de modèles, limites gratuites, vie privée et accès API.",
     category: "Comparatif",
     imageAlt: "Alternatives à NoFilterGPT, comparées côte à côte",
     keywords:
@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       q: "Faut-il un compte pour essayer ?",
       a: "Pas sur {{appName}} : le chat en navigation privée fonctionne sans. Un compte gratuit garde vos chats sur tous vos appareils et porte le quota gratuit à {{freeCredits}} crédits par mois.",
     },
-    chatgptLink: "Une alternative à ChatGPT sans filtre",
+    chatgptLink: "Une alternative à ChatGPT sans censure",
     kindsLink: "Abliterated, affiné ou sa propre vision : les trois types",
   },
   cta: {

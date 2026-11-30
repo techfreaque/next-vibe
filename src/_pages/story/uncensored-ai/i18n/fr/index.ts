@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "IA sans censure : des modèles qui répondent, dans votre navigateur",
   metaTitle: "Chat IA sans censure en ligne, gratuit | {{appName}}",
   description:
-    "IA non censurée, sans filtre ni inscription. Modèles abliterated et vraiment non censurés dans le navigateur, crédits offerts aux invités. Comparez les coûts.",
+    "IA non censurée, sans inscription. Modèles abliterated et vraiment non censurés dans le navigateur, crédits offerts aux invités. Comparez les coûts.",
   keywords:
     "IA sans censure, IA non censurée, chat IA sans filtre, ChatGPT sans filtre, IA sans filtre gratuit, chatbot sans censure, IA sans limite, IA abliterated",
   intro:
@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       a: "Vous pouvez attendre le mois suivant ou créer un compte gratuit et confirmer votre adresse e-mail. Une fois l’adresse confirmée, vous pouvez recevoir jusqu’à {{credits}} crédits gratuits par mois. Les crédits déjà dépensés sans compte au cours du même mois sont déduits de ce total.",
     },
     chatgpt: {
-      q: "Existe-t-il un ChatGPT sans filtre ?",
+      q: "Existe-t-il un ChatGPT sans censure ?",
       a: "Non. Les modèles GPT d’OpenAI gardent leurs filtres partout, ici aussi. Les prompts de jailbreak ne tiennent que jusqu’à la prochaine mise à jour. La voie fiable, c’est un autre modèle : choisissez-en un dans la catégorie sans censure et posez votre question directement.",
     },
     kinds: {
@@ -73,14 +73,14 @@ export const translations: typeof enTranslations = {
     },
   },
   guides: "Comparer les modèles et les plateformes",
-  chatgptGuide: "ChatGPT sans filtre : l’alternative",
+  chatgptGuide: "Alternative à ChatGPT sans censure",
   abliteratedChat: "Essayer en chat un modèle modifié par ablitération",
   compare: "Comparer les plateformes de chat IA sans censure",
   benchmark: "Voir comment les modèles répondent aux mêmes questions",
   breadcrumb: "IA non censurée",
-  guidesTitle: "Guides sur l’IA sans censure et sans filtre",
+  guidesTitle: "Guides sur l’IA sans censure",
   guidesIntro:
-    "Quel modèle pour quelle tâche, ce que l’ablitération change dans un modèle, et comment discuter ou appeler une API sans GPU ni compte.",
+    "Quel modèle pour quelle tâche, ce que l’abliteration change dans un modèle, et comment discuter ou appeler une API sans GPU ni compte.",
   comparisons: "Comparatifs face à face",
   comparisonsIntro:
     "Deux modèles par page, côte à côte. Voyez ce qui les distingue avant de choisir.",

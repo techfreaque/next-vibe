@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
       },
       us: {
         defaults:
-          "Sie wählen das Modell: Mainstream, offen oder unzensiert. Keine Filterschicht obendrauf.",
+          "Sie wählen das Modell: Mainstream, offen oder unzensiert. Null Plattformzensur obendrauf.",
         off: "Ein unzensiertes Modell wählen und einmalig bestätigen, dass Sie 18+ sind.",
         models: "{{uncensored}} derzeit live.",
         weights: "Nicht unterstützt. Wir betreiben einen kuratierten Katalog.",

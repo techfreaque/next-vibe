@@ -59,7 +59,7 @@ export const translations = {
       "{{name}} runs on {{model}}, a big-lab model with its own safety filters. It may decline edgy requests.",
     open: "{{name}} runs on {{model}}, an open-weight model with lighter filters. It discusses more and refuses less than the big-lab bots.",
     uncensored:
-      "{{name}} runs on {{model}}, built for conversation without topic filters. One-time 18+ check before the first message.",
+      "{{name}} runs on {{model}}, an uncensored model with no off-limits topics. One-time 18+ check before the first message.",
     ownWorldview:
       "{{model}} is trained on books and documents banned from the mainstream internet. {{name}} gives you political takes that run against the mainstream. One-time 18+ check before the first message.",
     abliterated:

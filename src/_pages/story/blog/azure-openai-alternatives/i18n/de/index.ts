@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
     title:
       "{{appName}}: unzensierte Modelle über eine OpenAI- und Anthropic-API",
     intro:
-      "{{modelCount}} Chatmodelle hinter einem Schlüssel, {{uncensored}} davon unzensiert. Keine Filterschicht über dem gewählten Modell.",
+      "{{modelCount}} Chatmodelle hinter einem Schlüssel, {{uncensored}} davon unzensiert. Null Plattformzensur über dem Modell, das Sie wählen.",
     models:
       "Modelle: Claude, GPT, Gemini, Grok, DeepSeek, Kimi, GLM und Qwen neben {{uncensored}} unzensierten Modellen. {{ownModel}} ist mit Büchern und Dokumenten trainiert, die aus dem Mainstream-Internet verbannt sind, und ergibt ein Modell mit politischen Gegenpositionen.",
     formats:
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     before: "Vorher: der Azure-OpenAI-Client",
     after: "Nachher: dasselbe SDK, auf {{appName}} gerichtet",
     codeNote:
-      "Drei Dinge ändern sich. AzureOpenAI wird zu OpenAI mit einer base_url. Ihr Deployment-Name wird zu einer Modell-ID. Und content_filter_results verschwindet aus den Antworten, weil es keine Filterschicht gibt, über die berichtet werden könnte.",
+      "Drei Dinge ändern sich. AzureOpenAI wird zu OpenAI mit einer base_url. Ihr Deployment-Name wird zu einer Modell-ID. Und content_filter_results verschwindet aus den Antworten, weil wir keine Zensurschicht hinzufügen, über die berichtet werden könnte.",
     docsLink: "API-Doku: Endpunkte, Authentifizierung und Limits",
     formatsLink: "OpenAI- und Anthropic-kompatible API, erklärt",
     toolsLink: "Ein Schlüssel in Claude Code, Codex CLI, Aider und mehr",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     keysLink: "API-Schlüssel verwalten",
   },
   cta: {
-    title: "Dasselbe SDK. Keine Filterschicht.",
+    title: "Dasselbe SDK. Null Zensur.",
     subtitle:
       "Testen Sie die Modelle zuerst im Chat, {{guestCredits}} Gratis-Credits im Monat, ohne Konto. Dann binden Sie die API ein.",
     start: "Unzensiertes Modell ausprobieren",

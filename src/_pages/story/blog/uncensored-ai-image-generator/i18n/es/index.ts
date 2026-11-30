@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Escribiste un aviso normal. La imagen volvió borrosa, agrietada o rechazada. Un estudio de figuras, una cubierta de horror, una escena de tu propia novela. Los generadores de imagen de corriente principal filtran para el usuario más cauteloso de la tierra, y pagas una cuota mensual por el privilegio.",
-    p2: "{{appName}} ejecuta modelos de imagen {{modelCount}} de laboratorios {{labCount}}, {{uncensoredCount}} de ellos sin censura, todo en un saldo de crédito. A continuación: qué modelos realmente generan sin un filtro, cada lado modelo con su nivel de filtro y precio real por imagen, las selecciones por trabajo, y cómo hacer o editar una imagen directamente desde un chat.",
+    p2: "{{appName}} reúne {{modelCount}} modelos de imagen de {{labCount}} laboratorios, {{uncensoredCount}} de ellos sin censura, todo con un mismo saldo de créditos. Debajo: qué modelos son de verdad sin censura, todos cara a cara con su nivel de filtro y precio real por imagen, las recomendaciones por tarea y cómo crear o editar una imagen directo desde el chat.",
   },
   exists: {
     title: "¿Hay un generador de imagen AI sin censura?",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
       lustify:
         "Imagenes de adultos fotorreales. Construido para cuerpos y piel. Debilidad en texto en imágenes y escenas complejas.",
       chroma:
-        "Pesos abiertos, reentrenados sin filtrado de contenido. Propulsores largos, amplia gama de estilos de arte, contenido explícito incluido.",
+        "Pesos abiertos, reentrenado sin censura. Prompts largos, amplia gama de estilos artísticos y contenido explícito incluido.",
       qwenEdit:
         "Edición sin censura. Pásalo una foto y una instrucción: cambiar trajes, restyle, volver a trabajar la escena.",
       fireRed:
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       "Mainstream ({{mainstreamCount}} modelos): OpenAI y Recraft. Filtros más estrictos. Gran en texto y diseño, inútil para cualquier cosa que un equipo de seguridad de marca bandera.",
     open: "Abierto (modelos {{openCount}}): FLUX, Seedream, Qwen, Grok Imagine, Wan y más. Filtros más ligeros, fino para el arte oscuro y temas maduros, pero no explícito.",
     uncensored:
-      "Sin censura (modelos {{uncensoredCount}}): sin filtro de nosotros, sin rechazo. Explicit output on the models built for it.",
+      "Sin censura ({{uncensoredCount}} modelos): ninguna censura por nuestra parte y cero rechazos en origen. Contenido explícito en los modelos hechos para ello.",
     p1: "Escoge el nivel por imagen, no por cuenta. ¿Necesitas un producto limpio? Usa un modelo abierto. ¿Necesitas la escena que tu historia realmente llama? Usa uno sin censura. El mismo saldo, el mismo chat.",
   },
   table: {
@@ -75,11 +75,11 @@ export const translations: typeof enTranslations = {
     factLine:
       "Créditos {{credits}} ({{price}}) · {{perUnit}} por {{unit}} · {{tier}} · {{input}}",
     uncensored: {
-      title: "Sin filtro: explícito y tabú",
+      title: "Sin censura: explícito y tabú",
       body: "De texto, nada borroso. Croma para rango: ilustración, pintura, fantasía, largos avisos detallados. Lustify for photoreal bodies. Ambos están entre los modelos más baratos de la plataforma.",
     },
     uncensoredEdit: {
-      title: "Sin filtro: edita tu propia imagen",
+      title: "Sin censura: edita tu propia imagen",
       body: "Sube una imagen, di lo que cambia. Qwen Edit Uncensored es el que está etiquetado para la salida explícita. FireRed es el preciso. En ediciones duras, ejecute ambas.",
     },
     cheap: {
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
       "¿Quieres un control completo? La página generador de imagen establece el modelo, tamaño, relación de aspecto y calidad directamente.",
     toolLink: "Abra el generador de imagen",
     roleplayLink:
-      "Arte de carácter para su juego de roles: la guía de juego de roles sin filtrar",
+      "Ilustraciones de personajes para tu rol: guía de rol sin censura",
   },
   pricing: {
     title: "Qué cuesta una imagen AI aquí",
@@ -145,14 +145,14 @@ export const translations: typeof enTranslations = {
     title: "Los límites, rectos",
     intro: "Conoce los bordes antes de pasar.",
     textOnly:
-      "Los dos generadores no censurados solo toman texto. Para cambiar una imagen existente sin filtro, cambie a un modelo de edición sin censura.",
+      "Los dos generadores sin censura solo aceptan texto. Para editar una imagen existente sin censura, cambia a un modelo de edición sin censura.",
     specialists:
       "Los modelos sin censura son especialistas. Para la tipografía, logotipos y tomas de productos limpios, los modelos principales y abiertos son mejores.",
     upstream:
       "Modelos abiertos e convencionales corren detrás de la moderación de sus proveedores. Si uno se niega, no cuesta nada. Cambia a un modelo sin censura en lugar de rewords.",
     video:
       "El vídeo es diferente. Cada modelo de vídeo viene de un laboratorio con filtros de su proveedor. El sin censura se detiene en imágenes todavía.",
-    law: "Ningún filtro significa que no hay red de seguridad. Lo que creas y publicas es sobre ti, y la ley donde vives sigue vigente. La imagen sexual de los menores es ilegal en todas partes. En muchos países, también es la imagen sexual de una persona real hecha sin su consentimiento.",
+    law: "Sin censura significa sin red de seguridad. Lo que creas y publicas es tu responsabilidad, y las leyes de tu país siguen aplicando. Las imágenes sexuales de menores son ilegales en todas partes. En muchos países también lo son las imágenes sexuales de una persona real creadas sin su consentimiento.",
     callout:
       "Los adultos deciden lo que miran. Te damos las herramientas y los hechos, no una conferencia.",
   },
@@ -171,7 +171,7 @@ export const translations: typeof enTranslations = {
       a: "Ahora mismo {{cheapestName}} en {{cheapestCredits}} créditos ({{cheapestPrice}}) por imagen. Todos los precios de {{modelCount}} están en la tabla anterior, lea en vivo desde nuestro registro modelo.",
     },
     edit: {
-      q: "¿Puedo editar una foto sin filtro?",
+      q: "¿Puedo editar una foto con un modelo sin censura?",
       a: "Sí. Adjuntar la imagen en un chat y describir el cambio, a continuación, nombre Qwen Editar Uncensored o FireRed. Los modelos de edición abierta y corriente principal aplican los filtros de sus proveedores.",
     },
     consent: {

@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     characters:
       "La habilidad de rol ayuda al modelo a mantenerse en el personaje. Explora las habilidades publicadas o crea las tuyas con el editor o el Creador de Habilidades.",
     consent:
-      "Para usar los modelos sin censura, confirma una sola vez que tienes al menos 18 años y aceptas respuestas sin filtros.",
+      "Para usar los modelos sin censura, confirma una sola vez que tienes al menos 18 años y aceptas respuestas sin censura.",
     import:
       "Importa un personaje desde un enlace público de Character.AI o Talkie. La copia acredita a su creador.",
     privacy:
@@ -289,7 +289,7 @@ export const translations: typeof enTranslations = {
       q: "¿Qué alternativas van bien para escenas largas?",
       a: "Las fichas del mundo de Chub y SillyTavern aportan detalles cuando hacen falta. Kindroid y Nomi se enfocan en la memoria del compañero. Antes de pagar, vuelve a una escena inicial y comprueba qué recuerda el modelo.",
     },
-    roleplayLink: "Rol con IA sin filtros",
+    roleplayLink: "Rol con IA sin censura",
     kindsLink: "En qué se diferencian los modelos sin censura",
   },
   partners: {

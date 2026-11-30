@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
       maker: "Xiaomi (über NanoGPT)",
       basis:
         "MiMo V2.6 Flash, Verweigerungsrichtung abliteriert. 1M Kontext, liest Bilder.",
-      good: "Günstig und schnell, multimodal, nutzt Tools, riesiges Kontextfenster. Solide für große Mengen ungefilterter Arbeit.",
+      good: "Günstig und schnell, multimodal, nutzt Tools, riesiges Kontextfenster. Solide für große Mengen unzensierter Arbeit.",
       weak: "Tauscht etwas Tiefe gegen Tempo. Nicht die Wahl fürs härteste Reasoning.",
     },
     glm53: {
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     glm53Flash: {
       maker: "Z.AI (über NanoGPT)",
       basis: "320B MoE, unzensiert. 1M Kontext, liest Bilder.",
-      good: "Schnell, günstig, multimodal, 1M Kontext. Das Arbeitspferd für den ungefilterten Alltag.",
+      good: "Schnell, günstig, multimodal, 1M Kontext. Das Arbeitspferd für den unzensierten Alltag.",
       weak: "Das allerhärteste Reasoning. Dafür greifen Sie zum vollen GLM 5.3.",
     },
   },

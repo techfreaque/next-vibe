@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       a: "Môžeš počkať na ďalšie mesačné kredity alebo si vytvoriť bezplatný účet a overiť e-mail. Overený účet môže mesačne získať až {{credits}} kr. zdarma. Kredity, ktoré si už v danom mesiaci minul ako hosť, sa započítajú do tohto limitu.",
     },
     chatgpt: {
-      q: "Existuje ChatGPT bez filtrov?",
+      q: "Existuje ChatGPT bez cenzúry?",
       a: "Modely GPT od OpenAI si svoje filtre zachovávajú všade, aj tu. Pokusy o obídenie filtrov zadaním fungujú nanajvýš do ďalšej aktualizácie. Vyber si model z kategórie bez cenzúry a polož otázku priamo.",
     },
     kinds: {
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
     },
   },
   guides: "Porovnať modely a platformy",
-  chatgptGuide: "ChatGPT bez filtrov: aké sú možnosti",
+  chatgptGuide: "Alternatíva k ChatGPT bez cenzúry",
   abliteratedChat: "Vyskúšať upravený model v čete",
   compare: "Porovnať platformy na AI čet bez cenzúry",
   benchmark: "Zistiť, ktoré modely odpovedali na rovnaké testovacie otázky",

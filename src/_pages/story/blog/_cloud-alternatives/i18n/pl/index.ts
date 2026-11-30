@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
       },
       us: {
         defaults:
-          "Ty wybierasz model: z głównego nurtu, otwarty albo bez cenzury. Żadnej warstwy filtra na wierzchu.",
+          "Ty wybierasz model: z głównego nurtu, otwarty albo bez cenzury. Zero cenzury platformy na wierzchu.",
         off: "Wybierz model bez cenzury i raz potwierdź, że masz 18+ lat.",
         models: "{{uncensored}} działa teraz.",
         weights: "Nieobsługiwane. Prowadzimy wyselekcjonowany katalog.",

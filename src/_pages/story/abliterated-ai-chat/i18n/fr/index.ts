@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     },
     access: {
       q: "Puis-je tester un modèle abliterated sans compte ?",
-      a: "Oui. Vous pouvez utiliser jusqu’à {{credits}} crédits gratuits par mois en tant qu’invité. Avant d’utiliser un modèle non censuré, confirmez une seule fois que vous avez au moins 18 ans et que vous acceptez les réponses sans filtre.",
+      a: "Oui. Vous pouvez utiliser jusqu’à {{credits}} crédits gratuits par mois en tant qu’invité. Avant d’utiliser un modèle non censuré, confirmez une seule fois que vous avez au moins 18 ans et que vous acceptez les réponses non censurées.",
     },
     refusals: {
       q: "Un modèle abliterated peut-il encore refuser une demande ?",
@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
   apiGuide: "API LLM non censurée : identifiants, prix et code",
   allModels: "Voir tous les modèles de chat non censurés",
   breadcrumb: "IA abliterated",
-  guidesTitle: "Guides sur l’ablitération",
+  guidesTitle: "Guides sur l’abliteration",
   guidesIntro:
-    "Comment l’ablitération supprime les refus, où elle atteint ses limites, et quel modèle choisir pour chaque tâche.",
+    "Comment l’abliteration supprime les refus, où elle atteint ses limites, et quel modèle choisir pour chaque tâche.",
 };

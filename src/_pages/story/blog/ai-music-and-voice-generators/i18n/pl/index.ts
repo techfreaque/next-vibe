@@ -121,8 +121,8 @@ export const translations: typeof enTranslations = {
         body: "Więcej dramatu, większa skala. Stworzone do fikcji, postaci z gier, scen roleplay.",
       },
       budget: {
-        title: "Najtańsze, bez filtra treści",
-        body: "Kokoro to otwarty model z 82M parametrów. {{uncensoredVoiceCount}} głosów Kokoro jest w naszym poziomie bez cenzury: żadnego filtra na to, co czytają. To też najtańsze głosy na platformie.",
+        title: "Najtańsze, bez cenzury",
+        body: "Kokoro to otwarty model z 82M parametrów. {{uncensoredVoiceCount}} głosów Kokoro należy do poziomu bez cenzury: czytają twój tekst dokładnie tak, jak go napiszesz, bez odmów. To też najtańsze głosy na platformie.",
       },
     },
     languages:
@@ -240,7 +240,7 @@ export const translations: typeof enTranslations = {
     },
     bestVoice: {
       q: "Który generator głosu AI brzmi najbardziej naturalnie?",
-      a: "Do codziennego czytania na głos głosy OpenAI, takie jak {{defaultVoice}}, brzmią czysto i kosztują niewiele. Najbardziej ekspresyjne: xAI Eve i Inworld. Do wielu języków: Gemini. Najtaniej i bez filtra: Kokoro.",
+      a: "Do codziennego czytania na głos głosy OpenAI, takie jak {{defaultVoice}}, brzmią czysto i kosztują niewiele. Najbardziej ekspresyjne: xAI Eve i Inworld. Do wielu języków: Gemini. Najtaniej i z mową bez cenzury: Kokoro.",
     },
     free: {
       q: "Czy jest generator głosu AI z darmowymi kredytami?",
@@ -256,7 +256,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Czy jest zamiana tekstu na mowę bez cenzury?",
-      a: "Tak. {{uncensoredVoiceCount}} głosów Kokoro jest w naszym poziomie bez cenzury: otwarty model bez filtra treści na to, co czyta. Większość modeli muzycznych i pozostałe głosy działają za filtrami swoich dostawców.",
+      a: "Tak. {{uncensoredVoiceCount}} głosów Kokoro należy do poziomu bez cenzury: niecenzurowany otwarty model, który czyta teksty tak, jak zostały napisane. Większość modeli muzycznych i pozostałe głosy działają za filtrami swoich dostawców.",
     },
     modelsLink: "Przeglądaj wszystkie modele z danymi i cenami",
     videoLink: "Potrzebujesz też wideo? Generatory wideo AI w porównaniu",

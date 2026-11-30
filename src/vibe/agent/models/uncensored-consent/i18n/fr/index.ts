@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     title: "Consentement aux modèles non censurés",
     titleShort: "Consentement non censuré",
     description:
-      "Indique si ce compte ou cet invité a confirmé avoir 18 ans ou plus et accepte les réponses non filtrées des modèles non censurés. Les modèles non censurés refusent de tourner tant que ce n'est pas confirmé.",
+      "Indique si ce compte ou cet invité a confirmé avoir 18 ans ou plus et accepte les réponses des modèles non censurés. Les modèles non censurés refusent de tourner tant que ce n'est pas confirmé.",
     response: {
       consented: "Confirmé",
       consentedAt: "Confirmé le",
@@ -25,12 +25,12 @@ export const translations: typeof enTranslations = {
     title: "Débloquer les modèles non censurés",
     titleShort: "Débloquer le non censuré",
     description:
-      "Confirmation unique pour les modèles non censurés : vous avez 18 ans ou plus et acceptez qu'ils puissent produire des contenus offensants, faux, dangereux, illégaux ou malveillants, sans aucun filtre. Un humain doit le confirmer, jamais une IA agissant à sa place.",
+      "Confirmation unique pour les modèles non censurés : vous avez 18 ans ou plus et acceptez qu'ils puissent produire des contenus offensants, faux, dangereux, illégaux ou malveillants. Un humain doit le confirmer, jamais une IA agissant à sa place.",
     fields: {
       confirm: {
         label: "J'ai 18 ans ou plus et j'accepte",
         description:
-          "Mettre à true pour confirmer que vous avez 18 ans ou plus, acceptez les réponses non filtrées et assumez la responsabilité de leur usage.",
+          "Mettre à true pour confirmer que vous avez 18 ans ou plus, acceptez les réponses non censurées et assumez la responsabilité de leur usage.",
       },
     },
     success: {
@@ -97,14 +97,14 @@ export const translations: typeof enTranslations = {
 
   gate: {
     required:
-      "{{model}} est non censuré. Une confirmation unique est nécessaire : vous avez 18 ans ou plus et acceptez que les modèles non censurés puissent produire des contenus offensants, faux, dangereux, illégaux ou malveillants, sans filtre. Un humain le confirme dans le chat, ou exécute : vibe uncensored-consent-agree --confirm=true",
+      "{{model}} est non censuré. Une confirmation unique est nécessaire : vous avez 18 ans ou plus et acceptez que les modèles non censurés puissent produire des contenus offensants, faux, dangereux, illégaux ou malveillants. Un humain le confirme dans le chat, ou exécute : vibe uncensored-consent-agree --confirm=true",
     apiRequired:
-      "{{model}} est non censuré. Ce compte n'a pas confirmé avoir 18 ans ou plus ni accepté les réponses non filtrées. Cochez une fois la case des modèles non censurés sur la page des clés API, puis réessayez.",
+      "{{model}} est non censuré. Ce compte n'a pas confirmé avoir 18 ans ou plus ni accepté les réponses non censurées. Cochez une fois la case des modèles non censurés sur la page des clés API, puis réessayez.",
   },
 
   dialog: {
     eyebrow: "Modèles non censurés",
-    title: "Réservé aux adultes. Aucun filtre.",
+    title: "Réservé aux adultes. Sans censure.",
     stance:
       "Ce que vous lisez, c'est à vous d'en décider. Pas à une entreprise. Alors on vous pose la question une fois, au lieu de filtrer chaque réponse.",
     modelLine: "Cette discussion tourne sur {{model}}.",
@@ -129,9 +129,9 @@ export const translations: typeof enTranslations = {
     statusOff: "Verrouillés",
     since: "Confirmé le {{date}}",
     onBody:
-      "Vous avez confirmé avoir 18 ans ou plus et accepter les réponses non filtrées. Les modèles non censurés répondent sans filtre.",
+      "Vous avez confirmé avoir 18 ans ou plus et accepter les réponses non censurées. Les modèles non censurés répondent sans refus.",
     offBody:
-      "Les modèles non censurés restent verrouillés tant que vous n'avez pas confirmé avoir 18 ans ou plus et accepter les réponses non filtrées.",
+      "Les modèles non censurés restent verrouillés tant que vous n'avez pas confirmé avoir 18 ans ou plus et accepter les réponses non censurées.",
     outdatedBody:
       "Le texte du consentement a changé depuis votre confirmation. Confirmez à nouveau pour continuer à utiliser les modèles non censurés.",
     withdraw: "Retirer le consentement",

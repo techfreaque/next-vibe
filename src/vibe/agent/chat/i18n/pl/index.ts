@@ -523,7 +523,7 @@ export const translations: typeof enTranslations = {
       dolphinLlama3_70B:
         "Dolphin Llama 3 70B - Niecenzurowany duży model językowy oparty na Llama 3",
       veniceUncensored:
-        "Venice Uncensored 1.1 - Najbardziej niecenzurowany model AI z obsługą wywoływania narzędzi. Zaprojektowany dla maksymalnej kreatywnej wolności i autentycznej interakcji. Idealny do otwartej eksploracji, gier fabularnych i niefiltrowanego dialogu z minimalnymi ograniczeniami treści.",
+        "Venice Uncensored 1.1 - Najbardziej niecenzurowany model AI z obsługą wywoływania narzędzi. Zaprojektowany dla maksymalnej kreatywnej wolności i autentycznej interakcji. Idealny do otwartej eksploracji, gier fabularnych i dialogu bez cenzury z minimalnymi ograniczeniami treści.",
       claudeOpus45:
         "Claude Opus 4.5 - Najpotężniejszy model Claude z wyjątkowymi możliwościami rozumowania i kreatywnymi",
       claudeOpus46:

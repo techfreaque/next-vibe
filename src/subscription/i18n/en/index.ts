@@ -572,14 +572,14 @@ export const translations = {
   // Email translations
   email: {
     success: {
-      headline: "You're in. No filters, no lectures.",
+      headline: "You're in. Uncensored, no lectures.",
       subject: "Your {{appName}} subscription is active",
       previewText:
         "{{privateName}}, you're live. {{subscriptionCredits}} credits/month, {{modelCount}} models, zero restrictions.",
       activeBadge: "Active",
       greeting: "Hey {{privateName}},",
       intro:
-        "Your {{appName}} subscription is confirmed and ready. You have {{subscriptionCredits}} credits every month across all models. No daily caps, no content filters, no explanations required.",
+        "Your {{appName}} subscription is confirmed and ready. You have {{subscriptionCredits}} credits every month across all models. No daily caps, uncensored models included, no explanations required.",
       models: {
         title: "{{modelCount}} models, 3 categories",
         mainstream: "Mainstream",
@@ -591,7 +591,7 @@ export const translations = {
         credits: "{{subscriptionCredits}} credits per month (auto-renewed)",
         models: "Access to all {{modelCount}} AI models",
         nolimits: "No daily limits. Spend your credits whenever you want",
-        uncensored: "Uncensored models with no content filters",
+        uncensored: "Uncensored models with zero refusals",
         packs: "Buy extra credit packs that never expire",
         cancel: "Cancel anytime, no questions asked",
       },

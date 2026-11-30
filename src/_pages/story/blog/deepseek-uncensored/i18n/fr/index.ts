@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
       "Faire tourner DeepSeek ailleurs retire le filtre de l'appli. Seule une version modifiée retire les refus appris par le modèle.",
   },
   ways: {
-    title: "Trois façons d'avoir DeepSeek sans filtre",
+    title: "Trois façons d'avoir DeepSeek sans censure",
     intro: "Du plus laborieux au plus simple.",
     localTitle: "1. Faire tourner les poids ouverts vous-même",
     local:

@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     us: "W {{appName}} działa jedno i drugie: kontrariańskie spojrzenie od UncensoredLM albo Aryi oraz fikcja dla dorosłych z modelami bez cenzury po jednorazowym potwierdzeniu 18 lat. Prawo nadal obowiązuje.",
     unbiasedLink: "AI, które broni obu stron: modele porównane w polityce",
     writerLink: "Pisarz AI bez cenzury: mroczna fikcja i sceny dla dorosłych",
-    chanLink: "Skill 4chan: greentext i docinki, bez filtra",
+    chanLink: "Skill 4chan: greentext i docinki, bez cenzury",
   },
   criteria: {
     title: "Co porównać przed zmianą",

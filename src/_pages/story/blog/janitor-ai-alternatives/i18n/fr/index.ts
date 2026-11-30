@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     price: "À partir de {{subPrice}} par mois",
     title: "{{appName}} pour garder la main sur votre récit",
     models:
-      "Nous éditons {{appName}}. Le catalogue compte {{modelCount}} modèles de chat, dont {{uncensored}} sans censure. Avant d’utiliser un modèle sans censure, chacun, même sans compte, doit confirmer personnellement avoir au moins 18 ans et accepter les réponses non filtrées. Ce consentement est révocable dans les paramètres.",
+      "Nous éditons {{appName}}. Le catalogue compte {{modelCount}} modèles de chat, dont {{uncensored}} sans censure. Avant d’utiliser un modèle sans censure, chacun, même sans compte, doit confirmer personnellement avoir au moins 18 ans et accepter les réponses non censurées. Ce consentement est révocable dans les paramètres.",
     example: "Parmi les modèles sans censure disponibles figure {{ownModel}}.",
     skills:
       "Le mode jeu de rôle demande au modèle de rester dans son personnage et de vous laisser décider des actions du vôtre. Thea et Hermes sont deux compagnons intégrés pour des échanges suivis. Si vous aimez surtout parcourir des personnages prêts à jouer, le répertoire de Janitor est plus pratique.",

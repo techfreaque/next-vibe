@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       maker: "Xiaomi cez NanoGPT",
       basis:
         "MiMo V2.6 Flash s odstráneným smerom odmietania. Kontext 1M, spracúva obrázky.",
-      good: "Rýchly, lacný a multimodálny. Vie volať nástroje a udrží veľmi dlhý kontext. Hodí sa na veľký objem úloh bez filtrovania.",
+      good: "Rýchly, lacný a multimodálny. Vie volať nástroje a udrží veľmi dlhý kontext. Hodí sa na veľký objem práce bez cenzúry.",
       weak: "Uprednostňuje rýchlosť pred hĺbkou. Na najnáročnejšie uvažovanie sa hodia výkonnejšie modely.",
     },
     glm53: {
@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
     glm53Flash: {
       maker: "Z.AI cez NanoGPT",
       basis: "320B MoE bez cenzúry. Kontext 1M, spracúva obrázky.",
-      good: "Rýchly, lacný a multimodálny model s kontextom 1M. Hodí sa na každodenné úlohy bez filtrovania.",
+      good: "Rýchly, lacný a multimodálny model s kontextom 1M. Hodí sa na každodennú prácu bez cenzúry.",
       weak: "Na najnáročnejšie uvažovanie zvoľ plnú verziu GLM 5.3.",
     },
   },

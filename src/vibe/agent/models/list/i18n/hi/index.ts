@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       contentLevel: {
         label: "कंटेंट लेवल",
         description:
-          "कंटेंट पॉलिसी से फ़िल्टर करें। Mainstream = स्टैंडर्ड सेफ़्टी फ़िल्टर। Open = कम पाबंदियाँ। Uncensored = कोई फ़िल्टर नहीं।",
+          "कंटेंट पॉलिसी से फ़िल्टर करें। Mainstream = स्टैंडर्ड सेफ़्टी फ़िल्टर। Open = कम पाबंदियाँ। Uncensored = प्लेटफ़ॉर्म पर शून्य सेंसरशिप।",
         placeholder: "सभी कंटेंट लेवल",
       },
       intelligence: {

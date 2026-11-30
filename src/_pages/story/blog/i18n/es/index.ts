@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
       readTime: "9 min de lectura",
     },
     claudeAlternatives: {
-      title: "Alternativas a Claude, con y sin filtros",
+      title: "Alternativas a Claude, convencionales y sin censura",
       category: "Comparativa",
       excerpt:
         "Asistentes convencionales para cuando Claude llega al límite, modelos sin censura para lo que rechaza. Precios, filtros y privacidad, comprobados en cada web.",
@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
       readTime: "7 min de lectura",
     },
     claudeWithoutFilters: {
-      title: "Claude sin filtros. Por qué no existe y qué funciona.",
+      title: "¿Claude sin censura? Por qué no puede existir y qué funciona.",
       category: "Guía de modelos",
       excerpt:
         'Ningún interruptor apaga los rechazos de Claude, y todo "Claude sin censura" es un truco. Quédate con Claude para la prosa y pasa el resto a modelos sin censura en el mismo hilo.',
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
     },
     azureOpenAiAlternatives: {
       title:
-        "Alternativas sin censura a Azure OpenAI. Mismo SDK, sin capa de filtros.",
+        "Alternativas sin censura a Azure OpenAI. Mismo SDK, cero censura.",
       category: "Guía para desarrolladores",
       excerpt:
         "Azure filtra todos los modelos por defecto, solo deja apagar el filtro con una solicitud aprobada y aun así prohíbe los chatbots eróticos y románticos. Qué usar en su lugar, con el cambio de código.",
@@ -237,12 +237,12 @@ export const translations: typeof enTranslations = {
         "Generadores de imágenes con IA sin censura. Precios reales, sin difuminar nada.",
       category: "Comparación de modelos",
       excerpt:
-        "Qué modelos generan imágenes sin filtros, cuánto cuesta cada imagen y cómo crearla o editarla directamente en el chat.",
+        "Qué modelos de imagen son realmente sin censura, cada modelo con su nivel de filtro y precio real por imagen, y cómo crear o editar una imagen desde el chat.",
       readTime: "8 min de lectura",
     },
     roleplayWithoutFilter: {
       title:
-        "Juego de rol con IA sin filtros. Tú decides adónde va la historia.",
+        "Juego de rol con IA sin censura. Tú decides adónde va la historia.",
       category: "Guía",
       excerpt:
         "Una alternativa a Character.AI. Descubre qué modelo sin censura se mantiene en personaje, cuál recuerda toda la campaña, cómo empezar en dos minutos y cuánto cuesta cada respuesta.",
@@ -441,7 +441,7 @@ export const translations: typeof enTranslations = {
     uncensored: {
       title: "IA sin censura",
       intro:
-        "Qué modelo sin censura elegir, cómo funciona la ablación y dónde chatear sin filtros ni cuenta.",
+        "Qué modelo sin censura elegir, cómo funciona la ablación y dónde chatear sin censura y sin cuenta.",
     },
     media: {
       title: "Imagen, vídeo y voz",

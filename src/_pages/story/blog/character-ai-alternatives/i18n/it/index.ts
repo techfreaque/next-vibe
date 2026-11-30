@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     characters:
       "La skill Gioco di ruolo aiuta il modello a restare nel personaggio. Sfoglia le skill pubblicate oppure creane una con l’editor o lo Skill Creator.",
     consent:
-      "Per usare i modelli senza censura, conferma una volta di avere almeno 18 anni e di accettare risposte senza filtri.",
+      "Per usare i modelli senza censura, conferma una volta di avere almeno 18 anni e di accettare risposte senza censura.",
     import:
       "Importa un personaggio da un link pubblico di Character.AI o Talkie. La copia cita l’autore originale.",
     privacy:
@@ -292,7 +292,7 @@ export const translations: typeof enTranslations = {
       q: "Quali alternative funzionano bene nelle scene lunghe?",
       a: "Le schede di ambientazione di Chub e SillyTavern richiamano i dettagli quando servono. Kindroid e Nomi puntano sulla memoria del compagno. Torna a una scena iniziale e verifica cosa ricorda il modello prima di pagare.",
     },
-    roleplayLink: "Gioco di ruolo con IA senza filtri",
+    roleplayLink: "Gioco di ruolo IA senza censura",
     kindsLink: "Come si distinguono i modelli IA senza censura",
   },
   partners: {

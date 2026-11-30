@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       contentLevel: {
         label: "Poziom treści",
         description:
-          "Filtruj według polityki treści. Mainstream = standardowe filtry. Open = mniej ograniczeń. Uncensored = brak filtrów.",
+          "Filtruj według polityki treści. Mainstream = standardowe filtry bezpieczeństwa. Open = mniej ograniczeń. Uncensored = zero cenzury ze strony platformy.",
         placeholder: "Wszystkie poziomy treści",
       },
       intelligence: {

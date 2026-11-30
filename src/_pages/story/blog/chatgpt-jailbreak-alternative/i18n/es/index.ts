@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     decline:
       "Aún puede negarse. La abliteración quita la mayoría de las negativas aprendidas, no todas. El resultado depende del modelo y del prompt.",
     wrong:
-      "Aún puede equivocarse. Sin filtro, nadie suaviza tampoco una mala respuesta. Comprueba los datos que importan.",
+      "Aún puede equivocarse. Sin censura también significa que nadie suaviza una mala respuesta. Comprueba los datos que importan.",
     adult:
       "Solo para adultos. Los modelos sin censura se desbloquean tras una confirmación 18+ única y la aceptación de los términos.",
     callout:
@@ -123,8 +123,8 @@ export const translations: typeof enTranslations = {
       a: "Las políticas de uso de OpenAI se aplican a cada prompt, y OpenAI puede restringir o suspender las cuentas que las incumplen. Un modelo hecho para responder evita el problema por completo.",
     },
     gpt: {
-      q: "¿Puedo usar GPT sin filtro en {{appName}}?",
-      a: "No. GPT mantiene las salvaguardas de OpenAI en todas partes, también aquí. Para respuestas sin filtro, elige uno de los {{count}} modelos sin censura. Cambias entre GPT y ellos en el mismo chat.",
+      q: "¿Puedo usar un GPT sin censura en {{appName}}?",
+      a: "No. GPT mantiene las salvaguardas de OpenAI en todas partes, también aquí. Para respuestas sin censura, elige uno de los {{count}} modelos sin censura. Cambias entre GPT y ellos en el mismo chat.",
     },
     legal: {
       q: "¿Es legal usar un modelo de IA sin censura?",
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
       q: "¿Puedo probar gratis un modelo sin censura?",
       a: "Sí. {{appName}} da {{guestCredits}} créditos gratis al mes sin cuenta y {{freeCredits}} con una cuenta gratuita, {{maxCredits}} con el boletín. Cuántos mensajes son depende del modelo y de la longitud del chat.",
     },
-    alternativeLink: "Una alternativa a ChatGPT sin filtros: nuestra selección",
+    alternativeLink: "Alternativa a ChatGPT sin censura: nuestra selección",
     refusalLink: "¿Qué IA responde de verdad? El índice de negativas",
     chatLink:
       "Modelos de IA sin censura en tu navegador, con precio por mensaje",

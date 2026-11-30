@@ -207,7 +207,7 @@ export const translations = {
         unbottled: "{{appName}}",
         unbottledSub: "Consumer AI",
         unbottledDesc:
-          "{{modelCount}} models, image/video/music generation, persistent memory, live search: no filter you didn't choose",
+          "{{modelCount}} models, image/video/music generation, persistent memory, live search, mainstream to uncensored",
         personal: "Self-Host",
         personalSub: "Your AI Agent",
         personalDesc:

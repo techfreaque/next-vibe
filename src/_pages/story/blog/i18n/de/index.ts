@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
       readTime: "9 Min. Lesezeit",
     },
     claudeAlternatives: {
-      title: "Claude-Alternativen mit und ohne Filter",
+      title: "Claude-Alternativen, Mainstream und unzensiert",
       category: "Vergleich",
       excerpt:
         "Mainstream-Assistenten für den Moment, in dem Claude ans Limit stößt, unzensierte Modelle für das, was es ablehnt. Preise, Filter und Datenschutz, auf jeder Seite geprüft.",
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     },
     claudeWithoutFilters: {
       title:
-        "Claude ohne Filter. Warum es das nicht gibt und was stattdessen funktioniert.",
+        "Unzensiertes Claude? Warum es das nicht gibt und was funktioniert.",
       category: "Modell-Guide",
       excerpt:
         'Kein Schalter stellt Claudes Verweigerungen ab, und jedes "unzensierte Claude" ist ein Trick. Claude für die Prosa behalten, den Rest an unzensierte Modelle im selben Thread geben.',
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
     },
     azureOpenAiAlternatives: {
       title:
-        "Unzensierte Azure-OpenAI-Alternativen. Gleiches SDK, keine Filterschicht.",
+        "Unzensierte Azure-OpenAI-Alternativen. Gleiches SDK, keine Zensur.",
       category: "Entwickler-Guide",
       excerpt:
         "Azure filtert jedes Modell standardmäßig, gibt den Ausschalter nur nach genehmigtem Antrag frei und verbietet erotische und romantische Chatbots trotzdem. Was stattdessen funktioniert, samt Code-Umstellung.",
@@ -238,12 +238,12 @@ export const translations: typeof enTranslations = {
         "KI-Bildgeneratoren ohne Zensur. Echte Preise, kein Weichzeichner.",
       category: "Modellvergleich",
       excerpt:
-        "Welche Bildmodelle wirklich ohne Filter generieren, alle Modelle im Vergleich mit Filterstufe und echtem Preis pro Bild, und wie du Bilder direkt im Chat erzeugst oder bearbeitest.",
+        "Welche Bildmodelle wirklich unzensiert sind, alle Modelle im Vergleich mit Filterstufe und echtem Preis pro Bild, und wie du Bilder direkt im Chat erzeugst oder bearbeitest.",
       readTime: "8 Min. Lesezeit",
     },
     roleplayWithoutFilter: {
       title:
-        "KI-Rollenspiel ohne Filter. Die Geschichte geht, wohin du sie führst.",
+        "Unzensiertes KI-Rollenspiel. Die Geschichte geht, wohin du sie führst.",
       category: "Ratgeber",
       excerpt:
         "Die ehrliche Character.AI-Alternative. Welches unzensierte Modell eine Figur hält, welches sich an die ganze Kampagne erinnert, wie du in zwei Minuten startest und was eine Antwort kostet.",
@@ -438,7 +438,7 @@ export const translations: typeof enTranslations = {
     uncensored: {
       title: "Unzensierte KI",
       intro:
-        "Welches unzensierte Modell passt, wie Abliteration funktioniert und wo du ohne Filter und ohne Konto chattest.",
+        "Welches unzensierte Modell passt, wie Abliteration funktioniert und wo du unzensiert ohne Konto chattest.",
     },
     media: {
       title: "Bild, Video und Stimme",

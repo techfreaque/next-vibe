@@ -497,7 +497,7 @@ export const translations: typeof enTranslations = {
     headline: "La tua IA ti aspetta.",
     greeting: "Ciao {{privateName}},",
     intro:
-      "Benvenuto su {{appName}}. Tutto quello che apprezzi di ChatGPT, più modelli open source e senza filtri sui contenuti. Un solo account, tutto nello stesso posto.",
+      "Benvenuto su {{appName}}. Tutto quello che apprezzi di ChatGPT, più modelli open source e senza censura. Un solo account, un solo posto.",
     models: {
       title: "{{modelCount}} modelli in 3 categorie",
       mainstream: "Mainstream",

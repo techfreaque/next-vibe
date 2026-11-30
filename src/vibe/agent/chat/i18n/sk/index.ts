@@ -518,7 +518,7 @@ export const translations: typeof enTranslations = {
       dolphinLlama3_70B:
         "Dolphin Llama 3 70B je veľký jazykový model bez cenzúry založený na Llama 3.",
       veniceUncensored:
-        "Venice Uncensored 1.1. Model AI s minimálnymi obsahovými obmedzeniami a podporou volania nástrojov. Hodí sa na voľné skúmanie tém, hranie rolí a rozhovory bez filtrov.",
+        "Venice Uncensored 1.1. Model AI s minimálnymi obsahovými obmedzeniami a podporou volania nástrojov. Hodí sa na voľné skúmanie tém, hranie rolí a rozhovory bez cenzúry.",
       claudeOpus45:
         "Claude Opus 4.5 je výkonný model Claude s výnimočným uvažovaním a tvorivými schopnosťami.",
       claudeOpus46:

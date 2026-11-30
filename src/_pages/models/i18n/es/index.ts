@@ -9,10 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modelos de IA",
     index: {
-      title:
-        "{{count}} modelos de chat con IA: precios, contexto y filtros | {{appName}}",
+      title: "{{count}} modelos IA: precios, contexto y filtros | {{appName}}",
       description:
-        "Todos los modelos de {{appName}}: Claude, GPT, Gemini, Grok, DeepSeek, chat sin censura y abliterado, más imagen, voz y video. Precio real, créditos gratis.",
+        "Todos los modelos de {{appName}}: Claude, GPT, Gemini, Grok, DeepSeek, chat sin censura y abliterado, más imagen, voz y video. Créditos gratis.",
       imageAlt: "Catálogo de modelos de IA en {{appName}}",
       keywords:
         "modelos de IA, comparación de LLM, IA sin censura, IA de código abierto, precios de IA, {{appName}}",
@@ -68,8 +67,7 @@ export const translations: typeof enTranslations = {
         "{{model}}, precio de {{model}}, API de {{model}}, ventana de contexto de {{model}}, IA de {{lab}}, {{appName}}",
     },
     media: {
-      title:
-        "{{model}} online: {{credits}} créditos por {{unit}} | {{appName}}",
+      title: "{{model}}: {{credits}} créditos/{{unit}} | {{appName}}",
       titleShort: "{{model}} online: {{credits}} créditos por {{unit}}",
       titleMin: "Usa {{model}} online",
       titleNoPrice:

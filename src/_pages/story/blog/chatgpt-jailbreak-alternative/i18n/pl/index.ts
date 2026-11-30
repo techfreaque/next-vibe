@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     decline:
       "Nadal może odmówić. Abliteracja usuwa większość wyuczonych odmów, nie wszystkie. Wynik zależy od modelu i promptu.",
     wrong:
-      "Nadal może się mylić. Brak filtra oznacza też, że nikt nie wygładzi złej odpowiedzi. Sprawdzaj fakty, które mają znaczenie.",
+      "Nadal może się mylić. Brak cenzury oznacza też, że nikt nie wygładzi złej odpowiedzi. Sprawdzaj fakty, które mają znaczenie.",
     adult:
       "Tylko dla dorosłych. Nieocenzurowane modele odblokowują się po jednorazowym potwierdzeniu 18+ i akceptacji regulaminu.",
     callout:
@@ -123,8 +123,8 @@ export const translations: typeof enTranslations = {
       a: "Zasady użytkowania OpenAI obowiązują przy każdym prompcie, a OpenAI może ograniczyć albo zawiesić konta, które je łamią. Model zbudowany po to, żeby odpowiadać, omija ten problem w całości.",
     },
     gpt: {
-      q: "Czy mogę używać GPT bez filtra na {{appName}}?",
-      a: "Nie. GPT zachowuje zabezpieczenia OpenAI wszędzie, także tutaj. Po odpowiedzi bez filtra sięgnij po jeden z {{count}} nieocenzurowanych modeli. Między GPT a nimi przełączasz się w tym samym czacie.",
+      q: "Czy mogę używać GPT bez cenzury na {{appName}}?",
+      a: "Nie. GPT zachowuje zabezpieczenia OpenAI wszędzie, także tutaj. Po odpowiedzi bez cenzury sięgnij po jeden z {{count}} niecenzurowanych modeli. Między GPT a nimi przełączasz się w tym samym czacie.",
     },
     legal: {
       q: "Czy korzystanie z nieocenzurowanego modelu AI jest legalne?",
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
       q: "Czy mogę wypróbować nieocenzurowany model za darmo?",
       a: "Tak. {{appName}} daje {{guestCredits}} darmowych kredytów miesięcznie bez konta i {{freeCredits}} z darmowym kontem, {{maxCredits}} z newsletterem. Ile to wiadomości, zależy od modelu i długości rozmowy.",
     },
-    alternativeLink: "Alternatywa dla ChatGPT bez filtrów: wybór modeli",
+    alternativeLink: "Alternatywa dla ChatGPT bez cenzury: wybór modeli",
     refusalLink: "Która AI naprawdę odpowiada? Indeks odmów",
     chatLink: "Modele AI bez cenzury w przeglądarce, z ceną za wiadomość",
   },

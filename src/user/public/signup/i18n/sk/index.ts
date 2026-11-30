@@ -492,7 +492,7 @@ export const translations: typeof enTranslations = {
     headline: "Tvoja AI už čaká.",
     greeting: "Ahoj, {{privateName}},",
     intro:
-      "Vitaj v {{appName}}. Všetko, čo máš rád na ChatGPT, a navyše modely s otvoreným kódom a bez obsahových filtrov. Jeden účet na všetko.",
+      "Vitaj v {{appName}}. Všetko, čo máš rád na ChatGPT, a navyše open-source modely a modely bez cenzúry. Jeden účet, jedno miesto.",
     models: {
       title: "Počet modelov v troch kategóriách: {{modelCount}}",
       mainstream: "Známe modely",

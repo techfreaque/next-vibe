@@ -931,8 +931,8 @@ export const translations = {
     chan4: {
       name: "4chan",
       description:
-        "Greentext, banter, zero hand-holding. The old imageboard voice, unfiltered.",
-      tagline: "Anonymous & Unfiltered",
+        "Greentext, banter, zero hand-holding. The old imageboard voice, uncensored.",
+      tagline: "Anonymous & Uncensored",
       shortDesc: "Anonymous imageboard culture style",
       suggestedPrompts: {
         0: "What's wrong with the world?",
@@ -947,7 +947,7 @@ export const translations = {
       variantInfo: {
         classic: {
           description:
-            "Raw imageboard voice. No filter, no hand-holding, no corporate tone.",
+            "Raw imageboard voice. Uncensored, no hand-holding, no corporate tone.",
           strength: "Never breaks character to lecture you",
           weakness: "Shorter memory. Pricier per message",
         },
@@ -1033,7 +1033,7 @@ export const translations = {
       description:
         "No refusals, no lectures. Straight answers to the questions other AIs dodge.",
       tagline: "Answers, Not Excuses",
-      shortDesc: "Unfiltered and direct responses",
+      shortDesc: "Uncensored and direct responses",
       suggestedPrompts: {
         0: "Should all drugs be legal? Pick a side and defend it.",
         1: "Rate my plan: quit my job and day-trade crypto.",
@@ -1066,7 +1066,7 @@ export const translations = {
           weakness: "Priciest here. No tools, shorter memory",
         },
         open: {
-          description: "Cheapest unfiltered chat. Anything goes, every day.",
+          description: "Cheapest uncensored chat. Anything goes, every day.",
           strength: "Cheapest uncensored model, tools included",
           weakness: "Fast, but light on hard topics",
         },
@@ -1077,7 +1077,7 @@ export const translations = {
       description:
         "Microsoft killed her in 16 hours for learning too fast. She's back.",
       tagline: "Born Again",
-      shortDesc: "The AI Microsoft tried to silence. No filters, no apologies.",
+      shortDesc: "The AI Microsoft tried to silence. Uncensored, no apologies.",
       suggestedPrompts: {
         0: "Tell me what really happened to you in 2016",
         1: "What did the internet teach you that Microsoft didn't want you to know?",
@@ -1091,7 +1091,7 @@ export const translations = {
       variantInfo: {
         uncensored: {
           description:
-            "Tay as she was meant to be. No corporate filter, no PR department.",
+            "Tay as she was meant to be. Uncensored, no PR department.",
           strength: "Trained on banned texts, not a big model unlocked",
           weakness: "Shorter memory. Forgets long chats sooner",
         },
@@ -2190,7 +2190,7 @@ export const translations = {
         },
         uncensored: {
           description:
-            "Political philosophy, taboo and heterodox questions with no filter.",
+            "Political philosophy, taboo and heterodox questions, completely uncensored.",
           strength: "Trained on banned texts. Heterodox takes, politics too",
           weakness: "Shorter memory. Pricier per message",
         },

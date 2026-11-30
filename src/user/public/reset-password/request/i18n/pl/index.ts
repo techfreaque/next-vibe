@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     expirationInfo:
       "Link wygasa za {{hours}} godziny. Jeśli nie prosiłeś o reset, zignoruj tę wiadomość - hasło pozostaje bez zmian.",
     signoff: "Zespół {{appName}}",
-    promoText: "{{modelCount}} modeli AI. Bez filtrów. Bez cenzury.",
+    promoText: "{{modelCount}} modeli AI. Bez cenzury. Bez kazań.",
   },
   groups: {
     emailInput: {

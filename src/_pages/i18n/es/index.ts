@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
       title: "{{appName}}: Chat de AI sin censura",
       category: "AI Chat Platform",
       description:
-        "Experimente conversaciones AI verdaderamente sin censura con modelos {{modelCount}}. Sin filtros, sin restricciones, solo honesta AI.",
+        "Vive conversaciones de IA realmente sin censura con {{modelCount}} modelos. Cero censura, cero sermones, solo IA honesta.",
       imageAlt: "{{appName}}: Plataforma de Chat de AI sin censura",
       keywords:
         "AI sin censura, AI chat, GPT-4, Claude, Gemini, AI modelos, sin filtros, conversaciones AI honestas, AI",
@@ -209,7 +209,7 @@ export const translations: typeof enTranslations = {
       defaultTitle: "{{appName}}: Chat de AI sin censura",
       category: "AI Chat Platform",
       description:
-        "Experimente conversaciones AI verdaderamente sin censura con modelos {{modelCount}}. Sin filtros, sin restricciones, solo honesta AI.",
+        "Vive conversaciones de IA realmente sin censura con {{modelCount}} modelos. Cero censura, cero sermones, solo IA honesta.",
     },
     openGraph: {
       imageAlt: "{{appName}}: Plataforma de Chat de AI sin censura",

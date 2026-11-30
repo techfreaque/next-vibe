@@ -99,7 +99,7 @@ export const translations = {
     decline:
       "It can still decline. Abliteration removes most trained refusals, not every one. Results vary by model and prompt.",
     wrong:
-      "It can still be wrong. No filter also means no one softening a bad answer. Check facts that matter.",
+      "It can still be wrong. Uncensored also means nobody softening a bad answer. Check facts that matter.",
     adult:
       "Adults only. Uncensored models unlock after a one-time 18+ confirmation and the terms.",
     callout:
@@ -120,8 +120,8 @@ export const translations = {
       a: "OpenAI's usage policies apply to every prompt, and it can restrict or suspend accounts that break them. Using a model built to answer avoids the problem entirely.",
     },
     gpt: {
-      q: "Can I use GPT without its filter on {{appName}}?",
-      a: "No. GPT keeps OpenAI's safeguards everywhere, including here. For unfiltered answers, pick one of the {{count}} uncensored models. You can switch between GPT and them in the same chat.",
+      q: "Can I use an uncensored GPT on {{appName}}?",
+      a: "No. GPT keeps OpenAI's safeguards everywhere, including here. For uncensored answers, pick one of the {{count}} uncensored models. You can switch between GPT and them in the same chat.",
     },
     legal: {
       q: "Is it legal to use an uncensored AI model?",
@@ -131,7 +131,7 @@ export const translations = {
       q: "Can I try an uncensored model for free?",
       a: "Yes. {{appName}} gives {{guestCredits}} free credits a month without an account and {{freeCredits}} with a free account, {{maxCredits}} with the newsletter. How many messages that is depends on the model and the chat length.",
     },
-    alternativeLink: "A ChatGPT alternative without filters: model picks",
+    alternativeLink: "Uncensored ChatGPT alternative: model picks",
     refusalLink: "Which AI actually answers? The refusal index",
     chatLink: "Uncensored AI models in your browser, with price per message",
   },

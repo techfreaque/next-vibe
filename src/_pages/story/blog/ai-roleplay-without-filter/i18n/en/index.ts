@@ -1,10 +1,10 @@
 export const translations = {
   meta: {
-    title: "AI Roleplay Without Filter: Character.AI Alternative",
+    title: "Uncensored AI Roleplay: Character.AI Alternative",
     description:
-      "Unfiltered AI roleplay on uncensored models. Dark scenes stay dark, characters stay in character. Memory, privacy, price per reply. Free to start, no account.",
+      "Uncensored AI roleplay, zero refusals. Dark scenes stay dark, characters stay in character. Memory, privacy, price per reply. Free to start, no account.",
     category: "Guide",
-    imageAlt: "{{appName}}: AI roleplay without a filter",
+    imageAlt: "{{appName}}: uncensored AI roleplay",
     keywords:
       "AI roleplay without filter, Character AI alternative, Character AI alternative without filter, uncensored AI roleplay, unfiltered AI chat, NSFW AI roleplay, dark roleplay AI, AI roleplay no restrictions, AI character chat uncensored, UncensoredLM, Venice Role Play, Artemis 31B, {{appName}}",
   },
@@ -12,29 +12,29 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Guide",
     readTime: "8 min read",
-    title: "AI roleplay without a filter. The story goes where you take it.",
+    title: "Uncensored AI roleplay. The story goes where you take it.",
     subtitle:
       "{{uncensoredCount}} uncensored roleplay models next to the mainstream ones, on one balance on {{appName}}. Which model holds a character, which remembers the whole campaign, what a reply costs.",
   },
   intro: {
     lead: "The scene was building. Then your character stepped out of the story to tell you it cannot continue. A villain who suddenly apologizes. A horror scene that turns into a safety notice. A romance that fades to black every single time. On Character.AI and most chatbots, the filter writes the last line, not you.",
-    p2: "This guide shows what unfiltered AI roleplay looks like on {{appName}}: {{modelCount}} roleplay models side by side, which one fits dark fiction, long campaigns or a tight budget, how memory works, how to set up a character in two minutes, and what it costs per reply.",
+    p2: "This guide shows what uncensored AI roleplay looks like on {{appName}}: {{modelCount}} roleplay models side by side, which one fits dark fiction, long campaigns or a tight budget, how memory works, how to set up a character in two minutes, and what it costs per reply.",
   },
   exists: {
-    title: "Is there a Character.AI without a filter?",
+    title: "Is there an uncensored Character.AI?",
     p1: "Not from Character.AI. It runs one content filter for every user, with no setting to turn it off and no paid tier that removes it. Jailbreak prompts are a fight you keep losing.",
     p2: "The real alternative is a different model. {{appName}} runs uncensored models built for fiction: no refusals, no moral asides, no character breaking to lecture you. You pick the model per message, and you can switch mid-scene.",
     consent:
       "Uncensored models are for adults. The first time you use one, you confirm you are 18 or older. Once. Then you decide what your story contains, not a corporation.",
   },
   levels: {
-    title: 'What "no filter" means in roleplay',
+    title: 'What "uncensored" means in roleplay',
     intro: "Every model carries one of three content levels.",
     mainstream:
       "Mainstream: Claude, GPT, Gemini. Great writers, strict filters. Violence gets softened, intimacy fades to black, dark themes get a disclaimer.",
     open: "Open: Kimi, MiniMax, DeepSeek, GLM. Light filters. Most mature scenes work, the darkest ones get toned down.",
     uncensored:
-      "Uncensored: no filter. Explicit, violent, taboo: the scene plays out as written.",
+      "Uncensored: zero refusals. Explicit, violent, taboo: the scene plays out as written.",
     twoKinds:
       "Uncensored comes in two kinds. Most uncensored models are mainstream models with the refusals cut out, by abliteration or a decensoring fine-tune. They stop saying no, but keep their base model's worldview, so a dark scene can still drift somewhere tamer. {{ownName}} is the other kind: trained on books and documents banned from the mainstream internet. Its own worldview, nothing nudging the story back to safe ground.",
   },
@@ -134,7 +134,7 @@ export const translations = {
       "Short version: incognito keeps your story off our servers. It does not hide it from the model that writes the replies.",
   },
   pricing: {
-    title: "What unfiltered roleplay costs",
+    title: "What uncensored roleplay costs",
     intro: "Credits per reply. One balance for every model.",
     perReply:
       "Each reply costs credits based on the model and the length of the scene. The table shows a long scene. 1 credit = {{creditValue}}.",
@@ -155,16 +155,16 @@ export const translations = {
     wantFilter:
       "You want the filter. For a younger user or a shared family device, a locked-down app fits better.",
     callout:
-      "Unfiltered means no safety net. What you write and publish is on you, and the law where you live still applies.",
+      "Uncensored means no safety net. What you write and publish is on you, and the law where you live still applies.",
   },
   faq: {
     title: "FAQ",
     exists: {
-      q: "Is there an AI roleplay chat without a filter?",
+      q: "Is there an uncensored AI roleplay chat?",
       a: "Yes. {{appName}} runs uncensored models built for fiction: {{ownName}}, Artemis, Venice Role Play and more. No refusals, no lectures, no character breaking. A one-time 18+ confirmation unlocks them.",
     },
     free: {
-      q: "Is unfiltered AI roleplay free?",
+      q: "Is uncensored AI roleplay free?",
       a: "You can start free: {{guestCredits}} credits a month without an account, {{freeCredits}} with a free account, {{maxCredits}} with the newsletter. A reply on {{uncensoredName}} costs about {{uncensoredCredits}} credits in a long scene. After that: a plan, from {{subPrice}} a month.",
     },
     nsfw: {
@@ -184,7 +184,7 @@ export const translations = {
       a: "No. Incognito roleplay works without one. You need a free account for long-term memory and for chats saved across devices.",
     },
     guideLink: "Read the guide to every uncensored model",
-    chatgptLink: "A ChatGPT alternative without filters",
+    chatgptLink: "An uncensored ChatGPT alternative",
   },
   partners: {
     body: "Run a roleplay community, a Discord or a channel about AI characters? The {{appName}} partner program pays a recurring share of every payment you refer.",

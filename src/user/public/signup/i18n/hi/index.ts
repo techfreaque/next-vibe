@@ -478,7 +478,7 @@ export const translations: typeof enTranslations = {
     headline: "आपका AI इंतज़ार कर रहा है।",
     greeting: "नमस्ते {{privateName}},",
     intro:
-      "{{appName}} में आपका स्वागत है। ChatGPT की हर अच्छी चीज़, साथ में ओपन-सोर्स मॉडल और बिना कंटेंट फ़िल्टर वाले मॉडल। एक अकाउंट, एक जगह।",
+      "{{appName}} में आपका स्वागत है। ChatGPT की हर पसंदीदा चीज़, साथ में ओपन-सोर्स और अनसेंसर्ड मॉडल। एक अकाउंट, एक जगह।",
     models: {
       title: "3 कैटेगरी में {{modelCount}} मॉडल",
       mainstream: "मेनस्ट्रीम",

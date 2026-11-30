@@ -120,8 +120,8 @@ export const translations: typeof enTranslations = {
         body: "Mehr Drama, mehr Bandbreite. Gebaut für Fiktion, Spielfiguren, Rollenspielszenen.",
       },
       budget: {
-        title: "Am günstigsten, ohne Inhaltsfilter",
-        body: "Kokoro ist ein Open-Weight-Modell mit 82M Parametern. {{uncensoredVoiceCount}} Kokoro-Stimmen liegen in unserer unzensierten Stufe: kein Inhaltsfilter auf dem, was sie vorlesen. Gleichzeitig die günstigsten Stimmen der Plattform.",
+        title: "Am günstigsten, unzensiert",
+        body: "Kokoro ist ein Open-Weight-Modell mit 82M Parametern. {{uncensoredVoiceCount}} Kokoro-Stimmen liegen in unserer unzensierten Stufe: Sie lesen dein Skript wie geschrieben, ohne Ablehnungen. Gleichzeitig sind sie die günstigsten Stimmen der Plattform.",
       },
     },
     languages:
@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
     },
     bestVoice: {
       q: "Welcher KI-Stimmengenerator klingt am natürlichsten?",
-      a: "Fürs Vorlesen im Alltag klingen OpenAI-Stimmen wie {{defaultVoice}} sauber und kosten wenig. Am ausdrucksstärksten: xAI Eve und Inworld. Für viele Sprachen: Gemini. Für den niedrigsten Preis ohne Filter: Kokoro.",
+      a: "Fürs Vorlesen im Alltag klingen OpenAI-Stimmen wie {{defaultVoice}} sauber und kosten wenig. Am ausdrucksstärksten: xAI Eve und Inworld. Für viele Sprachen: Gemini. Für den niedrigsten Preis und unzensierte Sprachausgabe: Kokoro.",
     },
     free: {
       q: "Gibt es einen KI-Stimmengenerator mit Gratis-Credits?",
@@ -255,7 +255,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Gibt es unzensiertes Text zu Sprache?",
-      a: "Ja. {{uncensoredVoiceCount}} Kokoro-Stimmen liegen in unserer unzensierten Stufe: ein Open-Weight-Modell ohne Inhaltsfilter auf dem, was es vorliest. Die meisten Musikmodelle und die übrigen Stimmen laufen hinter den Filtern ihrer Anbieter.",
+      a: "Ja. {{uncensoredVoiceCount}} Kokoro-Stimmen liegen in unserer unzensierten Stufe: ein unzensiertes Open-Weight-Modell, das Skripte so vorliest, wie sie geschrieben sind. Die meisten Musikmodelle und die übrigen Stimmen laufen hinter den Filtern ihrer Anbieter.",
     },
     modelsLink: "Alle Modelle mit Daten und Preisen ansehen",
     videoLink: "Auch Video? KI-Videogeneratoren im Vergleich",

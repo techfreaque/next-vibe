@@ -63,7 +63,7 @@ export const translations = {
     abliterated:
       "Abliterated: a mainstream or open model with the refusal behaviour cut out of its weights. Same training, same knowledge, same worldview. It just answers. The default for most apps.",
     fineTuned:
-      "Fine-tuned: an open model trained further on unfiltered data. Often looser in tone, popular for fiction and roleplay.",
+      "Fine-tuned: an open model trained further on uncensored data. Often looser in tone, popular for fiction and roleplay.",
     own: "{{ownModel}}: trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions. Use it when you want the takes mainstream models won't give.",
     link: "Abliterated, fine-tuned or own worldview: the full explainer",
   },
@@ -98,7 +98,7 @@ export const translations = {
       "Honest read: the routers win on price. OpenUncensored and Refuseless sell GLM 5.3 Flash and DeepSeek V4.1 Flash abliterated at $0.12 input. Our listed price carries a {{markup}}% markup. You pay it for one key across uncensored, open and mainstream models, media, the Anthropic format and a chat your team can use.",
   },
   noFilter: {
-    title: "LLM API without a content filter: what off really means",
+    title: "Cloud LLM APIs with filters off: what off really means",
     intro:
       "Every big cloud lets you lower a filter. None of them removes the model's trained refusals or its usage policy.",
     vertex:
@@ -150,7 +150,7 @@ export const translations = {
       a: "OpenUncensored, Refuseless, NEAR AI Cloud, NanoGPT, Venice and {{appName}} all serve abliterated weights over an OpenAI-compatible API. The routers are cheapest per token. {{appName}} adds mainstream models, media and a web chat on the same key.",
     },
     noFilter: {
-      q: "Is there an LLM API without a content filter?",
+      q: "Can I turn off content filters on cloud LLM APIs?",
       a: "Bedrock without a Guardrail and Gemini with safety settings OFF add no filter layer, but their models keep trained refusals and their policies ban sexual content. Azure needs an approved application to turn filters off. For models that don't refuse, use abliterated or fine-tuned weights: hosted here or on the routers above, or on your own GPUs.",
     },
     vertex: {

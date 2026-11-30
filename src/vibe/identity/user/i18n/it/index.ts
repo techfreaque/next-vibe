@@ -1904,7 +1904,7 @@ export const translations: typeof enTranslations = {
             "La tua password è stata ripristinata. Accedi e riprendi da dove eri rimasto.",
           loginButton: "Accedi a {{appName}}",
           promoText:
-            "{{modelCount}} modelli di IA. Zero filtri. Zero prediche.",
+            "{{modelCount}} modelli di IA. Senza censura. Zero prediche.",
           securityWarning:
             "Non hai chiesto tu il ripristino? Contatta subito l’assistenza. Il tuo account potrebbe essere a rischio.",
         },
@@ -2072,7 +2072,7 @@ export const translations: typeof enTranslations = {
             "Il link scade tra {{hours}} ore. Se non hai inviato tu la richiesta, ignora questa email. La tua password resta la stessa.",
           signoff: "Il team di {{appName}}",
           promoText:
-            "{{modelCount}} modelli di IA. Zero filtri. Zero prediche.",
+            "{{modelCount}} modelli di IA. Senza censura. Zero prediche.",
         },
         groups: {
           emailInput: {
@@ -2814,7 +2814,7 @@ export const translations: typeof enTranslations = {
         headline: "La tua IA ti aspetta.",
         greeting: "Ciao {{privateName}},",
         intro:
-          "Benvenuto su {{appName}}. Tutto quello che apprezzi di ChatGPT, più modelli open source e senza filtri sui contenuti. Un solo account, tutto nello stesso posto.",
+          "Benvenuto su {{appName}}. Tutto quello che apprezzi di ChatGPT, più modelli open source e senza censura. Un solo account, un solo posto.",
         models: {
           title: "{{modelCount}} modelli in 3 categorie",
           mainstream: "Convenzionale",

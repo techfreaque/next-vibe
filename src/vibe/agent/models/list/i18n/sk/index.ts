@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       contentLevel: {
         label: "Úroveň obsahu",
         description:
-          "Filtrovať podľa pravidiel obsahu: mainstream (bežné bezpečnostné filtre), open (menej obmedzení) alebo uncensored (bez filtrov).",
+          "Filtrovať podľa pravidiel obsahu. Mainstream = bežné bezpečnostné filtre. Open = menej obmedzení. Uncensored = nulová cenzúra platformy.",
         placeholder: "Všetky úrovne obsahu",
       },
       intelligence: {

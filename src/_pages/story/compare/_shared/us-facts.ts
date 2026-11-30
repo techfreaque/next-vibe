@@ -9,8 +9,8 @@
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   getAvailableChatModelCount,
-  getAvailableChatModelCountsByContentLevel,
   getAvailableChatProviderCount,
+  getCurrentChatModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
 import {
   ApiProvider,
@@ -66,6 +66,7 @@ export interface UpstreamUsage {
 export interface UsFacts {
   appName: string;
   modelCount: number;
+  currentCount: number;
   labCount: number;
   mainstream: number;
   open: number;
@@ -101,7 +102,8 @@ export async function loadUsFacts(locale: CountryLanguage): Promise<UsFacts> {
   const availability = await getEnvAvailability();
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t: productT } = productsScopedTranslation.scopedT(locale);
-  const tiers = getAvailableChatModelCountsByContentLevel(false, availability);
+  const tiers = getCurrentChatModelCountsByContentLevel(false, availability);
+  const currentCount = tiers.mainstream + tiers.open + tiers.uncensored;
   const models = listModelFacts(availability).filter((m) => !m.isLegacy);
   const media = listMediaFacts(availability).filter((m) => !m.isLegacy);
   const countMedia = (types: readonly string[]): number =>
@@ -139,6 +141,7 @@ export async function loadUsFacts(locale: CountryLanguage): Promise<UsFacts> {
   return {
     appName: configT("appName"),
     modelCount: getAvailableChatModelCount(false, availability),
+    currentCount,
     labCount: getAvailableChatProviderCount(false, availability),
     mainstream: tiers.mainstream,
     open: tiers.open,
@@ -173,6 +176,7 @@ export function usParams(facts: UsFacts): UsParams {
   const params: UsParams = {
     appName: facts.appName,
     modelCount: facts.modelCount,
+    currentCount: facts.currentCount,
     labCount: facts.labCount,
     mainstream: facts.mainstream,
     open: facts.open,

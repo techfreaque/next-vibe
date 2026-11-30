@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
       title: "{{appName}}: chat s AI bez cenzúry",
       category: "Platforma na chat s AI",
       description:
-        "Vyskúšaj chat s AI bez cenzúry. Na výber máš {{modelCount}} modelov a filter si volíš ty.",
+        "Zaži rozhovory s AI naozaj bez cenzúry s {{modelCount}} modelmi. Nulová cenzúra, žiadne poučovanie, len úprimná AI.",
       imageAlt: "{{appName}}: platforma na chat s AI bez cenzúry",
       keywords:
         "AI bez cenzúry, AI chat, GPT-4, Claude, Gemini, modely AI, bez filtrov, rozhovory s AI",
@@ -205,7 +205,7 @@ export const translations: typeof enTranslations = {
       defaultTitle: "{{appName}}: chat s AI bez cenzúry",
       category: "Platforma na chat s AI",
       description:
-        "Rozprávaj sa s AI bez cenzúry. Počet modelov bez filtrov a obmedzení: {{modelCount}}.",
+        "Zaži rozhovory s AI naozaj bez cenzúry s {{modelCount}} modelmi. Nulová cenzúra, žiadne poučovanie, len úprimná AI.",
     },
     openGraph: {
       imageAlt: "{{appName}}: platforma na chat s AI bez cenzúry",

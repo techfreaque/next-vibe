@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
     decline:
       "Es kann trotzdem ablehnen. Abliteration entfernt die meisten antrainierten Verweigerungen, nicht alle. Das Ergebnis hängt von Modell und Prompt ab.",
     wrong:
-      "Es kann sich trotzdem irren. Kein Filter heißt auch: Niemand glättet eine schlechte Antwort. Prüfen Sie Fakten, die zählen.",
+      "Es kann sich trotzdem irren. Unzensiert heißt auch: Niemand glättet eine schlechte Antwort. Prüfen Sie Fakten, die zählen.",
     adult:
       "Nur für Volljährige. Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung und den Nutzungsbedingungen freigeschaltet.",
     callout:
@@ -126,8 +126,8 @@ export const translations: typeof enTranslations = {
       a: "Die Nutzungsrichtlinien von OpenAI gelten für jeden Prompt, und OpenAI kann Konten einschränken oder sperren, die dagegen verstoßen. Ein Modell, das fürs Antworten gebaut ist, umgeht das Problem ganz.",
     },
     gpt: {
-      q: "Kann ich GPT auf {{appName}} ohne Filter nutzen?",
-      a: "Nein. GPT behält die Schutzmechanismen von OpenAI überall, auch hier. Für ungefilterte Antworten wählen Sie eines der {{count}} unzensierten Modelle. Zwischen GPT und ihnen wechseln Sie im selben Chat.",
+      q: "Kann ich ein unzensiertes GPT auf {{appName}} nutzen?",
+      a: "Nein. GPT behält die Schutzmechanismen von OpenAI überall, auch hier. Für unzensierte Antworten wählen Sie eines der {{count}} unzensierten Modelle. Zwischen GPT und ihnen wechseln Sie im selben Chat.",
     },
     legal: {
       q: "Ist es legal, ein unzensiertes KI-Modell zu nutzen?",
@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
       q: "Kann ich ein unzensiertes Modell kostenlos testen?",
       a: "Ja. {{appName}} gibt {{guestCredits}} Gratis-Credits im Monat ohne Konto und {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Wie viele Nachrichten das sind, hängt vom Modell und der Chatlänge ab.",
     },
-    alternativeLink: "ChatGPT-Alternative ohne Filter: unsere Modellwahl",
+    alternativeLink: "Unzensierte ChatGPT-Alternative: unsere Modellwahl",
     refusalLink: "Welche KI antwortet wirklich? Der Verweigerungs-Index",
     chatLink: "Unzensierte KI-Modelle im Browser, mit Preis pro Nachricht",
   },

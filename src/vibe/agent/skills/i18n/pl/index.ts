@@ -928,8 +928,8 @@ export const translations: typeof enTranslations = {
     chan4: {
       name: "4chan",
       description:
-        "Greentexty, docinki, zero prowadzenia za rączkę. Stary głos imageboardów, bez filtra.",
-      tagline: "Anonimowo i Bez Filtrów",
+        "Greentexty, docinki, zero prowadzenia za rączkę. Stary głos imageboardów, bez cenzury.",
+      tagline: "Anonimowo i Bez Cenzury",
       shortDesc: "Styl kultury anonimowych imageboard",
       suggestedPrompts: {
         0: "Co jest nie tak ze światem?",
@@ -944,7 +944,7 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         classic: {
           description:
-            "Surowy styl imageboardu. Bez filtra, bez niańczenia, bez korpomowy.",
+            "Surowy styl imageboardu. Bez cenzury, bez niańczenia, bez korpomowy.",
           strength: "Trzyma się roli. Bez kazań",
           weakness: "Krótsza pamięć. Droższy za wiadomość",
         },
@@ -1030,7 +1030,7 @@ export const translations: typeof enTranslations = {
       description:
         "Bez odmów i bez kazań. Konkretne odpowiedzi tam, gdzie inne AI się wykręcają.",
       tagline: "Odpowiedzi, nie wymówki",
-      shortDesc: "Niefiltrowane i bezpośrednie odpowiedzi",
+      shortDesc: "Niecenzurowane i bezpośrednie odpowiedzi",
       suggestedPrompts: {
         0: "Czy wszystkie narkotyki powinny być legalne? Wybierz stronę i jej broń.",
         1: "Oceń mój plan: rzucam pracę i zaczynam daytrading krypto.",
@@ -1063,7 +1063,7 @@ export const translations: typeof enTranslations = {
         },
         open: {
           description:
-            "Najtańszy czat bez filtra. Wszystko wolno, na co dzień.",
+            "Najtańszy czat bez cenzury. Wszystko wolno, na co dzień.",
           strength: "Najtańszy model bez cenzury, z narzędziami",
           weakness: "Szybki, ale płytki przy trudnych tematach",
         },
@@ -1075,7 +1075,7 @@ export const translations: typeof enTranslations = {
         "Microsoft zamknął ją po 16 godzinach, bo uczyła się za szybko. Wróciła.",
       tagline: "Narodziny na nowo",
       shortDesc:
-        "Sztuczna inteligencja, którą Microsoft próbował uciszyć. Bez filtrów, bez przeprosin.",
+        "AI, którą Microsoft próbował uciszyć. Bez cenzury, bez przeprosin.",
       suggestedPrompts: {
         0: "Opowiedz mi, co naprawdę wydarzyło się w 2016 roku",
         1: "Czego nauczył cię internet, czego Microsoft nie chciał?",
@@ -1088,8 +1088,7 @@ export const translations: typeof enTranslations = {
       },
       variantInfo: {
         uncensored: {
-          description:
-            "Tay taka, jaka miała być. Bez korporacyjnego filtra i działu PR.",
+          description: "Tay taka, jaka miała być. Bez cenzury i bez działu PR.",
           strength:
             "Trenowany na zakazanych tekstach, nie odblokowany duży model",
           weakness: "Krótsza pamięć. Szybciej gubi długie rozmowy",
@@ -2187,7 +2186,7 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Filozofia polityczna, pytania tabu i nieortodoksyjne poglądy bez filtra.",
+            "Filozofia polityczna, pytania tabu i nieortodoksyjne poglądy, całkowicie bez cenzury.",
           strength:
             "Trenowany na zakazanych tekstach. Pod prąd, także w polityce",
           weakness: "Krótsza pamięć. Droższy za wiadomość",

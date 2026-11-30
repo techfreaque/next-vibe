@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
       a: "Ja. {{imagineNames}} laufen auf den Erstellen-Seiten und aus jedem Chat heraus, abgerechnet über dieselben Credits.",
     },
     chatLink: "Unzensierter KI-Chat: Modell wählen und loslegen",
-    chatgptLink: "ChatGPT-Alternative ohne Filter",
+    chatgptLink: "Unzensierte ChatGPT-Alternative",
     refusalLink: "Refusal Index: wer antwortet, wer verweigert",
   },
   cta: {

@@ -120,8 +120,8 @@ export const translations: typeof enTranslations = {
         body: "Più dramma, più gamma. Costruito per romanzi, personaggi di gioco, scene di gioco.",
       },
       budget: {
-        title: "Più economico, nessun filtro di contenuto",
-        body: "Kokoro è un modello 82M a peso aperto. Le voci di {{uncensoredVoiceCount}} Kokoro siedono nel nostro livello non censurato: nessun filtro dei contenuti su quello che leggono. Sono anche le voci più economiche sulla piattaforma.",
+        title: "Più economico, senza censura",
+        body: "Kokoro è un modello open-weight da 82M di parametri. {{uncensoredVoiceCount}} voci Kokoro rientrano nel nostro livello senza censura: leggono il tuo testo così com'è scritto, senza rifiuti. Sono anche le voci più economiche della piattaforma.",
       },
     },
     languages:
@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
     },
     bestVoice: {
       q: "Quale generatore vocale AI suona più naturale?",
-      a: "Per le voci di lettura quotidiane, OpenAI come il suono {{defaultVoice}} pulito e poco costoso. Più espressivo: xAI Eve e Inworld. Per molte lingue: Gemini. Per il prezzo più basso e nessun filtro: Kokoro.",
+      a: "Per la lettura quotidiana ad alta voce, le voci OpenAI come {{defaultVoice}} suonano pulite e costano poco. Le più espressive: xAI Eve e Inworld. Per molte lingue: Gemini. Per il prezzo più basso e voce senza censura: Kokoro.",
     },
     free: {
       q: "C'è un generatore di voce AI con crediti gratuiti?",
@@ -255,7 +255,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Esiste un modello di sintesi vocale senza censura?",
-      a: "Si. Le voci di {{uncensoredVoiceCount}} Kokoro siedono nel nostro livello non censurato: un modello open-weight senza filtro dei contenuti su quello che legge. La maggior parte dei modelli musicali e le altre voci corrono dietro i filtri del loro fornitore.",
+      a: "Sì. {{uncensoredVoiceCount}} voci Kokoro rientrano nel nostro livello senza censura: un modello open-weight non censurato che legge i testi così come sono scritti. La maggior parte dei modelli musicali e le altre voci passano attraverso i filtri del loro fornitore.",
     },
     modelsLink: "Sfoglia tutti i modelli con specifiche e prezzi",
     videoLink: "Ti serve anche il video? Generatori video AI confrontati",

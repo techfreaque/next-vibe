@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chat IA gratis sin registro: sin email, sin cuenta | {{appName}}",
+    title: "Chat IA gratis sin registro ni cuenta | {{appName}}",
     description:
       "Chat IA gratis sin registro en {{appName}}: créditos gratis cada mes, modelos convencionales y sin censura, historial de incógnito en tu navegador.",
     category: "Guía",

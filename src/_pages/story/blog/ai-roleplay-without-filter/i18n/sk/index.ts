@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Hranie rolí s AI bez filtrov: alternatíva k Character.AI",
+    title: "Hranie rolí s AI bez cenzúry: alternatíva k Character.AI",
     description:
-      "Hraj roly s AI bez filtrov. Postavy držia rolu aj v temných scénach. Porovnaj pamäť, súkromie a cenu za odpoveď. Začni zadarmo aj bez účtu.",
+      "Hraj roly s AI bez cenzúry a bez odmietnutí. Postavy držia rolu aj v temných scénach. Porovnaj pamäť, súkromie a cenu za odpoveď. Začni zadarmo.",
     category: "Návod",
-    imageAlt: "{{appName}}: hranie rolí s AI bez filtra",
+    imageAlt: "{{appName}}: hranie rolí s AI bez cenzúry",
     keywords:
       "hranie rolí s AI bez filtra, alternatíva k Character.AI, alternatíva k Character.AI bez filtrov, necenzurované hranie rolí, nefiltrovaný AI čet, hranie rolí pre dospelých, temné príbehy s AI, hranie postáv s AI bez obmedzení, necenzurovaný čet s postavami, UncensoredLM, Venice Role Play, Artemis 31B, {{appName}}",
   },
@@ -14,29 +14,29 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Návod",
     readTime: "8 min čítania",
-    title: "Hranie rolí s AI bez filtrov. Príbeh vedieš ty.",
+    title: "Hranie rolí s AI bez cenzúry. Príbeh vedieš ty.",
     subtitle:
       "Na {{appName}} môžeš z jedného zostatku používať bežné modely aj modely bez cenzúry na hranie rolí ({{uncensoredCount}}). Ktorý udrží postavu, zapamätá si celý príbeh a koľko stojí odpoveď?",
   },
   intro: {
     lead: "Scéna sa rozbiehala. Zrazu tvoja postava vystúpi z príbehu, aby ti povedala, že nemôže pokračovať. Zloduch sa odrazu ospravedlňuje. Horor sa zmení na bezpečnostné upozornenie. Romantická scéna sa zakaždým skončí v tme. Na Character.AI a vo väčšine četbotov má posledné slovo filter.",
-    p2: "Ako vyzerá hranie rolí bez filtrov na {{appName}}? Porovnáme {{modelCount}} modelov a ukážeme, ktoré sa hodia na temnú fikciu, dlhé kampane či hranie s malým rozpočtom. Dozvieš sa aj to, ako funguje pamäť, ako si za dve minúty vytvoríš postavu a koľko zaplatíš za odpoveď.",
+    p2: "Ako vyzerá hranie rolí bez cenzúry na {{appName}}? Porovnáme {{modelCount}} modelov a ukážeme, ktoré sa hodia na temnú fikciu, dlhé kampane či hranie s malým rozpočtom. Dozvieš sa aj to, ako funguje pamäť, ako si za dve minúty vytvoríš postavu a koľko zaplatíš za odpoveď.",
   },
   exists: {
-    title: "Existuje verzia Character.AI bez filtra?",
+    title: "Existuje Character.AI bez cenzúry?",
     p1: "Priamo od Character.AI nie. Pre všetkých používateľov platí rovnaký filter. Nevypneš ho v nastaveniach ani v platenom programe. Pokusy prekabátiť ho zadaním fungujú nespoľahlivo.",
     p2: "Inou možnosťou je zvoliť si iný model. Na {{appName}} nájdeš necenzurované modely určené na písanie fikcie. Zostávajú v role a príbeh neprerušujú odmietaním či poučovaním. Model si môžeš vybrať pre každú správu, aj uprostred scény.",
     consent:
       "Necenzurované modely sú pre dospelých. Pri prvom použití jednorazovo potvrdíš, že máš aspoň 18 rokov. Potom o obsahu príbehu rozhoduješ ty.",
   },
   levels: {
-    title: "Čo znamená hranie rolí bez filtra",
+    title: "Čo znamená hranie rolí bez cenzúry",
     intro: "Každý model patrí do jednej z troch kategórií filtrovania.",
     mainstream:
       "Bežné modely ako Claude, GPT a Gemini píšu dobre, ale majú prísne filtre. Násilie zmiernia, intímnu scénu preskočia a pri temných témach pridajú upozornenie.",
     open: "Otvorené modely ako Kimi, MiniMax, DeepSeek a GLM majú miernejšie filtre. Väčšinu scén pre dospelých zvládnu a tie najtemnejšie zjemnia.",
     uncensored:
-      "Necenzurované modely pracujú bez obsahového filtra. Explicitné, násilné aj tabuizované scény rozvíjajú podľa zadania.",
+      "Necenzurované modely: žiadne odmietnutia. Explicitné, násilné aj tabuizované scény rozvíjajú presne podľa zadania.",
     twoKinds:
       "Necenzurované modely sú dvojaké. Väčšina vychádza z bežných modelov, ktorým vývojári upravili mechanizmus odmietania odpovedí alebo ich dodatočne natrénovali na necenzurované odpovede. Prestávajú odmietať, no zachovávajú si pohľad pôvodného modelu. Aj temnú scénu tak môžu nečakane zmierniť. {{ownName}} vznikol inak. Učil sa aj z kníh a dokumentov zakázaných na hlavných internetových platformách a príbeh automaticky nevracia k umiernenejšiemu podaniu.",
   },
@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
       "Inkognito neukladá tvoj príbeh na naše servery. Model, ktorý generuje odpoveď, však obsah správy dostane.",
   },
   pricing: {
-    title: "Koľko stojí hranie rolí bez filtrov",
+    title: "Koľko stojí hranie rolí bez cenzúry",
     intro:
       "Platíš za jednotlivé odpovede. Všetky modely čerpajú z rovnakých kreditov.",
     perReply:
@@ -158,16 +158,16 @@ export const translations: typeof enTranslations = {
     wantFilter:
       "Chceš mať filter stále zapnutý. Pre mladšieho používateľa alebo spoločné rodinné zariadenie sa viac hodí aplikácia s pevnými obmedzeniami.",
     callout:
-      "Bez filtra nesieš zodpovednosť za to, čo napíšeš a zverejníš. Naďalej platia zákony krajiny, v ktorej žiješ.",
+      "Bez cenzúry nesieš zodpovednosť za to, čo napíšeš a zverejníš. Naďalej platia zákony krajiny, v ktorej žiješ.",
   },
   faq: {
     title: "Časté otázky",
     exists: {
-      q: "Existuje AI čet na hranie rolí bez filtra?",
+      q: "Existuje AI čet na hranie rolí bez cenzúry?",
       a: "Áno. Na {{appName}} nájdeš necenzurované modely určené na fikciu vrátane {{ownName}}, Artemis a Venice Role Play. Scénu neprerušujú odmietaním či poučovaním a nevystupujú z roly. Stačí raz potvrdiť vek 18+.",
     },
     free: {
-      q: "Dá sa hrať bez filtrov aj zdarma?",
+      q: "Dá sa hrať roly bez cenzúry aj zadarmo?",
       a: "Začať môžeš zdarma. Mesačne dostaneš {{guestCredits}} kred. bez účtu a {{freeCredits}} s bezplatným účtom, {{maxCredits}} pri odbere noviniek. Pri dlhej scéne stojí odpoveď modelu {{uncensoredName}} približne {{uncensoredCredits}} kred. Ďalšie kredity ponúka predplatné od {{subPrice}} mesačne.",
     },
     nsfw: {
@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
       a: "Na hranie v režime inkognito nie. Bezplatný účet potrebuješ na dlhodobú pamäť a na čety, ktoré chceš otvárať z viacerých zariadení.",
     },
     guideLink: "Prečítať si sprievodcu necenzurovanými modelmi",
-    chatgptLink: "Alternatíva k ChatGPT bez filtrov",
+    chatgptLink: "Alternatíva k ChatGPT bez cenzúry",
   },
   partners: {
     body: "Vedieš komunitu hráčov, server na Discorde alebo kanál o AI postavách? V partnerskom programe {{appName}} dostávaš opakovanú províziu z každej platby ľudí, ktorých odporučíš.",

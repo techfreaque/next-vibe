@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
       q: "Czy potrzebuję konta, żeby spróbować?",
       a: "Nie w {{appName}}: czat incognito działa bez konta. Darmowe konto zachowuje czaty na wszystkich urządzeniach i podnosi darmowy limit do {{freeCredits}} kredytów miesięcznie.",
     },
-    chatgptLink: "Alternatywa dla ChatGPT bez filtrów",
+    chatgptLink: "Alternatywa dla ChatGPT bez cenzury",
     kindsLink:
       "Abliterowane, dostrojone czy z własnym światopoglądem: trzy rodzaje",
   },

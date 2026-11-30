@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     price:
       "Planes mensuales: {{planList}}. Con un plan activo puedes recargar {{packCredits}} créditos por {{packPrice}}. Los créditos comprados no caducan. Paga con tarjeta, PayPal o criptomonedas.",
     models:
-      "{{modelCount}} modelos de chat de {{labCount}} laboratorios: {{mainstream}} convencionales, {{open}} abiertos y {{uncensored}} sin censura. A {{refusalsRemoved}} modelos convencionales o abiertos se les quitaron los rechazos. {{ownModel}} tiene una visión propia: se entrenó con libros y documentos vetados en los grandes sitios de internet.",
+      "{{modelCount}} modelos de chat de {{labCount}} laboratorios ({{currentCount}} actuales: {{mainstream}} convencionales, {{open}} abiertos y {{uncensored}} sin censura). A {{refusalsRemoved}} modelos convencionales o abiertos se les quitaron los rechazos. {{ownModel}} tiene una visión propia: se entrenó con libros y documentos vetados en los grandes sitios de internet.",
     filter:
       "Elige un modelo convencional, abierto o sin censura en cada mensaje. Para desbloquear los modelos sin censura, confirma una sola vez que tienes 18 años o más. No añadimos filtros. Los modelos convencionales conservan los de sus proveedores.",
     privacy:
@@ -648,7 +648,7 @@ export const translations: typeof enTranslations = {
         a: "Venice.ai ofrece modelos sin censura y activa por defecto el filtro de adultos. Pro permite desactivarlo. Claude, GPT y Gemini conservan los filtros de sus proveedores.",
       },
       characterAi: {
-        q: "¿Hay una versión de Character.AI sin filtros?",
+        q: "¿Existe un Character.AI sin censura?",
         a: "Character.AI prohíbe la pornografía. Para rol adulto puedes usar bots Limitless en Janitor AI, la opción Unfiltered de CrushOn.AI, Kindroid, o un modelo sin censura en SillyTavern o {{appName}}.",
       },
       gabAi: {
@@ -685,7 +685,7 @@ export const translations: typeof enTranslations = {
       meta: {
         title: "{{appName}} vs Venice.ai: comparativa de 2026",
         description:
-          "{{appName}} vs Venice.ai: precios, modelos sin censura, filtro adulto, privacidad y API. Somos clientes de Venice.ai y explicamos cuándo conviene cada una.",
+          "{{appName}} vs Venice.ai: precios, modelos sin censura, filtro adulto, privacidad y API. Somos clientes de Venice y explicamos cuándo conviene cada una.",
         keywords:
           "alternativa a Venice.ai, Venice.ai vs, precios de Venice.ai, Venice Pro, Venice Uncensored, filtro de Venice.ai, API de Venice.ai, VVV DIEM, chat sin censura, {{appName}} vs Venice.ai",
       },
@@ -702,7 +702,7 @@ export const translations: typeof enTranslations = {
       relation:
         "Somos clientes de Venice.ai: usamos su API para {{veniceModels}} modelos, de los cuales {{veniceUncensored}} son sin censura. Algunos ejemplos: {{veniceExamples}}.",
       verdict:
-        "Elige Venice.ai para acceder a todo su catálogo, guardar el historial en tu equipo y pagar menos por token en sus modelos. Pro permite quitar el filtro adulto. Elige {{appName}} para combinar esos modelos con Claude, GPT, el modelo de uncensored.ai y variantes de GLM y DeepSeek sin rechazos, en un chat. Basta confirmar una vez que tienes 18 años o más.",
+        "Elige Venice.ai para acceder a todo su catálogo, guardar el historial en tu equipo y pagar menos por token en sus modelos. Pro permite quitar el filtro adulto. Elige {{appName}} para combinar sus modelos sin censura con Claude, GPT, el modelo de uncensored.ai y variantes de GLM y DeepSeek sin rechazos, en un solo chat, con los modelos sin censura desbloqueados tras una confirmación única de 18+.",
       themPros: {
         a: "Su catálogo de API lista 145 modelos de texto, 52 de imagen, 160 de video, 11 de voz y 19 de música.",
         b: "El historial se queda en tu dispositivo por defecto.",
@@ -760,14 +760,14 @@ export const translations: typeof enTranslations = {
     },
     characterAi: {
       meta: {
-        title: "Alternativa a Character.AI sin filtros: {{appName}} vs C.AI",
+        title: "Alternativa sin censura a Character.AI: {{appName}}",
         description:
           "{{appName}} vs Character.AI. Comparamos filtros, verificación de edad, modelos, privacidad y precio. Cuándo elegir cada plataforma.",
         keywords:
           "alternativa a Character.AI, Character.AI sin filtros, filtros de Character.AI, precio de c.ai+, Character.AI NSFW, verificación de edad en Character.AI, rol sin censura, {{appName}} vs Character.AI",
       },
       hero: {
-        title: "{{appName}} vs Character.AI: una alternativa sin filtros",
+        title: "{{appName}} vs Character.AI: la alternativa sin censura",
         subtitle:
           "Dos formas de chatear con personajes. Qué permite cada plataforma, cuánto cuesta y dónde acaban tus chats.",
         readTime: "7 min leer",
@@ -825,7 +825,7 @@ export const translations: typeof enTranslations = {
           a: "Sí. Verifica la edad con Persona. Los menores de 18 años solo acceden al modo de lectura.",
         },
         q3: {
-          q: "¿{{appName}} es una alternativa a Character.AI sin filtros?",
+          q: "¿{{appName}} es una alternativa a Character.AI sin censura?",
           a: "Sí, para adultos. Confirma una vez que tienes 18 años o más para acceder a modelos sin censura, incluidos varios de rol. Los modelos convencionales conservan los filtros de sus proveedores.",
         },
         q4: {
@@ -833,7 +833,7 @@ export const translations: typeof enTranslations = {
           a: "Sí. Pega el enlace en el importador de habilidades. Se importa la información que el creador hizo pública en Character.AI.",
         },
       },
-      cta: { title: "Sigue la historia sin filtros" },
+      cta: { title: "Sigue la historia sin censura" },
     },
     janitorAi: {
       meta: {
@@ -918,7 +918,7 @@ export const translations: typeof enTranslations = {
       meta: {
         title: "{{appName}} vs NanoGPT: comparativa de 2026",
         description:
-          "{{appName}} vs NanoGPT: pago por uso o planes, modelos sin censura, privacidad y API. Somos clientes de NanoGPT y explicamos cuándo conviene usarlo directo.",
+          "{{appName}} vs NanoGPT: pago por uso o planes, modelos sin censura, privacidad y API. Somos clientes de NanoGPT y decimos cuándo conviene cada uno.",
         keywords:
           "alternativa a NanoGPT, NanoGPT vs, precio de NanoGPT, NanoGPT PRO, NanoGPT sin censura, API de modelos ablacionados, IA de pago por uso, API sin censura, {{appName}} vs NanoGPT",
       },
@@ -997,7 +997,7 @@ export const translations: typeof enTranslations = {
       meta: {
         title: "Alternativa a FreedomGPT: {{appName}} vs FreedomGPT (2026)",
         description:
-          "{{appName}} frente a FreedomGPT: Liberty y opciones sin censura, reglas de contenido, privacidad, créditos, API y código abierto. Hechos con fuentes de ambos.",
+          "{{appName}} vs FreedomGPT: Liberty y modelos sin censura, reglas de contenido, privacidad, créditos, API y código abierto. Datos con fuentes de ambos.",
         keywords:
           "alternativa a FreedomGPT, FreedomGPT vs, precios de FreedomGPT, FreedomGPT Pro, modelo Liberty, FreedomGPT sin censura, alternativa a ChatGPT sin censura, {{appName}} vs FreedomGPT",
       },
@@ -1074,7 +1074,7 @@ export const translations: typeof enTranslations = {
       meta: {
         title: "Alternativa a Gab AI: {{appName}} vs Gab AI (2026)",
         description:
-          "{{appName}} vs Gab AI: Arya, 214 modelos, prohibición del contenido sexual, privacidad, créditos y API. Compramos a Gab, así que decimos dónde gana cada uno.",
+          "{{appName}} vs Gab AI: Arya, 214 modelos, veto al contenido sexual, privacidad, créditos y API. Compramos a Gab y explicamos dónde gana cada uno.",
         keywords:
           "alternativa a Gab AI, Gab AI alternative, Gab AI vs, opinión Gab AI, precio Gab AI, Gab AI Plus, Arya AI, Gab Arya, Gab AI sin censura, Gab AI NSFW, Gab AI API, chatbot conservador, IA de derecha, chat IA sin censura, {{appName}} vs Gab AI",
       },
@@ -1153,7 +1153,7 @@ export const translations: typeof enTranslations = {
       meta: {
         title: "Alternativa a uncensored.ai: {{appName}} vs uncensored.ai",
         description:
-          "{{appName}} vs uncensored.ai: el mismo modelo UncensoredLM, otra app. Límites gratis, precio de Pro, API, privacidad y multimedia frente a frente, con fuentes.",
+          "{{appName}} vs uncensored.ai: el mismo UncensoredLM, otra app. Límites gratis, precio de Pro, API, privacidad y multimedia cara a cara, con fuentes.",
         keywords:
           "alternativa a uncensored.ai, uncensored.ai alternative, uncensored.ai vs, opinión uncensored.ai, precio uncensored.ai, uncensored.ai Pro, UncensoredLM, UncensoredAI v1.2, uncensored.ai API, uncensored.ai gratis, chat IA sin censura, {{appName}} vs uncensored.ai",
       },
@@ -1228,10 +1228,9 @@ export const translations: typeof enTranslations = {
     },
     openRouter: {
       meta: {
-        title:
-          "Alternativa a OpenRouter para chatear: {{appName}} vs OpenRouter",
+        title: "Alternativa a OpenRouter: {{appName}} vs OpenRouter",
         description:
-          "{{appName}} vs OpenRouter: una app de chat lista frente a un router de API para desarrolladores. Modelos sin censura, comisiones, privacidad, API y fuentes.",
+          "{{appName}} vs OpenRouter: app de chat lista frente a un router de API para desarrolladores. Modelos sin censura, comisiones, privacidad y fuentes.",
         keywords:
           "alternativa a OpenRouter, OpenRouter alternative, OpenRouter vs, opinión OpenRouter, precio OpenRouter, comisiones OpenRouter, OpenRouter sin censura, OpenRouter uncensored, modelos sin censura OpenRouter, app de chat OpenRouter, modelos gratis OpenRouter, API compatible con OpenAI, API LLM sin censura, {{appName}} vs OpenRouter",
       },

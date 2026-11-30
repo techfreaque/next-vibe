@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
       q: "क्या आज़माने के लिए अकाउंट चाहिए?",
       a: "{{appName}} पर नहीं: इनकॉग्निटो चैट बिना अकाउंट चलती है। फ़्री अकाउंट आपकी चैट सभी डिवाइस पर रखता है और फ़्री भत्ता महीने के {{freeCredits}} क्रेडिट तक बढ़ा देता है।",
     },
-    chatgptLink: "बिना फ़िल्टर वाला ChatGPT का विकल्प",
+    chatgptLink: "अनसेंसर्ड ChatGPT का विकल्प",
     kindsLink: "Abliterated, फ़ाइन-ट्यून या अपना नज़रिया: तीन तरह के मॉडल",
   },
   cta: {

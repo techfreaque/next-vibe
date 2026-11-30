@@ -546,14 +546,14 @@ export const translations: typeof enTranslations = {
 
   email: {
     success: {
-      headline: "आप अंदर हैं। न फ़िल्टर, न लेक्चर।",
+      headline: "आप अंदर हैं। अनसेंसर्ड, कोई लेक्चर नहीं।",
       subject: "आपका {{appName}} सब्सक्रिप्शन एक्टिव है",
       previewText:
         "{{privateName}}, आप लाइव हैं। {{subscriptionCredits}} क्रेडिट/माह, {{modelCount}} मॉडल, कोई पाबंदी नहीं।",
       activeBadge: "एक्टिव",
       greeting: "हैलो {{privateName}},",
       intro:
-        "आपका {{appName}} सब्सक्रिप्शन कन्फ़र्म हो गया है और तैयार है। हर महीने सभी मॉडल्स पर आपके पास {{subscriptionCredits}} क्रेडिट हैं। न रोज़ की सीमा, न कंटेंट फ़िल्टर, न सफ़ाई देने की ज़रूरत।",
+        "आपका {{appName}} सब्सक्रिप्शन कन्फ़र्म हो गया है और तैयार है। हर महीने सभी मॉडल्स पर आपके पास {{subscriptionCredits}} क्रेडिट हैं। न रोज़ की सीमा, अनसेंसर्ड मॉडल शामिल, न कोई सफ़ाई देने की ज़रूरत।",
       models: {
         title: "{{modelCount}} मॉडल, 3 कैटेगरी",
         mainstream: "मेनस्ट्रीम",
@@ -565,7 +565,7 @@ export const translations: typeof enTranslations = {
         credits: "हर महीने {{subscriptionCredits}} क्रेडिट (अपने आप रिन्यू)",
         models: "सभी {{modelCount}} AI मॉडल्स का एक्सेस",
         nolimits: "कोई दैनिक सीमा नहीं। अपने क्रेडिट जब चाहें खर्च करें",
-        uncensored: "बिना कंटेंट फ़िल्टर वाले अनसेंसर्ड मॉडल",
+        uncensored: "शून्य इनकार वाले अनसेंसर्ड मॉडल",
         packs: "कभी एक्सपायर न होने वाले एक्स्ट्रा क्रेडिट पैक खरीदें",
         cancel: "कभी भी रद्द करें, कोई सवाल नहीं",
       },

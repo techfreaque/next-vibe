@@ -120,8 +120,8 @@ export const translations: typeof enTranslations = {
         body: "Plus de dramatisation, plus d'amplitude. Faites pour la fiction, les personnages de jeu, les scènes de jeu de rôle.",
       },
       budget: {
-        title: "Le moins cher, sans filtre de contenu",
-        body: "Kokoro est un modèle open-weight de 82M de paramètres. {{uncensoredVoiceCount}} voix Kokoro font partie de notre catégorie non censurée : aucun filtre sur ce qu'elles lisent. Ce sont aussi les voix les moins chères de la plateforme.",
+        title: "Le moins cher, sans censure",
+        body: "Kokoro est un modèle open-weight de 82M de paramètres. {{uncensoredVoiceCount}} voix Kokoro font partie de notre catégorie non censurée : elles lisent votre texte tel qu'il est écrit, sans refus. Ce sont aussi les voix les moins chères de la plateforme.",
       },
     },
     languages:
@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
     },
     bestVoice: {
       q: "Quel générateur de voix IA sonne le plus naturel ?",
-      a: "Pour la lecture à voix haute au quotidien, les voix OpenAI comme {{defaultVoice}} sont propres et coûtent peu. Les plus expressives : xAI Eve et Inworld. Pour de nombreuses langues : Gemini. Pour le prix le plus bas et aucun filtre : Kokoro.",
+      a: "Pour la lecture à voix haute au quotidien, les voix OpenAI comme {{defaultVoice}} sont propres et coûtent peu. Les plus expressives : xAI Eve et Inworld. Pour de nombreuses langues : Gemini. Pour le prix le plus bas et une voix sans censure : Kokoro.",
     },
     free: {
       q: "Existe-t-il un générateur de voix IA avec des crédits gratuits ?",
@@ -255,7 +255,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Existe-t-il une synthèse vocale non censurée ?",
-      a: "Oui. {{uncensoredVoiceCount}} voix Kokoro font partie de notre catégorie non censurée : un modèle open-weight sans filtre de contenu sur ce qu'il lit. La plupart des modèles de musique et les autres voix passent par les filtres de leur fournisseur.",
+      a: "Oui. {{uncensoredVoiceCount}} voix Kokoro font partie de notre catégorie non censurée : un modèle open-weight sans censure qui lit les textes tels qu'ils sont écrits. La plupart des modèles de musique et les autres voix passent par les filtres de leur fournisseur.",
     },
     modelsLink: "Parcourir tous les modèles avec specs et prix",
     videoLink: "Besoin de vidéo aussi ? Les générateurs de vidéo IA comparés",

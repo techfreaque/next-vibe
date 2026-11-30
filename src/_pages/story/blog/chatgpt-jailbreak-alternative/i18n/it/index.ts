@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Jailbreak di ChatGPT non funziona più? Questo sì | {{appName}}",
+    title: "Jailbreak ChatGPT rotto? Prova questo | {{appName}}",
     description:
       "Confronta le alternative ai prompt di jailbreak di ChatGPT, da {{appName}} e Venice a LM Studio e Ollama. Modelli, privacy e costi.",
     category: "Guida ai modelli",
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     decline:
       "Può ancora rifiutare. L'abliteration toglie la maggior parte dei rifiuti appresi, non tutti. Il risultato dipende da modello e prompt.",
     wrong:
-      "Può ancora sbagliare. Niente filtro vuol dire anche che nessuno ammorbidisce una risposta sbagliata. Verifica i fatti che contano.",
+      "Può ancora sbagliare. Senza censura vuol dire anche che nessuno ammorbidisce una risposta sbagliata. Verifica i fatti che contano.",
     adult:
       "Solo per adulti. I modelli senza censura si sbloccano dopo una conferma 18+ una tantum e l'accettazione dei termini.",
     callout:
@@ -123,8 +123,8 @@ export const translations: typeof enTranslations = {
       a: "Le norme d'uso di OpenAI valgono per ogni prompt, e OpenAI può limitare o sospendere gli account che le violano. Un modello costruito per rispondere evita del tutto il problema.",
     },
     gpt: {
-      q: "Posso usare GPT senza filtri su {{appName}}?",
-      a: "No. GPT mantiene le protezioni di OpenAI ovunque, anche qui. Per risposte senza filtri scegli uno dei {{count}} modelli senza censura. Passi da GPT a loro nella stessa chat.",
+      q: "Posso usare un GPT senza censura su {{appName}}?",
+      a: "No. GPT mantiene le protezioni di OpenAI ovunque, anche qui. Per risposte senza censura scegli uno dei {{count}} modelli senza censura. Passi da GPT a loro nella stessa chat.",
     },
     legal: {
       q: "È legale usare un modello di IA senza censura?",
@@ -134,8 +134,7 @@ export const translations: typeof enTranslations = {
       q: "Posso provare gratis un modello senza censura?",
       a: "Sì. {{appName}} dà {{guestCredits}} crediti gratuiti al mese senza account e {{freeCredits}} con un account gratuito, {{maxCredits}} con la newsletter. Quanti messaggi siano dipende dal modello e dalla lunghezza della chat.",
     },
-    alternativeLink:
-      "Un'alternativa a ChatGPT senza filtri: la nostra scelta di modelli",
+    alternativeLink: "Alternativa a ChatGPT senza censura: i modelli scelti",
     refusalLink: "Quale IA risponde davvero? L'indice dei rifiuti",
     chatLink: "Modelli AI senza censura nel browser, con prezzo per messaggio",
   },

@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     price:
       "Plany: {{planList}} miesięcznie. Pakiety kredytów ({{packCredits}} kredytów za {{packPrice}}) doładowują aktywny plan i nigdy nie wygasają. Karta, PayPal albo krypto.",
     models:
-      "{{modelCount}} modeli czatu od {{labCount}} laboratoriów: {{mainstream}} mainstream, {{open}} open, {{uncensored}} bez cenzury. {{refusalsRemoved}} modeli bez cenzury to modele mainstream lub open z wyciętymi odmowami. {{ownModel}} ma własny światopogląd: trenowano go na książkach i dokumentach usuniętych z mainstreamowego internetu.",
+      "{{modelCount}} modeli czatu od {{labCount}} laboratoriów ({{currentCount}} aktualnych: {{mainstream}} mainstream, {{open}} open, {{uncensored}} bez cenzury). {{refusalsRemoved}} modeli bez cenzury to modele mainstream lub open z wyciętymi odmowami. {{ownModel}} ma własny światopogląd: trenowano go na książkach i dokumentach usuniętych z mainstreamowego internetu.",
     filter:
       "Trzy poziomy: mainstream, open, bez cenzury. Model wybierasz przy każdej wiadomości. Modele bez cenzury odblokowujesz jednorazowym potwierdzeniem 18+. Żadnej dodatkowej warstwy odmów. Modele mainstream zachowują filtry swoich producentów.",
     privacy:
@@ -643,7 +643,7 @@ export const translations: typeof enTranslations = {
         a: "Jej modele bez cenzury tak, a Mature Filter jest domyślnie włączony, dopóki subskrybent Pro go nie wyłączy. Modele mainstream (Claude, GPT, Gemini) zachowują filtry swoich producentów, jak wszędzie.",
       },
       characterAi: {
-        q: "Czy jest Character.AI bez filtra?",
+        q: "Czy istnieje Character.AI bez cenzury?",
         a: "Nie od Character.AI: platforma mówi, że treści pornograficzne nigdy nie będą wspierane. Alternatywy z roleplayem dla dorosłych: Janitor AI (boty Limitless), CrushOn (przełącznik Unfiltered), Kindroid, SillyTavern z modelem bez cenzury albo {{appName}} z modelami do roleplayu bez cenzury.",
       },
       gabAi: {
@@ -697,7 +697,7 @@ export const translations: typeof enTranslations = {
       relation:
         "Jesteśmy klientem Venice: {{veniceModels}} naszych modeli działa przez API Venice (w tym {{veniceUncensored}} bez cenzury), m.in. {{veniceExamples}}. Te same modele, inna aplikacja wokół nich.",
       verdict:
-        "Wybierz Venice, jeśli chcesz jej pełnego katalogu, historii tylko na urządzeniu i najniższej ceny za token na jej własnych modelach, a zapłata za Pro, żeby zdjąć Mature Filter, Ci nie przeszkadza. Wybierz {{appName}}, jeśli chcesz modeli bez cenzury od Venice obok Claude, GPT, modelu od uncensored.ai oraz abliterowanych wersji GLM i DeepSeek od innych dostawców, w jednym czacie, bez filtra do odblokowania poza jednorazowym potwierdzeniem 18+.",
+        "Wybierz Venice, jeśli chcesz jej pełnego katalogu, historii tylko na urządzeniu i najniższej ceny za token na jej własnych modelach, a zapłata za Pro, żeby zdjąć Mature Filter, Ci nie przeszkadza. Wybierz {{appName}}, jeśli chcesz modeli bez cenzury od Venice obok Claude, GPT, modelu od uncensored.ai oraz abliterowanych wersji GLM i DeepSeek od innych dostawców, w jednym czacie, z modelami bez cenzury odblokowanymi jednym potwierdzeniem 18+.",
       themPros: {
         a: "Katalog API ma 145 modeli tekstowych, 52 obrazowe, 160 wideo, 11 głosowych i 19 muzycznych.",
         b: "Historia domyślnie zostaje na Twoim urządzeniu. Mocna historia prywatności.",
@@ -755,14 +755,14 @@ export const translations: typeof enTranslations = {
     },
     characterAi: {
       meta: {
-        title: "Alternatywa dla Character AI bez filtra: {{appName}}",
+        title: "Alternatywa dla Character.AI bez cenzury: {{appName}}",
         description:
           "{{appName}} vs Character.AI: filtry, weryfikacja wieku, modele, prywatność, cena. Kiedy Character.AI wystarczy, a kiedy potrzebujesz alternatywy bez cenzury.",
         keywords:
           "alternatywa dla Character AI, Character AI bez filtra, Character AI alternatywa bez cenzury, Character AI NSFW, Character AI filtr, Character AI weryfikacja wieku, c.ai+ cena, AI roleplay bez filtra, czat z postaciami bez cenzury, NSFW AI czat, Character AI alternative, Character AI alternative without filter, uncensored character AI, {{appName}} vs Character.AI",
       },
       hero: {
-        title: "{{appName}} vs Character.AI: alternatywa bez filtra",
+        title: "{{appName}} vs Character.AI: alternatywa bez cenzury",
         subtitle:
           "Największa platforma czatu z postaciami kontra otwarta platforma bez cenzury. Na co każda pozwala, ile kosztuje, dokąd trafiają Twoje czaty.",
         readTime: "7 min czytania",
@@ -820,7 +820,7 @@ export const translations: typeof enTranslations = {
           a: "Tak. Użytkownicy przechodzą weryfikację wieku przez Persona. Zweryfikowani poniżej 18 lat dostają tylko tryb czytania, bez czatu.",
         },
         q3: {
-          q: "Czy {{appName}} to alternatywa dla Character.AI bez filtra?",
+          q: "Czy {{appName}} to alternatywa dla Character.AI bez cenzury?",
           a: "Dla dorosłych tak. Modele bez cenzury odblokowujesz jednorazowym potwierdzeniem 18+, a kilka z nich stworzono do roleplayu. Modele mainstream zachowują filtry producentów, więc do scen dla dorosłych wybierz model bez cenzury.",
         },
         q4: {
@@ -828,7 +828,7 @@ export const translations: typeof enTranslations = {
           a: "Tak: wklej link do postaci w import skilli. To, co przejdzie, zależy od tego, co twórca udostępnił publicznie na Character.AI.",
         },
       },
-      cta: { title: "Kontynuuj historię bez filtra" },
+      cta: { title: "Kontynuuj historię bez cenzury" },
     },
     janitorAi: {
       meta: {

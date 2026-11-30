@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     },
     access: {
       q: "Posso provare questi modelli senza un account?",
-      a: "Sì. Come ospite puoi usare fino a {{credits}} crediti gratuiti al mese. Prima di usare un modello senza censura, conferma una sola volta di avere almeno 18 anni e di accettare risposte senza filtri.",
+      a: "Sì. Come ospite puoi usare fino a {{credits}} crediti gratuiti al mese. Prima di usare un modello senza censura, conferma una sola volta di avere almeno 18 anni e di accettare risposte senza censura.",
     },
     refusals: {
       q: "Un modello abliterato può ancora rifiutare una richiesta?",

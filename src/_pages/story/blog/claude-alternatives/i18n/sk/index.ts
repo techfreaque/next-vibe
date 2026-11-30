@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatívy k Claude s filtrami aj bez nich (2026)",
+    title: "Alternatívy k Claude: hlavné aj bez cenzúry (2026)",
     description:
       "Claude má limity a niektoré zadania odmieta. Porovnaj ceny a filtre {{appName}}, ChatGPT, Gemini, Grok, DeepSeek, Kimi, Venice, NanoGPT a OpenRouter.",
     category: "Porovnanie",
-    imageAlt: "Porovnanie alternatív k Claude s filtrami aj bez nich",
+    imageAlt: "Porovnanie alternatív k Claude, bežných aj bez cenzúry",
     keywords:
       "alternatívy k Claude, služby ako Claude, Claude bez limitov, alternatíva k Claude bez filtra, modely bez cenzúry, Claude a ChatGPT, Claude a Gemini, alternatíva k Claude Pro, {{appName}}",
   },
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Porovnanie",
     readTime: "10 min čítania",
-    title: "Alternatívy k Claude s filtrami aj bez nich",
+    title: "Alternatívy k Claude, bežné aj bez cenzúry",
     subtitle:
       "{{appName}} a ďalšie alternatívy ({{count}}), od bežných asistentov po modely bez cenzúry. Údaje sme overili na ich stránkach {{date}}.",
   },

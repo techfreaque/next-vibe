@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       readTime: "9 min de lecture",
     },
     claudeAlternatives: {
-      title: "Alternatives à Claude, avec et sans filtre",
+      title: "Alternatives à Claude, grand public et sans censure",
       category: "Comparatif",
       excerpt:
         "Des assistants grand public pour quand Claude atteint sa limite, des modèles non censurés pour ce qu’il refuse. Prix, filtres et confidentialité, vérifiés sur chaque site.",
@@ -96,7 +96,8 @@ export const translations: typeof enTranslations = {
       readTime: "7 min de lecture",
     },
     claudeWithoutFilters: {
-      title: "Claude sans filtre. Pourquoi ça n'existe pas, et ce qui marche.",
+      title:
+        "Claude sans censure ? Pourquoi c'est impossible, et ce qui marche.",
       category: "Guide des modèles",
       excerpt:
         "Aucun réglage ne coupe les refus de Claude, et tout « Claude non censuré » est une astuce. Gardez Claude pour la prose, confiez le reste à des modèles non censurés dans le même fil.",
@@ -104,7 +105,7 @@ export const translations: typeof enTranslations = {
     },
     azureOpenAiAlternatives: {
       title:
-        "Alternatives non censurées à Azure OpenAI. Même SDK, sans couche de filtrage.",
+        "Alternatives non censurées à Azure OpenAI. Même SDK, zéro censure.",
       category: "Guide développeur",
       excerpt:
         "Azure filtre chaque modèle par défaut, n'autorise la désactivation qu'après une demande approuvée et interdit de toute façon les chatbots érotiques et romantiques. Ce qui le remplace, avec le changement de code.",
@@ -239,11 +240,11 @@ export const translations: typeof enTranslations = {
       title: "Générateurs d'images IA sans censure. Vrais prix, aucun flou.",
       category: "Comparatif de modèles",
       excerpt:
-        "Les modèles d'image qui génèrent vraiment sans filtre, tous les modèles côte à côte avec leur niveau de filtre et leur vrai prix par image, et comment créer ou retoucher une image depuis une discussion.",
+        "Quels modèles d'image sont vraiment non censurés, chaque modèle côte à côte avec son niveau de filtre et son vrai prix par image, et comment créer ou retoucher une image depuis le chat.",
       readTime: "8 min de lecture",
     },
     roleplayWithoutFilter: {
-      title: "Le jeu de rôle IA sans filtre. L'histoire va où vous la menez.",
+      title: "Jeu de rôle IA sans censure. L'histoire va où vous la menez.",
       category: "Guide",
       excerpt:
         "Une alternative honnête à Character.AI. Quel modèle non censuré tient un personnage, lequel se souvient de toute la campagne, comment démarrer en deux minutes et ce que coûte une réponse.",
@@ -441,7 +442,7 @@ export const translations: typeof enTranslations = {
     uncensored: {
       title: "IA non censurée",
       intro:
-        "Quel modèle non censuré choisir, comment fonctionne l’ablitération et où discuter sans filtre ni compte.",
+        "Quel modèle non censuré choisir, comment fonctionne l’abliteration et où discuter sans censure et sans compte.",
     },
     media: {
       title: "Image, vidéo et voix",

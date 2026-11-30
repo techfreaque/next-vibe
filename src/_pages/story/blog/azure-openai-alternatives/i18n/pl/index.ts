@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: modele bez cenzury w API OpenAI i Anthropic",
     intro:
-      "{{modelCount}} modeli czatu pod jednym kluczem, {{uncensored}} z nich bez cenzury. Żadnej warstwy filtra na wybranym modelu.",
+      "{{modelCount}} modeli czatu pod jednym kluczem, {{uncensored}} z nich bez cenzury. Zero cenzury platformy nad wybranym modelem.",
     models:
       "Modele: Claude, GPT, Gemini, Grok, DeepSeek, Kimi, GLM i Qwen obok {{uncensored}} modeli bez cenzury. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, co daje model z przeciwnymi poglądami politycznymi.",
     formats:
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
     before: "Przed: klient Azure OpenAI",
     after: "Po: to samo SDK, skierowane na {{appName}}",
     codeNote:
-      "Zmieniają się trzy rzeczy. AzureOpenAI staje się OpenAI z base_url. Nazwa deploymentu staje się identyfikatorem modelu. A content_filter_results znika z odpowiedzi, bo nie ma warstwy filtra, o której można by raportować.",
+      "Zmieniają się trzy rzeczy. AzureOpenAI staje się OpenAI z base_url. Nazwa deploymentu staje się identyfikatorem modelu. A content_filter_results znika z odpowiedzi, bo nie dokładamy żadnej warstwy cenzury, o której można by raportować.",
     docsLink: "Dokumentacja API: endpointy, uwierzytelnianie i limity",
     formatsLink: "API zgodne z OpenAI i Anthropic, wyjaśnione",
     toolsLink: "Jeden klucz w Claude Code, Codex CLI, Aider i innych",
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
     keysLink: "Zarządzaj kluczami API",
   },
   cta: {
-    title: "To samo SDK. Zero warstwy filtra.",
+    title: "To samo SDK. Zero cenzury.",
     subtitle:
       "Najpierw przetestuj modele w czacie, {{guestCredits}} darmowych kredytów miesięcznie, bez konta. Potem podłącz API.",
     start: "Wypróbuj model bez cenzury",

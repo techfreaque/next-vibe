@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     abliterated:
       "Abliterovaný model: Bežný alebo otvorený model s váhami upravenými tak, aby menej odmietal. Základný tréning, znalosti a pohľad na svet sa nemenia. Dobrá predvolená voľba pre väčšinu aplikácií.",
     fineTuned:
-      "Doladený model: Otvorený model dodatočne trénovaný na nefiltrovaných dátach. Často má voľnejší štýl a používa sa na beletriu či hranie rolí.",
+      "Doladený model: Otvorený model dodatočne trénovaný na necenzurovaných dátach. Často má voľnejší štýl a používa sa na beletriu či hranie rolí.",
     own: "{{ownModel}}: Trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu, výsledkom je model s opačnými politickými názormi. Použi ho, keď chceš postoje, ktoré bežné modely nedajú.",
     link: "Abliterácia, doladenie či vlastný svetonázor: podrobné vysvetlenie",
   },
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
       "Úprimné zhodnotenie: v cene vyhrávajú smerovače. OpenUncensored a Refuseless predávajú GLM 5.3 Flash a DeepSeek V4.1 Flash abliterated za $0.12 za vstup. Naša cena v zozname zahŕňa maržu {{markup}}%. Platíš ju za jeden kľúč k modelom bez cenzúry, otvoreným aj bežným, za médiá, formát Anthropic a čet, ktorý môže používať tvoj tím.",
   },
   noFilter: {
-    title: "LLM API bez filtra obsahu: čo naozaj znamená vypnuté",
+    title: "Cloudové LLM API s vypnutými filtrami: čo naozaj znamená vypnuté",
     intro:
       "Každý veľký cloud ti dovolí znížiť filter. Žiadny neodstráni naučené odmietanie modelu ani jeho zásady používania.",
     vertex:
@@ -154,7 +154,7 @@ export const translations: typeof enTranslations = {
       a: "OpenUncensored, Refuseless, NEAR AI Cloud, NanoGPT, Venice a {{appName}} ponúkajú abliterované váhy cez API kompatibilné s OpenAI. Smerovače sú za token najlacnejšie. {{appName}} pridáva bežné modely, médiá a webový čet pod rovnakým kľúčom.",
     },
     noFilter: {
-      q: "Existuje LLM API bez filtra obsahu?",
+      q: "Môžem v cloudových LLM API vypnúť filtre obsahu?",
       a: "Bedrock bez Guardrail a Gemini so safety settings na OFF nepridávajú vrstvu filtra, ale ich modely si ponechávajú naučené odmietanie a ich zásady zakazujú sexuálny obsah. Azure vyžaduje na vypnutie filtrov schválenú žiadosť. Pre modely, ktoré neodmietajú, použi abliterované alebo doladené váhy: hostované tu, na smerovačoch vyššie alebo na vlastných GPU.",
     },
     vertex: {

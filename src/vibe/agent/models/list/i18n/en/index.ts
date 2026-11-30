@@ -46,7 +46,7 @@ export const translations = {
       contentLevel: {
         label: "Content level",
         description:
-          "Filter by content policy. Mainstream = standard safety filters. Open = fewer restrictions. Uncensored = no filters.",
+          "Filter by content policy. Mainstream = standard safety filters. Open = fewer restrictions. Uncensored = zero platform censorship.",
         placeholder: "All content levels",
       },
       intelligence: {

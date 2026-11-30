@@ -67,7 +67,7 @@ export const translations = {
     characters:
       "The Roleplay skill helps the model stay in character. Browse published skills, build a character in the editor or write one with the Skill Creator.",
     consent:
-      "Uncensored models require a one-time confirmation that you’re 18 or older and accept unfiltered output.",
+      "Uncensored models require a one-time confirmation that you’re 18 or older and accept uncensored output.",
     import:
       "Import a public Character.AI or Talkie character link. The copy credits the original creator.",
     privacy:
@@ -285,7 +285,7 @@ export const translations = {
       q: "Which alternatives are best for long scenes?",
       a: "Chub and SillyTavern offer lorebooks that bring story details into context when needed. Kindroid and Nomi focus on companion memory. Revisit an early scene before paying to see what each model actually recalls.",
     },
-    roleplayLink: "AI roleplay without a filter",
+    roleplayLink: "Uncensored AI roleplay",
     kindsLink: "How uncensored AI models differ",
   },
   partners: {

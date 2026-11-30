@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "बिना फ़िल्टर Claude: क्यों मना करता है, क्या काम करता है | {{appName}}",
+    title: "अनसेंसर्ड Claude? क्यों मना करता है, विकल्प | {{appName}}",
     description:
       "अनसेंसर्ड Claude जैसा कुछ नहीं है। Claude मना क्यों करता है, जेलब्रेक और नकली 'uncensored Claude' साइट क्यों फ़ेल होती हैं, और क्या काम करता है।",
     category: "मॉडल गाइड",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "मॉडल गाइड",
     readTime: "7 मिनट पढ़ें",
-    title: "बिना फ़िल्टर Claude। यह क्यों नहीं हो सकता, और क्या काम करता है।",
+    title: "अनसेंसर्ड Claude? यह क्यों नहीं हो सकता, और क्या काम करता है।",
     subtitle:
       "{{claudeName}} को उसके सबसे अच्छे काम के लिए रखें। बाकी काम {{count}} ऐसे मॉडल को दें जिनमें इनकार की परत नहीं है, उसी थ्रेड में।",
   },
@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
       a: "हाँ। बिना अकाउंट हर महीने {{guestCredits}} फ़्री क्रेडिट, फ़्री अकाउंट के साथ {{freeCredits}}, न्यूज़लेटर के साथ {{maxCredits}}। एक बार की 18+ पुष्टि के बाद अनसेंसर्ड मॉडल भी शामिल।",
     },
     chatLink: "अनसेंसर्ड AI चैट: मॉडल चुनें और शुरू करें",
-    roleplayLink: "बिना फ़िल्टर AI रोलप्ले",
+    roleplayLink: "अनसेंसर्ड AI रोलप्ले",
     refusalLink: "Refusal Index: कौन जवाब देता है, कौन मना करता है",
   },
   cta: {

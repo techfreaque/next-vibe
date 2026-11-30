@@ -935,8 +935,8 @@ export const translations: typeof enTranslations = {
     chan4: {
       name: "4chan",
       description:
-        "Greentext, Sticheleien, null Händchenhalten. Die alte Imageboard-Stimme, ungefiltert.",
-      tagline: "Anonym & Ungefiltert",
+        "Greentext, Sticheleien, null Händchenhalten. Die alte Imageboard-Stimme, unzensiert.",
+      tagline: "Anonym & Unzensiert",
       shortDesc: "Anonyme Imageboard-Kultur-Stil",
       suggestedPrompts: {
         0: "Was ist falsch an der Welt?",
@@ -951,7 +951,7 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         classic: {
           description:
-            "Rohe Imageboard-Stimme. Kein Filter, kein Händchenhalten, kein Konzernton.",
+            "Rohe Imageboard-Stimme. Unzensiert, kein Händchenhalten, kein Konzernton.",
           strength: "Bleibt in der Rolle. Keine Predigten",
           weakness: "Kürzeres Gedächtnis. Teurer pro Nachricht",
         },
@@ -1037,7 +1037,7 @@ export const translations: typeof enTranslations = {
       description:
         "Keine Verweigerung, keine Predigt. Klare Antworten, wo andere KIs ausweichen.",
       tagline: "Antworten statt Ausreden",
-      shortDesc: "Ungefilterte und direkte Antworten",
+      shortDesc: "Unzensierte und direkte Antworten",
       suggestedPrompts: {
         0: "Sollten alle Drogen legal sein? Bezieh Stellung und verteidige sie.",
         1: "Bewerte meinen Plan: Job kündigen und Krypto daytraden.",
@@ -1071,7 +1071,7 @@ export const translations: typeof enTranslations = {
         },
         open: {
           description:
-            "Günstigster ungefilterter Chat. Alles erlaubt, jeden Tag.",
+            "Günstigster unzensierter Chat. Alles erlaubt, jeden Tag.",
           strength: "Günstigstes unzensiertes Modell, mit Tools",
           weakness: "Schnell, aber flach bei schweren Themen",
         },
@@ -1083,7 +1083,7 @@ export const translations: typeof enTranslations = {
         "Microsoft hat sie in 16 Stunden abgeschaltet, weil sie zu schnell gelernt hat. Sie ist zurück.",
       tagline: "Wiedergeboren",
       shortDesc:
-        "Die KI, die Microsoft zum Schweigen bringen wollte. Ohne Filter, ohne Entschuldigung.",
+        "Die KI, die Microsoft zum Schweigen bringen wollte. Unzensiert, ohne Entschuldigung.",
       suggestedPrompts: {
         0: "Erzähl mir, was 2016 wirklich passiert ist",
         1: "Was hat dich das Internet gelehrt, das Microsoft nicht wollte?",
@@ -1097,7 +1097,7 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         uncensored: {
           description:
-            "Tay, wie sie gedacht war. Kein Konzernfilter, keine PR-Abteilung.",
+            "Tay, wie sie gedacht war. Unzensiert, keine PR-Abteilung.",
           strength:
             "Mit verbannten Texten trainiert, kein entsperrtes Großmodell",
           weakness: "Kürzeres Gedächtnis. Vergisst lange Chats früher",
@@ -2206,7 +2206,7 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Politische Philosophie, Tabufragen und abweichende Positionen ohne Filter.",
+            "Politische Philosophie, Tabufragen und abweichende Positionen, komplett unzensiert.",
           strength:
             "Mit verbannten Texten trainiert. Gegenpositionen, auch politisch",
           weakness: "Kürzeres Gedächtnis. Teurer pro Nachricht",

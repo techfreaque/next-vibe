@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Juego de rol con IA sin filtros: alternativa a Character.AI",
+    title: "Rol con IA sin censura: alternativa a Character.AI",
     description:
-      "Rol con IA sin filtro en modelos sin censura. Las escenas oscuras siguen oscuras, los personajes no se salen del papel. Memoria, privacidad, precio. Gratis.",
+      "Rol con IA sin censura y cero rechazos. Las escenas oscuras siguen oscuras y los personajes mantienen el papel. Memoria, privacidad y precio. Gratis.",
     category: "Guía",
-    imageAlt: "{{appName}} : Juego de roles AI sin filtro",
+    imageAlt: "{{appName}}: rol con IA sin censura",
     keywords:
       "AI juego de roles sin filtro, Caracter AI alternativa, carácter AI alternativa sin filtro, sin censura AI juego de roles, sin filtrar AI chat, NSFW AI juego de roles, juego de roles oscuro AI, AI no hay restricciones, AI carácter chat sin censura, UncensoredLM, Venice Juego de roles, Artemis 31B, {{appName}}",
   },
@@ -14,29 +14,29 @@ export const translations: typeof enTranslations = {
     backToBlog: "Volver al Blog",
     category: "Guía",
     readTime: "8 min leer",
-    title: "Juego de rol con IA sin filtros. Tú decides adónde va la historia.",
+    title: "Rol con IA sin censura. Tú decides adónde va la historia.",
     subtitle:
       "En {{appName}} tienes {{uncensoredCount}} modelos de rol sin censura junto a los convencionales, con un solo saldo. Descubre cuál se mantiene en personaje, cuál recuerda toda la campaña y cuánto cuesta cada respuesta.",
   },
   intro: {
     lead: "La escena estaba construyendo. Entonces tu personaje salió de la historia para decirte que no puede continuar. Un villano que de repente se disculpa. Una escena de terror que se convierte en un aviso de seguridad. Un romance que se desvanece a negro cada vez. Sobre el personaje. AI y la mayoría de los chatbots, el filtro escribe la última línea, no tú.",
-    p2: "Esta guía muestra cómo se ve el juego de roles AI sin filtrar en {{appName}} : {{modelCount}} modelos de juego de roles lado a lado, que se ajusta a ficción oscura, campañas largas o un presupuesto ajustado, cómo funciona la memoria, cómo configurar un personaje en dos minutos, y lo que cuesta por respuesta.",
+    p2: "Esta guía muestra cómo es el rol con IA sin censura en {{appName}}: {{modelCount}} modelos de rol cara a cara, cuál encaja en ficción oscura, campañas largas o presupuestos ajustados, cómo funciona la memoria, cómo crear un personaje en dos minutos y cuánto cuesta cada respuesta.",
   },
   exists: {
-    title: "¿Hay un personaje. AI sin filtro?",
+    title: "¿Existe un Character.AI sin censura?",
     p1: "No del personaje.AI. Corre un filtro de contenido para cada usuario, sin configuración para apagarlo y sin tier pagado que lo elimina. Los avisos de Jailbreak son una pelea que sigues perdiendo.",
     p2: "La verdadera alternativa es un modelo diferente. {{appName}} ejecuta modelos sin censura construidos para la ficción: no rechazos, no hay aficionados morales, ningún personaje quebrando para sermonearte. Escoge el modelo por mensaje, y puedes cambiar el escenario medio.",
     consent:
       "Los modelos sin censura son para adultos. La primera vez que usas uno, confirmas que tienes 18 años o más. Una vez. Entonces decides lo que tu historia contiene, no una corporación.",
   },
   levels: {
-    title: 'Lo que "sin filtro" significa en el juego de roles',
+    title: 'Qué significa "sin censura" en el rol',
     intro: "Cada modelo lleva uno de los tres niveles de contenido.",
     mainstream:
       "Mainstream: Claude, GPT, Gemini. Gran escritor, filtros estrictos. La violencia se suaviza, la intimidad se desvanece a los temas negros y oscuros consiguen una descargo.",
     open: "Abierto: Kimi, MiniMax, DeepSeek, GLM. Filtros de luz. Las escenas más maduras funcionan, las más oscuras se tonifican.",
     uncensored:
-      "Sin censura: sin filtro. Explícito, violento, tabú: la escena se reproduce como escrita.",
+      "Sin censura: cero rechazos. Explícito, violento, tabú: la escena avanza tal como la escribes.",
     twoKinds:
       "Uncensored viene en dos tipos. La mayoría de los modelos no censurados son modelos dominantes con las renegaciones cortadas, por abliteración o una descensura fina-tune. Dejan de decir que no, pero mantienen la visión del mundo de su modelo base, por lo que una escena oscura todavía puede derivar en algún lugar tamer. {{ownName}} es el otro tipo: entrenado en libros y documentos prohibidos en Internet corriente. Su propia visión del mundo, nada que anula la historia de vuelta a tierra segura.",
   },
@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
       "Versión corta: incognito mantiene su historia fuera de nuestros servidores. No lo oculta del modelo que escribe las respuestas.",
   },
   pricing: {
-    title: "¿Qué costos de juego de roles no filtrados",
+    title: "Cuánto cuesta el rol sin censura",
     intro: "Créditos por respuesta. Un saldo para cada modelo.",
     perReply:
       "Cada respuesta cuesta créditos basados en el modelo y la longitud de la escena. La tabla muestra una escena larga. 1 crédito = {{creditValue}}.",
@@ -157,16 +157,16 @@ export const translations: typeof enTranslations = {
     wantFilter:
       "Quieres el filtro. Para un usuario más joven o un dispositivo familiar compartido, una aplicación bloqueada encaja mejor.",
     callout:
-      "Sin filtrar significa que no hay red de seguridad. Lo que escribes y publicas es sobre ti, y la ley donde vives sigue vigente.",
+      "Sin censura significa sin red de seguridad. Lo que escribes y publicas es tu responsabilidad, y las leyes de tu país siguen aplicando.",
   },
   faq: {
     title: "FAQ",
     exists: {
-      q: "¿Hay un chat de rol AI sin filtro?",
+      q: "¿Existe un chat de rol con IA sin censura?",
       a: "Sí. {{appName}} ejecuta modelos sin censura construidos para ficción: {{ownName}}, Artemis, Venice Role Play y más. Sin rehusiones, sin conferencias, sin ruptura de carácter. Una confirmación de 18+ de una sola vez los desbloquea.",
     },
     free: {
-      q: "¿Es gratis el juego de roles AI sin filtrar?",
+      q: "¿Es gratis el rol con IA sin censura?",
       a: "Puede comenzar gratis: {{guestCredits}} créditos al mes sin cuenta, {{freeCredits}} con una cuenta gratuita, {{maxCredits}} con el boletín. Una respuesta sobre {{uncensoredName}} cuesta sobre créditos {{uncensoredCredits}} en una escena larga. Después de eso: un plan, desde {{subPrice}} al mes.",
     },
     nsfw: {
@@ -186,7 +186,7 @@ export const translations: typeof enTranslations = {
       a: "No. Incognito roleplay funciona sin uno. Necesitas una cuenta gratuita para la memoria a largo plazo y para chats guardados a través de dispositivos.",
     },
     guideLink: "Lea la guía de cada modelo sin censura",
-    chatgptLink: "Una alternativa ChatGPT sin filtros",
+    chatgptLink: "Una alternativa a ChatGPT sin censura",
   },
   partners: {
     body: "Ejecutar una comunidad de juegos de rol, un Discord o un canal sobre caracteres AI? El programa socio {{appName}} paga una parte recurrente de cada pago que se refiere.",

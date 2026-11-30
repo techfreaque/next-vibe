@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     historian: "Bezstronny Historyk: fakty, nie narracje",
     advocate: "Adwokat Diabła: podważa każde założenie",
     debater: "Debater: omawia kontrowersyjne tematy ze wszystkich stron",
-    chan: "4chan: greentext i docinki, głos starego imageboardu, bez filtra",
+    chan: "4chan: greentext i docinki, głos starego imageboardu, bez cenzury",
   },
   pairs: {
     title: "{{ownModel}} kontra główny nurt",

@@ -120,8 +120,8 @@ export const translations: typeof enTranslations = {
         body: "Más drama, más rango. Construido para ficción, personajes de juego, escenas de juego.",
       },
       budget: {
-        title: "Más barato, sin filtro de contenido",
-        body: "Kokoro es un modelo 82M de peso abierto. Las voces {{uncensoredVoiceCount}} Kokoro se sientan en nuestro nivel sin censura: ningún filtro de contenido en lo que leen. También son las voces más baratas en la plataforma.",
+        title: "Más barato, sin censura",
+        body: "Kokoro es un modelo open-weight de 82M de parámetros. {{uncensoredVoiceCount}} voces de Kokoro están en nuestro nivel sin censura: leen tu guion tal cual lo escribes, sin rechazos. Además son las voces más baratas de la plataforma.",
       },
     },
     languages:
@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
     },
     bestVoice: {
       q: "¿Qué generador de voz AI suena más natural?",
-      a: "Para lectura diaria, las voces OpenAI como {{defaultVoice}} suenan limpias y cuestan poco. Más expresivo: xAI Eve e Inworld. Para muchos idiomas: Gemini. Por el precio más bajo y sin filtro: Kokoro.",
+      a: "Para lectura diaria en voz alta, las voces de OpenAI como {{defaultVoice}} suenan limpias y cuestan poco. Las más expresivas: xAI Eve e Inworld. Para muchos idiomas: Gemini. Por el precio más bajo y voz sin censura: Kokoro.",
     },
     free: {
       q: "¿Hay un generador de voz AI con créditos gratis?",
@@ -255,7 +255,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "¿Hay un modelo de texto a voz sin censura?",
-      a: "Sí. {{uncensoredVoiceCount}} Kokoro voces se sientan en nuestro nivel sin censura: un modelo de peso abierto sin filtro de contenido en lo que lee. La mayoría de los modelos de música y las otras voces corren detrás de los filtros de su proveedor.",
+      a: "Sí. {{uncensoredVoiceCount}} voces de Kokoro están en nuestro nivel sin censura: un modelo open-weight sin censura que lee los guiones tal cual se escriben. La mayoría de los modelos de música y el resto de voces operan detrás de los filtros de sus proveedores.",
     },
     modelsLink: "Examine todos los modelos con especificaciones y precios",
     videoLink: "¿Necesitas vídeo también? Generadores de vídeo AI comparados",

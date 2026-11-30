@@ -210,7 +210,7 @@ export const translations: typeof enTranslations = {
         unbottled: "{{appName}}",
         unbottledSub: "AI na každý deň",
         unbottledDesc:
-          "Počet modelov: {{modelCount}}. Tvor obrázky, videá aj hudbu. Využi trvalú pamäť a aktuálne výsledky z webu. Filtre si vyberáš ty.",
+          "{{modelCount}} modelov, tvorba obrázkov, videí a hudby, trvalá pamäť, živé vyhľadávanie, od bežných modelov po modely bez cenzúry",
         personal: "Vlastný server",
         personalSub: "Tvoj agent AI",
         personalDesc:

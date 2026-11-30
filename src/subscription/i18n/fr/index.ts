@@ -582,14 +582,14 @@ export const translations: typeof enTranslations = {
   // Email translations
   email: {
     success: {
-      headline: "C'est parti. Pas de filtres, pas de sermons.",
+      headline: "C'est parti. Sans censure, sans sermons.",
       subject: "Votre abonnement {{appName}} est actif",
       previewText:
         "{{privateName}}, c'est activé. {{subscriptionCredits}} crédits/mois, {{modelCount}} modèles, zéro restriction.",
       activeBadge: "Actif",
       greeting: "Bonjour {{privateName}},",
       intro:
-        "Votre abonnement {{appName}} est confirmé et prêt. Vous disposez de {{subscriptionCredits}} crédits chaque mois sur tous les modèles. Pas de plafond quotidien, pas de filtre de contenu, aucune justification à donner.",
+        "Votre abonnement {{appName}} est confirmé et prêt. Vous disposez de {{subscriptionCredits}} crédits chaque mois sur tous les modèles. Pas de plafond quotidien, modèles non censurés inclus, aucune justification à donner.",
       models: {
         title: "{{modelCount}} modèles, 3 catégories",
         mainstream: "Grand public",
@@ -603,7 +603,7 @@ export const translations: typeof enTranslations = {
         models: "Accès aux {{modelCount}} modèles d'IA",
         nolimits:
           "Pas de limite quotidienne : utilisez vos crédits quand vous voulez",
-        uncensored: "Des modèles non censurés, sans filtre de contenu",
+        uncensored: "Modèles non censurés avec zéro refus",
         packs: "Des packs de crédits en plus, qui n'expirent jamais",
         cancel: "Résiliable à tout moment, sans justification",
       },

@@ -356,7 +356,7 @@ export const translations: typeof enTranslations = {
       chat: "चैट",
       think: "सोचना",
       create: "क्रिएट",
-      unfiltered: "बिना फ़िल्टर",
+      unfiltered: "अनसेंसर्ड",
     },
     // Tuning toggles
     effort: "मेहनत",
@@ -1264,7 +1264,7 @@ export const translations: typeof enTranslations = {
       glm45v: "GLM 4.5v: बड़ी कॉन्टेक्स्ट विंडो वाला विज़न-सक्षम मल्टीमोडल मॉडल",
       kimiK2_6:
         "Kimi K2.6: लंबी कोडिंग, UI/UX जनरेशन और swarm आर्किटेक्चर से मल्टी-एजेंट ऑर्केस्ट्रेशन",
-      uncensoredLmV11: "बिना कंटेंट फ़िल्टर वाला अनसेंसर्ड लैंग्वेज मॉडल: प्रीमियम मॉडल",
+      uncensoredLmV11: "पूरी तरह अनसेंसर्ड लैंग्वेज मॉडल: प्रीमियम मॉडल",
       freedomgptLiberty:
         "FreedomGPT Liberty: खुली अभिव्यक्ति और क्रिएटिव कंटेंट पर फ़ोकस वाला अनसेंसर्ड AI मॉडल",
       gabAiArya:

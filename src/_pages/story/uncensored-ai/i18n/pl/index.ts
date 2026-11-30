@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "AI bez cenzury: modele, które odpowiadają, w przeglądarce",
   metaTitle: "AI bez cenzury: czat, który odpowiada, gratis | {{appName}}",
   description:
-    "Czat AI bez cenzury i bez rejestracji. Modele abliterowane i naprawdę nieocenzurowane w przeglądarce, darmowe kredyty dla gości. Porównaj koszty i pisz od razu.",
+    "Czat AI bez cenzury i bez rejestracji. Modele abliterowane i niecenzurowane w przeglądarce, darmowe kredyty dla gości. Porównaj koszty i pisz od razu.",
   keywords:
     "AI bez cenzury, czat AI bez cenzury, ChatGPT bez cenzury, AI bez ograniczeń, AI bez filtrów, nieocenzurowana AI, sztuczna inteligencja bez cenzury, abliterowana AI",
   intro:
@@ -73,7 +73,7 @@ export const translations: typeof enTranslations = {
     },
   },
   guides: "Porównaj modele i platformy",
-  chatgptGuide: "ChatGPT bez cenzury: sprawdź alternatywę",
+  chatgptGuide: "Alternatywa dla ChatGPT bez cenzury",
   abliteratedChat: "Wypróbuj model po abliteracji na czacie",
   compare: "Porównaj platformy do czatu AI bez cenzury",
   benchmark: "Zobacz odpowiedzi modeli na te same pytania testowe",

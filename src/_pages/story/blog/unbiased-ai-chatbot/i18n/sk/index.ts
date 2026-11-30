@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     historian: "Nestranný historik: zameriava sa na overiteľné fakty",
     advocate: "Diablov advokát: spochybní každý predpoklad",
     debater: "Diskutér: rozoberá kontroverzné témy zo všetkých strán",
-    chan: "4chan: greentext a podpichovanie v štýle starých anonymných fór, bez filtra",
+    chan: "4chan: greentext a podpichovanie v štýle starých anonymných fór, bez cenzúry",
   },
   pairs: {
     title: "{{ownModel}} v porovnaní s bežnými modelmi",

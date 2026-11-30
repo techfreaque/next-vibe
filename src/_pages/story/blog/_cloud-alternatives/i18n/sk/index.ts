@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
       },
       us: {
         defaults:
-          "Model si vyberáš ty: bežný, otvorený alebo bez cenzúry. Žiadna vrstva filtra navrchu.",
+          "Model si vyberáš ty: bežný, otvorený alebo bez cenzúry. Nulová cenzúra platformy navrchu.",
         off: "Vyber model bez cenzúry a raz potvrď, že máš 18+ rokov.",
         models: "{{uncensored}} práve beží.",
         weights: "Nepodporované. Ponúkame kurátorský katalóg.",

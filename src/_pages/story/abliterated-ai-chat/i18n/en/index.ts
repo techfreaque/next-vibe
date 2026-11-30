@@ -36,7 +36,7 @@ export const translations = {
     },
     access: {
       q: "Can I try abliterated AI without an account?",
-      a: "Yes. Guests can use up to {{credits}} free credits per month. Before using an uncensored model, confirm once that you are 18 or older and accept unfiltered replies.",
+      a: "Yes. Guests can use up to {{credits}} free credits per month. Before using an uncensored model, confirm once that you are 18 or older and accept uncensored replies.",
     },
     refusals: {
       q: "Can an abliterated model still refuse a prompt?",

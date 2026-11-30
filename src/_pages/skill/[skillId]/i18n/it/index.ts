@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       "{{name}} gira su {{model}}, un modello dei grandi laboratori con i propri filtri di sicurezza. Le richieste delicate possono essere rifiutate.",
     open: "{{name}} gira su {{model}}, un modello open-weight con filtri più leggeri. Affronta più temi e rifiuta meno dei bot dei grandi laboratori.",
     uncensored:
-      "{{name}} gira su {{model}}, pensato per conversare senza filtri sui temi. Verifica 18+ una sola volta prima del primo messaggio.",
+      "{{name}} gira su {{model}}, un modello senza censura e senza argomenti vietati. Verifica 18+ una sola volta prima del primo messaggio.",
     ownWorldview:
       "{{model}} è addestrato su libri e documenti banditi dall'internet mainstream. {{name}} ti dà opinioni politiche controcorrente. Verifica 18+ una sola volta prima del primo messaggio.",
     abliterated:

@@ -362,7 +362,7 @@ export const translations: typeof enTranslations = {
       chat: "Czat",
       think: "Myślenie",
       create: "Tworzenie",
-      unfiltered: "Bez filtra",
+      unfiltered: "Bez cenzury",
     },
     // Tuning toggles
     effort: "Wysiłek",
@@ -1252,8 +1252,7 @@ export const translations: typeof enTranslations = {
         "GLM 4.5v: multimodalny model z obsługą wizji i dużym oknem kontekstu",
       kimiK2_6:
         "Kimi K2.6: Długoterminowe kodowanie, generowanie UI/UX i orkiestracja wielu agentów z architekturą roju",
-      uncensoredLmV11:
-        "Niecenzurowany model językowy bez filtrowania treści: model premium",
+      uncensoredLmV11: "W pełni niecenzurowany model językowy: model premium",
       freedomgptLiberty:
         "FreedomGPT Liberty: Niecenzurowany model AI skoncentrowany na wolności wypowiedzi i treściach kreatywnych",
       gabAiArya:

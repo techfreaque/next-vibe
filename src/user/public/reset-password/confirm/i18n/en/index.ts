@@ -13,7 +13,7 @@ export const translations = {
     successMessage:
       "Your password has been reset. You're all set - log in and pick up where you left off.",
     loginButton: "Log In to {{appName}}",
-    promoText: "{{modelCount}} AI models. No filters. No lectures.",
+    promoText: "{{modelCount}} AI models. Uncensored. No lectures.",
     securityWarning:
       "Didn't reset your password? Contact support immediately - your account may be at risk.",
   },

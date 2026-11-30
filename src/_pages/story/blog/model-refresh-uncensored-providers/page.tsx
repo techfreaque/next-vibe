@@ -10,7 +10,7 @@ import {
 } from "next-vibe/agent/image-generation/models";
 import {
   getAvailableChatModelCount,
-  getAvailableChatModelCountsByContentLevel,
+  getCurrentChatModelCountsByContentLevel,
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -148,7 +148,7 @@ export async function tanstackLoader({
   return {
     locale,
     modelCount: getAvailableChatModelCount(false, availability),
-    counts: getAvailableChatModelCountsByContentLevel(false, availability),
+    counts: getCurrentChatModelCountsByContentLevel(false, availability),
     relatedModels: relatedModelLinks(
       "model-refresh-uncensored-providers",
       availability,

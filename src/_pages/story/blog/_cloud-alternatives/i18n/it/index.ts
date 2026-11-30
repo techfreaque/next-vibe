@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
       },
       us: {
         defaults:
-          "Scegli tu il modello: mainstream, aperto o senza censura. Nessun livello di filtro sopra.",
+          "Scegli tu il modello: mainstream, aperto o senza censura. Zero censura di piattaforma sopra.",
         off: "Scegli un modello senza censura e conferma una volta di avere 18 anni o più.",
         models: "{{uncensored}} attivi in questo momento.",
         weights: "Non supportato. Serviamo un catalogo curato.",

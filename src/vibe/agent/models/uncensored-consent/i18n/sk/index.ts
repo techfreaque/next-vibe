@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     title: "Súhlas s používaním modelov bez cenzúry",
     titleShort: "Súhlas s modelmi bez cenzúry",
     description:
-      "Zobrazí stav potvrdenia veku aspoň 18 rokov a súhlasu s nefiltrovanými odpoveďami pre účet alebo hosťa. Modely bez cenzúry sa spustia až po potvrdení.",
+      "Zobrazí stav potvrdenia veku aspoň 18 rokov a súhlasu s odpoveďami bez cenzúry pre účet alebo hosťa. Modely bez cenzúry sa spustia až po potvrdení.",
     response: {
       consented: "Potvrdené",
       consentedAt: "Potvrdené dňa",
@@ -25,12 +25,12 @@ export const translations: typeof enTranslations = {
     title: "Odomknúť modely bez cenzúry",
     titleShort: "Odomknúť modely",
     description:
-      "Jednorazové potvrdenie pre modely bez cenzúry. Potvrdzujete, že máte aspoň 18 rokov a beriete na vedomie, že modely môžu bez filtrovania vytvárať urážlivý, nepravdivý, nebezpečný, nezákonný alebo škodlivý obsah. Súhlas musí potvrdiť človek osobne. AI ho nemôže potvrdiť za vás.",
+      "Jednorazové potvrdenie pre modely bez cenzúry. Potvrdzujete, že máte aspoň 18 rokov a beriete na vedomie, že modely môžu bez cenzúry vytvárať urážlivý, nepravdivý, nebezpečný, nezákonný alebo škodlivý obsah. Súhlas musí potvrdiť človek osobne. AI ho nemôže potvrdiť za vás.",
     fields: {
       confirm: {
         label: "Mám aspoň 18 rokov a súhlasím",
         description:
-          "Hodnotou true potvrdíte, že máte aspoň 18 rokov, súhlasíte s nefiltrovaným obsahom a preberáte zodpovednosť za jeho používanie.",
+          "Hodnotou true potvrdíte, že máte aspoň 18 rokov, súhlasíte s obsahom bez cenzúry a preberáte zodpovednosť za jeho používanie.",
       },
     },
     success: {
@@ -96,12 +96,12 @@ export const translations: typeof enTranslations = {
     required:
       "Model {{model}} odpovedá bez cenzúry. Raz potvrďte, že máte aspoň 18 rokov a beriete na vedomie, že modely bez cenzúry môžu vytvárať urážlivý, nepravdivý, nebezpečný, nezákonný alebo škodlivý obsah. Potvrďte to osobne v chate alebo príkazom vibe uncensored-consent-agree --confirm=true",
     apiRequired:
-      "Model {{model}} odpovedá bez cenzúry. Pri tomto účte ešte nebol potvrdený vek aspoň 18 rokov a súhlas s nefiltrovaným obsahom. Na stránke kľúčov API raz začiarknite súhlas s modelmi bez cenzúry a skúste znova.",
+      "Model {{model}} odpovedá bez cenzúry. Pri tomto účte ešte nebol potvrdený vek aspoň 18 rokov a súhlas s obsahom bez cenzúry. Na stránke kľúčov API raz začiarknite súhlas s modelmi bez cenzúry a skúste znova.",
   },
 
   dialog: {
     eyebrow: "Necenzurované modely",
-    title: "Iba pre dospelých. Bez filtrov.",
+    title: "Iba pre dospelých. Bez cenzúry.",
     stance:
       "O tom, čo čítate, rozhodujete vy. Preto si vypýtame jednorazový súhlas a jednotlivé odpovede už filtrovať nebudeme.",
     modelLine: "Tento chat používa model {{model}}.",
@@ -124,9 +124,9 @@ export const translations: typeof enTranslations = {
     statusOff: "Zamknuté",
     since: "Potvrdené {{date}}",
     onBody:
-      "Potvrdili ste, že máte aspoň 18 rokov a súhlasíte s nefiltrovaným obsahom. Modely bez cenzúry odpovedajú bez filtrov.",
+      "Potvrdili ste, že máte aspoň 18 rokov a súhlasíte s obsahom bez cenzúry. Modely bez cenzúry odpovedajú bez odmietania.",
     offBody:
-      "Modely bez cenzúry sa odomknú po potvrdení veku aspoň 18 rokov a súhlasu s nefiltrovaným obsahom.",
+      "Modely bez cenzúry sa odomknú po potvrdení veku aspoň 18 rokov a súhlasu s obsahom bez cenzúry.",
     outdatedBody:
       "Od vášho potvrdenia sa znenie súhlasu zmenilo. Ak chcete ďalej používať modely bez cenzúry, potvrďte ho znova.",
     withdraw: "Odvolanie súhlasu",

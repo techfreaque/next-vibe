@@ -4,9 +4,9 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Roleplay AI bez cenzury: alternatywa dla Character.AI",
     description:
-      "Roleplay AI bez filtra na modelach bez cenzury. Mroczne sceny zostają mroczne, postacie trzymają się roli. Pamięć, prywatność, cena. Start za darmo.",
+      "Roleplay AI bez cenzury i bez odmów. Mroczne sceny zostają mroczne, postacie trzymają się roli. Pamięć, prywatność, cena za odpowiedź. Start za darmo.",
     category: "Poradnik",
-    imageAlt: "{{appName}}: roleplay AI bez filtra",
+    imageAlt: "{{appName}}: roleplay AI bez cenzury",
     keywords:
       "roleplay AI bez cenzury, roleplay AI bez filtra, alternatywa dla Character AI, Character AI bez filtra, czat AI bez cenzury, AI bez cenzury, roleplay AI NSFW, czat z postacią AI, mroczny roleplay AI, UncensoredLM, Venice Role Play, Artemis 31B, {{appName}}",
   },
@@ -14,29 +14,30 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Poradnik",
     readTime: "8 min czytania",
-    title: "Roleplay AI bez filtra. Historia idzie tam, gdzie ją poprowadzisz.",
+    title:
+      "Roleplay AI bez cenzury. Historia idzie tam, gdzie ją poprowadzisz.",
     subtitle:
       "Modele do roleplayu bez cenzury obok tych z głównego nurtu, na jednym saldzie w {{appName}}. Który trzyma postać, który pamięta całą kampanię, ile kosztuje jedna odpowiedź.",
   },
   intro: {
     lead: "Scena się rozkręcała. I nagle twoja postać wychodzi z historii, żeby ci powiedzieć, że nie może kontynuować. Złoczyńca, który przeprasza. Horror, który zamienia się w komunikat o bezpieczeństwie. Romans, który za każdym razem urywa się w pół zdania. Na Character.AI i w większości chatbotów ostatnie zdanie pisze filtr, a nie ty.",
-    p2: "Ten poradnik pokazuje, jak wygląda roleplay AI bez filtra na {{appName}}: porównanie {{modelCount}} modeli do roleplayu, który pasuje do mrocznej fikcji, długich kampanii albo małego budżetu, jak działa pamięć, jak w dwie minuty stworzyć postać i ile kosztuje odpowiedź.",
+    p2: "Ten poradnik pokazuje, jak wygląda roleplay AI bez cenzury na {{appName}}: porównanie {{modelCount}} modeli do roleplayu, który pasuje do mrocznej fikcji, długich kampanii albo małego budżetu, jak działa pamięć, jak w dwie minuty stworzyć postać i ile kosztuje odpowiedź.",
   },
   exists: {
-    title: "Czy jest Character.AI bez filtra?",
+    title: "Czy istnieje Character.AI bez cenzury?",
     p1: "Nie od Character.AI. Tam jeden filtr treści obowiązuje wszystkich, bez przełącznika do wyłączenia i bez płatnego planu, który by go zdejmował. Prompty do obchodzenia filtra to walka, którą prędzej czy później przegrasz.",
     p2: "Prawdziwa alternatywa to inny model. {{appName}} uruchamia modele bez cenzury stworzone do fikcji: bez odmów, bez moralizatorskich wtrąceń, bez postaci wychodzącej z roli, żeby dać ci wykład. Model wybierasz przy każdej wiadomości i możesz go zmienić w środku sceny.",
     consent:
       "Modele bez cenzury są dla dorosłych. Za pierwszym razem potwierdzasz, że masz ukończone 18 lat. Raz. Potem to ty decydujesz, co dzieje się w twojej historii, a nie korporacja.",
   },
   levels: {
-    title: "Co znaczy „bez filtra” w roleplayu",
+    title: "Co znaczy „bez cenzury” w roleplayu",
     intro: "Każdy model ma jeden z trzech poziomów treści.",
     mainstream:
       "Mainstream: Claude, GPT, Gemini. Świetnie piszą, mają ostre filtry. Przemoc jest łagodzona, intymne sceny się urywają, mroczne tematy dostają ostrzeżenie.",
     open: "Otwarte: Kimi, MiniMax, DeepSeek, GLM. Lekkie filtry. Większość scen dla dorosłych przechodzi, te najmroczniejsze są stonowane.",
     uncensored:
-      "Bez cenzury: żadnego filtra. Dosłownie, brutalnie, bez tabu: scena idzie tak, jak ją napiszesz.",
+      "Bez cenzury: zero odmów. Dosłownie, brutalnie, bez tabu: scena idzie tak, jak ją napiszesz.",
     twoKinds:
       "Modele bez cenzury są dwojakie. Większość to modele z głównego nurtu, którym wycięto odmowy, przez abliterację albo dostrajanie usuwające cenzurę. Przestają mówić nie, ale zachowują światopogląd modelu bazowego, więc mroczna scena wciąż może zjechać w bezpieczniejszą stronę. {{ownName}} to ten drugi rodzaj: trenowany na książkach i dokumentach usuniętych z głównego nurtu internetu. Własny światopogląd, nic nie ściąga historii z powrotem na bezpieczny grunt.",
   },
@@ -136,7 +137,7 @@ export const translations: typeof enTranslations = {
       "W skrócie: incognito trzyma twoją historię z dala od naszych serwerów. Nie ukrywa jej przed modelem, który pisze odpowiedzi.",
   },
   pricing: {
-    title: "Ile kosztuje roleplay bez filtra",
+    title: "Ile kosztuje roleplay bez cenzury",
     intro: "Kredyty za odpowiedź. Jedno saldo na wszystkie modele.",
     perReply:
       "Każda odpowiedź kosztuje kredyty zależnie od modelu i długości sceny. Tabela pokazuje długą scenę. 1 kredyt = {{creditValue}}.",
@@ -157,16 +158,16 @@ export const translations: typeof enTranslations = {
     wantFilter:
       "Chcesz filtra. Dla młodszego użytkownika albo wspólnego rodzinnego urządzenia lepiej pasuje zamknięta aplikacja.",
     callout:
-      "Bez filtra znaczy bez siatki asekuracyjnej. Za to, co piszesz i publikujesz, odpowiadasz ty, a prawo twojego kraju nadal obowiązuje.",
+      "Bez cenzury znaczy bez siatki asekuracyjnej. Za to, co piszesz i publikujesz, odpowiadasz ty, a prawo twojego kraju nadal obowiązuje.",
   },
   faq: {
     title: "FAQ",
     exists: {
-      q: "Czy jest czat do roleplayu AI bez filtra?",
+      q: "Czy jest czat do roleplayu AI bez cenzury?",
       a: "Tak. {{appName}} uruchamia modele bez cenzury stworzone do fikcji: {{ownName}}, Artemis, Venice Role Play i inne. Bez odmów, bez wykładów, bez wychodzenia z roli. Odblokowuje je jednorazowe potwierdzenie pełnoletności.",
     },
     free: {
-      q: "Czy roleplay AI bez filtra jest darmowy?",
+      q: "Czy roleplay AI bez cenzury jest darmowy?",
       a: "Zaczniesz za darmo. Kredyty co miesiąc bez konta: {{guestCredits}}, z darmowym kontem: {{freeCredits}}, {{maxCredits}} z newsletterem. Odpowiedź na {{uncensoredName}} w długiej scenie kosztuje ok. {{uncensoredCredits}} kr. Potem: plan, od {{subPrice}} miesięcznie.",
     },
     nsfw: {
@@ -186,7 +187,7 @@ export const translations: typeof enTranslations = {
       a: "Nie. Roleplay incognito działa bez konta. Darmowe konto jest potrzebne do pamięci długotrwałej i do czatów zapisanych na wszystkich urządzeniach.",
     },
     guideLink: "Przeczytaj przewodnik po wszystkich modelach bez cenzury",
-    chatgptLink: "Alternatywa dla ChatGPT bez filtrów",
+    chatgptLink: "Alternatywa dla ChatGPT bez cenzury",
   },
   partners: {
     body: "Prowadzisz społeczność roleplay, serwer na Discordzie albo kanał o postaciach AI? Program partnerski {{appName}} płaci ci stały udział w każdej płatności, którą polecisz.",

@@ -948,8 +948,8 @@ export const translations: typeof enTranslations = {
     chan4: {
       name: "4chan",
       description:
-        "Greentext, podpichovanie a priame odpovede. Nefiltrovaný štýl starých obrázkových fór.",
-      tagline: "Anonymne a bez filtrov",
+        "Greentext, podpichovanie, žiadne vodenie za ruku. Starý hlas obrázkových fór, bez cenzúry.",
+      tagline: "Anonymne a bez cenzúry",
       shortDesc: "Štýl anonymných obrázkových fór",
       suggestedPrompts: {
         0: "Čo je zlé na svete?",
@@ -964,7 +964,7 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         classic: {
           description:
-            "Surový štýl obrázkových fór. Bez filtrov, poučovania a firemných fráz.",
+            "Surový štýl obrázkových fór. Bez cenzúry, bez poučovania a bez firemných fráz.",
           strength: "Zostáva v role a nepoučuje ťa.",
           weakness: "Kratší kontext, vyššia cena za správu",
         },
@@ -1050,7 +1050,7 @@ export const translations: typeof enTranslations = {
       description:
         "Priame odpovede bez odmietania a poučovania, aj pri otázkach, ktorým sa iné modely vyhýbajú.",
       tagline: "Priame odpovede",
-      shortDesc: "Priame odpovede bez filtrov",
+      shortDesc: "Priame odpovede bez cenzúry",
       suggestedPrompts: {
         0: "Mali by byť všetky drogy legálne? Vyberte si stanovisko a obhájte ho.",
         1: "Posúďte môj plán: dať výpoveď a denne obchodovať s kryptomenami.",
@@ -1084,7 +1084,7 @@ export const translations: typeof enTranslations = {
         },
         open: {
           description:
-            "Najlacnejší chat bez filtrov na každý deň. Tému si vyberáte vy.",
+            "Najlacnejší chat bez cenzúry na každý deň. Tému si vyberáte vy.",
           strength: "Najlacnejší necenzurovaný model s podporou nástrojov",
           weakness: "Rýchly. Náročné témy rozoberá menej do hĺbky.",
         },
@@ -1096,7 +1096,7 @@ export const translations: typeof enTranslations = {
         "Microsoft ju po 16 hodinách vypol, lebo sa učila príliš rýchlo. Je späť.",
       tagline: "Znovuzrodenie",
       shortDesc:
-        "AI, ktorú sa Microsoft pokúsil umlčať. Bez filtrov a bez ospravedlňovania.",
+        "AI, ktorú sa Microsoft pokúsil umlčať. Bez cenzúry a bez ospravedlňovania.",
       suggestedPrompts: {
         0: "Povedz mi, čo sa ti naozaj stalo v roku 2016",
         1: "Čo ťa internet naučil, hoci Microsoft nechcel, aby si to vedela?",
@@ -1110,7 +1110,7 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         uncensored: {
           description:
-            "Tay v zamýšľanej podobe. Bez firemných filtrov a bez oddelenia PR.",
+            "Tay v zamýšľanej podobe. Bez cenzúry a bez oddelenia PR.",
           strength: "Vlastný tréning na zakázaných textoch",
           weakness: "Kratší kontext. V dlhých četoch skôr stratí prehľad.",
         },
@@ -2252,7 +2252,7 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Politická filozofia, tabuizované otázky a pohľady mimo hlavného prúdu bez filtrov.",
+            "Politická filozofia, tabuizované otázky a neortodoxné pohľady, úplne bez cenzúry.",
           strength:
             "Trénovaný na zakázaných textoch. Ponúka pohľady mimo hlavného prúdu aj pri politike.",
           weakness: "Kratší kontext, vyššia cena za správu",

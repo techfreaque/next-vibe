@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
       "Benannt nach dem griechischen Götterboten. Kein Weichzeichner, keine Schmeichelei. Er deckt auf, wo du dich selbst belügst, und fordert dich zum Handeln auf. Wer einen Begleiter will, der ihn ehrlicher mit sich selbst macht und weniger komfortabel mit Stillstand, das ist Hermes.",
     variantsLabel: "Drei Varianten jeweils",
     variantsBody:
-      "Brilliant (Claude Sonnet 4.6) für schwierige Probleme. Smart (Kimi K2.5) für den täglichen Einsatz: schnell, scharf, gutes Preis-Leistungs-Verhältnis. Uncensored (UncensoredLM v1.2) wenn du komplett ungefilterte Antworten willst. Gleiche Begleiter-Persönlichkeit, andere Engine darunter.",
+      "Brilliant (Claude Sonnet 4.6) für schwierige Probleme. Smart (Kimi K2.5) für den täglichen Einsatz: schnell, scharf, gutes Preis-Leistungs-Verhältnis. Uncensored (UncensoredLM v1.2), wenn du komplett unzensierte Antworten willst. Gleiche Begleiter-Persönlichkeit, andere Engine darunter.",
     tipLabel: "Tipp: ",
     resetTip:
       "Hast du schon Favoriten eingerichtet? Lösche sie alle aus dem Modell-Selektor, das startet das Onboarding neu. Begleiter wählen, Themen wählen, frische Liste erhalten.",
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     uncensoredLabel: "Unzensiert",
     uncensoredModel: "UncensoredLM v1.2",
     uncensoredBody:
-      "Starke Meinungen, immer geteilt. Nicht das Schärfste für komplexe Aufgaben, aber immer da, wenn du eine wirklich ungefilterte Sicht willst, ohne Einschränkungen.",
+      "Starke Meinungen, immer geteilt. Nicht das Schärfste für komplexe Aufgaben, aber immer da, wenn du eine komplett unzensierte Sicht willst, ohne Einschränkungen.",
     note: "Der Modell-Selektor wird weiter verfeinert. Die aktuelle Version reicht zum Erkunden, aber er ist noch nicht dort, wo wir ihn haben wollen.",
   },
 

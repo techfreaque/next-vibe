@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     unbiasedLink: "AI, ktorá rozoberie obe strany: modely na politické otázky",
     writerLink:
       "AI na písanie bez cenzúry: temná beletria a scény pre dospelých",
-    chanLink: "Zručnosť 4chan: greentext a podpichovanie bez filtra",
+    chanLink: "Zručnosť 4chan: greentext a podpichovanie bez cenzúry",
   },
   criteria: {
     title: "Čo porovnať pred prechodom",

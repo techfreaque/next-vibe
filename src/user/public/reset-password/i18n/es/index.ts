@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       successMessage:
         "Ya puedes iniciar sesión con tu nueva contraseña y seguir donde lo dejaste.",
       loginButton: "Iniciar sesión en {{appName}}",
-      promoText: "{{modelCount}} modelos de IA. Sin filtros. Sin sermones.",
+      promoText: "{{modelCount}} modelos de IA. Sin censura. Sin sermones.",
       securityWarning:
         "¿No pediste cambiar tu contraseña? Contacta a soporte de inmediato. Tu cuenta podría estar en riesgo.",
     },
@@ -188,7 +188,7 @@ export const translations: typeof enTranslations = {
       expirationInfo:
         "El enlace vence en {{hours}} horas. Si no hiciste la solicitud, ignora este correo. Tu contraseña sigue siendo la misma.",
       signoff: "El equipo de {{appName}}",
-      promoText: "{{modelCount}} modelos de IA. Sin filtros. Sin sermones.",
+      promoText: "{{modelCount}} modelos de IA. Sin censura. Sin sermones.",
     },
     groups: {
       emailInput: {

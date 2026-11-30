@@ -1899,7 +1899,7 @@ export const translations: typeof enTranslations = {
           successMessage:
             "Votre mot de passe a été réinitialisé. Tout est prêt : connectez-vous et reprenez là où vous en étiez.",
           loginButton: "Se connecter à {{appName}}",
-          promoText: "{{modelCount}} modèles d'IA. Sans filtres. Sans sermons.",
+          promoText: "{{modelCount}} modèles d'IA. Sans censure. Sans sermons.",
           securityWarning:
             "Vous n'avez pas réinitialisé votre mot de passe ? Contactez immédiatement le support : votre compte est peut-être en danger.",
         },
@@ -2067,7 +2067,7 @@ export const translations: typeof enTranslations = {
           expirationInfo:
             "Le lien expire dans {{hours}} heures. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe reste inchangé.",
           signoff: "L'équipe {{appName}}",
-          promoText: "{{modelCount}} modèles d'IA. Sans filtres. Sans sermons.",
+          promoText: "{{modelCount}} modèles d'IA. Sans censure. Sans sermons.",
         },
         groups: {
           emailInput: {
@@ -2815,7 +2815,7 @@ export const translations: typeof enTranslations = {
         headline: "Votre IA vous attend.",
         greeting: "Bonjour {{privateName}},",
         intro:
-          "Bienvenue sur {{appName}}. Tout ce que vous aimez dans ChatGPT, plus des modèles open source et des modèles sans filtres de contenu. Un seul compte, un seul endroit.",
+          "Bienvenue sur {{appName}}. Tout ce que vous aimez dans ChatGPT, plus des modèles open source et non censurés. Un seul compte, un seul endroit.",
         models: {
           title: "{{modelCount}} modèles dans 3 catégories",
           mainstream: "Grand public",

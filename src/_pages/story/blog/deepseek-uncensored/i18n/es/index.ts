@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
       "Ejecutar DeepSeek en otro sitio quita el filtro de la app. Solo una versión modificada quita los rechazos aprendidos por el modelo.",
   },
   ways: {
-    title: "Tres formas de tener DeepSeek sin filtro",
+    title: "Tres formas de tener DeepSeek sin censura",
     intro: "De más trabajo a menos.",
     localTitle: "1. Ejecutar tú mismo los pesos abiertos",
     local:

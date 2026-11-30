@@ -75,7 +75,7 @@ export const translations: typeof enTranslations = {
       "Meno dostal po gréckom bohovi poslov. Veci nezjemňuje a nelichotí. Upozorní ťa, keď si niečo nahováraš, a dotlačí ťa konať. Hodí sa, keď chceš byť k sebe úprimnejší a nechceš sa nechať unášať zotrvačnosťou.",
     variantsLabel: "Každý má tri verzie",
     variantsBody:
-      "Brilliant (Claude Sonnet 4.6) na ťažké úlohy. Smart (Kimi K2.5) na každý deň: rýchly, pohotový a cenovo výhodný. Uncensored (UncensoredLM v1.2), keď chceš odpovede úplne bez filtrov. Tá istá osobnosť, iný model.",
+      "Brilliant (Claude Sonnet 4.6) na ťažké úlohy. Smart (Kimi K2.5) na každý deň: rýchly, pohotový a cenovo výhodný. Uncensored (UncensoredLM v1.2), keď chceš odpovede úplne bez cenzúry. Tá istá osobnosť, iný model.",
     tipLabel: "Tip: ",
     resetTip:
       "Máš už medzi obľúbenými modely? Odstráň ich všetky z výberu modelov a znova sa spustí úvodné nastavenie. Vyber spoločníka a témy a dostaneš nový výber.",
@@ -96,14 +96,14 @@ export const translations: typeof enTranslations = {
     uncensoredLabel: "Uncensored",
     uncensoredModel: "UncensoredLM v1.2",
     uncensoredBody:
-      "Výrazné názory hovorí otvorene. Pri zložitých úlohách sa nájdu schopnejšie modely. Tento je na priame odpovede bez filtrov.",
+      "Výrazné názory hovorí otvorene. Pri zložitých úlohách sa nájdu schopnejšie modely. Tento je na priame odpovede úplne bez cenzúry.",
     note: "Výber modelu stále zlepšujeme. Súčasná verzia stačí na skúšanie, no ešte ju chceme dotiahnuť.",
   },
 
   skills: {
     title: "Zručnosti na rôzne úlohy. Počet v knižnici: {{skillCount}}.",
     p1: "Zručnosť nastaví celú AI jedným kliknutím. Zahŕňa osobnosť, pokyny, modely na jednotlivé úlohy, hlas aj predvoľby tvorby obrázkov. Vyberieš zručnosť a všetko sa nastaví automaticky.",
-    p2: "Knižnica zahŕňa klinické uvažovanie, debatu bez cenzúry, tvorivé písanie, firemnú analýzu aj programovanie. Zručnosti majú varianty podľa potrieb: rýchlosť, dôkladnosť, rozpočet alebo práca bez filtrov.",
+    p2: "Knižnica zahŕňa klinické uvažovanie, debatu bez cenzúry, tvorivé písanie, firemnú analýzu aj programovanie. Zručnosti majú varianty podľa potrieb: rýchlosť, dôkladnosť, rozpočet alebo práca bez obmedzení.",
     p3: "Vlastnú zručnosť vytvoríš tromi spôsobmi. Nastav ju na stránke zručností, požiadaj o návrh Theu či Hermesa alebo nechaj programovacieho agenta vytvoriť skill.ts.",
   },
 

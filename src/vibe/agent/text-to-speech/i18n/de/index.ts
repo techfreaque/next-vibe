@@ -152,19 +152,19 @@ export const translations: typeof enTranslations = {
       elevenlabsAdamTurbo:
         "ElevenLabs Adam Turbo - Dieselbe Stimme auf v4 Turbo. Halber Preis, Antwort fast ohne Verzögerung.",
       kokoroBella:
-        "Kokoro Bella - Open-Weight-Modell, warme amerikanische Frauenstimme. Kein Inhaltsfilter.",
+        "Kokoro Bella - Open-Weight-Modell, warme amerikanische Frauenstimme. Unzensiert.",
       kokoroSarah:
-        "Kokoro Sarah - Open-Weight-Modell, klare amerikanische Frauenstimme. Kein Inhaltsfilter.",
+        "Kokoro Sarah - Open-Weight-Modell, klare amerikanische Frauenstimme. Unzensiert.",
       kokoroNicole:
-        "Kokoro Nicole - Open-Weight-Modell, weiche, zurückhaltende Frauenstimme. Kein Inhaltsfilter.",
+        "Kokoro Nicole - Open-Weight-Modell, weiche, zurückhaltende Frauenstimme. Unzensiert.",
       kokoroAdam:
-        "Kokoro Adam - Open-Weight-Modell, ruhige amerikanische Männerstimme. Kein Inhaltsfilter.",
+        "Kokoro Adam - Open-Weight-Modell, ruhige amerikanische Männerstimme. Unzensiert.",
       kokoroMichael:
-        "Kokoro Michael - Open-Weight-Modell, selbstbewusste amerikanische Männerstimme. Kein Inhaltsfilter.",
+        "Kokoro Michael - Open-Weight-Modell, selbstbewusste amerikanische Männerstimme. Unzensiert.",
       kokoroEmma:
-        "Kokoro Emma - Open-Weight-Modell, britische Frauenstimme. Kein Inhaltsfilter.",
+        "Kokoro Emma - Open-Weight-Modell, britische Frauenstimme. Unzensiert.",
       kokoroGeorge:
-        "Kokoro George - Open-Weight-Modell, britische Männerstimme. Kein Inhaltsfilter.",
+        "Kokoro George - Open-Weight-Modell, britische Männerstimme. Unzensiert.",
       voxtralPaul:
         "Voxtral Mini liest englische Texte mit Pauls neutraler Stimme vor.",
       inworldAshley:

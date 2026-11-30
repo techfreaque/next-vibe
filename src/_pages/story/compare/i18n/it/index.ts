@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     price:
       "Piani mensili: {{planList}}. Con un piano attivo puoi aggiungere {{packCredits}} crediti per {{packPrice}}. I crediti acquistati non scadono. Puoi pagare con carta, PayPal o criptovalute.",
     models:
-      "{{modelCount}} modelli di chat da {{labCount}} laboratori: {{mainstream}} mainstream, {{open}} aperti e {{uncensored}} senza censura. In {{refusalsRemoved}} modelli mainstream o aperti sono stati rimossi i meccanismi di rifiuto. {{ownModel}} ha un punto di vista proprio: è stato addestrato su libri e documenti banditi dai principali siti del web.",
+      "{{modelCount}} modelli di chat da {{labCount}} laboratori ({{currentCount}} attuali: {{mainstream}} mainstream, {{open}} aperti e {{uncensored}} senza censura). In {{refusalsRemoved}} modelli mainstream o aperti sono stati rimossi i meccanismi di rifiuto. {{ownModel}} ha un punto di vista proprio: è stato addestrato su libri e documenti banditi dai principali siti del web.",
     filter:
       "A ogni messaggio scegli un modello mainstream, aperto o senza censura. Per sbloccare i modelli senza censura basta confermare una volta di avere almeno 18 anni. I modelli mainstream mantengono i filtri dei fornitori.",
     privacy:
@@ -475,7 +475,7 @@ export const translations: typeof enTranslations = {
       title: "Le migliori piattaforme IA senza censura del 2026",
       category: "Confronto",
       description:
-        "{{count}} piattaforme IA senza censura a confronto: Venice.ai, NanoGPT, Janitor AI, FreedomGPT, Kindroid, modelli locali. Prezzi, filtri, privacy, API. Con fonti.",
+        "{{count}} piattaforme IA senza censura a confronto: Venice.ai, NanoGPT, Janitor AI, FreedomGPT, Kindroid e modelli locali. Prezzi, filtri, privacy e API.",
       imageAlt: "Piattaforme AI non censurate rispetto al lato",
       keywords:
         "IA senza censura, chat senza filtri, alternativa a Venice.ai, NanoGPT, alternativa a Janitor AI, alternativa a Character.AI, FreedomGPT, Gab AI, uncensored.ai, Kindroid, Nomi, CrushOn.AI, SillyTavern, Ollama, LM Studio, modelli senza censura, chat NSFW, {{appName}}",
@@ -648,7 +648,7 @@ export const translations: typeof enTranslations = {
         a: "Venice.ai offre modelli senza censura e attiva di default il filtro per adulti. Con Pro lo puoi disattivare. Claude, GPT e Gemini mantengono i filtri dei fornitori.",
       },
       characterAi: {
-        q: "Esiste una versione di Character.AI senza filtri?",
+        q: "Esiste un Character.AI senza censura?",
         a: "Character.AI vieta la pornografia. Per il gioco di ruolo per adulti puoi usare i bot Limitless di Janitor AI, l’opzione Unfiltered di CrushOn.AI, Kindroid o un modello senza censura su SillyTavern o {{appName}}.",
       },
       gabAi: {
@@ -702,7 +702,7 @@ export const translations: typeof enTranslations = {
       relation:
         "Siamo clienti di Venice.ai: usiamo la sua API per {{veniceModels}} modelli, di cui {{veniceUncensored}} senza censura. Qualche esempio: {{veniceExamples}}.",
       verdict:
-        "Scegli Venice.ai per accedere all’intero catalogo, tenere la cronologia sul dispositivo e pagare meno a token sui suoi modelli. Con Pro puoi togliere il filtro per adulti. Scegli {{appName}} per usare quei modelli accanto a Claude, GPT, al modello di uncensored.ai e alle versioni di GLM e DeepSeek con i rifiuti rimossi, in una sola chat. Basta confermare una volta di avere almeno 18 anni.",
+        "Scegli Venice.ai per accedere all’intero catalogo, tenere la cronologia sul dispositivo e pagare meno a token sui suoi modelli. Con Pro puoi togliere il filtro per adulti. Scegli {{appName}} per usare i suoi modelli senza censura accanto a Claude, GPT, al modello di uncensored.ai e alle versioni di GLM e DeepSeek con i rifiuti rimossi, in una sola chat, con i modelli senza censura sbloccati da una singola conferma 18+.",
       themPros: {
         a: "Il catalogo API elenca 145 modelli di testo, 52 di immagini, 160 di video, 11 di voce e 19 di musica.",
         b: "La cronologia resta sul dispositivo di default.",
@@ -760,14 +760,14 @@ export const translations: typeof enTranslations = {
     },
     characterAi: {
       meta: {
-        title: "Alternativa a Character.AI senza filtri: {{appName}} vs C.AI",
+        title: "Alternativa a Character.AI senza censura: {{appName}}",
         description:
           "{{appName}} vs Character.AI. Confrontiamo filtri, verifica dell’età, modelli, privacy e prezzo. Quando scegliere ciascuna piattaforma.",
         keywords:
           "alternativa a Character.AI, Character.AI senza filtri, filtri di Character.AI, prezzo di c.ai+, Character.AI NSFW, verifica età su Character.AI, gioco di ruolo senza censura, {{appName}} vs Character.AI",
       },
       hero: {
-        title: "{{appName}} vs Character.AI: un’alternativa senza filtri",
+        title: "{{appName}} vs Character.AI: l’alternativa senza censura",
         subtitle:
           "Due modi di chattare con i personaggi. Cosa permette ogni piattaforma, quanto costa e che fine fanno le chat.",
         readTime: "7 min lettura",
@@ -825,7 +825,7 @@ export const translations: typeof enTranslations = {
           a: "Sì. Verifica l’età con Persona. Chi ha meno di 18 anni può usare solo la modalità lettura.",
         },
         q3: {
-          q: "{{appName}} è un’alternativa a Character.AI senza filtri?",
+          q: "{{appName}} è un’alternativa a Character.AI senza censura?",
           a: "Sì, per adulti. Conferma una volta di avere almeno 18 anni per accedere ai modelli senza censura, compresi quelli pensati per il gioco di ruolo. I modelli mainstream mantengono i filtri dei loro fornitori.",
         },
         q4: {
@@ -833,7 +833,7 @@ export const translations: typeof enTranslations = {
           a: "Sì. Incolla il link nello strumento d’importazione delle abilità. Verranno importate le informazioni che l’autore ha reso pubbliche su Character.AI.",
         },
       },
-      cta: { title: "Continua la storia senza filtri" },
+      cta: { title: "Continua la storia senza censura" },
     },
     janitorAi: {
       meta: {
@@ -1074,7 +1074,7 @@ export const translations: typeof enTranslations = {
       meta: {
         title: "Alternativa a Gab AI: {{appName}} a confronto (2026)",
         description:
-          "{{appName}} vs Gab AI: Arya, 214 modelli, divieto sui contenuti sessuali, privacy, crediti e API a confronto. Compriamo da Gab e diciamo dove vince ciascuno.",
+          "{{appName}} vs Gab AI: Arya, 214 modelli, divieto di contenuti sessuali, privacy, crediti e API. Compriamo da Gab e diciamo dove vince ciascuno.",
         keywords:
           "alternativa a Gab AI, Gab AI vs, Gab AI recensione, Gab AI prezzi, Gab AI Plus, Arya AI, Gab Arya, Gab AI è senza censura, Gab AI NSFW, Gab AI API, chatbot IA conservatore, IA di destra, chat IA senza censura, {{appName}} vs Gab AI",
       },
@@ -1231,8 +1231,7 @@ export const translations: typeof enTranslations = {
     },
     openRouter: {
       meta: {
-        title:
-          "Alternativa a OpenRouter per chattare: {{appName}} vs OpenRouter",
+        title: "Alternativa a OpenRouter: {{appName}} vs OpenRouter",
         description:
           "{{appName}} vs OpenRouter: un’app di chat pronta contro un router API per sviluppatori. Modelli senza censura, commissioni, privacy e API, con fonti.",
         keywords:

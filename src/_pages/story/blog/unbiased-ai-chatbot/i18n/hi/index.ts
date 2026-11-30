@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
     historian: "Unbiased Historian: तथ्य, कहानियाँ नहीं",
     advocate: "Devil's Advocate: हर धारणा को चुनौती देता है",
     debater: "Debater: विवादित विषयों पर हर पक्ष से बहस",
-    chan: "4chan: greentext और नोकझोंक, पुराने imageboard की आवाज़, बिना फ़िल्टर",
+    chan: "4chan: greentext और नोकझोंक, पुराने imageboard की आवाज़, अनसेंसर्ड",
   },
   pairs: {
     title: "{{ownModel}} बनाम मुख्यधारा",

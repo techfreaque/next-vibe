@@ -48,7 +48,7 @@ export const translations = {
       },
       us: {
         defaults:
-          "You pick the model: mainstream, open or uncensored. No filter layer on top.",
+          "You pick the model: mainstream, open or uncensored. Zero platform censorship on top.",
         off: "Choose an uncensored model and confirm you are 18+ once.",
         models: "{{uncensored}} live right now.",
         weights: "Not supported. We serve a curated catalog.",

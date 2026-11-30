@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
       "Na inom serveri sa zbavíš filtra aplikácie. Naučené odmietanie odpovedí však rieši až upravená verzia modelu.",
   },
   ways: {
-    title: "Tri možnosti, ako používať DeepSeek bez filtra aplikácie",
+    title: "Tri možnosti, ako používať DeepSeek bez cenzúry",
     intro: "Od najprácnejšej po najjednoduchšiu.",
     localTitle: "1. Spusti otvorené váhy na vlastnom hardvéri",
     local:

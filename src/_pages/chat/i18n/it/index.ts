@@ -362,7 +362,7 @@ export const translations: typeof enTranslations = {
       chat: "Chat",
       think: "Pensateci",
       create: "Creare",
-      unfiltered: "Non filtrato",
+      unfiltered: "Senza censura",
     },
     // Tuning toggles
     effort: "Sforzo",
@@ -1311,7 +1311,7 @@ export const translations: typeof enTranslations = {
       kimiK2_6:
         "Kimi K2.6: Codifica Long-Horizon, generazione UI / UX e orchestrazione multi-agente con architettura swarm",
       uncensoredLmV11:
-        "Modello di lingua non censurato senza filtraggio dei contenuti: modello premium",
+        "Modello linguistico completamente senza censura: modello premium",
       freedomgptLiberty:
         "FreedomGPT Liberty: Uncensored AI modello focalizzato sulla libera espressione e il contenuto creativo",
       gabAiArya:

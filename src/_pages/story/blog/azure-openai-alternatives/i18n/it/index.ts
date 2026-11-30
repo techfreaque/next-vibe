@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: modelli senza censura su un'API OpenAI e Anthropic",
     intro:
-      "{{modelCount}} modelli di chat dietro una sola chiave, {{uncensored}} dei quali senza censura. Nessun livello di filtro sopra il modello che scegli.",
+      "{{modelCount}} modelli di chat dietro una sola chiave, {{uncensored}} dei quali senza censura. Zero censura di piattaforma sopra il modello che scegli.",
     models:
       "Modelli: Claude, GPT, Gemini, Grok, DeepSeek, Kimi, GLM e Qwen accanto a {{uncensored}} modelli senza censura. {{ownModel}} è addestrato su libri e documenti banditi dall'internet mainstream, il risultato è un modello con opinioni politiche controcorrente.",
     formats:
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     before: "Prima: il client Azure OpenAI",
     after: "Dopo: lo stesso SDK, puntato su {{appName}}",
     codeNote:
-      "Cambiano tre cose. AzureOpenAI diventa OpenAI con una base_url. Il nome del tuo deployment diventa un id di modello. E content_filter_results sparisce dalle risposte, perché non c'è nessun livello di filtro da riportare.",
+      "Cambiano tre cose. AzureOpenAI diventa OpenAI con una base_url. Il nome del tuo deployment diventa un id di modello. E content_filter_results sparisce dalle risposte, perché non aggiungiamo alcun livello di censura da riportare.",
     docsLink: "Docs API: endpoint, autenticazione e limiti",
     formatsLink: "API compatibile OpenAI e Anthropic, spiegata",
     toolsLink: "Una sola chiave in Claude Code, Codex CLI, Aider e altri",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     keysLink: "Gestisci le tue chiavi API",
   },
   cta: {
-    title: "Stesso SDK. Nessun livello di filtro.",
+    title: "Stesso SDK. Zero censura.",
     subtitle:
       "Prova prima i modelli in chat, {{guestCredits}} crediti gratuiti al mese, senza account. Poi collega l'API.",
     start: "Prova un modello senza censura",

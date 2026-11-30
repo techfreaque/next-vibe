@@ -575,14 +575,14 @@ export const translations: typeof enTranslations = {
   // Email translations
   email: {
     success: {
-      headline: "Ya tienes acceso. Sin filtros, sin sermones.",
+      headline: "Ya tienes acceso. Sin censura, sin sermones.",
       subject: "Tu suscripción a {{appName}} está activa",
       previewText:
         "{{privateName}}, ya tienes acceso. {{subscriptionCredits}} créditos al mes, {{modelCount}} modelos, cero restricciones.",
       activeBadge: "Activa",
       greeting: "Hola, {{privateName}}:",
       intro:
-        "Tu suscripción a {{appName}} está activa. Tienes {{subscriptionCredits}} créditos al mes para usar con todos los modelos. Sin límites diarios, sin filtros de contenido y sin tener que dar explicaciones.",
+        "Tu suscripción a {{appName}} está confirmada y lista. Tienes {{subscriptionCredits}} créditos cada mes para usar en todos los modelos. Sin límites diarios, modelos sin censura incluidos, sin dar explicaciones.",
       models: {
         title: "{{modelCount}} modelos, 3 categorías",
         mainstream: "Convencional",
@@ -595,7 +595,7 @@ export const translations: typeof enTranslations = {
           "{{subscriptionCredits}} créditos al mes con renovación automática",
         models: "Acceso a los {{modelCount}} modelos de IA",
         nolimits: "Sin límites diarios. Usa tus créditos cuando quieras",
-        uncensored: "Modelos sin filtros de contenido",
+        uncensored: "Modelos sin censura y con cero rechazos",
         packs: "Compra paquetes de créditos extra que nunca vencen",
         cancel: "Cancela cuando quieras, sin dar explicaciones",
       },

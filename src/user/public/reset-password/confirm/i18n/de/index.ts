@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     successMessage:
       "Dein Passwort ist zurückgesetzt. Melde dich an und mach da weiter, wo du aufgehört hast.",
     loginButton: "Bei {{appName}} anmelden",
-    promoText: "{{modelCount}} KI-Modelle. Keine Filter. Keine Lektionen.",
+    promoText: "{{modelCount}} KI-Modelle. Unzensiert. Keine Belehrungen.",
     securityWarning:
       "Das warst nicht du? Schreib sofort dem Support. Dein Konto könnte gefährdet sein.",
   },

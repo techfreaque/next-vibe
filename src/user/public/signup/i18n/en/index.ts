@@ -485,7 +485,7 @@ export const translations = {
     headline: "Your AI is waiting.",
     greeting: "Hey {{privateName}},",
     intro:
-      "Welcome to {{appName}}. Everything you like about ChatGPT, plus open-source models and models without content filters. One account, one place.",
+      "Welcome to {{appName}}. Everything you like about ChatGPT, plus open-source and uncensored models. One account, one place.",
     models: {
       title: "{{modelCount}} models across 3 categories",
       mainstream: "Mainstream",

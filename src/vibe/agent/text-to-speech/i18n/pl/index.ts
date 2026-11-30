@@ -144,19 +144,19 @@ export const translations: typeof enTranslations = {
       elevenlabsAdamTurbo:
         "ElevenLabs Adam Turbo - Ten sam głos na v4 Turbo. Połowa ceny, odpowiedź niemal od razu.",
       kokoroBella:
-        "Kokoro Bella - Otwarty model 82M, ciepły amerykański głos kobiecy. Bez filtra treści.",
+        "Kokoro Bella - Otwarty model 82M, ciepły amerykański głos kobiecy. Bez cenzury.",
       kokoroSarah:
-        "Kokoro Sarah - Otwarty model 82M, wyraźny amerykański głos kobiecy. Bez filtra treści.",
+        "Kokoro Sarah - Otwarty model 82M, wyraźny amerykański głos kobiecy. Bez cenzury.",
       kokoroNicole:
-        "Kokoro Nicole - Otwarty model 82M, miękki, stonowany głos kobiecy. Bez filtra treści.",
+        "Kokoro Nicole - Otwarty model 82M, miękki, stonowany głos kobiecy. Bez cenzury.",
       kokoroAdam:
-        "Kokoro Adam - Otwarty model 82M, spokojny amerykański głos męski. Bez filtra treści.",
+        "Kokoro Adam - Otwarty model 82M, spokojny amerykański głos męski. Bez cenzury.",
       kokoroMichael:
-        "Kokoro Michael - Otwarty model 82M, pewny siebie amerykański głos męski. Bez filtra treści.",
+        "Kokoro Michael - Otwarty model 82M, pewny siebie amerykański głos męski. Bez cenzury.",
       kokoroEmma:
-        "Kokoro Emma - Otwarty model 82M, brytyjski głos kobiecy. Bez filtra treści.",
+        "Kokoro Emma - Otwarty model 82M, brytyjski głos kobiecy. Bez cenzury.",
       kokoroGeorge:
-        "Kokoro George - Otwarty model 82M, brytyjski głos męski. Bez filtra treści.",
+        "Kokoro George - Otwarty model 82M, brytyjski głos męski. Bez cenzury.",
       voxtralPaul:
         "Voxtral Mini czyta angielski tekst neutralnym głosem Paula.",
       inworldAshley:

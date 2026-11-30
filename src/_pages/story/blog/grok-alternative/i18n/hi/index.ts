@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
       a: "हाँ। {{imagineNames}} क्रिएट पेज पर और किसी भी चैट से चलते हैं, बिल उन्हीं क्रेडिट से।",
     },
     chatLink: "अनसेंसर्ड AI चैट: मॉडल चुनें और शुरू करें",
-    chatgptLink: "बिना फ़िल्टर ChatGPT का विकल्प",
+    chatgptLink: "अनसेंसर्ड ChatGPT विकल्प",
     refusalLink: "Refusal Index: कौन जवाब देता है, कौन मना करता है",
   },
   cta: {

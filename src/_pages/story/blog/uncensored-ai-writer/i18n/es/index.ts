@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Escritor IA sin censura: historias y textos | {{appName}}",
     description:
-      "IA sin censura para novelas, ficción oscura y escenas para adultos. Qué modelos escriben sin suavizar, cuántas páginas recuerdan y cuánto cuesta una escena.",
+      "IA sin censura para novelas, ficción oscura y escenas adultas. Qué modelos escriben sin suavizar, cuántas páginas recuerdan y cuánto cuesta una escena.",
     category: "Guía de escritura",
     imageAlt: "Una IA sin censura escribe una escena de ficción oscura",
     keywords:
@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
       "Uncensored Writer: ficción oscura y escenas para adultos, nada suavizado",
     storyteller: "Storyteller: historias largas con estructura y ritmo",
     roleplay:
-      "¿Prefieres jugar la historia en vez de escribirla? Roleplay con IA sin filtros",
+      "¿Prefieres jugar la historia en vez de escribirla? Roleplay con IA sin censura",
   },
   limits: {
     title: "Qué significa aquí sin censura, y qué no",

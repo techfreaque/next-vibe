@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
       a: "Oui. {{imagineNames}} tournent sur les pages de création et depuis n'importe quel chat, facturés sur les mêmes crédits.",
     },
     chatLink: "Chat IA non censuré : choisissez un modèle et lancez-vous",
-    chatgptLink: "Alternative à ChatGPT sans filtre",
+    chatgptLink: "Alternative à ChatGPT sans censure",
     refusalLink: "Refusal Index : qui répond, qui refuse",
   },
   cta: {

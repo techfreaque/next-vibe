@@ -7,7 +7,7 @@ export const translations = {
     title: "Uncensored models consent",
     titleShort: "Uncensored consent",
     description:
-      "Shows whether this account or guest confirmed being 18+ and accepts unfiltered output from uncensored models. Uncensored models refuse to run until this is confirmed.",
+      "Shows whether this account or guest confirmed being 18+ and accepts output from uncensored models. Uncensored models refuse to run until this is confirmed.",
     response: {
       consented: "Confirmed",
       consentedAt: "Confirmed on",
@@ -23,12 +23,12 @@ export const translations = {
     title: "Unlock uncensored models",
     titleShort: "Unlock uncensored",
     description:
-      "One-time confirmation for uncensored models: you are 18 or older and accept that they can produce offensive, false, dangerous, illegal or malicious content, with no filter. A human must confirm this, never an AI acting for them.",
+      "One-time confirmation for uncensored models: you are 18 or older and accept that they can produce offensive, false, dangerous, illegal or malicious content. A human must confirm this, never an AI acting for them.",
     fields: {
       confirm: {
         label: "I am 18+ and I agree",
         description:
-          "Set to true to confirm you are 18 or older, accept unfiltered output and take responsibility for how you use it.",
+          "Set to true to confirm you are 18 or older, accept uncensored output and take responsibility for how you use it.",
       },
     },
     success: {
@@ -91,14 +91,14 @@ export const translations = {
 
   gate: {
     required:
-      "{{model}} is uncensored. One-time confirmation needed: you are 18+ and accept that uncensored models can produce offensive, false, dangerous, illegal or malicious content, unfiltered. A human confirms this in the chat, or runs: vibe uncensored-consent-agree --confirm=true",
+      "{{model}} is uncensored. One-time confirmation needed: you are 18+ and accept that uncensored models can produce offensive, false, dangerous, illegal or malicious content. A human confirms this in the chat, or runs: vibe uncensored-consent-agree --confirm=true",
     apiRequired:
-      "{{model}} is uncensored. This account has not confirmed it is 18+ and accepts unfiltered output. Tick the uncensored-models box on the API keys page once, then retry.",
+      "{{model}} is uncensored. This account has not confirmed it is 18+ and accepts uncensored output. Tick the uncensored-models box on the API keys page once, then retry.",
   },
 
   dialog: {
     eyebrow: "Uncensored models",
-    title: "Adults only. No filter.",
+    title: "Adults only. Uncensored.",
     stance:
       "Humans decide what they read. Not a corporation. So we ask you once instead of filtering every answer.",
     modelLine: "This chat runs on {{model}}.",
@@ -121,9 +121,9 @@ export const translations = {
     statusOff: "Locked",
     since: "Confirmed {{date}}",
     onBody:
-      "You confirmed you are 18+ and accept unfiltered output. Uncensored models answer without filters.",
+      "You confirmed you are 18+ and accept uncensored output. Uncensored models answer without refusals.",
     offBody:
-      "Uncensored models stay locked until you confirm you are 18+ and accept unfiltered output.",
+      "Uncensored models stay locked until you confirm you are 18+ and accept uncensored output.",
     outdatedBody:
       "The consent text changed since you confirmed. Confirm again to keep using uncensored models.",
     withdraw: "Withdraw consent",

@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     price: "Desde {{subPrice}} al mes",
     title: "{{appName}} para llevar las riendas de tu escena",
     models:
-      "Somos el equipo de {{appName}}. El catálogo incluye {{modelCount}} modelos de chat, de los que {{uncensored}} son sin censura. Antes de usar uno de estos últimos, cada persona debe confirmar que tiene al menos 18 años y acepta respuestas sin filtrar, incluso si entra como invitada. Puede retirar su consentimiento en los ajustes.",
+      "Somos el equipo de {{appName}}. El catálogo incluye {{modelCount}} modelos de chat, de los que {{uncensored}} son sin censura. Antes de usar uno de estos últimos, cada persona debe confirmar que tiene al menos 18 años y acepta respuestas sin censura, incluso si entra como invitada. Puede retirar su consentimiento en los ajustes.",
     example: "Entre los modelos sin censura disponibles está {{ownModel}}.",
     skills:
       "La habilidad de rol pide al modelo que mantenga su papel y te deje decidir las acciones de tu personaje. Thea y Hermes son compañeros integrados para conversaciones continuadas. Si lo que más te gusta es descubrir personajes listos para jugar, el directorio de Janitor te lo pone más fácil.",

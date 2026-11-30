@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     longTime:
       "Minęło dużo czasu odkąd byłeś subskrybentem unbottled.ai. Nadal budujemy to samo: platformę AI, która szanuje twój intelekt i twój czas.",
     finalOffer:
-      "Jeśli kiedyś znów zechcesz AI bez filtrów, będziemy tu. Bez presji. To ostatni mail.",
+      "Jeśli kiedyś znów zechcesz AI bez cenzury, będziemy tu. Bez presji. To ostatni mail.",
     signature: "Zespół unbottled.ai",
   },
 };

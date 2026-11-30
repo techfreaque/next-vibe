@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Zwykły prompt. Obraz wraca rozmyty, przycięty albo wcale. Studium aktu, okładka horroru, scena z twojej własnej powieści. Popularne generatory obrazów filtrują pod najbardziej ostrożnego użytkownika na świecie, a ty płacisz za to co miesiąc.",
-    p2: "{{appName}} daje ci modele obrazu z {{labCount}} laboratoriów na jednym saldzie kredytów. Łącznie: {{modelCount}}, w tym bez cenzury: {{uncensoredCount}}. Poniżej: które modele naprawdę generują bez filtra, wszystkie modele obok siebie z poziomem filtra i prawdziwą ceną za obraz, najlepszy wybór do każdego zadania i jak tworzyć lub edytować obrazy prosto z czatu.",
+    p2: "{{appName}} daje ci modele obrazu z {{labCount}} laboratoriów na jednym saldzie kredytów. Łącznie: {{modelCount}}, w tym bez cenzury: {{uncensoredCount}}. Poniżej: które modele są naprawdę bez cenzury, wszystkie modele obok siebie z poziomem filtra i prawdziwą ceną za obraz, najlepszy wybór do każdego zadania i jak tworzyć lub edytować obrazy prosto z czatu.",
   },
   exists: {
     title: "Czy istnieje generator obrazów AI bez cenzury?",
@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
       lustify:
         "Fotorealistyczne obrazy dla dorosłych. Stworzony do ciał i skóry. Słaby w tekście na obrazie i złożonych scenach.",
       chroma:
-        "Otwarte wagi, dotrenowany bez filtrowania treści. Długie prompty, szeroka gama stylów, treści dosłowne też.",
+        "Otwarte wagi, dotrenowany bez cenzury. Długie prompty, szeroka gama stylów, treści dosłowne też.",
       qwenEdit:
         "Edycja bez cenzury. Daj mu obraz i polecenie: zmień strój, styl, przebuduj scenę.",
       fireRed:
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       "Mainstream (modele: {{mainstreamCount}}): OpenAI i Recraft. Ostre filtry. Świetne do tekstu i projektowania, bezużyteczne przy wszystkim, co zatrzymałby dział zgodności.",
     open: "Otwarte (modele: {{openCount}}): FLUX, Seedream, Qwen, Grok Imagine, Wan i inne. Łagodniejsze filtry, dobre do mrocznej sztuki i dojrzałych tematów, ale nie do treści dosłownych.",
     uncensored:
-      "Bez cenzury (modele: {{uncensoredCount}}): żadnego filtra z naszej strony, żadnej odmowy u dostawcy. Treści dosłowne w modelach, które do tego stworzono.",
+      "Bez cenzury (modele: {{uncensoredCount}}): żadnej cenzury z naszej strony, żadnej odmowy u dostawcy. Treści dosłowne w modelach, które do tego stworzono.",
     p1: "Poziom wybierasz dla każdego obrazu, nie dla konta. Czyste zdjęcie produktu? Model otwarty. Scena, której naprawdę potrzebuje twoja historia? Model bez cenzury. To samo saldo, ten sam czat.",
   },
   table: {
@@ -74,11 +74,11 @@ export const translations: typeof enTranslations = {
     factLine:
       "kredyty: {{credits}} ({{price}}) · obrazy za {{unit}}: {{perUnit}} · {{tier}} · {{input}}",
     uncensored: {
-      title: "Bez filtra: dosłownie i bez tabu",
+      title: "Bez cenzury: dosłownie i bez tabu",
       body: "Z tekstu, nic rozmytego. Chroma do różnorodności: ilustracja, malarstwo, fantasy, długie szczegółowe prompty. Lustify do fotorealistycznych ciał. Oba należą do najtańszych modeli na platformie.",
     },
     uncensoredEdit: {
-      title: "Bez filtra: edytuj własny obraz",
+      title: "Bez cenzury: edytuj własny obraz",
       body: "Wgraj obraz, opisz zmianę. Qwen Edit Uncensored to ten oznaczony do treści dosłownych. FireRed jest precyzyjniejszy. Przy trudnej edycji wypróbuj oba.",
     },
     cheap: {
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       "Chcesz pełnej kontroli? Na stronie generatora obrazów ustawisz bezpośrednio model, rozmiar, proporcje i jakość.",
     toolLink: "Otwórz generator obrazów",
     roleplayLink:
-      "Grafiki postaci do twojego roleplayu: poradnik roleplayu AI bez filtra",
+      "Grafiki postaci do twojego roleplayu: poradnik roleplayu AI bez cenzury",
   },
   pricing: {
     title: "Ile kosztuje tu obraz AI",
@@ -144,14 +144,14 @@ export const translations: typeof enTranslations = {
     title: "Ograniczenia, bez owijania",
     intro: "Poznaj słabe strony, zanim wydasz kredyty.",
     textOnly:
-      "Oba generatory bez cenzury przyjmują tylko tekst. Żeby bez filtra zmienić istniejący obraz, przełącz się na model edycji bez cenzury.",
+      "Oba generatory bez cenzury przyjmują tylko tekst. Żeby edytować istniejący obraz bez cenzury, przełącz się na niecenzurowany model edycji.",
     specialists:
       "Modele bez cenzury to specjaliści. Do typografii, logo i czystych zdjęć produktów lepsze są modele otwarte i mainstream.",
     upstream:
       "Modele otwarte i mainstream działają za moderacją swoich dostawców. Odmowa nic nie kosztuje. Zamiast przeformułowywać prompt, zmień model na taki bez cenzury.",
     video:
       "Z wideo jest inaczej. Każdy model wideo pochodzi tu od dużego laboratorium, z filtrami dostawcy. Bez cenzury kończy się na obrazach statycznych.",
-    law: "Brak filtra to brak siatki asekuracyjnej. Za to, co tworzysz i publikujesz, odpowiadasz ty, a prawo twojego kraju nadal obowiązuje. Seksualne obrazy nieletnich są nielegalne wszędzie. W wielu krajach także seksualne obrazy prawdziwej osoby stworzone bez jej zgody.",
+    law: "Brak cenzury to brak siatki asekuracyjnej. Za to, co tworzysz i publikujesz, odpowiadasz ty, a prawo twojego kraju nadal obowiązuje. Seksualne obrazy nieletnich są nielegalne wszędzie. W wielu krajach także seksualne obrazy prawdziwej osoby stworzone bez jej zgody.",
     callout:
       "Dorośli sami decydują, na co patrzą. My dajemy narzędzia i fakty, nie kazania.",
   },
@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
       a: "Teraz {{cheapestName}}: kredyty za obraz: {{cheapestCredits}} ({{cheapestPrice}}). Ceny wszystkich {{modelCount}} modeli są w tabeli powyżej, na żywo z naszego rejestru modeli.",
     },
     edit: {
-      q: "Czy mogę edytować zdjęcie bez filtra?",
+      q: "Czy mogę edytować zdjęcie modelem bez cenzury?",
       a: "Tak. Dołącz zdjęcie w czacie, opisz zmianę i wskaż Qwen Edit Uncensored albo FireRed. Otwarte i mainstreamowe modele edycji stosują filtry swoich dostawców.",
     },
     consent: {

@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     abliterated:
       "Abliterated : un modèle grand public ou ouvert dont le comportement de refus a été retiré des poids. Même entraînement, mêmes connaissances, même vision du monde. Il répond, c'est tout. Le choix par défaut pour la plupart des applications.",
     fineTuned:
-      "Affiné : un modèle ouvert entraîné en plus sur des données non filtrées. Souvent plus libre dans le ton, apprécié pour la fiction et le jeu de rôle.",
+      "Affiné : un modèle ouvert entraîné en plus sur des données non censurées. Souvent plus libre dans le ton, apprécié pour la fiction et le jeu de rôle.",
     own: "{{ownModel}} : entraîné sur des livres et des documents bannis de l'internet grand public. Résultat : un modèle aux opinions politiques à contre-courant. À choisir quand vous voulez les positions que les modèles grand public ne donnent pas.",
     link: "Abliterated, affiné ou vision du monde propre : l'explication complète",
   },
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
   },
   noFilter: {
     title:
-      "API LLM sans filtre de contenu : ce que désactivé veut vraiment dire",
+      "API LLM cloud avec filtres désactivés : ce que désactivé veut vraiment dire",
     intro:
       "Tous les grands clouds vous laissent abaisser un filtre. Aucun ne retire les refus appris du modèle ni sa politique d'utilisation.",
     vertex:
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
       a: "OpenUncensored, Refuseless, NEAR AI Cloud, NanoGPT, Venice et {{appName}} servent tous des poids abliterated via une API compatible OpenAI. Les routeurs sont les moins chers au token. {{appName}} ajoute des modèles grand public, les médias et un chat web sur la même clé.",
     },
     noFilter: {
-      q: "Existe-t-il une API LLM sans filtre de contenu ?",
+      q: "Puis-je désactiver les filtres de contenu sur les API LLM cloud ?",
       a: "Bedrock sans Guardrail et Gemini avec les réglages de sécurité sur OFF n'ajoutent aucune couche de filtre, mais leurs modèles gardent des refus appris et leurs politiques interdisent le contenu sexuel. Azure exige une demande approuvée pour désactiver les filtres. Pour des modèles qui ne refusent pas, utilisez des poids abliterated ou affinés : hébergés ici ou chez les routeurs ci-dessus, ou sur vos propres GPU.",
     },
     vertex: {

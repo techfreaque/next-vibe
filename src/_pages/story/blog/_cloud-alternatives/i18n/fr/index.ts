@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
       },
       us: {
         defaults:
-          "Vous choisissez le modèle : grand public, ouvert ou non censuré. Aucune couche de filtre par-dessus.",
+          "Vous choisissez le modèle : grand public, ouvert ou non censuré. Zéro censure de plateforme par-dessus.",
         off: "Choisissez un modèle non censuré et confirmez une fois que vous avez 18 ans ou plus.",
         models: "{{uncensored}} disponibles en ce moment.",
         weights: "Non pris en charge. Nous servons un catalogue sélectionné.",

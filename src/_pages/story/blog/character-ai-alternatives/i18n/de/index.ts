@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     characters:
       "Der Rollenspiel-Skill hilft dem Modell, in seiner Rolle zu bleiben. Du kannst veröffentlichte Skills nutzen oder mit dem Editor und dem Skill Creator eigene Figuren erstellen.",
     consent:
-      "Für unzensierte Modelle musst du einmal bestätigen, dass du mindestens 18 bist und ungefilterte Antworten akzeptierst.",
+      "Für unzensierte Modelle musst du einmal bestätigen, dass du mindestens 18 bist und unzensierte Antworten akzeptierst.",
     import:
       "Importiere eine Figur über einen öffentlichen Link von Character.AI oder Talkie. Die Kopie nennt den ursprünglichen Autor.",
     privacy:
@@ -291,7 +291,7 @@ export const translations: typeof enTranslations = {
       q: "Welche Alternativen eignen sich für lange Szenen?",
       a: "Chub und SillyTavern fügen über Lorebooks passende Details zum Kontext hinzu. Kindroid und Nomi setzen auf das Gedächtnis eines festen Begleiters. Prüfe vor dem Bezahlen, woran sich das Modell aus einer frühen Szene erinnert.",
     },
-    roleplayLink: "KI-Rollenspiel ohne Filter",
+    roleplayLink: "Unzensiertes KI-Rollenspiel",
     kindsLink: "Wie sich unzensierte KI-Modelle unterscheiden",
   },
   partners: {

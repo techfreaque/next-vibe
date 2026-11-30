@@ -25,7 +25,7 @@ export const translations = {
     expirationInfo:
       "Link expires in {{hours}} hours. If you didn't request this, ignore this email - your password is unchanged.",
     signoff: "The {{appName}} Team",
-    promoText: "{{modelCount}} AI models. No filters. No lectures.",
+    promoText: "{{modelCount}} AI models. Uncensored. No lectures.",
   },
   groups: {
     emailInput: {

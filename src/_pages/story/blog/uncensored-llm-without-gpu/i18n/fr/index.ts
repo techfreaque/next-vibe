@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "LLM non censuré en ligne, sans GPU ni installation | {{appName}}",
+    title: "LLM non censuré en ligne, sans GPU | {{appName}}",
     description:
       "LLM non censuré en ligne, sans carte graphique. La VRAM qu'exigent les modèles locaux, les modèles abliterated dans le navigateur et le prix par message.",
     category: "Guide des modèles",

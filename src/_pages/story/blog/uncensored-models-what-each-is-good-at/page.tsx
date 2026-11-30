@@ -14,7 +14,7 @@ import {
 } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
-  getAvailableChatModelCountsByContentLevel,
+  getCurrentChatModelCountsByContentLevel,
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -180,7 +180,7 @@ export async function tanstackLoader({
   const availability = await getEnvAvailability();
   return {
     locale,
-    counts: getAvailableChatModelCountsByContentLevel(false, availability),
+    counts: getCurrentChatModelCountsByContentLevel(false, availability),
     comparisons: UNCENSORED_USE_CASE_PAIRS.filter((pair) =>
       isAvailableComparison(pair, availability),
     ),

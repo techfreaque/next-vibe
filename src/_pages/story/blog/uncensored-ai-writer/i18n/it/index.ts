@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Generatore di storie e testi AI senza censura | {{appName}}",
     description:
-      "IA senza censura per romanzi, narrativa dark e scene per adulti. Quali modelli scrivono senza addolcire, quante pagine ricorda ognuno e quanto costa una scena.",
+      "IA senza censura per romanzi, narrativa dark e scene adulte. Quali modelli scrivono senza addolcire, quante pagine reggono e quanto costa una scena.",
     category: "Guida alla scrittura",
     imageAlt: "Un'IA senza censura scrive una scena di narrativa dark",
     keywords:
@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Chiedi il monologo del cattivo. Ricevi un discorso sulla gentilezza. Scrivi una scena di guerra. L'IA stacca prima del primo sparo. Gli assistenti mainstream sono fatti per andare bene a tutti. La narrativa non va bene a tutti.",
-    p2: "Questa guida è per chi scrive e ha bisogno che il capitolo oscuro venga scritto, non giudicato. Quali modelli su {{appName}} lo scrivono senza filtri, quale regge un manoscritto intero, quale porta una voce che il mainstream non ha, e come lavorarci scena per scena.",
+    p2: "Questa guida è per chi scrive e ha bisogno che il capitolo oscuro venga scritto, non giudicato. Quali modelli su {{appName}} lo scrivono senza edulcorare, quale regge un manoscritto intero, quale porta una voce che il mainstream non ha, e come lavorarci scena per scena.",
   },
   softening: {
     title: "Come l'IA mainstream annacqua la tua narrativa",
@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
       "Uncensored Writer: narrativa dark e scene per adulti, niente addolcito",
     storyteller: "Storyteller: storie lunghe con struttura e ritmo",
     roleplay:
-      "Preferisci giocare la storia invece di scriverla? Roleplay con l'IA senza filtri",
+      "Preferisci giocare la storia invece di scriverla? Roleplay con l'IA senza censura",
   },
   limits: {
     title: "Cosa significa qui senza censura, e cosa no",

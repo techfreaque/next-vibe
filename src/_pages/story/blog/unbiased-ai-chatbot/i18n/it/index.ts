@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     advocate: "Avvocato del diavolo: mette in discussione ogni presupposto",
     debater:
       "Esperto di dibattito: affronta i temi controversi da tutti i punti di vista",
-    chan: "4chan: greentext e battute, la voce della vecchia imageboard, senza filtri",
+    chan: "4chan: greentext e battute, la voce della vecchia imageboard, senza censura",
   },
   pairs: {
     title: "{{ownModel}} contro il mainstream",

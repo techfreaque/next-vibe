@@ -210,7 +210,7 @@ export const translations: typeof enTranslations = {
         unbottled: "{{appName}}",
         unbottledSub: "IA grand public",
         unbottledDesc:
-          "{{modelCount}} modèles, génération d'images, de vidéos et de musique, mémoire persistante, recherche en direct. Aucun filtre que vous n'avez pas choisi",
+          "{{modelCount}} modèles, génération d'images, de vidéos et de musique, mémoire persistante, recherche en direct, du grand public au sans censure",
         personal: "Auto-hébergement",
         personalSub: "Votre agent IA",
         personalDesc:

@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
     title:
       "{{appName}} : des modèles non censurés sur une API OpenAI et Anthropic",
     intro:
-      "{{modelCount}} modèles de chat derrière une seule clé, dont {{uncensored}} non censurés. Aucune couche de filtre au-dessus du modèle que vous choisissez.",
+      "{{modelCount}} modèles de chat derrière une seule clé, dont {{uncensored}} non censurés. Zéro censure de plateforme au-dessus du modèle que vous choisissez.",
     models:
       "Modèles : Claude, GPT, Gemini, Grok, DeepSeek, Kimi, GLM et Qwen à côté de {{uncensored}} modèles non censurés. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, résultat : un modèle aux opinions politiques à contre-courant.",
     formats:
@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     before: "Avant : le client Azure OpenAI",
     after: "Après : le même SDK, pointé vers {{appName}}",
     codeNote:
-      "Trois choses changent. AzureOpenAI devient OpenAI avec une base_url. Le nom de votre déploiement devient un identifiant de modèle. Et content_filter_results disparaît des réponses, car il n'y a aucune couche de filtre à signaler.",
+      "Trois choses changent. AzureOpenAI devient OpenAI avec une base_url. Le nom de votre déploiement devient un identifiant de modèle. Et content_filter_results disparaît des réponses, car nous n'ajoutons aucune couche de censure à signaler.",
     docsLink: "Docs API : endpoints, authentification et limites",
     formatsLink: "API compatible OpenAI et Anthropic, expliquée",
     toolsLink: "Une seule clé dans Claude Code, Codex CLI, Aider et plus",
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
     keysLink: "Gérer vos clés API",
   },
   cta: {
-    title: "Même SDK. Aucune couche de filtre.",
+    title: "Même SDK. Zéro censure.",
     subtitle:
       "Testez d'abord les modèles dans le chat, {{guestCredits}} crédits gratuits par mois, sans compte. Branchez ensuite l'API.",
     start: "Essayer un modèle non censuré",

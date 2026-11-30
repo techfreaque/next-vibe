@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     uncensoredLabel:
       "Consenti l’uso di modelli senza censura con le mie chiavi",
     uncensoredHint:
-      "Sono 18+ e accetto che i modelli non censurati possono produrre contenuti offensivi, falsi, pericolosi, illegali o maligni, non filtrati. Sono responsabile di come lo uso. Senza questo, modello non censurato ids restituire HTTP 403.",
+      "Ho almeno 18 anni e accetto che i modelli senza censura possano produrre contenuti offensivi, falsi, pericolosi, illegali o dannosi. Sono responsabile di come li uso. Senza questa conferma, gli ID dei modelli senza censura restituiscono HTTP 403.",
     uncensoredFailed: "Impossibile salvare. Riprova.",
     billingNote:
       "Nessun limite fisso di richieste. Ogni chiamata scala i crediti dal tuo saldo, con un'ampia protezione anti-abuso. A crediti esauriti ricevi HTTP 402. Lo streaming funziona su ogni endpoint.",

@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
       q: "Brauche ich ein Konto zum Testen?",
       a: "Nicht bei {{appName}}: Der Inkognito-Chat funktioniert ohne. Ein kostenloses Konto speichert Chats geräteübergreifend und erhöht das Gratis-Kontingent auf {{freeCredits}} Credits im Monat.",
     },
-    chatgptLink: "Eine ChatGPT Alternative ohne Filter",
+    chatgptLink: "Eine unzensierte ChatGPT-Alternative",
     kindsLink:
       "Abliteriert, feinjustiert oder eigenes Weltbild: die drei Arten",
   },

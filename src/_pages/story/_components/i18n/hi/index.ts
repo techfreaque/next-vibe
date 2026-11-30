@@ -207,7 +207,7 @@ export const translations: typeof enTranslations = {
         unbottled: "{{appName}}",
         unbottledSub: "आम यूज़र्स के लिए AI",
         unbottledDesc:
-          "{{modelCount}} मॉडल, इमेज/वीडियो/म्यूज़िक जनरेशन, हमेशा रहने वाली मेमोरी, लाइव सर्च: ऐसा कोई फ़िल्टर नहीं जो आपने न चुना हो",
+          "{{modelCount}} मॉडल, इमेज/वीडियो/म्यूज़िक जनरेशन, हमेशा रहने वाली मेमोरी, लाइव सर्च, मेनस्ट्रीम से लेकर अनसेंसर्ड तक",
         personal: "सेल्फ़-होस्ट",
         personalSub: "आपका AI एजेंट",
         personalDesc:

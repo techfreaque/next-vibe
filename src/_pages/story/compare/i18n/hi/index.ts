@@ -143,7 +143,7 @@ export const translations: typeof enTranslations = {
     price:
       "प्लान: {{planList}} प्रति महीना। क्रेडिट पैक ({{packPrice}} में {{packCredits}} क्रेडिट) एक्टिव प्लान को टॉप अप करते हैं और कभी एक्सपायर नहीं होते। कार्ड, PayPal या क्रिप्टो।",
     models:
-      "{{labCount}} लैब्स के {{modelCount}} चैट मॉडल: {{mainstream}} मेनस्ट्रीम, {{open}} ओपन, {{uncensored}} अनसेंसर्ड। इनमें से {{refusalsRemoved}} अनसेंसर्ड मॉडल ऐसे मेनस्ट्रीम या ओपन मॉडल हैं जिनसे इनकार हटा दिया गया है। {{ownModel}} का अपना नज़रिया है: यह उन किताबों और दस्तावेज़ों पर ट्रेन किया गया है जिन्हें मुख्यधारा इंटरनेट से हटा दिया गया।",
+      "{{labCount}} लैब्स के {{modelCount}} चैट मॉडल ({{currentCount}} मौजूदा: {{mainstream}} मेनस्ट्रीम, {{open}} ओपन, {{uncensored}} अनसेंसर्ड)। इनमें से {{refusalsRemoved}} अनसेंसर्ड मॉडल ऐसे मेनस्ट्रीम या ओपन मॉडल हैं जिनसे इनकार हटा दिया गया है। {{ownModel}} का अपना नज़रिया है: यह उन किताबों और दस्तावेज़ों पर ट्रेन किया गया है जिन्हें मुख्यधारा इंटरनेट से हटा दिया गया।",
     filter:
       "तीन लेवल: मेनस्ट्रीम, ओपन, अनसेंसर्ड। हर मैसेज पर मॉडल आप चुनते हैं। अनसेंसर्ड मॉडल एक बार 18+ कन्फ़र्म करने के बाद खुलते हैं। ऊपर से कोई इनकार वाली लेयर नहीं। मेनस्ट्रीम मॉडल में उनकी कंपनी के अपने फ़िल्टर रहते हैं।",
     privacy:
@@ -628,7 +628,7 @@ export const translations: typeof enTranslations = {
         a: "इसके अनसेंसर्ड मॉडल हैं, और इसका mature फ़िल्टर डिफ़ॉल्ट रूप से ऑन रहता है जब तक कोई Pro सब्सक्राइबर उसे बंद न करे। इसके मेनस्ट्रीम मॉडल (Claude, GPT, Gemini) बाकी हर जगह की तरह अपनी कंपनी के फ़िल्टर रखते हैं।",
       },
       characterAi: {
-        q: "क्या बिना फ़िल्टर वाला Character.AI है?",
+        q: "क्या कोई अनसेंसर्ड Character.AI है?",
         a: "Character.AI से तो नहीं: वह कहता है कि पोर्नोग्राफ़िक कंटेंट कभी सपोर्ट नहीं होगा। एडल्ट रोलप्ले वाले विकल्प: Janitor AI (Limitless बॉट), CrushOn (Unfiltered स्विच), Kindroid, अनसेंसर्ड मॉडल के साथ SillyTavern, या अनसेंसर्ड रोलप्ले मॉडल के साथ {{appName}}।",
       },
       gabAi: {
@@ -682,7 +682,7 @@ export const translations: typeof enTranslations = {
       relation:
         "हम Venice के ग्राहक हैं: हमारे {{veniceModels}} मॉडल Venice के API से चलते हैं (इनमें {{veniceUncensored}} अनसेंसर्ड), जैसे {{veniceExamples}}। वही मॉडल, उनके चारों तरफ़ अलग ऐप।",
       verdict:
-        "Venice चुनें अगर आपको उसका पूरा कैटलॉग, सिर्फ़ लोकल हिस्ट्री और उसके अपने मॉडल पर सबसे सस्ती प्रति-टोकन कीमत चाहिए, और mature फ़िल्टर हटाने के लिए Pro का पैसा देने में दिक्कत नहीं। {{appName}} चुनें अगर आपको Venice के अनसेंसर्ड मॉडल Claude, GPT, uncensored.ai के मॉडल और दूसरे प्रोवाइडर के abliterated GLM और DeepSeek बिल्ड के साथ एक ही चैट में चाहिए, और एक बार के 18+ कन्फ़र्मेशन के अलावा कोई फ़िल्टर अनलॉक नहीं करना।",
+        "Venice चुनें अगर आपको उसका पूरा कैटलॉग, सिर्फ़ लोकल हिस्ट्री और उसके अपने मॉडल पर सबसे सस्ती प्रति-टोकन कीमत चाहिए, और mature फ़िल्टर हटाने के लिए Pro का पैसा देने में दिक्कत नहीं। {{appName}} चुनें अगर आपको Venice के अनसेंसर्ड मॉडल Claude, GPT, uncensored.ai के मॉडल और दूसरे प्रोवाइडर के abliterated GLM और DeepSeek बिल्ड के साथ एक ही चैट में चाहिए, जहाँ अनसेंसर्ड मॉडल एक बार के 18+ कन्फ़र्मेशन से अनलॉक हो जाते हैं।",
       themPros: {
         a: "इसके API कैटलॉग में 145 टेक्स्ट, 52 इमेज, 160 वीडियो, 11 वॉइस और 19 म्यूज़िक मॉडल हैं।",
         b: "हिस्ट्री डिफ़ॉल्ट रूप से आपके डिवाइस पर रहती है। प्राइवेसी की मज़बूत कहानी।",
@@ -740,14 +740,14 @@ export const translations: typeof enTranslations = {
     },
     characterAi: {
       meta: {
-        title: "बिना फ़िल्टर Character.AI का विकल्प: {{appName}} vs C.AI",
+        title: "अनसेंसर्ड Character.AI विकल्प: {{appName}} vs C.AI",
         description:
           "{{appName}} vs Character.AI: फ़िल्टर, उम्र की जाँच, मॉडल, प्राइवेसी और कीमत। कब Character.AI सही है, और कब आपको अनसेंसर्ड विकल्प चाहिए।",
         keywords:
           "Character AI alternative, Character AI alternative without filter, Character.AI filter, c.ai+ price, Character AI NSFW, Character AI age verification, uncensored character AI, बिना फ़िल्टर AI रोलप्ले, Character AI का विकल्प, {{appName}} vs Character.AI",
       },
       hero: {
-        title: "{{appName}} vs Character.AI: बिना फ़िल्टर वाला विकल्प",
+        title: "{{appName}} vs Character.AI: अनसेंसर्ड विकल्प",
         subtitle:
           "सबसे बड़ा कैरेक्टर चैट प्लेटफ़ॉर्म बनाम एक ओपन, अनसेंसर्ड प्लेटफ़ॉर्म। कौन क्या इजाज़त देता है, कितना लेता है, आपकी चैट कहाँ जाती हैं।",
         readTime: "7 मिनट पढ़ें",
@@ -805,7 +805,7 @@ export const translations: typeof enTranslations = {
           a: "हाँ। यूज़र Persona से उम्र की जाँच से गुज़रते हैं। 18 से कम उम्र वाले वेरिफ़ाइड यूज़र को सिर्फ़ रीडिंग मोड मिलता है, बिना चैट।",
         },
         q3: {
-          q: "क्या {{appName}} बिना फ़िल्टर वाला Character.AI विकल्प है?",
+          q: "क्या {{appName}} अनसेंसर्ड Character.AI विकल्प है?",
           a: "वयस्कों के लिए, हाँ। अनसेंसर्ड मॉडल एक बार 18+ कन्फ़र्म करने के बाद खुलते हैं, और कई रोलप्ले के लिए बने हैं। मेनस्ट्रीम मॉडल अपनी कंपनियों के फ़िल्टर रखते हैं, इसलिए एडल्ट सीन के लिए कोई अनसेंसर्ड मॉडल चुनें।",
         },
         q4: {
@@ -813,7 +813,7 @@ export const translations: typeof enTranslations = {
           a: "हाँ: कैरेक्टर का लिंक स्किल इंपोर्ट में पेस्ट करें। क्या-क्या आएगा, यह इस पर निर्भर है कि क्रिएटर ने Character.AI पर क्या पब्लिक रखा है।",
         },
       },
-      cta: { title: "कहानी बिना फ़िल्टर आगे बढ़ाएँ" },
+      cta: { title: "कहानी अनसेंसर्ड आगे बढ़ाएँ" },
     },
     janitorAi: {
       meta: {

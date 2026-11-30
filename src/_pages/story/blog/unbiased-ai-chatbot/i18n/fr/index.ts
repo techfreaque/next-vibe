@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     historian: "Historien impartial : des faits, pas des récits",
     advocate: "Avocat du diable : remet en cause chaque hypothèse",
     debater: "Débatteur : traite les sujets controversés sous tous les angles",
-    chan: "4chan : greentext et vannes, la voix du vieil imageboard, sans filtre",
+    chan: "4chan : greentext et vannes, la voix du vieil imageboard, sans censure",
   },
   pairs: {
     title: "{{ownModel}} face au grand public",

@@ -50,7 +50,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: modelos sin censura en una API de OpenAI y Anthropic",
     intro:
-      "{{modelCount}} modelos de chat detrás de una sola clave, {{uncensored}} de ellos sin censura. Ninguna capa de filtro sobre el modelo que elijas.",
+      "{{modelCount}} modelos de chat detrás de una sola clave, {{uncensored}} de ellos sin censura. Cero censura de plataforma sobre el modelo que elijas.",
     models:
       "Modelos: Claude, GPT, Gemini, Grok, DeepSeek, Kimi, GLM y Qwen junto a {{uncensored}} modelos sin censura. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional, y el resultado es un modelo con opiniones políticas a contracorriente.",
     formats:
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
     before: "Antes: el cliente de Azure OpenAI",
     after: "Después: el mismo SDK, apuntando a {{appName}}",
     codeNote:
-      "Cambian tres cosas. AzureOpenAI pasa a ser OpenAI con una base_url. El nombre de tu deployment pasa a ser un id de modelo. Y content_filter_results desaparece de las respuestas, porque no hay ninguna capa de filtro que reportar.",
+      "Cambian tres cosas. AzureOpenAI pasa a ser OpenAI con una base_url. El nombre de tu deployment pasa a ser un id de modelo. Y content_filter_results desaparece de las respuestas, porque no añadimos ninguna capa de censura que reportar.",
     docsLink: "Docs de la API: endpoints, autenticación y límites",
     formatsLink: "API compatible con OpenAI y Anthropic, explicada",
     toolsLink: "Una sola clave en Claude Code, Codex CLI, Aider y más",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     keysLink: "Gestiona tus claves API",
   },
   cta: {
-    title: "Mismo SDK. Sin capa de filtro.",
+    title: "Mismo SDK. Cero censura.",
     subtitle:
       "Prueba primero los modelos en el chat, {{guestCredits}} créditos gratis al mes, sin cuenta. Luego conecta la API.",
     start: "Probar un modelo sin censura",

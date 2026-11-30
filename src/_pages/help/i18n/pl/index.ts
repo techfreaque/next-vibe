@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           title: "Czat AI bez cenzury",
-          body: "Które modele odpowiadają bez filtrów dużych firm i jak zacząć.",
+          body: "Które modele odpowiadają bez cenzury dużych firm i jak zacząć.",
         },
         skills: {
           title: "Umiejętności",

@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     successMessage:
       "आपका पासवर्ड रीसेट हो गया है। सब तैयार है। लॉग इन करें और वहीं से शुरू करें जहाँ छोड़ा था।",
     loginButton: "{{appName}} में लॉग इन करें",
-    promoText: "{{modelCount}} AI मॉडल। कोई फ़िल्टर नहीं। कोई भाषण नहीं।",
+    promoText: "{{modelCount}} AI मॉडल। अनसेंसर्ड। कोई लेक्चर नहीं।",
     securityWarning:
       "आपने पासवर्ड रीसेट नहीं किया? तुरंत सपोर्ट से संपर्क करें। आपका अकाउंट खतरे में हो सकता है।",
   },

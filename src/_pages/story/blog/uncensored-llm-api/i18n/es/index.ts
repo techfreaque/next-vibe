@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     abliterated:
       "Abliterado: un modelo convencional o abierto al que se le ha quitado de los pesos el comportamiento de negativa. Mismo entrenamiento, mismo conocimiento, misma visión del mundo. Solo responde. La opción por defecto para la mayoría de las apps.",
     fineTuned:
-      "Ajustado: un modelo abierto entrenado además con datos sin filtrar. Suele ser más suelto en el tono, popular para ficción y roleplay.",
+      "Ajustado: un modelo abierto entrenado además con datos sin censura. Suele ser más suelto en el tono, popular para ficción y roleplay.",
     own: "{{ownModel}}: entrenado con libros y documentos prohibidos en el internet convencional. El resultado es un modelo con opiniones políticas contrarias. Úsalo cuando quieras las posturas que los modelos convencionales no dan.",
     link: "Abliterado, ajustado o con visión propia: la explicación completa",
   },
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
   },
   noFilter: {
     title:
-      "API LLM sin filtro de contenido: qué significa de verdad desactivado",
+      "APIs LLM en la nube con filtros desactivados: qué significa de verdad",
     intro:
       "Todas las grandes nubes te dejan bajar un filtro. Ninguna elimina los rechazos entrenados del modelo ni su política de uso.",
     vertex:
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       a: "OpenUncensored, Refuseless, NEAR AI Cloud, NanoGPT, Venice y {{appName}} sirven pesos abliterados en una API compatible con OpenAI. Los routers son los más baratos por token. {{appName}} añade modelos convencionales, medios y un chat web con la misma clave.",
     },
     noFilter: {
-      q: "¿Existe una API LLM sin filtro de contenido?",
+      q: "¿Puedo desactivar los filtros de contenido en APIs LLM en la nube?",
       a: "Bedrock sin Guardrail y Gemini con los ajustes de seguridad en OFF no añaden ninguna capa de filtro, pero sus modelos mantienen rechazos entrenados y sus políticas prohíben el contenido sexual. Azure necesita una solicitud aprobada para desactivar los filtros. Para modelos que no rechazan, usa pesos abliterados o fine-tuned: alojados aquí o en los routers de arriba, o en tus propias GPU.",
     },
     vertex: {

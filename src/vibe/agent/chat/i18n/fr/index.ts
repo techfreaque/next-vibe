@@ -521,7 +521,7 @@ export const translations: typeof enTranslations = {
       dolphinLlama3_70B:
         "Dolphin Llama 3 70B - Grand modèle de langage non censuré basé sur Llama 3",
       veniceUncensored:
-        "Venice Uncensored 1.1 - Le modèle le plus non censuré, avec appel d'outils. Conçu pour une liberté créative maximale et des échanges authentiques. Idéal pour l'exploration libre, le jeu de rôle et le dialogue sans filtre, avec un minimum de restrictions.",
+        "Venice Uncensored 1.1 - Le modèle le plus non censuré, avec appel d'outils. Conçu pour une liberté créative maximale et des échanges authentiques. Idéal pour l'exploration libre, le jeu de rôle et le dialogue sans censure, avec un minimum de restrictions.",
       claudeOpus45:
         "Claude Opus 4.5 - Le Claude le plus puissant, au raisonnement et à la créativité exceptionnels",
       claudeOpus46:

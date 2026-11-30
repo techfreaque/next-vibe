@@ -358,7 +358,7 @@ export const translations = {
       chat: "Chat",
       think: "Think",
       create: "Create",
-      unfiltered: "Unfiltered",
+      unfiltered: "Uncensored",
     },
     // Tuning toggles
     effort: "Effort",
@@ -1281,8 +1281,7 @@ export const translations = {
         "GLM 4.5v: vision-capable multimodal model with large context window",
       kimiK2_6:
         "Kimi K2.6: Long-horizon coding, UI/UX generation, and multi-agent orchestration with swarm architecture",
-      uncensoredLmV11:
-        "Uncensored language model without content filtering: premium model",
+      uncensoredLmV11: "Fully uncensored language model: premium model",
       freedomgptLiberty:
         "FreedomGPT Liberty: Uncensored AI model focused on free expression and creative content",
       gabAiArya:

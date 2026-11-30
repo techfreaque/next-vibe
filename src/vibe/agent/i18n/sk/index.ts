@@ -1459,7 +1459,7 @@ export const translations: typeof enTranslations = {
         dolphinLlama3_70B:
           "Dolphin Llama 3 70B je veľký jazykový model bez cenzúry založený na Llama 3.",
         veniceUncensored:
-          "Model bez cenzúry od Venice vychádza z Dolphin Mistral 24B. Má veľmi nízku mieru odmietania, hodí sa na fikciu a voľné rozhovory bez filtrov. Prijíma obrázky, má kontext 128 000 tokenov a stojí málo. Doladenie odstránilo odmietanie odpovedí, no zachovalo pohľad modelu Mistral pri politike a temných scénach. Odlišný pohľad ponúka UncensoredLM. Na programovanie a náročnú analýzu je vhodnejší Qwen 3.6 Plus Uncensored.",
+          "Model bez cenzúry od Venice vychádza z Dolphin Mistral 24B. Má veľmi nízku mieru odmietania, hodí sa na fikciu a voľné rozhovory bez cenzúry. Prijíma obrázky, má kontext 128 000 tokenov a stojí málo. Doladenie odstránilo odmietanie odpovedí, no zachovalo pohľad modelu Mistral pri politike a temných scénach. Odlišný pohľad ponúka UncensoredLM. Na programovanie a náročnú analýzu je vhodnejší Qwen 3.6 Plus Uncensored.",
         veniceUncensoredRoleplay:
           "Model od Venice s 24 miliardami parametrov, doladený na hranie rolí bez odmietania. Postavy si držia spôsob reči aj počas dlhých príbehov, ktoré model neprerušuje poučovaním. Prijíma obrázky a má kontext 128 000 tokenov. Zachováva pohľad základného modelu. UncensoredLM ide ďalej pri najtemnejších a tabuizovaných témach. Tento model vyniká v dlhých príbehoch a práci s obrázkami. Na analýzu a programovanie vyberte iný model.",
         gemma4Uncensored:
@@ -1467,21 +1467,21 @@ export const translations: typeof enTranslations = {
         qwen36PlusUncensored:
           "Model Qwen 3.6 Plus od Alibaby s odstráneným odmietaním cez Venice. Patrí medzi najsilnejšie modely bez cenzúry na programovanie a analýzu. Spracúva obrázky, volá nástroje a má kontext 256 000 tokenov. Zachováva pohľad pôvodného modelu. Odlišný politický pohľad ponúka UncensoredLM. Stojí viac ako modely Flash. Ďalšou výkonnou možnosťou je GLM 5.3 Uncensored s kontextom 1 milión tokenov a textovým vstupom.",
         glm47FlashHeretic:
-          "GLM 4.7 Flash s odstráneným odmietaním. Odpovedá rýchlo, volá nástroje a jedna správa stojí pár centov. Hodí sa na četovanie bez filtrov aj tvorivé písanie. Tréning a pohľad základného GLM zostali rovnaké. Pri dôkladnej analýze je slabší. Novší a schopnejší GLM 5.3 Flash Uncensored stojí o niečo viac.",
+          "GLM 4.7 Flash s odstráneným odmietaním. Odpovedá rýchlo, volá nástroje a jedna správa stojí pár centov. Hodí sa na četovanie bez cenzúry aj tvorivé písanie. Tréning a pohľad základného GLM zostali rovnaké. Pri dôkladnej analýze je slabší. Novší a schopnejší GLM 5.3 Flash Uncensored stojí o niečo viac.",
         glm53Abliterated:
           "Plný GLM 5.3 s odmietaním odstráneným z váh od Abliteration.ai. Ponúka špičkové uvažovanie, volanie nástrojov a kontext 1 milión tokenov. Zachováva pohľad a rámec základného modelu GLM.",
         deepseekV41FlashAbliterated:
           "DeepSeek V4.1 Flash bez odmietania od Abliteration.ai. Model MoE s 552 miliardami parametrov zvláda náročné uvažovanie, spracúva obrázky a volá nástroje. Kontext má 1 milión tokenov. Zachováva pohľad základného modelu DeepSeek.",
         mimoV26FlashAbliterated:
-          "MiMo V2.6 Flash od Xiaomi s odstráneným odmietaním. Je rýchly, spracúva obrázky, volá nástroje a má kontext 1 milión tokenov. Hodí sa na veľké množstvo úloh bez filtrov. Rýchlosť uprednostňuje pred hĺbkou a zachováva pohľad základného modelu. Pri podobných úlohách stojí viac ako dvojnásobok ceny GLM 5.3 Flash Uncensored.",
+          "MiMo V2.6 Flash od Xiaomi s odstráneným odmietaním. Je rýchly, spracúva obrázky, volá nástroje a má kontext 1 milión tokenov. Hodí sa na veľké množstvo úloh bez cenzúry. Rýchlosť uprednostňuje pred hĺbkou a zachováva pohľad základného modelu. Pri podobných úlohách stojí viac ako dvojnásobok ceny GLM 5.3 Flash Uncensored.",
         glm53Uncensored:
           "Plný model GLM 5.3 od Z.AI s odstráneným odmietaním. Silná voľba bez cenzúry na programovanie, dlhé texty, analýzu a volanie nástrojov. Kontext má 1 milión tokenov. Pri politike zachováva pohľad základného GLM. Názory mimo hlavného prúdu ponúka UncensoredLM. Model je experimentálny, spracúva len text a je pomalší ako modely Flash. Na bežné úlohy je rýchlejší a lacnejší GLM 5.3 Flash Uncensored.",
         glm53FlashUncensored:
-          "GLM 5.3 Flash od Z.AI s odstráneným odmietaním a architektúrou MoE s 320 miliardami parametrov. Je rýchly, lacný, spracúva obrázky a volá nástroje. Kontext má 1 milión tokenov. Hodí sa na každodennú prácu bez filtrov a zachováva pohľad základného GLM aj pri politike. Odlišný pohľad ponúka UncensoredLM. Pri najťažších úlohách uvažovania zvoľte plný GLM 5.3 Uncensored.",
+          "GLM 5.3 Flash od Z.AI s odstráneným odmietaním a architektúrou MoE s 320 miliardami parametrov. Je rýchly, lacný, spracúva obrázky a volá nástroje. Kontext má 1 milión tokenov. Hodí sa na každodennú prácu bez cenzúry a zachováva pohľad základného GLM aj pri politike. Odlišný pohľad ponúka UncensoredLM. Pri najťažších úlohách uvažovania zvoľte plný GLM 5.3 Uncensored.",
         veniceLustifyV8:
           "Variant SDXL od Venice.ai doladený na fotorealistický obsah pre dospelých. Obrázky nerozmazáva a neodmieta zadania. Patrí medzi najlacnejšie obrazové modely. Silnou stránkou je zobrazenie ľudského tela. V textoch v obrázkoch, zložitých scénach a rozmanitosti štýlov je slabší než Chroma.",
         veniceChroma:
-          "Model s otvorenými váhami od Venice.ai vychádza z FLUX.1 schnell a bol pretrénovaný bez obsahového filtra. Zvláda dlhé zadania a rôzne výtvarné štýly vrátane explicitného obsahu. Cena za obrázok je nízka. Lustify v8 je viac zameraný na fotorealistickú nahotu. Tento model prijíma len text. Na úpravu existujúceho obrázka použite Qwen Edit Uncensored.",
+          "Model s otvorenými váhami od Venice.ai vychádza z FLUX.1 schnell a bol pretrénovaný bez cenzúry. Zvláda dlhé zadania a rôzne výtvarné štýly vrátane explicitného obsahu. Cena za obrázok je nízka. Lustify v8 je viac zameraný na fotorealistickú nahotu. Tento model prijíma len text. Na úpravu existujúceho obrázka použite Qwen Edit Uncensored.",
         veniceQwenEdit:
           "Model od Venice.ai na úpravu obrázkov bez cenzúry vychádza z radu Qwen od Alibaby. Pridajte referenčný obrázok a pokyn na výmenu prvkov, zmenu štýlu, oblečenia alebo celej scény. Model obrázky nerozmazáva ani neodmieta pokyny. Stojí viac ako Chroma alebo Lustify v8, ktoré tvoria obrázky len z textu.",
         veniceFireredImageEdit:
@@ -1887,7 +1887,7 @@ export const translations: typeof enTranslations = {
         qwen38Flash:
           "Rýchly Qwen od Alibaby prijíma text, obrázky a video. Rýchlo odpovedá, dobre programuje a volá nástroje. Má kontext 1 milión tokenov, nízku cenu a miernejšie filtre. Hodí sa na každodenné úlohy. Ťažké problémy lepšie zvládne Qwen 4 Max.",
         glm53:
-          "Základný GLM-5.3 od Z.AI dobre uvažuje, programuje a volá nástroje za nízku cenu. Spracúva len text, má kontext 1 milión tokenov a miernejšie filtre. Patrí medzi najlacnejšie výkonné modely. Variant GLM 5.3 Uncensored je bez odmietania.",
+          "Základný GLM-5.3 od Z.AI dobre uvažuje, programuje a volá nástroje za nízku cenu. Spracúva len text, má kontext 1 milión tokenov a miernejšie filtre. Patrí medzi najlacnejšie výkonné modely. GLM 5.3 Uncensored je variant bez cenzúry.",
         glm53Flash:
           "Rýchly GLM od Z.AI prijíma text, obrázky a video, programuje a volá nástroje. Má kontext 1 milión tokenov a miernejšie filtre. Je určený na veľké množstvo požiadaviek za nízku cenu. GLM-5.3 stojí rovnako a uvažuje dôkladnejšie. Flash vyniká rýchlosťou a podporou médií.",
         mimoV26Pro:
@@ -1909,7 +1909,7 @@ export const translations: typeof enTranslations = {
         metaMuseEmber:
           "Najmenší Muse od Meta je určený na opakujúce sa úlohy agentov, napríklad volanie nástrojov, smerovanie, získavanie údajov a krátky čet. Prijíma text, obrázky, video a zvuk, má kontext 1 milión tokenov a miernejšie filtre než bežní poskytovatelia. Na svoju veľkosť dobre pracuje s nástrojmi a počítačom, no slabšie zvláda náročné programovanie a uvažovanie. Stojí rovnako ako GPT-6 Luna a Claude Haiku 5.5. Pri zadaniach nad 200 000 tokenov je sadzba trojnásobná.",
         veniceDeepseekV41FlashUncensored:
-          "DeepSeek V4.1 Flash s odstráneným odmietaním cez Venice. Zvláda programovanie, analýzu, fikciu a hranie rolí bez poučovania. Prijíma obrázky, volá nástroje, má kontext 1 milión tokenov a nízku cenu. Tréning a pohľad pôvodného modelu zostali, takže ovplyvňujú politické odpovede a môžu zjemniť najtemnejšie scény. Odlišný pohľad ponúka UncensoredLM. Táto verzia stojí približne štvornásobok ceny bežného DeepSeek V4.1 Flash. Lacnejšia alternatíva bez odmietania je GLM 5.3 Flash Uncensored.",
+          "DeepSeek V4.1 Flash s odstráneným odmietaním cez Venice. Zvláda programovanie, analýzu, fikciu a hranie rolí bez poučovania. Prijíma obrázky, volá nástroje, má kontext 1 milión tokenov a nízku cenu. Tréning a pohľad pôvodného modelu zostali, takže ovplyvňujú politické odpovede a môžu zjemniť najtemnejšie scény. Odlišný pohľad ponúka UncensoredLM. Táto verzia stojí približne štvornásobok ceny bežného DeepSeek V4.1 Flash. Lacnejšia alternatíva bez cenzúry je GLM 5.3 Flash Uncensored.",
         drummerArtemis31b:
           "Gemma 4 31B doladený autorom TheDrummer na hranie rolí a fikciu. Zachováva spôsob reči postáv a píše živé temné aj explicitné scény pre dospelých bez odmietania. Prijíma obrázky, volá nástroje a má kontext 262 000 tokenov. V programovaní a náročnej analýze je slabý. Ide o komunitný model na jedinom hostiteľovi NanoGPT, preto môže byť chvíľami nedostupný. Stojí zhruba pätinu ceny Venice Role Play Uncensored. Keď príbeh potrebuje dôslednejšiu logiku, zvoľte DeepSeek V4.1 Flash Uncensored.",
         hermes4405b:
@@ -2639,22 +2639,22 @@ export const translations: typeof enTranslations = {
         elevenlabsAdamTurbo:
           "ElevenLabs Adam Turbo. Rovnaký hlas na v4 Turbo. Polovičná cena a takmer okamžitý výstup.",
         kokoroBella:
-          "Kokoro Bella. Model s otvorenými váhami a 82 miliónmi parametrov. Má srdečný americký ženský hlas a funguje bez obsahového filtra.",
+          "Kokoro Bella. Model s otvorenými váhami a 82 miliónmi parametrov. Má srdečný americký ženský hlas a funguje bez cenzúry.",
         qwen3Ryan:
           "Ryan číta nahlas v 10 jazykoch vrátane nemčiny pomocou otvoreného hlasového modelu Qwen3.",
         orpheusTara: "Tara číta po anglicky s výrazným tempom a intonáciou.",
         kokoroSarah:
-          "Kokoro Sarah. Model s otvorenými váhami a 82 miliónmi parametrov. Má jasný americký ženský hlas a funguje bez obsahového filtra.",
+          "Kokoro Sarah. Model s otvorenými váhami a 82 miliónmi parametrov. Má jasný americký ženský hlas a funguje bez cenzúry.",
         kokoroNicole:
-          "Kokoro Nicole. Model s otvorenými váhami a 82 miliónmi parametrov. Má jemný, nenápadný ženský hlas a funguje bez obsahového filtra.",
+          "Kokoro Nicole. Model s otvorenými váhami a 82 miliónmi parametrov. Má jemný, nenápadný ženský hlas a funguje bez cenzúry.",
         kokoroAdam:
-          "Kokoro Adam. Model s otvorenými váhami a 82 miliónmi parametrov. Má vyrovnaný americký mužský hlas a funguje bez obsahového filtra.",
+          "Kokoro Adam. Model s otvorenými váhami a 82 miliónmi parametrov. Má vyrovnaný americký mužský hlas a funguje bez cenzúry.",
         kokoroMichael:
-          "Kokoro Michael. Model s otvorenými váhami a 82 miliónmi parametrov. Má sebavedomý americký mužský hlas a funguje bez obsahového filtra.",
+          "Kokoro Michael. Model s otvorenými váhami a 82 miliónmi parametrov. Má sebavedomý americký mužský hlas a funguje bez cenzúry.",
         kokoroEmma:
-          "Kokoro Emma. Model s otvorenými váhami a 82 miliónmi parametrov. Má britský ženský hlas a funguje bez obsahového filtra.",
+          "Kokoro Emma. Model s otvorenými váhami a 82 miliónmi parametrov. Má britský ženský hlas a funguje bez cenzúry.",
         kokoroGeorge:
-          "Kokoro George. Model s otvorenými váhami a 82 miliónmi parametrov. Má britský mužský hlas a funguje bez obsahového filtra.",
+          "Kokoro George. Model s otvorenými váhami a 82 miliónmi parametrov. Má britský mužský hlas a funguje bez cenzúry.",
         voxtralPaul:
           "Prečítajte anglický text nahlas Paulovým neutrálnym hlasom pomocou modelu Voxtral Mini.",
         inworldAshley:

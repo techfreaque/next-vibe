@@ -1451,7 +1451,7 @@ export const translations = {
         dolphinLlama3_70B:
           "Dolphin Llama 3 70B - Uncensored large language model based on Llama 3",
         veniceUncensored:
-          "Venice's own uncensored model, Dolphin Mistral 24B in a Venice edition. Among the lowest refusal rates anywhere: fiction, open-ended unfiltered talk. Reads images, 128K context, cheap. A decensoring fine-tune: refusals gone, Mistral's worldview still there on politics and the darkest scenes. For a different worldview, take UncensoredLM. Weak at code and heavy analysis. For that, take Qwen 3.6 Plus Uncensored.",
+          "Venice's own uncensored model, Dolphin Mistral 24B in a Venice edition. Among the lowest refusal rates anywhere: fiction, open-ended uncensored talk. Reads images, 128K context, cheap. A decensoring fine-tune: refusals gone, Mistral's worldview still there on politics and the darkest scenes. For a different worldview, take UncensoredLM. Weak at code and heavy analysis. For that, take Qwen 3.6 Plus Uncensored.",
         veniceUncensoredRoleplay:
           "Venice's 24B model tuned for roleplay, with refusals trained out. Characters hold their voice across long campaigns, with no moral break mid-story. Reads images, 128K context. Refusals removed, base worldview kept, so for the darkest and most taboo material UncensoredLM goes further; this one wins on long campaigns and image input. A storyteller, not an assistant, so skip it for analysis or code.",
         gemma4Uncensored:
@@ -1459,21 +1459,21 @@ export const translations = {
         qwen36PlusUncensored:
           "Alibaba's Qwen 3.6 Plus reasoning model with the refusals removed, served by Venice. One of the strongest coders and analysts in the uncensored set. Reads images, calls tools, 256K context. It no longer refuses, but Qwen's training and worldview stay; for a different take on politics, UncensoredLM has its own. Costs more than the flash models. GLM 5.3 Uncensored is the other heavy hitter, with 1M context but text only.",
         glm47FlashHeretic:
-          "An abliterated GLM 4.7 Flash: refusal behavior stripped out, so it answers instead of lecturing. Pennies per message, fast, calls tools, good for unfiltered chat and creative writing. Same training, same worldview as base GLM: it just stops dodging. Weak at deep analysis. GLM 5.3 Flash Uncensored is the newer, smarter uncensored pick for a bit more.",
+          "An abliterated GLM 4.7 Flash: refusal behavior stripped out, so it answers instead of lecturing. Pennies per message, fast, calls tools, good for uncensored chat and creative writing. Same training, same worldview as base GLM: it just stops dodging. Weak at deep analysis. GLM 5.3 Flash Uncensored is the newer, smarter uncensored pick for a bit more.",
         glm53Abliterated:
           "Full GLM 5.3 with the refusals cut out of the weights by Abliteration.ai. Frontier reasoning, tools, 1M context. The heavy hitter. No refusals, but base GLM's training and framing remain.",
         deepseekV41FlashAbliterated:
           "Abliteration.ai's refusal-free DeepSeek V4.1 Flash. 552B MoE, reasons hard, reads images, calls tools. 1M context. It stops saying no; DeepSeek's own framing stays.",
         mimoV26FlashAbliterated:
-          "Xiaomi's MiMo V2.6 Flash with the refusal direction ablated. Fast, reads images, calls tools, 1M context. Good for high-volume unfiltered work, but it trades depth for speed, and the base model's worldview stays. Costs more than twice as much as GLM 5.3 Flash Uncensored, which covers similar ground.",
+          "Xiaomi's MiMo V2.6 Flash with the refusal direction ablated. Fast, reads images, calls tools, 1M context. Good for high-volume uncensored work, but it trades depth for speed, and the base model's worldview stays. Costs more than twice as much as GLM 5.3 Flash Uncensored, which covers similar ground.",
         glm53Uncensored:
           "The full GLM 5.3 reasoning model from Z.AI with its refusals removed. The heavy hitter of the uncensored set: code, long-form writing, analysis and tools, 1M context. Refusals removed, worldview untouched: on politics it answers in base GLM's framing. For political takes against the mainstream, take UncensoredLM. Text only, slower than the flash models, still experimental. GLM 5.3 Flash Uncensored is the cheaper, faster everyday option.",
         glm53FlashUncensored:
-          "Z.AI's GLM 5.3 Flash with the refusals removed: a 320B mixture-of-experts. Fast, cheap, reads images, calls tools, 1M context. The daily driver for unfiltered work. It stops dodging, but base GLM's training and worldview stay, politics included; UncensoredLM is the one with a different worldview. For the hardest reasoning, step up to the full GLM 5.3 Uncensored.",
+          "Z.AI's GLM 5.3 Flash with the refusals removed: a 320B mixture-of-experts. Fast, cheap, reads images, calls tools, 1M context. The daily driver for uncensored work. It stops dodging, but base GLM's training and worldview stay, politics included; UncensoredLM is the one with a different worldview. For the hardest reasoning, step up to the full GLM 5.3 Uncensored.",
         veniceLustifyV8:
           "An SDXL checkpoint tuned for photoreal adult imagery, served by Venice.ai. Uncensored: no blur, no refusals. Among the cheapest image models we offer. Built for bodies and skin, not for text in images, complex scenes or art styles; Chroma has more artistic range.",
         veniceChroma:
-          "An open-weight model built on FLUX.1 schnell and retrained without content filtering, served by Venice.ai. Handles long prompts and a wide range of art styles, explicit content included. Cheap per image. Less specialized in photoreal nudity than Lustify v8, and text in only, so use Qwen Edit Uncensored to rework an existing image.",
+          "An open-weight model built on FLUX.1 schnell and retrained uncensored, served by Venice.ai. Handles long prompts and a wide range of art styles, explicit content included. Cheap per image. Less specialized in photoreal nudity than Lustify v8, and text in only, so use Qwen Edit Uncensored to rework an existing image.",
         veniceQwenEdit:
           "Uncensored image editing built on Alibaba's Qwen image-edit model, served by Venice.ai. Give it a reference image and an instruction: swap elements, restyle, change outfits, rework the scene. No blur, no refusals. Costs more than Chroma or Lustify v8, which only generate from text.",
         veniceFireredImageEdit:
@@ -1880,7 +1880,7 @@ export const translations = {
         qwen38Flash:
           "Alibaba's fast Qwen. Text, images and video in, quick answers out, decent coding, calls tools, 1M context. Budget price, lighter filters. A daily driver, not a deep thinker. Qwen 4 Max takes the hard problems.",
         glm53:
-          "Z.AI's GLM-5.3 foundation model. Strong reasoning and code for pennies, calls tools, 1M context. Text only, lighter filters. Among the cheapest smart models in the catalog. Want zero refusals? GLM 5.3 Uncensored is the unfiltered variant.",
+          "Z.AI's GLM-5.3 foundation model. Strong reasoning and code for pennies, calls tools, 1M context. Text only, lighter filters. Among the cheapest smart models in the catalog. Want zero refusals? GLM 5.3 Uncensored is the uncensored variant.",
         glm53Flash:
           "Z.AI's fast GLM. Reads text, images and video, codes, calls tools, 1M context. Built for high-volume work at a budget price, with lighter filters. Lighter on reasoning than GLM-5.3, which costs the same, so pick Flash for media input and speed.",
         mimoV26Pro:
@@ -1902,7 +1902,7 @@ export const translations = {
         metaMuseEmber:
           "Meta's smallest Muse, built for the work agents repeat all day: tool calls, routing, data extraction and quick chat. Reads text, images, video and audio, 1M context, lighter filters than the mainstream labs. Strong at tool use and computer tasks for its size, shallow on hard coding and deep reasoning. Same price as GPT-6 Luna and Claude Haiku 5.5, rising threefold for prompts over 200K tokens.",
         veniceDeepseekV41FlashUncensored:
-          "DeepSeek V4.1 Flash with the refusals removed, served by Venice. Real coding and analysis plus fiction and roleplay, no lectures. Reads images, calls tools, 1M context, cheap. Same training, same worldview: DeepSeek's framing still shapes political answers and can soften the darkest scenes. UncensoredLM brings a different worldview. Around four times the price of plain DeepSeek V4.1 Flash. GLM 5.3 Flash Uncensored is the cheaper unfiltered alternative.",
+          "DeepSeek V4.1 Flash with the refusals removed, served by Venice. Real coding and analysis plus fiction and roleplay, no lectures. Reads images, calls tools, 1M context, cheap. Same training, same worldview: DeepSeek's framing still shapes political answers and can soften the darkest scenes. UncensoredLM brings a different worldview. Around four times the price of plain DeepSeek V4.1 Flash. GLM 5.3 Flash Uncensored is the cheaper uncensored alternative.",
         drummerArtemis31b:
           "TheDrummer's Gemma 4 31B finetune for roleplay and fiction. Holds a character, writes grimdark and explicit adult scenes without refusing, and keeps the prose vivid instead of sanitised. Reads images, calls tools, 262K context. Weak at coding and hard analysis: a storyteller, not a reasoner. A community finetune on a single NanoGPT host, so it can drop out briefly. Roughly a fifth of the price of Venice Role Play Uncensored. When the story needs real logic, DeepSeek V4.1 Flash Uncensored is the smarter pick.",
         hermes4405b:
@@ -2626,23 +2626,23 @@ export const translations = {
         elevenlabsAdamTurbo:
           "ElevenLabs Adam Turbo - Same voice on v4 Turbo. Half the price, near-instant replies.",
         kokoroBella:
-          "Kokoro Bella - Open-weight 82M model, warm American female voice. No content filter.",
+          "Kokoro Bella - Open-weight 82M model, warm American female voice. Uncensored.",
         qwen3Ryan:
           "Ryan reads aloud in 10 languages, including German, with the open Qwen3 voice model.",
         orpheusTara:
           "Tara reads English with expressive pacing and vocal cues.",
         kokoroSarah:
-          "Kokoro Sarah - Open-weight 82M model, clear American female voice. No content filter.",
+          "Kokoro Sarah - Open-weight 82M model, clear American female voice. Uncensored.",
         kokoroNicole:
-          "Kokoro Nicole - Open-weight 82M model, soft low-key female voice. No content filter.",
+          "Kokoro Nicole - Open-weight 82M model, soft low-key female voice. Uncensored.",
         kokoroAdam:
-          "Kokoro Adam - Open-weight 82M model, steady American male voice. No content filter.",
+          "Kokoro Adam - Open-weight 82M model, steady American male voice. Uncensored.",
         kokoroMichael:
-          "Kokoro Michael - Open-weight 82M model, confident American male voice. No content filter.",
+          "Kokoro Michael - Open-weight 82M model, confident American male voice. Uncensored.",
         kokoroEmma:
-          "Kokoro Emma - Open-weight 82M model, British female voice. No content filter.",
+          "Kokoro Emma - Open-weight 82M model, British female voice. Uncensored.",
         kokoroGeorge:
-          "Kokoro George - Open-weight 82M model, British male voice. No content filter.",
+          "Kokoro George - Open-weight 82M model, British male voice. Uncensored.",
         voxtralPaul:
           "Read English text aloud in Paul’s neutral voice with Voxtral Mini.",
         inworldAshley:

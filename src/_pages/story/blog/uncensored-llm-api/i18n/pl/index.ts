@@ -66,7 +66,7 @@ export const translations: typeof enTranslations = {
     abliterated:
       "Abliterowany: model z głównego nurtu albo otwarty, z wyciętym z wag odruchem odmowy. Ten sam trening, ta sama wiedza, ten sam światopogląd. Po prostu odpowiada. Domyślny wybór dla większości aplikacji.",
     fineTuned:
-      "Dostrojony: otwarty model douczony na niefiltrowanych danych. Często luźniejszy w tonie, popularny w fikcji i roleplayu.",
+      "Dostrojony: otwarty model douczony na niecenzurowanych danych. Często luźniejszy w tonie, popularny w fikcji i roleplayu.",
     own: "{{ownModel}}: trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi. Wybierz go, gdy chcesz stanowisk, których mainstream nie poda.",
     link: "Abliterowany, dostrojony czy z własnym światopoglądem: pełne wyjaśnienie",
   },
@@ -101,7 +101,8 @@ export const translations: typeof enTranslations = {
       "Uczciwa ocena: w cenie wygrywają routery. OpenUncensored i Refuseless sprzedają GLM 5.3 Flash i DeepSeek V4.1 Flash abliterated po $0.12 za wejście. Nasza cena z listy zawiera marżę {{markup}}%. Płacisz ją za jeden klucz do modeli bez cenzury, otwartych i z głównego nurtu, za media, format Anthropic i czat, z którego może korzystać twój zespół.",
   },
   noFilter: {
-    title: "API LLM bez filtra treści: co naprawdę znaczy wyłączony",
+    title:
+      "Chmurowe API LLM z wyłączonymi filtrami: co naprawdę znaczy wyłączony",
     intro:
       "Każda duża chmura pozwala obniżyć filtr. Żadna nie usuwa wyuczonych odmów modelu ani jego polityki użytkowania.",
     vertex:
@@ -153,7 +154,7 @@ export const translations: typeof enTranslations = {
       a: "OpenUncensored, Refuseless, NEAR AI Cloud, NanoGPT, Venice i {{appName}} serwują abliterowane wagi przez API zgodne z OpenAI. Routery są najtańsze za token. {{appName}} dokłada modele z głównego nurtu, media i czat w przeglądarce pod tym samym kluczem.",
     },
     noFilter: {
-      q: "Czy jest API LLM bez filtra treści?",
+      q: "Czy mogę wyłączyć filtry treści w chmurowych API LLM?",
       a: "Bedrock bez Guardrail i Gemini z safety settings na OFF nie dodają warstwy filtra, ale ich modele zachowują wyuczone odmowy, a polityki zakazują treści seksualnych. Azure wymaga zatwierdzonego wniosku, by wyłączyć filtry. Dla modeli, które nie odmawiają, użyj wag abliterowanych lub dostrojonych: hostowanych tutaj, na routerach powyżej albo na własnych GPU.",
     },
     vertex: {

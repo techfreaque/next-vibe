@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
     meta: "{{lastUsed}} · Vytvorené {{created}}",
     uncensoredLabel: "Povoliť modely bez cenzúry pre moje kľúče",
     uncensoredHint:
-      "Mám aspoň 18 rokov a beriem na vedomie, že modely bez cenzúry môžu vytvárať urážlivý, nepravdivý, nebezpečný, nezákonný alebo škodlivý obsah bez filtrovania. Zodpovedám za jeho použitie. Bez potvrdenia vrátia ID modelov bez cenzúry HTTP 403.",
+      "Mám aspoň 18 rokov a beriem na vedomie, že modely bez cenzúry môžu vytvárať urážlivý, nepravdivý, nebezpečný, nezákonný alebo škodlivý obsah. Zodpovedám za jeho použitie. Bez potvrdenia vrátia ID modelov bez cenzúry HTTP 403.",
     uncensoredFailed: "Uloženie zlyhalo. Skús znova.",
     billingNote:
       "Bez pevného limitu požiadaviek. Platíš za každé volanie zo svojich kreditov, s veľkorysou ochranou proti zneužitiu. Ak nemáš kredity, API vráti HTTP 402. Streamovanie funguje vo všetkých koncových bodoch.",

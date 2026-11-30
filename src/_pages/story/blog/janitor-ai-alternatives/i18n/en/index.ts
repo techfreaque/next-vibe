@@ -39,7 +39,7 @@ export const translations = {
     price: "From {{subPrice}}/month",
     title: "{{appName}} for scenes you want to write your way",
     models:
-      "We run {{appName}}. Its catalog lists {{modelCount}} chat models, including {{uncensored}} uncensored options. Before using an uncensored model, guests and account holders must personally confirm they are 18 or older and accept unfiltered output. They can withdraw consent in settings.",
+      "We run {{appName}}. Its catalog lists {{modelCount}} chat models, including {{uncensored}} uncensored options. Before using an uncensored model, guests and account holders must personally confirm they are 18 or older and accept uncensored output. They can withdraw consent in settings.",
     example: "One of the available uncensored models is {{ownModel}}.",
     skills:
       "The Roleplay skill asks the model to stay in character and leave your character’s actions to you. Thea and Hermes are built-in companion skills for an ongoing conversation. If you just want a ready-made cast to browse, Janitor’s character directory is the easier starting point.",

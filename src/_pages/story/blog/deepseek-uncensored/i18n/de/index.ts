@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
       "DeepSeek woanders laufen zu lassen entfernt den App-Filter. Nur ein veränderter Build entfernt die Verweigerungen, die im Modell selbst stecken.",
   },
   ways: {
-    title: "Drei Wege zu DeepSeek ohne Filter",
+    title: "Drei Wege zu unzensiertem DeepSeek",
     intro: "Vom meisten Aufwand zum geringsten.",
     localTitle: "1. Die offenen Gewichte selbst betreiben",
     local:

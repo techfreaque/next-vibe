@@ -1867,8 +1867,7 @@ export const translations: typeof enTranslations = {
           successMessage:
             "Heslo bolo obnovené. Prihlás sa a pokračuj tam, kde si skončil.",
           loginButton: "Prihlásiť sa do {{appName}}",
-          promoText:
-            "Modely AI na výber: {{modelCount}}. Bez filtrov a bez poučovania.",
+          promoText: "{{modelCount}} modelov AI. Bez cenzúry. Bez poučovania.",
           securityWarning:
             "Ak si heslo nemenil, ihneď kontaktuj podporu. Tvoj účet môže byť ohrozený.",
         },
@@ -2035,8 +2034,7 @@ export const translations: typeof enTranslations = {
           expirationInfo:
             "Platnosť odkazu v hodinách: {{hours}}. Ak si o obnovu nežiadal, e-mail ignoruj. Heslo sa nezmenilo.",
           signoff: "Tím {{appName}}",
-          promoText:
-            "Modely AI na výber: {{modelCount}}. Bez filtrov a bez poučovania.",
+          promoText: "{{modelCount}} modelov AI. Bez cenzúry. Bez poučovania.",
         },
         groups: {
           emailInput: {
@@ -2770,7 +2768,7 @@ export const translations: typeof enTranslations = {
         headline: "Tvoja AI už čaká.",
         greeting: "Ahoj, {{privateName}},",
         intro:
-          "Vitaj v {{appName}}. Všetko, čo máš rád na ChatGPT, a navyše modely s otvoreným kódom a bez obsahových filtrov. Jeden účet na všetko.",
+          "Vitaj v {{appName}}. Všetko, čo máš rád na ChatGPT, a navyše open-source modely a modely bez cenzúry. Jeden účet, jedno miesto.",
         models: {
           title: "Počet modelov v troch kategóriách: {{modelCount}}",
           mainstream: "Známe modely",

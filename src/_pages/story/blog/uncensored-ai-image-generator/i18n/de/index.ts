@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Ein ganz normaler Prompt. Zurück kommt ein verpixeltes, beschnittenes oder abgelehntes Bild. Eine Aktstudie, ein Horror-Cover, eine Szene aus deinem eigenen Roman. Die großen Bildgeneratoren filtern für den vorsichtigsten Nutzer der Welt, und du zahlst dafür jeden Monat.",
-    p2: "{{appName}} betreibt {{modelCount}} Bildmodelle von {{labCount}} Anbietern, {{uncensoredCount}} davon unzensiert, alle auf einem Credit-Guthaben. Hier steht, welche Modelle wirklich ohne Filter generieren, alle Modelle im direkten Vergleich mit Filterstufe und echtem Preis pro Bild, die Empfehlung je Aufgabe und wie du Bilder direkt im Chat erzeugst oder bearbeitest.",
+    p2: "{{appName}} betreibt {{modelCount}} Bildmodelle von {{labCount}} Anbietern, {{uncensoredCount}} davon unzensiert, alle auf einem Credit-Guthaben. Hier steht, welche Modelle wirklich unzensiert generieren, alle Modelle im direkten Vergleich mit Filterstufe und echtem Preis pro Bild, die Empfehlung je Aufgabe und wie du Bilder direkt im Chat erzeugst oder bearbeitest.",
   },
   exists: {
     title: "Gibt es einen KI-Bildgenerator ohne Zensur?",
@@ -30,9 +30,9 @@ export const translations: typeof enTranslations = {
       lustify:
         "Fotorealistische Erwachsenenbilder. Gebaut für Körper und Haut. Schwach bei Schrift im Bild und komplexen Szenen.",
       chroma:
-        "Offene Gewichte, ohne Inhaltsfilter nachtrainiert. Lange Prompts, große Stilbandbreite, explizite Inhalte inklusive.",
+        "Offene Gewichte, unzensiert nachtrainiert. Lange Prompts, große Stilbandbreite, explizite Inhalte inklusive.",
       qwenEdit:
-        "Bildbearbeitung ohne Filter. Bild rein, Anweisung dazu: Outfit tauschen, Stil ändern, Szene umbauen.",
+        "Unzensierte Bildbearbeitung. Bild rein, Anweisung dazu: Outfit tauschen, Stil ändern, Szene umbauen.",
       fireRed:
         "Präzise Bearbeitung. Ändert genau das, was du beschreibst, und lässt den Rest des Bildes in Ruhe.",
       other:
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       "Mainstream ({{mainstreamCount}} Modelle): OpenAI und Recraft. Strenge Filter. Stark bei Schrift und Design, unbrauchbar für alles, was eine Markensicherheitsabteilung beanstanden würde.",
     open: "Offen ({{openCount}} Modelle): FLUX, Seedream, Qwen, Grok Imagine, Wan und mehr. Lockerere Filter, gut für düstere Kunst und erwachsene Themen, aber nicht explizit.",
     uncensored:
-      "Unzensiert ({{uncensoredCount}} Modelle): kein Filter von uns, keine Ablehnung beim Anbieter. Explizite Bilder bei den Modellen, die dafür gebaut sind.",
+      "Unzensiert ({{uncensoredCount}} Modelle): keine Zensur von uns, keine Ablehnung beim Anbieter. Explizite Bilder bei den Modellen, die dafür gebaut sind.",
     p1: "Die Stufe wählst du pro Bild, nicht pro Konto. Sauberes Produktfoto? Offenes Modell. Die Szene, die deine Geschichte wirklich braucht? Unzensiertes Modell. Gleiches Guthaben, gleicher Chat.",
   },
   table: {
@@ -74,11 +74,11 @@ export const translations: typeof enTranslations = {
     factLine:
       "{{credits}} Credits ({{price}}) · {{perUnit}} für {{unit}} · {{tier}} · {{input}}",
     uncensored: {
-      title: "Ohne Filter: explizit und tabu",
+      title: "Unzensiert: explizit und tabu",
       body: "Aus Text, nichts verpixelt. Chroma für Bandbreite: Illustration, Malerei, Fantasy, lange detaillierte Prompts. Lustify für fotorealistische Körper. Beide gehören zu den günstigsten Modellen der Plattform.",
     },
     uncensoredEdit: {
-      title: "Ohne Filter: dein eigenes Bild bearbeiten",
+      title: "Unzensiert: dein eigenes Bild bearbeiten",
       body: "Bild hochladen, Änderung beschreiben. Qwen Edit Uncensored ist das Modell, das ausdrücklich für explizite Ausgaben markiert ist. FireRed ist das präzisere. Bei schwierigen Änderungen beide probieren.",
     },
     cheap: {
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
       "Volle Kontrolle? Auf der Seite des Bildgenerators stellst du Modell, Größe, Seitenverhältnis und Qualität direkt ein.",
     toolLink: "Bildgenerator öffnen",
     roleplayLink:
-      "Figurenbilder für dein Rollenspiel: der Ratgeber zu KI-Rollenspiel ohne Filter",
+      "Figurenbilder für dein Rollenspiel: der Ratgeber zu unzensiertem KI-Rollenspiel",
   },
   pricing: {
     title: "Was ein KI-Bild hier kostet",
@@ -144,14 +144,14 @@ export const translations: typeof enTranslations = {
     title: "Die Grenzen, ehrlich",
     intro: "Kenn die Schwachstellen, bevor du Credits ausgibst.",
     textOnly:
-      "Die beiden unzensierten Generatoren nehmen nur Text an. Um ein vorhandenes Bild ohne Filter zu ändern, wechselst du zu einem unzensierten Bearbeitungsmodell.",
+      "Die beiden unzensierten Generatoren nehmen nur Text an. Um ein vorhandenes Bild unzensiert zu bearbeiten, wechselst du zu einem unzensierten Bearbeitungsmodell.",
     specialists:
       "Unzensierte Modelle sind Spezialisten. Für Typografie, Logos und saubere Produktfotos sind die offenen und Mainstream-Modelle besser.",
     upstream:
       "Offene und Mainstream-Modelle laufen hinter der Moderation ihrer Anbieter. Lehnt eins ab, kostet das nichts. Wechsel zu einem unzensierten Modell, statt den Prompt umzuformulieren.",
     video:
       "Bei Video sieht es anders aus. Jedes Videomodell hier stammt von einem großen Anbieter, mit dessen Filtern. Unzensiert endet beim Standbild.",
-    law: "Kein Filter heißt kein Sicherheitsnetz. Was du erstellst und veröffentlichst, verantwortest du, und das Recht deines Landes gilt weiter. Sexuelle Darstellungen Minderjähriger sind überall strafbar. In vielen Ländern auch sexuelle Bilder realer Personen ohne deren Einwilligung.",
+    law: "Unzensiert heißt kein Sicherheitsnetz. Was du erstellst und veröffentlichst, verantwortest du, und das Recht deines Landes gilt weiter. Sexuelle Darstellungen Minderjähriger sind überall strafbar. In vielen Ländern auch sexuelle Bilder realer Personen ohne deren Einwilligung.",
     callout:
       "Erwachsene entscheiden selbst, was sie sich ansehen. Wir liefern Werkzeuge und Fakten, keine Belehrung.",
   },
@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
       a: "Aktuell {{cheapestName}} mit {{cheapestCredits}} Credits ({{cheapestPrice}}) pro Bild. Alle {{modelCount}} Preise stehen in der Tabelle oben, live aus unserem Modellregister.",
     },
     edit: {
-      q: "Kann ich ein Foto ohne Filter bearbeiten?",
+      q: "Kann ich ein Foto mit einem unzensierten Modell bearbeiten?",
       a: "Ja. Bild im Chat anhängen, Änderung beschreiben und Qwen Edit Uncensored oder FireRed nennen. Offene und Mainstream-Bearbeitungsmodelle wenden die Filter ihrer Anbieter an.",
     },
     consent: {

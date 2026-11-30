@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     characters:
       "La compétence Jeu de rôle aide le modèle à tenir son rôle. Retrouvez les compétences publiées ou créez votre propre personnage dans l’éditeur ou avec le créateur de compétences.",
     consent:
-      "Pour utiliser les modèles non censurés, confirmez une fois que vous avez au moins 18 ans et acceptez les réponses sans filtre.",
+      "Pour utiliser les modèles non censurés, confirmez une fois que vous avez au moins 18 ans et acceptez les réponses sans censure.",
     import:
       "Importez un personnage à partir d’un lien public Character.AI ou Talkie. La copie crédite le créateur d’origine.",
     privacy:
@@ -292,7 +292,7 @@ export const translations: typeof enTranslations = {
       q: "Quelles alternatives conviennent aux longues scènes ?",
       a: "Les fiches d’univers de Chub et SillyTavern rappellent les détails utiles. Kindroid et Nomi misent sur la mémoire du compagnon. Revenez à une scène du début pour voir ce que le modèle a retenu avant de payer.",
     },
-    roleplayLink: "Jeu de rôle avec une IA sans filtre",
+    roleplayLink: "Jeu de rôle IA sans censure",
     kindsLink: "Ce qui distingue les modèles non censurés",
   },
   partners: {

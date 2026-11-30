@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
       openHelp:
         "Mierne filtre. Modely odpovedajú aj na väčšinu kontroverzných otázok.",
       uncensoredHelp:
-        "Dva typy. Bežné modely bez filtrov odpovedajú otvorenejšie, no zachovávajú si pôvodný pohľad na svet. UncensoredLM sa učil z kníh a dokumentov zakázaných v hlavnom prúde internetu a ponúka politické názory mimo neho.",
+        "Dva typy. Bežné modely bez odmietania odpovedajú otvorenejšie, no zachovávajú si pôvodný pohľad na svet. UncensoredLM sa učil z kníh a dokumentov zakázaných v hlavnom prúde internetu a ponúka politické názory mimo neho.",
     },
   },
   sort: {

@@ -9,8 +9,7 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modèles d'IA",
     index: {
-      title:
-        "{{count}} modèles de chat IA : prix, contexte, filtres | {{appName}}",
+      title: "{{count}} modèles IA : prix, contexte, filtres | {{appName}}",
       description:
         "Tous les modèles sur {{appName}} : Claude, GPT, Gemini, Grok, DeepSeek, chat non censuré ou abliterated, image, voix, vidéo. Prix réels, crédits offerts.",
       imageAlt: "Catalogue des modèles d'IA sur {{appName}}",
@@ -69,8 +68,7 @@ export const translations: typeof enTranslations = {
         "{{model}}, prix {{model}}, API {{model}}, fenêtre de contexte {{model}}, IA {{lab}}, {{appName}}",
     },
     media: {
-      title:
-        "{{model}} en ligne : {{credits}} crédits par {{unit}} | {{appName}}",
+      title: "{{model}} : {{credits}} crédits/{{unit}} | {{appName}}",
       titleShort: "{{model}} en ligne : {{credits}} crédits par {{unit}}",
       titleMin: "{{model}} en ligne",
       titleNoPrice: "{{model}} : prix et mode d'emploi, {{type}} | {{appName}}",

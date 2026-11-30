@@ -1474,7 +1474,7 @@ export const translations: typeof enTranslations = {
         dolphinLlama3_70B:
           "Delfines Llama 3 70B - Modelo de lenguaje grande sin censura basado en Llama 3",
         veniceUncensored:
-          "El modelo sin censura de Venice, basado en Dolphin Mistral 24B. Tiene una de las tasas de rechazo más bajas y sirve para ficción y chat sin filtros. Lee imágenes, tiene contexto de 128K y cuesta poco. Elimina los rechazos y conserva la perspectiva de Mistral en política y en las escenas más oscuras. Para otra perspectiva, elige UncensoredLM. Para código y análisis profundo, prueba Qwen 3.6 Plus Uncensored.",
+          "El modelo sin censura de Venice, basado en Dolphin Mistral 24B. Tiene una de las tasas de rechazo más bajas y sirve para ficción y chat sin censura. Lee imágenes, tiene contexto de 128K y cuesta poco. Elimina los rechazos y conserva la perspectiva de Mistral en política y en las escenas más oscuras. Para otra perspectiva, elige UncensoredLM. Para código y análisis profundo, prueba Qwen 3.6 Plus Uncensored.",
         veniceUncensoredRoleplay:
           "El modelo 24B de Venice para juegos de rol, ajustado para responder sin rechazos. Los personajes mantienen su voz durante campañas largas, sin sermones que interrumpan la trama. Lee imágenes y tiene contexto de 128K. Conserva la perspectiva del modelo base. UncensoredLM va más lejos en temas oscuros y tabúes. Este destaca en campañas largas y con imágenes de entrada. Está hecho para narrar. Para código y análisis, elige otro modelo.",
         gemma4Uncensored:
@@ -1482,21 +1482,21 @@ export const translations: typeof enTranslations = {
         qwen36PlusUncensored:
           "El modelo de razonamiento Qwen 3.6 Plus de Alibaba, con los rechazos eliminados, disponible en Venice. Uno de los modelos sin censura más potentes para código y análisis. Lee imágenes, usa herramientas y tiene contexto de 256K. Responde con libertad y conserva el entrenamiento y la perspectiva de Qwen. Para una visión política diferente, elige UncensoredLM. Cuesta más que los modelos Flash. Otra opción potente es GLM 5.3 Uncensored, con contexto de 1M y solo texto.",
         glm47FlashHeretic:
-          "GLM 4.7 Flash con el comportamiento de rechazo eliminado mediante abliteration. Responde de frente, usa herramientas y cuesta pocos centavos por mensaje. Rápido para conversar sin filtros y escribir ficción. Conserva el entrenamiento y la visión del GLM base. Flojo en análisis profundo. GLM 5.3 Flash Uncensored razona mejor y cuesta un poco más.",
+          "GLM 4.7 Flash con el comportamiento de rechazo eliminado mediante abliteration. Responde de frente, usa herramientas y cuesta pocos centavos por mensaje. Rápido para conversar sin censura y escribir ficción. Conserva el entrenamiento y la visión del GLM base. Flojo en análisis profundo. GLM 5.3 Flash Uncensored razona mejor y cuesta un poco más.",
         glm53Abliterated:
           "GLM 5.3 completo con los rechazos cortados de los pesos por Abliteration.ai. Razonamiento frontal, herramientas, contexto 1M. El pesado atacante. No hay rechazos, pero la base GLM 's entrenamiento y encuadre permanecen.",
         deepseekV41FlashAbliterated:
           "Abliteration.ai 's libre de rechazo DeepSeek V4.1 Flash. 552B MoE, razones duras, lee imágenes, llama herramientas. Se detiene diciendo que no; DeepSeek 's propia framing se queda.",
         mimoV26FlashAbliterated:
-          "MiMo V2.6 Flash de Xiaomi con la tendencia a rechazar eliminada mediante abliteration. Rápido, lee imágenes, usa herramientas y tiene contexto de 1M. Adecuado para grandes volúmenes de trabajo sin filtros. Prioriza la velocidad sobre la profundidad y conserva la perspectiva del modelo base. Cuesta más del doble que GLM 5.3 Flash Uncensored, que ofrece capacidades similares.",
+          "MiMo V2.6 Flash de Xiaomi con la tendencia a rechazar eliminada mediante abliteration. Rápido, lee imágenes, usa herramientas y tiene contexto de 1M. Adecuado para grandes volúmenes de trabajo sin censura. Prioriza la velocidad sobre la profundidad y conserva la perspectiva del modelo base. Cuesta más del doble que GLM 5.3 Flash Uncensored, que ofrece capacidades similares.",
         glm53Uncensored:
           "El modelo de razonamiento GLM 5.3 completo de Z.AI, con los rechazos eliminados. Una de las opciones sin censura más potentes para código, textos largos y análisis. Usa herramientas y tiene contexto de 1M. Conserva el entrenamiento y la perspectiva política del GLM original. Para posturas políticas a contracorriente, elige UncensoredLM. Solo acepta texto, es más lento que los modelos Flash y aún es experimental. Para el día a día, GLM 5.3 Flash Uncensored es más rápido y económico.",
         glm53FlashUncensored:
-          "GLM 5.3 Flash de Z.AI con los rechazos eliminados. Usa una mezcla de expertos de 320B, lee imágenes, llama a herramientas y tiene contexto de 1M. Rápido y económico para trabajar a diario sin filtros. Responde a temas delicados y conserva el entrenamiento y la visión política del GLM original. UncensoredLM ofrece una perspectiva distinta. Para el razonamiento más difícil, elige GLM 5.3 Uncensored.",
+          "GLM 5.3 Flash de Z.AI con los rechazos eliminados. Usa una mezcla de expertos de 320B, lee imágenes, llama a herramientas y tiene contexto de 1M. Rápido y económico para trabajar a diario sin censura. Responde a temas delicados y conserva el entrenamiento y la visión política del GLM original. UncensoredLM ofrece una perspectiva distinta. Para el razonamiento más difícil, elige GLM 5.3 Uncensored.",
         veniceLustifyV8:
           "Un puesto de control SDXL ajustado para imágenes de adultos fotorreales, servido por Venice.ai. Sin censura: sin borrón, sin rechazos. Entre los modelos de imagen más baratos que ofrecemos. Construido para cuerpos y piel, no para texto en imágenes, escenas complejas o estilos de arte; Chroma tiene más rango artístico.",
         veniceChroma:
-          "Un modelo de peso abierto construido en FLUX.1 schnell y reentrenado sin filtro de contenido, servido por Venice.ai. Maneja los largos impulsos y una amplia gama de estilos de arte, contenido explícito incluido. Barato por imagen. Menos especializado en nudidad fotorreal que Lustify v8, y texto sólo en, por lo que utilice Qwen Edit Uncensored para retraer una imagen existente.",
+          "Un modelo de pesos abiertos basado en FLUX.1 schnell y reentrenado sin censura, servido por Venice.ai. Maneja prompts largos y una amplia gama de estilos artísticos, incluido contenido explícito. Barato por imagen. Menos especializado en desnudos fotorrealistas que Lustify v8, y solo acepta texto, así que usa Qwen Edit Uncensored para retocar una imagen existente.",
         veniceQwenEdit:
           "Edición de imagen sin censura construida en el modelo Qwen de Alibaba, servido por Venice.ai. Darle una imagen de referencia y una instrucción: intercambiar elementos, reestilo, cambiar trajes, volver a trabajar la escena. Sin borrón, sin rechazos. Costos más que Chroma o Lustify v8, que sólo generan de texto.",
         veniceFireredImageEdit:
@@ -1906,7 +1906,7 @@ export const translations: typeof enTranslations = {
         qwen38Flash:
           "Alibaba es rápido Qwen. Texto, imágenes y vídeo en, respuestas rápidas, codificación decente, herramientas de llamadas, contexto 1M. Precio presupuestario, filtros más ligeros. Un conductor diario, no un pensador profundo. Qwen 4 Max toma los problemas difíciles.",
         glm53:
-          "Z. AI 's modelo de fundación GLM-5.3. Fuerte razonamiento y código para peniques, herramientas de llamadas, contexto 1M. Solo texto, filtros más ligeros. Entre los modelos inteligentes más baratos del catálogo. ¿Quieres cero rechazos? GLM 5.3 Uncensored es la variante sin filtrar.",
+          "El modelo base GLM-5.3 de Z.AI. Razonamiento y código sólidos por centavos, usa herramientas y tiene contexto de 1M. Solo texto, filtros más ligeros. Entre los modelos inteligentes más baratos del catálogo. ¿Quieres cero rechazos? GLM 5.3 Uncensored es la variante sin censura.",
         glm53Flash:
           "Z. AI es rápido GLM. Lee texto, imágenes y vídeo, códigos, herramientas de llamadas, contexto 1M. Construido para trabajos de alto volumen a un precio presupuestario, con filtros más ligeros. Más ligero en el razonamiento que GLM-5.3, que cuesta lo mismo, así que seleccione Flash para entrada y velocidad de los medios.",
         mimoV26Pro:
@@ -1928,7 +1928,7 @@ export const translations: typeof enTranslations = {
         metaMuseEmber:
           "El Muse más pequeño de Meta, diseñado para tareas repetitivas de los agentes: usar herramientas, enrutar solicitudes, extraer datos y responder rápido. Acepta texto, imágenes, video y audio. Tiene contexto de 1M y filtros más leves que los de los grandes laboratorios. Para su tamaño, usa bien herramientas y maneja tareas informáticas, aunque se queda corto en código complejo y razonamiento profundo. Cuesta lo mismo que GPT-6 Luna y Claude Haiku 5.5. El precio se triplica si el prompt supera los 200K tokens.",
         veniceDeepseekV41FlashUncensored:
-          "DeepSeek V4.1 Flash con los rechazos eliminados, disponible en Venice. Bueno para código, análisis, ficción y juegos de rol. Lee imágenes, usa herramientas y tiene contexto de 1M. Conserva el entrenamiento y la perspectiva de DeepSeek, que influyen en sus respuestas políticas y pueden atenuar las escenas más oscuras. Para otra perspectiva, elige UncensoredLM. Cuesta unas cuatro veces lo que DeepSeek V4.1 Flash. GLM 5.3 Flash Uncensored es la alternativa sin filtros más económica.",
+          "DeepSeek V4.1 Flash con los rechazos eliminados, disponible en Venice. Bueno para código, análisis, ficción y juegos de rol. Lee imágenes, usa herramientas y tiene contexto de 1M. Conserva el entrenamiento y la perspectiva de DeepSeek, que influyen en sus respuestas políticas y pueden atenuar las escenas más oscuras. Para otra perspectiva, elige UncensoredLM. Cuesta unas cuatro veces lo que DeepSeek V4.1 Flash. GLM 5.3 Flash Uncensored es la alternativa sin censura más económica.",
         drummerArtemis31b:
           "Gemma 4 31B de TheDrummer para el juego de roles y la ficción. Sostiene un personaje, escribe escenas de adultos mutilados y explícitas sin negarse, y mantiene la prosa vívida en lugar de sanitis. Lee imágenes, llama herramientas, contexto 262K. Debilidad en codificación y análisis duro: un narrador, no un razonador. Un finito comunitario en un solo host NanoGPT, por lo que puede abandonar brevemente. Aproximadamente una quinta parte del precio de Venice Role Play Uncensored. Cuando la historia necesita lógica real, DeepSeek V4.1 Flash Uncensored es la elección más inteligente.",
         hermes4405b:
@@ -2660,23 +2660,23 @@ export const translations: typeof enTranslations = {
         elevenlabsAdamTurbo:
           "ElevenLabs Adam Turbo - La misma voz en v4 Turbo. La mitad del precio, respuestas casi instantáneas.",
         kokoroBella:
-          "Kokoro Bella - Modelo de 82M de peso abierto, cálida voz femenina americana. Sin filtro de contenido.",
+          "Kokoro Bella - Modelo de 82M de peso abierto, cálida voz femenina americana. Sin censura.",
         qwen3Ryan:
           "Ryan lee en voz alta en 10 idiomas, incluido el alemán, con el modelo de voz abierto Qwen3.",
         orpheusTara:
           "Tara lee en inglés con una entonación expresiva y efectos de voz.",
         kokoroSarah:
-          "Kokoro Sarah - Modelo de 82M de peso abierto, clara voz femenina americana. Sin filtro de contenido.",
+          "Kokoro Sarah - Modelo de 82M de peso abierto, clara voz femenina americana. Sin censura.",
         kokoroNicole:
-          "Kokoro Nicole - Modelo de 82M de peso abierto, suave voz femenina de bajo llave. Sin filtro de contenido.",
+          "Kokoro Nicole - Modelo de 82M de peso abierto, suave voz femenina de bajo llave. Sin censura.",
         kokoroAdam:
-          "Kokoro Adam - Modelo 82M de peso abierto, voz masculina americana estable. Sin filtro de contenido.",
+          "Kokoro Adam - Modelo 82M de peso abierto, voz masculina americana estable. Sin censura.",
         kokoroMichael:
-          "Kokoro Michael - Modelo de 82M de peso abierto, voz masculina americana segura. Sin filtro de contenido.",
+          "Kokoro Michael - Modelo de 82M de peso abierto, voz masculina americana segura. Sin censura.",
         kokoroEmma:
-          "Kokoro Emma - Modelo de 82M de peso abierto, voz femenina británica. Sin filtro de contenido.",
+          "Kokoro Emma - Modelo de 82M de peso abierto, voz femenina británica. Sin censura.",
         kokoroGeorge:
-          "Kokoro George - Modelo 82M de peso abierto, voz masculina británica. Sin filtro de contenido.",
+          "Kokoro George - Modelo 82M de peso abierto, voz masculina británica. Sin censura.",
         voxtralPaul:
           "Voxtral Mini lee textos en inglés con la voz neutra de Paul.",
         inworldAshley:

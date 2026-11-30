@@ -209,7 +209,7 @@ export const translations: typeof enTranslations = {
         unbottled: "{{appName}}",
         unbottledSub: "Consumer-KI",
         unbottledDesc:
-          "{{modelCount}} Modelle, Bild/Video/Musik-Generierung, persistentes Gedächtnis, Live-Suche: kein Filter den du nicht gewählt hast",
+          "{{modelCount}} Modelle, Bild/Video/Musik-Generierung, persistentes Gedächtnis, Live-Suche, von Mainstream bis unzensiert",
         personal: "Selbst hosten",
         personalSub: "Dein KI-Agent",
         personalDesc:

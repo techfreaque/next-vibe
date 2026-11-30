@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     expirationInfo:
       "Ce lien expire dans {{hours}} heures. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe reste inchangé.",
     signoff: "L'équipe {{appName}}",
-    promoText: "{{modelCount}} modèles d'IA. Sans filtres. Sans leçons de morale.",
+    promoText: "{{modelCount}} modèles d'IA. Sans censure. Sans sermons.",
   },
   groups: {
     emailInput: {

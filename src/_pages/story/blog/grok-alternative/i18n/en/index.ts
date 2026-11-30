@@ -136,7 +136,7 @@ export const translations = {
       a: "Yes. {{imagineNames}} run on the create pages and from any chat, billed from the same credits.",
     },
     chatLink: "Uncensored AI chat: pick a model and start",
-    chatgptLink: "ChatGPT alternative without filters",
+    chatgptLink: "Uncensored ChatGPT alternative",
     refusalLink: "Refusal Index: who answers, who refuses",
   },
   cta: {

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternativas a Gab AI: chats de IA sin censura comparados (2026)",
+    title: "Alternativas a Gab AI: chats IA sin censura (2026)",
     description:
       "Compara Gab AI y Arya con {{appName}}, Grok, Perplexity, Venice y modelos locales. Elige según busques investigación política, chat privado o creación.",
     category: "Comparativa",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
       "Una IA que defiende ambos lados: modelos comparados en política",
     writerLink:
       "Escritor de IA sin censura: ficción oscura y escenas para adultos",
-    chanLink: "La skill de 4chan: greentext y pullas, sin filtro",
+    chanLink: "La skill de 4chan: greentext y pullas, sin censura",
   },
   criteria: {
     title: "Qué comparar antes de cambiar",

@@ -89,7 +89,7 @@ export const translations = {
     historian: "Unbiased Historian: facts, not narratives",
     advocate: "Devil's Advocate: challenges every assumption",
     debater: "Debater: argues controversial topics from all sides",
-    chan: "4chan: greentext and banter, the old imageboard voice, unfiltered",
+    chan: "4chan: greentext and banter, the old imageboard voice, uncensored",
   },
   pairs: {
     title: "{{ownModel}} against the mainstream",

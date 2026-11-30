@@ -1801,7 +1801,7 @@ export const translations: typeof enTranslations = {
           successMessage:
             "आपका पासवर्ड रीसेट हो गया है। सब तैयार है: लॉग इन करें और वहीं से शुरू करें जहाँ छोड़ा था।",
           loginButton: "{{appName}} में लॉग इन करें",
-          promoText: "{{modelCount}} AI मॉडल। कोई फ़िल्टर नहीं। कोई भाषण नहीं।",
+          promoText: "{{modelCount}} AI मॉडल। अनसेंसर्ड। कोई लेक्चर नहीं।",
           securityWarning:
             "आपने पासवर्ड रीसेट नहीं किया? तुरंत सपोर्ट से संपर्क करें: आपका अकाउंट जोखिम में हो सकता है।",
         },
@@ -1965,7 +1965,7 @@ export const translations: typeof enTranslations = {
           expirationInfo:
             "लिंक {{hours}} घंटे में समाप्त हो जाता है। आपने यह नहीं माँगा था तो इस ईमेल को अनदेखा करें: आपका पासवर्ड नहीं बदला है।",
           signoff: "{{appName}} टीम",
-          promoText: "{{modelCount}} AI मॉडल। कोई फ़िल्टर नहीं। कोई भाषण नहीं।",
+          promoText: "{{modelCount}} AI मॉडल। अनसेंसर्ड। कोई लेक्चर नहीं।",
         },
         groups: {
           emailInput: {
@@ -2695,7 +2695,7 @@ export const translations: typeof enTranslations = {
         headline: "आपका AI इंतज़ार कर रहा है।",
         greeting: "नमस्ते {{privateName}},",
         intro:
-          "{{appName}} में स्वागत है। ChatGPT की हर पसंदीदा चीज़, साथ में ओपन-सोर्स मॉडल और बिना कंटेंट फ़िल्टर वाले मॉडल। एक अकाउंट, एक जगह।",
+          "{{appName}} में आपका स्वागत है। ChatGPT की हर पसंदीदा चीज़, साथ में ओपन-सोर्स और अनसेंसर्ड मॉडल। एक अकाउंट, एक जगह।",
         models: {
           title: "3 कैटेगरी में {{modelCount}} मॉडल",
           mainstream: "मुख्यधारा",

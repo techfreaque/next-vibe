@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
       "Uncensored Writer: düstere Fiktion und Erwachsenenszenen, nichts entschärft",
     storyteller: "Storyteller: lange Geschichten mit Struktur und Tempo",
     roleplay:
-      "Lieber die Geschichte spielen als schreiben? KI-Rollenspiel ohne Filter",
+      "Lieber die Geschichte spielen als schreiben? Unzensiertes KI-Rollenspiel",
   },
   limits: {
     title: "Was unzensiert hier heißt und was nicht",

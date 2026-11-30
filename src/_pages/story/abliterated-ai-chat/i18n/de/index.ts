@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     },
     access: {
       q: "Kann ich abliterierte KI ohne Konto testen?",
-      a: "Ja. Als Gast kannst du monatlich bis zu {{credits}} kostenlose Credits nutzen. Bevor du ein unzensiertes Modell nutzt, bestätigst du einmalig, dass du mindestens 18 bist und ungefilterte Antworten akzeptierst.",
+      a: "Ja. Als Gast kannst du monatlich bis zu {{credits}} kostenlose Credits nutzen. Bevor du ein unzensiertes Modell nutzt, bestätigst du einmalig, dass du mindestens 18 bist und unzensierte Antworten akzeptierst.",
     },
     refusals: {
       q: "Kann ein abliteriertes Modell eine Anfrage noch ablehnen?",

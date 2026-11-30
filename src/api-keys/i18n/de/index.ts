@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     meta: "{{lastUsed}} · Erstellt {{created}}",
     uncensoredLabel: "Unzensierte Modelle für meine Keys erlauben",
     uncensoredHint:
-      "Ich bin 18+ und akzeptiere, dass unzensierte Modelle beleidigende, falsche, gefährliche, illegale oder bösartige Inhalte erzeugen können, ungefiltert. Für die Nutzung trage ich die Verantwortung. Ohne Haken liefern unzensierte Modell-IDs HTTP 403.",
+      "Ich bin 18+ und akzeptiere, dass unzensierte Modelle beleidigende, falsche, gefährliche, illegale oder bösartige Inhalte erzeugen können. Für die Nutzung trage ich die Verantwortung. Ohne Haken liefern unzensierte Modell-IDs HTTP 403.",
     uncensoredFailed: "Speichern fehlgeschlagen. Versuch es erneut.",
     billingNote:
       "Kein festes Ratenlimit. Abrechnung pro Anfrage aus deinem Guthaben, mit großzügigem Missbrauchsschutz. Leere Credits liefern HTTP 402. Streaming funktioniert auf jedem Endpunkt.",

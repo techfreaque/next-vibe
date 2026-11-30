@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
     price:
       "Offres : {{planList}} par mois. Les packs de crédits ({{packCredits}} crédits pour {{packPrice}}) rechargent une offre active et n'expirent jamais. Carte, PayPal ou crypto.",
     models:
-      "{{modelCount}} modèles de chat issus de {{labCount}} labos : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés. {{refusalsRemoved}} des modèles non censurés sont des modèles grand public ou open source dont on a retiré les refus. {{ownModel}} a sa propre vision du monde : il est entraîné sur des livres et des documents bannis de l'internet grand public.",
+      "{{modelCount}} modèles de chat issus de {{labCount}} labos ({{currentCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés). {{refusalsRemoved}} des modèles non censurés sont des modèles grand public ou open source dont on a retiré les refus. {{ownModel}} a sa propre vision du monde : il est entraîné sur des livres et des documents bannis de l'internet grand public.",
     filter:
       "Trois niveaux : grand public, open source, non censuré. Vous choisissez le modèle à chaque message. Les modèles non censurés se débloquent après une confirmation unique de majorité (18+). Aucune couche de refus par-dessus. Les modèles grand public gardent les filtres de leur éditeur.",
     privacy:
@@ -647,7 +647,7 @@ export const translations: typeof enTranslations = {
         a: "Ses modèles non censurés le sont, et son filtre adulte reste actif par défaut jusqu'à ce qu'un abonné Pro le coupe. Ses modèles grand public (Claude, GPT, Gemini) gardent les filtres de leur éditeur, comme partout ailleurs.",
       },
       characterAi: {
-        q: "Existe-t-il un Character.AI sans filtre ?",
+        q: "Existe-t-il un Character.AI sans censure ?",
         a: "Pas chez Character.AI : la plateforme affirme que le contenu pornographique ne sera jamais accepté. Alternatives avec jeu de rôle adulte : Janitor AI (bots Limitless), CrushOn (interrupteur Unfiltered), Kindroid, SillyTavern avec un modèle non censuré, ou {{appName}} avec ses modèles de jeu de rôle non censurés.",
       },
       gabAi: {
@@ -682,9 +682,9 @@ export const translations: typeof enTranslations = {
   versus: {
     venice: {
       meta: {
-        title: "Alternative Venice AI : {{appName}} vs Venice, comparatif 2026",
+        title: "{{appName}} vs Venice AI : comparatif honnête 2026",
         description:
-          "{{appName}} vs Venice.ai : prix, modèles non censurés, filtre adulte, confidentialité et API côte à côte. Nous achetons chez Venice et disons où chacun gagne.",
+          "{{appName}} vs Venice.ai : prix, modèles non censurés, filtre adulte, vie privée et API côte à côte. Clients de Venice, on dit où chacun gagne.",
         keywords:
           "alternative Venice AI, alternative à Venice AI, Venice AI avis, Venice AI prix, Venice Pro, Venice sans censure, Venice AI est-elle sans censure, filtre adulte Venice AI, Venice AI API, VVV DIEM, chat IA sans censure, IA non censurée, Venice AI alternative, Venice.ai vs, {{appName}} vs Venice",
       },
@@ -701,7 +701,7 @@ export const translations: typeof enTranslations = {
       relation:
         "Nous sommes client de Venice : {{veniceModels}} de nos modèles passent par l'API de Venice (dont {{veniceUncensored}} non censurés), notamment {{veniceExamples}}. Mêmes modèles, autre appli autour.",
       verdict:
-        "Choisissez Venice si vous voulez son catalogue complet, un historique uniquement local et le prix au token le plus bas sur ses propres modèles, et que payer Pro pour couper le filtre adulte ne vous gêne pas. Choisissez {{appName}} si vous voulez les modèles non censurés de Venice à côté de Claude, GPT, du modèle d'uncensored.ai et de versions abliterated de GLM et DeepSeek venues d'autres fournisseurs, dans un seul chat, sans filtre à débloquer au-delà d'une confirmation unique de majorité (18+).",
+        "Choisissez Venice si vous voulez son catalogue complet, un historique uniquement local et le prix au token le plus bas sur ses propres modèles, et que payer Pro pour couper le filtre adulte ne vous gêne pas. Choisissez {{appName}} si vous voulez les modèles non censurés de Venice à côté de Claude, GPT, du modèle d'uncensored.ai et de versions abliterated de GLM et DeepSeek venues d'autres fournisseurs, dans un seul chat, avec les modèles non censurés débloqués par une confirmation unique de majorité (18+).",
       themPros: {
         a: "Son catalogue d’API liste 145 modèles de texte, 52 d’image, 160 de vidéo, 11 de voix et 19 de musique.",
         b: "L'historique reste sur votre appareil par défaut. Un vrai point fort côté confidentialité.",
@@ -759,14 +759,14 @@ export const translations: typeof enTranslations = {
     },
     characterAi: {
       meta: {
-        title: "Alternative à Character AI sans filtre : {{appName}} vs C.AI",
+        title: "Alternative sans censure à Character.AI : {{appName}}",
         description:
-          "{{appName}} vs Character.AI : filtres, vérification d'âge, modèles, confidentialité, prix. Quand Character.AI suffit, et quand passer à une IA sans censure.",
+          "{{appName}} vs Character.AI : filtres, vérification d'âge, modèles, vie privée et prix. Quand Character.AI suffit, et quand choisir une IA sans censure.",
         keywords:
           "alternative à Character AI, alternative Character AI sans filtre, Character AI sans filtre, filtre Character.AI, prix c.ai+, Character AI NSFW, vérification d'âge Character AI, IA de personnages sans censure, jeu de rôle IA sans filtre, IA NSFW, Character AI alternative, {{appName}} vs Character.AI",
       },
       hero: {
-        title: "{{appName}} vs Character.AI : l'alternative sans filtre",
+        title: "{{appName}} vs Character.AI : l'alternative sans censure",
         subtitle:
           "La plus grande plateforme de chat avec personnages face à une plateforme ouverte et sans censure. Ce que chacune autorise, ce que chacune coûte, où vont vos chats.",
         readTime: "7 min de lecture",
@@ -824,7 +824,7 @@ export const translations: typeof enTranslations = {
           a: "Oui. Les utilisateurs passent une vérification d'âge avec Persona. Ceux identifiés comme mineurs n'ont droit qu'au mode lecture, sans chat.",
         },
         q3: {
-          q: "{{appName}} est-elle une alternative à Character.AI sans filtre ?",
+          q: "{{appName}} est-elle une alternative sans censure à Character.AI ?",
           a: "Oui, pour les adultes. Les modèles non censurés se débloquent après une confirmation unique de majorité (18+), et plusieurs sont conçus pour le jeu de rôle. Les modèles grand public gardent les filtres de leur éditeur : choisissez un modèle non censuré pour les scènes adultes.",
         },
         q4: {
@@ -832,7 +832,7 @@ export const translations: typeof enTranslations = {
           a: "Oui : collez le lien du personnage dans l'import de skills. Ce qui est importé dépend de ce que le créateur a rendu public sur Character.AI.",
         },
       },
-      cta: { title: "Poursuivez l'histoire sans le filtre" },
+      cta: { title: "Poursuivez l'histoire sans censure" },
     },
     janitorAi: {
       meta: {
@@ -915,10 +915,9 @@ export const translations: typeof enTranslations = {
     },
     nanoGpt: {
       meta: {
-        title:
-          "Alternative à NanoGPT : {{appName}} vs NanoGPT, comparatif 2026",
+        title: "{{appName}} vs NanoGPT : comparatif honnête 2026",
         description:
-          "{{appName}} vs NanoGPT : paiement à l'usage ou offres, modèles non censurés et abliterated, vie privée, API, médias. Clients de NanoGPT, on dit où il gagne.",
+          "{{appName}} vs NanoGPT : à l'usage ou forfaits, modèles non censurés et abliterated, vie privée, API et médias. Clients de NanoGPT, on dit où il gagne.",
         keywords:
           "alternative à NanoGPT, NanoGPT alternative, NanoGPT vs, nano-gpt avis, NanoGPT prix, NanoGPT PRO, NanoGPT sans censure, API modèles abliterated, IA paiement à l'usage, API IA sans censure, IA non censurée, {{appName}} vs NanoGPT",
       },
@@ -995,7 +994,7 @@ export const translations: typeof enTranslations = {
       meta: {
         title: "Alternative à FreedomGPT : {{appName}} vs FreedomGPT (2026)",
         description:
-          "{{appName}} vs FreedomGPT : Liberty et options non censurées, règles de contenu, confidentialité, crédits, API, open source. Des faits sourcés, des deux côtés.",
+          "{{appName}} vs FreedomGPT : Liberty et modèles non censurés, règles de contenu, vie privée, crédits, API et open source. Des faits sourcés, deux côtés.",
         keywords:
           "alternative à FreedomGPT, FreedomGPT alternative, FreedomGPT vs, FreedomGPT avis, FreedomGPT prix, FreedomGPT Pro, modèle Liberty, FreedomGPT sans censure, IA sans censure, IA non censurée, alternative à ChatGPT sans censure, uncensored ChatGPT alternative, {{appName}} vs FreedomGPT",
       },
@@ -1074,7 +1073,7 @@ export const translations: typeof enTranslations = {
       meta: {
         title: "Alternative à Gab AI : {{appName}} vs Gab AI (2026)",
         description:
-          "{{appName}} vs Gab AI : Arya, 214 modèles, interdiction du contenu sexuel, confidentialité, crédits et API. Nous achetons chez Gab et disons où chacun gagne.",
+          "{{appName}} vs Gab AI : Arya, 214 modèles, interdiction du contenu sexuel, vie privée, crédits et API. Clients de Gab, nous disons où chacun gagne.",
         keywords:
           "alternative à Gab AI, Gab AI alternative, Gab AI vs, Gab AI avis, Gab AI prix, Gab AI Plus, Arya AI, Gab Arya, Gab AI sans censure, is Gab AI uncensored, Gab AI NSFW, Gab AI API, chatbot IA conservateur, IA de droite, IA sans censure, chat IA non censuré, {{appName}} vs Gab AI",
       },
@@ -1230,7 +1229,7 @@ export const translations: typeof enTranslations = {
       meta: {
         title: "Alternative à OpenRouter : {{appName}} vs OpenRouter",
         description:
-          "{{appName}} vs OpenRouter : une appli de chat prête à l'emploi face à un routeur d'API. Modèles non censurés, frais, confidentialité et API, sources à l'appui.",
+          "{{appName}} vs OpenRouter : appli de chat prête à l'emploi face à un routeur d'API. Modèles non censurés, frais, vie privée et API, sources à l'appui.",
         keywords:
           "alternative à OpenRouter, OpenRouter alternative, OpenRouter vs, OpenRouter avis, OpenRouter prix, OpenRouter frais, OpenRouter sans censure, OpenRouter uncensored, modèles non censurés OpenRouter, OpenRouter appli de chat, OpenRouter modèles gratuits, API compatible OpenAI, API LLM sans censure, uncensored LLM API, {{appName}} vs OpenRouter",
       },

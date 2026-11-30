@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "IA sans censure : générateur d'histoires | {{appName}}",
     description:
-      "IA non censurée pour romans, fiction sombre et scènes adultes. Quels modèles écrivent sans édulcorer, combien de pages chacun retient, et le prix d'une scène.",
+      "IA non censurée pour romans, fiction sombre et scènes adultes. Quels modèles écrivent sans édulcorer, combien de pages chacun retient et le coût.",
     category: "Guide d'écriture",
     imageAlt: "Une IA sans censure écrit une scène de fiction sombre",
     keywords:
@@ -108,7 +108,7 @@ export const translations: typeof enTranslations = {
       "Uncensored Writer : fiction sombre et scènes adultes, rien d'édulcoré",
     storyteller: "Storyteller : histoires longues, avec structure et rythme",
     roleplay:
-      "Vous préférez jouer l'histoire plutôt que l'écrire ? Jeu de rôle IA sans filtre",
+      "Vous préférez jouer l'histoire plutôt que l'écrire ? Jeu de rôle IA sans censure",
   },
   limits: {
     title: "Ce que non censuré veut dire ici, et ce que ça ne veut pas dire",

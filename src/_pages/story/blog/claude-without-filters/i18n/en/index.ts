@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "Claude Without Filters: Why It Refuses, What Works | {{appName}}",
+    title: "Uncensored Claude? Why It Refuses, What Works | {{appName}}",
     description:
       "There is no uncensored Claude. Why Claude refuses, why jailbreaks and fake 'uncensored Claude' sites fail, and what works: Claude plus uncensored models.",
     category: "Model Guide",
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Model Guide",
     readTime: "7 min read",
-    title: "Claude without filters. Why it can't exist, and what works.",
+    title: "Uncensored Claude? Why it can't exist, and what works.",
     subtitle:
       "Keep {{claudeName}} for what it does best. Hand the rest to {{count}} models without a refusal layer, in the same thread.",
   },
@@ -143,7 +143,7 @@ export const translations = {
       a: "Yes. {{guestCredits}} free credits a month without an account, {{freeCredits}} with a free one, {{maxCredits}} with the newsletter. Uncensored models included after a one-time 18+ confirmation.",
     },
     chatLink: "Uncensored AI chat: pick a model and start",
-    roleplayLink: "AI roleplay without a filter",
+    roleplayLink: "Uncensored AI roleplay",
     refusalLink: "Refusal Index: who answers, who refuses",
   },
   cta: {

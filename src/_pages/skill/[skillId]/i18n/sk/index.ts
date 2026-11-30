@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
       "{{name}} používa {{model}}, model veľkého vývojárskeho tímu s vlastnými bezpečnostnými filtrami. Citlivejšie zadania môže odmietnuť.",
     open: "{{name}} používa {{model}}, model s otvorenými váhami a miernejšími filtrami. Dokáže sa rozprávať o viacerých témach a otázky odmieta menej často ako modely veľkých vývojárov.",
     uncensored:
-      "{{name}} používa {{model}}, ktorý je určený na rozhovory bez tematických filtrov. Pred prvou správou stačí raz potvrdiť vek aspoň 18 rokov.",
+      "{{name}} používa {{model}}, model bez cenzúry a bez zakázaných tém. Pred prvou správou stačí raz potvrdiť vek aspoň 18 rokov.",
     ownWorldview:
       "Model {{model}} sa trénoval na knihách a dokumentoch, ktoré bežné internetové platformy zakazujú. {{name}} ti ponúkne aj politické názory mimo hlavného prúdu. Pred prvou správou stačí raz potvrdiť vek aspoň 18 rokov.",
     abliterated:

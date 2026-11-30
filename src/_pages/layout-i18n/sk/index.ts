@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     defaultTitle: "unbottled.ai: Necenzurovaný čet s AI",
     category: "Platforma na čet s AI",
     description:
-      "Vyberte si z ponuky {{modelCount}} modelov AI. Rozprávajte sa so známym modelom alebo skúste model bez filtrov, ktorý odpovie aj na citlivé otázky.",
+      "Četuj s {{modelCount}} modelmi AI na unbottled.ai: bežnými, otvorenými aj necenzurovanými. Úroveň si vyberáš pre každý čet. Kredity zadarmo na začiatok.",
     imageAlt: "unbottled.ai: Platforma na necenzurovaný čet s AI",
     keywords:
       "necenzurovaná AI, čet s AI, GPT-4, Claude, Gemini, modely AI, bez filtrov, priame odpovede AI, rozhovory s AI",

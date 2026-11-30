@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
       a: "Tak. {{imagineNames}} działają na stronach tworzenia i z poziomu każdego czatu, rozliczane z tych samych kredytów.",
     },
     chatLink: "Czat AI bez cenzury: wybierz model i zacznij",
-    chatgptLink: "Alternatywa dla ChatGPT bez filtrów",
+    chatgptLink: "Alternatywa dla ChatGPT bez cenzury",
     refusalLink: "Refusal Index: kto odpowiada, kto odmawia",
   },
   cta: {

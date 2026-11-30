@@ -12,7 +12,7 @@ import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   getAvailableChatModelCount,
-  getAvailableChatModelCountsByContentLevel,
+  getCurrentChatModelCountsByContentLevel,
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -187,7 +187,7 @@ export async function tanstackLoader({
   return {
     locale,
     modelCount: getAvailableChatModelCount(false, availability),
-    tierCounts: getAvailableChatModelCountsByContentLevel(false, availability),
+    tierCounts: getCurrentChatModelCountsByContentLevel(false, availability),
     subPrice: formatCurrency(subscription.price, subscription.currency, locale),
     subCredits: subscription.credits,
     packPrice: formatCurrency(pack.price, pack.currency, locale),

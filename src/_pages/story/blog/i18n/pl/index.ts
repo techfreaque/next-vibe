@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
       readTime: "9 min czytania",
     },
     claudeAlternatives: {
-      title: "Alternatywy dla Claude, z filtrami i bez",
+      title: "Alternatywy dla Claude: mainstream i bez cenzury",
       category: "Porównanie",
       excerpt:
         "Asystenci z głównego nurtu, gdy Claude dobije do limitu, i modele bez cenzury do tego, czego odmawia. Ceny, filtry i prywatność sprawdzone na stronie każdego serwisu.",
@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     },
     claudeWithoutFilters: {
       title:
-        "Claude bez filtrów. Dlaczego to niemożliwe i co działa zamiast tego.",
+        "Claude bez cenzury? Dlaczego to niemożliwe i co działa zamiast tego.",
       category: "Przewodnik po modelach",
       excerpt:
         "Żaden przełącznik nie wyłącza odmów Claude'a, a każdy \"Claude bez cenzury\" to sztuczka. Zostaw Claude'a do prozy, resztę oddaj modelom bez cenzury w tym samym wątku.",
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
     },
     azureOpenAiAlternatives: {
       title:
-        "Alternatywy dla Azure OpenAI bez cenzury. To samo SDK, bez warstwy filtrów.",
+        "Alternatywy dla Azure OpenAI bez cenzury. To samo SDK, zero cenzury.",
       category: "Przewodnik dla deweloperów",
       excerpt:
         "Azure domyślnie filtruje każdy model, wyłączenie filtra wymaga zatwierdzonego wniosku, a erotyczne i romantyczne chatboty i tak są zakazane. Co w zamian, razem ze zmianą kodu.",
@@ -239,12 +239,12 @@ export const translations: typeof enTranslations = {
         "Generatory obrazów AI bez cenzury. Prawdziwe ceny, zero rozmycia.",
       category: "Porównanie modeli",
       excerpt:
-        "Które modele obrazu naprawdę generują bez filtra, wszystkie modele obok siebie z poziomem filtra i prawdziwą ceną za obraz, i jak tworzyć lub edytować obrazy prosto z czatu.",
+        "Które modele obrazu są naprawdę bez cenzury, wszystkie modele obok siebie z poziomem filtra i prawdziwą ceną za obraz, oraz jak tworzyć i edytować obrazy prosto z czatu.",
       readTime: "8 min czytania",
     },
     roleplayWithoutFilter: {
       title:
-        "Roleplay AI bez filtra. Historia idzie tam, gdzie ją poprowadzisz.",
+        "Roleplay AI bez cenzury. Historia idzie tam, gdzie ją poprowadzisz.",
       category: "Poradnik",
       excerpt:
         "Uczciwa alternatywa dla Character.AI. Który model bez cenzury trzyma postać, który pamięta całą kampanię, jak zacząć w dwie minuty i ile kosztuje odpowiedź.",
@@ -440,7 +440,7 @@ export const translations: typeof enTranslations = {
     uncensored: {
       title: "Nieocenzurowana AI",
       intro:
-        "Który nieocenzurowany model wybrać, jak działa abliteracja i gdzie czatować bez filtrów i bez konta.",
+        "Który model bez cenzury wybrać, jak działa abliteracja i gdzie czatować bez cenzury i bez konta.",
     },
     media: {
       title: "Obrazy, wideo i głos",

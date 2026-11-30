@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
       q: "Potrebujem účet na vyskúšanie?",
       a: "Na {{appName}} funguje anonymný čet bez účtu. Bezplatný účet sprístupní čety na viacerých zariadeniach a zvýši mesačný prídel na {{freeCredits}} kred.",
     },
-    chatgptLink: "Alternatíva k ChatGPT bez filtrov",
+    chatgptLink: "Alternatíva k ChatGPT bez cenzúry",
     kindsLink: "Abliterácia, doladenie a vlastný svetonázor: tri druhy modelov",
   },
   cta: {

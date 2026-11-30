@@ -76,7 +76,7 @@ export const translations: typeof enTranslations = {
       "Il tient son nom du dieu messager grec. Pas d'adoucissement, pas de flatterie. Il pointe là où vous vous racontez des histoires et vous pousse à agir. Si vous voulez une IA qui vous oblige à être plus honnête avec vous-même et moins à l'aise avec l'inertie, c'est Hermes.",
     variantsLabel: "Trois versions chacun",
     variantsBody:
-      "Brilliant (Claude Sonnet 4.6) pour les problèmes difficiles. Smart (Kimi K2.5) pour le quotidien : rapide, vif, excellent rapport qualité-prix. Uncensored (UncensoredLM v1.2) quand vous voulez des réponses sans aucun filtre. La même personnalité de compagnon, un cerveau différent en dessous.",
+      "Brilliant (Claude Sonnet 4.6) pour les problèmes difficiles. Smart (Kimi K2.5) pour le quotidien : rapide, vif, excellent rapport qualité-prix. Uncensored (UncensoredLM v1.2) quand vous voulez des réponses totalement sans censure. La même personnalité de compagnon, un cerveau différent en dessous.",
     tipLabel: "Astuce : ",
     resetTip:
       "Vous avez déjà des favoris configurés ? Supprimez-les tous depuis le sélecteur de modèles : la prise en main se relance. Choisissez votre compagnon, vos thèmes, et obtenez une nouvelle liste sur mesure.",
@@ -97,7 +97,7 @@ export const translations: typeof enTranslations = {
     uncensoredLabel: "Uncensored",
     uncensoredModel: "UncensoredLM v1.2",
     uncensoredBody:
-      "Des opinions tranchées, toujours partagées. Pas le plus vif de la gamme pour les tâches complexes, mais toujours là quand vous voulez un avis sans aucun filtre, sans garde-fous.",
+      "Des opinions tranchées, toujours partagées. Pas le plus vif de la gamme pour les tâches complexes, mais toujours là quand vous voulez un avis totalement sans censure, sans garde-fous.",
     note: "Le sélecteur de modèles est encore en cours d'amélioration. La version actuelle suffit pour explorer, mais elle n'est pas encore là où nous la voulons.",
   },
 

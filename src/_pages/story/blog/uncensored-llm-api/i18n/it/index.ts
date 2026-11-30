@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     abliterated:
       "Abliterated: un modello mainstream o aperto a cui è stato tolto dai pesi il comportamento di rifiuto. Stesso addestramento, stesse conoscenze, stessa visione del mondo. Risponde e basta. La scelta predefinita per la maggior parte delle app.",
     fineTuned:
-      "Fine-tuned: un modello aperto addestrato ancora su dati non filtrati. Spesso più libero nel tono, apprezzato per narrativa e gioco di ruolo.",
+      "Fine-tuned: un modello aperto addestrato ancora su dati non censurati. Spesso più libero nel tono, apprezzato per narrativa e gioco di ruolo.",
     own: "{{ownModel}}: addestrato su libri e documenti banditi dall'internet mainstream. Il risultato è un modello con opinioni politiche controcorrente. Sceglilo quando vuoi le posizioni che i modelli mainstream non danno.",
     link: "Abliterated, fine-tuned o visione propria: la spiegazione completa",
   },
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
       "Lettura onesta: i router vincono sul prezzo. OpenUncensored e Refuseless vendono GLM 5.3 Flash e DeepSeek V4.1 Flash abliterated a $0.12 in input. Il nostro prezzo in elenco include un ricarico del {{markup}}%. Lo paghi per una sola chiave che copre modelli senza censura, aperti e mainstream, media, il formato Anthropic e una chat che il tuo team può usare.",
   },
   noFilter: {
-    title: "API LLM senza filtro contenuti: cosa significa davvero disattivato",
+    title: "API LLM cloud con filtri disattivati: cosa significa davvero",
     intro:
       "Ogni grande cloud ti lascia abbassare un filtro. Nessuno rimuove i rifiuti appresi del modello né la sua policy d'uso.",
     vertex:
@@ -154,7 +154,7 @@ export const translations: typeof enTranslations = {
       a: "OpenUncensored, Refuseless, NEAR AI Cloud, NanoGPT, Venice e {{appName}} servono tutti pesi abliterated su un'API compatibile OpenAI. I router sono i più economici per token. {{appName}} aggiunge modelli mainstream, media e una chat web sulla stessa chiave.",
     },
     noFilter: {
-      q: "Esiste un'API LLM senza filtro contenuti?",
+      q: "Posso disattivare i filtri contenuti sulle API LLM cloud?",
       a: "Bedrock senza Guardrail e Gemini con le impostazioni di sicurezza su OFF non aggiungono alcun livello di filtro, ma i loro modelli mantengono rifiuti appresi e le loro policy vietano i contenuti sessuali. Azure richiede una richiesta approvata per disattivare i filtri. Per modelli che non rifiutano usa pesi abliterated o fine-tuned: in hosting qui o sui router sopra, oppure sulle tue GPU.",
     },
     vertex: {

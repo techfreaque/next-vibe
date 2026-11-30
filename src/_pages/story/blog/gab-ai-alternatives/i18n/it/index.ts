@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternative a Gab AI: chat AI senza censura a confronto (2026)",
+    title: "Alternative a Gab AI: chat AI senza censura (2026)",
     description:
       "Confronta Gab AI e Arya con {{appName}}, Grok, Perplexity, Venice e i modelli locali. Scegli per ricerca politica, chat riservate o creatività.",
     category: "Confronto",
@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     unbiasedLink:
       "Un'AI che sostiene entrambe le parti: modelli a confronto sulla politica",
     writerLink: "Scrittore AI senza censura: narrativa cupa e scene per adulti",
-    chanLink: "La skill 4chan: greentext e battute, senza filtri",
+    chanLink: "La skill 4chan: greentext e battute, senza censura",
   },
   criteria: {
     title: "Cosa confrontare prima di cambiare",

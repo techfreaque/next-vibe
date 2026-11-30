@@ -360,7 +360,7 @@ export const translations: typeof enTranslations = {
       chat: "Četovať",
       think: "Premýšľať",
       create: "Vytvoriť",
-      unfiltered: "Bez filtrov",
+      unfiltered: "Bez cenzúry",
     },
     // Tuning toggles
     effort: "Náročnosť",
@@ -1290,8 +1290,7 @@ export const translations: typeof enTranslations = {
         "GLM 4.5v je multimodálny model s obrazovým vstupom a veľkým kontextovým oknom.",
       kimiK2_6:
         "Kimi K2.6 zvláda dlhodobé programovanie, návrh UI a UX aj koordináciu viacerých agentov v rojovej architektúre.",
-      uncensoredLmV11:
-        "Prémiový jazykový model bez cenzúry a filtrovania obsahu",
+      uncensoredLmV11: "Úplne necenzurovaný jazykový model: prémiový model",
       freedomgptLiberty:
         "FreedomGPT Liberty je model AI bez cenzúry zameraný na slobodné vyjadrovanie a tvorbu obsahu.",
       gabAiArya:
@@ -1808,7 +1807,7 @@ export const translations: typeof enTranslations = {
     modelSelectorSearch: {
       title: "Vyhľadaj modely",
       description:
-        "Hľadaj podľa názvu, poskytovateľa alebo schopností. Zadaj „bez cenzúry“ a pozri si modely bez filtrov obsahu.",
+        "Hľadaj podľa názvu, poskytovateľa alebo schopností. Zadaj „bez cenzúry“ a pozri si modely bez obmedzení obsahu.",
     },
     modelSelectorGroup: {
       title: "Podľa poskytovateľa a kategórie",

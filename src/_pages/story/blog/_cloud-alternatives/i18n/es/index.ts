@@ -52,7 +52,7 @@ export const translations: typeof enTranslations = {
       },
       us: {
         defaults:
-          "Tú eliges el modelo: convencional, abierto o sin censura. Sin capa de filtro encima.",
+          "Tú eliges el modelo: convencional, abierto o sin censura. Cero censura de plataforma encima.",
         off: "Elige un modelo sin censura y confirma una vez que tienes 18 años o más.",
         models: "{{uncensored}} activos ahora mismo.",
         weights: "No compatible. Servimos un catálogo seleccionado.",

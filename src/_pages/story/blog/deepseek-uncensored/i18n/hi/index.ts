@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       "DeepSeek को कहीं और चलाने से ऐप का फ़िल्टर हट जाता है। मॉडल में ट्रेन किए गए इनकार सिर्फ़ बदला हुआ बिल्ड हटाता है।",
   },
   ways: {
-    title: "बिना फ़िल्टर DeepSeek पाने के तीन तरीके",
+    title: "अनसेंसर्ड DeepSeek पाने के तीन तरीके",
     intro: "सबसे ज़्यादा मेहनत से सबसे कम तक।",
     localTitle: "1. ओपन weights खुद चलाएँ",
     local:

@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
       "{{name}} läuft auf {{model}}, einem Modell großer Anbieter mit eigenen Sicherheitsfiltern. Heikle Anfragen lehnt es mitunter ab.",
     open: "{{name}} läuft auf {{model}}, einem Open-Weight-Modell mit leichteren Filtern. Es diskutiert mehr und verweigert seltener als die Bots der großen Anbieter.",
     uncensored:
-      "{{name}} läuft auf {{model}}, gebaut für Gespräche ohne Themenfilter. Einmalige Altersbestätigung (18+) vor der ersten Nachricht.",
+      "{{name}} läuft auf {{model}}, einem unzensierten Modell ohne Tabuthemen. Einmalige Altersbestätigung (18+) vor der ersten Nachricht.",
     ownWorldview:
       "{{model}} ist mit Büchern und Dokumenten trainiert, die im Mainstream-Internet verbannt sind. {{name}} liefert politische Positionen gegen den Mainstream. Einmalige Altersbestätigung (18+) vor der ersten Nachricht.",
     abliterated:

@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Modèles abliterated vs sans censure : la différence",
     description:
-      "Découvrez ce que l’abliteration change dans un modèle de langage, en quoi elle diffère du fine-tuning et comment comparer une variante à son modèle de base.",
+      "Découvrez ce que l’abliteration change dans un modèle, en quoi elle diffère du fine-tuning et comment comparer une variante à son modèle de base.",
     category: "Guide des modèles",
     imageAlt: "Les trois types de modèles d'IA non censurés, expliqués",
     keywords:

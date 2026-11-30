@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       "Eine KI, die beide Seiten vertritt: Modelle im Politikvergleich",
     writerLink:
       "Unzensierter KI-Autor: dunkle Fiktion und Szenen für Erwachsene",
-    chanLink: "Der 4chan-Skill: Greentext und Sprüche, ungefiltert",
+    chanLink: "Der 4chan-Skill: Greentext und Sprüche, unzensiert",
   },
   criteria: {
     title: "Was du vor dem Wechsel vergleichen solltest",

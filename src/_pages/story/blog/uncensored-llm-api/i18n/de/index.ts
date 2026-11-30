@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     abliterated:
       "Abliteriert: ein Mainstream- oder offenes Modell, dem das Verweigerungsverhalten aus den Gewichten geschnitten wurde. Gleiches Training, gleiches Wissen, gleiches Weltbild. Es antwortet einfach. Die Standardwahl für die meisten Anwendungen.",
     fineTuned:
-      "Nachtrainiert: ein offenes Modell, weiter trainiert mit ungefilterten Daten. Oft lockerer im Ton, beliebt für Fiktion und Rollenspiel.",
+      "Nachtrainiert: ein offenes Modell, weiter trainiert mit unzensierten Daten. Oft lockerer im Ton, beliebt für Fiktion und Rollenspiel.",
     own: "{{ownModel}}: trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Das Ergebnis ist ein Modell mit politischen Gegenpositionen. Die Wahl, wenn Sie Positionen brauchen, die Mainstream-Modelle nicht liefern.",
     link: "Abliteriert, nachtrainiert oder eigenes Weltbild: die ganze Erklärung",
   },
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
       "Ehrliche Einschätzung: Bei den Preisen gewinnen die Router. OpenUncensored und Refuseless verkaufen GLM 5.3 Flash und DeepSeek V4.1 Flash abliterated für $0.12 Input. Unser gelisteter Preis enthält {{markup}}% Marge. Die zahlen Sie für einen Schlüssel über unzensierte, offene und Mainstream-Modelle, Medien, das Anthropic-Format und einen Chat, den Ihr Team nutzen kann.",
   },
   noFilter: {
-    title: "LLM-API ohne Inhaltsfilter: was Abschalten wirklich heißt",
+    title: "Cloud-LLM-APIs mit abgeschalteten Filtern: was Aus wirklich heißt",
     intro:
       "Jede große Cloud lässt Sie einen Filter senken. Keine entfernt die antrainierten Verweigerungen des Modells oder seine Nutzungsrichtlinie.",
     vertex:
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
       a: "OpenUncensored, Refuseless, NEAR AI Cloud, NanoGPT, Venice und {{appName}} bieten abliterierte Gewichte über eine OpenAI-kompatible API an. Die Router sind pro Token am günstigsten. {{appName}} ergänzt Mainstream-Modelle, Medien und einen Web-Chat unter demselben Schlüssel.",
     },
     noFilter: {
-      q: "Gibt es eine LLM-API ohne Inhaltsfilter?",
+      q: "Kann ich Inhaltsfilter bei Cloud-LLM-APIs abschalten?",
       a: "Bedrock ohne Guardrail und Gemini mit Safety Settings auf OFF fügen keine Filterschicht hinzu, aber ihre Modelle behalten antrainierte Verweigerungen, und ihre Richtlinien verbieten sexuelle Inhalte. Bei Azure braucht das Abschalten der Filter einen genehmigten Antrag. Für Modelle, die nicht verweigern, nehmen Sie abliterierte oder nachtrainierte Gewichte: hier gehostet, bei den Routern oben oder auf eigenen GPUs.",
     },
     vertex: {

@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
     characters:
       "Zručnosť Roleplay pomáha modelu zostať v role. Prejdi si zverejnené zručnosti, vytvor postavu v editore alebo ju spolu s tebou navrhne Tvorca zručností.",
     consent:
-      "Pri prvom použití necenzurovaného modelu potvrdíš, že máš aspoň 18 rokov a súhlasíš s nefiltrovanými odpoveďami.",
+      "Pri prvom použití necenzurovaného modelu potvrdíš, že máš aspoň 18 rokov a súhlasíš s necenzurovanými odpoveďami.",
     import:
       "Postavu môžeš importovať z verejného odkazu na Character.AI alebo Talkie. V kópii zostane uvedený pôvodný autor.",
     privacy:
@@ -290,7 +290,7 @@ export const translations: typeof enTranslations = {
       q: "Ktoré služby sa hodia na dlhé scény?",
       a: "Chub a SillyTavern používajú knihy príbehového sveta, ktoré podľa potreby doplnia detaily do kontextu. Kindroid a Nomi sa sústredia na pamäť spoločníkov. Pred zaplatením sa vráť k staršej scéne a over si, čo si model skutočne pamätá.",
     },
-    roleplayLink: "Hranie rolí s AI bez filtra",
+    roleplayLink: "Hranie rolí s AI bez cenzúry",
     kindsLink: "V čom sa líšia necenzurované modely AI",
   },
   partners: {

@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
   facts: {
     heading: "Die wichtigsten Fakten",
     models:
-      "Modelle: {{modelCount}} Chat-Modelle ({{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert) von {{providerCount}} Laboren, dazu {{mediaCount}} Modelle für Bild, Video, Musik, Sprachausgabe und Transkription.",
+      "Modelle: {{modelCount}} Chat-Modelle ({{currentCount}} aktuell: {{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert; {{legacyCount}} ältere) von {{providerCount}} Laboren, dazu {{mediaCount}} Modelle für Bild, Video, Musik, Sprachausgabe und Transkription.",
     free: "Gratis-Credits jeden Monat: {{guest}} ohne Konto, {{signedIn}} mit kostenlosem Konto, {{max}} mit kostenlosem Konto und bestätigtem Newsletter-Abo. Keine Karte nötig.",
     paid: "Bezahlte Tarife: {{plans}}. Jeder Plan geht auch jährlich zum Preis von 11 Monaten (Starter: {{subYearPrice}} im Jahr). Abonnenten stocken mit einem einmaligen Credit-Paket für {{packPrice}} um {{packCredits}} Credits auf. Paket-Credits verfallen nie.",
     planItem: "{{name}} {{price}} im Monat für {{credits}} Credits",

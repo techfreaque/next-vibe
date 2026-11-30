@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "KI-Rollenspiel ohne Filter: Character.AI-Alternative",
+    title: "Unzensiertes KI-Rollenspiel: Character.AI-Alternative",
     description:
-      "KI-Rollenspiel ohne Filter auf unzensierten Modellen. Düstere Szenen bleiben düster, Figuren bleiben in der Rolle. Gedächtnis, Datenschutz, Preis pro Antwort.",
+      "Unzensiertes KI-Rollenspiel ohne Ablehnungen. Düstere Szenen bleiben düster, Figuren bleiben in der Rolle. Gedächtnis, Datenschutz, Preis pro Antwort.",
     category: "Ratgeber",
-    imageAlt: "{{appName}}: KI-Rollenspiel ohne Filter",
+    imageAlt: "{{appName}}: unzensiertes KI-Rollenspiel",
     keywords:
       "KI-Rollenspiel ohne Filter, Character AI Alternative, Character AI Alternative ohne Filter, unzensiertes KI-Rollenspiel, KI-Chat ohne Filter, NSFW-KI-Rollenspiel, Dark Roleplay KI, KI-Rollenspiel ohne Einschränkungen, KI-Charakter-Chat unzensiert, UncensoredLM, Venice Role Play, Artemis 31B, {{appName}}",
   },
@@ -15,29 +15,29 @@ export const translations: typeof enTranslations = {
     category: "Ratgeber",
     readTime: "8 Min. Lesezeit",
     title:
-      "KI-Rollenspiel ohne Filter. Die Geschichte geht, wohin du sie führst.",
+      "Unzensiertes KI-Rollenspiel. Die Geschichte geht, wohin du sie führst.",
     subtitle:
       "{{uncensoredCount}} unzensierte Rollenspielmodelle neben den Mainstream-Modellen, auf einem Guthaben bei {{appName}}. Welches Modell eine Figur hält, welches sich an die ganze Kampagne erinnert, was eine Antwort kostet.",
   },
   intro: {
     lead: "Die Szene kam gerade in Fahrt. Dann tritt deine Figur aus der Geschichte und erklärt, dass sie hier nicht weitermachen kann. Ein Bösewicht, der sich plötzlich entschuldigt. Eine Horrorszene, die zum Sicherheitshinweis wird. Eine Romanze, die jedes Mal ausblendet. Bei Character.AI und den meisten Chatbots schreibt der Filter die letzte Zeile, nicht du.",
-    p2: "Dieser Ratgeber zeigt, wie KI-Rollenspiel ohne Filter auf {{appName}} aussieht: {{modelCount}} Rollenspielmodelle im direkten Vergleich, welches zu düsterer Fiktion, langen Kampagnen oder kleinem Budget passt, wie das Gedächtnis funktioniert, wie du in zwei Minuten eine Figur anlegst und was eine Antwort kostet.",
+    p2: "Dieser Ratgeber zeigt, wie unzensiertes KI-Rollenspiel auf {{appName}} aussieht: {{modelCount}} Rollenspielmodelle im direkten Vergleich, welches zu düsterer Fiktion, langen Kampagnen oder kleinem Budget passt, wie das Gedächtnis funktioniert, wie du in zwei Minuten eine Figur anlegst und was eine Antwort kostet.",
   },
   exists: {
-    title: "Gibt es Character.AI ohne Filter?",
+    title: "Gibt es ein unzensiertes Character.AI?",
     p1: "Nicht von Character.AI. Dort gilt ein Inhaltsfilter für alle, ohne Schalter zum Abstellen und ohne Bezahlstufe, die ihn entfernt. Jailbreak-Prompts sind ein Kampf, den du auf Dauer verlierst.",
     p2: "Die echte Alternative ist ein anderes Modell. {{appName}} betreibt unzensierte Modelle, die für Fiktion gebaut sind: keine Ablehnungen, keine moralischen Einschübe, keine Figur, die aus der Rolle fällt, um dich zu belehren. Du wählst das Modell pro Nachricht und kannst mitten in der Szene wechseln.",
     consent:
       "Unzensierte Modelle sind für Erwachsene. Beim ersten Mal bestätigst du, dass du mindestens 18 bist. Einmal. Danach entscheidest du, was in deiner Geschichte passiert, kein Konzern.",
   },
   levels: {
-    title: "Was „ohne Filter“ im Rollenspiel heißt",
+    title: "Was „unzensiert“ im Rollenspiel heißt",
     intro: "Jedes Modell hat eine von drei Inhaltsstufen.",
     mainstream:
       "Mainstream: Claude, GPT, Gemini. Starke Erzähler, strenge Filter. Gewalt wird abgeschwächt, Intimität blendet aus, düstere Themen bekommen einen Warnhinweis.",
     open: "Offen: Kimi, MiniMax, DeepSeek, GLM. Leichte Filter. Die meisten erwachsenen Szenen funktionieren, die düstersten werden entschärft.",
     uncensored:
-      "Unzensiert: kein Filter. Explizit, brutal, tabu: Die Szene läuft so, wie sie geschrieben ist.",
+      "Unzensiert: null Ablehnungen. Explizit, brutal, tabu: Die Szene läuft so, wie sie geschrieben ist.",
     twoKinds:
       "Unzensiert gibt es in zwei Arten. Die meisten unzensierten Modelle sind Mainstream-Modelle, denen die Ablehnungen herausgeschnitten wurden, per Abliteration oder Decensoring-Finetune. Sie sagen nicht mehr nein, behalten aber das Weltbild des Basismodells. Eine düstere Szene kann also trotzdem ins Harmlose kippen. {{ownName}} ist die andere Art: trainiert auf Büchern und Dokumenten, die im Mainstream-Internet verbannt sind. Ein eigenes Weltbild, nichts schiebt die Geschichte zurück auf sicheres Terrain.",
   },
@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
       "Kurz gesagt: Inkognito hält deine Geschichte von unseren Servern fern. Vor dem Modell, das antwortet, verbirgt es sie nicht.",
   },
   pricing: {
-    title: "Was Rollenspiel ohne Filter kostet",
+    title: "Was unzensiertes Rollenspiel kostet",
     intro: "Credits pro Antwort. Ein Guthaben für alle Modelle.",
     perReply:
       "Jede Antwort kostet Credits, abhängig von Modell und Länge der Szene. Die Tabelle zeigt eine lange Szene. 1 Credit = {{creditValue}}.",
@@ -158,16 +158,16 @@ export const translations: typeof enTranslations = {
     wantFilter:
       "Du willst den Filter. Für jüngere Nutzer oder ein gemeinsames Familiengerät passt eine abgeriegelte App besser.",
     callout:
-      "Ohne Filter heißt ohne Sicherheitsnetz. Was du schreibst und veröffentlichst, verantwortest du, und das Recht deines Landes gilt weiter.",
+      "Unzensiert heißt ohne Sicherheitsnetz. Was du schreibst und veröffentlichst, verantwortest du, und das Recht deines Landes gilt weiter.",
   },
   faq: {
     title: "FAQ",
     exists: {
-      q: "Gibt es einen KI-Rollenspiel-Chat ohne Filter?",
+      q: "Gibt es einen unzensierten KI-Rollenspiel-Chat?",
       a: "Ja. {{appName}} betreibt unzensierte Modelle für Fiktion: {{ownName}}, Artemis, Venice Role Play und weitere. Keine Ablehnungen, keine Belehrungen, keine Figur, die aus der Rolle fällt. Eine einmalige Bestätigung, dass du volljährig bist, schaltet sie frei.",
     },
     free: {
-      q: "Ist KI-Rollenspiel ohne Filter kostenlos?",
+      q: "Ist unzensiertes KI-Rollenspiel kostenlos?",
       a: "Der Einstieg ist kostenlos: {{guestCredits}} Credits im Monat ohne Konto, {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Eine Antwort auf {{uncensoredName}} kostet in einer langen Szene rund {{uncensoredCredits}} Credits. Danach: ein Tarif, ab {{subPrice}} im Monat.",
     },
     nsfw: {
@@ -187,7 +187,7 @@ export const translations: typeof enTranslations = {
       a: "Nein. Inkognito-Rollenspiel geht ohne. Ein kostenloses Konto brauchst du für das Langzeitgedächtnis und für Chats, die geräteübergreifend gespeichert sind.",
     },
     guideLink: "Ratgeber zu allen unzensierten Modellen",
-    chatgptLink: "ChatGPT-Alternative ohne Filter",
+    chatgptLink: "Eine unzensierte ChatGPT-Alternative",
   },
   partners: {
     body: "Du betreibst eine Rollenspiel-Community, einen Discord oder einen Kanal über KI-Figuren? Das Partnerprogramm von {{appName}} zahlt dir einen wiederkehrenden Anteil an jeder vermittelten Zahlung.",

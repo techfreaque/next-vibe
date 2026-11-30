@@ -17,8 +17,7 @@ export const translations: typeof enTranslations = {
       successMessage:
         "Heslo bolo obnovené. Prihlás sa a pokračuj tam, kde si skončil.",
       loginButton: "Prihlásiť sa do {{appName}}",
-      promoText:
-        "Modely AI na výber: {{modelCount}}. Bez filtrov a bez poučovania.",
+      promoText: "{{modelCount}} modelov AI. Bez cenzúry. Bez poučovania.",
       securityWarning:
         "Ak si heslo nemenil, ihneď kontaktuj podporu. Tvoj účet môže byť ohrozený.",
     },
@@ -186,8 +185,7 @@ export const translations: typeof enTranslations = {
       expirationInfo:
         "Platnosť odkazu v hodinách: {{hours}}. Ak si o obnovu nežiadal, e-mail ignoruj. Heslo sa nezmenilo.",
       signoff: "Tím {{appName}}",
-      promoText:
-        "Modely AI na výber: {{modelCount}}. Bez filtrov a bez poučovania.",
+      promoText: "{{modelCount}} modelov AI. Bez cenzúry. Bez poučovania.",
     },
     groups: {
       emailInput: {

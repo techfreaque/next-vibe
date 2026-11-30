@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: modely bez cenzúry v API OpenAI a Anthropic",
     intro:
-      "{{modelCount}} modelov na četovanie pod jedným kľúčom, {{uncensored}} z nich bez cenzúry. Žiadna vrstva filtra nad modelom, ktorý si vyberieš.",
+      "{{modelCount}} modelov na četovanie pod jedným kľúčom, {{uncensored}} z nich bez cenzúry. Nulová cenzúra platformy nad modelom, ktorý si vyberieš.",
     models:
       "Modely: Claude, GPT, Gemini, Grok, DeepSeek, Kimi, GLM a Qwen popri {{uncensored}} modeloch bez cenzúry. {{ownModel}} je trénovaný na knihách a dokumentoch zakázaných v hlavnom prúde internetu, výsledkom je model s opačnými politickými názormi.",
     formats:
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     before: "Predtým: klient Azure OpenAI",
     after: "Potom: rovnaké SDK, namierené na {{appName}}",
     codeNote:
-      "Menia sa tri veci. AzureOpenAI sa stane OpenAI so základnou adresou base_url. Názov deploymentu sa stane ID modelu. A content_filter_results zmizne z odpovedí, pretože neexistuje vrstva filtra, o ktorej by sa dalo hlásiť.",
+      "Menia sa tri veci. AzureOpenAI sa stane OpenAI so základnou adresou base_url. Názov deploymentu sa stane ID modelu. A content_filter_results zmizne z odpovedí, pretože nepridávame žiadnu vrstvu cenzúry, o ktorej by sa dalo hlásiť.",
     docsLink: "Dokumentácia API: koncové body, autentifikácia a limity",
     formatsLink: "API kompatibilné s OpenAI a Anthropic, vysvetlenie",
     toolsLink: "Jeden kľúč v Claude Code, Codex CLI, Aider a ďalších",
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     keysLink: "Spravovať kľúče API",
   },
   cta: {
-    title: "Rovnaké SDK. Žiadna vrstva filtra.",
+    title: "Rovnaké SDK. Nulová cenzúra.",
     subtitle:
       "Modely najprv vyskúšaj v čete, {{guestCredits}} bezplatných kreditov mesačne, bez účtu. Potom zapoj API.",
     start: "Vyskúšať model bez cenzúry",

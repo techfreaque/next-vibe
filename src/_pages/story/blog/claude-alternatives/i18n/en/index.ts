@@ -1,10 +1,10 @@
 export const translations = {
   meta: {
-    title: "Claude Alternatives: With and Without Filters (2026)",
+    title: "Claude Alternatives: Mainstream & Uncensored (2026)",
     description:
       "Claude hits usage limits and refuses fiction. Compare {{appName}}, ChatGPT, Gemini, Grok, DeepSeek, Kimi, Venice, NanoGPT, OpenRouter on price and filters.",
     category: "Comparison",
-    imageAlt: "Claude alternatives, with and without filters, compared",
+    imageAlt: "Claude alternatives, mainstream and uncensored, compared",
     keywords:
       "Claude alternatives, Claude alternative, Claude AI alternative, sites like Claude, Claude alternative without limits, Claude alternative no filter, uncensored Claude alternative, Claude vs ChatGPT, Claude vs Gemini, Claude Pro alternative, {{appName}}",
   },
@@ -12,7 +12,7 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Comparison",
     readTime: "10 min read",
-    title: "Claude alternatives, with and without filters",
+    title: "Claude alternatives, mainstream and uncensored",
     subtitle:
       "{{count}} alternatives and {{appName}}, from mainstream assistants to uncensored models. Checked on their own pages on {{date}}.",
   },

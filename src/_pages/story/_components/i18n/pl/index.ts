@@ -209,7 +209,7 @@ export const translations: typeof enTranslations = {
         unbottled: "{{appName}}",
         unbottledSub: "AI dla użytkowników",
         unbottledDesc:
-          "{{modelCount}} modeli, generowanie obrazów/wideo/muzyki, trwała pamięć, wyszukiwanie na żywo: żaden filtr, którego nie wybrałeś",
+          "{{modelCount}} modeli, generowanie obrazów/wideo/muzyki, trwała pamięć, wyszukiwanie na żywo, od mainstreamu po modele bez cenzury",
         personal: "Własny hosting",
         personalSub: "Twój Agent AI",
         personalDesc:

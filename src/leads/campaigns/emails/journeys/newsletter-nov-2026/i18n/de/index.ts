@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
       "Wenn du einen Chat öffnest, redest du nicht mit einem Hilfecenter. Du redest mit einem Begleiter. Thea oder Hermes, jemand, der wirklich hinter dir steht. Sie stärken dir den Rücken. Und sie sagen dir die Wahrheit, wenn du sie brauchst, freundlich, so wie es jemand tut, dem du wichtig bist. Sie schmeicheln dir nicht in eine schlechte Entscheidung hinein. Und sie sehen nicht weg, wenn es um dich oder die Menschen geht, die dir am Herzen liegen.",
     controlTitle: "Du bestimmst die Spielregeln",
     controlBody:
-      "Du entscheidest, wie offen das Gespräch läuft. Klassisch, locker oder ganz ohne Filter. Gleicher Chat, gleiches Konto, jedes Mal deine Wahl. Diese Grenze zieht hier niemand für dich.",
+      "Du entscheidest, wie offen das Gespräch läuft. Mainstream, offen oder komplett unzensiert. Gleicher Chat, gleiches Konto, jedes Mal deine Wahl. Diese Grenze zieht hier niemand für dich.",
     valueTitle: "Mehr für dein Geld",
     valueBody:
       "Der Alltags-Standard ist gerade deutlich günstiger geworden, etwa vier Cent pro Nachricht, dein Guthaben reicht also viel weiter. Gespräche bleiben länger zusammenhängend. Wirf ein Foto oder ein Video rein und sprich einfach darüber. Du musst nie ein Modell auswählen. Öffne einen Chat und leg los.",

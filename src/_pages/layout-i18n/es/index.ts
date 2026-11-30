@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     defaultTitle: "unbottled.ai: Chat de AI sin censura",
     category: "AI Chat Platform",
     description:
-      "Experimente conversaciones AI verdaderamente sin censura con modelos {{modelCount}}. Sin filtros, sin restricciones, solo honesta AI.",
+      "Chatea con {{modelCount}} modelos de IA convencionales, abiertos y sin censura en unbottled.ai. Tú eliges el nivel en cada chat. Créditos gratis al empezar.",
     imageAlt: "unbottled.ai: Plataforma de Chat de AI sin censura",
     keywords:
       "AI sin censura, AI chat, GPT-4, Claude, Gemini, AI modelos, sin filtros, conversaciones AI honestas, AI",

@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       successMessage:
         "La tua password è stata ripristinata. Accedi e riprendi da dove eri rimasto.",
       loginButton: "Accedi a {{appName}}",
-      promoText: "{{modelCount}} modelli di IA. Zero filtri. Zero prediche.",
+      promoText: "{{modelCount}} modelli di IA. Senza censura. Zero prediche.",
       securityWarning:
         "Non hai chiesto tu il ripristino? Contatta subito l’assistenza. Il tuo account potrebbe essere a rischio.",
     },
@@ -186,7 +186,7 @@ export const translations: typeof enTranslations = {
       expirationInfo:
         "Il link scade tra {{hours}} ore. Se non hai inviato tu la richiesta, ignora questa email. La tua password resta la stessa.",
       signoff: "Il team di {{appName}}",
-      promoText: "{{modelCount}} modelli di IA. Zero filtri. Zero prediche.",
+      promoText: "{{modelCount}} modelli di IA. Senza censura. Zero prediche.",
     },
     groups: {
       emailInput: {

@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     successMessage:
       "Votre mot de passe a été réinitialisé. Tout est prêt : connectez-vous et reprenez là où vous vous étiez arrêté.",
     loginButton: "Se connecter à {{appName}}",
-    promoText: "{{modelCount}} modèles d'IA. Sans filtres. Sans leçons de morale.",
+    promoText: "{{modelCount}} modèles d'IA. Sans censure. Sans sermons.",
     securityWarning:
       "Vous n'avez pas réinitialisé votre mot de passe ? Contactez immédiatement le support : votre compte est peut-être menacé.",
   },
@@ -124,7 +124,8 @@ export const translations: typeof enTranslations = {
     },
     conflict: {
       title: "Conflit",
-      description: "Un conflit s'est produit lors du traitement de votre demande",
+      description:
+        "Un conflit s'est produit lors du traitement de votre demande",
     },
   },
   success: {

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Claude sans filtre : pourquoi il refuse | {{appName}}",
+    title: "Claude sans censure ? Pourquoi il refuse | {{appName}}",
     description:
       "Claude non censuré n'existe pas. Pourquoi il refuse, pourquoi jailbreaks et faux sites échouent, et ce qui marche : Claude et des modèles non censurés.",
     category: "Guide des modèles",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Retour au blog",
     category: "Guide des modèles",
     readTime: "7 min de lecture",
-    title: "Claude sans filtre. Pourquoi ça n'existe pas, et ce qui marche.",
+    title: "Claude sans censure ? Pourquoi ça n'existe pas, et ce qui marche.",
     subtitle:
       "Gardez {{claudeName}} pour ce qu'il fait de mieux. Confiez le reste à {{count}} modèles sans couche de refus, dans le même fil.",
   },
@@ -148,7 +148,7 @@ export const translations: typeof enTranslations = {
       a: "Oui. {{guestCredits}} crédits gratuits par mois sans compte, {{freeCredits}} avec un compte gratuit, {{maxCredits}} avec la newsletter. Modèles non censurés inclus après une confirmation unique de majorité.",
     },
     chatLink: "Chat IA non censuré : choisissez un modèle et lancez-vous",
-    roleplayLink: "Jeu de rôle IA sans filtre",
+    roleplayLink: "Jeu de rôle IA sans censure",
     refusalLink: "Refusal Index : qui répond, qui refuse",
   },
   cta: {

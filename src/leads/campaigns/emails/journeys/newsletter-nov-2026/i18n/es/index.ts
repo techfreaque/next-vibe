@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
       "Abre una charla y no estás hablando con un escritorio de ayuda. Estás hablando con un compañero. Thea o Hermes, genuinamente en su esquina. Ellos te apoyarán. También te dirán la verdad cuando lo necesites, amablemente, de la forma en que alguien a quien realmente le importa lo haría. No te van a aplanar en una peor decisión. No mirarán lejos cuando algo les importa a usted o a la gente que amas.",
     controlTitle: "Usted establece los términos",
     controlBody:
-      "Tú eliges lo abierta que es la conversación. Incorporación, apertura o sin filtro en absoluto. El mismo chat, la misma cuenta, tu llamada cada vez. Nadie te elige esa línea aquí.",
+      "Tú eliges lo abierta que es la conversación. Mainstream, abierta o completamente sin censura. El mismo chat, la misma cuenta, tu decisión cada vez. Aquí nadie traza esa línea por ti.",
     valueTitle: "Más por tu dinero",
     valueBody:
       "El predeterminado diario acaba de conseguir mucho más barato, alrededor de cuatro centavos por mensaje, así que sus créditos van mucho más allá. Las conversaciones se mantienen unidas más tiempo. Suelta una foto o un video y habla de ello. Nunca tienes que elegir un modelo. Abre una charla y empieza.",

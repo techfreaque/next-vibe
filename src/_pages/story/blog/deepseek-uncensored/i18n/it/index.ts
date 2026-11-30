@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
       "Far girare DeepSeek altrove toglie il filtro dell'app. Solo una build modificata toglie i rifiuti appresi dal modello.",
   },
   ways: {
-    title: "Tre modi per avere DeepSeek senza filtro",
+    title: "Tre modi per avere DeepSeek senza censura",
     intro: "Dal più faticoso al più semplice.",
     localTitle: "1. Far girare i pesi aperti da te",
     local:

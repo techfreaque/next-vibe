@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Chat IA gratuit sans inscription ni compte | {{appName}}",
     description:
-      "Chat IA gratuit sans inscription sur {{appName}} : crédits offerts chaque mois, modèles grand public à non censurés, historique incognito dans le navigateur.",
+      "Chat IA gratuit sans inscription sur {{appName}} : crédits offerts chaque mois, modèles grand public à non censurés, mode incognito dans le navigateur.",
     category: "Guide",
     imageAlt: "Un chat IA qui démarre sans formulaire d'inscription",
     keywords:

@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Claude के विकल्प: फ़िल्टर के साथ और बिना फ़िल्टर (2026)",
+    title: "Claude के विकल्प: मेनस्ट्रीम और अनसेंसर्ड (2026)",
     description:
       "Claude की यूसेज लिमिट खत्म होती है और फ़िक्शन मना करता है। {{appName}}, ChatGPT, Gemini, Grok, DeepSeek, Kimi, Venice, NanoGPT, OpenRouter की तुलना।",
     category: "तुलना",
-    imageAlt: "Claude के विकल्प, फ़िल्टर के साथ और बिना, तुलना में",
+    imageAlt: "Claude के विकल्प, मेनस्ट्रीम और अनसेंसर्ड, तुलना में",
     keywords:
       "Claude के विकल्प, Claude alternatives, Claude alternative, Claude AI alternative, Claude जैसी साइट, sites like Claude, बिना लिमिट Claude विकल्प, Claude alternative without limits, बिना फ़िल्टर Claude विकल्प, Claude alternative no filter, uncensored Claude alternative, Claude vs ChatGPT, Claude vs Gemini, Claude Pro alternative, {{appName}}",
   },
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "ब्लॉग पर वापस",
     category: "तुलना",
     readTime: "10 मिनट पढ़ें",
-    title: "Claude के विकल्प, फ़िल्टर के साथ और बिना",
+    title: "Claude के विकल्प, मेनस्ट्रीम और अनसेंसर्ड",
     subtitle:
       "{{count}} विकल्प और {{appName}}, मुख्यधारा असिस्टेंट से लेकर अनसेंसर्ड मॉडल तक। {{date}} को उनके अपने पेज पर जाँचे गए।",
   },

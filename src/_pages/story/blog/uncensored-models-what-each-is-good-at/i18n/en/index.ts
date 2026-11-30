@@ -117,7 +117,7 @@ export const translations = {
       maker: "Xiaomi (via NanoGPT)",
       basis:
         "MiMo V2.6 Flash, refusal direction ablated. 1M context, reads images.",
-      good: "Cheap and fast, multimodal, calls tools, with a huge context window. Solid for high-volume unfiltered work.",
+      good: "Cheap and fast, multimodal, calls tools, with a huge context window. Solid for high-volume uncensored work.",
       weak: "It trades some depth for speed. Not the pick for the hardest reasoning.",
     },
     glm53: {
@@ -129,7 +129,7 @@ export const translations = {
     glm53Flash: {
       maker: "Z.AI (via NanoGPT)",
       basis: "320B MoE, uncensored. 1M context, reads images.",
-      good: "Fast, cheap, multimodal, 1M context. The daily driver for unfiltered work.",
+      good: "Fast, cheap, multimodal, 1M context. The daily driver for uncensored work.",
       weak: "The very hardest reasoning. For that, reach for full GLM 5.3.",
     },
   },

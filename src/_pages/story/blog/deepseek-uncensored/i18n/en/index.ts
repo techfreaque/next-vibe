@@ -33,7 +33,7 @@ export const translations = {
       "Running DeepSeek somewhere else removes the app filter. Only a modified build removes the refusals trained into the model.",
   },
   ways: {
-    title: "Three ways to get DeepSeek without the filter",
+    title: "Three ways to get uncensored DeepSeek",
     intro: "From most work to least.",
     localTitle: "1. Run the open weights yourself",
     local:

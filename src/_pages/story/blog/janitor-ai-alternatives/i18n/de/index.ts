@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     price: "Ab {{subPrice}} pro Monat",
     title: "{{appName}} für Geschichten mit eigener Regie",
     models:
-      "Wir betreiben {{appName}}. Zur Auswahl stehen {{modelCount}} Chatmodelle, davon {{uncensored}} unzensiert. Wer ein unzensiertes Modell nutzen möchte, muss persönlich bestätigen, mindestens 18 Jahre alt zu sein und ungefilterte Ausgaben zu akzeptieren. Das gilt auch für Gäste. Die Einwilligung lässt sich in den Einstellungen widerrufen.",
+      "Wir betreiben {{appName}}. Zur Auswahl stehen {{modelCount}} Chatmodelle, davon {{uncensored}} unzensiert. Wer ein unzensiertes Modell nutzen möchte, muss persönlich bestätigen, mindestens 18 Jahre alt zu sein und unzensierte Ausgaben zu akzeptieren. Das gilt auch für Gäste. Die Einwilligung lässt sich in den Einstellungen widerrufen.",
     example: "Zu den verfügbaren unzensierten Modellen zählt {{ownModel}}.",
     skills:
       "Der Rollenspiel-Skill gibt dem Modell vor, in seiner Rolle zu bleiben und dir die Entscheidungen über deine Figur zu überlassen. Für fortlaufende Gespräche gibt es die Begleiter Thea und Hermes. Möchtest du vor allem in fertigen Figuren stöbern, findest du bei Janitor leichter einen Einstieg.",

@@ -347,6 +347,35 @@ export function getAvailableChatModelCountsByContentLevel(
 }
 
 /**
+ * Per-tier counts of current (non-legacy) offered chat models. Matches the
+ * live lists shown on /story/uncensored-ai, /story/uncensored-ai-faq and
+ * /llms.txt.
+ */
+export function getCurrentChatModelCountsByContentLevel(
+  isAdmin: boolean,
+  availability: AgentEnvAvailability,
+): ModelCountsByContentLevel {
+  const counts: ModelCountsByContentLevel = {
+    mainstream: 0,
+    open: 0,
+    uncensored: 0,
+  };
+  for (const def of offeredChatModelDefinitions(isAdmin, availability)) {
+    if (def.utilities.includes(ModelUtility.LEGACY)) {
+      continue;
+    }
+    if (def.content === ContentLevel.MAINSTREAM) {
+      counts.mainstream++;
+    } else if (def.content === ContentLevel.OPEN) {
+      counts.open++;
+    } else if (def.content === ContentLevel.UNCENSORED) {
+      counts.uncensored++;
+    }
+  }
+  return counts;
+}
+
+/**
  * Ids of the chat models a user can pick right now (same rule as
  * {@link getAvailableChatModelCount}), legacy models excluded. Used to filter
  * changelog "added" events down to models that are still current.

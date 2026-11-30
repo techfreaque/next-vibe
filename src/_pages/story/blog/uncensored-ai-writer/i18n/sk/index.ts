@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     writer:
       "Autor bez cenzúry: temná beletria a scény pre dospelých bez prikrášľovania",
     storyteller: "Rozprávač: dlhé príbehy s pevnou stavbou a tempom",
-    roleplay: "Radšej príbeh hráš? Hraj roly s AI bez filtra.",
+    roleplay: "Radšej príbeh hráš? Hraj roly s AI bez cenzúry.",
   },
   limits: {
     title: "Čo tu znamená písanie bez cenzúry",

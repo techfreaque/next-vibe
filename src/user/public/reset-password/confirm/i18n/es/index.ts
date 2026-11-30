@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     successMessage:
       "Ya puedes iniciar sesión con tu nueva contraseña y seguir donde lo dejaste.",
     loginButton: "Iniciar sesión en {{appName}}",
-    promoText: "{{modelCount}} modelos de IA. Sin filtros. Sin sermones.",
+    promoText: "{{modelCount}} modelos de IA. Sin censura. Sin sermones.",
     securityWarning:
       "¿No pediste cambiar tu contraseña? Contacta a soporte de inmediato. Tu cuenta podría estar en riesgo.",
   },

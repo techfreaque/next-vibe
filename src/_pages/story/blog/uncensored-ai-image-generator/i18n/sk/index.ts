@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   },
   intro: {
     lead: "Napíšeš obyčajné zadanie. Príde rozmazaný či orezaný obrázok, alebo ho generátor rovno odmietne. Štúdia postavy, hororová obálka, výjav z tvojho románu. Bežné generátory filtrujú všetko podľa najopatrnejšieho používateľa a ešte si za to berú mesačný poplatok.",
-    p2: "Na {{appName}} máš k dispozícii {{modelCount}} obrazových modelov od {{labCount}} tímov, z toho {{uncensoredCount}} bez cenzúry. Všetky čerpajú z rovnakých kreditov. Porovnaj ich úroveň filtrovania, skutočnú cenu za obrázok aj výber podľa úlohy. Ukážeme ti tiež, ako obrázok vytvoriť alebo upraviť priamo v čete.",
+    p2: "Na {{appName}} máš k dispozícii {{modelCount}} obrazových modelov od {{labCount}} tímov, z toho {{uncensoredCount}} bez cenzúry. Všetky čerpajú z rovnakých kreditov. Nižšie zistíš, ktoré modely sú naozaj bez cenzúry, porovnáš ich úroveň filtrovania, skutočnú cenu za obrázok aj výber podľa úlohy a uvidíš, ako obrázok vytvoriť alebo upraviť priamo v čete.",
   },
   exists: {
     title: "Existuje necenzurovaný generátor obrázkov s AI?",
@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
       lustify:
         "Fotorealistická tvorba pre dospelých. Model je určený na zobrazenie ľudského tela a pokožky. Horšie zvláda nápisy a zložité scény.",
       chroma:
-        "Model s otvorenými váhami dodatočne trénovaný bez obsahového filtrovania. Zvládne dlhé zadania aj širokú škálu výtvarných štýlov vrátane explicitného obsahu.",
+        "Model s otvorenými váhami, dodatočne trénovaný bez cenzúry. Zvládne dlhé zadania aj širokú škálu výtvarných štýlov vrátane explicitného obsahu.",
       qwenEdit:
         "Úpravy bez cenzúry. Prilož obrázok a opíš, čo chceš zmeniť. Môžeš napríklad vymeniť oblečenie, prepracovať scénu alebo zmeniť jej štýl.",
       fireRed:
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       "Bežné modely ({{mainstreamCount}}): OpenAI a Recraft. Majú prísne filtre. Výborne zvládajú text a dizajn, pri témach citlivých pre značky však často narazia na obmedzenia.",
     open: "Otvorené modely ({{openCount}}): FLUX, Seedream, Qwen, Grok Imagine, Wan a ďalšie. S miernejšími filtrami zvládajú ponurú výtvarnú tvorbu a témy pre dospelých, explicitný obsah však nepovoľujú.",
     uncensored:
-      "Necenzurované modely ({{uncensoredCount}}): bez nášho filtra a bez odmietnutia zo strany poskytovateľa. Modely určené na explicitnú tvorbu ju aj vygenerujú.",
+      "Necenzurované modely ({{uncensoredCount}}): bez našej cenzúry a bez odmietnutia zo strany poskytovateľa. Modely určené na explicitnú tvorbu ju aj vygenerujú.",
     p1: "Filter si vyberáš pri každom obrázku. Na čistý produktový záber sa hodí otvorený model. Na scénu, ktorá si žiada podanie bez cenzúry, môžeš zvoliť necenzurovaný. V tom istom čete a za rovnaké kredity.",
   },
   table: {
@@ -75,11 +75,11 @@ export const translations: typeof enTranslations = {
     factLine:
       "{{credits}} kred. ({{price}}) · {{perUnit}} za {{unit}} · {{tier}} · {{input}}",
     uncensored: {
-      title: "Bez filtra: explicitné a tabuizované témy",
+      title: "Bez cenzúry: explicitné a tabuizované témy",
       body: "Obrázky z textu bez rozmazávania. Chroma má široký záber od ilustrácií a maľby po fantasy a podrobné zadania. Lustify sa sústreďuje na fotorealistické zobrazenie tela. Oba patria medzi najlacnejšie modely platformy.",
     },
     uncensoredEdit: {
-      title: "Bez filtra: úprava vlastného obrázka",
+      title: "Bez cenzúry: úprava vlastného obrázka",
       body: "Nahraj obrázok a opíš zmenu. Qwen Edit Uncensored je označený aj pre explicitný výstup. FireRed sa hodí na presné zásahy. Pri zložitej úprave môžeš porovnať oba.",
     },
     cheap: {
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
     toolPage:
       "Ak chceš nastaviť model, veľkosť, pomer strán či kvalitu priamo, otvor stránku generátora obrázkov.",
     toolLink: "Otvoriť generátor obrázkov",
-    roleplayLink: "Podobizeň postavy: sprievodca hraním rolí bez filtrov",
+    roleplayLink: "Podobizeň postavy: sprievodca hraním rolí bez cenzúry",
   },
   pricing: {
     title: "Koľko stojí obrázok vytvorený AI",
@@ -145,14 +145,14 @@ export const translations: typeof enTranslations = {
     title: "Limity bez prikrášlenia",
     intro: "Čo si overiť pred prvým generovaním",
     textOnly:
-      "Oba necenzurované generátory prijímajú len text. Ak chceš bez filtra meniť existujúci obrázok, vyber necenzurovaný model určený na úpravy.",
+      "Oba necenzurované generátory prijímajú len text. Ak chceš upraviť existujúci obrázok bez cenzúry, prepni na necenzurovaný model na úpravy.",
     specialists:
       "Necenzurované modely sú špecializované. Na typografiu, logá a čisté produktové snímky sa lepšie hodia bežné a otvorené modely.",
     upstream:
       "Otvorené aj bežné modely používajú filtre svojich poskytovateľov. Za odmietnuté zadanie neplatíš. Ak potrebuješ tvoriť bez obsahového filtra, môžeš si zvoliť necenzurovaný model.",
     video:
       "Pri videu platia iné podmienky. Všetky tunajšie modely na video pochádzajú zo zavedených tímov a majú filtre poskytovateľov. Necenzurované generovanie je dostupné iba pre statické obrázky.",
-    law: "Bez filtra zodpovedáš za to, čo vytvoríš a zverejníš. Platia zákony krajiny, v ktorej žiješ. Sexuálne zobrazenia maloletých sú nezákonné. V mnohých krajinách je nezákonný aj sexuálny obraz skutočnej osoby vytvorený bez jej súhlasu.",
+    law: "Bez cenzúry zodpovedáš za to, čo vytvoríš a zverejníš. Platia zákony krajiny, v ktorej žiješ. Sexuálne zobrazenia maloletých sú nezákonné. V mnohých krajinách je nezákonný aj sexuálny obraz skutočnej osoby vytvorený bez jej súhlasu.",
     callout:
       "O tom, čo sleduješ, rozhoduješ ako dospelý sám. Tu máš nástroje a údaje, podľa ktorých si môžeš vybrať.",
   },
@@ -171,7 +171,7 @@ export const translations: typeof enTranslations = {
       a: "Momentálne {{cheapestName}}: jeden obrázok za {{cheapestCredits}} kred. ({{cheapestPrice}}). Ceny všetkých {{modelCount}} modelov v tabuľke sa načítavajú z aktuálneho katalógu.",
     },
     edit: {
-      q: "Môžem upraviť fotografiu bez filtra?",
+      q: "Môžem upraviť fotografiu necenzurovaným modelom?",
       a: "Áno. V čete prilož fotografiu, opíš zmenu a vyber Qwen Edit Uncensored alebo FireRed. Bežné aj otvorené modely na úpravy používajú filtre poskytovateľa.",
     },
     consent: {

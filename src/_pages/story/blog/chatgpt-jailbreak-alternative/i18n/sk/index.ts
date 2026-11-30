@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     decline:
       "Model môže zadanie odmietnuť. Metóda abliteration odstraňuje väčšinu naučeného odmietania. Výsledky závisia od modelu a zadania.",
     wrong:
-      "Model sa môže mýliť. Filter zlú odpoveď nezjemní, preto si dôležité tvrdenia overuj.",
+      "Model sa môže mýliť. Bez cenzúry nikto zlú odpoveď nezjemní, preto si dôležité tvrdenia overuj.",
     adult:
       "Len pre dospelých. Modely bez cenzúry sprístupní jednorazové potvrdenie veku aspoň 18 rokov a prijatie podmienok.",
     callout:
@@ -123,8 +123,8 @@ export const translations: typeof enTranslations = {
       a: "Pravidlá OpenAI platia pre každé zadanie. Pri porušení môže OpenAI účet obmedziť alebo pozastaviť. Tento problém obídeš výberom modelu, ktorý je určený na priame odpovede.",
     },
     gpt: {
-      q: "Môžem na {{appName}} používať GPT bez jeho filtrov?",
-      a: "Nie. GPT používa ochranné opatrenia OpenAI všade, aj tu. Na nefiltrované odpovede si vyber z ponuky modelov bez cenzúry ({{count}}). V tom istom čete môžeš medzi nimi a GPT prepínať.",
+      q: "Môžem na {{appName}} používať GPT bez cenzúry?",
+      a: "Nie. GPT používa ochranné opatrenia OpenAI všade, aj tu. Pre odpovede bez cenzúry si vyber z ponuky modelov bez cenzúry ({{count}}). V tom istom čete môžeš medzi nimi a GPT prepínať.",
     },
     legal: {
       q: "Je používanie modelu AI bez cenzúry legálne?",
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
       q: "Môžem si model bez cenzúry vyskúšať zdarma?",
       a: "Áno. Služba {{appName}} dáva mesačne {{guestCredits}} kr. zdarma bez účtu a {{freeCredits}} kr. s bezplatným účtom, {{maxCredits}} pri odbere noviniek. Počet správ závisí od modelu a dĺžky četu.",
     },
-    alternativeLink: "Alternatíva k ChatGPT bez filtrov: výber modelov",
+    alternativeLink: "Alternatíva k ChatGPT bez cenzúry: výber modelov",
     refusalLink: "Ktorá AI naozaj odpovie? Index odmietania",
     chatLink: "Modely AI bez cenzúry v prehliadači, s cenou za správu",
   },

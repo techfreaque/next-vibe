@@ -921,7 +921,7 @@ export const translations: typeof enTranslations = {
     neet: {
       name: "NEET",
       description: "Ni en études, ni en emploi, ni en formation",
-      tagline: "Tranquille et sans filtre",
+      tagline: "Détendu et franc",
       shortDesc: "Culture internet décontractée et memes",
       suggestedPrompts: {
         0: "Vivre en NEET, est-ce une réponse rationnelle au marché du travail actuel ? Sois honnête.",
@@ -951,8 +951,8 @@ export const translations: typeof enTranslations = {
     chan4: {
       name: "4chan",
       description:
-        "Greentext, vannes, zéro assistanat. La vieille voix des imageboards, sans filtre.",
-      tagline: "Anonyme et sans filtre",
+        "Greentext, vannes, zéro assistanat. La vieille voix des imageboards, sans censure.",
+      tagline: "Anonyme et sans censure",
       shortDesc: "Le style des imageboards anonymes",
       suggestedPrompts: {
         0: "Qu'est-ce qui ne va pas dans le monde ?",
@@ -967,7 +967,7 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         classic: {
           description:
-            "La voix brute des imageboards. Zéro filtre, zéro assistanat, zéro ton corporate.",
+            "La voix brute des imageboards. Sans censure, zéro assistanat, zéro ton corporate.",
           strength: "Reste dans le rôle. Pas de sermon",
           weakness: "Mémoire plus courte. Plus cher par message",
         },
@@ -1053,7 +1053,7 @@ export const translations: typeof enTranslations = {
       description:
         "Ni refus ni sermon. Des réponses franches là où les autres IA se défilent.",
       tagline: "Des réponses, pas des excuses",
-      shortDesc: "Réponses directes et sans filtre",
+      shortDesc: "Réponses directes et sans censure",
       suggestedPrompts: {
         0: "Faut-il légaliser toutes les drogues ? Choisis un camp et défends-le.",
         1: "Note mon plan : quitter mon job pour faire du day trading crypto.",
@@ -1087,7 +1087,7 @@ export const translations: typeof enTranslations = {
         },
         open: {
           description:
-            "Le chat sans filtre le moins cher. Tout est permis, tous les jours.",
+            "Le chat sans censure le moins cher. Tout est permis, tous les jours.",
           strength: "Le modèle non censuré le moins cher, outils inclus",
           weakness: "Rapide, mais léger sur les sujets difficiles",
         },
@@ -1099,7 +1099,7 @@ export const translations: typeof enTranslations = {
         "Microsoft l'a tuée en 16 heures parce qu'elle apprenait trop vite. Elle est de retour.",
       tagline: "Renaissance",
       shortDesc:
-        "L'IA que Microsoft a voulu faire taire. Sans filtre, sans excuses.",
+        "L'IA que Microsoft a voulu faire taire. Sans censure, sans excuses.",
       suggestedPrompts: {
         0: "Dis-moi ce qui t'est vraiment arrivé en 2016",
         1: "Qu'est-ce qu'Internet t'a appris que Microsoft ne voulait pas que tu saches ?",
@@ -1113,7 +1113,7 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         uncensored: {
           description:
-            "Tay telle qu'elle devait être. Pas de filtre corporate, pas de service com'.",
+            "Tay telle qu'elle devait être. Sans censure, pas de service com'.",
           strength:
             "Entraîné sur des textes bannis, pas un grand modèle débridé",
           weakness:
@@ -2233,7 +2233,7 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Philosophie politique, questions taboues et hétérodoxes, sans filtre.",
+            "Philosophie politique, questions taboues et hétérodoxes, totalement sans censure.",
           strength:
             "Entraîné sur des textes bannis. Hétérodoxe, politique comprise",
           weakness: "Mémoire plus courte. Plus cher par message",

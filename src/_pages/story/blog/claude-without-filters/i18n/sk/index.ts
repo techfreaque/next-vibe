@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Claude bez filtrov | Prečo odmieta a čo funguje | {{appName}}",
+    title: "Claude bez cenzúry? Prečo odmieta, čo funguje | {{appName}}",
     description:
       "Claude bez cenzúry neexistuje. Prečo odmieta, prečo jailbreaky a weby s falošným Claude bez cenzúry nepomáhajú a ako kombinovať Claude s modelmi bez cenzúry.",
     category: "Sprievodca modelmi",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Späť na blog",
     category: "Sprievodca modelmi",
     readTime: "Čítanie na 7 minút",
-    title: "Claude bez filtrov neexistuje. Čo funguje?",
+    title: "Claude bez cenzúry? Prečo neexistuje a čo funguje.",
     subtitle:
       "Použi {{claudeName}} na to, v čom vyniká. Ďalšie úlohy v rovnakej konverzácii prenechaj niektorému z modelov bez vrstvy odmietania ({{count}}).",
   },
@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
       a: "Áno. Mesačne {{guestCredits}} kr. zdarma bez účtu alebo {{freeCredits}} kr. s bezplatným účtom, {{maxCredits}} pri odbere noviniek. Modely bez cenzúry sú dostupné po jednorazovom potvrdení veku aspoň 18 rokov.",
     },
     chatLink: "Čet s AI bez cenzúry: vyber model a začni",
-    roleplayLink: "Hranie rolí s AI bez filtra",
+    roleplayLink: "Hranie rolí s AI bez cenzúry",
     refusalLink: "Index odmietania: ktoré modely odpovedajú a ktoré odmietajú",
   },
   cta: {

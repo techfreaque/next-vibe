@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
       title: "{{appName}} : Chat IA non censuré",
       category: "Plateforme de chat IA",
       description:
-        "Des conversations IA vraiment non censurées avec {{modelCount}} modèles. Pas de filtres, pas de restrictions. Juste une IA honnête.",
+        "Des conversations IA vraiment sans censure avec {{modelCount}} modèles. Zéro censure, zéro leçon de morale, juste une IA honnête.",
       imageAlt: "{{appName}}, la plateforme de chat IA non censurée",
       keywords:
         "IA non censurée, chat IA, GPT-4, Claude, Gemini, modèles d'IA, sans filtre, IA honnête, conversations IA",
@@ -212,7 +212,7 @@ export const translations: typeof enTranslations = {
       defaultTitle: "{{appName}} : Chat IA non censuré",
       category: "Plateforme de chat IA",
       description:
-        "Des conversations IA vraiment non censurées avec {{modelCount}} modèles. Pas de filtres, pas de restrictions. Juste une IA honnête.",
+        "Des conversations IA vraiment sans censure avec {{modelCount}} modèles. Zéro censure, zéro leçon de morale, juste une IA honnête.",
     },
     openGraph: {
       imageAlt: "{{appName}}, la plateforme de chat IA non censurée",

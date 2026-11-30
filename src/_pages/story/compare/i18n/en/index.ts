@@ -143,7 +143,7 @@ export const translations = {
     price:
       "Plans: {{planList}} a month. Credit packs ({{packCredits}} credits for {{packPrice}}) top up an active plan and never expire. Card, PayPal or crypto.",
     models:
-      "{{modelCount}} chat models from {{labCount}} labs: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored. {{refusalsRemoved}} uncensored ones are mainstream or open models with the refusals cut out. {{ownModel}} has its own worldview: trained on books and documents banned from the mainstream internet.",
+      "{{modelCount}} chat models from {{labCount}} labs ({{currentCount}} current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored). {{refusalsRemoved}} uncensored ones are mainstream or open models with the refusals cut out. {{ownModel}} has its own worldview: trained on books and documents banned from the mainstream internet.",
     filter:
       "Three levels: mainstream, open, uncensored. You pick the model per message. Uncensored models unlock after a one-time 18+ confirmation. No refusal layer on top. Mainstream models keep their vendor's own filters.",
     privacy:
@@ -637,7 +637,7 @@ export const translations = {
         a: "Its uncensored models are, and its mature filter is on by default until a Pro subscriber turns it off. Its mainstream models (Claude, GPT, Gemini) keep their own vendor filters, like everywhere else.",
       },
       characterAi: {
-        q: "Is there a Character.AI without a filter?",
+        q: "Is there an uncensored Character.AI?",
         a: "Not from Character.AI: it says pornographic content will never be supported. Alternatives with adult roleplay: Janitor AI (Limitless bots), CrushOn (Unfiltered switch), Kindroid, SillyTavern with an uncensored model, or {{appName}} with uncensored roleplay models.",
       },
       gabAi: {
@@ -691,7 +691,7 @@ export const translations = {
       relation:
         "We are a Venice customer: {{veniceModels}} of our models run through Venice's API ({{veniceUncensored}} of them uncensored), including {{veniceExamples}}. Same models, different app around them.",
       verdict:
-        "Pick Venice if you want its full catalog, local-only history and the cheapest per-token price on its own models, and you are fine paying for Pro to drop the mature filter. Pick {{appName}} if you want Venice's uncensored models next to Claude, GPT, uncensored.ai's model and abliterated GLM and DeepSeek builds from other providers, in one chat, with no filter to unlock beyond a one-time 18+ confirmation.",
+        "Pick Venice if you want its full catalog, local-only history and the cheapest per-token price on its own models, and you are fine paying for Pro to drop the mature filter. Pick {{appName}} if you want Venice's uncensored models next to Claude, GPT, uncensored.ai's model and abliterated GLM and DeepSeek builds from other providers, in one chat, with uncensored models unlocked by a one-time 18+ confirmation.",
       themPros: {
         a: "Its API catalog lists 145 text, 52 image, 160 video, 11 voice and 19 music models.",
         b: "History stays on your device by default. Strong privacy story.",
@@ -749,14 +749,14 @@ export const translations = {
     },
     characterAi: {
       meta: {
-        title: "Character.AI Alternative Without Filter: {{appName}} vs C.AI",
+        title: "Uncensored Character.AI Alternative: {{appName}} vs C.AI",
         description:
           "{{appName}} vs Character.AI: filters, age checks, models, privacy and price. When Character.AI is the right call, and when you need an uncensored alternative.",
         keywords:
           "Character AI alternative, Character AI alternative without filter, Character.AI filter, c.ai+ price, Character AI NSFW, Character AI age verification, uncensored character AI, AI roleplay without filter, {{appName}} vs Character.AI",
       },
       hero: {
-        title: "{{appName}} vs Character.AI: the alternative without a filter",
+        title: "{{appName}} vs Character.AI: the uncensored alternative",
         subtitle:
           "The biggest character chat platform against an open, uncensored one. What each allows, what each costs, where your chats go.",
         readTime: "7 min read",
@@ -814,7 +814,7 @@ export const translations = {
           a: "Yes. Users go through age assurance with Persona. Users verified as under 18 get reading mode only, without chat.",
         },
         q3: {
-          q: "Is {{appName}} a Character.AI alternative without a filter?",
+          q: "Is {{appName}} an uncensored Character.AI alternative?",
           a: "Yes for adults. Uncensored models unlock after a one-time 18+ confirmation, and several are built for roleplay. Mainstream models keep their vendors' filters, so pick an uncensored one for adult scenes.",
         },
         q4: {
@@ -822,7 +822,7 @@ export const translations = {
           a: "Yes: paste the character's link into the skill import. What comes over depends on what the creator made public on Character.AI.",
         },
       },
-      cta: { title: "Continue the story without the filter" },
+      cta: { title: "Continue the story uncensored" },
     },
     janitorAi: {
       meta: {

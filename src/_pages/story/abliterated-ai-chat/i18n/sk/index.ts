@@ -40,7 +40,7 @@ export const translations: typeof enTranslations = {
     },
     access: {
       q: "Môžem vyskúšať modely upravené metódou abliteration bez účtu?",
-      a: "Áno. Ako hosť môžeš využiť mesačne až {{credits}} kr. zdarma. Pred použitím modelu bez cenzúry raz potvrdíš, že máš aspoň 18 rokov a súhlasíš s nefiltrovanými odpoveďami.",
+      a: "Áno. Ako hosť môžeš využiť mesačne až {{credits}} kr. zdarma. Pred použitím modelu bez cenzúry raz potvrdíš, že máš aspoň 18 rokov a súhlasíš s odpoveďami bez cenzúry.",
     },
     refusals: {
       q: "Môže upravený model zadanie predsa len odmietnuť?",

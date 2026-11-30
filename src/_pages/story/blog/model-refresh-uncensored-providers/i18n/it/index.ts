@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     readTime: "5 minuti di lettura",
     title: "I nuovi modelli sono qui. La gamma senza censura si amplia.",
     subtitle:
-      "Tutte le principali famiglie passano alla generazione successiva. Si aggiunge un secondo fornitore senza censura. E per la prima volta puoi generare immagini senza filtri.",
+      "Tutte le principali famiglie passano alla generazione successiva. Si aggiunge un secondo fornitore senza censura. E per la prima volta puoi generare immagini senza censura.",
   },
   intro: {
     lead: "Il catalogo è di nuovo aggiornato. Sono disponibili {{modelCount}} modelli, di cui {{uncensoredCount}} senza censura.",

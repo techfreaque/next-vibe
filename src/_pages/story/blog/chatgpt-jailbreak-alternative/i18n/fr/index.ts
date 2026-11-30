@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Jailbreak ChatGPT : il ne marche plus. Ceci, oui | {{appName}}",
+    title: "Jailbreak ChatGPT cassé ? Essayez ceci | {{appName}}",
     description:
-      "Comparez les alternatives aux prompts de jailbreak pour ChatGPT, de {{appName}} et Venice à LM Studio et Ollama. Choix des modèles, confidentialité et coûts.",
+      "Comparez les alternatives au jailbreak ChatGPT, de {{appName}} et Venice à LM Studio et Ollama. Choix de modèles, vie privée et coûts réels.",
     category: "Guide des modèles",
     imageAlt: "Prompts de jailbreak ChatGPT face aux modèles non censurés",
     keywords:
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     decline:
       "Il peut encore refuser. L'abliteration retire la plupart des refus appris, pas tous. Le résultat dépend du modèle et du prompt.",
     wrong:
-      "Il peut encore se tromper. Sans filtre, personne n'adoucit non plus une mauvaise réponse. Vérifiez les faits qui comptent.",
+      "Il peut encore se tromper. Sans censure, personne n'adoucit non plus une mauvaise réponse. Vérifiez les faits qui comptent.",
     adult:
       "Réservé aux adultes. Les modèles non censurés se débloquent après une confirmation 18+ unique et l'acceptation des conditions.",
     callout:
@@ -123,8 +123,8 @@ export const translations: typeof enTranslations = {
       a: "Les règles d'utilisation d'OpenAI s'appliquent à chaque prompt, et OpenAI peut restreindre ou suspendre les comptes qui les enfreignent. Un modèle conçu pour répondre évite tout simplement le problème.",
     },
     gpt: {
-      q: "Puis-je utiliser GPT sans filtre sur {{appName}} ?",
-      a: "Non. GPT conserve les garde-fous d'OpenAI partout, ici aussi. Pour des réponses sans filtre, choisissez l'un des {{count}} modèles non censurés. Vous passez de GPT à eux dans le même chat.",
+      q: "Puis-je utiliser un GPT sans censure sur {{appName}} ?",
+      a: "Non. GPT conserve les garde-fous d'OpenAI partout, ici aussi. Pour des réponses sans censure, choisissez l'un des {{count}} modèles non censurés. Vous passez de GPT à eux dans le même chat.",
     },
     legal: {
       q: "Est-il légal d'utiliser un modèle d'IA non censuré ?",
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
       q: "Puis-je essayer un modèle non censuré gratuitement ?",
       a: "Oui. {{appName}} offre {{guestCredits}} crédits gratuits par mois sans compte et {{freeCredits}} avec un compte gratuit, {{maxCredits}} avec la newsletter. Le nombre de messages dépend du modèle et de la longueur de la conversation.",
     },
-    alternativeLink: "Une alternative à ChatGPT sans filtre : notre sélection",
+    alternativeLink: "Alternative à ChatGPT sans censure : notre sélection",
     refusalLink: "Quelle IA répond vraiment ? L'indice des refus",
     chatLink:
       "Modèles d'IA sans censure dans votre navigateur, avec prix par message",

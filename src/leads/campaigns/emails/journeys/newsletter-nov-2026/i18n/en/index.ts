@@ -11,7 +11,7 @@ export const translations = {
       "Open a chat and you're not talking to a help desk. You're talking to a companion. Thea or Hermes, genuinely in your corner. They'll back you. They'll also tell you the truth when you need it, kindly, the way someone who actually cares would. They won't flatter you into a worse decision. They won't look away when something matters to you or the people you love.",
     controlTitle: "You set the terms",
     controlBody:
-      "You choose how open the conversation is. Mainstream, open, or no filter at all. Same chat, same account, your call every time. Nobody picks that line for you here.",
+      "You choose how open the conversation is. Mainstream, open, or fully uncensored. Same chat, same account, your call every time. Nobody picks that line for you here.",
     valueTitle: "More for your money",
     valueBody:
       "The everyday default just got a lot cheaper, about four cents a message, so your credits go much further. Conversations hold together longer. Drop in a photo or a video and just talk about it. You never have to pick a model. Open a chat and start.",

@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
     },
     access: {
       q: "¿Puedo probar un modelo abliterado sin tener cuenta?",
-      a: "Sí. Como visitante puedes usar hasta {{credits}} créditos gratuitos al mes. Antes de usar un modelo sin censura, confirma una sola vez que tienes al menos 18 años y aceptas respuestas sin filtros.",
+      a: "Sí. Como visitante puedes usar hasta {{credits}} créditos gratuitos al mes. Antes de usar un modelo sin censura, confirma una sola vez que tienes al menos 18 años y aceptas respuestas sin censura.",
     },
     refusals: {
       q: "¿Un modelo abliterado aún puede rechazar una solicitud?",

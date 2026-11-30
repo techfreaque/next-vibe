@@ -58,7 +58,7 @@ export const translations = {
       readTime: "9 min read",
     },
     claudeAlternatives: {
-      title: "Claude alternatives, with and without filters",
+      title: "Claude alternatives, mainstream and uncensored",
       category: "Comparison",
       excerpt:
         "Mainstream assistants for when Claude hits its limit, uncensored models for what it refuses. Prices, filters and privacy, checked on each site.",
@@ -93,14 +93,14 @@ export const translations = {
       readTime: "7 min read",
     },
     claudeWithoutFilters: {
-      title: "Claude without filters. Why it can't exist, and what works.",
+      title: "Uncensored Claude? Why it can't exist, and what works.",
       category: "Model Guide",
       excerpt:
         'No switch turns Claude\'s refusals off, and every "uncensored Claude" is a trick. Keep Claude for prose and hand the rest to uncensored models in the same thread.',
       readTime: "7 min read",
     },
     azureOpenAiAlternatives: {
-      title: "Uncensored Azure OpenAI alternatives. Same SDK, no filter layer.",
+      title: "Uncensored Azure OpenAI alternatives. Same SDK, zero censorship.",
       category: "Developer Guide",
       excerpt:
         "Azure filters every model by default, gates the off switch behind an approved application and bans erotic and romantic chatbots anyway. What replaces it, with the code change.",
@@ -230,11 +230,11 @@ export const translations = {
       title: "Uncensored AI image generators. Real prices, no blur.",
       category: "Model Comparison",
       excerpt:
-        "Which image models actually generate without a filter, every model side by side with its filter level and real price per image, and how to make or edit an image straight from a chat.",
+        "Which image models are truly uncensored, every model side by side with its filter level and real price per image, and how to make or edit an image straight from a chat.",
       readTime: "8 min read",
     },
     roleplayWithoutFilter: {
-      title: "AI roleplay without a filter. The story goes where you take it.",
+      title: "Uncensored AI roleplay. The story goes where you take it.",
       category: "Guide",
       excerpt:
         "An honest Character.AI alternative. Which uncensored model holds a character, which remembers the whole campaign, how to set one up in two minutes and what a reply costs.",
@@ -426,7 +426,7 @@ export const translations = {
     uncensored: {
       title: "Uncensored AI",
       intro:
-        "Which uncensored model to pick, how abliteration works, and where to chat without filters or an account.",
+        "Which uncensored model to pick, how abliteration works, and where to chat uncensored without an account.",
     },
     media: {
       title: "Images, video and voice",

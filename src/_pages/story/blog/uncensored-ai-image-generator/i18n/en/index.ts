@@ -18,7 +18,7 @@ export const translations = {
   },
   intro: {
     lead: "You typed a normal prompt. The image came back blurred, cropped or refused. A figure study, a horror cover, a scene from your own novel. Mainstream image generators filter for the most cautious user on earth, and you pay a monthly fee for the privilege.",
-    p2: "{{appName}} runs {{modelCount}} image models from {{labCount}} labs, {{uncensoredCount}} of them uncensored, all on one credit balance. Below: which models actually generate without a filter, every model side by side with its filter level and real price per image, the picks per job, and how to make or edit an image straight from a chat.",
+    p2: "{{appName}} runs {{modelCount}} image models from {{labCount}} labs, {{uncensoredCount}} of them uncensored, all on one credit balance. Below: which models are truly uncensored, every model side by side with its filter level and real price per image, the picks per job, and how to make or edit an image straight from a chat.",
   },
   exists: {
     title: "Is there an uncensored AI image generator?",
@@ -28,7 +28,7 @@ export const translations = {
       lustify:
         "Photoreal adult imagery. Built for bodies and skin. Weak at text in images and complex scenes.",
       chroma:
-        "Open weights, retrained without content filtering. Long prompts, wide range of art styles, explicit content included.",
+        "Open weights, retrained uncensored. Long prompts, wide range of art styles, explicit content included.",
       qwenEdit:
         "Uncensored editing. Hand it a picture and an instruction: swap outfits, restyle, rework the scene.",
       fireRed:
@@ -46,7 +46,7 @@ export const translations = {
       "Mainstream ({{mainstreamCount}} models): OpenAI and Recraft. Strict filters. Great at text and design, useless for anything a brand safety team would flag.",
     open: "Open ({{openCount}} models): FLUX, Seedream, Qwen, Grok Imagine, Wan and more. Lighter filters, fine for dark art and mature themes, but not explicit.",
     uncensored:
-      "Uncensored ({{uncensoredCount}} models): no filter from us, no refusal upstream. Explicit output on the models built for it.",
+      "Uncensored ({{uncensoredCount}} models): no censorship from us, no refusal upstream. Explicit output on the models built for it.",
     p1: "Pick the level per image, not per account. Need a clean product shot? Use an open model. Need the scene your story actually calls for? Use an uncensored one. Same balance, same chat.",
   },
   table: {
@@ -72,11 +72,11 @@ export const translations = {
     factLine:
       "{{credits}} credits ({{price}}) · {{perUnit}} per {{unit}} · {{tier}} · {{input}}",
     uncensored: {
-      title: "No filter: explicit and taboo",
+      title: "Uncensored: explicit and taboo",
       body: "From text, nothing blurred. Chroma for range: illustration, painting, fantasy, long detailed prompts. Lustify for photoreal bodies. Both are among the cheapest models on the platform.",
     },
     uncensoredEdit: {
-      title: "No filter: edit your own picture",
+      title: "Uncensored: edit your own picture",
       body: "Upload an image, say what changes. Qwen Edit Uncensored is the one tagged for explicit output. FireRed is the precise one. On hard edits, run both.",
     },
     cheap: {
@@ -122,7 +122,7 @@ export const translations = {
       "Want full control? The image generator page sets model, size, aspect ratio and quality directly.",
     toolLink: "Open the image generator",
     roleplayLink:
-      "Character art for your roleplay: the unfiltered roleplay guide",
+      "Character art for your roleplay: the uncensored roleplay guide",
   },
   pricing: {
     title: "What an AI image costs here",
@@ -142,14 +142,14 @@ export const translations = {
     title: "The limits, straight",
     intro: "Know the edges before you spend.",
     textOnly:
-      "The two uncensored generators take text only. To change an existing picture without a filter, switch to an uncensored edit model.",
+      "The two uncensored generators take text only. To edit an existing picture uncensored, switch to an uncensored edit model.",
     specialists:
       "Uncensored models are specialists. For typography, logos and clean product shots, the mainstream and open models are better.",
     upstream:
       "Open and mainstream models run behind their providers' moderation. If one refuses, it costs nothing. Switch to an uncensored model instead of rewording.",
     video:
       "Video is different. Every video model here comes from a mainstream lab with its provider's filters. Uncensored stops at still images.",
-    law: "No filter means no safety net. What you create and publish is on you, and the law where you live still applies. Sexual imagery of minors is illegal everywhere. In many countries, so is sexual imagery of a real person made without their consent.",
+    law: "Uncensored means no safety net. What you create and publish is on you, and the law where you live still applies. Sexual imagery of minors is illegal everywhere. In many countries, so is sexual imagery of a real person made without their consent.",
     callout:
       "Adults decide what they look at. We give you the tools and the facts, not a lecture.",
   },
@@ -168,7 +168,7 @@ export const translations = {
       a: "Right now {{cheapestName}} at {{cheapestCredits}} credits ({{cheapestPrice}}) per image. All {{modelCount}} prices are in the table above, read live from our model registry.",
     },
     edit: {
-      q: "Can I edit a photo without a filter?",
+      q: "Can I edit a photo with an uncensored model?",
       a: "Yes. Attach the picture in a chat and describe the change, then name Qwen Edit Uncensored or FireRed. Mainstream and open edit models apply their providers' filters.",
     },
     consent: {

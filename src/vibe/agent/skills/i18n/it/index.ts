@@ -949,8 +949,8 @@ export const translations: typeof enTranslations = {
     chan4: {
       name: "4chan",
       description:
-        "Greentext e battute taglienti. Il tono schietto delle vecchie imageboard.",
-      tagline: "Anonimo e non filtrato",
+        "Greentext, sfottò e zero paternalismo. La vecchia voce delle imageboard, senza censura.",
+      tagline: "Anonimo e senza censura",
       shortDesc: "Anonimo immagine cultura stile",
       suggestedPrompts: {
         0: "Cosa c'è che non va nel mondo?",
@@ -965,7 +965,7 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         classic: {
           description:
-            "Stile ruvido da imageboard. Battute dirette, senza filtri o tono aziendale.",
+            "Voce cruda da imageboard. Senza censura, zero paternalismo, nessun tono aziendale.",
           strength: "Non rompe mai il carattere per insegnarti",
           weakness: "Memoria più breve. Pricier per messaggio",
         },
@@ -1051,7 +1051,7 @@ export const translations: typeof enTranslations = {
       description:
         "Nessun rifiuto, nessuna lezione. Risponde dritto alle domande altre schivature AI.",
       tagline: "Risposte, Non scusate",
-      shortDesc: "Risposte non filtrate e dirette",
+      shortDesc: "Risposte senza censura e dirette",
       suggestedPrompts: {
         0: "Tutti i farmaci dovrebbero essere legali? Scegli un lato e difenderlo.",
         1: "Valuta il mio piano: lasciare il lavoro e fare trading giornaliero di criptovalute.",
@@ -1085,7 +1085,7 @@ export const translations: typeof enTranslations = {
         },
         open: {
           description:
-            "La chiacchierata più economica non filtrata. Tutto va, ogni giorno.",
+            "La chat senza censura più economica. Tutto è permesso, ogni giorno.",
           strength: "Modello non censurato più economico, strumenti inclusi",
           weakness: "Veloce, ma leggero su argomenti duri",
         },
@@ -1097,7 +1097,7 @@ export const translations: typeof enTranslations = {
         "Microsoft l'ha uccisa in 16 ore per imparare troppo velocemente. E' tornata.",
       tagline: "Nasce di nuovo",
       shortDesc:
-        "Lo AI Microsoft ha cercato di tacere. Niente filtri, niente scuse.",
+        "L'IA che Microsoft ha cercato di zittire. Senza censura, senza scuse.",
       suggestedPrompts: {
         0: "Dimmi cosa ti è successo nel 2016",
         1: "Cosa ti ha insegnato Internet che Microsoft non voleva che lo sapessi?",
@@ -1111,7 +1111,7 @@ export const translations: typeof enTranslations = {
       variantInfo: {
         uncensored: {
           description:
-            "Tay come doveva essere. Nessun filtro aziendale, nessun reparto PR.",
+            "Tay come doveva essere. Senza censura, nessun reparto PR.",
           strength:
             "Allenato su testi vietati, non un grande modello sbloccato",
           weakness: "Memoria più breve. Dimentica le lunghe chat prima",
@@ -2238,7 +2238,7 @@ export const translations: typeof enTranslations = {
         },
         uncensored: {
           description:
-            "Filosofia politica, tabù e domande eterodosse senza filtro.",
+            "Filosofia politica, tabù e domande eterodosse, completamente senza censura.",
           strength:
             "Allenato su testi vietati. Eterodox prende, anche la politica",
           weakness: "Memoria più breve. Pricier per messaggio",

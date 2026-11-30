@@ -46,7 +46,7 @@ export const translations = {
   us: {
     title: "{{appName}}: uncensored models on an OpenAI and Anthropic API",
     intro:
-      "{{modelCount}} chat models behind one key, {{uncensored}} of them uncensored. No filter layer on top of the model you pick.",
+      "{{modelCount}} chat models behind one key, {{uncensored}} of them uncensored. Zero platform censorship on top of the model you pick.",
     models:
       "Models: Claude, GPT, Gemini, Grok, DeepSeek, Kimi, GLM and Qwen next to {{uncensored}} uncensored models. {{ownModel}} is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
     formats:
@@ -61,7 +61,7 @@ export const translations = {
     before: "Before: the Azure OpenAI client",
     after: "After: the same SDK, pointed at {{appName}}",
     codeNote:
-      "Three things change. AzureOpenAI becomes OpenAI with a base_url. Your deployment name becomes a model id. And content_filter_results disappears from responses, because there is no filter layer to report on.",
+      "Three things change. AzureOpenAI becomes OpenAI with a base_url. Your deployment name becomes a model id. And content_filter_results disappears from responses, because we add no censorship layer to report on.",
     docsLink: "API docs: endpoints, auth and limits",
     formatsLink: "OpenAI and Anthropic compatible API, explained",
     toolsLink: "Use one key in Claude Code, Codex CLI, Aider and more",
@@ -128,7 +128,7 @@ export const translations = {
     keysLink: "Manage your API keys",
   },
   cta: {
-    title: "Same SDK. No filter layer.",
+    title: "Same SDK. Zero censorship.",
     subtitle:
       "Test the models in chat first, {{guestCredits}} free credits a month, no account needed. Then wire in the API.",
     start: "Try an uncensored model",

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Claude ohne Filter: Warum es ablehnt, was hilft | {{appName}}",
+    title: "Claude unzensiert? Warum es blockt, was hilft | {{appName}}",
     description:
       "Ein unzensiertes Claude gibt es nicht. Warum Claude ablehnt, warum Jailbreaks und Fake-Seiten scheitern und was hilft: Claude plus unzensierte Modelle.",
     category: "Modell-Guide",
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modell-Guide",
     readTime: "7 Min. Lesezeit",
-    title: "Claude ohne Filter. Warum es das nicht gibt und was funktioniert.",
+    title: "Unzensiertes Claude? Warum es das nicht gibt und was funktioniert.",
     subtitle:
       "Behalte {{claudeName}} für das, was es am besten kann. Gib den Rest an {{count}} Modelle ohne Verweigerungsschicht, im selben Thread.",
   },
@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
       a: "Ja. {{guestCredits}} Gratis-Credits im Monat ohne Konto, {{freeCredits}} mit einem kostenlosen Konto, {{maxCredits}} mit Newsletter. Unzensierte Modelle inklusive, nach einer einmaligen Bestätigung ab 18.",
     },
     chatLink: "Unzensierter KI-Chat: Modell wählen und loslegen",
-    roleplayLink: "KI-Rollenspiel ohne Filter",
+    roleplayLink: "Unzensiertes KI-Rollenspiel",
     refusalLink: "Refusal Index: wer antwortet, wer verweigert",
   },
   cta: {

@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Claude Alternativen: mit und ohne Filter (2026)",
+    title: "Claude-Alternativen: Mainstream & unzensiert (2026)",
     description:
       "Claude stößt an Limits und lehnt Fiktion ab. {{appName}}, ChatGPT, Gemini, Grok, DeepSeek, Kimi, Venice, NanoGPT, OpenRouter: Preise und Filter im Vergleich.",
     category: "Vergleich",
-    imageAlt: "Claude Alternativen mit und ohne Filter im Vergleich",
+    imageAlt: "Claude-Alternativen, Mainstream und unzensiert, im Vergleich",
     keywords:
       "Claude Alternativen, Claude Alternative, Claude AI Alternative, Seiten wie Claude, Claude Alternative ohne Limit, Claude Alternative ohne Filter, unzensierte Claude Alternative, Claude vs ChatGPT, Claude vs Gemini, Claude Pro Alternative, Claude alternatives, Claude alternative no filter, {{appName}}",
   },
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Vergleich",
     readTime: "10 Min. Lesezeit",
-    title: "Claude-Alternativen mit und ohne Filter",
+    title: "Claude-Alternativen, Mainstream und unzensiert",
     subtitle:
       "{{count}} Alternativen und {{appName}}, von Mainstream-Assistenten bis zu unzensierten Modellen. Geprüft an ihren eigenen Seiten am {{date}}.",
   },

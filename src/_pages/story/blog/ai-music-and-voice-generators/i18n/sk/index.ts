@@ -119,8 +119,8 @@ export const translations: typeof enTranslations = {
         body: "Väčší rozsah aj dramatickejší prejav. Pre fikciu, herné postavy a hranie rolí.",
       },
       budget: {
-        title: "Najlacnejšie hlasy bez obsahového filtra",
-        body: "Kokoro je model s otvorenými váhami a 82 miliónmi parametrov. V necenzurovanej kategórii má {{uncensoredVoiceCount}} hlasov. Text, ktorý čítajú, neprechádza obsahovým filtrom. Zároveň sú to najlacnejšie hlasy na platforme.",
+        title: "Najlacnejšie hlasy bez cenzúry",
+        body: "Kokoro je model s otvorenými váhami a 82 miliónmi parametrov. V necenzurovanej kategórii má {{uncensoredVoiceCount}} hlasov: prečítajú tvoj text presne tak, ako je napísaný, bez odmietnutí. Zároveň sú to najlacnejšie hlasy na platforme.",
       },
     },
     languages:
@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
     },
     bestVoice: {
       q: "Ktorý generátor hlasu znie najprirodzenejšie?",
-      a: "Na bežné čítanie znejú hlasy OpenAI ako {{defaultVoice}} zreteľne a stoja málo. Výrazný prednes ponúkajú xAI Eve a Inworld. Na viac jazykov poslúži Gemini. Pre najnižšiu cenu a čítanie bez filtra si vyber Kokoro.",
+      a: "Na bežné čítanie znejú hlasy OpenAI ako {{defaultVoice}} zreteľne a stoja málo. Výrazný prednes ponúkajú xAI Eve a Inworld. Na viac jazykov poslúži Gemini. Pre najnižšiu cenu a reč bez cenzúry si vyber Kokoro.",
     },
     free: {
       q: "Ktorý generátor hlasu ponúka bezplatné kredity?",
@@ -255,7 +255,7 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Dá sa text prečítať nahlas aj bez cenzúry?",
-      a: "Áno. V necenzurovanej kategórii máme {{uncensoredVoiceCount}} hlasov Kokoro. Tento model s otvorenými váhami nefiltruje obsah textu, ktorý číta. Pri väčšine hudobných modelov a ostatných hlasov platia filtre poskytovateľa.",
+      a: "Áno. V necenzurovanej kategórii máme {{uncensoredVoiceCount}} hlasov Kokoro. Ide o necenzurovaný model s otvorenými váhami, ktorý číta text presne podľa zadania. Pri väčšine hudobných modelov a ostatných hlasov platia filtre poskytovateľa.",
     },
     modelsLink: "Pozrieť všetky modely s parametrami a cenami",
     videoLink: "Potrebuješ aj video? Porovnaj generátory videa s AI",

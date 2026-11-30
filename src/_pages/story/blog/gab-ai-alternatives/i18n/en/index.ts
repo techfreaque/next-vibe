@@ -54,7 +54,7 @@ export const translations = {
     us: "On {{appName}} both work: contrarian takes from UncensoredLM or Arya, and adult fiction from uncensored models after a one-time 18+ confirmation. The law still applies.",
     unbiasedLink: "An AI that argues both sides: models compared on politics",
     writerLink: "Uncensored AI writer: dark fiction and adult scenes",
-    chanLink: "The 4chan skill: greentext and banter, unfiltered",
+    chanLink: "The 4chan skill: greentext and banter, uncensored",
   },
   criteria: {
     title: "What to compare before you switch",

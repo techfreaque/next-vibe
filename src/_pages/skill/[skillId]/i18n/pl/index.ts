@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
       "{{name}} działa na {{model}}, modelu dużego dostawcy z własnymi filtrami bezpieczeństwa. Drażliwe prośby może odrzucić.",
     open: "{{name}} działa na {{model}}, otwartym modelu z lżejszymi filtrami. Porusza więcej tematów i rzadziej odmawia niż boty wielkich firm.",
     uncensored:
-      "{{name}} działa na {{model}}, stworzonym do rozmów bez filtrów tematycznych. Przed pierwszą wiadomością jednorazowe potwierdzenie 18+.",
+      "{{name}} działa na {{model}}, modelu bez cenzury i bez tematów tabu. Przed pierwszą wiadomością jednorazowe potwierdzenie 18+.",
     ownWorldview:
       "{{model}} trenowano na książkach i dokumentach zakazanych w mainstreamowym internecie. {{name}} daje polityczne opinie pod prąd mainstreamu. Przed pierwszą wiadomością jednorazowe potwierdzenie 18+.",
     abliterated:

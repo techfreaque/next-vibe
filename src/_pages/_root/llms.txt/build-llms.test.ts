@@ -25,6 +25,7 @@ import {
   BLOG_POST_DATES,
   type BlogPostSlug,
 } from "../../story/blog/posts-meta";
+import { loadUncensoredFaqData } from "../../story/uncensored-ai-faq/faq-loader";
 import { sitemapLocales } from "../sitemap.xml/build-sitemap";
 import { buildLlmsTxt, resolveLlmsLocale } from "./build-llms";
 
@@ -50,6 +51,17 @@ describe("llms.txt", () => {
     expect(text).toContain("/llms-full.txt");
     for (const slug of slugs) {
       expect(text).toContain(`/${locale}/story/blog/${slug})`);
+    }
+    const faqData = await loadUncensoredFaqData(locale);
+    const liveUncensored = faqData.models.length;
+    expect(text).toContain(`${liveUncensored} uncensored;`);
+    if (liveUncensored > 0) {
+      expect(text).toContain(
+        `Uncensored models live right now (${liveUncensored},`,
+      );
+      expect(text).toContain(
+        `${liveUncensored} uncensored chat models are live right now`,
+      );
     }
   });
 

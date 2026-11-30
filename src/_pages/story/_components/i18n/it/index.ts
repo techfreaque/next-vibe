@@ -208,7 +208,7 @@ export const translations: typeof enTranslations = {
         unbottled: "{{appName}}",
         unbottledSub: "IA per tutti",
         unbottledDesc:
-          "{{modelCount}} modelli, generazione di immagini, video e musica, memoria persistente e ricerca in tempo reale. Il filtro lo scegli tu.",
+          "{{modelCount}} modelli, generazione di immagini, video e musica, memoria persistente, ricerca in tempo reale, dai modelli standard a quelli senza censura",
         personal: "Self-hosting",
         personalSub: "Il tuo agente IA",
         personalDesc:

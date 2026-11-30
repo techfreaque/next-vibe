@@ -23,7 +23,7 @@ import { Text } from "@react-email/text";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   getAvailableChatModelCount,
-  getAvailableChatModelCountsByContentLevel,
+  getCurrentChatModelCountsByContentLevel,
   getCurrentChatModelIds,
 } from "next-vibe/agent/models/all-models";
 import type { ModelChangelogContent } from "next-vibe/agent/models/model-changelog/types";
@@ -76,10 +76,7 @@ export interface LifecycleModelCounts {
 
 export async function loadModelCounts(): Promise<LifecycleModelCounts> {
   const availability = await getEnvAvailability();
-  const byLevel = getAvailableChatModelCountsByContentLevel(
-    false,
-    availability,
-  );
+  const byLevel = getCurrentChatModelCountsByContentLevel(false, availability);
   return {
     modelCount: getAvailableChatModelCount(false, availability),
     mainstreamCount: byLevel.mainstream,

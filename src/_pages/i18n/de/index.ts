@@ -111,7 +111,7 @@ export const translations: typeof enTranslations = {
       title: "{{appName}}: Unzensierter KI-Chat",
       category: "KI-Chat-Plattform",
       description:
-        "Erleben Sie wirklich unzensierte KI-Gespräche mit über {{modelCount}} Modellen. Keine Filter, keine Einschränkungen, nur ehrliche KI.",
+        "Erlebe wirklich unzensierte KI-Gespräche mit {{modelCount}} Modellen. Keine Zensur, keine Belehrungen, nur ehrliche KI.",
       imageAlt: "{{appName}}: Unzensierte KI-Chat-Plattform",
       keywords:
         "unzensierte KI, KI-Chat, GPT-4, Claude, Gemini, KI-Modelle, keine Filter, ehrliche KI, KI-Gespräche",
@@ -208,7 +208,7 @@ export const translations: typeof enTranslations = {
       defaultTitle: "{{appName}}: Unzensierter KI-Chat",
       category: "KI-Chat-Plattform",
       description:
-        "Erleben Sie wirklich unzensierte KI-Gespräche mit über {{modelCount}} Modellen. Keine Filter, keine Einschränkungen, nur ehrliche KI.",
+        "Erlebe wirklich unzensierte KI-Gespräche mit {{modelCount}} Modellen. Keine Zensur, keine Belehrungen, nur ehrliche KI.",
     },
     openGraph: {
       imageAlt: "{{appName}}: Unzensierte KI-Chat-Plattform",

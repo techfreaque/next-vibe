@@ -18,14 +18,15 @@ export const translations: typeof enTranslations = {
       successMessage:
         "Votre mot de passe a été réinitialisé. Tout est prêt : connectez-vous et reprenez là où vous vous étiez arrêté.",
       loginButton: "Se connecter à {{appName}}",
-      promoText: "{{modelCount}} modèles d'IA. Sans filtres. Sans leçons de morale.",
+      promoText: "{{modelCount}} modèles d'IA. Sans censure. Sans sermons.",
       securityWarning:
         "Vous n'avez pas réinitialisé votre mot de passe ? Contactez immédiatement le support : votre compte est peut-être menacé.",
     },
     groups: {
       verification: {
         title: "Vérification",
-        description: "Vérifiez votre demande de réinitialisation du mot de passe",
+        description:
+          "Vérifiez votre demande de réinitialisation du mot de passe",
       },
       newPassword: {
         title: "Nouveau mot de passe",
@@ -126,7 +127,8 @@ export const translations: typeof enTranslations = {
       },
       conflict: {
         title: "Conflit",
-        description: "Un conflit s'est produit lors du traitement de votre demande",
+        description:
+          "Un conflit s'est produit lors du traitement de votre demande",
       },
     },
     success: {
@@ -185,7 +187,7 @@ export const translations: typeof enTranslations = {
       expirationInfo:
         "Ce lien expire dans {{hours}} heures. Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe reste inchangé.",
       signoff: "L'équipe {{appName}}",
-      promoText: "{{modelCount}} modèles d'IA. Sans filtres. Sans leçons de morale.",
+      promoText: "{{modelCount}} modèles d'IA. Sans censure. Sans sermons.",
     },
     groups: {
       emailInput: {
@@ -344,7 +346,8 @@ export const translations: typeof enTranslations = {
 
     title: "Valider le jeton de réinitialisation",
     titleShort: "Valider le jeton",
-    description: "Endpoint de validation du jeton de réinitialisation du mot de passe",
+    description:
+      "Endpoint de validation du jeton de réinitialisation du mot de passe",
     tag: "Validation de la réinitialisation du mot de passe",
     groups: {
       tokenInput: {

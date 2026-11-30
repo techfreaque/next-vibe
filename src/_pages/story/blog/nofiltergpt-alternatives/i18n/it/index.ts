@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       q: "Serve un account per provarla?",
       a: "Non su {{appName}}: la chat in incognito funziona senza. Un account gratuito conserva le chat su tutti i dispositivi e porta la quota gratuita a {{freeCredits}} crediti al mese.",
     },
-    chatgptLink: "Un'alternativa a ChatGPT senza filtri",
+    chatgptLink: "Un'alternativa a ChatGPT senza censura",
     kindsLink: "Abliterati, rifiniti o con una propria visione: i tre tipi",
   },
   cta: {

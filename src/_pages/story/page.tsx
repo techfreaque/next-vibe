@@ -5,6 +5,7 @@ import {
   getAvailableChatModelCount,
   getAvailableChatModelCountsByContentLevel,
   getAvailableChatProviderCount,
+  getCurrentChatModelCountsByContentLevel,
   type ModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
@@ -44,7 +45,7 @@ export async function generateMetadata({
   const availability = await getEnvAvailability();
   const modelCount = getAvailableChatModelCount(false, availability);
   const { uncensored: uncensoredCount } =
-    getAvailableChatModelCountsByContentLevel(false, availability);
+    getCurrentChatModelCountsByContentLevel(false, availability);
   return metadataGenerator(locale, {
     path: "story",
     title: t("meta.title", { appName, modelCount }),

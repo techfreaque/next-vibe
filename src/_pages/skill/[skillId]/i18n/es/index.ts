@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
       "{{name}} funciona con {{model}}, un modelo de los grandes laboratorios con sus propios filtros de seguridad. Puede rechazar peticiones delicadas.",
     open: "{{name}} funciona con {{model}}, un modelo open-weight con filtros más ligeros. Trata más temas y se niega menos que los bots de los grandes laboratorios.",
     uncensored:
-      "{{name}} funciona con {{model}}, hecho para conversar sin filtros de temas. Verificación 18+ una sola vez antes del primer mensaje.",
+      "{{name}} funciona con {{model}}, un modelo sin censura y sin temas prohibidos. Verificación 18+ una sola vez antes del primer mensaje.",
     ownWorldview:
       "{{model}} está entrenado con libros y documentos vetados en el internet mainstream. {{name}} te da opiniones políticas a contracorriente. Verificación 18+ una sola vez antes del primer mensaje.",
     abliterated:

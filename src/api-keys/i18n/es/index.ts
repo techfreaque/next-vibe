@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     meta: "{{lastUsed}} · Creado {{created}}",
     uncensoredLabel: "Permitir modelos sin censura con mis claves",
     uncensoredHint:
-      "Soy 18+ y acepto que los modelos no censurados pueden producir contenido ofensivo, falso, peligroso, ilegal o malicioso, sin filtrar. Soy responsable de cómo lo uso. Sin esto, los ids modelo sin censura regresan HTTP 403.",
+      "Tengo 18+ años y acepto que los modelos sin censura pueden generar contenido ofensivo, falso, peligroso, ilegal o malicioso. Soy responsable de cómo lo uso. Sin esto, los IDs de modelos sin censura devuelven HTTP 403.",
     uncensoredFailed: "No se pudo guardar. Inténtalo de nuevo.",
     billingNote:
       "Sin límite fijo de peticiones. El consumo se descuenta por solicitud de tus créditos, con una protección antiabuso generosa. Sin créditos devuelve HTTP 402. El streaming funciona en todos los endpoints.",

@@ -121,7 +121,7 @@ export const translations = {
       q: "Do I need an account to try it?",
       a: "Not on {{appName}}: incognito chat works without one. A free account keeps chats across devices and raises the free allowance to {{freeCredits}} credits a month.",
     },
-    chatgptLink: "A ChatGPT alternative without filters",
+    chatgptLink: "An uncensored ChatGPT alternative",
     kindsLink: "Abliterated, fine-tuned or its own worldview: the three kinds",
   },
   cta: {

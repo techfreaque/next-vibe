@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     title: "Einwilligung für unzensierte Modelle",
     titleShort: "Unzensiert-Einwilligung",
     description:
-      "Zeigt, ob dieses Konto oder dieser Gast bestätigt hat, volljährig zu sein und ungefilterte Ausgaben unzensierter Modelle zu akzeptieren. Ohne Bestätigung laufen unzensierte Modelle nicht.",
+      "Zeigt, ob dieses Konto oder dieser Gast bestätigt hat, volljährig zu sein und Ausgaben unzensierter Modelle zu akzeptieren. Ohne Bestätigung laufen unzensierte Modelle nicht.",
     response: {
       consented: "Bestätigt",
       consentedAt: "Bestätigt am",
@@ -25,12 +25,12 @@ export const translations: typeof enTranslations = {
     title: "Unzensierte Modelle freischalten",
     titleShort: "Unzensiert freischalten",
     description:
-      "Einmalige Bestätigung für unzensierte Modelle: Du bist mindestens 18 und akzeptierst, dass sie beleidigende, falsche, gefährliche, illegale oder bösartige Inhalte erzeugen können, ungefiltert. Das bestätigt ein Mensch, nie eine KI in seinem Namen.",
+      "Einmalige Bestätigung für unzensierte Modelle: Du bist mindestens 18 und akzeptierst, dass sie beleidigende, falsche, gefährliche, illegale oder bösartige Inhalte erzeugen können. Das bestätigt ein Mensch, nie eine KI in seinem Namen.",
     fields: {
       confirm: {
         label: "Ich bin 18+ und stimme zu",
         description:
-          "Auf true setzen, um zu bestätigen: Du bist mindestens 18, akzeptierst ungefilterte Ausgaben und trägst die Verantwortung für deren Nutzung.",
+          "Auf true setzen, um zu bestätigen: Du bist mindestens 18, akzeptierst unzensierte Ausgaben und trägst die Verantwortung für deren Nutzung.",
       },
     },
     success: {
@@ -95,14 +95,14 @@ export const translations: typeof enTranslations = {
 
   gate: {
     required:
-      "{{model}} ist unzensiert. Einmalige Bestätigung nötig: Du bist 18+ und akzeptierst, dass unzensierte Modelle beleidigende, falsche, gefährliche, illegale oder bösartige Inhalte erzeugen können, ungefiltert. Ein Mensch bestätigt das im Chat oder führt aus: vibe uncensored-consent-agree --confirm=true",
+      "{{model}} ist unzensiert. Einmalige Bestätigung nötig: Du bist 18+ und akzeptierst, dass unzensierte Modelle beleidigende, falsche, gefährliche, illegale oder bösartige Inhalte erzeugen können. Ein Mensch bestätigt das im Chat oder führt aus: vibe uncensored-consent-agree --confirm=true",
     apiRequired:
-      "{{model}} ist unzensiert. Dieses Konto hat nicht bestätigt, volljährig zu sein und ungefilterte Ausgaben zu akzeptieren. Setz einmal den Haken für unzensierte Modelle auf der API-Key-Seite und versuch es erneut.",
+      "{{model}} ist unzensiert. Dieses Konto hat nicht bestätigt, volljährig zu sein und unzensierte Ausgaben zu akzeptieren. Setz einmal den Haken für unzensierte Modelle auf der API-Key-Seite und versuch es erneut.",
   },
 
   dialog: {
     eyebrow: "Unzensierte Modelle",
-    title: "Nur für Erwachsene. Ohne Filter.",
+    title: "Nur für Erwachsene. Unzensiert.",
     stance:
       "Was Menschen lesen, entscheiden Menschen. Kein Konzern. Darum fragen wir einmal, statt jede Antwort zu filtern.",
     modelLine: "Dieser Chat läuft auf {{model}}.",
@@ -126,9 +126,9 @@ export const translations: typeof enTranslations = {
     statusOff: "Gesperrt",
     since: "Bestätigt am {{date}}",
     onBody:
-      "Du hast bestätigt, volljährig zu sein und ungefilterte Ausgaben zu akzeptieren. Unzensierte Modelle antworten ohne Filter.",
+      "Du hast bestätigt, volljährig zu sein und unzensierte Ausgaben zu akzeptieren. Unzensierte Modelle antworten ohne Verweigerungen.",
     offBody:
-      "Unzensierte Modelle bleiben gesperrt, bis du bestätigst: volljährig und mit ungefilterten Ausgaben einverstanden.",
+      "Unzensierte Modelle bleiben gesperrt, bis du bestätigst: volljährig und mit unzensierten Ausgaben einverstanden.",
     outdatedBody:
       "Der Einwilligungstext hat sich geändert. Bestätige erneut, um unzensierte Modelle weiter zu nutzen.",
     withdraw: "Einwilligung widerrufen",

@@ -139,7 +139,7 @@ export const translations: typeof enTranslations = {
       a: "Áno. {{imagineNames}} fungujú na stránkach tvorby aj v ľubovoľnom čete. Spotreba sa odpočíta z toho istého zostatku.",
     },
     chatLink: "Čet s AI bez cenzúry: vyber model a začni",
-    chatgptLink: "Alternatíva k ChatGPT bez filtrov",
+    chatgptLink: "Alternatíva k ChatGPT bez cenzúry",
     refusalLink: "Index odmietnutí: ktoré modely odpovedajú",
   },
   cta: {

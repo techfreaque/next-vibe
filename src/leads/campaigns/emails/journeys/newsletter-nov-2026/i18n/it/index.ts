@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
       "Apri una chat e non stai parlando con un help desk. Stai parlando con un compagno. Thea o Hermes, veramente nel vostro angolo. Ti faranno da parte. Ti diranno anche la verita' quando ne avrai bisogno, gentilmente, il modo in cui qualcuno a cui importa davvero. Non ti adulano in una decisione peggiore. Non guarderanno via quando qualcosa conta per te o per le persone che ami.",
     controlTitle: "Hai impostato i termini",
     controlBody:
-      "Scegli come aprire la conversazione. A monte principale, aperto o nessun filtro. Stessa chat, stesso account, la tua chiamata ogni volta. Nessuno sceglie quella linea per te qui.",
+      "Decidi tu quanto aperta è la conversazione. Mainstream, aperta o completamente senza censura. Stessa chat, stesso account, scegli tu ogni volta. Qui nessuno traccia quel confine al posto tuo.",
     valueTitle: "Più per i tuoi soldi",
     valueBody:
       "Il default di tutti i giorni ha appena ottenuto molto più economico, circa quattro centesimi un messaggio, quindi i vostri crediti vanno molto oltre. Le conversazioni durano più a lungo. Getta una foto o un video e parlane. Non devi mai scegliere un modello. Aprire una chat e iniziare.",

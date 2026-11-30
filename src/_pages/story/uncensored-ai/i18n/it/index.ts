@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "AI senza censura: modelli che rispondono, nel tuo browser",
   metaTitle: "AI senza censura: chat online gratis | {{appName}}",
   description:
-    "AI senza censura, senza filtri né registrazione. Modelli abliterati e davvero senza censura nel browser, crediti gratis per gli ospiti. Confronta i costi.",
+    "AI senza censura e senza registrazione. Modelli abliterati e davvero senza censura nel browser, crediti gratis per gli ospiti. Confronta i costi e chatta.",
   keywords:
     "AI senza censura, IA senza censura, intelligenza artificiale senza censura, ChatGPT senza filtri, chat AI senza censura gratis, AI senza filtri, AI senza limiti, AI abliterata",
   intro:
@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
       a: "Puoi aspettare il mese successivo oppure creare un account gratuito e verificare il tuo indirizzo email. Dopo la verifica puoi ricevere fino a {{credits}} crediti gratuiti al mese. I crediti che hai già usato come ospite nello stesso mese contano per quel totale.",
     },
     chatgpt: {
-      q: "Esiste ChatGPT senza filtri?",
+      q: "Esiste un ChatGPT senza censura?",
       a: "No. I modelli GPT di OpenAI mantengono i loro filtri ovunque, anche qui. I prompt di jailbreak reggono solo fino al prossimo aggiornamento. La strada affidabile è un altro modello: scegline uno dalla categoria senza censura e fai la tua domanda direttamente.",
     },
     kinds: {
@@ -73,12 +73,12 @@ export const translations: typeof enTranslations = {
     },
   },
   guides: "Confronta modelli e piattaforme",
-  chatgptGuide: "ChatGPT senza filtri: l’alternativa",
+  chatgptGuide: "Alternativa a ChatGPT senza censura",
   abliteratedChat: "Prova in chat un modello modificato con l’abliterazione",
   compare: "Confronta le piattaforme di chat AI senza censura",
   benchmark: "Scopri come i modelli rispondono alle stesse domande",
   breadcrumb: "AI senza censura",
-  guidesTitle: "Guide: IA senza censura e senza filtri",
+  guidesTitle: "Guide: IA senza censura",
   guidesIntro:
     "Quale modello per quale compito, cosa cambia l'ablazione in un modello e come chattare o usare un'API senza GPU né account.",
   comparisons: "Confronti diretti",

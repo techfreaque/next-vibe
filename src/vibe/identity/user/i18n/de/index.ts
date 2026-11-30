@@ -1889,7 +1889,7 @@ export const translations: typeof enTranslations = {
             "Ihr Passwort wurde zurückgesetzt. Alles erledigt - melden Sie sich an und machen Sie dort weiter, wo Sie aufgehört haben.",
           loginButton: "Bei {{appName}} anmelden",
           promoText:
-            "{{modelCount}} KI-Modelle. Keine Filter. Keine Lektionen.",
+            "{{modelCount}} KI-Modelle. Unzensiert. Keine Belehrungen.",
           securityWarning:
             "Passwort nicht zurückgesetzt? Kontaktieren Sie sofort den Support - Ihr Konto könnte gefährdet sein.",
         },
@@ -2058,7 +2058,7 @@ export const translations: typeof enTranslations = {
             "Link läuft in {{hours}} Stunden ab. Falls Sie dies nicht angefordert haben, ignorieren Sie diese E-Mail - Ihr Passwort bleibt unverändert.",
           signoff: "Das {{appName}} Team",
           promoText:
-            "{{modelCount}} KI-Modelle. Keine Filter. Keine Lektionen.",
+            "{{modelCount}} KI-Modelle. Unzensiert. Keine Belehrungen.",
         },
         groups: {
           emailInput: {
@@ -2799,7 +2799,7 @@ export const translations: typeof enTranslations = {
         headline: "Deine KI wartet.",
         greeting: "Hey {{privateName}},",
         intro:
-          "Willkommen bei {{appName}}. Alles, was du an ChatGPT magst, dazu Open-Source-Modelle und Modelle ohne Inhaltsfilter. Ein Konto, ein Ort.",
+          "Willkommen bei {{appName}}. Alles, was du an ChatGPT magst, dazu Open-Source- und unzensierte Modelle. Ein Konto, ein Ort.",
         models: {
           title: "{{modelCount}} Modelle in 3 Kategorien",
           mainstream: "Mainstream",

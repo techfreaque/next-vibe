@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
       "Gdy otwierasz czat, nie rozmawiasz z infolinią. Rozmawiasz z towarzyszem. Thea albo Hermes, ktoś, kto naprawdę trzyma Twoją stronę. Wesprą Cię. I powiedzą Ci prawdę, kiedy jej potrzebujesz, życzliwie, tak jak robi to ktoś, komu na Tobie zależy. Nie będą Ci schlebiać ku złej decyzji. I nie odwrócą wzroku, gdy chodzi o Ciebie albo o bliskich Ci ludzi.",
     controlTitle: "To Ty ustalasz zasady",
     controlBody:
-      "To Ty decydujesz, jak otwarta ma być rozmowa. Klasycznie, swobodnie albo całkiem bez filtra. Ten sam czat, to samo konto, za każdym razem Twój wybór. Tej granicy nikt tu nie wyznacza za Ciebie.",
+      "To Ty decydujesz, jak otwarta ma być rozmowa. Mainstream, otwarcie albo całkowicie bez cenzury. Ten sam czat, to samo konto, za każdym razem Twój wybór. Tej granicy nikt tu nie wyznacza za Ciebie.",
     valueTitle: "Więcej za Twoje pieniądze",
     valueBody:
       "Codzienny model domyślny właśnie mocno staniał, jakieś cztery centy za wiadomość, więc Twoje kredyty starczą na dużo dłużej. Rozmowy dłużej trzymają się tematu. Wrzuć zdjęcie albo film i po prostu o nim pogadaj. Nigdy nie musisz wybierać modelu. Otwórz czat i zaczynaj.",

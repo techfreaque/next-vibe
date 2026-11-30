@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
       title: "{{appName}}: Niecenzurowany czat AI",
       category: "Platforma czatu AI",
       description:
-        "Doświadcz prawdziwie niecenzurowanych rozmów z AI z ponad {{modelCount}} modelami. Bez filtrów, bez ograniczeń, tylko szczera AI.",
+        "Rozmawiaj z AI naprawdę bez cenzury, wybierając spośród {{modelCount}} modeli. Zero cenzury, zero kazań, tylko szczera AI.",
       imageAlt: "{{appName}}: Niecenzurowana platforma czatu AI",
       keywords:
         "niecenzurowana AI, czat AI, GPT-4, Claude, Gemini, modele AI, bez filtrów, szczera AI, rozmowy z AI",
@@ -207,7 +207,7 @@ export const translations: typeof enTranslations = {
       defaultTitle: "{{appName}}: Niecenzurowany czat AI",
       category: "Platforma czatu AI",
       description:
-        "Doświadcz prawdziwie niecenzurowanych rozmów z AI z ponad {{modelCount}} modelami. Bez filtrów, bez ograniczeń, tylko szczera AI.",
+        "Rozmawiaj z AI naprawdę bez cenzury, wybierając spośród {{modelCount}} modeli. Zero cenzury, zero kazań, tylko szczera AI.",
     },
     openGraph: {
       imageAlt: "{{appName}}: Niecenzurowana platforma czatu AI",

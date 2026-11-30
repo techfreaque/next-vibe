@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: OpenAI और Anthropic API पर अनसेंसर्ड मॉडल",
     intro:
-      "एक key के पीछे {{modelCount}} चैट मॉडल, उनमें {{uncensored}} अनसेंसर्ड। आपके चुने मॉडल के ऊपर कोई फ़िल्टर लेयर नहीं।",
+      "एक key के पीछे {{modelCount}} चैट मॉडल, उनमें {{uncensored}} अनसेंसर्ड। आपके चुने मॉडल के ऊपर प्लेटफ़ॉर्म की कोई सेंसरशिप नहीं।",
     models:
       "मॉडल: Claude, GPT, Gemini, Grok, DeepSeek, Kimi, GLM और Qwen, साथ में {{uncensored}} अनसेंसर्ड मॉडल। {{ownModel}} उन किताबों और दस्तावेज़ों पर ट्रेन किया गया है जिन्हें मुख्यधारा इंटरनेट से हटा दिया गया, इसलिए इसकी राजनीतिक राय मुख्यधारा से उलटी है।",
     formats:
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     before: "पहले: Azure OpenAI क्लाइंट",
     after: "बाद में: वही SDK, {{appName}} की ओर",
     codeNote:
-      "तीन चीज़ें बदलती हैं। AzureOpenAI की जगह base_url के साथ OpenAI आता है। आपका डिप्लॉयमेंट नाम एक मॉडल id बन जाता है। और जवाबों से content_filter_results गायब हो जाता है, क्योंकि रिपोर्ट करने को कोई फ़िल्टर लेयर ही नहीं।",
+      "तीन चीज़ें बदलती हैं। AzureOpenAI की जगह base_url के साथ OpenAI आता है। आपका डिप्लॉयमेंट नाम एक मॉडल id बन जाता है। और जवाबों से content_filter_results गायब हो जाता है, क्योंकि हम रिपोर्ट करने के लिए कोई सेंसरशिप लेयर जोड़ते ही नहीं।",
     docsLink: "API डॉक्स: एंडपॉइंट, ऑथ और सीमाएँ",
     formatsLink: "OpenAI और Anthropic संगत API, समझाई हुई",
     toolsLink: "एक key से Claude Code, Codex CLI, Aider और बाकी में इस्तेमाल करें",
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
     keysLink: "अपनी API key मैनेज करें",
   },
   cta: {
-    title: "वही SDK। कोई फ़िल्टर लेयर नहीं।",
+    title: "वही SDK। ज़ीरो सेंसरशिप।",
     subtitle:
       "पहले चैट में मॉडल आज़माएँ, महीने में {{guestCredits}} फ़्री क्रेडिट, अकाउंट नहीं चाहिए। फिर API जोड़ें।",
     start: "अनसेंसर्ड मॉडल आज़माएँ",

@@ -147,19 +147,19 @@ export const translations: typeof enTranslations = {
       elevenlabsAdamTurbo:
         "ElevenLabs Adam Turbo. Rovnaký hlas v modeli v4 Turbo. Polovičná cena a takmer okamžitá odozva.",
       kokoroBella:
-        "Kokoro Bella. Model s otvorenými váhami, 82 miliónmi parametrov a prívetivým americkým ženským hlasom. Bez filtrovania obsahu.",
+        "Kokoro Bella. Model s otvorenými váhami, 82 miliónmi parametrov a prívetivým americkým ženským hlasom. Bez cenzúry.",
       kokoroSarah:
-        "Kokoro Sarah. Model s otvorenými váhami, 82 miliónmi parametrov a jasným americkým ženským hlasom. Bez filtrovania obsahu.",
+        "Kokoro Sarah. Model s otvorenými váhami, 82 miliónmi parametrov a jasným americkým ženským hlasom. Bez cenzúry.",
       kokoroNicole:
-        "Kokoro Nicole. Model s otvorenými váhami, 82 miliónmi parametrov a jemným, tlmeným ženským hlasom. Bez filtrovania obsahu.",
+        "Kokoro Nicole. Model s otvorenými váhami, 82 miliónmi parametrov a jemným, tlmeným ženským hlasom. Bez cenzúry.",
       kokoroAdam:
-        "Kokoro Adam. Model s otvorenými váhami, 82 miliónmi parametrov a vyrovnaným americkým mužským hlasom. Bez filtrovania obsahu.",
+        "Kokoro Adam. Model s otvorenými váhami, 82 miliónmi parametrov a vyrovnaným americkým mužským hlasom. Bez cenzúry.",
       kokoroMichael:
-        "Kokoro Michael. Model s otvorenými váhami, 82 miliónmi parametrov a sebavedomým americkým mužským hlasom. Bez filtrovania obsahu.",
+        "Kokoro Michael. Model s otvorenými váhami, 82 miliónmi parametrov a sebavedomým americkým mužským hlasom. Bez cenzúry.",
       kokoroEmma:
-        "Kokoro Emma. Model s otvorenými váhami, 82 miliónmi parametrov a britským ženským hlasom. Bez filtrovania obsahu.",
+        "Kokoro Emma. Model s otvorenými váhami, 82 miliónmi parametrov a britským ženským hlasom. Bez cenzúry.",
       kokoroGeorge:
-        "Kokoro George. Model s otvorenými váhami, 82 miliónmi parametrov a britským mužským hlasom. Bez filtrovania obsahu.",
+        "Kokoro George. Model s otvorenými váhami, 82 miliónmi parametrov a britským mužským hlasom. Bez cenzúry.",
       voxtralPaul:
         "Voxtral Mini číta anglický text Paulovým neutrálnym hlasom.",
       inworldAshley:

@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     characters:
       "Umiejętność do odgrywania ról pomaga modelowi trzymać się postaci. Przeglądaj opublikowane umiejętności, użyj edytora lub stwórz postać z Kreatorem Umiejętności.",
     consent:
-      "Aby użyć modeli bez cenzury, raz potwierdzasz ukończenie 18 lat i zgodę na odpowiedzi bez filtra.",
+      "Aby użyć modeli bez cenzury, raz potwierdzasz ukończenie 18 lat i zgodę na niecenzurowane odpowiedzi.",
     import:
       "Zaimportuj postać z publicznego linku Character.AI lub Talkie. Kopia wskazuje autora oryginału.",
     privacy:
@@ -291,7 +291,7 @@ export const translations: typeof enTranslations = {
       q: "Które alternatywy sprawdzają się w długich scenach?",
       a: "Chub i SillyTavern przywołują szczegóły z notatek o świecie. Kindroid i Nomi skupiają się na pamięci stałego towarzysza. Przed opłaceniem planu sprawdź, co model pamięta z początku sceny.",
     },
-    roleplayLink: "Odgrywanie ról z AI bez filtra",
+    roleplayLink: "Roleplay AI bez cenzury",
     kindsLink: "Czym różnią się modele AI bez cenzury",
   },
   partners: {

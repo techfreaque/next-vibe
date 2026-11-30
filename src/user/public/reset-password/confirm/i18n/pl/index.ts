@@ -15,7 +15,7 @@ export const translations: typeof enTranslations = {
     successMessage:
       "Twoje hasło zostało zresetowane. Wszystko gotowe - zaloguj się i kontynuuj od miejsca, w którym skończyłeś.",
     loginButton: "Zaloguj się do {{appName}}",
-    promoText: "{{modelCount}} modeli AI. Bez filtrów. Bez cenzury.",
+    promoText: "{{modelCount}} modeli AI. Bez cenzury. Bez kazań.",
     securityWarning:
       "Nie resetowałeś hasła? Skontaktuj się natychmiast ze wsparciem - Twoje konto może być zagrożone.",
   },

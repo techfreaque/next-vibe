@@ -35,7 +35,7 @@ export const translations: typeof enTranslations = {
       "Uruchomienie DeepSeeka gdzie indziej zdejmuje filtr aplikacji. Odmowy wytrenowane w samym modelu zdejmuje tylko zmodyfikowany build.",
   },
   ways: {
-    title: "Trzy sposoby na DeepSeeka bez filtra",
+    title: "Trzy sposoby na DeepSeeka bez cenzury",
     intro: "Od najwięcej pracy do najmniej.",
     localTitle: "1. Uruchom otwarte wagi sam",
     local:

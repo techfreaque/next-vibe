@@ -117,8 +117,8 @@ export const translations = {
         body: "More drama, more range. Built for fiction, game characters, roleplay scenes.",
       },
       budget: {
-        title: "Cheapest, no content filter",
-        body: "Kokoro is an open-weight 82M model. {{uncensoredVoiceCount}} Kokoro voices sit in our uncensored tier: no content filter on what they read. They are also the cheapest voices on the platform.",
+        title: "Cheapest, uncensored",
+        body: "Kokoro is an open-weight 82M model. {{uncensoredVoiceCount}} Kokoro voices sit in our uncensored tier: they read your script as written, without refusals. They are also the cheapest voices on the platform.",
       },
     },
     languages:
@@ -236,7 +236,7 @@ export const translations = {
     },
     bestVoice: {
       q: "Which AI voice generator sounds most natural?",
-      a: "For everyday read-aloud, OpenAI voices like {{defaultVoice}} sound clean and cost little. Most expressive: xAI Eve and Inworld. For many languages: Gemini. For the lowest price and no filter: Kokoro.",
+      a: "For everyday read-aloud, OpenAI voices like {{defaultVoice}} sound clean and cost little. Most expressive: xAI Eve and Inworld. For many languages: Gemini. For the lowest price and uncensored speech: Kokoro.",
     },
     free: {
       q: "Is there an AI voice generator with free credits?",
@@ -252,7 +252,7 @@ export const translations = {
     },
     uncensored: {
       q: "Is there an uncensored text to speech?",
-      a: "Yes. {{uncensoredVoiceCount}} Kokoro voices sit in our uncensored tier: an open-weight model with no content filter on what it reads. Most music models and the other voices run behind their provider's filters.",
+      a: "Yes. {{uncensoredVoiceCount}} Kokoro voices sit in our uncensored tier: an uncensored open-weight model that reads scripts as written. Most music models and the other voices run behind their provider's filters.",
     },
     modelsLink: "Browse all models with specs and prices",
     videoLink: "Need video too? AI video generators compared",

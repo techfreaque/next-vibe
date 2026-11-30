@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     expirationInfo:
       "El enlace vence en {{hours}} horas. Si no hiciste la solicitud, ignora este correo. Tu contraseña sigue siendo la misma.",
     signoff: "El equipo de {{appName}}",
-    promoText: "{{modelCount}} modelos de IA. Sin filtros. Sin sermones.",
+    promoText: "{{modelCount}} modelos de IA. Sin censura. Sin sermones.",
   },
   groups: {
     emailInput: {

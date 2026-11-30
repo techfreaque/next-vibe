@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     title: "Consenso per i modelli senza censura",
     titleShort: "Consenso per l’uso senza censura",
     description:
-      "Mostra se l’utente o l’ospite ha confermato di avere almeno 18 anni e di accettare risposte senza filtri. I modelli senza censura restano bloccati fino alla conferma.",
+      "Mostra se l’utente o l’ospite ha confermato di avere almeno 18 anni e di accettare risposte senza censura. I modelli senza censura restano bloccati fino alla conferma.",
     response: {
       consented: "Confermato",
       consentedAt: "Data di conferma",
@@ -25,12 +25,12 @@ export const translations: typeof enTranslations = {
     title: "Sblocca i modelli senza censura",
     titleShort: "Sblocca i modelli",
     description:
-      "Conferma una sola volta che hai almeno 18 anni e accetti che i modelli senza censura possano produrre contenuti offensivi, falsi, pericolosi, illegali o dannosi senza applicare filtri. La conferma spetta alla persona, mai all’IA per suo conto.",
+      "Conferma una sola volta che hai almeno 18 anni e accetti che i modelli senza censura possano produrre contenuti offensivi, falsi, pericolosi, illegali o dannosi. La conferma spetta alla persona, mai all’IA per suo conto.",
     fields: {
       confirm: {
         label: "Ho almeno 18 anni e accetto",
         description:
-          "Imposta su true per confermare che hai almeno 18 anni, accetti risposte senza filtri e ti assumi la responsabilità di come le usi.",
+          "Imposta su true per confermare che hai almeno 18 anni, accetti risposte senza censura e ti assumi la responsabilità di come le usi.",
       },
     },
     success: {
@@ -96,22 +96,21 @@ export const translations: typeof enTranslations = {
 
   gate: {
     required:
-      "{{model}} è senza censura. Conferma una sola volta che hai almeno 18 anni e accetti che i modelli senza censura possano produrre contenuti offensivi, falsi, pericolosi, illegali o dannosi senza filtri. La conferma spetta alla persona, in chat o tramite il comando: vibe uncensored-consent-agree --confirm=true",
+      "{{model}} è senza censura. Conferma una sola volta che hai almeno 18 anni e accetti che i modelli senza censura possano produrre contenuti offensivi, falsi, pericolosi, illegali o dannosi. La conferma spetta alla persona, in chat o tramite il comando: vibe uncensored-consent-agree --confirm=true",
     apiRequired:
-      "{{model}} è senza censura. L’account deve ancora confermare che l’utente ha almeno 18 anni e accetta risposte senza filtri. Seleziona la casella dei modelli senza censura nella pagina delle chiavi API e riprova.",
+      "{{model}} è senza censura. L’account deve ancora confermare che l’utente ha almeno 18 anni e accetta risposte senza censura. Seleziona la casella dei modelli senza censura nella pagina delle chiavi API e riprova.",
   },
 
   dialog: {
     eyebrow: "Modelli senza censura",
-    title: "Solo per adulti. Senza filtri.",
+    title: "Solo per adulti. Senza censura.",
     stance:
-      "Decidi tu cosa leggere. Per questo ti chiediamo di confermare una sola volta e ti mostriamo tutte le risposte senza filtri.",
+      "Decidi tu cosa leggere, non un'azienda. Per questo te lo chiediamo una volta sola invece di censurare ogni risposta.",
     modelLine: "Questa chat usa {{model}}.",
     pointAge: "Ho almeno 18 anni.",
     pointContent:
       "I modelli senza censura possono produrre contenuti offensivi, falsi, pericolosi, illegali o dannosi.",
-    pointNoFilter:
-      "Le risposte arrivano senza filtri, né del modello né della piattaforma.",
+    pointNoFilter: "Niente lo censura: né il modello né noi.",
     pointResponsible: "Mi assumo la responsabilità di come uso le risposte.",
     agree: "Ho almeno 18 anni e accetto",
     agreeing: "Salvataggio…",
@@ -128,9 +127,9 @@ export const translations: typeof enTranslations = {
     statusOff: "Bloccati",
     since: "Confermato il {{date}}",
     onBody:
-      "Hai confermato di avere almeno 18 anni e di accettare risposte senza filtri. I modelli senza censura rispondono senza applicare filtri.",
+      "Hai confermato di avere almeno 18 anni e di accettare risposte senza censura. I modelli senza censura rispondono senza rifiuti.",
     offBody:
-      "Per sbloccare i modelli senza censura, conferma di avere almeno 18 anni e accetta le risposte senza filtri.",
+      "Per sbloccare i modelli senza censura, conferma di avere almeno 18 anni e accetta le risposte senza censura.",
     outdatedBody:
       "Il testo del consenso è cambiato. Conferma di nuovo per continuare a usare i modelli senza censura.",
     withdraw: "Revoca il consenso",

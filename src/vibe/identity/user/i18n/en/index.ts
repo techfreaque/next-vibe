@@ -1807,7 +1807,7 @@ export const translations = {
           successMessage:
             "Your password has been reset. You're all set - log in and pick up where you left off.",
           loginButton: "Log In to {{appName}}",
-          promoText: "{{modelCount}} AI models. No filters. No lectures.",
+          promoText: "{{modelCount}} AI models. Uncensored. No lectures.",
           securityWarning:
             "Didn't reset your password? Contact support immediately - your account may be at risk.",
         },
@@ -1973,7 +1973,7 @@ export const translations = {
           expirationInfo:
             "Link expires in {{hours}} hours. If you didn't request this, ignore this email - your password is unchanged.",
           signoff: "The {{appName}} Team",
-          promoText: "{{modelCount}} AI models. No filters. No lectures.",
+          promoText: "{{modelCount}} AI models. Uncensored. No lectures.",
         },
         groups: {
           emailInput: {
@@ -2708,7 +2708,7 @@ export const translations = {
         headline: "Your AI is waiting.",
         greeting: "Hey {{privateName}},",
         intro:
-          "Welcome to {{appName}}. Everything you like about ChatGPT, plus open-source models and models without content filters. One account, one place.",
+          "Welcome to {{appName}}. Everything you like about ChatGPT, plus open-source and uncensored models. One account, one place.",
         models: {
           title: "{{modelCount}} models across 3 categories",
           mainstream: "Mainstream",

@@ -102,8 +102,7 @@ export const translations = {
       "A skill sets the writing persona and the model in one click. Use one as it is or copy it and tune it.",
     writer: "Uncensored Writer: dark fiction and adult scenes, no softening",
     storyteller: "Storyteller: long-form stories with structure and pacing",
-    roleplay:
-      "Prefer to play the story than write it? AI roleplay without a filter",
+    roleplay: "Prefer to play the story than write it? Uncensored AI roleplay",
   },
   limits: {
     title: "What uncensored means here, and what it does not",

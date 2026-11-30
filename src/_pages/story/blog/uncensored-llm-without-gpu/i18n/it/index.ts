@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "LLM senza censura online, senza GPU | {{appName}}",
     description:
-      "LLM senza censura online, senza scheda grafica. Quanta VRAM serve ai modelli locali, quali modelli abliterated girano nel browser e quanto costa un messaggio.",
+      "LLM senza censura online, senza GPU. Quanta VRAM serve ai modelli locali, quali modelli abliterati girano nel browser e quanto costa ogni messaggio.",
     category: "Guida ai modelli",
     imageAlt: "Un LLM senza censura online, senza GPU",
     keywords:

@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
     writer:
       "Uncensored Writer: mroczna fikcja i sceny dla dorosłych, bez łagodzenia",
     storyteller: "Storyteller: długie historie ze strukturą i tempem",
-    roleplay: "Wolisz grać historię niż ją pisać? Roleplay z AI bez filtrów",
+    roleplay: "Wolisz grać historię niż ją pisać? Roleplay z AI bez cenzury",
   },
   limits: {
     title: "Co znaczy tu bez cenzury, a czego nie znaczy",

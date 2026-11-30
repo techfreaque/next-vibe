@@ -9,7 +9,7 @@ export const translations: typeof enTranslations = {
     title: "Zgoda na modele bez cenzury",
     titleShort: "Zgoda: bez cenzury",
     description:
-      "Pokazuje, czy to konto lub gość potwierdził pełnoletność i akceptuje niefiltrowane odpowiedzi modeli bez cenzury. Bez potwierdzenia te modele nie ruszą.",
+      "Pokazuje, czy to konto lub gość potwierdził pełnoletność i akceptuje niecenzurowane odpowiedzi modeli bez cenzury. Bez potwierdzenia te modele nie ruszą.",
     response: {
       consented: "Potwierdzone",
       consentedAt: "Potwierdzone dnia",
@@ -25,12 +25,12 @@ export const translations: typeof enTranslations = {
     title: "Odblokuj modele bez cenzury",
     titleShort: "Odblokuj bez cenzury",
     description:
-      "Jednorazowe potwierdzenie dla modeli bez cenzury: masz ukończone 18 lat i akceptujesz, że mogą generować obraźliwe, fałszywe, niebezpieczne, nielegalne lub złośliwe treści, bez filtra. Potwierdza to człowiek, nigdy AI w jego imieniu.",
+      "Jednorazowe potwierdzenie dla modeli bez cenzury: masz ukończone 18 lat i akceptujesz, że mogą generować obraźliwe, fałszywe, niebezpieczne, nielegalne lub złośliwe treści. Potwierdza to człowiek, nigdy AI w jego imieniu.",
     fields: {
       confirm: {
         label: "Mam 18+ i się zgadzam",
         description:
-          "Ustaw na true, aby potwierdzić: masz ukończone 18 lat, akceptujesz niefiltrowane odpowiedzi i bierzesz odpowiedzialność za ich wykorzystanie.",
+          "Ustaw na true, aby potwierdzić: masz ukończone 18 lat, akceptujesz niecenzurowane odpowiedzi i bierzesz odpowiedzialność za ich wykorzystanie.",
       },
     },
     success: {
@@ -93,14 +93,14 @@ export const translations: typeof enTranslations = {
 
   gate: {
     required:
-      "{{model}} działa bez cenzury. Potrzebne jednorazowe potwierdzenie: masz 18+ i akceptujesz, że modele bez cenzury mogą generować obraźliwe, fałszywe, niebezpieczne, nielegalne lub złośliwe treści, bez filtra. Człowiek potwierdza to w czacie albo uruchamia: vibe uncensored-consent-agree --confirm=true",
+      "{{model}} działa bez cenzury. Potrzebne jednorazowe potwierdzenie: masz 18+ i akceptujesz, że modele bez cenzury mogą generować obraźliwe, fałszywe, niebezpieczne, nielegalne lub złośliwe treści. Człowiek potwierdza to w czacie albo uruchamia: vibe uncensored-consent-agree --confirm=true",
     apiRequired:
-      "{{model}} działa bez cenzury. To konto nie potwierdziło pełnoletności ani zgody na niefiltrowane odpowiedzi. Zaznacz raz pole modeli bez cenzury na stronie kluczy API i spróbuj ponownie.",
+      "{{model}} działa bez cenzury. To konto nie potwierdziło pełnoletności ani zgody na niecenzurowane odpowiedzi. Zaznacz raz pole modeli bez cenzury na stronie kluczy API i spróbuj ponownie.",
   },
 
   dialog: {
     eyebrow: "Modele bez cenzury",
-    title: "Tylko dla dorosłych. Bez filtra.",
+    title: "Tylko dla dorosłych. Bez cenzury.",
     stance:
       "To ludzie decydują, co czytają. Nie korporacja. Dlatego pytamy raz, zamiast filtrować każdą odpowiedź.",
     modelLine: "Ten czat działa na modelu {{model}}.",
@@ -125,9 +125,9 @@ export const translations: typeof enTranslations = {
     statusOff: "Zablokowane",
     since: "Potwierdzone {{date}}",
     onBody:
-      "Potwierdzono pełnoletność i zgodę na niefiltrowane odpowiedzi. Modele bez cenzury odpowiadają bez filtrów.",
+      "Potwierdzono pełnoletność i zgodę na niecenzurowane odpowiedzi. Modele bez cenzury odpowiadają bez odmów.",
     offBody:
-      "Modele bez cenzury pozostaną zablokowane, dopóki nie potwierdzisz pełnoletności i zgody na niefiltrowane odpowiedzi.",
+      "Modele bez cenzury pozostaną zablokowane, dopóki nie potwierdzisz pełnoletności i zgody na niecenzurowane odpowiedzi.",
     outdatedBody:
       "Treść zgody się zmieniła. Potwierdź ponownie, aby dalej korzystać z modeli bez cenzury.",
     withdraw: "Wycofaj zgodę",

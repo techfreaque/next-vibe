@@ -8,8 +8,8 @@
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   getAvailableChatModelCount,
-  getAvailableChatModelCountsByContentLevel,
   getAvailableChatProviderCount,
+  getCurrentChatModelCountsByContentLevel,
 } from "next-vibe/agent/models/all-models";
 import {
   type CountryLanguage,
@@ -121,7 +121,9 @@ export async function buildLlmsTxt(
   const availability = await getEnvAvailability();
   const modelCount = getAvailableChatModelCount(false, availability);
   const providerCount = getAvailableChatProviderCount(false, availability);
-  const tiers = getAvailableChatModelCountsByContentLevel(false, availability);
+  const tiers = getCurrentChatModelCountsByContentLevel(false, availability);
+  const currentCount = tiers.mainstream + tiers.open + tiers.uncensored;
+  const legacyCount = Math.max(0, modelCount - currentCount);
   const mediaModels = listMediaFacts(availability).filter(
     (model) => !model.isLegacy,
   );
@@ -141,6 +143,8 @@ export async function buildLlmsTxt(
   const facts = [
     t("facts.models", {
       modelCount,
+      currentCount,
+      legacyCount,
       providerCount,
       mainstream: tiers.mainstream,
       open: tiers.open,

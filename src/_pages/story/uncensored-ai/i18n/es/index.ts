@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   title: "IA sin censura: modelos que responden, en tu navegador",
   metaTitle: "Chat de IA sin censura online, gratis | {{appName}}",
   description:
-    "IA sin censura, sin filtros ni registro. Modelos abliterados y de verdad sin censura en el navegador, créditos gratis para visitantes. Compara costes y chatea.",
+    "IA sin censura y sin registro. Modelos abliterados y realmente sin censura en el navegador, créditos gratis para visitantes. Compara costes y chatea.",
   keywords:
     "IA sin censura, IA sin restricciones, ChatGPT sin censura, chat IA sin filtros, IA sin límites, chatbot sin censura, inteligencia artificial sin censura, IA abliterada",
   intro:
@@ -73,12 +73,12 @@ export const translations: typeof enTranslations = {
     },
   },
   guides: "Compara modelos y plataformas",
-  chatgptGuide: "ChatGPT sin censura: la alternativa",
+  chatgptGuide: "Alternativa a ChatGPT sin censura",
   abliteratedChat: "Prueba en el chat un modelo con ablación de rechazos",
   compare: "Compara plataformas de chat de IA sin censura",
   benchmark: "Consulta las respuestas de varios modelos a las mismas preguntas",
   breadcrumb: "IA sin censura",
-  guidesTitle: "Guías: IA sin censura y sin filtros",
+  guidesTitle: "Guías: IA sin censura",
   guidesIntro:
     "Qué modelo sirve para cada tarea, qué cambia la ablación en un modelo y cómo chatear o usar una API sin GPU ni cuenta.",
   comparisons: "Comparativas cara a cara",

@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     meta: "{{lastUsed}} · Utworzony {{created}}",
     uncensoredLabel: "Zezwól na modele bez cenzury dla moich kluczy",
     uncensoredHint:
-      "Mam 18+ i akceptuję, że modele bez cenzury mogą generować obraźliwe, fałszywe, niebezpieczne, nielegalne lub złośliwe treści, bez filtra. Biorę odpowiedzialność za to, jak je wykorzystam. Bez tego identyfikatory modeli bez cenzury zwracają HTTP 403.",
+      "Mam 18+ i akceptuję, że modele bez cenzury mogą generować obraźliwe, fałszywe, niebezpieczne, nielegalne lub złośliwe treści. Biorę odpowiedzialność za to, jak je wykorzystam. Bez tego identyfikatory modeli bez cenzury zwracają HTTP 403.",
     uncensoredFailed: "Nie udało się zapisać. Spróbuj ponownie.",
     billingNote:
       "Brak sztywnego limitu zapytań. Rozliczenie za każde wywołanie z Twojego salda kredytów, z wysoką ochroną przed nadużyciami. Brak kredytów zwraca HTTP 402. Streaming działa na każdym endpoincie.",
