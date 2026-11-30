@@ -13,6 +13,7 @@ import {
   LEAD_ID_COOKIE_NAME,
 } from "@/env/constants";
 
+import { userAgentFamily } from "../../logger/client-context";
 import { hasLoggedSecurityRejection } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
@@ -71,31 +72,6 @@ function buildErrorChain(error: ErrorResponseType): {
     logChain,
     humanReadable: humanReadableParts.join("\n"),
   };
-}
-
-/** Coarse browser/client family from a User-Agent - never the raw string. */
-function userAgentFamily(userAgent: string | null): string {
-  if (!userAgent) {
-    return "none";
-  }
-  const family = /bot|crawl|spider|slurp|preview|headless/i.test(userAgent)
-    ? "bot"
-    : /curl|wget|python|node|bun|undici|axios|go-http|okhttp/i.test(userAgent)
-      ? "script"
-      : /Edg\//.test(userAgent)
-        ? "edge"
-        : /OPR\//.test(userAgent)
-          ? "opera"
-          : /Firefox\//.test(userAgent)
-            ? "firefox"
-            : /Chrome\/|Chromium\//.test(userAgent)
-              ? "chrome"
-              : /Safari\//.test(userAgent)
-                ? "safari"
-                : "other";
-  return /Mobile|Android|iPhone|iPad/.test(userAgent)
-    ? `${family}-mobile`
-    : family;
 }
 
 const MAX_LOGGED_QUERY_KEYS = 30;

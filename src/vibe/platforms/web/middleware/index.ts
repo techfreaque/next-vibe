@@ -39,6 +39,7 @@ import {
 import {
   identifyBrowserAutomation,
   sanitizeRoutePath,
+  userAgentFamily,
 } from "../../../logger/client-context";
 import { createEndpointLogger } from "../../../logger/server";
 import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
@@ -435,6 +436,8 @@ export async function middleware(
       );
       const fetchSite = request.headers.get("sec-fetch-site");
       const fetchMode = request.headers.get("sec-fetch-mode");
+      const fetchDestination = request.headers.get("sec-fetch-dest");
+      const userAgent = request.headers.get("user-agent");
       createEndpointLogger(false, locale).warn(
         "API identity rejected in middleware",
         {
@@ -463,9 +466,18 @@ export async function middleware(
             request.headers.get("referer"),
             coreEnv.NEXT_PUBLIC_APP_URL,
           ),
-          browserAutomation: identifyBrowserAutomation(
-            request.headers.get("user-agent") ?? "",
-          ),
+          browserAutomation: identifyBrowserAutomation(userAgent ?? ""),
+          refusalDetail: {
+            client: userAgentFamily(userAgent),
+            fetchDestination:
+              ["document", "iframe", "empty", "script", "image", "worker"].find(
+                (value) => value === fetchDestination,
+              ) ?? (fetchDestination === null ? null : "other"),
+            acceptsJson: /(?:^|,)\s*application\/json\s*(?:[,;]|$)/i.test(
+              request.headers.get("accept") ?? "",
+            ),
+            authorizationPresent: authHeader !== null,
+          },
         },
       );
       const origin = request.headers.get("origin") ?? "*";

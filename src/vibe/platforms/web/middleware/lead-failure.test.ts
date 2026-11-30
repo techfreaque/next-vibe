@@ -72,6 +72,8 @@ it("reports missing and malformed API lead cookies without logging credentials",
   missingRequest.headers.set("sec-fetch-mode", "cors");
   missingRequest.headers.set("origin", "https://other.example.test");
   missingRequest.headers.set("user-agent", "Googlebot");
+  missingRequest.headers.set("sec-fetch-dest", "document");
+  missingRequest.headers.set("accept", "text/html");
   const missing = await middleware(missingRequest, options);
   const malformedRequest = request(
     path,
@@ -81,6 +83,9 @@ it("reports missing and malformed API lead cookies without logging credentials",
   malformedRequest.headers.set(CSRF_TOKEN_HEADER_NAME, "csrf-header");
   malformedRequest.headers.set("sec-fetch-site", "unrecognized-site");
   malformedRequest.headers.set("sec-fetch-mode", "unrecognized-mode");
+  malformedRequest.headers.set("sec-fetch-dest", "private-unrecognized-value");
+  malformedRequest.headers.set("accept", "application/json, */*;q=0.1");
+  malformedRequest.headers.set("authorization", "Basic private-credential");
   malformedRequest.headers.set(
     "referer",
     new URL("/story?ref=private", coreEnv.NEXT_PUBLIC_APP_URL).href,
@@ -109,6 +114,12 @@ it("reports missing and malformed API lead cookies without logging credentials",
         originMatchesPublicApp: false,
         refererMatchesPublicApp: null,
         browserAutomation: "other-crawler",
+        refusalDetail: {
+          client: "bot",
+          fetchDestination: "document",
+          acceptsJson: false,
+          authorizationPresent: false,
+        },
       },
     ],
     [
@@ -127,6 +138,12 @@ it("reports missing and malformed API lead cookies without logging credentials",
         originMatchesPublicApp: null,
         refererMatchesPublicApp: true,
         browserAutomation: null,
+        refusalDetail: {
+          client: "none",
+          fetchDestination: "other",
+          acceptsJson: true,
+          authorizationPresent: true,
+        },
       },
     ],
   ]);

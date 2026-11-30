@@ -82,6 +82,31 @@ export function identifyBrowserAutomation(userAgent: string): string | null {
   return null;
 }
 
+/** Coarse browser/client family for diagnostics. */
+export function userAgentFamily(userAgent: string | null): string {
+  if (!userAgent) {
+    return "none";
+  }
+  const family = /bot|crawl|spider|slurp|preview|headless/i.test(userAgent)
+    ? "bot"
+    : /curl|wget|python|node|bun|undici|axios|go-http|okhttp/i.test(userAgent)
+      ? "script"
+      : /Edg\//.test(userAgent)
+        ? "edge"
+        : /OPR\//.test(userAgent)
+          ? "opera"
+          : /Firefox\//.test(userAgent)
+            ? "firefox"
+            : /Chrome\/|Chromium\//.test(userAgent)
+              ? "chrome"
+              : /Safari\//.test(userAgent)
+                ? "safari"
+                : "other";
+  return /Mobile|Android|iPhone|iPad/.test(userAgent)
+    ? `${family}-mobile`
+    : family;
+}
+
 /**
  * Context fields every client report carries. Values are primitives so they
  * pass the client-log endpoint's metadata schema untouched.
