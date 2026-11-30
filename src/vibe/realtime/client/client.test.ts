@@ -172,8 +172,11 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     expect(TestSocket.sockets).toHaveLength(3);
     fakeDocument.visibilityState = "visible";
     fakeDocument.dispatchEvent(new Event("visibilitychange"));
+    // Held hidden drops wait the network-wake settle beat before retrying.
+    expect(TestSocket.sockets).toHaveLength(3);
+    jest.advanceTimersByTime(200);
     expect(TestSocket.sockets).toHaveLength(4);
-    jest.advanceTimersByTime(300);
+    jest.advanceTimersByTime(100);
     TestSocket.sockets[3]?.open();
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatchObject({
@@ -355,14 +358,20 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     // This foreground close happens independently of the earlier network change.
     jest.advanceTimersByTime(16_000);
     const goingAway = TestSocket.sockets.at(-1);
+    const errorsBeforeEdgeClose = errors.length;
     goingAway?.drop(1001, "", true);
     jest.advanceTimersByTime(500);
     expect(TestSocket.sockets.at(-1)).not.toBe(goingAway);
     TestSocket.sockets.at(-1)?.open();
-    expect(errors.at(-1)).toMatchObject({
+    // The edge proxy's 1001 stream close recovered on the first retry.
+    expect(errors).toHaveLength(errorsBeforeEdgeClose);
+    expect(info.at(-1)).toMatchObject({
+      message: "[WS Client] Reconnected after the edge closed the stream",
       context: {
         dropCause: "going-away",
         plannedRestart: false,
+        attempts: 1,
+        failedHandshakesDuringDrop: 0,
         recovered: true,
       },
     });

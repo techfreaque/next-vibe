@@ -353,6 +353,19 @@ function reportDrop(
     (dropCause === "device-suspended" ||
       dropCause === "detected-on-resume" ||
       dropCause === "resume-handshake-failed");
+  // Our hub never sends 1001 (it drains with 1012). A clean 1001 on a page
+  // that stays open comes from the edge proxy: Caddy keeps WebSocket streams
+  // across a config reload for stream_close_delay, then closes them with
+  // 1001 Going Away (prod 2026-11-30: reload 15:35:06 UTC, close 15:45:07).
+  // A single seamless retry with replay is the planned recovery for that.
+  const edgeStreamClose =
+    !seamless &&
+    !seamlessWakeRecovery &&
+    dropReportTrigger === "reconnected" &&
+    dropCause === "going-away" &&
+    failedHandshakesDuringDrop === 0 &&
+    dropReconnectCount <= 1 &&
+    currentNoticeableDownMs() < FIRST_RESTART_HANDSHAKE_MS;
   // Firefox sends a clean 1001 "Going Away" close on navigation/tab close
   // right before window.pagehide fires. That close is part of the page
   // unload itself, not a mid-session drop.
@@ -362,7 +375,7 @@ function reportDrop(
     pendingDrop.wasClean &&
     Date.now() - pendingDrop.closedAtMs < FIRST_RESTART_HANDSHAKE_MS;
   const log =
-    seamless || seamlessWakeRecovery || firefoxUnloadClose
+    seamless || seamlessWakeRecovery || edgeStreamClose || firefoxUnloadClose
       ? logger.info
       : logger.error;
   log(
@@ -370,9 +383,11 @@ function reportDrop(
       ? "[WS Client] Planned reconnect after server restart"
       : seamlessWakeRecovery
         ? "[WS Client] Reconnected after sleep/resume"
-        : firefoxUnloadClose
-          ? "[WS Client] Socket closed on page unload"
-          : "[WS Client] Connection lost",
+        : edgeStreamClose
+          ? "[WS Client] Reconnected after the edge closed the stream"
+          : firefoxUnloadClose
+            ? "[WS Client] Socket closed on page unload"
+            : "[WS Client] Connection lost",
     {
       ...pendingDrop,
       ...recovery,
