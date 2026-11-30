@@ -30,7 +30,6 @@ import type { z } from "zod";
 
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import type { CountryLanguage } from "../../core/i18n/core/config";
-import type { ResponseType } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
@@ -51,6 +50,11 @@ import {
   applyPartialToCache,
   removeFromCache,
 } from "./cache-merger";
+import {
+  type CacheWriteUpdater,
+  enqueueCacheWrite,
+  flushCacheWrites,
+} from "./coalesced-cache-writes";
 import { toCacheKeyParams } from "./query-key-builder";
 import { queryClient } from "./store";
 
@@ -254,37 +258,43 @@ export function useEndpointSubscription(
           locale: localeRef.current,
         });
 
+      if (cacheKey !== undefined && declaration.onEvent) {
+        // onEvent callbacks (and the immediate write below) must see every
+        // earlier event of this key: apply the queued writes first.
+        flushCacheWrites(cacheKey);
+      }
+
       if (shouldApply && hasResponseFields && cacheKey !== undefined) {
-        queryClient.setQueryData(
-          [cacheKey],
-          (
-            existing:
-              | ResponseType<CreateApiEndpointAny["types"]["ResponseOutput"]>
-              | undefined,
-          ) => {
-            if (!existing?.success || !existing.data) {
-              return existing;
-            }
+        const write: CacheWriteUpdater = (existing) => {
+          if (!existing?.success || !existing.data) {
+            return existing;
+          }
 
-            const newData =
-              operation === "append"
-                ? appendDeltaToCache(existing.data, responseData)
-                : operation === "remove"
-                  ? removeFromCache(existing.data, responseData)
-                  : // upsert may insert unknown ids (creation events carrying the
-                    // full item); plain merge only patches items already present.
-                    applyPartialToCache(
-                      existing.data,
-                      responseData,
-                      operation === "upsert",
-                    );
+          const newData =
+            operation === "append"
+              ? appendDeltaToCache(existing.data, responseData)
+              : operation === "remove"
+                ? removeFromCache(existing.data, responseData)
+                : // upsert may insert unknown ids (creation events carrying the
+                  // full item); plain merge only patches items already present.
+                  applyPartialToCache(
+                    existing.data,
+                    responseData,
+                    operation === "upsert",
+                  );
 
-            if (newData === existing.data) {
-              return existing;
-            }
-            return { ...existing, data: newData };
-          },
-        );
+          if (newData === existing.data) {
+            return existing;
+          }
+          return { ...existing, data: newData };
+        };
+        if (declaration.onEvent) {
+          queryClient.setQueryData([cacheKey], write);
+        } else {
+          // Pure cache events (stream deltas, token counts): one cache write
+          // per frame instead of one synchronous re-render per WS frame.
+          enqueueCacheWrite(cacheKey, write);
+        }
       }
 
       if (declaration.onEvent && currentUser) {
@@ -360,6 +370,7 @@ export function useEndpointSubscription(
       resyncQueued = true;
       queueMicrotask(() => {
         resyncQueued = false;
+        flushCacheWrites(cacheKey);
         void queryClient.invalidateQueries({ queryKey: [cacheKey] });
       });
     };
@@ -372,6 +383,8 @@ export function useEndpointSubscription(
 
     return (): void => {
       if (cacheKey !== undefined) {
+        // Never drop queued stream writes when the subscriber goes away.
+        flushCacheWrites(cacheKey);
         unregisterEventApplier(cacheKey, applierToken);
       }
       for (const unsub of unsubscribers) {

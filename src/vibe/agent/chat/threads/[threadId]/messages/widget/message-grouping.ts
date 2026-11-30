@@ -29,6 +29,31 @@ export interface MessageGroup {
 }
 
 /**
+ * Last group built for each primary message object. Every streaming delta
+ * replaces one message object, but regrouping used to create new group
+ * objects for the WHOLE thread, so every memoized group row re-rendered on
+ * every delta. A group whose primary and continuations are the same message
+ * objects as last time is returned as the same object instead.
+ */
+const previousGroups = new WeakMap<ChatMessage, MessageGroup>();
+
+function reuseGroup(group: MessageGroup): MessageGroup {
+  const previous = previousGroups.get(group.primary);
+  if (
+    previous &&
+    previous.sequenceId === group.sequenceId &&
+    previous.continuations.length === group.continuations.length &&
+    previous.continuations.every(
+      (message, index) => message === group.continuations[index],
+    )
+  ) {
+    return previous;
+  }
+  previousGroups.set(group.primary, group);
+  return group;
+}
+
+/**
  * Group messages by sequence ID
  * Messages with the same sequenceId are grouped together
  * The first message in each group is the primary (shows header)
@@ -74,5 +99,6 @@ export function groupMessagesBySequence(
     }
   }
 
-  return groups;
+  // Unchanged groups keep their identity so memoized rows skip re-rendering.
+  return groups.map(reuseGroup);
 }

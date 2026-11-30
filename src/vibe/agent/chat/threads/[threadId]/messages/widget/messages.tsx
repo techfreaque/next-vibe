@@ -79,6 +79,7 @@ import { FlatMessageView } from "./flat-view/view";
 import { LinearMessageView } from "./linear-view/view";
 import { DebugLinearMessageView } from "./linear-view/view-debug";
 import { groupMessagesBySequence } from "./message-grouping";
+import { normalizeMessage } from "./normalize-message";
 import { ThreadedMessage } from "./threaded-view/view";
 /**
  * Find compaction point indices in a message path.
@@ -171,13 +172,7 @@ export function ChatMessages({ showBranding }: ChatMessagesProps): JSX.Element {
     if (!activeThreadId || activeThreadId === NEW_MESSAGE_ID) {
       return [];
     }
-    return (messagesData?.messages ?? []).map((msg) => ({
-      ...msg,
-      createdAt:
-        msg.createdAt instanceof Date ? msg.createdAt : new Date(msg.createdAt),
-      updatedAt:
-        msg.updatedAt instanceof Date ? msg.updatedAt : new Date(msg.updatedAt),
-    }));
+    return (messagesData?.messages ?? []).map(normalizeMessage);
   }, [messagesData, activeThreadId]);
 
   // Settings - pass SSR initialData so no client fetch on hydration
