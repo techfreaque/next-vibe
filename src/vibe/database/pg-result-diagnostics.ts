@@ -197,15 +197,26 @@ export function getActivePgQuery(client: PoolClient): Query | null | undefined {
   return undefined;
 }
 
-/** Label the running statement using only its operation and known relations. */
-export function describeActivePgQuery(client: PoolClient): string | null {
+/** Correlate a busy socket with its recorded dispatch and decode evidence. */
+export function describeActivePgQuery(client: PoolClient): {
+  query: string | null;
+  queryId?: string;
+  queryCaller?: string;
+} {
   const query = getActivePgQuery(client);
   if (!query) {
-    return null;
+    return { query: null };
   }
-  return "text" in query && typeof query.text === "string"
-    ? describePgStatement(query.text)
-    : "OTHER";
+  if (!("text" in query) || typeof query.text !== "string") {
+    return { query: "OTHER" };
+  }
+  const id = queryId(query.text);
+  const dispatch = globalThis.__vibePgDecodeDiagnostics?.queries.get(id);
+  return {
+    query: dispatch?.queryName ?? describePgStatement(query.text),
+    queryId: id,
+    ...(dispatch?.caller ? { queryCaller: dispatch.caller } : {}),
+  };
 }
 
 /** Observe wire decoding without replacing pg's handlers or accessing result values. */

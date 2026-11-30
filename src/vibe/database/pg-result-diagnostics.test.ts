@@ -1,6 +1,5 @@
-import { expect, it } from "bun:test";
-
 import { PGlite } from "@electric-sql/pglite";
+import { expect, it } from "bun:test";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 
@@ -21,7 +20,9 @@ it("attributes decoded results and pool checkouts without recording query values
       SELECT id, 'fixture-row-value' FROM generate_series(1, 5000) AS id;
   `);
   const server = startPgliteServer(pg, { port: 0 });
-  await new Promise<void>((resolve) => server.once("listening", resolve));
+  await new Promise<void>((resolve) => {
+    server.once("listening", resolve);
+  });
   const address = server.address();
   const port = address && typeof address === "object" ? address.port : 0;
   const pool = createStandardPool({
@@ -52,23 +53,41 @@ it("attributes decoded results and pool checkouts without recording query values
     ]);
     expect(JSON.stringify(summary)).not.toContain("fixture-sql-literal");
     expect(JSON.stringify(summary)).not.toContain("fixture-row-value");
-    expect(summarizePgResultDecodes(startedAt - 500, startedAt - 1)).toBeUndefined();
+    expect(
+      summarizePgResultDecodes(startedAt - 500, startedAt - 1),
+    ).toBeUndefined();
 
     const client = await pool.connect();
     try {
       expect(describePgPoolCheckouts(pool)).toEqual([
         { heldMs: expect.any(Number), query: null },
       ]);
-      const reading = client.query(
-        "SELECT id FROM cron_tasks WHERE metadata = $1",
-        ["fixture-row-value"],
-      );
+      const statement = "SELECT id FROM cron_tasks WHERE metadata = $1";
+      pgDiagnosticQueryLogger.logQuery(statement, { length: 1 });
+      const reading = client.query(statement, ["fixture-row-value"]);
+      const [checkout] = describePgPoolCheckouts(pool) ?? [];
       try {
-        expect(describePgPoolCheckouts(pool)).toEqual([
-          { heldMs: expect.any(Number), query: "SELECT cron_tasks" },
-        ]);
+        expect(checkout).toEqual({
+          heldMs: expect.any(Number),
+          query: "SELECT cron_tasks",
+          queryId: expect.stringMatching(/^[0-9a-f]{16}$/),
+          queryCaller: expect.stringMatching(
+            /^src\/vibe\/database\/pg-result-diagnostics\.test\.ts:\d+:\d+$/,
+          ),
+        });
+        expect(JSON.stringify(checkout)).not.toContain("fixture-row-value");
       } finally {
         await reading;
+      }
+      const anotherRead = client.query(statement, ["other-fixture-value"]);
+      try {
+        const [nextCheckout] = describePgPoolCheckouts(pool) ?? [];
+        expect(nextCheckout?.queryId).toBe(checkout?.queryId);
+        expect(JSON.stringify(nextCheckout)).not.toContain(
+          "other-fixture-value",
+        );
+      } finally {
+        await anotherRead;
       }
     } finally {
       client.release();

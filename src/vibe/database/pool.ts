@@ -403,7 +403,9 @@ export function observePgPoolCheckouts(
 /** Oldest checked-out clients at a timeout, with no SQL text or parameters. */
 export function describePgPoolCheckouts(
   p: Pool,
-): { heldMs: number; query: string | null }[] | undefined {
+):
+  | ({ heldMs: number } & ReturnType<typeof describeActivePgQuery>)[]
+  | undefined {
   const checkouts = globalThis.__vibePgCheckouts?.get(p);
   if (!checkouts) {
     return undefined;
@@ -414,7 +416,7 @@ export function describePgPoolCheckouts(
     .slice(0, 4)
     .map(([client, acquiredAt]) => ({
       heldMs: Math.round(now - acquiredAt),
-      query: describeActivePgQuery(client),
+      ...describeActivePgQuery(client),
     }));
 }
 
