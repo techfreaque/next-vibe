@@ -4,6 +4,7 @@ import {
   type FocusableControlLike,
   type InvalidFieldFormLike,
   type InvalidFieldScopeLike,
+  listUntouchedInvalidFields,
   resolveInvalidFieldTarget,
 } from "./EndpointRenderer";
 
@@ -112,5 +113,34 @@ describe("resolveInvalidFieldTarget", () => {
 
     expect(resolved.target).toBe(visibleNamed);
     expect(resolved.isFirstField).toBe(true);
+  });
+});
+
+describe("listUntouchedInvalidFields", () => {
+  it("lists only invalid fields the user never focused or edited", () => {
+    expect(
+      listUntouchedInvalidFields(
+        ["privateName", "publicName", "acceptTerms", "email"],
+        { privateName: true, email: true },
+        { privateName: true },
+        // email: focused then left empty -> touched, not untouched
+      ),
+    ).toBe("publicName, acceptTerms");
+  });
+
+  it("resolves nested paths and treats a touched subtree as touched", () => {
+    expect(
+      listUntouchedInvalidFields(
+        ["config.nodes", "config.trigger", "name"],
+        { config: { nodes: true } },
+        { name: true },
+      ),
+    ).toBe("config.trigger");
+  });
+
+  it("returns an empty string when every invalid field was touched", () => {
+    expect(listUntouchedInvalidFields(["query"], { query: true }, {})).toBe(
+      "",
+    );
   });
 });

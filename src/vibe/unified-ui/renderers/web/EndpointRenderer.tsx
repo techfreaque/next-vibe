@@ -248,6 +248,27 @@ interface EndpointRendererProps<TEndpoint extends CreateApiEndpointAny> {
   navigationOverride?: Partial<UseNavigationStackReturn>;
 }
 
+/**
+ * Invalid fields the user never focused or edited, comma-joined for the
+ * blocked-submit log. Tells "skipped a field (did not notice it or thought
+ * it was optional)" apart from "typed a value the rules reject".
+ * `touched` / `dirty` are react-hook-form's touchedFields / dirtyFields trees.
+ */
+export function listUntouchedInvalidFields<TTouched, TDirty>(
+  invalidFields: readonly string[],
+  touched: TTouched,
+  dirty: TDirty,
+): string {
+  return invalidFields
+    .filter(
+      (field) =>
+        !get<TTouched, boolean | undefined>(touched, field) &&
+        !get<TDirty, boolean | undefined>(dirty, field),
+    )
+    .join(", ")
+    .slice(0, 400);
+}
+
 const STUCK_SUBMIT_THRESHOLD = 3;
 
 /** Skeleton that matches what the endpoint will render once loaded. */
@@ -512,6 +533,11 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
             rule: `${field}: ${type}`,
             message,
           }));
+          const untouchedFields = listUntouchedInvalidFields(
+            errorEntries.map(({ field }) => field),
+            form.formState.touchedFields,
+            form.formState.dirtyFields,
+          );
           const signature = fields
             .map(({ rule }) => rule)
             .toSorted()
@@ -552,6 +578,7 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
             // fingerprint (2026-11-27: 40 rows for a handful of rules).
             refusalDetail: {
               activationControl,
+              untouchedFields,
               fields: fields
                 .map(({ rule, message }) => `${rule} - ${message}`)
                 .join("; ")

@@ -410,8 +410,10 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
                       ref={formField.ref}
                       id={formField.name}
                       name={formField.name}
-                      checked={formField.value as boolean}
-                      onCheckedChange={(checked) => formField.onChange(checked)}
+                      checked={formField.value === true}
+                      onCheckedChange={(checked) =>
+                        formField.onChange(checked === true)
+                      }
                       className="mt-0.5 aria-[invalid=true]:border-destructive data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                     />
                   </FormControl>
@@ -419,7 +421,13 @@ function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
                     htmlFor={formField.name}
                     className="flex cursor-pointer flex-col gap-0.5 text-sm font-medium leading-snug"
                   >
-                    <Span>{t("fields.acceptTerms.label")}</Span>
+                    {/* Required marker, same as the asterisk on the text
+                        fields: users submitted without seeing this box was
+                        mandatory (prod error log 2026-11-29). */}
+                    <Span className="flex items-center gap-1.5">
+                      <Span>{t("fields.acceptTerms.label")}</Span>
+                      <Span className="text-info font-bold">*</Span>
+                    </Span>
                     <Span className="text-xs font-normal text-muted-foreground">
                       {t("fields.acceptTerms.descriptionPrefix")}{" "}
                       <Link

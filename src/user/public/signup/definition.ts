@@ -106,7 +106,10 @@ const { POST: signupPost } = createEndpoint({
         description: "fields.privateName.description",
         placeholder: "fields.privateName.placeholder",
         theme: {
-          style: "none",
+          // Mark required fields up front: only the referral field said
+          // "(optional)", so users left Public name empty and hit a blocked
+          // submit (prod error log 2026-11-29).
+          style: "asterisk",
           descriptionStyle: "inline",
         },
         columns: 6,
@@ -133,7 +136,7 @@ const { POST: signupPost } = createEndpoint({
         columns: 6,
         order: 5,
         theme: {
-          style: "none",
+          style: "asterisk",
           descriptionStyle: "inline",
         },
         schema: z
@@ -157,7 +160,7 @@ const { POST: signupPost } = createEndpoint({
         placeholder: "fields.email.placeholder",
         columns: 12,
         theme: {
-          style: "none",
+          style: "asterisk",
           descriptionStyle: "inline",
         },
         order: 7,
@@ -186,7 +189,7 @@ const { POST: signupPost } = createEndpoint({
         columns: 6,
         order: 9,
         theme: {
-          style: "none",
+          style: "asterisk",
           descriptionStyle: "inline",
         },
         schema: z
@@ -208,7 +211,7 @@ const { POST: signupPost } = createEndpoint({
         columns: 6,
         order: 11,
         theme: {
-          style: "none",
+          style: "asterisk",
           descriptionStyle: "inline",
         },
         schema: z
