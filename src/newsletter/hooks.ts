@@ -18,7 +18,7 @@ import {
   useCustomState,
 } from "next-vibe/unified-ui/hooks/store";
 import { useEndpoint } from "next-vibe/unified-ui/hooks/use-endpoint";
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 
 import { useLayoutNewsletterStatus } from "./_components/newsletter-status-provider";
@@ -29,6 +29,7 @@ import {
   OWN_NEWSLETTER_STATUS_QUERY_KEY,
   toNewsletterPromoState,
   useNewsletterEmail,
+  whenNewsletterPageVisible,
 } from "./promo-state";
 import type { StatusGetResponseOutput } from "./status/definition";
 import statusEndpoints from "./status/definition";
@@ -111,12 +112,15 @@ export function useNewsletterPromo(
   // Explicit prop first, then whatever the page layout loaded on the server
   const layoutStatus = useLayoutNewsletterStatus();
   const seedStatus = initialStatus ?? layoutStatus;
+  const [canLoadStatus, setCanLoadStatus] = useState(false);
+  useEffect(() => whenNewsletterPageVisible(() => setCanLoadStatus(true)), []);
   const endpoint = useEndpoint(
     statusEndpoints,
     {
       read: {
         queryOptions: {
           queryKey: OWN_NEWSLETTER_STATUS_QUERY_KEY,
+          enabled: canLoadStatus,
           staleTime: 5 * 60 * 1000,
           refetchOnWindowFocus: false,
           refetchOnReconnect: false,
