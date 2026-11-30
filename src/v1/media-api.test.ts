@@ -50,7 +50,7 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { sendTestRequest } from "next-vibe/tooling/testing/testing-suite/send-test-request";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
 import { ApiKeyAuth } from "@/api-keys/auth";
@@ -667,8 +667,13 @@ describe("OpenAI-compatible media API", () => {
     });
 
     it("a refused generation fails the job with content_policy_violation", async () => {
+      const jobLogger = createEndpointLogger(false, defaultLocale);
+      const warn = vi
+        .spyOn(jobLogger, "warn")
+        .mockImplementation(() => undefined);
       const created = await V1MusicRepository.create({
         ...(await call("/music", aliceKey)),
+        logger: jobLogger,
         data: { model: MusicGenModelId.LYRIA_3_CLIP_PREVIEW, prompt: "x" },
         generate: () =>
           Promise.resolve(
@@ -690,6 +695,19 @@ describe("OpenAI-compatible media API", () => {
       expect(job.status).toBe("failed");
       expect(job.error?.code).toBe("content_policy_violation");
       expect(job.credits_charged).toBe(0);
+      expect(warn).toHaveBeenCalledWith(
+        "[v1/media-jobs] Generation failed",
+        expect.objectContaining({
+          jobId: queued.id,
+          kind: "music",
+          errorCode: "content_policy_violation",
+          status: 400,
+          mediaJobFailureEvidence: expect.objectContaining({
+            toolErrorKey: ErrorResponseTypes.BAD_REQUEST.errorKey,
+            providerJobIdRecorded: false,
+          }),
+        }),
+      );
       const content = await V1MusicRepository.content({
         ...(await call(`/music/${queued.id}/content`, aliceKey)),
         id: queued.id,

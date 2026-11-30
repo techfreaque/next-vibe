@@ -111,13 +111,22 @@ export function startMediaJob(
         return;
       }
       const error = v1ErrorFromToolFailure(result);
+      const errorCode = error.code ?? error.type;
       logger.warn("[v1/media-jobs] Generation failed", {
         jobId: job.id,
+        kind: job.kind,
         model: job.model,
         status: error.status,
+        errorCode,
         error: error.message,
+        mediaJobFailureEvidence: {
+          toolErrorKey: result.errorType.errorKey,
+          toolCauseErrorKey: result.cause?.errorType.errorKey ?? null,
+          providerJobId: recordedProviderJobId ?? null,
+          providerJobIdRecorded: recordedProviderJobId !== undefined,
+        },
       });
-      await markFailed(error.code ?? error.type, error.message);
+      await markFailed(errorCode, error.message);
     } catch (error) {
       const message = parseError(error).message;
       logger.error("[v1/media-jobs] Job failed unexpectedly", {
