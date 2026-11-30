@@ -74,6 +74,15 @@ describe("providerErrorTranslationKey", () => {
     ).toBe("errors.modelUnavailable");
   });
 
+  it("offers another model when the provider exhausts its worker resources", () => {
+    expect(
+      providerErrorTranslationKey(
+        'HTTP 546 {"error":{"code":"WORKER_RESOURCE_LIMIT","message":"Request failed to acquire compute resources"}}',
+      ),
+    ).toBe("errors.modelUnavailable");
+    expect(providerErrorTranslationKey("Request took 546 ms")).toBeNull();
+  });
+
   it("a malformed tool call says the partial reply is saved and to continue", () => {
     // NanoGPT, prod 2026-11-20 (GLM 5.3 Uncensored, two support reports)
     expect(

@@ -23,6 +23,9 @@ const UNAVAILABLE_PATTERN =
 
 const API_CREDITS_PATTERN = /\binsufficient[ _-]+api[ _-]+credits?\b/i;
 
+const WORKER_RESOURCE_LIMIT_PATTERN =
+  /\bWORKER_RESOURCE_LIMIT\b|\bworker exceeded (?:its )?resource limits\b/i;
+
 const REQUEST_TOO_LARGE_PATTERN =
   /\bHTTP 413\b|\b(?:request (?:entity|body)|request payload|payload|content) too large\b|\b413[ :] *request too large\b/i;
 
@@ -73,7 +76,10 @@ export function providerErrorTranslationKey(
   if (API_CREDITS_PATTERN.test(providerErrorText)) {
     return "errors.providerCreditsUnavailable";
   }
-  if (UNAVAILABLE_PATTERN.test(providerErrorText)) {
+  if (
+    WORKER_RESOURCE_LIMIT_PATTERN.test(providerErrorText) ||
+    UNAVAILABLE_PATTERN.test(providerErrorText)
+  ) {
     return "errors.modelUnavailable";
   }
   if (BUSY_PATTERN.test(providerErrorText)) {

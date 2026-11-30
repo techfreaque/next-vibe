@@ -1296,9 +1296,8 @@ export class StreamLoop implements StreamLoopState {
       // message only names the last error's class ("Last error:
       // AI_APICallError: <none>", prod 2026-11-27 Uncensored LM): read the
       // status and body from that last APICallError.
-      const retriedLastError = RetryError.isInstance(rawError)
-        ? rawError.lastError
-        : undefined;
+      const retryError = RetryError.isInstance(rawError) ? rawError : null;
+      const retriedLastError = retryError?.lastError;
       const upstreamError = APICallError.isInstance(rawError)
         ? rawError
         : APICallError.isInstance(retriedLastError)
@@ -1394,7 +1393,9 @@ export class StreamLoop implements StreamLoopState {
         promptImageUrlCount: promptImages.urlCount,
         threadId,
         transient,
-        retried: false,
+        retried: retryError !== null && retryError.errors.length > 1,
+        requestAttempts: retryError?.errors.length,
+        retryTermination: retryError?.reason,
         elapsedMs:
           this.p.ctx.requestStartTime === null
             ? null
