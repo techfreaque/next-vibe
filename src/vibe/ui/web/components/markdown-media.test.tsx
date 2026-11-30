@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { Markdown } from "./markdown";
+import { isRenderableMarkdownMediaSrc, Markdown } from "./markdown";
 
 describe("Markdown media", () => {
   it("renders a video link written as an image as playable video", () => {
@@ -20,5 +20,24 @@ describe("Markdown media", () => {
     );
     expect(html).toContain("<img");
     expect(html).not.toContain("<video");
+  });
+
+  it("renders relative placeholder image paths as text instead of broken img requests", () => {
+    expect(isRenderableMarkdownMediaSrc("BASE/abc123.webp")).toBe(false);
+    expect(isRenderableMarkdownMediaSrc("./local.png")).toBe(false);
+    expect(isRenderableMarkdownMediaSrc("//example.com/x.png")).toBe(false);
+    expect(isRenderableMarkdownMediaSrc("/api/chat/files/a/b.webp")).toBe(true);
+    expect(isRenderableMarkdownMediaSrc("https://cdn.example.com/a.webp")).toBe(
+      true,
+    );
+    expect(isRenderableMarkdownMediaSrc("data:image/png;base64,AAAA")).toBe(
+      true,
+    );
+
+    const html = renderToStaticMarkup(
+      <Markdown content="![Generated scene](BASE/4b17f6cf-2c87-4231-94c6-0a9fd90e1c9d.webp)" />,
+    );
+    expect(html).not.toContain("<img");
+    expect(html).toContain("Generated scene");
   });
 });

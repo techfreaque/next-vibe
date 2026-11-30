@@ -742,6 +742,34 @@ function handleImageInModalKeyDown(
   e.stopPropagation();
 }
 
+/**
+ * Only render markdown media elements when `src` is a concrete URL or root path.
+ * Bare relative placeholders (e.g. `BASE/foo.webp` written by a model) resolve
+ * against the active chat route (`/pl-GLOBAL/threads/private/BASE/...`), always
+ * 404 with HTML, and produce broken-image icons plus resource-load error logs.
+ */
+export function isRenderableMarkdownMediaSrc(src: string): boolean {
+  const trimmed = src.trim();
+  if (!trimmed) {
+    return false;
+  }
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+    return trimmed.length > 1;
+  }
+  if (/^(?:blob:|data:(?:image|video)\/)/i.test(trimmed)) {
+    return true;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      return Boolean(parsed.hostname);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 // Image component with modal
 const MarkdownImage = memo(function MarkdownImage({
   src,
@@ -750,18 +778,33 @@ const MarkdownImage = memo(function MarkdownImage({
   src?: string;
   alt?: string;
 }): JSX.Element {
+  const { locale } = useTranslation();
+  const { t } = scopedTranslation.scopedT(locale);
   const [isOpen, setIsOpen] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   if (!src) {
     return <></>;
   }
 
-  const [pathname] = src.split(/[?#]/, 1);
+  const trimmedSrc = src.trim();
+  if (!isRenderableMarkdownMediaSrc(trimmedSrc) || failedSrc === trimmedSrc) {
+    const label = alt?.trim() || trimmedSrc;
+    return label ? (
+      <span className="my-2 inline-block rounded-lg border border-border bg-muted/50 px-3 py-1.5 text-sm text-muted-foreground">
+        {label}
+      </span>
+    ) : (
+      <></>
+    );
+  }
+
+  const [pathname] = trimmedSrc.split(/[?#]/, 1);
   if (pathname && /\.(?:mp4|webm)$/i.test(pathname)) {
     return (
       <span className="my-6 block w-fit max-w-full">
         <Video
-          src={src}
+          src={trimmedSrc}
           controls
           playsInline
           preload="metadata"
@@ -781,13 +824,16 @@ const MarkdownImage = memo(function MarkdownImage({
     setIsOpen(true);
   };
 
+  const handleImageError = (): void => {
+    setFailedSrc(trimmedSrc);
+    setIsOpen(false);
+  };
+
   const handleModalClose = (): void => {
     setIsOpen(false);
   };
 
-  const handleModalKeyDown = (
-    e: React.KeyboardEvent<HTMLButtonElement>,
-  ): void => {
+  const handleModalKeyDown = (e: React.KeyboardEvent<HTMLDivElement>): void => {
     if (e.key === "Escape") {
       setIsOpen(false);
     }
@@ -803,8 +849,9 @@ const MarkdownImage = memo(function MarkdownImage({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={src}
+            src={trimmedSrc}
             alt={alt}
+            onError={handleImageError}
             className="max-w-full h-auto rounded-xl border border-slate-200 dark:border-slate-700 shadow-lg cursor-pointer hover:shadow-xl hover:scale-[1.02] transition-all duration-300"
           />
         </button>
@@ -815,14 +862,17 @@ const MarkdownImage = memo(function MarkdownImage({
         )}
       </div>
       {isOpen && (
-        <button
-          type="button"
+        <div
+          role="dialog"
+          aria-modal="true"
+          tabIndex={-1}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-sm p-4 animate-in fade-in duration-200"
           onClick={handleModalClose}
           onKeyDown={handleModalKeyDown}
         >
           <button
             type="button"
+            aria-label={t("common.accessibility.srOnly.close")}
             className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
             onClick={handleModalClose}
           >
@@ -842,13 +892,14 @@ const MarkdownImage = memo(function MarkdownImage({
           </button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={src}
+            src={trimmedSrc}
             alt={alt}
+            onError={handleImageError}
             className="max-w-full max-h-full rounded-xl shadow-2xl animate-in zoom-in-95 duration-200"
             onClick={handleImageInModalClick}
             onKeyDown={handleImageInModalKeyDown}
           />
-        </button>
+        </div>
       )}
     </>
   );
