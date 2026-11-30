@@ -706,6 +706,7 @@ export async function onToolError(
     userId,
     activeToolNames,
     toolsConfig,
+    toolExecutionContext,
     logger,
     t,
     model,
@@ -851,7 +852,38 @@ export async function onToolError(
     requiresConfirmation = endpoint?.requiresConfirmation ?? false;
   }
 
+  const args = toolCallData.toolCall.rawArgs ?? toolCallData.toolCall.args;
+  let invalidConfirmation: ErrorResponseType | null = null;
   if (requiresConfirmation) {
+    const { validateBeforeConfirmation } =
+      await import("next-vibe/execute-tool/repository/confirm-validate");
+    const { user, locale } = state.p;
+    const input = isPlainRecord(args)
+      ? Object.fromEntries(
+          Object.entries(args).filter(([key]) => key !== "callbackMode"),
+        )
+      : null;
+    invalidConfirmation = input
+      ? await validateBeforeConfirmation({
+          ctx: {
+            toolName: part.toolName,
+            user,
+            locale,
+            logger,
+            toolExecutionContext,
+            platform: Platform.AI,
+          },
+          input,
+        })
+      : fail({
+          message: t("errors.toolExecutionErrorDetail", {
+            error: "Expected a JSON object matching the tool argument schema.",
+          }),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+  }
+
+  if (requiresConfirmation && !invalidConfirmation) {
     logger.debug(
       "[AI Stream] Fallback tool requires confirmation - emitting TOOL_WAITING",
       {
@@ -891,11 +923,9 @@ export async function onToolError(
   }
 
   // Step 4: Execute the tool (same as regular tool execution)
-  const fallbackResult = await executeFallbackTool(
-    state,
-    part.toolName,
-    toolCallData.toolCall.rawArgs ?? toolCallData.toolCall.args,
-  );
+  const fallbackResult = invalidConfirmation
+    ? { error: invalidConfirmation }
+    : await executeFallbackTool(state, part.toolName, args);
 
   if (fallbackResult && "data" in fallbackResult) {
     applyEndLoop(state, toolCallData.toolCall);
@@ -1062,20 +1092,27 @@ async function executeFallbackTool(
       // denied / not-found are usually the model's mistake, but schema bugs (enum keys,
       // nested execute-tool args) surfaced here too - keep warn; errorKey splits them.
       const isServerFailure = result.errorType.errorCode >= 500;
+      const catalogToolName = loggedToolName(toolName);
       (isServerFailure ? logger.error : logger.warn).bind(logger)(
         "[AI Stream] Fallback tool execution failed",
         {
-          toolName,
+          toolName: catalogToolName,
           threadId: state.p.threadId,
           // A tool still dispatched after the user cancelled means the cancel
           // did not stop the loop (pairs with the client's cancel timeout).
           streamAborted: state.p.streamAbortController.signal.aborted,
-          error: safeToolIssues(result.message, rawArgs),
+          error: safeToolIssues(
+            catalogToolName === "[unrecognized]" && toolName.length > 0
+              ? result.message.replaceAll(toolName, catalogToolName)
+              : result.message,
+            rawArgs,
+          ),
           errorKey: result.errorType.errorKey,
           errorCode: result.errorType.errorCode,
           causeKey: result.cause?.errorType.errorKey ?? null,
           fallbackToolOffer: {
             included: Object.hasOwn(state.p.tools ?? {}, toolName),
+            localCatalogMatch: catalogToolName !== "[unrecognized]",
             count: Object.keys(state.p.tools ?? {}).length,
             apiProvider: state.p.modelConfig.apiProvider,
             providerModel: state.p.modelConfig.providerModel,

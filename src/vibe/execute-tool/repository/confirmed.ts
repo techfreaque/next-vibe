@@ -182,7 +182,11 @@ export class ConfirmedExecution {
     } else {
       logger.error("[ConfirmedExecution] Tool execution failed", {
         toolName: toolCall.toolName,
-        message: execResult.message,
+        targetToolName: execToolName,
+        errorKey: execResult.errorType.errorKey,
+        errorCode: execResult.errorType.errorCode,
+        causeKey: execResult.cause?.errorType.errorKey,
+        argsUpdated: updatedArgs !== undefined,
       });
       toolError = execResult;
     }

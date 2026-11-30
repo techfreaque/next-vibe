@@ -28,7 +28,16 @@ import { resolveCallerRequestDefaults } from "./transport/wire";
 import type { RouteExecuteContext } from "./types";
 
 export async function validateBeforeConfirmation(params: {
-  ctx: RouteExecuteContext;
+  ctx: Pick<
+    RouteExecuteContext,
+    | "toolName"
+    | "user"
+    | "locale"
+    | "logger"
+    | "toolExecutionContext"
+    | "platform"
+    | "urlPathParams"
+  >;
   input: Record<string, WidgetData>;
 }): Promise<ErrorResponseType | null> {
   const { ctx } = params;

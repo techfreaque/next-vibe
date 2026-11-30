@@ -25,7 +25,10 @@ import type { RouteExecuteContext } from "../types";
  * same context, either way ("transport is invisible", no per-tool shortcuts).
  */
 export async function resolveCallerRequestDefaults(params: {
-  ctx: RouteExecuteContext;
+  ctx: Pick<
+    RouteExecuteContext,
+    "user" | "locale" | "platform" | "toolExecutionContext" | "logger"
+  >;
   toolName: string;
   input: Record<string, WidgetData> | null;
 }): Promise<Record<string, WidgetData> | null> {

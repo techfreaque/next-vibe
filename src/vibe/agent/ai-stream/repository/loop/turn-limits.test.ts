@@ -42,6 +42,7 @@ import {
 import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import * as stream from "../core/stream";
 import { StreamLoop } from "./loop";
+import { onToolError } from "./tool-parts";
 
 const locale = "en-US";
 const { t } = scopedTranslation.scopedT(locale);
@@ -306,6 +307,45 @@ it("ends a visible answer plus a successful rename in one model step", async () 
   await loop.run();
   expect(replay).toHaveBeenCalledTimes(1);
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+});
+
+it("validates a discovered tool before showing its confirmation", async () => {
+  const { loop } = makeToolLoop({ creditBalance: 100_000 });
+  const stored = spyOn(loop.p.ctx.dbWriter, "emitToolResult");
+  const dispatch = spyOn(RouteExecuteRepository, "execute");
+  const part = {
+    type: "tool-error" as const,
+    toolName: "contact-form",
+    toolCallId: "fixture-contact",
+  };
+  const args = { message: "The page is broken after login." };
+  for (const input of [
+    { ...args, subject: "not-a-contact-subject" },
+    { ...args, name: "Ada Lovelace" },
+  ]) {
+    await onToolError(loop, part, {
+      messageId: crypto.randomUUID(),
+      toolCallData: {
+        parentId: null,
+        toolCall: {
+          toolCallId: part.toolCallId,
+          toolName: part.toolName,
+          args: input,
+        },
+      },
+    });
+  }
+
+  expect(dispatch).not.toHaveBeenCalled();
+  const rejected = stored.mock.calls[0]?.[0];
+  expect(rejected?.toolCall.status).toBe("failed");
+  expect(rejected?.toolCall.waitingForConfirmation).not.toBe(true);
+  expect(rejected?.error?.errorType.errorKey).toBe(
+    "errorTypes.validation_error",
+  );
+  expect(rejected?.error?.message).toContain("name");
+  expect(rejected?.error?.message).toContain("subject");
+  expect(stored.mock.calls[1]?.[0].toolCall.waitingForConfirmation).toBe(true);
 });
 
 it.each([
