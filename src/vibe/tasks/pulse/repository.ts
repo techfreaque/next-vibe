@@ -60,6 +60,7 @@ import { TaskGuard } from "../watchdog/guard";
 import { PhaseProfiler } from "../watchdog/phase-profiler";
 import {
   decideRetry,
+  isHumanActionRequiredFailure,
   isInsufficientCreditsFailure,
   type RetryDecision,
 } from "../watchdog/policy";
@@ -647,6 +648,10 @@ export class PulseHealthRepository {
               let didLogHistory = false;
               // Owner's wallet cannot pay for the run: SKIPPED, not FAILED.
               let skippedForCredits = false;
+              // Blocked on something only a human can give (e.g. the owner's
+              // uncensored-model consent): the task gets disabled after this
+              // run so it stops failing on every schedule tick.
+              let disabledForHumanAction = false;
               // Already skipped for credits last run: stay quiet (no history
               // row, debug log) until the owner tops up.
               const wasSkippedBefore =
@@ -863,6 +868,36 @@ export class PulseHealthRepository {
                   break;
                 }
 
+                if (
+                  cancelReason === null &&
+                  isHumanActionRequiredFailure(typedResult.errorType.errorKey)
+                ) {
+                  // Retrying or running on schedule can never fix this: one
+                  // incident (error log = alert) with the fix, then disabled.
+                  disabledForHumanAction = true;
+                  const favoriteId =
+                    typeof taskInput.favoriteId === "string"
+                      ? taskInput.favoriteId
+                      : null;
+                  await TaskGuard.recordIncident(
+                    {
+                      taskId: dbTask.id,
+                      taskName: dbTask.routeId,
+                      type: TaskIncidentType.HUMAN_ACTION_REQUIRED,
+                      reason: `Task "${resolvedTaskName}" disabled: it needs a human before it can run again. ${logMessage ?? ""} Fix: sign in as the task owner (user ${dbTask.userId ?? "system admin"}) and give it (for uncensored-model consent: confirm the 18+ dialog in the chat, or run "vibe uncensored-consent-agree --confirm=true" as that user), or point the task${favoriteId ? ` / favorite "${favoriteId}"` : ""} at another model. Then re-enable the task.`,
+                      metadata: {
+                        routeId: dbTask.routeId,
+                        errorKey: typedResult.errorType.errorKey,
+                        ownerUserId: dbTask.userId,
+                        favoriteId,
+                        disabled: true,
+                      },
+                    },
+                    logger,
+                  );
+                  break;
+                }
+
                 // Retry only TRANSIENT failures (provider 5xx / rate limit /
                 // network), with capped exponential backoff. Validation,
                 // permission and credit failures, timeouts and watchdog
@@ -979,6 +1014,7 @@ export class PulseHealthRepository {
                             }),
                       }),
                   ...(didLogHistory ? { lastHistoryLoggedAt: new Date() } : {}),
+                  ...(disabledForHumanAction ? { enabled: false } : {}),
                   updatedAt: new Date(),
                 })
                 .where(claimFilter);

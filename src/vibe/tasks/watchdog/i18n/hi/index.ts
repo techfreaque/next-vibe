@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
       budget: "बजट",
       transientRetryExhausted: "रीट्राई ख़त्म",
       watchdogCancel: "वॉचडॉग कैंसल",
+      humanActionRequired: "इंसान की ज़रूरत",
     },
     budgetScope: {
       task: "हर टास्क रन पर",

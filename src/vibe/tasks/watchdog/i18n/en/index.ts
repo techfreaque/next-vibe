@@ -13,6 +13,7 @@ export const translations = {
       budget: "Budget",
       transientRetryExhausted: "Retries exhausted",
       watchdogCancel: "Watchdog cancel",
+      humanActionRequired: "Needs a human",
     },
     budgetScope: {
       task: "Per task run",

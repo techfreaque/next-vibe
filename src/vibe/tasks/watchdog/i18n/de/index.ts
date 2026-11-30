@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
       budget: "Budget",
       transientRetryExhausted: "Wiederholungen erschöpft",
       watchdogCancel: "Wächter-Abbruch",
+      humanActionRequired: "Menschliche Freigabe nötig",
     },
     budgetScope: {
       task: "Pro Task-Lauf",

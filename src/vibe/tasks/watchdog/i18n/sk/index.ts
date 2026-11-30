@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
       budget: "Rozpočet",
       transientRetryExhausted: "Vyčerpali sa opakované pokusy",
       watchdogCancel: "Zrušené dohľadom",
+      humanActionRequired: "Treba zásah človeka",
     },
     budgetScope: {
       task: "Na jedno spustenie úlohy",

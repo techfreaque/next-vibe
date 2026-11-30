@@ -86,6 +86,16 @@ export function isInsufficientCreditsFailure(errorKey: string | null): boolean {
   return errorKey === ErrorResponseTypes.PAYMENT_REQUIRED.errorKey;
 }
 
+/**
+ * The run is blocked on something only a human can give (today: the one-time
+ * 18+ consent an uncensored model needs). Every further run fails the same
+ * way, so the scheduler disables the task once and raises one incident with
+ * the fix, instead of failing on every schedule tick.
+ */
+export function isHumanActionRequiredFailure(errorKey: string | null): boolean {
+  return errorKey === ErrorResponseTypes.CONSENT_REQUIRED.errorKey;
+}
+
 // ─── Retry with exponential backoff ─────────────────────────────────────────
 
 /**

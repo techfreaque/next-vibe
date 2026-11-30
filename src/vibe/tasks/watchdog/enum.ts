@@ -17,6 +17,7 @@ export const {
   BUDGET: "enums.incidentType.budget",
   TRANSIENT_RETRY_EXHAUSTED: "enums.incidentType.transientRetryExhausted",
   WATCHDOG_CANCEL: "enums.incidentType.watchdogCancel",
+  HUMAN_ACTION_REQUIRED: "enums.incidentType.humanActionRequired",
 });
 
 export const TaskIncidentTypeDB = [
@@ -25,6 +26,7 @@ export const TaskIncidentTypeDB = [
   TaskIncidentType.BUDGET,
   TaskIncidentType.TRANSIENT_RETRY_EXHAUSTED,
   TaskIncidentType.WATCHDOG_CANCEL,
+  TaskIncidentType.HUMAN_ACTION_REQUIRED,
 ] as const;
 
 /** What a spend cap applies to. */
@@ -84,4 +86,5 @@ export const {
   BUDGET: "enums.incidentType.budget",
   TRANSIENT_RETRY_EXHAUSTED: "enums.incidentType.transientRetryExhausted",
   WATCHDOG_CANCEL: "enums.incidentType.watchdogCancel",
+  HUMAN_ACTION_REQUIRED: "enums.incidentType.humanActionRequired",
 });

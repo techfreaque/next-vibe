@@ -13,8 +13,9 @@ export const translations: typeof enTranslations = {
       timeout: "Hora de salir",
       loop: "Loop",
       budget: "Económico",
-      transientRetryExhausted: "Retries exhausted",
+      transientRetryExhausted: "Reintentos agotados",
       watchdogCancel: "Cancelación de relojes",
+      humanActionRequired: "Requiere una persona",
     },
     budgetScope: {
       task: "Por tarea",

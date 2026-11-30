@@ -716408,6 +716408,10 @@
             {
               "value": "enums.incidentType.watchdogCancel",
               "label": "enums.incidentType.watchdogCancel"
+            },
+            {
+              "value": "enums.incidentType.humanActionRequired",
+              "label": "enums.incidentType.humanActionRequired"
             }
           ],
           "schema": {
@@ -716422,7 +716426,8 @@
                     "LOOP": "enums.incidentType.loop",
                     "BUDGET": "enums.incidentType.budget",
                     "TRANSIENT_RETRY_EXHAUSTED": "enums.incidentType.transientRetryExhausted",
-                    "WATCHDOG_CANCEL": "enums.incidentType.watchdogCancel"
+                    "WATCHDOG_CANCEL": "enums.incidentType.watchdogCancel",
+                    "HUMAN_ACTION_REQUIRED": "enums.incidentType.humanActionRequired"
                   }
                 },
                 "type": "enum",
@@ -716432,7 +716437,8 @@
                   "LOOP": "enums.incidentType.loop",
                   "BUDGET": "enums.incidentType.budget",
                   "TRANSIENT_RETRY_EXHAUSTED": "enums.incidentType.transientRetryExhausted",
-                  "WATCHDOG_CANCEL": "enums.incidentType.watchdogCancel"
+                  "WATCHDOG_CANCEL": "enums.incidentType.watchdogCancel",
+                  "HUMAN_ACTION_REQUIRED": "enums.incidentType.humanActionRequired"
                 },
                 "options": [
                   "enums.incidentType.all",
@@ -716440,7 +716446,8 @@
                   "enums.incidentType.loop",
                   "enums.incidentType.budget",
                   "enums.incidentType.transientRetryExhausted",
-                  "enums.incidentType.watchdogCancel"
+                  "enums.incidentType.watchdogCancel",
+                  "enums.incidentType.humanActionRequired"
                 ]
               }
             },
@@ -717518,7 +717525,8 @@
                           "enums.incidentType.loop": "enums.incidentType.loop",
                           "enums.incidentType.budget": "enums.incidentType.budget",
                           "enums.incidentType.transientRetryExhausted": "enums.incidentType.transientRetryExhausted",
-                          "enums.incidentType.watchdogCancel": "enums.incidentType.watchdogCancel"
+                          "enums.incidentType.watchdogCancel": "enums.incidentType.watchdogCancel",
+                          "enums.incidentType.humanActionRequired": "enums.incidentType.humanActionRequired"
                         }
                       },
                       "type": "enum",
@@ -717527,14 +717535,16 @@
                         "enums.incidentType.loop": "enums.incidentType.loop",
                         "enums.incidentType.budget": "enums.incidentType.budget",
                         "enums.incidentType.transientRetryExhausted": "enums.incidentType.transientRetryExhausted",
-                        "enums.incidentType.watchdogCancel": "enums.incidentType.watchdogCancel"
+                        "enums.incidentType.watchdogCancel": "enums.incidentType.watchdogCancel",
+                        "enums.incidentType.humanActionRequired": "enums.incidentType.humanActionRequired"
                       },
                       "options": [
                         "enums.incidentType.timeout",
                         "enums.incidentType.loop",
                         "enums.incidentType.budget",
                         "enums.incidentType.transientRetryExhausted",
-                        "enums.incidentType.watchdogCancel"
+                        "enums.incidentType.watchdogCancel",
+                        "enums.incidentType.humanActionRequired"
                       ]
                     },
                     "reason": {
@@ -717589,7 +717599,8 @@
                         "enums.incidentType.loop": "enums.incidentType.loop",
                         "enums.incidentType.budget": "enums.incidentType.budget",
                         "enums.incidentType.transientRetryExhausted": "enums.incidentType.transientRetryExhausted",
-                        "enums.incidentType.watchdogCancel": "enums.incidentType.watchdogCancel"
+                        "enums.incidentType.watchdogCancel": "enums.incidentType.watchdogCancel",
+                        "enums.incidentType.humanActionRequired": "enums.incidentType.humanActionRequired"
                       }
                     },
                     "type": "enum",
@@ -717598,14 +717609,16 @@
                       "enums.incidentType.loop": "enums.incidentType.loop",
                       "enums.incidentType.budget": "enums.incidentType.budget",
                       "enums.incidentType.transientRetryExhausted": "enums.incidentType.transientRetryExhausted",
-                      "enums.incidentType.watchdogCancel": "enums.incidentType.watchdogCancel"
+                      "enums.incidentType.watchdogCancel": "enums.incidentType.watchdogCancel",
+                      "enums.incidentType.humanActionRequired": "enums.incidentType.humanActionRequired"
                     },
                     "options": [
                       "enums.incidentType.timeout",
                       "enums.incidentType.loop",
                       "enums.incidentType.budget",
                       "enums.incidentType.transientRetryExhausted",
-                      "enums.incidentType.watchdogCancel"
+                      "enums.incidentType.watchdogCancel",
+                      "enums.incidentType.humanActionRequired"
                     ]
                   },
                   "reason": {
