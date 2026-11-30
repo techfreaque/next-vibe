@@ -162,6 +162,18 @@ export function unknownToolFields(
             ? `Set callbackMode at the top level: ${callbackModes.join("|")}`
             : `Omit ${key} from ${path}`,
         );
+      } else if (properties && Object.hasOwn(properties, "aspectRatio")) {
+        if (key === "aspect_ratio") {
+          hints.push(
+            Object.hasOwn(value, "aspectRatio")
+              ? "Keep aspectRatio and remove aspect_ratio"
+              : "Use aspectRatio",
+          );
+        } else if (key === "resolution") {
+          hints.push("Omit resolution. Use aspectRatio to set the shape");
+        } else if (key === "style" && Object.hasOwn(properties, "prompt")) {
+          hints.push("Describe the style in prompt");
+        }
       }
       return [];
     }

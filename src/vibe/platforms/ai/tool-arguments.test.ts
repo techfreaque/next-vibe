@@ -262,6 +262,33 @@ describe("model tool arguments", () => {
     ]);
   });
 
+  it("shows the model how to correct unsupported image fields", () => {
+    const imageSchema = z.object({
+      prompt: z.string(),
+      aspectRatio: z.enum(["1:1", "16:9"]).optional(),
+      inputMediaUrl: z.string().optional(),
+    });
+    const validator = rawToolArgumentSchema(
+      toolInputToJsonSchema(imageSchema),
+      imageSchema,
+    );
+    const result = validator.safeParse({
+      prompt: "An alpine lake",
+      aspect_ratio: "16:9",
+      resolution: "1920x1080",
+      style: "watercolor",
+    });
+    expect(result.error?.message).toContain("Use aspectRatio.");
+    expect(result.error?.message).toContain("Omit resolution.");
+    expect(result.error?.message).toContain("Describe the style in prompt");
+    expect(
+      validator.safeParse({
+        prompt: "A watercolor of an alpine lake",
+        aspectRatio: "16:9",
+      }).success,
+    ).toBe(true);
+  });
+
   it("checks nested objects and arrays while allowing free-form record keys", () => {
     const schema = toolInputToJsonSchema(
       z.object({
