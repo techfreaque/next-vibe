@@ -49,7 +49,11 @@ import {
 import { matchesAppOrigin, validateCsrf } from "./csrf";
 import { ErrorResponseError } from "./error-response-error";
 import { type ApiHandlerOptions, createGenericHandler } from "./handler";
-import { parseRequestBody, parseSearchParams } from "./next-request-parser";
+import {
+  MALFORMED_REQUEST_BODY,
+  parseRequestBody,
+  parseSearchParams,
+} from "./next-request-parser";
 import {
   describeRequestForLog,
   wrapErrorResponse,
@@ -205,9 +209,9 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           refererMatchesPublicApp === true ||
           parsedReferer?.origin === request.nextUrl.origin;
         const refererPage = refererFromApp
-          ? parsedReferer?.pathname.match(
+          ? (parsedReferer?.pathname.match(
               /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|skill|tools|login|signup|frame)(?:\/|$)/,
-            )?.[1] ?? "other"
+            )?.[1] ?? "other")
           : null;
         // Compare the wire headers with the tracking client's read claim.
         // The claim can be absent in older clients or removed in transit.
@@ -387,6 +391,21 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
               recordUnsafeKey,
             )
           : await parseRequestBody(request, logger, recordUnsafeKey);
+      if (requestData === MALFORMED_REQUEST_BODY) {
+        const { t } = sharedScopedTranslation.scopedT(locale);
+        const response = wrapErrorResponse(
+          fail({
+            message: t("errorTypes.bad_request"),
+            errorType: ErrorResponseTypes.BAD_REQUEST,
+          }),
+          logger,
+          locale,
+          endpoint,
+          request,
+        );
+        responseStatus = response.status;
+        return response;
+      }
       const requestSchema = endpoint.requestSchema;
       const authorityKeys =
         requestSchema instanceof z.ZodObject &&

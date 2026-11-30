@@ -12,6 +12,7 @@ import type { z } from "zod";
 import type { EndpointLogger } from "../../logger/types";
 import { isStringQueryField } from "../definition/common.schema";
 import { sanitizeTelemetryUrl } from "../utils/telemetry-url";
+import { describeRequestForLog } from "./next-response";
 
 /**
  * Parsed JSON value type - recursive type for any JSON-compatible structure
@@ -498,6 +499,8 @@ function deepMerge(target: MergedObject, source: MergedObject): MergedObject {
   return result;
 }
 
+export const MALFORMED_REQUEST_BODY = Symbol("malformed-request-body");
+
 /**
  * Extract request body from Next.js request
  * Handles both JSON and multipart/form-data
@@ -509,17 +512,18 @@ export async function parseRequestBody(
   logger: EndpointLogger,
   onUnsafeKey?: (key: string) => void,
 ): Promise<
-  Record<
-    string,
-    | string
-    | number
-    | boolean
-    | null
-    | File
-    | File[]
-    | MergedObject
-    | MergedObject[]
-  >
+  | Record<
+      string,
+      | string
+      | number
+      | boolean
+      | null
+      | File
+      | File[]
+      | MergedObject
+      | MergedObject[]
+    >
+  | typeof MALFORMED_REQUEST_BODY
 > {
   let bodyStage = "read-body";
   let receivedCharacters: number | null = null;
@@ -648,17 +652,16 @@ export async function parseRequestBody(
     return body;
   } catch {
     // Decoder exceptions may include raw input, field names or filenames.
-    logger.error("Failed to parse request body", {
+    logger.error("[Request Parser] Malformed request body", {
       contentTypeFamily,
-      contentLength,
       bodyStage,
-      receivedCharacters,
-      pathname: sanitizeTelemetryUrl(request.nextUrl.pathname),
+      status: 400,
+      refusalDetail: {
+        ...describeRequestForLog(request),
+        contentLength,
+        receivedCharacters,
+      },
     });
-    // If parsing fails, return empty object
-    // genericHandler will handle validation errors
-    const empty = {};
-    detachPrototypes(empty);
-    return empty;
+    return MALFORMED_REQUEST_BODY;
   }
 }

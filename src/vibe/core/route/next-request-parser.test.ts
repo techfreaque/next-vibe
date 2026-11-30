@@ -8,7 +8,11 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
-import { parseRequestBody, parseSearchParams } from "./next-request-parser";
+import {
+  MALFORMED_REQUEST_BODY,
+  parseRequestBody,
+  parseSearchParams,
+} from "./next-request-parser";
 
 describe("parseSearchParams", () => {
   it("keeps string fields literal while decoding structured fields and numbers", () => {
@@ -50,7 +54,9 @@ describe("parseSearchParams", () => {
   it("keeps numeric brackets as array indexes", () => {
     expect(
       parseSearchParams(new URLSearchParams("status[0]=a&status[1]=b")),
-    ).toEqual({ status: ["a", "b"] });
+    ).toEqual({
+      status: ["a", "b"],
+    });
     expect(
       parseSearchParams(
         new URLSearchParams("filter[types][0]=x&filter[types][1]=y"),
@@ -92,7 +98,9 @@ describe("parseRequestBody diagnostic privacy", () => {
       headers: { "content-type": "application/json" },
       body: '{"nested":{"__proto__":"private","name":"kept"}}',
     });
-    const body = await parseRequestBody(request, logger, (key) => keys.push(key));
+    const body = await parseRequestBody(request, logger, (key) =>
+      keys.push(key),
+    );
     expect(body).toEqual({ nested: { name: "kept" } });
     expect(keys).toEqual(["__proto__"]);
   });
@@ -113,7 +121,7 @@ describe("parseRequestBody diagnostic privacy", () => {
       }),
       new NextRequest(url, { method: "POST", body: multipart }),
     ]) {
-      expect(await parseRequestBody(req, logger)).toEqual({});
+      expect(await parseRequestBody(req, logger)).toBe(MALFORMED_REQUEST_BODY);
     }
     expect(logs).toContainEqual(
       expect.objectContaining({
@@ -215,7 +223,9 @@ describe("request parsing never pollutes prototypes", () => {
   it("nests inherited member names as own data, never into the builtin", () => {
     expect(
       parseSearchParams(new URLSearchParams(`toString.${PROBE}=1`)),
-    ).toEqual({ toString: { [PROBE]: 1 } });
+    ).toEqual({
+      toString: { [PROBE]: 1 },
+    });
     expect(Object.hasOwn(Object.prototype.toString, PROBE)).toBe(false);
     assertClean();
   });
@@ -342,9 +352,7 @@ describe("parsed request data has no prototype to inherit from", () => {
   }
 
   it("query data: missing optional fields stay missing under pollution", () => {
-    const parsed = parseSearchParams(
-      new URLSearchParams("name=ok&nested.x=1"),
-    );
+    const parsed = parseSearchParams(new URLSearchParams("name=ok&nested.x=1"));
     expect(Object.getPrototypeOf(parsed)).toBe(null);
     const result = withPollution(() => schema.safeParse(parsed));
     expect(result.success).toBe(true);
@@ -380,7 +388,8 @@ describe("parsed request data has no prototype to inherit from", () => {
     const req = new NextRequest(url, { method: "POST", body: multipart });
     const body = await parseRequestBody(req, silentLogger);
     expect(Object.getPrototypeOf(body)).toBe(null);
-    const upload = body["fileUpload"];
+    const upload =
+      body === MALFORMED_REQUEST_BODY ? undefined : body["fileUpload"];
     expect(
       typeof upload === "object" && upload !== null && "file" in upload
         ? upload.file instanceof File

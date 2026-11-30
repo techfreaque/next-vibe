@@ -27,14 +27,14 @@ import { Methods } from "../definition/enums";
 import { createNextHandler } from "./next-handler";
 import { describeRequestForLog, queryKeysForLog } from "./next-response";
 import { validateHandlerRequestData } from "./request-validator";
-import { success } from "./response.schema";
+import { ErrorResponseTypes, fail, success } from "./response.schema";
+import { scopedTranslation } from "../i18n/shared";
+import { wrapErrorResponse } from "./next-response";
 
 describe("queryKeysForLog", () => {
   it("keeps key names, never values", () => {
     const keys = queryKeysForLog(
-      new URLSearchParams(
-        "__proto__[user]=secret&token=abc&token=def&page=2",
-      ),
+      new URLSearchParams("__proto__[user]=secret&token=abc&token=def&page=2"),
     );
     expect(keys).toEqual(["__proto__[user]", "token", "page"]);
     expect(keys.join(" ")).not.toContain("secret");
@@ -121,9 +121,9 @@ it("answers a request with an unsafe key once and skips the endpoint handler", a
     warn,
     error,
   });
-  const handler = mock(() => Promise.resolve(
-    success(summaryDefinitions.GET.examples.responses.default),
-  ));
+  const handler = mock(() =>
+    Promise.resolve(success(summaryDefinitions.GET.examples.responses.default)),
+  );
   const route = createNextHandler<CreateApiEndpointAny>({
     endpoint: summaryDefinitions.GET,
     handler,
@@ -133,7 +133,9 @@ it("answers a request with an unsafe key once and skips the endpoint handler", a
       "https://example.test/api/en-US/users/summary?constructor=private-value",
       { headers: { "x-forwarded-for": "192.0.2.23" } },
     );
-    const response = await route(request, { params: Promise.resolve({ locale }) });
+    const response = await route(request, {
+      params: Promise.resolve({ locale }),
+    });
     expect(response.status).toBe(400);
     expect(handler).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
@@ -149,6 +151,110 @@ it("answers a request with an unsafe key once and skips the endpoint handler", a
   } finally {
     impl.mockRestore();
   }
+});
+
+it("answers malformed JSON with 400 before auth or handler execution", async () => {
+  const locale = "en-US";
+  const logger = serverLogger.createEndpointLogger(false, locale);
+  const error = mock<typeof logger.error>();
+  const warn = mock<typeof logger.warn>();
+  const loggerMock = spyOn(
+    serverLogger,
+    "createEndpointLogger",
+  ).mockReturnValue({
+    ...logger,
+    error,
+    warn,
+  });
+  const auth = spyOn(AuthRepository, "getAuthMinimalUser");
+  const handler = mock(() =>
+    Promise.resolve(
+      success(trackingDefinitions.POST.examples.responses.default),
+    ),
+  );
+  const route = createNextHandler<CreateApiEndpointAny>({
+    endpoint: trackingDefinitions.POST,
+    handler,
+  });
+  try {
+    const response = await route(
+      new NextRequest("https://example.test/api/en-US/leads/tracking", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer fixture-credential",
+          "content-type": "application/json",
+          "user-agent": "curl/8.0",
+          "x-forwarded-for": "192.0.2.23",
+        },
+        body: "{ fixture-body",
+      }),
+      { params: Promise.resolve({ locale }) },
+    );
+
+    expect(response.status).toBe(400);
+    expect(auth).not.toHaveBeenCalled();
+    expect(handler).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(
+      "[Request Parser] Malformed request body",
+      expect.objectContaining({
+        status: 400,
+        refusalDetail: expect.objectContaining({
+          client: "script",
+          forwardedAddressFamily: "ipv4",
+        }),
+      }),
+    );
+    expect(
+      JSON.stringify([...error.mock.calls, ...warn.mock.calls]),
+    ).not.toMatch(/fixture-credential|fixture-body|192\.0\.2\.23/);
+  } finally {
+    auth.mockRestore();
+    loggerMock.mockRestore();
+  }
+});
+
+it("keeps the endpoint, caller and root error key on a generic 500", () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  const logger = serverLogger.createEndpointLogger(false, locale);
+  const error = mock<typeof logger.error>();
+  const request = new NextRequest(
+    "https://example.test/api/en-US/users/summary",
+    {
+      headers: {
+        "user-agent": "curl/8.0",
+        referer: "https://example.test/en-US/?token=fixture-secret",
+      },
+    },
+  );
+  const response = wrapErrorResponse(
+    fail({
+      errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      message: t("errorTypes.internal_error"),
+      cause: fail({
+        errorType: ErrorResponseTypes.DATABASE_ERROR,
+        message: t("errorTypes.database_error"),
+      }),
+    }),
+    { ...logger, error },
+    locale,
+    summaryDefinitions.GET,
+    request,
+  );
+  expect(response.status).toBe(500);
+  expect(error).toHaveBeenCalledWith(
+    expect.any(String),
+    expect.objectContaining({
+      endpointPath: summaryDefinitions.GET.path.join("/"),
+      causeKey: "errorTypes.database_error",
+      refusalDetail: expect.objectContaining({
+        causeKeys: ["errorTypes.internal_error", "errorTypes.database_error"],
+        client: "script",
+        referer: "/en-US/",
+      }),
+    }),
+  );
+  expect(JSON.stringify(error.mock.calls)).not.toContain("fixture-secret");
 });
 
 it.each([
@@ -183,7 +289,8 @@ it.each([
             cookie: `${CSRF_TOKEN_COOKIE_NAME}=fixture-private-cookie`,
             [CSRF_COOKIE_READABLE_HEADER_NAME]: claim,
             "user-agent": "Mozilla/5.0 Chrome/100.0 fixture-private-agent",
-            referer: "https://example.test/en-US/threads/fixture-private-thread",
+            referer:
+              "https://example.test/en-US/threads/fixture-private-thread",
             "x-request-id": "fixture invalid request id",
           },
         },
@@ -232,11 +339,17 @@ it("records a guest visit when standard headers establish its public origin", as
   const origin = new URL(coreEnv.NEXT_PUBLIC_APP_URL).origin;
   const logger = serverLogger.createEndpointLogger(false, locale);
   const info = mock(() => undefined);
-  const loggerMock = spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+  const loggerMock = spyOn(
+    serverLogger,
+    "createEndpointLogger",
+  ).mockReturnValue({
     ...logger,
     info,
   });
-  const authMock = spyOn(AuthRepository, "getAuthMinimalUser").mockResolvedValue({
+  const authMock = spyOn(
+    AuthRepository,
+    "getAuthMinimalUser",
+  ).mockResolvedValue({
     isPublic: true,
     leadId,
     roles: [UserPermissionRole.PUBLIC],

@@ -14,7 +14,10 @@ import {
 } from "@/env/constants";
 
 import { userAgentFamily } from "../../logger/client-context";
-import { hasLoggedSecurityRejection } from "../../logger/security-event";
+import {
+  hasLoggedSecurityRejection,
+  securityClientIp,
+} from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import { V1_API_PATH_REGEX } from "../../platforms/web/middleware/utils";
@@ -45,9 +48,11 @@ export function wrapSuccessResponse<TResponse>(
 function buildErrorChain(error: ErrorResponseType): {
   logChain: string[];
   humanReadable: string;
+  causeKeys: string[];
 } {
   const logChain: string[] = [];
   const humanReadableParts: string[] = [];
+  const causeKeys: string[] = [];
 
   let currentError: ErrorResponseType | undefined = error;
   let depth = 0;
@@ -64,6 +69,7 @@ function buildErrorChain(error: ErrorResponseType): {
     // For human-readable output (clean and simple)
     humanReadableParts.push(`${indent}${currentError.message}`);
 
+    causeKeys.push(currentError.errorType.errorKey);
     currentError = currentError.cause;
     depth++;
   }
@@ -71,6 +77,7 @@ function buildErrorChain(error: ErrorResponseType): {
   return {
     logChain,
     humanReadable: humanReadableParts.join("\n"),
+    causeKeys,
   };
 }
 
@@ -106,7 +113,9 @@ export function describeRequestForLog(request: NextRequest): {
   fetchSite: string | null;
   fetchMode: string | null;
   client: string;
+  forwardedAddressFamily: "ipv4" | "ipv6" | null;
 } {
+  const forwardedIp = securityClientIp(request.headers);
   return {
     method: request.method,
     path: sanitizeTelemetryUrl(request.nextUrl.pathname) ?? "/",
@@ -118,6 +127,11 @@ export function describeRequestForLog(request: NextRequest): {
         ? "cookie"
         : "none",
     client: userAgentFamily(request.headers.get("user-agent")),
+    forwardedAddressFamily: forwardedIp
+      ? forwardedIp.includes(":")
+        ? "ipv6"
+        : "ipv4"
+      : null,
     hasLeadCookie: request.cookies.has(LEAD_ID_COOKIE_NAME),
     hasCsrfHeader: request.headers.has(CSRF_TOKEN_HEADER_NAME),
     fetchSite: request.headers.get("sec-fetch-site"),
@@ -212,7 +226,7 @@ export function wrapErrorResponse(
   securityRejectionLogged = false,
 ): NextResponse<ErrorResponseType> {
   // Build clean error chain
-  const { logChain, humanReadable } = buildErrorChain(error);
+  const { logChain, humanReadable, causeKeys } = buildErrorChain(error);
 
   // 4xx: delivered to the caller - usually expected (bad input, auth, no
   // credits), but several real client bugs only ever surfaced here (guest UI
@@ -221,13 +235,25 @@ export function wrapErrorResponse(
   const errorCode = error.errorType.errorCode;
   const requestMeta = request ? describeRequestForLog(request) : undefined;
   const classMeta = {
-    endpoint: endpoint?.aliases?.[0] ?? endpoint?.path?.join("/"),
+    endpoint:
+      endpoint?.aliases?.[0] ?? endpoint?.path.join("/") ?? requestMeta?.path,
     endpointPath: endpoint?.path.join("/"),
     errorKey: error.errorType.errorKey,
     errorCode,
+    causeKey: causeKeys.at(-1),
     publicRoleDenial: error.publicRoleDenial === true,
   };
-  const logMeta = { ...classMeta, ...requestMeta };
+  const refusalDetail = {
+    causeKeys,
+    chain: logChain.join("\n"),
+    ...requestMeta,
+  };
+  const logMeta = {
+    ...classMeta,
+    method: requestMeta?.method ?? null,
+    auth: requestMeta?.auth ?? null,
+    refusalDetail,
+  };
   if (securityRejectionLogged || hasLoggedSecurityRejection(error)) {
     logger.debug("API security rejection response", classMeta);
   } else if (error.expected) {
@@ -252,22 +278,7 @@ export function wrapErrorResponse(
       : logger.warn
     ).bind(logger)(
       `API Error:\npayment refused [${error.errorType.errorKey} / ${String(errorCode)}]`,
-      {
-        ...classMeta,
-        method: requestMeta?.method ?? null,
-        auth: requestMeta?.auth ?? null,
-        refusalDetail: {
-          chain: logChain.join("\n"),
-          path: requestMeta?.path ?? null,
-          queryKeys: requestMeta?.queryKeys ?? null,
-          referer: requestMeta?.referer ?? null,
-          client: requestMeta?.client ?? null,
-          hasLeadCookie: requestMeta?.hasLeadCookie ?? null,
-          hasCsrfHeader: requestMeta?.hasCsrfHeader ?? null,
-          fetchSite: requestMeta?.fetchSite ?? null,
-          fetchMode: requestMeta?.fetchMode ?? null,
-        },
-      },
+      logMeta,
     );
   } else if (
     error.errorType.errorKey ===
@@ -289,22 +300,7 @@ export function wrapErrorResponse(
     // re-reports a refusal answered with its request id (callApi).
     logger.warn(
       `API Error:\nrequest refused [${error.errorType.errorKey} / ${String(errorCode)}]`,
-      {
-        ...classMeta,
-        method: requestMeta?.method ?? null,
-        auth: requestMeta?.auth ?? null,
-        refusalDetail: {
-          chain: logChain.join("\n"),
-          path: requestMeta?.path ?? null,
-          queryKeys: requestMeta?.queryKeys ?? null,
-          referer: requestMeta?.referer ?? null,
-          client: requestMeta?.client ?? null,
-          hasLeadCookie: requestMeta?.hasLeadCookie ?? null,
-          hasCsrfHeader: requestMeta?.hasCsrfHeader ?? null,
-          fetchSite: requestMeta?.fetchSite ?? null,
-          fetchMode: requestMeta?.fetchMode ?? null,
-        },
-      },
+      logMeta,
     );
   }
 
