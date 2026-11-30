@@ -227,9 +227,17 @@ function getEvidence(
 
   if (EVENT_LOOP_REPORTS.has(message)) {
     const cause = field("schedulerEvidence");
-    return typeof cause === "string"
-      ? [cause, field("profileEvidence")]
-      : undefined;
+    if (typeof cause !== "string") {
+      return undefined;
+    }
+    const uptime = field("uptime");
+    const evidence = [cause, field("profileEvidence")];
+    // The same scheduler and profiler readings can occur during boot and
+    // under live traffic. A later stall must not replace the first-minute sample.
+    if (typeof uptime === "number" && uptime >= 60) {
+      evidence.push("uptime-at-least-60s");
+    }
+    return evidence;
   }
 
   if (message === SKILL_LOOKUP_REFUSAL) {
