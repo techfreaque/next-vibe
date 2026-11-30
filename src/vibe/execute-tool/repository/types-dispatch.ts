@@ -105,6 +105,7 @@ export interface GoroutineResult {
    *  relays (receiver → requester result events) keep the real error text. */
   errorMessage: string | null;
   completedAt: Date;
+  timedOut?: boolean;
 }
 
 /* ── Completion ────────────────────────────────────────────────────────────── */

@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import type { ResponseType } from "../../core/route/response.schema";
@@ -244,16 +244,28 @@ export class TaskReportRepository {
       }
     }
 
-    // Idempotency: already completed → return success without re-firing revival.
+    // Local async jobs are single executions. Their worker can settle with
+    // FAILED, and a late report must never reopen that task or fire it again.
+    const isLocalAsync =
+      task.runOnce &&
+      task.tags.includes("local") &&
+      (task.tags.includes("detach") || task.tags.includes("wakeup"));
     if (
-      task.lastExecutionStatus === CronTaskStatus.COMPLETED &&
-      !data.wakeUpContext
+      (isLocalAsync && task.lastExecutionStatus !== CronTaskStatus.RUNNING) ||
+      (task.lastExecutionStatus === CronTaskStatus.COMPLETED &&
+        !data.wakeUpContext)
     ) {
-      logger.info("[complete] Task already completed - skipping duplicate", {
+      logger.info("[complete] Task already settled - skipping duplicate", {
         taskId: data.taskId,
       });
       return success({ processed: true });
     }
+    const taskFilter = and(
+      eq(cronTasks.id, task.id),
+      isLocalAsync
+        ? eq(cronTasks.lastExecutionStatus, CronTaskStatus.RUNNING)
+        : undefined,
+    );
 
     const now = new Date();
     const isRunning = data.status === CronTaskStatus.RUNNING;
@@ -267,7 +279,7 @@ export class TaskReportRepository {
             lastExecutionStatus: CronTaskStatus.RUNNING,
             updatedAt: now,
           })
-          .where(eq(cronTasks.id, task.id));
+          .where(taskFilter);
 
         logger.info("Task report: RUNNING", {
           taskId: task.id,
@@ -304,10 +316,14 @@ export class TaskReportRepository {
           updates.enabled = false;
         }
 
-        await db
+        const updated = await db
           .update(cronTasks)
           .set(updates)
-          .where(eq(cronTasks.id, task.id));
+          .where(taskFilter)
+          .returning({ id: cronTasks.id });
+        if (isLocalAsync && updated.length === 0) {
+          return success({ processed: true });
+        }
 
         // Create execution record on remote for full history visibility
         const executionId =

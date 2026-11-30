@@ -542,14 +542,12 @@ export class AiStreamRepository {
         executionTimeMs?: number;
       }> = [];
 
-      const preCallAbortController = new AbortController();
-
       if (runPreCalls && runPreCalls.length > 0) {
         // Pre-calls run in the run's own folder at the parent's sub-agent depth
         // (makeHeadlessContext defaults to BACKGROUND/depth-0; override both).
         const preCallContext: ToolExecutionContext = {
           ...makeHeadlessContext(
-            preCallAbortController.signal,
+            parentAbortSignal,
             undefined,
             toolExecutionContext.timezone,
           ),
@@ -560,6 +558,9 @@ export class AiStreamRepository {
           fixtureScopeId: toolExecutionContext.fixtureScopeId,
         };
         for (const call of runPreCalls) {
+          if (parentAbortSignal.aborted) {
+            break;
+          }
           const startTime = Date.now();
           const result = await AiStreamRepository.executePreCall(
             call.routeId,
@@ -578,6 +579,20 @@ export class AiStreamRepository {
             executionTimeMs: Date.now() - startTime,
           });
         }
+      }
+
+      if (parentAbortSignal.aborted) {
+        const reason = parentAbortSignal.reason;
+        const taskLimit =
+          reason instanceof Error &&
+          isStreamAbort(reason) &&
+          reason.reason === AbortReason.TASK_WATCHDOG;
+        return fail({
+          message: aiStreamT(
+            taskLimit ? "info.taskWatchdog" : "errors.userDeclinedTool",
+          ),
+          errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
       }
 
       logger.debug("[AiStreamRun] Running headless stream", {

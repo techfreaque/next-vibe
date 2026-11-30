@@ -1,15 +1,19 @@
 import { describe, expect, it, spyOn } from "bun:test";
-
 import {
   DefaultFolderId,
   makeHeadlessContext,
 } from "next-vibe/core/execution-context";
-import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  fail,
+  success,
+} from "next-vibe/core/route/response.schema";
 import * as dispatch from "next-vibe/execute-tool/repository/run-endpoint-by-name";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ChatModelId } from "../models";
+import { AbortReason, StreamAbortError } from "../repository/core/constants";
 import { scopedTranslation } from "../stream/i18n";
 import endpoints from "./definition";
 
@@ -41,7 +45,7 @@ describe("ai-run model source", () => {
   it("rejects direct dispatch before executing pre-calls", async () => {
     const { AiStreamRepository } = await import("../repository");
     const logger = createEndpointLogger(false, "en-US");
-    const warning = spyOn(logger, "warn").mockImplementation(() => {});
+    const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
     const execute = spyOn(dispatch, "runEndpointByName");
     const { t } = scopedTranslation.scopedT("en-US");
     try {
@@ -97,6 +101,72 @@ describe("ai-run model source", () => {
   });
 });
 
+describe("ai-run task deadline", () => {
+  it("forwards cancellation to the running pre-call and skips pending work", async () => {
+    const { AiStreamRepository } = await import("../repository");
+    const { t } = scopedTranslation.scopedT("en-US");
+    const logger = createEndpointLogger(false, "en-US");
+    const abort = new AbortController();
+    const limit = new StreamAbortError(AbortReason.TASK_WATCHDOG);
+    const execute = spyOn(dispatch, "runEndpointByName").mockImplementation(
+      async () => {
+        abort.abort(limit);
+        return success({});
+      },
+    );
+    const stream = spyOn(AiStreamRepository, "createAiStream").mockResolvedValue(
+      fail({
+        message: t("info.taskWatchdog"),
+        errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      }),
+    );
+    const invoke = (): ReturnType<typeof AiStreamRepository.runAndWait> =>
+      AiStreamRepository.runAndWait({
+        data: {
+          prompt: "fixture",
+          favoriteId: undefined,
+          skill: "fixture",
+          preCalls: [
+            { routeId: "first-fixture", args: {} },
+            { routeId: "later-fixture", args: {} },
+          ],
+          rootFolderId: DefaultFolderId.INCOGNITO,
+          excludeMemories: true,
+          appendThreadId: undefined,
+          subFolderId: undefined,
+        },
+        user: {
+          isPublic: true,
+          leadId: crypto.randomUUID(),
+          roles: [UserPermissionRole.PUBLIC],
+        },
+        locale: "en-US",
+        t,
+        logger,
+        toolExecutionContext: makeHeadlessContext(abort.signal, undefined, "UTC"),
+      });
+    try {
+      expect(await invoke()).toMatchObject({
+        success: false,
+        message: t("info.taskWatchdog"),
+      });
+      expect(execute).toHaveBeenCalledTimes(1);
+      expect(execute.mock.calls[0]?.[0].toolExecutionContext.abortSignal).toBe(
+        abort.signal,
+      );
+      expect(await invoke()).toMatchObject({
+        success: false,
+        message: t("info.taskWatchdog"),
+      });
+      expect(execute).toHaveBeenCalledTimes(1);
+      expect(stream).not.toHaveBeenCalled();
+    } finally {
+      execute.mockRestore();
+      stream.mockRestore();
+    }
+  });
+});
+
 /**
  * 2026-11-29: a guest called ai-run directly and persisted threads in the
  * BACKGROUND (cron) root with injected pre-calls. Only a guest's own chat
@@ -123,7 +193,7 @@ describe("ai-run guest background runs", () => {
   it("refuses a direct guest run into the background root before pre-calls", async () => {
     const { AiStreamRepository } = await import("../repository");
     const logger = createEndpointLogger(false, "en-US");
-    const warning = spyOn(logger, "warn").mockImplementation(() => {});
+    const warning = spyOn(logger, "warn").mockImplementation(() => undefined);
     const execute = spyOn(dispatch, "runEndpointByName");
     const { t } = scopedTranslation.scopedT("en-US");
     try {

@@ -24,6 +24,10 @@ import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
 
+import {
+  AbortReason,
+  StreamAbortError,
+} from "../../agent/ai-stream/repository/core/constants";
 import type { ResponseType } from "../../core/route/response.schema";
 import { success } from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
@@ -49,6 +53,7 @@ import {
   DISPATCH_HINTS,
 } from "../constants";
 import type { RouteExecuteResponseOutput } from "../definition";
+import { runWithAsyncTaskDeadline } from "./async-task-deadline";
 import { TaskCompletion } from "./completion";
 import { RouteExecutionExecutor } from "./core";
 import { PendingCalls } from "./pending-calls";
@@ -217,6 +222,8 @@ export class LocalExecutionAsync {
       let finalStatus: (typeof CronTaskStatusDB)[number] =
         CronTaskStatus.FAILED;
       let errorMessage: string | null = null;
+      let deliverOutcome = true;
+      let timedOutAt: Date | undefined;
 
       // The task watchdog / an admin cancels a runaway goroutine through this.
       RunningTaskRegistry.register(
@@ -238,6 +245,7 @@ export class LocalExecutionAsync {
         finalResult = executed.finalResult;
         finalStatus = executed.finalStatus;
         errorMessage = executed.errorMessage;
+        timedOutAt = executed.timedOut ? executed.completedAt : undefined;
 
         // Interactive terminal session (claude-code & co) launched for a remote
         // requester: the handler returned at LAUNCH, the real outcome arrives when
@@ -285,32 +293,65 @@ export class LocalExecutionAsync {
           finalResult = TaskCompletion.failedOutputFromMessage(cancelReason);
         }
         if (selfEscalated) {
+          if (timedOutAt) {
+            // The escalation owns terminal reporting. Keep the local
+            // handler's history without claiming the task from it.
+            await LocalExecutionAsync.insertExecutionHistory({
+              taskId,
+              toolName,
+              startedAt,
+              completedAt: timedOutAt,
+              finalStatus,
+              finalResult,
+              triggeredBy: isWakeUp ? "wakeup" : "detach",
+              logger,
+            });
+          }
           logger.debug(
             "[RouteExecute] Tool self-escalated - skipping completion handling",
             { taskId, toolName, mode },
           );
         } else {
           try {
-            await LocalExecutionAsync.markTaskCompleted(taskId);
+            if (timedOutAt) {
+              deliverOutcome = false;
+              const claimed = await LocalExecutionAsync.claimTaskDeadline({
+                taskId,
+                toolName,
+                startedAt,
+                completedAt: timedOutAt,
+                finalStatus,
+                finalResult,
+                triggeredBy: isWakeUp ? "wakeup" : "detach",
+              });
+              // An explicit cancellation can settle the row before the
+              // deadline claim and still rely on this worker's delivery.
+              deliverOutcome = claimed || cancelReason !== null;
+            } else {
+              await LocalExecutionAsync.markTaskCompleted(taskId);
+            }
 
             // If await-task parked a revival (WAIT/WAKE_UP), merge the result into
             // the parked task's taskInput and enable+fire it.
-            const revived = await TaskCompletion.enableAndFireParkedResumeTask({
-              taskId,
-              status:
-                finalStatus === CronTaskStatus.COMPLETED
-                  ? "completed"
-                  : "failed",
-              output: finalResult,
-              locale: ctx.locale,
-              logger,
-              abortSignal: goroutineAbortController.signal,
-            });
+            const revived =
+              deliverOutcome &&
+              (await TaskCompletion.enableAndFireParkedResumeTask({
+                taskId,
+                status:
+                  finalStatus === CronTaskStatus.COMPLETED
+                    ? "completed"
+                    : "failed",
+                output: finalResult,
+                locale: ctx.locale,
+                logger,
+                abortSignal: goroutineAbortController.signal,
+              }));
 
             // For DETACH (no parked revival) or wakeUp dispatched by this goroutine
             // directly (no await-task waiter), still fire TaskCompletion.handle for
             // TASK_COMPLETED emit and thread reconcile.
             if (
+              deliverOutcome &&
               !revived &&
               effectiveToolMessageId &&
               effectiveThreadId &&
@@ -349,12 +390,14 @@ export class LocalExecutionAsync {
 
         // Wake in-process await-task waiters (event-driven — no DB polling).
         // The task row is terminal and the execution result persisted by now.
-        PendingCalls.notifyTaskCompletion(taskId, finalStatus);
+        if (deliverOutcome) {
+          PendingCalls.notifyTaskCompletion(taskId, finalStatus);
+        }
 
         // Receiver side of a remote dispatch: relay the settled outcome back to
         // the requester (emits the tool-execute-result wire event). Fires for
         // self-escalated tools too — the requester still needs the result.
-        if (toolExecutionContext.onAsyncTaskSettled) {
+        if (deliverOutcome && toolExecutionContext.onAsyncTaskSettled) {
           await toolExecutionContext
             .onAsyncTaskSettled({
               taskId,
@@ -665,57 +708,47 @@ export class LocalExecutionAsync {
     // fires with a terminal result instead of pinning the thread. Generous
     // enough for real media gen (a few minutes).
     const GOROUTINE_MAX_DURATION_MS = 300_000;
-    const timeoutSentinel = Symbol("goroutine-timeout");
-    const handlerPromise = RouteExecutionExecutor.executeGenericHandler<
-      Record<string, WidgetData>
-    >({
-      toolName,
-      data: input ?? {},
-      user: ctx.user,
-      locale: ctx.locale,
-      logger,
-      platform: Platform.MCP,
-      cronTaskId: taskId,
-      toolExecutionContext: goroutinetoolExecutionContext,
-    });
-    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
-    const timeoutPromise = new Promise<typeof timeoutSentinel>((resolve) => {
-      timeoutHandle = setTimeout(
-        () => resolve(timeoutSentinel),
-        GOROUTINE_MAX_DURATION_MS,
-      );
-    });
-    const raced = await Promise.race([handlerPromise, timeoutPromise]);
-    if (timeoutHandle) {
-      clearTimeout(timeoutHandle);
-    }
-    if (raced === timeoutSentinel) {
+    const timeoutMessage = `Background task exceeded ${String(GOROUTINE_MAX_DURATION_MS)}ms`;
+    const execution = await runWithAsyncTaskDeadline(
+      (abortSignal) =>
+        RouteExecutionExecutor.executeGenericHandler<
+          Record<string, WidgetData>
+        >({
+          toolName,
+          data: input ?? {},
+          user: ctx.user,
+          locale: ctx.locale,
+          logger,
+          platform: Platform.MCP,
+          cronTaskId: taskId,
+          toolExecutionContext: {
+            ...goroutinetoolExecutionContext,
+            abortSignal,
+          },
+        }),
+      goroutinetoolExecutionContext.abortSignal,
+      GOROUTINE_MAX_DURATION_MS,
+      // A task deadline stops the child run. STREAM_TIMEOUT parks an AI turn
+      // for its own wake-up work, which would allow a failed task to continue.
+      new StreamAbortError(AbortReason.TASK_WATCHDOG),
+    );
+    if (execution.timedOut) {
       logger.error(
         "[RouteExecute] Async task exceeded max duration - marking FAILED",
         { taskId, toolName, maxMs: GOROUTINE_MAX_DURATION_MS },
       );
       const timedOutAt = new Date();
-      const timeoutMessage = `Background task exceeded ${String(GOROUTINE_MAX_DURATION_MS)}ms`;
       const timeoutResult =
         TaskCompletion.failedOutputFromMessage(timeoutMessage);
-      await LocalExecutionAsync.insertExecutionHistory({
-        taskId,
-        toolName,
-        startedAt,
-        completedAt: timedOutAt,
-        finalStatus: CronTaskStatus.FAILED,
-        finalResult: timeoutResult,
-        triggeredBy,
-        logger,
-      });
       return {
         finalStatus: CronTaskStatus.FAILED,
         finalResult: timeoutResult,
         errorMessage: timeoutMessage,
         completedAt: timedOutAt,
+        timedOut: true,
       };
     }
-    const result = raced;
+    const { result } = execution;
 
     const completedAt = new Date();
     const finalStatus: (typeof CronTaskStatusDB)[number] = result.success
@@ -758,34 +791,15 @@ export class LocalExecutionAsync {
     triggeredBy: string;
     logger: RouteExecuteContext["logger"];
   }): Promise<void> {
-    const {
-      taskId,
-      toolName,
-      startedAt,
-      finalStatus,
-      finalResult,
-      triggeredBy,
-    } = params;
-    const completedAt = params.completedAt ?? new Date();
     try {
-      await db.insert(cronTaskExecutions).values({
-        taskId,
-        taskName: toolName,
-        executionId: `${triggeredBy}-${taskId}-${startedAt.getTime()}`,
-        status: finalStatus,
-        priority: CronTaskPriority.HIGH,
-        startedAt,
-        completedAt,
-        durationMs: completedAt.getTime() - startedAt.getTime(),
-        result: finalResult ?? undefined,
-        triggeredBy,
-        config: {},
-      });
+      await db
+        .insert(cronTaskExecutions)
+        .values(LocalExecutionAsync.executionHistoryRow(params));
     } catch (execInsertErr) {
       params.logger.warn(
         "[execute-tool] Failed to insert execution history (parent deleted?)",
         {
-          taskId,
+          taskId: params.taskId,
           error:
             execInsertErr instanceof Error
               ? execInsertErr.message
@@ -795,14 +809,64 @@ export class LocalExecutionAsync {
     }
   }
 
-  /**
-   * Flip the task row terminal (COMPLETED). With requiredMode set this is the
-   * atomic dispatch-mode→COMPLETED claim: the row flips ONLY IF
-   * wakeUpCallbackMode still equals the mode the task was dispatched with. If
-   * await-task upgraded the mode in the meantime (wrote WAIT/WAKE_UP waiter
-   * context), rowCount is 0 — the goroutine lost the race and must fire the
-   * waiter's revival instead (after calling this again unconditionally).
-   */
+  private static executionHistoryRow(params: {
+    taskId: string;
+    toolName: string;
+    startedAt: Date;
+    completedAt?: Date;
+    finalStatus: (typeof CronTaskStatusDB)[number];
+    finalResult: Record<string, WidgetData> | null;
+    triggeredBy: string;
+  }): typeof cronTaskExecutions.$inferInsert {
+    const { taskId, toolName, startedAt, finalStatus, finalResult, triggeredBy } =
+      params;
+    const completedAt = params.completedAt ?? new Date();
+    return {
+      taskId,
+      taskName: toolName,
+      executionId: `${triggeredBy}-${taskId}-${startedAt.getTime()}`,
+      status: finalStatus,
+      priority: CronTaskPriority.HIGH,
+      startedAt,
+      completedAt,
+      durationMs: completedAt.getTime() - startedAt.getTime(),
+      result: finalResult ?? undefined,
+      triggeredBy,
+      config: {},
+    };
+  }
+
+  /** Claim the deadline and its history together against a terminal report. */
+  private static async claimTaskDeadline(
+    params: Parameters<typeof LocalExecutionAsync.executionHistoryRow>[0] & {
+      completedAt: Date;
+    },
+  ): Promise<boolean> {
+    return await db.transaction(async (tx) => {
+      const [claimed] = await tx
+        .update(cronTasks)
+        .set({
+          lastExecutionStatus: params.finalStatus,
+          lastExecutedAt: params.completedAt,
+          updatedAt: params.completedAt,
+        })
+        .where(
+          and(
+            eq(cronTasks.id, params.taskId),
+            eq(cronTasks.lastExecutionStatus, CronTaskStatus.RUNNING),
+          ),
+        )
+        .returning({ id: cronTasks.id });
+      if (!claimed) {
+        return false;
+      }
+      await tx
+        .insert(cronTaskExecutions)
+        .values(LocalExecutionAsync.executionHistoryRow(params));
+      return true;
+    });
+  }
+
   /**
    * Wait for an interactive terminal session to report through complete-task:
    * the task row leaves RUNNING and the report's execution record carries the
@@ -865,8 +929,8 @@ export class LocalExecutionAsync {
     }
   }
 
-  private static async markTaskCompleted(taskId: string): Promise<boolean> {
-    const updated = await db
+  private static async markTaskCompleted(taskId: string): Promise<void> {
+    await db
       .update(cronTasks)
       .set({
         lastExecutionStatus: CronTaskStatus.COMPLETED,
@@ -874,8 +938,6 @@ export class LocalExecutionAsync {
         updatedAt: new Date(),
       })
       .where(eq(cronTasks.id, taskId));
-
-    return updated.rowCount !== null && updated.rowCount > 0;
   }
 
   /**
