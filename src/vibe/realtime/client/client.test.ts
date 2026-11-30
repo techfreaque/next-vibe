@@ -194,15 +194,27 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       },
     });
 
-    TestSocket.sockets[3]?.drop(1006, "connection interrupted");
+    const droppedSocket = TestSocket.sockets[3];
+    const originalDropId = new URL(droppedSocket?.url ?? "").searchParams.get(
+      "requestId",
+    );
+    droppedSocket?.drop(1006, "connection interrupted");
     for (const delay of [1000, 2000, 4000, 8000, 16000, 30000]) {
       jest.advanceTimersByTime(delay);
       TestSocket.sockets.at(-1)?.drop(1006, "retry failed");
     }
     expect(errors).toHaveLength(3);
+    expect(errors[1]).toMatchObject({
+      message: "[WS Client] Connection lost",
+      context: { requestId: originalDropId, dropReportTrigger: "deadline" },
+    });
     expect(errors[2]).toMatchObject({
       message: "[WS Client] Fast reconnect attempts exhausted",
       context: {
+        firstDropRequestId: originalDropId,
+        requestId: new URL(
+          TestSocket.sockets.at(-1)?.url ?? "",
+        ).searchParams.get("requestId"),
         attempts: 6,
         failedHandshakesDuringDrop: 6,
         noticeableDownMs: 61_000,
@@ -229,6 +241,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     expect(warnings.at(-1)).toMatchObject({
       message: "[WS Client] Reconnected after disconnect",
       context: {
+        requestId: originalDropId,
         noticeableDownMs: 121_000,
         offlineMs: 181_000,
         reconnectRequestId: new URL(

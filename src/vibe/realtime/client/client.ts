@@ -830,6 +830,7 @@ function connect(logger: EndpointLogger): void {
         reconnectExhaustionReported = true;
         logger.error("[WS Client] Fast reconnect attempts exhausted", {
           requestId,
+          firstDropRequestId: pendingDrop?.requestId ?? null,
           attempts: reconnectAttempts,
           lastCode: event.code,
           lastReason: event.reason.slice(0, 200),

@@ -93,6 +93,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "mutationSamples",
   "attempts",
   "acknowledgedChannels",
+  "firstDropRequestId",
   "failedHandshakesDuringDrop",
   "dropReportTrigger",
   "lastFailedHandshakeRequestId",
