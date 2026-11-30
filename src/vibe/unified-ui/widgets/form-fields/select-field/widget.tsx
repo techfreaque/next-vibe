@@ -171,7 +171,7 @@ export function SelectFieldWidget<
                       placeholder={
                         field.placeholder
                           ? tField(field.placeholder)
-                          : undefined
+                          : widgetT("widgets.formFields.entityPicker.select")
                       }
                     >
                       {selectedLabel}
