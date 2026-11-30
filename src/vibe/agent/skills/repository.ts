@@ -944,8 +944,25 @@ export class SkillsRepository {
       const { id: rawSkillId } = urlPathParams;
       const { skillId, variantId } = parseSkillId(rawSkillId);
       const userId = user.id;
+      const idShape = isUuid(skillId)
+        ? "uuid"
+        : /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skillId)
+          ? "slug"
+          : "other";
+      const lookupIdEvidence = {
+        skillId: idShape !== "other" && skillId.length <= 128 ? skillId : null,
+        variantId:
+          variantId !== null &&
+          variantId.length <= 128 &&
+          /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(variantId)
+            ? variantId
+            : null,
+        idShape,
+        skillIdLength: skillId.length,
+        hasExplicitVariant: variantId !== null,
+      };
 
-      logger.debug("Getting skill by ID", { skillId, variantId, userId });
+      logger.debug("Getting skill by ID", { ...lookupIdEvidence, userId });
 
       // Check default skills first
       const defaultSkill = DEFAULT_SKILLS.find((p) => p.id === skillId);
@@ -1069,16 +1086,9 @@ export class SkillsRepository {
           .limit(1)
           .catch(() => [{ ownershipType: "lookup-failed" }]);
         logger.warn("Skill lookup found no skill visible to this user", {
-          skillId,
-          variantId: variantId ?? null,
-          idShape: /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(skillId)
-            ? "uuid"
-            : /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skillId)
-              ? "slug"
-              : "other",
+          ...lookupIdEvidence,
           existsHidden: hidden?.ownershipType ?? null,
           matchesKnownModelId: Object.hasOwn(chatModelOptionsIndex, skillId),
-          hasExplicitVariant: variantId !== undefined,
           isPublic: user.isPublic,
         });
         return fail({
