@@ -573,7 +573,13 @@ export class AbortErrorHandler {
           } else if (costResult) {
             // The provider's real cost could not be read: the estimate is
             // billed, and the reason is its own class (one row per cause).
-            logger.warn(CUT_OFF_ESTIMATE_MESSAGES[costResult.reason], {
+            // A provider without a per-request cost lookup always bills the
+            // estimate by design: record it, but only real lookup failures warn.
+            const logCutOffEstimate =
+              costResult.reason === "provider-has-no-cost-lookup"
+                ? logger.info.bind(logger)
+                : logger.warn.bind(logger);
+            logCutOffEstimate(CUT_OFF_ESTIMATE_MESSAGES[costResult.reason], {
               model,
               // Why the step was cut off (user stop, client gone, timeout)
               abortReason: streamAbort?.reason ?? error.name,
