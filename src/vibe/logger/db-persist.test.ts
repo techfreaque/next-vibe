@@ -540,4 +540,101 @@ describe("fingerprintFromEvidence", () => {
       ]),
     ).not.toBe(fingerprint);
   });
+
+  it("normalizes dynamic-segment browser transport endpoints", () => {
+    const message =
+      "[client] Endpoint transport failed: vibe/agent/chat/folder-contents/[rootFolderId]/GET";
+    const evidence = {
+      responseReceived: false,
+      networkFailureKind: "page-hidden",
+      failurePhase: "fetch",
+      keepalive: false,
+      isPublicUser: false,
+    };
+    const fp1 = fingerprintFromEvidence("error", "TypeError", message, [
+      { locale: "en-US" },
+      evidence,
+      { route: "/en-US/threads/private/new" },
+    ]);
+    const fp2 = fingerprintFromEvidence("error", "TypeError", message, [
+      { locale: "de-DE" },
+      evidence,
+      { route: "/de-DE/threads/public/:id/new" },
+    ]);
+    expect(fp1).toBeDefined();
+    expect(fp2).toBe(fp1);
+  });
+
+  it("groups dom-guard and chat error bubble reports by cause instead of locale or message id", () => {
+    const domMessage =
+      "[client] [dom-guard] Foreign DOM mutation tolerated: removeChild (alreadyDetached)";
+    const domFp1 = fingerprintFromEvidence("warn", null, domMessage, [
+      { locale: "en-US" },
+      {
+        summary: false,
+        operation: "removeChild",
+        resolution: "alreadyDetached",
+        translatedClass: true,
+        extensionMarkers: "googleTranslateFrame,fontWrappers",
+        path: "/en-US/threads/incognito/new",
+      },
+    ]);
+    const domFp2 = fingerprintFromEvidence("warn", null, domMessage, [
+      { locale: "es-PE" },
+      {
+        summary: false,
+        operation: "removeChild",
+        resolution: "alreadyDetached",
+        translatedClass: true,
+        extensionMarkers: "googleTranslateFrame,fontWrappers",
+        path: "/es-PE/threads/private/123",
+      },
+    ]);
+    expect(domFp1).toBeDefined();
+    expect(domFp2).toBe(domFp1);
+
+    const bubbleMessage = "[client] Chat: Error message bubble shown to user";
+    const bubbleFp1 = fingerprintFromEvidence("error", null, bubbleMessage, [
+      { locale: "en-GLOBAL" },
+      {
+        component: "ErrorMessageBubble",
+        errorType: "STREAM_ERROR",
+        streamErrorKey: "provider.overloaded",
+        presentedErrorCode: 503,
+        localOnly: false,
+        followsPartialAnswer: false,
+        messageId: "11111111-1111-1111-1111-111111111111",
+        threadId: "22222222-2222-2222-2222-222222222222",
+        errorText: "This model is overloaded right now.",
+      },
+    ]);
+    const bubbleFp2 = fingerprintFromEvidence("error", null, bubbleMessage, [
+      { locale: "fr-FR" },
+      {
+        component: "ErrorMessageBubble",
+        errorType: "STREAM_ERROR",
+        streamErrorKey: "provider.overloaded",
+        presentedErrorCode: 503,
+        localOnly: false,
+        followsPartialAnswer: false,
+        messageId: "33333333-3333-3333-3333-333333333333",
+        threadId: "44444444-4444-4444-4444-444444444444",
+        errorText: "Ce modele est surcharge.",
+      },
+    ]);
+    const bubbleFp3 = fingerprintFromEvidence("error", null, bubbleMessage, [
+      { locale: "en-GLOBAL" },
+      {
+        component: "ErrorMessageBubble",
+        errorType: "CONTENT_FILTERED",
+        streamErrorKey: null,
+        presentedErrorCode: null,
+        localOnly: false,
+        followsPartialAnswer: false,
+      },
+    ]);
+    expect(bubbleFp1).toBeDefined();
+    expect(bubbleFp2).toBe(bubbleFp1);
+    expect(bubbleFp3).not.toBe(bubbleFp1);
+  });
 });

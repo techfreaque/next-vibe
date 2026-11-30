@@ -147,6 +147,13 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "targetNode",
   "operations",
   "targetActualParent",
+  // Per-message / per-thread UUIDs and per-object property lists must not split
+  // one client error class across every chat turn or upload block.
+  "messageId",
+  "threadId",
+  "parentId",
+  "errorMessageId",
+  "reasonKeys",
 ]);
 
 /**

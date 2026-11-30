@@ -42,27 +42,168 @@ declare global {
   var __vibeGlobalErrorListeners: EndpointLogger | undefined;
 }
 
-function describeReason(
-  reason:
-    | Error
-    | string
-    | number
-    | boolean
-    | null
-    | undefined
-    | Record<string, string>,
-): string {
-  if (reason instanceof Error) {
-    return reason.message;
-  }
-  if (typeof reason === "string") {
-    return reason;
-  }
+export type NonErrorRejectionReason =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | Record<string, string | number | boolean | null | undefined>;
+
+export interface NonErrorRejectionDetails {
+  summary: string;
+  reasonType: string;
+  reasonClass: string | null;
+  reasonName: string | null;
+  reasonEventType: string | null;
+  reasonCode: string | number | null;
+  reasonKeys: string | null;
+  reasonStack: string | null;
+}
+
+function readOwnStringProp(
+  target: Record<string, string | number | boolean | null | undefined>,
+  key: string,
+): string | null {
   try {
-    return JSON.stringify(reason) ?? String(reason);
+    const value = Reflect.get(target, key);
+    return typeof value === "string" && value.trim().length > 0
+      ? value.trim()
+      : null;
   } catch {
-    return String(reason);
+    return null;
   }
+}
+
+function readOwnCodeProp(
+  target: Record<string, string | number | boolean | null | undefined>,
+): string | number | null {
+  try {
+    const value = Reflect.get(target, "code");
+    if (typeof value === "number" && Number.isFinite(value)) {
+      return value;
+    }
+    if (typeof value === "string" && value.trim().length > 0) {
+      return value.trim().slice(0, 64);
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function readReasonClass(
+  target: Record<string, string | number | boolean | null | undefined>,
+): string | null {
+  try {
+    const tag = Object.prototype.toString.call(target);
+    const match = /^\[object ([^\]]+)\]$/.exec(tag);
+    if (match?.[1] && match[1] !== "Object") {
+      return match[1].slice(0, 64);
+    }
+    const ctor = (target as { constructor?: { name?: string } }).constructor;
+    if (typeof ctor?.name === "string" && ctor.name.length > 0) {
+      return ctor.name.slice(0, 64);
+    }
+    return match?.[1]?.slice(0, 64) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Extract privacy-safe diagnostic details from a non-Error promise rejection.
+ * WebKit/Safari DOMExceptions and DOM Events stringify to "{}" via JSON.stringify
+ * because their descriptive properties live on prototypes or are non-enumerable.
+ */
+export function describeNonErrorRejection(
+  reason: NonErrorRejectionReason,
+): NonErrorRejectionDetails {
+  const reasonType = reason === null ? "null" : typeof reason;
+  if (typeof reason === "string") {
+    return {
+      summary: reason,
+      reasonType,
+      reasonClass: null,
+      reasonName: null,
+      reasonEventType: null,
+      reasonCode: null,
+      reasonKeys: null,
+      reasonStack: null,
+    };
+  }
+  if (reason === null || typeof reason !== "object") {
+    return {
+      summary: String(reason),
+      reasonType,
+      reasonClass: null,
+      reasonName: null,
+      reasonEventType: null,
+      reasonCode: null,
+      reasonKeys: null,
+      reasonStack: null,
+    };
+  }
+
+  const reasonClass = readReasonClass(reason);
+  const reasonName = readOwnStringProp(reason, "name");
+  const reasonMessage = readOwnStringProp(reason, "message");
+  const reasonEventType = readOwnStringProp(reason, "type");
+  const reasonCode = readOwnCodeProp(reason);
+  const reasonStack = readOwnStringProp(reason, "stack");
+
+  let reasonKeys: string | null = null;
+  try {
+    const names = Object.getOwnPropertyNames(reason).slice(0, 10);
+    if (names.length > 0) {
+      reasonKeys = names.join(",");
+    }
+  } catch {
+    // Ignore exotic host objects
+  }
+
+  let jsonSummary: string | null = null;
+  try {
+    const serialized = JSON.stringify(reason);
+    if (serialized && serialized !== "{}" && serialized !== "[]") {
+      jsonSummary = serialized;
+    }
+  } catch {
+    // Circular or non-serializable object
+  }
+
+  let summary: string;
+  if (reasonMessage) {
+    const prefix = reasonName ?? reasonClass;
+    summary = prefix ? `${prefix}: ${reasonMessage}` : reasonMessage;
+  } else if (jsonSummary) {
+    summary = jsonSummary;
+  } else if (reasonEventType) {
+    summary = `${reasonClass ?? "Event"}(type=${reasonEventType})`;
+  } else if (reasonName) {
+    summary =
+      reasonCode !== null ? `${reasonName} (code=${reasonCode})` : reasonName;
+  } else if (reasonClass && reasonClass !== "Object") {
+    summary =
+      reasonCode !== null
+        ? `[${reasonClass} code=${reasonCode}]`
+        : `[${reasonClass}]`;
+  } else if (reasonKeys) {
+    summary = `{keys:${reasonKeys}}`;
+  } else {
+    summary = "{}";
+  }
+
+  return {
+    summary: summary.slice(0, 300),
+    reasonType,
+    reasonClass,
+    reasonName,
+    reasonEventType,
+    reasonCode,
+    reasonKeys,
+    reasonStack,
+  };
 }
 
 /**
@@ -573,13 +714,39 @@ function handleUnhandledRejection(
     });
     return;
   }
-  logger.error(
-    `Unhandled promise rejection: ${describeReason(reason).slice(0, 300)}`,
-    {
+  const details = describeNonErrorRejection(reason);
+  if (details.reasonStack) {
+    const report = sourceReport(
+      "Unhandled promise rejection",
+      details.summary,
+      attributeErrorSource({
+        message: details.summary,
+        stack: details.reasonStack,
+      }),
+    );
+    logger.error(report.text, {
       source: "unhandledrejection",
-      reasonType: reason === null ? "null" : typeof reason,
-    },
-  );
+      reasonType: details.reasonType,
+      reasonClass: details.reasonClass,
+      errorName: details.reasonName ?? details.reasonClass,
+      errorStack: details.reasonStack,
+      reasonEventType: details.reasonEventType,
+      reasonCode: details.reasonCode,
+      reasonKeys: details.reasonKeys,
+      ...report.meta,
+      extensionOrigin: extensionOrigin(details.reasonStack),
+    });
+    return;
+  }
+  logger.error(`Unhandled promise rejection: ${details.summary}`, {
+    source: "unhandledrejection",
+    reasonType: details.reasonType,
+    reasonClass: details.reasonClass,
+    reasonName: details.reasonName,
+    reasonEventType: details.reasonEventType,
+    reasonCode: details.reasonCode,
+    reasonKeys: details.reasonKeys,
+  });
 }
 
 function handleCspViolation(

@@ -3,7 +3,9 @@ import { createHash } from "node:crypto";
 import type { ErrorLogLevel, LoggerMetadata } from "./types";
 
 const BROWSER_TRANSPORT =
-  /^\[client\] Endpoint transport failed: [\w./-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
+  /^\[client\] Endpoint transport failed: [\w./[\]-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
+const DOM_GUARD_PREFIX = "[client] [dom-guard] ";
+const CHAT_ERROR_BUBBLE = "[client] Chat: Error message bubble shown to user";
 const WS_DROPS = new Set([
   "[client] [WS Client] Connection lost",
   "[client] [WS Client] Reconnected after disconnect",
@@ -121,6 +123,35 @@ function getEvidence(
       : undefined;
   }
 
+  if (message.startsWith(DOM_GUARD_PREFIX)) {
+    const operation = field("operation");
+    const resolution = field("resolution");
+    if (typeof operation !== "string" || typeof resolution !== "string") {
+      return undefined;
+    }
+    return [
+      field("summary") === true,
+      operation,
+      resolution,
+      field("translatedClass") === true,
+      field("extensionMarkers"),
+    ];
+  }
+
+  if (message === CHAT_ERROR_BUBBLE) {
+    if (field("component") !== "ErrorMessageBubble") {
+      return undefined;
+    }
+    return [
+      field("errorType"),
+      field("streamErrorKey"),
+      field("structuredErrorKey"),
+      field("presentedErrorCode"),
+      field("localOnly") === true,
+      field("followsPartialAnswer") === true,
+    ];
+  }
+
   return undefined;
 }
 
@@ -138,7 +169,9 @@ export function fingerprintFromEvidence(
     !BROWSER_TRANSPORT.test(message) &&
     !WS_DROPS.has(message) &&
     !CHUNK_REPORTS.has(message) &&
-    !EVENT_LOOP_REPORTS.has(message)
+    !EVENT_LOOP_REPORTS.has(message) &&
+    !message.startsWith(DOM_GUARD_PREFIX) &&
+    message !== CHAT_ERROR_BUBBLE
   ) {
     return undefined;
   }
