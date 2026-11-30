@@ -17,6 +17,7 @@ import {
   MAX_STACK_LENGTH,
   type NewErrorLog,
 } from "./error-monitor/db";
+import { fingerprintFromEvidence } from "./fingerprint-evidence";
 import { REFUSAL_DETAIL_LOG_KEY } from "./refusal-detail";
 import {
   HTTP_VALIDATION_DETAIL_KEY,
@@ -454,14 +455,21 @@ function buildRow(
 
   // Fingerprint includes stable context from metadata so the same error
   // from different code paths (e.g. different endpoints) gets separate rows.
+  const serializedMeta = allMeta.map(serializeLogValue);
   const baseKey = fingerprintBaseKey(level, errorType, truncatedMessage);
   const { fingerprint, collapsed } = resolveFingerprint(
     baseKey,
-    computeFingerprint(
-      baseKey,
-      allMeta.map(serializeLogValue),
-      options?.fingerprintIgnoreKeys,
-    ),
+    fingerprintFromEvidence(
+      level,
+      errorType,
+      truncatedMessage,
+      serializedMeta,
+    ) ??
+      computeFingerprint(
+        baseKey,
+        serializedMeta,
+        options?.fingerprintIgnoreKeys,
+      ),
   );
   if (error instanceof Error) {
     // Preserve the existing fingerprint so a recurrence can reopen the same row.

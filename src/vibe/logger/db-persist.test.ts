@@ -6,15 +6,23 @@
 
 import { beforeAll, describe, expect, it, mock } from "bun:test";
 
+import type {
+  normalizeForFingerprint as normalizeForFingerprintFn,
+  persistErrorLog as persistErrorLogFn,
+} from "./db-persist";
 import {
   CLIENT_LOG_FINGERPRINT_IGNORE_KEYS,
   FOREIGN_SOURCE_FINGERPRINT_IGNORE_KEYS,
 } from "./error-monitor/client-log/fingerprint-keys";
+import { fingerprintFromEvidence } from "./fingerprint-evidence";
 import {
   logSecurityRejection,
   SECURITY_REJECTION_MESSAGE,
 } from "./security-event";
-import { createEndpointLogger, SERVER_LOG_FINGERPRINT_IGNORE_KEYS } from "./server";
+import {
+  createEndpointLogger,
+  SERVER_LOG_FINGERPRINT_IGNORE_KEYS,
+} from "./server";
 import type { LoggerMetadata } from "./types";
 
 interface UpsertedRow {
@@ -26,15 +34,21 @@ interface UpsertedRow {
 
 const upserts: UpsertedRow[] = [];
 
+function captureErrorLogRow(row: UpsertedRow): {
+  onConflictDoUpdate: () => Promise<void>;
+} {
+  return {
+    onConflictDoUpdate: (): Promise<void> => {
+      upserts.push(row);
+      return Promise.resolve();
+    },
+  };
+}
+
 void mock.module("../database", () => ({
   db: {
-    insert: () => ({
-      values: (row: UpsertedRow) => ({
-        onConflictDoUpdate: (): Promise<void> => {
-          upserts.push(row);
-          return Promise.resolve();
-        },
-      }),
+    insert: (): { values: typeof captureErrorLogRow } => ({
+      values: captureErrorLogRow,
     }),
   },
 }));
@@ -42,8 +56,8 @@ void mock.module("./error-monitor/daily", () => ({
   recordErrorLogDaily: (): Promise<void> => Promise.resolve(),
 }));
 
-let persistErrorLog: typeof import("./db-persist").persistErrorLog;
-let normalizeForFingerprint: typeof import("./db-persist").normalizeForFingerprint;
+let persistErrorLog: typeof persistErrorLogFn;
+let normalizeForFingerprint: typeof normalizeForFingerprintFn;
 
 beforeAll(async () => {
   ({ persistErrorLog, normalizeForFingerprint } = await import("./db-persist"));
@@ -134,9 +148,17 @@ describe("persistErrorLog", () => {
       r.message.startsWith("wrapped upstream error"),
     );
     expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(1);
-    expect(rows.some((r) => JSON.stringify(r.metadata).includes('"code":"ETIMEDOUT"'))).toBe(true);
-    expect(rows.some((r) => JSON.stringify(r.metadata).includes('"status":504'))).toBe(true);
-    expect(rows.some((r) => JSON.stringify(r.metadata).includes(privateBody))).toBe(false);
+    expect(
+      rows.some((r) =>
+        JSON.stringify(r.metadata).includes('"code":"ETIMEDOUT"'),
+      ),
+    ).toBe(true);
+    expect(
+      rows.some((r) => JSON.stringify(r.metadata).includes('"status":504')),
+    ).toBe(true);
+    expect(
+      rows.some((r) => JSON.stringify(r.metadata).includes(privateBody)),
+    ).toBe(false);
   });
 
   it("puts one error class on one row when only ids and numbers vary", async () => {
@@ -171,21 +193,38 @@ describe("persistErrorLog", () => {
   });
 
   it("counts missing-cost warnings by cause while retaining the latest invoice evidence", async () => {
-    const message = "[AI Stream] Upstream cost missing for step - billing fallback price";
-    for (const [i, reason] of ["router-name-unlisted", "router-name-unlisted", "tariff-missing"].entries()) {
-      persistErrorLog("warn", message, {
-        model: "glm-5.3-uncensored",
-        upstreamCostEvidence: reason,
-        cacheWriteTokens: i,
-        reportedUsage: { inputTokens: i + 12, providerRequestId: `req_fixture_${i}` },
-      }, [], "en-US", { fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS });
+    const message =
+      "[AI Stream] Upstream cost missing for step - billing fallback price";
+    for (const [i, reason] of [
+      "router-name-unlisted",
+      "router-name-unlisted",
+      "tariff-missing",
+    ].entries()) {
+      persistErrorLog(
+        "warn",
+        message,
+        {
+          model: "glm-5.3-uncensored",
+          upstreamCostEvidence: reason,
+          cacheWriteTokens: i,
+          reportedUsage: {
+            inputTokens: i + 12,
+            providerRequestId: `req_fixture_${i}`,
+          },
+        },
+        [],
+        "en-US",
+        { fingerprintIgnoreKeys: SERVER_LOG_FINGERPRINT_IGNORE_KEYS },
+      );
     }
     await settle(1300);
     expect(fingerprintsFor(message).size).toBe(2);
     expect(occurrencesFor(message)).toBe(3);
-    expect(upserts.filter((row) => row.message === message).some((row) =>
-      JSON.stringify(row.metadata).includes("req_fixture_1"),
-    )).toBe(true);
+    expect(
+      upserts
+        .filter((row) => row.message === message)
+        .some((row) => JSON.stringify(row.metadata).includes("req_fixture_1")),
+    ).toBe(true);
   });
 
   it("persists HTTP and WebSocket rejections as one incident with the latest evidence", async () => {
@@ -211,7 +250,8 @@ describe("persistErrorLog", () => {
     expect(fingerprintsFor(SECURITY_REJECTION_MESSAGE).size).toBe(1);
     expect(occurrencesFor(SECURITY_REJECTION_MESSAGE)).toBe(2);
     expect(
-      upserts.findLast((row) => row.message === SECURITY_REJECTION_MESSAGE)?.metadata,
+      upserts.findLast((row) => row.message === SECURITY_REJECTION_MESSAGE)
+        ?.metadata,
     ).toContainEqual({
       securityRejectionDetail: {
         endpoint: "/ws",
@@ -290,10 +330,48 @@ describe("persistErrorLog", () => {
     expect(fingerprintsFor(message).size).toBe(2);
   });
 
+  it("counts matching browser transport failures together and keeps the samples", async () => {
+    const endpoint = "[client] Endpoint transport failed: credits/GET";
+    for (const requestId of ["fixture-transport-a", "fixture-transport-b"]) {
+      persistErrorLog(
+        "warn",
+        endpoint,
+        undefined,
+        [
+          {
+            responseReceived: false,
+            networkFailureKind: "late-failure",
+            failurePhase: "fetch",
+            preRequestFailure: "unknown",
+            route: `/en-US/${requestId}`,
+            requestId,
+            fetchTimingCandidate: {
+              url: `/api/${requestId}`,
+              transferSize: requestId.length,
+            },
+            error: { stack: `at ${requestId}:18:2` },
+          },
+        ],
+        "en-US",
+        { errorType: "TypeError" },
+      );
+    }
+    await settle(1300);
+    expect(fingerprintsFor(endpoint).size).toBe(1);
+    expect(occurrencesFor(endpoint)).toBe(2);
+    const samples = upserts.filter((row) => row.message === endpoint);
+    expect(JSON.stringify(samples.at(-1)?.metadata)).toContain(
+      "fixture-transport-b",
+    );
+  });
+
   it("keeps one refusal class in one row whatever its refusalDetail", async () => {
     const message = "[AiStream] Setup failed: refusal collapse";
     for (const [model, text] of [
-      ["kimi-k3", "Not enough credits: this request costs 9, your balance is 7."],
+      [
+        "kimi-k3",
+        "Not enough credits: this request costs 9, your balance is 7.",
+      ],
       ["glm-5.3", "To zapytanie przekracza Twój dzisiejszy bezpłatny limit."],
     ]) {
       persistErrorLog(
@@ -334,5 +412,132 @@ describe("persistErrorLog", () => {
     expect(normalizeForFingerprint("No account yet? Sign up /a?b=1&c=2")).toBe(
       "No account yet? Sign up /a?<q>",
     );
+  });
+});
+
+describe("fingerprintFromEvidence", () => {
+  it("keeps the endpoint, response phase, and observed browser failure distinct", () => {
+    const message = "[client] Endpoint transport failed: credits/GET";
+    const evidence = {
+      responseReceived: false,
+      networkFailureKind: "late-failure",
+      failurePhase: "fetch",
+    };
+    const fingerprint = fingerprintFromEvidence("error", "TypeError", message, [
+      evidence,
+    ]);
+    expect(fingerprint).toBeDefined();
+    expect(
+      fingerprintFromEvidence("error", "TypeError", message, [
+        { ...evidence, networkFailureKind: "offline" },
+      ]),
+    ).not.toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("error", "TypeError", message, [
+        { ...evidence, retryOfRequestId: "original" },
+      ]),
+    ).not.toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("error", "TypeError", message, [
+        { ...evidence, responseReceived: true },
+      ]),
+    ).toBeUndefined();
+    expect(
+      fingerprintFromEvidence(
+        "error",
+        "TypeError",
+        message.replace("credits", "newsletter/status"),
+        [evidence],
+      ),
+    ).not.toBe(fingerprint);
+  });
+
+  it("groups a socket drop across pages while keeping close codes and recovery separate", () => {
+    const message = "[client] [WS Client] Connection lost";
+    const evidence = { code: 1006, dropCause: "silent-drop", recovered: false };
+    const fingerprint = fingerprintFromEvidence("error", null, message, [
+      evidence,
+    ]);
+    expect(fingerprint).toBeDefined();
+    expect(
+      fingerprintFromEvidence("error", null, message, [
+        { ...evidence, route: "/de-DE/story", reconnectHandshakeMs: 19 },
+      ]),
+    ).toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("error", null, message, [
+        { ...evidence, code: 4002, dropCause: "heartbeat-timeout" },
+      ]),
+    ).not.toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("error", null, message, [
+        { ...evidence, recovered: true },
+      ]),
+    ).not.toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("error", null, message, [{ code: 1006 }]),
+    ).toBeUndefined();
+  });
+
+  it("groups chunk and build hashes while keeping build changes and delivery failures separate", () => {
+    const message =
+      "[client] [chunk] Load still failing after an automatic reload";
+    const evidence = {
+      chunkFailKind: "error",
+      source: "route-error",
+      responseStatus: 404,
+      buildIdBefore: "build-a",
+      buildIdAfter: "build-a",
+    };
+    const fingerprint = fingerprintFromEvidence(
+      "error",
+      "ChunkLoadError",
+      message,
+      [evidence],
+    );
+    expect(fingerprint).toBeDefined();
+    expect(
+      fingerprintFromEvidence("error", "ChunkLoadError", message, [
+        {
+          ...evidence,
+          chunkUrl: "/_next/static/chunks/settings-deadbeef00.js",
+          stack: "at loader (settings-deadbeef00.js:971:20)",
+          buildIdBefore: "build-b",
+          buildIdAfter: "build-b",
+        },
+      ]),
+    ).toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("error", "ChunkLoadError", message, [
+        { ...evidence, buildIdAfter: "build-b" },
+      ]),
+    ).not.toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("error", "ChunkLoadError", message, [
+        { ...evidence, responseStatus: 503 },
+      ]),
+    ).not.toBe(fingerprint);
+  });
+
+  it("groups scheduler measurements by the observed cause", () => {
+    const message = "[EventLoop] Elevated lag";
+    const evidence = {
+      schedulerEvidence: "runnable-wait",
+      profileEvidence: "covered",
+    };
+    const fingerprint = fingerprintFromEvidence("warn", null, message, [
+      evidence,
+    ]);
+    expect(fingerprint).toBeDefined();
+    expect(
+      fingerprintFromEvidence("warn", null, message, [
+        { ...evidence, windowHostCpuStealPct: 15, timerStallSamples: [81, 96] },
+      ]),
+    ).toBe(fingerprint);
+    expect(
+      fingerprintFromEvidence("warn", null, message, [
+        { ...evidence, schedulerEvidence: "no-scheduler-sample" },
+      ]),
+    ).not.toBe(fingerprint);
   });
 });
