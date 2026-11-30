@@ -26456,7 +26456,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Edytuj plik",
     titleShort: "Edytuj plik",
     description:
-      "Zmień fragment pliku. Znajdź tekst i zamień, albo edytuj konkretne linie.",
+      "Zmień fragment pliku. Zawsze podaj path. Żeby zamienić tekst, użyj razem find i replace. Żeby zastąpić zakres wierszy, podaj startLine, endLine i newContent.",
     icon: "pencil",
     category: "cortex",
     subCategory: "",

@@ -56591,7 +56591,7 @@
     "toolName": "cortex-edit",
     "title": "Modifica file",
     "titleShort": "Modifica file",
-    "description": "Cambiare parte di un file. Trovare il testo e sostituirlo, o modificare le linee specifiche.",
+    "description": "Modifica parte di un file. Indica sempre path. Per sostituire del testo, usa insieme find e replace. Per sostituire un intervallo di righe, indica startLine, endLine e newContent.",
     "fields": {
       "usage": {
         "request": "data",

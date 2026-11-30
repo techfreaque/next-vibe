@@ -26485,7 +26485,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Datei bearbeiten",
     titleShort: "Datei bearbeiten",
     description:
-      "Teil einer Datei ändern. Text suchen und ersetzen, oder bestimmte Zeilen bearbeiten.",
+      "Bearbeite einen Teil der Datei. Gib immer path an. Zum Ersetzen von Text brauchst du find und replace. Für einen Zeilenbereich brauchst du startLine, endLine und newContent.",
     icon: "pencil",
     category: "cortex",
     subCategory: "",

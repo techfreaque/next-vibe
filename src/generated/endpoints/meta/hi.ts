@@ -26441,7 +26441,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "फ़ाइल एडिट करें",
     titleShort: "फ़ाइल एडिट करें",
     description:
-      "फ़ाइल का एक हिस्सा बदलें। टेक्स्ट ढूँढकर बदलें, या खास लाइनें एडिट करें।",
+      "फ़ाइल का एक हिस्सा बदलें। path हमेशा दें। टेक्स्ट बदलने के लिए find और replace साथ दें। लाइनों का हिस्सा बदलने के लिए startLine, endLine और newContent साथ दें।",
     icon: "pencil",
     category: "cortex",
     subCategory: "",

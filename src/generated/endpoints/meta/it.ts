@@ -26542,7 +26542,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Modifica file",
     titleShort: "Modifica file",
     description:
-      "Cambiare parte di un file. Trovare il testo e sostituirlo, o modificare le linee specifiche.",
+      "Modifica parte di un file. Indica sempre path. Per sostituire del testo, usa insieme find e replace. Per sostituire un intervallo di righe, indica startLine, endLine e newContent.",
     icon: "pencil",
     category: "cortex",
     subCategory: "",
