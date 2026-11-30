@@ -9,6 +9,7 @@ import { Methods } from "next-vibe/core/definition/enums";
 import { endpointsHandler } from "next-vibe/core/route/multi";
 
 import { AiStreamRepository } from "../repository";
+import { checkStreamRootAccess } from "../repository/request-access";
 import definitions from "./definition";
 
 /**
@@ -26,6 +27,13 @@ export const { POST, tools } = endpointsHandler({
       request,
       toolExecutionContext,
     }) =>
+      checkStreamRootAccess(
+        user.isPublic,
+        data.rootFolderId,
+        data.operation,
+        logger,
+        t,
+      ) ??
       AiStreamRepository.createAiStream({
         data,
         t,

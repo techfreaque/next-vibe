@@ -5,6 +5,7 @@ import { endpointsHandler } from "next-vibe/core/route/multi";
 
 import definitions from "./definition";
 import { MessagesRemoteRepository, MessagesRepository } from "./repository";
+import { checkMessageModelAccess } from "./repository/request-access";
 
 export const { GET, POST, tools } = endpointsHandler({
   endpoint: definitions,
@@ -39,7 +40,16 @@ export const { GET, POST, tools } = endpointsHandler({
   },
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, urlPathParams, user, t, logger, locale }) =>
+    handler: async ({
+      data,
+      urlPathParams,
+      user,
+      t,
+      logger,
+      locale,
+      platform,
+    }) =>
+      checkMessageModelAccess(user.isPublic, data.model, platform, logger, t) ??
       MessagesRepository.createMessage(
         { ...data, threadId: urlPathParams.threadId },
         user,
