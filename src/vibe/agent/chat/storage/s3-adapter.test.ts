@@ -76,6 +76,15 @@ test("readFileBytes returns raw bytes and metadata with a single metadata read",
           headers: { "Content-Type": "video/mp4" },
         });
       }
+      if (pathname.endsWith("/.metadata/unreadable.json")) {
+        return new Response(
+          "<Error><Code>AccessDenied</Code><Message>denied</Message></Error>",
+          {
+            status: 403,
+            headers: { "Content-Type": "application/xml" },
+          },
+        );
+      }
       return new Response(
         `<Error><Code>NoSuchKey</Code><Message>missing</Message></Error>`,
         { status: 404, headers: { "Content-Type": "application/xml" } },
@@ -106,6 +115,15 @@ test("readFileBytes returns raw bytes and metadata with a single metadata read",
     ).resolves.toBe(Buffer.from(fileBytes).toString("base64"));
     await expect(
       adapter.readFileBytes("missing", "thread-1"),
+    ).resolves.toBeNull();
+    await expect(
+      adapter.getFileMetadata("missing", "thread-1", { strict: true }),
+    ).resolves.toBeNull();
+    await expect(
+      adapter.getFileMetadata("unreadable", "thread-1", { strict: true }),
+    ).rejects.toHaveProperty("name", "AccessDenied");
+    await expect(
+      adapter.getFileMetadata("unreadable", "thread-1"),
     ).resolves.toBeNull();
   } finally {
     await server.stop(true);

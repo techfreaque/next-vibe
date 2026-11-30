@@ -6,6 +6,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
+import { S3ServiceException } from "@aws-sdk/client-s3";
 import { eq } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -84,12 +85,15 @@ export class ChatFileRepository {
    * thread-scoped metadata object directly (never a bucket-wide search: the
    * old unpaginated listing only saw the first 1000 keys, so incognito files
    * in later threads 404'd as "Lead does not have permission"). Keeping this abstraction here is
-   * what lets the serving route work when CHAT_STORAGE_TYPE=s3.
+   * what lets the serving route work when CHAT_STORAGE_TYPE=s3. Undefined
+   * signals a logged storage failure, while null allows missing-sidecar fallback.
    */
   private static async resolveFileMetadata(
     threadId: string,
     filename: string,
-  ): Promise<FileMetadata | null> {
+    logger: EndpointLogger,
+    authorizedThread: boolean,
+  ): Promise<FileMetadata | null | undefined> {
     if (agentEnv.CHAT_STORAGE_TYPE === "filesystem") {
       return ChatFileRepository.readFileMetadata(threadId, filename);
     }
@@ -97,7 +101,29 @@ export class ChatFileRepository {
     if (!fileId) {
       return null;
     }
-    return getStorageAdapter().getFileMetadata(fileId, threadId);
+    try {
+      return await getStorageAdapter().getFileMetadata(fileId, threadId, {
+        strict: true,
+      });
+    } catch (error) {
+      logger.error("Chat file metadata lookup failed", {
+        storageType: agentEnv.CHAT_STORAGE_TYPE,
+        authorizedThread,
+        failure:
+          error instanceof S3ServiceException
+            ? "service"
+            : error instanceof SyntaxError
+              ? "invalid-json"
+              : "read",
+        refusalDetail: {
+          storageHttpStatus:
+            error instanceof S3ServiceException
+              ? (error.$metadata.httpStatusCode ?? null)
+              : null,
+        },
+      });
+      return undefined;
+    }
   }
 
   static async getFileSource(
@@ -106,7 +132,7 @@ export class ChatFileRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
   ): Promise<StoredFileSource | null> {
-    let fileMetadata: FileMetadata | null = null;
+    let fileMetadata: FileMetadata | null | undefined = null;
     let authorizedThread = false;
     // Check thread access permissions
     try {
@@ -132,17 +158,28 @@ export class ChatFileRepository {
         fileMetadata = await ChatFileRepository.resolveFileMetadata(
           data.threadId,
           data.filename,
+          logger,
+          false,
         );
+        if (fileMetadata === undefined) {
+          return null;
+        }
         if (!fileMetadata) {
           // Not a permission question: nothing exists under this thread id
           // (deleted file, wrong link, probe). Served as 404 like a denial.
           logger.error(
             "Chat file not found: no thread row and no file metadata",
             {
-              leadId: user.leadId,
               storageType: agentEnv.CHAT_STORAGE_TYPE,
-              threadId: data.threadId,
-              filename: data.filename,
+              isPublic: user.isPublic,
+              isSkillAvatarNamespace:
+                data.threadId === SKILL_AVATAR_STORAGE_NAMESPACE,
+              refusalDetail: {
+                fileExtension:
+                  /^\.(?:png|jpe?g|webp|gif|svg|mp4|webm|mp3|wav|pcm)$/i
+                    .exec(path.extname(data.filename))?.[0]
+                    ?.toLowerCase() ?? null,
+              },
             },
           );
           return null;
@@ -221,6 +258,8 @@ export class ChatFileRepository {
     fileMetadata ??= await ChatFileRepository.resolveFileMetadata(
       data.threadId,
       data.filename,
+      logger,
+      authorizedThread,
     );
     if (!fileMetadata && authorizedThread) {
       const inline = await readInlineThreadImage(data.threadId, data.filename);
@@ -236,13 +275,13 @@ export class ChatFileRepository {
         contentType: fileMetadata?.mimeType ?? "application/octet-stream",
       };
     }
-    return (
-      fileMetadata && {
-        threadId: data.threadId,
-        filename: fileMetadata.filename,
-        contentType: fileMetadata.mimeType || "application/octet-stream",
-      }
-    );
+    return fileMetadata
+      ? {
+          threadId: data.threadId,
+          filename: fileMetadata.filename,
+          contentType: fileMetadata.mimeType || "application/octet-stream",
+        }
+      : null;
   }
 
   static async getFile(

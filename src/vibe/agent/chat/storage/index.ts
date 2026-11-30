@@ -78,10 +78,12 @@ export interface StorageAdapter {
    * Get file metadata. Pass the owning threadId when known: it reads the one
    * metadata object directly instead of searching every thread namespace
    * (on S3 that search lists the whole bucket per call).
+   * A strict scoped S3 read rejects on failures other than a missing key.
    */
   getFileMetadata(
     fileId: string,
     threadId?: string,
+    options?: { strict: boolean },
   ): Promise<FileMetadata | null>;
 
   /**

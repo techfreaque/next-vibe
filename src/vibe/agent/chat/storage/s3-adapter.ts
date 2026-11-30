@@ -260,6 +260,7 @@ export class S3StorageAdapter implements StorageAdapter {
   async getFileMetadata(
     fileId: string,
     threadId?: string,
+    options?: { strict: boolean },
   ): Promise<FileMetadata | null> {
     if (agentEnv.CHAT_STORAGE_TYPE !== "s3") {
       return null;
@@ -268,6 +269,7 @@ export class S3StorageAdapter implements StorageAdapter {
     if (threadId) {
       return this.readMetadataObject(
         `chat-attachments/${threadId}/.metadata/${fileId}.json`,
+        options,
       );
     }
 
