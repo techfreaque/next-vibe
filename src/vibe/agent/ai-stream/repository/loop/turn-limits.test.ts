@@ -66,7 +66,10 @@ interface ToolLoopFixture {
 function makeToolLoop(params: {
   turnStepLimit?: number;
   creditBalance: number;
-  recording?: Array<{ answer?: string; args: Record<string, WidgetData> }>;
+  recording?: Array<{
+    answer?: string;
+    args: Record<string, WidgetData> | string;
+  }>;
   finalAnswerAfter?: number;
   toolFinishReason?: "stop" | "tool_calls";
   model?: ChatModelId;
@@ -157,7 +160,10 @@ function makeToolLoop(params: {
                 type: "function",
                 function: {
                   name: recorded ? "execute-tool" : "fixture_tool",
-                  arguments: JSON.stringify(recorded?.args ?? {}),
+                  arguments:
+                    typeof recorded?.args === "string"
+                      ? recorded.args
+                      : JSON.stringify(recorded?.args ?? {}),
                 },
               },
             ],
@@ -193,9 +199,10 @@ function makeToolLoop(params: {
         },
       ];
       return new Response(
-        `${chunks
-          .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
-          .join("")}data: [DONE]\n\n`,
+        `${chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("")}data: [DONE]\n\n`,
+        typeof recorded?.args === "string"
+          ? { headers: { "content-type": "text/event-stream" } }
+          : undefined,
       );
     },
   );
@@ -423,6 +430,34 @@ it("reports the encoding of an invalid wrapped string without storing its conten
     toolValidationTurnEvidence: { wrapperInputEncoding: "plain-text" },
   });
   expect(JSON.stringify(warning)).not.toContain("private plain text");
+});
+
+it("reports malformed wire JSON separately from a missing wrapper target", async () => {
+  const { loop, dispatch, stored, warnings } = makeRenameReplay([
+    { answer: "Hello!", args: '{"toolName": "private marker' },
+    { args: rename },
+  ]);
+
+  await loop.run();
+
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  expect(stored.mock.calls[0]?.[0].toolCall.error?.message).toContain(
+    "Tool arguments arrived as invalid JSON.",
+  );
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    issueKind: "arguments-invalid-json",
+    toolValidationTurnEvidence: {
+      wire: {
+        repair: "unparsable",
+        streamBoundary: "tool-calls",
+        jsonFailure: "unterminated-string",
+      },
+    },
+  });
+  expect(JSON.stringify(warning)).not.toContain("private marker");
 });
 
 it("explains a missing wrapper target before the model retries", async () => {

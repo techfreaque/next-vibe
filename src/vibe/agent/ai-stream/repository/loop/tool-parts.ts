@@ -168,29 +168,33 @@ function validationIssueKind(toolName: string, raw: WidgetData): string {
     : "target-input-rejected";
 }
 
-function wireEvidenceFor(toolCallId: string): {
-  [key: string]: string | number | null;
-} | null {
-  const evidence = takeToolCallWireEvidence(toolCallId.split("::dup")[0] ?? "");
-  return evidence ? { ...evidence } : null;
-}
-
 function logValidationFailure(
   state: StreamLoopState,
   call: ToolCall,
   issues: string,
-): void {
+): string {
   const raw = call.rawArgs ?? call.args;
-  const target = modelDispatchControls(call.toolName, raw).wrappedToolName;
+  const wire = takeToolCallWireEvidence(
+    call.toolCallId.split("::dup")[0] ?? "",
+  );
+  const invalidJson = wire?.repair === "unparsable";
+  const detail = invalidJson
+    ? "Tool arguments arrived as invalid JSON. Send one complete JSON object matching the tool argument schema."
+    : issues;
+  const target = invalidJson
+    ? undefined
+    : modelDispatchControls(call.toolName, raw).wrappedToolName;
   const input = isPlainRecord(raw) ? raw["input"] : undefined;
   state.p.logger.warn("[AI Stream] Invalid model tool arguments", {
     model: state.p.model,
     toolName: loggedToolName(call.toolName),
     targetToolName: target ? loggedToolName(target) : undefined,
-    issueKind: validationIssueKind(call.toolName, raw),
+    issueKind: invalidJson
+      ? "arguments-invalid-json"
+      : validationIssueKind(call.toolName, raw),
     args: toolArgsForLog(raw),
     toolValidationTurnEvidence: {
-      issues: safeToolIssues(issues, raw),
+      issues: invalidJson ? detail : safeToolIssues(detail, raw),
       wrapperInputEncoding:
         call.toolName === EXECUTE_TOOL_ALIAS
           ? describeExecuteToolInputEncoding(input)
@@ -204,9 +208,10 @@ function logValidationFailure(
       // How the call arrived on the wire (delta count, where its arguments
       // first parsed, final size, repair): separates a model that really
       // sent these arguments from a host that split or truncated them.
-      wire: wireEvidenceFor(call.toolCallId),
+      wire: wire ? { ...wire } : null,
     },
   });
+  return detail;
 }
 
 function applyEndLoop(state: StreamLoopState, call: ToolCall): void {
@@ -765,10 +770,12 @@ export async function onToolError(
         issueStart >= 0
           ? part.error.slice(issueStart + "\nError message: ".length)
           : "Expected a JSON object matching the tool argument schema.";
-      logValidationFailure(state, recoveredToolCall, issues);
       return emitOriginalToolError(
         state,
-        { ...part, error: issues },
+        {
+          ...part,
+          error: logValidationFailure(state, recoveredToolCall, issues),
+        },
         toolMessageId,
         recovered,
         ErrorResponseTypes.VALIDATION_ERROR,
@@ -780,8 +787,11 @@ export async function onToolError(
   const { messageId: toolMessageId, toolCallData } = pendingToolMessage;
 
   if (pendingToolMessage.validationIssues) {
-    const issues = pendingToolMessage.validationIssues;
-    logValidationFailure(state, toolCallData.toolCall, issues);
+    const issues = logValidationFailure(
+      state,
+      toolCallData.toolCall,
+      pendingToolMessage.validationIssues,
+    );
     return emitOriginalToolError(
       state,
       { ...part, error: issues },

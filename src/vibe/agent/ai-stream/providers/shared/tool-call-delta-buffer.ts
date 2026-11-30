@@ -36,7 +36,13 @@
 
 import "server-only";
 
-import type { JSONValue } from "ai";
+import { AsyncLocalStorage } from "node:async_hooks";
+
+import type {
+  LanguageModelV4,
+  LanguageModelV4StreamPart,
+} from "@ai-sdk/provider";
+import { type JSONValue, wrapLanguageModel } from "ai";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
@@ -66,10 +72,72 @@ export interface ToolCallWireEvidence {
     | "repeated-object"
     | "unparsable"
     | "empty";
+  readonly streamBoundary?:
+    | "tool-calls"
+    | "length"
+    | "stop"
+    | "other-finish"
+    | "done"
+    | "eof";
+  readonly jsonFailure?:
+    | "unexpected-end"
+    | "unterminated-string"
+    | "trailing-content"
+    | "invalid-syntax";
 }
 
 const MAX_EVIDENCE_ENTRIES = 500;
 const wireEvidence = new Map<string, ToolCallWireEvidence>();
+
+const openRouterMalformedInputs = new AsyncLocalStorage<Map<string, string>>();
+
+/**
+ * OpenRouter's SDK replaces invalid tool input with {} at the end of a
+ * tool-calls stream. Pass a valid JSON placeholder through its parser and
+ * restore the malformed input before the application SDK validates the call.
+ */
+export function preserveMalformedOpenRouterToolInput(
+  model: LanguageModelV4,
+): LanguageModelV4 {
+  return wrapLanguageModel({
+    model,
+    middleware: {
+      specificationVersion: "v4",
+      async wrapStream({
+        doStream,
+      }): Promise<Awaited<ReturnType<LanguageModelV4["doStream"]>>> {
+        const malformed = new Map<string, string>();
+        const result = await openRouterMalformedInputs.run(malformed, doStream);
+        const stream = result.stream.pipeThrough(
+          new TransformStream<
+            LanguageModelV4StreamPart,
+            LanguageModelV4StreamPart
+          >({
+            transform(part, controller): void {
+              if (part.type === "tool-call") {
+                const raw = malformed.get(part.input);
+                if (raw !== undefined) {
+                  malformed.delete(part.input);
+                  controller.enqueue({ ...part, input: raw });
+                  return;
+                }
+              }
+              if (part.type === "tool-input-delta") {
+                const raw = malformed.get(part.delta);
+                if (raw !== undefined) {
+                  controller.enqueue({ ...part, delta: raw });
+                  return;
+                }
+              }
+              controller.enqueue(part);
+            },
+          }),
+        );
+        return { ...result, stream };
+      },
+    },
+  });
+}
 
 function rememberEvidence(id: string, evidence: ToolCallWireEvidence): void {
   wireEvidence.delete(id);
@@ -151,6 +219,48 @@ function parsesAsJson(text: string): boolean {
     return true;
   } catch {
     return false;
+  }
+}
+
+function describeJsonFailure(
+  text: string,
+  firstParsableChars: number | null,
+): NonNullable<ToolCallWireEvidence["jsonFailure"]> {
+  if (
+    firstParsableChars !== null &&
+    text.trimEnd().length > firstParsableChars
+  ) {
+    return "trailing-content";
+  }
+  try {
+    JSON.parse(text);
+  } catch (error) {
+    // Parser messages can include argument characters. Keep only fixed labels.
+    if (error instanceof SyntaxError) {
+      if (/unexpected (?:end|eof)/i.test(error.message)) {
+        return "unexpected-end";
+      }
+      if (/unterminated string/i.test(error.message)) {
+        return "unterminated-string";
+      }
+    }
+  }
+  return "invalid-syntax";
+}
+
+function finishBoundary(
+  reason: string | null | undefined,
+): NonNullable<ToolCallWireEvidence["streamBoundary"]> {
+  switch (reason) {
+    case "tool_calls":
+    case "function_call":
+      return "tool-calls";
+    case "length":
+      return "length";
+    case "stop":
+      return "stop";
+    default:
+      return "other-finish";
   }
 }
 
@@ -310,7 +420,11 @@ export function bufferToolCallDeltas(
   opts: ToolCallBufferOptions,
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
-  const events = transformEvents(body, opts);
+  const malformedInputs =
+    opts.provider === "OpenRouter"
+      ? openRouterMalformedInputs.getStore()
+      : undefined;
+  const events = transformEvents(body, opts, malformedInputs);
   return new ReadableStream<Uint8Array>({
     async pull(controller): Promise<void> {
       const next = await events.next();
@@ -329,6 +443,7 @@ export function bufferToolCallDeltas(
 async function* transformEvents(
   first: ReadableStream<Uint8Array>,
   opts: ToolCallBufferOptions,
+  malformedInputs: Map<string, string> | undefined,
 ): AsyncGenerator<string> {
   let pending = new Map<number, PendingCall>();
   let lastIndex: number | null = null;
@@ -378,7 +493,9 @@ async function* transformEvents(
     pending.set(index, current);
   }
 
-  function* flush(): Generator<string> {
+  function* flush(
+    streamBoundary: NonNullable<ToolCallWireEvidence["streamBoundary"]>,
+  ): Generator<string> {
     if (pending.size === 0) {
       return;
     }
@@ -397,6 +514,10 @@ async function* transformEvents(
         firstParsableChars: call.firstParsableChars,
         finalChars: call.arguments.length,
         repair,
+        ...(repair === "unparsable" && {
+          streamBoundary,
+          jsonFailure: describeJsonFailure(text, call.firstParsableChars),
+        }),
       };
       if (call.id) {
         rememberEvidence(call.id, evidence);
@@ -415,7 +536,11 @@ async function* transformEvents(
       if (repair === "premature-close" || repair === "repeated-object") {
         opts.logger.warn(
           `[${opts.provider}] Repaired streamed tool-call arguments`,
-          { ...evidence, model, toolName: call.name },
+          {
+            ...evidence,
+            model,
+            toolName: call.name,
+          },
         );
       } else if (
         repair === "none" &&
@@ -429,15 +554,24 @@ async function* transformEvents(
       } else if (repair === "unparsable") {
         opts.logger.warn(
           `[${opts.provider}] Streamed tool-call arguments are not valid JSON`,
-          { ...evidence, model, toolName: call.name },
+          {
+            ...evidence,
+            model,
+            toolName: call.name,
+          },
         );
+      }
+      let args = text;
+      if (repair === "unparsable" && malformedInputs) {
+        args = JSON.stringify(crypto.randomUUID());
+        malformedInputs.set(args, text);
       }
       toolCalls.push({
         ...call.extra,
         index: toolCalls.length,
         id: call.id ?? `call_${crypto.randomUUID()}`,
         type: "function",
-        function: { name: call.name, arguments: text },
+        function: { name: call.name, arguments: args },
       });
     }
     if (toolCalls.length === 0) {
@@ -532,7 +666,7 @@ async function* transformEvents(
       }
       const event = parseEvent(next.value);
       if (event.done) {
-        yield* flush();
+        yield* flush("done");
         yield event.raw;
         continue;
       }
@@ -642,7 +776,7 @@ async function* transformEvents(
       }
       if (toolDeltas.length === 0) {
         if (nonEmpty(choice?.finish_reason)) {
-          yield* flush();
+          yield* flush(finishBoundary(choice?.finish_reason));
         }
         yield event.raw;
         continue;
@@ -667,7 +801,7 @@ async function* transformEvents(
             usage: undefined,
           });
         }
-        yield* flush();
+        yield* flush(finishBoundary(choice?.finish_reason));
         yield sseData({
           ...chunk,
           choices: [{ ...choice, delta: {} }],
@@ -681,7 +815,7 @@ async function* transformEvents(
         });
       }
     }
-    yield* flush();
+    yield* flush("eof");
   } finally {
     await source.return(undefined);
   }

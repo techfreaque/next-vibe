@@ -7,6 +7,7 @@
 
 import "server-only";
 
+import type { LanguageModelV4 } from "@ai-sdk/provider";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import type { JSONValue } from "ai";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -33,7 +34,10 @@ import { createRefuseless } from "../../providers/refuseless";
 import { logProviderRequest } from "../../providers/shared/debug-file-logger";
 import type { ClientPromptCache } from "../../providers/shared/prompt-cache";
 import { createStreamTimeoutFetch } from "../../providers/shared/stream-timeout-guard";
-import { withBufferedToolCalls } from "../../providers/shared/tool-call-delta-buffer";
+import {
+  preserveMalformedOpenRouterToolInput,
+  withBufferedToolCalls,
+} from "../../providers/shared/tool-call-delta-buffer";
 import { createUncensoredAI } from "../../providers/uncensored-ai";
 import { createVeniceAI } from "../../providers/venice-ai";
 import { createFixtureFetch } from "../../testing/fetch-cache";
@@ -63,17 +67,18 @@ export class ProviderFactory {
     clientCache?: ClientPromptCache,
     /** Chat-loop stream timeouts (abort the enclosing stream controller). */
     timeoutOptions?: ProviderTimeoutOptions,
-  ): ReturnType<
-    | typeof createOpenRouter
-    | typeof createUncensoredAI
-    | typeof createFreedomGPT
-    | typeof createGabAI
-    | typeof createVeniceAI
-    | typeof createNanoGPT
-    | typeof createOpenUncensored
-    | typeof createRefuseless
-    | typeof createClaudeCode
-  > {
+  ):
+    | ReturnType<
+        | typeof createUncensoredAI
+        | typeof createFreedomGPT
+        | typeof createGabAI
+        | typeof createVeniceAI
+        | typeof createNanoGPT
+        | typeof createOpenUncensored
+        | typeof createRefuseless
+        | typeof createClaudeCode
+      >
+    | { chat: (modelId: string) => LanguageModelV4 } {
     const rawFetchImpl = createFixtureFetch(toolExecutionContext, logger);
     const fetchImpl =
       timeoutOptions && modelOption.apiProvider !== ApiProvider.CLAUDE_CODE
@@ -247,7 +252,7 @@ export class ProviderFactory {
           return fetchImpl(url, { ...options, body: normalizedBody });
         };
 
-        return createOpenRouter({
+        const provider = createOpenRouter({
           apiKey: agentEnv.OPENROUTER_API_KEY,
           // eslint-disable-next-line @typescript-eslint/no-explicit-any -- OpenRouter expects typeof fetch but we need custom wrapper
           fetch: customFetch as any,
@@ -257,6 +262,10 @@ export class ProviderFactory {
             "X-OpenRouter-Categories": "general-chat,roleplay,personal-agent",
           },
         });
+        return {
+          chat: (modelId) =>
+            preserveMalformedOpenRouterToolInput(provider.chat(modelId)),
+        };
       }
     }
   }

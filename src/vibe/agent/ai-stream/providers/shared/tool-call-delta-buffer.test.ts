@@ -20,6 +20,7 @@ import {
   garbledRetryMarkerSchema,
 } from "../openrouter/garbled-guard";
 import {
+  preserveMalformedOpenRouterToolInput,
   repairToolArguments,
   takeToolCallWireEvidence,
   withBufferedToolCalls,
@@ -105,10 +106,9 @@ const executeTool = tool({
   }),
 });
 
-async function openRouterToolInputs(upstream: Response): Promise<{
-  inputs: string[];
-  errors: number;
-}> {
+function openRouterReplayModel(
+  upstream: Response,
+): ReturnType<typeof preserveMalformedOpenRouterToolInput> {
   const provider = createOpenRouter({
     apiKey: "test",
     fetch: Object.assign(
@@ -117,8 +117,17 @@ async function openRouterToolInputs(upstream: Response): Promise<{
       { preconnect: fetch.preconnect },
     ),
   });
+  return preserveMalformedOpenRouterToolInput(
+    provider.chat("moonshotai/kimi-k3"),
+  );
+}
+
+async function openRouterToolInputs(upstream: Response): Promise<{
+  inputs: string[];
+  errors: number;
+}> {
   const result = streamText({
-    model: provider.chat("moonshotai/kimi-k3"),
+    model: openRouterReplayModel(upstream),
     prompt: "Rename the thread.",
     tools: { "execute-tool": executeTool },
   });
@@ -172,6 +181,70 @@ describe("repairToolArguments", () => {
 });
 
 describe("withBufferedToolCalls through the OpenRouter SDK", () => {
+  it("reports the stream boundary and JSON failure in wire evidence", async () => {
+    const { inputs, errors } = await openRouterToolInputs(
+      sse([
+        toolDelta(0, '{"toolName": "private', {
+          id: "call-truncated-json",
+          name: "execute-tool",
+        }),
+        finish("length"),
+      ]),
+    );
+    expect(errors).toBe(1);
+    expect(inputs).not.toContain(JSON.stringify({ toolName: "private" }));
+    expect(takeToolCallWireEvidence("call-truncated-json")).toEqual({
+      provider: "OpenRouter",
+      host: "Wafer",
+      deltaCount: 1,
+      firstParsableChars: null,
+      finalChars: 21,
+      repair: "unparsable",
+      streamBoundary: "length",
+      jsonFailure: "unterminated-string",
+    });
+  });
+
+  it("never executes a tool with an empty-object fallback for malformed JSON", async () => {
+    const execute = mock(async (): Promise<string> => "executed");
+    const malformedArguments = '{"optional": "unterminated';
+    const result = streamText({
+      model: openRouterReplayModel(
+        sse([
+          toolDelta(0, malformedArguments, {
+            id: "call-malformed-optional",
+            name: "optional-tool",
+          }),
+          toolDelta(1, "{}", {
+            id: "call-valid-empty",
+            name: "optional-tool",
+          }),
+          finish("tool_calls"),
+        ]),
+      ),
+      prompt: "Call a tool.",
+      tools: {
+        "optional-tool": tool({
+          inputSchema: jsonSchema<{ optional?: string }>({
+            type: "object",
+            properties: { optional: { type: "string" } },
+          }),
+          execute,
+        }),
+      },
+    });
+
+    const rejected: string[] = [];
+    for await (const part of result.fullStream) {
+      if (part.type === "tool-error") {
+        rejected.push(part.toolCallId);
+        expect(part.input).toBe(malformedArguments);
+      }
+    }
+    expect(rejected).toEqual(["call-malformed-optional"]);
+    expect(execute).toHaveBeenCalledTimes(1);
+  });
+
   it("delivers the complete arguments when a prefix was already valid JSON", async () => {
     const { inputs, errors } = await openRouterToolInputs(
       sse([
