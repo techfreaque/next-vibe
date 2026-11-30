@@ -6597,6 +6597,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
         apiProvider: ApiProvider.REFUSELESS,
         providerModel: "deepseek-v4.1-flash-abliterated",
+        // Text-only: Refuseless lists no vision for this build; images would be
+        // dropped silently, so image turns gap-fill and the vision bridge skips it.
+        inputs: ["text"],
         creditCost: calculateCreditCost,
         inputTokenCost: 0.12, // updated: 2026-11-29 from refuseless-api
         outputTokenCost: 0.45, // updated: 2026-11-29 from refuseless-api
@@ -6607,6 +6610,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         id: ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "deepseek-v4.1-flash-uncensored",
+        // Text-only: prod 2026-11-30 this route got the image bytes as the default
+        // vision bridge and answered from the prompt alone (image never seen).
+        inputs: ["text"],
         creditCost: calculateCreditCost,
         inputTokenCost: 0.12, // updated: 2026-11-27 from openuncensored-api
         outputTokenCost: 0.45, // updated: 2026-11-27 from openuncensored-api

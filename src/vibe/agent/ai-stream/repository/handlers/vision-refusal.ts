@@ -6,7 +6,8 @@
  * description: the provider throws a moderation error (Gemini
  * PROHIBITED_CONTENT / SAFETY, OpenAI content_policy), the call "succeeds"
  * with finishReason "content-filter" and no text, or the model answers with
- * a short refusal sentence. Each one is logged and triggers the fallback
+ * a short refusal sentence. A route that drops the media part makes the
+ * model say it never got the file. Each one is logged and triggers the fallback
  * model instead of reaching the chat model as if it were the image.
  */
 
@@ -22,6 +23,21 @@ const MODERATION_ERROR_PATTERN =
 /** Opening of a refusal reply ("I'm sorry, I can't describe this image"). */
 const REFUSAL_REPLY_PATTERN =
   /^\s*(?:I(?:'|’)m sorry|I am sorry|Sorry,|I can(?:'|’)?not\b|I can(?:'|’)t\b|I(?:'|’)m (?:not able|unable)|I am (?:not able|unable)|I won(?:'|’)t\b|I will not\b|Unfortunately,? I (?:can|am|won))/i;
+
+/**
+ * A reply saying the image never arrived ("the image didn't reach me", "I
+ * can't see any image"). A route that silently drops image parts answers
+ * like this, often followed by a long description invented from the prompt
+ * (prod 2026-11-30), so it is checked at the start of any length of reply.
+ */
+const MISSING_MEDIA_PATTERNS: readonly RegExp[] = [
+  /\b(?:image|picture|photo|video|file|attachment)s?\b[^.!?\n]{0,40}\b(?:didn(?:'|’)t|did not|wasn(?:'|’)t|was not|hasn(?:'|’)t|has not|never|isn(?:'|’)t|is not)\b[^.!?\n]{0,20}\b(?:reach|c[ao]me through|arrived?|attached|provided|included|shared|uploaded|received|load|visible)/i,
+  /\bI\s+(?:don(?:'|’)t|do not|cannot|can(?:'|’)t|am unable to|am not able to)\s+(?:see|view|access|receive|find)\s+(?:any|the|an?|your)\s+(?:image|picture|photo|video|attachment)/i,
+  /\bno\s+(?:image|picture|photo|video|attachment)s?\b[^.!?\n]{0,30}\b(?:attached|provided|included|shared|uploaded|received|came through)/i,
+];
+
+/** How much of the reply's opening is checked for a missing-media notice. */
+const MISSING_MEDIA_SCAN_LENGTH = 400;
 
 /** Real descriptions are long; a refusal is a sentence or two. */
 const REFUSAL_MAX_LENGTH = 600;
@@ -50,6 +66,12 @@ export function detectVisionRefusal(
     REFUSAL_REPLY_PATTERN.test(trimmed)
   ) {
     return `model refused: ${trimmed.slice(0, 160)}`;
+  }
+  const opening = trimmed.slice(0, MISSING_MEDIA_SCAN_LENGTH);
+  if (MISSING_MEDIA_PATTERNS.some((pattern) => pattern.test(opening))) {
+    // No reply text in the reason: past this point it would describe the
+    // user's prompt, and the reason reaches logs and tool results.
+    return "model did not receive the media (answered without seeing it)";
   }
   return null;
 }

@@ -149,3 +149,70 @@ describe("resolveMediaReference (Cortex upload paths)", () => {
     expect(calls).toHaveLength(3);
   });
 });
+
+describe("resolveMediaReference (own thread files)", () => {
+  it("reads a relative thread-file URL with the caller's permissions and inlines the bytes", async () => {
+    // Prod 2026-11-30: execute-tool passed describe_image this root-relative
+    // form (cortex /uploads sidecars and generate_image results return it).
+    const { ChatFileRepository } = await import(
+      "../chat/threads/files/[threadId]/[filename]/repository"
+    );
+    const { resolveMediaReference } = await import("./media-generation");
+    const { createEndpointLogger } = await import("next-vibe/logger/server");
+    const logger = createEndpointLogger(false, "en-GLOBAL");
+    const threadId = "33333333-3333-4333-8333-333333333333";
+    const fileId = "44444444-4444-4444-8444-444444444444";
+    const user = {
+      isPublic: false as const,
+      id: "22222222-2222-4222-8222-222222222222",
+      leadId: "11111111-1111-4111-8111-111111111111",
+      roles: [UserPermissionRole.CUSTOMER],
+    };
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const getFile = spyOn(ChatFileRepository, "getFile").mockImplementation(
+      async (ref) =>
+        ref.filename === `${fileId}.png`
+          ? { buffer: png, contentType: "application/octet-stream" }
+          : { buffer: Buffer.alloc(0), contentType: "text/plain" },
+    );
+    try {
+      const relative = `/api/en-GLOBAL/vibe/agent/chat/threads/files/${threadId}/${fileId}.png`;
+      const resolved = await resolveMediaReference(
+        relative,
+        user,
+        logger,
+        "en-GLOBAL",
+      );
+      // Generic stored type falls back to the extension's mime type.
+      expect(resolved).toBe(`data:image/png;base64,${png.toString("base64")}`);
+      expect(getFile).toHaveBeenCalledTimes(1);
+      const [ref, caller] = getFile.mock.calls[0] ?? [];
+      expect(ref).toEqual({ threadId, filename: `${fileId}.png` });
+      // The file route's own permission check runs for THIS user.
+      expect(caller).toBe(user);
+
+      // Same file under our origin or a legacy route resolves the same way.
+      expect(
+        await resolveMediaReference(
+          `https://unbottled.ai/api/de-DE/agent/chat/threads/files/${threadId}/${fileId}.png`,
+          user,
+          logger,
+          "en-GLOBAL",
+        ),
+      ).toBe(resolved);
+
+      // A file the caller may not read (empty buffer) resolves to null, never
+      // to the URL a provider could not fetch anyway.
+      expect(
+        await resolveMediaReference(
+          `/api/en-GLOBAL/vibe/agent/chat/threads/files/${threadId}/other.png`,
+          user,
+          logger,
+          "en-GLOBAL",
+        ),
+      ).toBeNull();
+    } finally {
+      getFile.mockRestore();
+    }
+  });
+});

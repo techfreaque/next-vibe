@@ -168,6 +168,14 @@ export interface ModelProviderConfigTokenBased {
    * this. Unset = inputTokenCost.
    */
   maxInputTokenCost?: number;
+  /**
+   * Input modalities THIS route accepts, when narrower than the model's
+   * `inputs` (an aggregator serving a text-only build of a vision model).
+   * Unset = the model's `inputs`. A route that drops images must say so:
+   * otherwise the vision bridge / gap fill sends it images it never sees and
+   * it answers from the prompt alone.
+   */
+  inputs?: Modality[];
   adminOnly?: boolean;
   creditCostPerImage?: never;
   creditCostPerSecond?: never;
