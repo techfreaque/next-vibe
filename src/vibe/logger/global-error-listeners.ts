@@ -359,6 +359,25 @@ function nextImageSource(raw: string | null | undefined): string | null {
   }
 }
 
+/**
+ * A resource error interrupted by `pagehide` with no HTTP response (status 0,
+ * never-sent, or no-request-start/unavailable timing) means the browser aborted
+ * in-flight subresources because the user navigated away or closed the tab.
+ */
+export function isPagehideCancelledResource(details: {
+  responseSource: string | null;
+  responseStatus: number | null;
+  resourceTimingPhase: string;
+}): boolean {
+  return (
+    details.responseSource === "never-sent" ||
+    details.responseStatus === 0 ||
+    (details.responseStatus === null &&
+      (details.resourceTimingPhase === "no-request-start" ||
+        details.resourceTimingPhase === "unavailable"))
+  );
+}
+
 function handleWindowError(logger: EndpointLogger, event: Event): void {
   // Resource load failure (script/img/link/media): fires on the element,
   // reaches window only in the capture phase, and is not an ErrorEvent.
@@ -454,7 +473,11 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const reportRecheck = (completed: boolean): void => {
         clearTimeout(timer);
         removePageHide();
-        logger.warn(`Resource failed to load: <${tag}>`, {
+        const log =
+          !completed && isPagehideCancelledResource(details)
+            ? logger.info.bind(logger)
+            : logger.warn.bind(logger);
+        log(`Resource failed to load: <${tag}>`, {
           ...details,
           ...(completed
             ? {

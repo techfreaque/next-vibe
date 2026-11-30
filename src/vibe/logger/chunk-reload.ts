@@ -55,6 +55,8 @@ let pendingReloadAt: number | null = null;
 let reloadRequestedAt: number | null = null;
 let failedAfterReloadAt: number | null = null;
 let observedReloadAt: number | null = null;
+/** Deduplicate identical chunk errors seen by both route-error and unhandledrejection on one page. */
+const reportedPostReloadChunks = new Set<string>();
 
 /** Test hook: forget the reload scheduled on this page. */
 export function resetChunkReloadForTests(): void {
@@ -62,6 +64,7 @@ export function resetChunkReloadForTests(): void {
   reloadRequestedAt = null;
   failedAfterReloadAt = null;
   observedReloadAt = null;
+  reportedPostReloadChunks.clear();
 }
 
 interface ChunkReloadRecord {
@@ -338,6 +341,14 @@ export function handleChunkLoadFailure(
   const previous = readRecord(logger);
   if (previous && now - previous.at < CHUNK_RELOAD_WINDOW_MS) {
     failedAfterReloadAt = previous.at;
+    const dedupKey =
+      diagnostics.chunkUrl ??
+      diagnostics.chunkId ??
+      error.message.slice(0, 120);
+    if (reportedPostReloadChunks.has(dedupKey)) {
+      return false;
+    }
+    reportedPostReloadChunks.add(dedupKey);
     const message =
       previous.outcome === "started"
         ? "[chunk] Load failed during the reload guard window"

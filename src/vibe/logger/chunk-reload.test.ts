@@ -359,6 +359,14 @@ describe("handleChunkLoadFailure", () => {
     expect(
       handleChunkLoadFailure(logger, { source: "after", error: chunkError() }),
     ).toBe(false);
+    // A second handler seeing the exact same failed chunk (e.g. route-error
+    // followed 12ms later by unhandledrejection) does not log a duplicate row.
+    expect(
+      handleChunkLoadFailure(logger, {
+        source: "unhandledrejection",
+        error: chunkError(),
+      }),
+    ).toBe(false);
     expect(calls).toHaveLength(4);
     expect(calls[3]?.message).toBe(
       "[chunk] Load still failing after an automatic reload",
@@ -376,6 +384,15 @@ describe("handleChunkLoadFailure", () => {
       buildIdAfter: "new-build",
       recoveredByReload: false,
     });
+    // A distinct chunk failing on the same page is still reported once.
+    expect(
+      handleChunkLoadFailure(logger, {
+        source: "unhandledrejection",
+        error: chunkError("4524"),
+      }),
+    ).toBe(false);
+    expect(calls).toHaveLength(5);
+    expect(calls[4]?.context).toMatchObject({ chunkId: "4524" });
     expect(reloads).toBe(1);
   });
 

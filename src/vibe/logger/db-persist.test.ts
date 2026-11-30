@@ -813,4 +813,117 @@ describe("fingerprintFromEvidence", () => {
       ),
     ).toBeUndefined();
   });
+
+  it("groups resource load bursts by failure evidence while keeping broken same-origin assets separate", () => {
+    const chunkA = fingerprintFromEvidence(
+      "warn",
+      null,
+      "[client] Resource failed to load: <script>",
+      [
+        {
+          tag: "script",
+          resource: "/_next/static/chunks/501705-1c700a5595b3f402.js",
+          applicationBundle: true,
+          resourceOrigin: "same-origin",
+          resourceFailureKind: "no-resource-timing",
+          responseStatus: null,
+          responseSource: null,
+          recoveredLater: false,
+          foreignElement: false,
+        },
+      ],
+    );
+    const chunkB = fingerprintFromEvidence(
+      "warn",
+      null,
+      "[client] Resource failed to load: <script>",
+      [
+        {
+          tag: "script",
+          resource: "/_next/static/chunks/530200.57fe6b9280031a5b.js",
+          applicationBundle: true,
+          resourceOrigin: "same-origin",
+          resourceFailureKind: "no-resource-timing",
+          responseStatus: null,
+          responseSource: null,
+          recoveredLater: false,
+          foreignElement: false,
+        },
+      ],
+    );
+    expect(chunkA).toBeDefined();
+    expect(chunkB).toBe(chunkA);
+
+    const brokenImgA = fingerprintFromEvidence(
+      "warn",
+      null,
+      "[client] Resource failed to load: <img>",
+      [
+        {
+          tag: "img",
+          resource: "/images/badges/a.png",
+          applicationBundle: false,
+          resourceOrigin: "same-origin",
+          resourceFailureKind: "http-client-error",
+          responseStatus: 404,
+          responseSource: "edge",
+          recoveredLater: false,
+          foreignElement: false,
+        },
+      ],
+    );
+    const brokenImgB = fingerprintFromEvidence(
+      "warn",
+      null,
+      "[client] Resource failed to load: <img>",
+      [
+        {
+          tag: "img",
+          resource: "/images/badges/b.png",
+          applicationBundle: false,
+          resourceOrigin: "same-origin",
+          resourceFailureKind: "http-client-error",
+          responseStatus: 404,
+          responseSource: "edge",
+          recoveredLater: false,
+          foreignElement: false,
+        },
+      ],
+    );
+    expect(brokenImgA).toBeDefined();
+    expect(brokenImgB).not.toBe(brokenImgA);
+
+    const bodyLossA = fingerprintFromEvidence(
+      "error",
+      "TypeError",
+      "[client] Endpoint call failed: leads/tracking/POST",
+      [
+        {
+          failurePhase: "response-body",
+          networkFailureKind: "page-hidden",
+          status: 200,
+          keepalive: true,
+          isPublicUser: true,
+          retryOfRequestId: null,
+        },
+      ],
+    );
+    const bodyLossB = fingerprintFromEvidence(
+      "error",
+      "TypeError",
+      "[client] Endpoint call failed: leads/tracking/POST",
+      [
+        {
+          failurePhase: "response-body",
+          networkFailureKind: "page-hidden",
+          status: 200,
+          keepalive: true,
+          isPublicUser: true,
+          retryOfRequestId: null,
+        },
+      ],
+    );
+    expect(bodyLossA).toBeDefined();
+    expect(bodyLossB).toBe(bodyLossA);
+  });
 });

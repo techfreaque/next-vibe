@@ -5,6 +5,9 @@ import type { ErrorLogLevel, LoggerMetadata } from "./types";
 
 const BROWSER_TRANSPORT =
   /^\[client\] Endpoint transport failed: [\w./[\]-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
+const BROWSER_CALL_FAILED =
+  /^\[client\] Endpoint call failed: [\w./[\]-]+\/(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/;
+const RESOURCE_LOAD_PREFIX = "[client] Resource failed to load: ";
 const DOM_GUARD_PREFIX = "[client] [dom-guard] ";
 const CHAT_ERROR_BUBBLE = "[client] Chat: Error message bubble shown to user";
 const CLIENT_UNCAUGHT_PREFIX = "[client] Uncaught error";
@@ -74,6 +77,53 @@ function getEvidence(
       field("keepalive"),
       field("isPublicUser"),
       typeof field("retryOfRequestId") === "string",
+    ];
+  }
+
+  if (BROWSER_CALL_FAILED.test(message)) {
+    const kind = field("networkFailureKind");
+    if (field("failurePhase") !== "response-body" || typeof kind !== "string") {
+      return undefined;
+    }
+    return [
+      kind,
+      "response-body",
+      field("status"),
+      field("keepalive"),
+      field("isPublicUser"),
+      typeof field("retryOfRequestId") === "string",
+    ];
+  }
+
+  if (message.startsWith(RESOURCE_LOAD_PREFIX)) {
+    const tag = field("tag");
+    const failureKind = field("resourceFailureKind");
+    if (typeof tag !== "string" || typeof failureKind !== "string") {
+      return undefined;
+    }
+    const applicationBundle = field("applicationBundle") === true;
+    const resourceOrigin = field("resourceOrigin");
+    const responseStatus = field("responseStatus");
+    // A genuinely broken non-bundle same-origin asset (HTTP 4xx/5xx) keeps its
+    // path so missing static images or broken media routes stay distinct.
+    const brokenSameOriginAsset =
+      !applicationBundle &&
+      resourceOrigin === "same-origin" &&
+      typeof responseStatus === "number" &&
+      responseStatus >= 400
+        ? (field("imageUrl") ?? field("resource"))
+        : null;
+    return [
+      tag,
+      applicationBundle,
+      resourceOrigin,
+      failureKind,
+      responseStatus,
+      field("responseSource"),
+      field("recoveredLater"),
+      field("recheckInterruptedBy"),
+      field("foreignElement") === true,
+      brokenSameOriginAsset,
     ];
   }
 
@@ -240,6 +290,8 @@ export function fingerprintFromEvidence(
   }
   if (
     !BROWSER_TRANSPORT.test(message) &&
+    !BROWSER_CALL_FAILED.test(message) &&
+    !message.startsWith(RESOURCE_LOAD_PREFIX) &&
     !WS_DROPS.has(message) &&
     !CHUNK_REPORTS.has(message) &&
     !EVENT_LOOP_REPORTS.has(message) &&
