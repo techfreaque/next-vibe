@@ -37,6 +37,7 @@ import {
 import { createFixtureDownload } from "next-vibe/agent/shared/fixture-download";
 import { extractLanguageModelRequestId } from "next-vibe/agent/shared/provider-job-id";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { z } from "zod";
 
@@ -465,13 +466,11 @@ export const aiSdkRunner: InferenceRunner = {
         );
         yield {
           type: "error",
-          message:
-            part.error instanceof Error
-              ? part.error.message
-              : String(part.error),
+          message: parseError(part.error).message,
           ...(upstreamRateLimit ? { upstreamRateLimit } : {}),
         };
-        return;
+        // The provider can still emit its terminal usage after an error part.
+        // The SSE consumer bounds how long it waits for that billing data.
       } else if (part.type === "finish-step") {
         stepMetadata = part.providerMetadata ?? stepMetadata;
         stepProviderJobId =

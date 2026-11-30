@@ -60,6 +60,8 @@ export { CHARS_PER_TOKEN, estimateTokens, TOKENS_PER_IMAGE } from "./tokens";
 const DEFAULT_ESTIMATED_OUTPUT_TOKENS = 4_096;
 /** Idle gap after which a stream sends a heartbeat (clients have idle timeouts). */
 export const V1_HEARTBEAT_MS = 15_000;
+/** Give an errored stream a short window to deliver terminal billing data. */
+const STREAM_ERROR_USAGE_GRACE_MS = 250;
 
 export function clientIp(request: Request | undefined): string | undefined {
   return (
@@ -597,35 +599,23 @@ export async function runV1Stream(
   const iterator = runner.stream(run)[Symbol.asyncIterator]();
   let firstEvent: InferenceStreamEvent | undefined;
   let firstDone = false;
-  let initialFailure:
-    | {
-        message: string;
-        source: "error-event" | "exception";
-        rateLimit?: UpstreamRateLimit;
-      }
-    | undefined;
+  let initialFailure: string | undefined;
 
   try {
     const first = await iterator.next();
     if (first.done) {
       firstDone = true;
-    } else if (first.value.type === "error") {
-      if (first.value.upstreamRateLimit) {
-        call.logger.warn(`[${call.logTag}] Upstream rate limited`, {
-          model: call.model.id,
-          apiProvider: run.model.apiProvider,
-          retryAfter: first.value.upstreamRateLimit.retryAfter,
-        });
-        options.onDone?.();
-        return options.renderError(
-          upstreamRateLimitError(first.value.upstreamRateLimit, options.t),
-        );
-      }
-      initialFailure = {
-        message: first.value.message,
-        source: "error-event",
-      };
-      firstDone = true;
+    } else if (first.value.type === "error" && first.value.upstreamRateLimit) {
+      call.logger.warn(`[${call.logTag}] Upstream rate limited`, {
+        model: call.model.id,
+        apiProvider: run.model.apiProvider,
+        retryAfter: first.value.upstreamRateLimit.retryAfter,
+      });
+      void iterator.return?.().catch(() => undefined);
+      options.onDone?.();
+      return options.renderError(
+        upstreamRateLimitError(first.value.upstreamRateLimit, options.t),
+      );
     } else {
       firstEvent = first.value;
     }
@@ -642,10 +632,7 @@ export async function runV1Stream(
       options.onDone?.();
       return options.renderError(upstreamRateLimitError(rateLimit, options.t));
     }
-    initialFailure = {
-      message: parseError(error).message,
-      source: "exception",
-    };
+    initialFailure = parseError(error).message;
     firstDone = true;
   }
 
@@ -674,11 +661,20 @@ export async function runV1Stream(
       let providerMetadata: ProviderMetadata | undefined;
       let providerJobId: string | undefined;
       let finishReason: OpenAiFinishReason = "stop";
-      let failed: string | undefined = initialFailure?.message;
-      let failureSource: "error-event" | "exception" | undefined =
-        initialFailure?.source;
-      let failureRateLimit: UpstreamRateLimit | undefined =
-        initialFailure?.rateLimit;
+      const failure: {
+        message: string | undefined;
+        source: "error-event" | "exception" | undefined;
+        rateLimit?: UpstreamRateLimit | undefined;
+      } = {
+        message: initialFailure,
+        source: initialFailure === undefined ? undefined : "exception",
+      };
+      let terminalUsageDrain:
+        | "finish"
+        | "closed"
+        | "exception"
+        | "timed-out"
+        | undefined;
 
       const processEvent = (event: InferenceStreamEvent): void => {
         if (event.type === "finish") {
@@ -689,9 +685,9 @@ export async function runV1Stream(
           return;
         }
         if (event.type === "error") {
-          failed = event.message;
-          failureSource = "error-event";
-          failureRateLimit = event.upstreamRateLimit;
+          failure.message = event.message;
+          failure.source = "error-event";
+          failure.rateLimit = event.upstreamRateLimit;
           return;
         }
         if (event.type === "text" || event.type === "reasoning") {
@@ -709,7 +705,7 @@ export async function runV1Stream(
         if (firstEvent !== undefined) {
           processEvent(firstEvent);
         }
-        if (!firstDone && failed === undefined) {
+        if (!firstDone && failure.message === undefined) {
           try {
             while (true) {
               const next = await iterator.next();
@@ -717,17 +713,57 @@ export async function runV1Stream(
                 break;
               }
               processEvent(next.value);
-              if (failed !== undefined) {
+              if (failure.message !== undefined) {
                 break;
               }
             }
           } catch (error) {
-            failureRateLimit = extractUpstreamRateLimit(
+            failure.rateLimit = extractUpstreamRateLimit(
               error instanceof Error ? error : undefined,
             );
-            failed = failureRateLimit?.message ?? parseError(error).message;
-            failureSource = "exception";
+            failure.message =
+              failure.rateLimit?.message ?? parseError(error).message;
+            failure.source = "exception";
           }
+        }
+        let abortedByClient = abort.signal.aborted;
+        if (failure.source === "error-event" && !abortedByClient) {
+          const drain = async (): Promise<
+            "finish" | "closed" | "exception"
+          > => {
+            try {
+              while (!abort.signal.aborted) {
+                const next = await iterator.next();
+                if (next.done || abort.signal.aborted) {
+                  break;
+                }
+                if (next.value.type === "finish") {
+                  processEvent(next.value);
+                  return "finish";
+                }
+              }
+              return "closed";
+            } catch {
+              // Keep the original error that the client will see.
+              return "exception";
+            }
+          };
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          const deadline = new Promise<"timed-out">((resolve) => {
+            timer = setTimeout(
+              () => resolve("timed-out"),
+              STREAM_ERROR_USAGE_GRACE_MS,
+            );
+          });
+          terminalUsageDrain = await Promise.race([drain(), deadline]);
+          clearTimeout(timer);
+          abortedByClient = abort.signal.aborted;
+          if (terminalUsageDrain === "timed-out") {
+            abort.abort();
+          }
+        }
+        if (failure.message !== undefined) {
+          void iterator.return?.().catch(() => undefined);
         }
         clearInterval(heartbeat);
         // Bill what ran - even on provider error or client abort.
@@ -737,7 +773,7 @@ export async function runV1Stream(
           providerMetadata,
           providerJobId,
         );
-        if (failed !== undefined) {
+        if (failure.message !== undefined) {
           call.logger.error(`[${call.logTag}] Stream failed`, {
             model: call.model.id,
             streamFailureEvidence: {
@@ -747,12 +783,17 @@ export async function runV1Stream(
               offeredToolCount: run.tools?.length ?? 0,
               outputChars,
               usageReported: usage !== undefined,
-              aborted: abort.signal.aborted,
-              failureSource,
+              aborted: abortedByClient,
+              failureSource: failure.source,
+              terminalUsageDrain,
+              providerRequestId:
+                providerJobId && /^[a-z0-9_.:-]{1,128}$/i.test(providerJobId)
+                  ? providerJobId
+                  : null,
             },
-            error: failed,
+            error: failure.message,
           });
-          send(encoder.fail(failed, failureRateLimit, totals));
+          send(encoder.fail(failure.message, failure.rateLimit, totals));
         } else {
           send(encoder.finish(finishReason, totals));
         }
