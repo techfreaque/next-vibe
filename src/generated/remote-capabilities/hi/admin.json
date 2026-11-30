@@ -202221,7 +202221,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "सर्च क्वेरी",
-          "description": "ईमेल, बिज़नेस नाम या नोट्स से लीड छाँटने का शब्द",
+          "description": "ईमेल पते, बिज़नेस के नाम, लीड आईडी, आईपी पते या नोट्स से खोजें।",
           "columns": 6,
           "placeholder": "सर्च शब्द डालें...",
           "schema": {
@@ -373766,6 +373766,25 @@
                       },
                       "type": "boolean"
                     },
+                    "cancelAt": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "date",
+                                "coerce": true
+                              },
+                              "type": "date"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      },
+                      "type": "optional"
+                    },
                     "canceledAt": {
                       "def": {
                         "type": "nullable",
@@ -373778,6 +373797,60 @@
                         }
                       },
                       "type": "nullable"
+                    },
+                    "cancellationReason": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "enum",
+                                "entries": {
+                                  "TOO_EXPENSIVE": "enums.cancellation.tooExpensive",
+                                  "MISSING_FEATURES": "enums.cancellation.missingFeatures",
+                                  "SWITCHING_SERVICE": "enums.cancellation.switchingService",
+                                  "UNUSED": "enums.cancellation.unused",
+                                  "CUSTOMER_SERVICE": "enums.cancellation.customerService",
+                                  "TOO_COMPLEX": "enums.cancellation.tooComplex",
+                                  "LOW_QUALITY": "enums.cancellation.lowQuality",
+                                  "TECHNICAL_ISSUES": "enums.cancellation.technicalIssues",
+                                  "BAD_EXPERIENCE": "enums.cancellation.badExperience",
+                                  "OTHER": "enums.cancellation.other"
+                                }
+                              },
+                              "type": "enum",
+                              "enum": {
+                                "TOO_EXPENSIVE": "enums.cancellation.tooExpensive",
+                                "MISSING_FEATURES": "enums.cancellation.missingFeatures",
+                                "SWITCHING_SERVICE": "enums.cancellation.switchingService",
+                                "UNUSED": "enums.cancellation.unused",
+                                "CUSTOMER_SERVICE": "enums.cancellation.customerService",
+                                "TOO_COMPLEX": "enums.cancellation.tooComplex",
+                                "LOW_QUALITY": "enums.cancellation.lowQuality",
+                                "TECHNICAL_ISSUES": "enums.cancellation.technicalIssues",
+                                "BAD_EXPERIENCE": "enums.cancellation.badExperience",
+                                "OTHER": "enums.cancellation.other"
+                              },
+                              "options": [
+                                "enums.cancellation.tooExpensive",
+                                "enums.cancellation.missingFeatures",
+                                "enums.cancellation.switchingService",
+                                "enums.cancellation.unused",
+                                "enums.cancellation.customerService",
+                                "enums.cancellation.tooComplex",
+                                "enums.cancellation.lowQuality",
+                                "enums.cancellation.technicalIssues",
+                                "enums.cancellation.badExperience",
+                                "enums.cancellation.other"
+                              ]
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      },
+                      "type": "optional"
                     }
                   }
                 },
@@ -373845,6 +373918,25 @@
                     },
                     "type": "boolean"
                   },
+                  "cancelAt": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "date",
+                              "coerce": true
+                            },
+                            "type": "date"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
+                  },
                   "canceledAt": {
                     "def": {
                       "type": "nullable",
@@ -373857,6 +373949,60 @@
                       }
                     },
                     "type": "nullable"
+                  },
+                  "cancellationReason": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "TOO_EXPENSIVE": "enums.cancellation.tooExpensive",
+                                "MISSING_FEATURES": "enums.cancellation.missingFeatures",
+                                "SWITCHING_SERVICE": "enums.cancellation.switchingService",
+                                "UNUSED": "enums.cancellation.unused",
+                                "CUSTOMER_SERVICE": "enums.cancellation.customerService",
+                                "TOO_COMPLEX": "enums.cancellation.tooComplex",
+                                "LOW_QUALITY": "enums.cancellation.lowQuality",
+                                "TECHNICAL_ISSUES": "enums.cancellation.technicalIssues",
+                                "BAD_EXPERIENCE": "enums.cancellation.badExperience",
+                                "OTHER": "enums.cancellation.other"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "TOO_EXPENSIVE": "enums.cancellation.tooExpensive",
+                              "MISSING_FEATURES": "enums.cancellation.missingFeatures",
+                              "SWITCHING_SERVICE": "enums.cancellation.switchingService",
+                              "UNUSED": "enums.cancellation.unused",
+                              "CUSTOMER_SERVICE": "enums.cancellation.customerService",
+                              "TOO_COMPLEX": "enums.cancellation.tooComplex",
+                              "LOW_QUALITY": "enums.cancellation.lowQuality",
+                              "TECHNICAL_ISSUES": "enums.cancellation.technicalIssues",
+                              "BAD_EXPERIENCE": "enums.cancellation.badExperience",
+                              "OTHER": "enums.cancellation.other"
+                            },
+                            "options": [
+                              "enums.cancellation.tooExpensive",
+                              "enums.cancellation.missingFeatures",
+                              "enums.cancellation.switchingService",
+                              "enums.cancellation.unused",
+                              "enums.cancellation.customerService",
+                              "enums.cancellation.tooComplex",
+                              "enums.cancellation.lowQuality",
+                              "enums.cancellation.technicalIssues",
+                              "enums.cancellation.badExperience",
+                              "enums.cancellation.other"
+                            ]
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
                   }
                 }
               },
