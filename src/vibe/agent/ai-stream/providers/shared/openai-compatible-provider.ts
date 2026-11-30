@@ -264,6 +264,9 @@ export function createPromptEngineeredProvider(
         cfRay: upstreamError.cfRay,
         model: parsedBody.model,
         requestChars: bodyString.length,
+        providerStepEvidence: {
+          requestBytes: Buffer.byteLength(bodyString),
+        },
       });
       return upstreamErrorResponse(response, upstreamError);
     }

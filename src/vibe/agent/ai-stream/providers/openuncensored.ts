@@ -700,6 +700,10 @@ export function createOpenUncensored(
           : undefined,
         requestAborted: init?.signal?.aborted ?? false,
         retryAfter: response.headers.get("retry-after"),
+        providerStepEvidence: {
+          requestBytes:
+            typeof init?.body === "string" ? Buffer.byteLength(init.body) : null,
+        },
       });
       return upstreamErrorResponse(response, upstreamError);
     }

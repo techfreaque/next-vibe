@@ -39,6 +39,20 @@ it.each([
     "errors.providerCreditsUnavailable",
   ],
   [
+    "provider request byte limit with a balance cap",
+    "stop",
+    true,
+    'HTTP 413 {"error":{"code":"upstream_rejected_request"}}',
+    "errors.providerRequestTooLarge",
+  ],
+  [
+    "provider rejection of an image in chat history",
+    "stop",
+    false,
+    "HTTP 400 The image data could not be decoded. Send a complete base64 encoded image.",
+    "errors.providerInvalidImage",
+  ],
+  [
     "balance cap exhaustion",
     "length",
     true,

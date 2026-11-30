@@ -23,6 +23,12 @@ const UNAVAILABLE_PATTERN =
 
 const API_CREDITS_PATTERN = /\binsufficient[ _-]+api[ _-]+credits?\b/i;
 
+const REQUEST_TOO_LARGE_PATTERN =
+  /\bHTTP 413\b|\b(?:request (?:entity|body)|request payload|payload|content) too large\b|\b413[ :] *request too large\b/i;
+
+const IMAGE_DECODE_PATTERN =
+  /\bimage data (?:could not|cannot) be decoded\b|\bsend (?:a )?complete base64 encoded image\b/i;
+
 /**
  * The provider could not parse the model's tool call (NanoGPT: "Partial
  * response received, but the final tool call was malformed and was not
@@ -51,6 +57,12 @@ export function providerErrorTranslationKey(
   // the user can fix it. Used to read "The AI did not generate a response".
   if (isContextOverflowText(providerErrorText)) {
     return "errors.contextTooLong";
+  }
+  if (REQUEST_TOO_LARGE_PATTERN.test(providerErrorText)) {
+    return "errors.providerRequestTooLarge";
+  }
+  if (IMAGE_DECODE_PATTERN.test(providerErrorText)) {
+    return "errors.providerInvalidImage";
   }
   if (MALFORMED_TOOL_CALL_PATTERN.test(providerErrorText)) {
     return "errors.malformedToolCall";

@@ -579,6 +579,10 @@ export const translations = {
       "This response was blocked by the provider's content filter. Try a different model.",
     contextTooLong:
       "Too long for this model's context window. Shorten your message, start a new chat, or pick a model with a larger context window.",
+    providerRequestTooLarge:
+      "The request is too large for this provider. Shorten the conversation, remove large attachments, or switch models.",
+    providerInvalidImage:
+      "This model could not read an image in this chat. Re-upload the image as a JPEG or PNG, or start a new chat.",
     imageTooLarge:
       "This image exceeds the model’s size limit. Send a smaller image and try again.",
     malformedToolCall:

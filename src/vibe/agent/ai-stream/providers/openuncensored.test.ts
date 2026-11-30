@@ -4,8 +4,8 @@
  * reported cost. Streaming uses the final usage and serving host's tariff.
  */
 
-import { describe, expect, it, mock } from "bun:test";
 import { generateText, streamText, tool } from "ai";
+import { describe, expect, it, mock, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
@@ -21,8 +21,8 @@ import {
   readStepUpstreamCost,
   TokenAccumulator,
 } from "../repository/loop/token-accumulator";
-import { createOpenUncensored } from "./openuncensored";
 import { isJsonRecord } from "./openrouter/routing";
+import { createOpenUncensored } from "./openuncensored";
 import { takeToolCallWireEvidence } from "./shared/tool-call-delta-buffer";
 import { readOpenUncensoredCostUsd } from "./shared/upstream-cost";
 
@@ -106,6 +106,41 @@ describe("readOpenUncensoredCostUsd", () => {
 });
 
 describe("OpenUncensored chat model", () => {
+  it("records the rejected request in wire bytes and preserves HTTP 413", async () => {
+    const seen: SeenRequest[] = [];
+    const failureLogger = createEndpointLogger(false, defaultLocale);
+    const loggedError = spyOn(failureLogger, "error").mockImplementation(() => {
+      // Capture the provider log without persisting a fixture error.
+    });
+    const provider = createOpenUncensored(
+      failureLogger,
+      fakeFetch(seen, () =>
+        Response.json(
+          { error: { message: "Upstream rejected the request body" } },
+          { status: 413 },
+        ),
+      ),
+    );
+
+    await expect(
+      generateText({
+        model: provider.chat("fixture"),
+        prompt: "Écrivez une réponse.",
+        maxRetries: 0,
+      }),
+    ).rejects.toMatchObject({ statusCode: 413 });
+
+    const body = String(seen[0]?.body);
+    expect(Buffer.byteLength(body)).toBeGreaterThan(body.length);
+    expect(loggedError).toHaveBeenCalledWith(
+      "[OpenUncensored] API Error",
+      expect.objectContaining({
+        status: 413,
+        providerStepEvidence: { requestBytes: Buffer.byteLength(body) },
+      }),
+    );
+  });
+
   it("keeps wrapper input sent after an early closing brace and records wire evidence", async () => {
     const id = "ou_fixture_split_wrapper";
     const first = '{"toolName":"cortex-write"}';
@@ -794,10 +829,7 @@ describe("OpenUncensored chat model", () => {
       expect.unreachable("missing OpenUncensored GLM 5.3 route");
     }
     const modelId = BILLING_ROUTE.providerModel;
-    const body =
-      'data: {"choices":[{"index":0,"delta":{"reasoning":"partial reasoning text"}}]}\n\n' +
-      errorFrame +
-      "data: [DONE]\n\n";
+    const body = `data: {"choices":[{"index":0,"delta":{"reasoning":"partial reasoning text"}}]}\n\n${errorFrame}data: [DONE]\n\n`;
     const providerWarn = mock<typeof logger.warn>();
     const provider = createOpenUncensored(
       { ...logger, warn: providerWarn },

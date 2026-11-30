@@ -556,6 +556,10 @@ export const translations: typeof enTranslations = {
       "Ta odpowiedź została zablokowana przez filtr treści dostawcy. Spróbuj innego modelu.",
     contextTooLong:
       "Za długie dla okna kontekstu tego modelu. Skróć wiadomość, zacznij nowy czat albo wybierz model z większym oknem kontekstu.",
+    providerRequestTooLarge:
+      "Żądanie jest za duże dla tego dostawcy. Skróć rozmowę, usuń duże załączniki lub zmień model.",
+    providerInvalidImage:
+      "Ten model nie mógł odczytać obrazu w rozmowie. Prześlij go ponownie w formacie JPEG lub PNG albo rozpocznij nowy czat.",
     imageTooLarge:
       "Ten obraz jest za duży dla tego modelu. Zmniejsz go i wyślij ponownie.",
     malformedToolCall:

@@ -580,6 +580,10 @@ export const translations: typeof enTranslations = {
       "Odpoveď zablokoval filter obsahu poskytovateľa. Skús iný model.",
     contextTooLong:
       "Správa s históriou presahuje kontextové okno modelu. Skráť správu, otvor nový čet alebo vyber model s väčším kontextovým oknom.",
+    providerRequestTooLarge:
+      "Požiadavka je pre tohto poskytovateľa príliš veľká. Skráťte konverzáciu, odstráňte veľké prílohy alebo zmeňte model.",
+    providerInvalidImage:
+      "Tento model nedokázal prečítať obrázok v chate. Nahrajte ho znova vo formáte JPEG alebo PNG, prípadne začnite nový chat.",
     imageTooLarge:
       "Obrázok presahuje limit modelu. Pošli menší obrázok a skús znova.",
     malformedToolCall:

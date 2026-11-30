@@ -1,6 +1,67 @@
 import { expect, it } from "bun:test";
 
-import { summarizePromptSize, summarizePromptToolHistory } from "./prompt-size";
+import {
+  summarizePromptImages,
+  summarizePromptSize,
+  summarizePromptToolHistory,
+} from "./prompt-size";
+
+it("identifies prompt image positions, formats and lengths without retaining the inputs", () => {
+  const privateUrl = "https://example.com/private/image.png";
+  const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0]).toString("base64");
+  const summary = summarizePromptImages([
+    { role: "system", content: "Private instructions" },
+    {
+      role: "user",
+      content: [
+        { type: "text", text: "Private text" },
+        { type: "image", image: `data:image/png;base64,${jpeg}` },
+        { type: "image", image: new URL(privateUrl) },
+        {
+          type: "file",
+          mediaType: "image/webp",
+          data: Uint8Array.from([1, 2, 3]),
+        },
+        { type: "image", image: "YmFkY" },
+        { type: "image", image: privateUrl },
+        { type: "image", image: privateUrl },
+      ],
+    },
+  ]);
+
+  expect(summary.count).toBe(6);
+  expect(summary.urlCount).toBe(3);
+  expect(summary.samples).toEqual([
+    {
+      messageIndex: 1,
+      partIndex: 1,
+      encoding: "data-url",
+      declaredMediaType: "image/png",
+      detectedMediaType: "image/jpeg",
+      encodedChars: 8,
+      encodedLengthRemainder: 0,
+    },
+    { messageIndex: 1, partIndex: 2, encoding: "url" },
+    {
+      messageIndex: 1,
+      partIndex: 3,
+      encoding: "binary",
+      declaredMediaType: "image/webp",
+      byteLength: 3,
+    },
+    {
+      messageIndex: 1,
+      partIndex: 4,
+      encoding: "base64",
+      detectedMediaType: null,
+      encodedChars: 5,
+      encodedLengthRemainder: 1,
+    },
+    { messageIndex: 1, partIndex: 5, encoding: "url" },
+  ]);
+  expect(JSON.stringify(summary)).not.toContain(privateUrl);
+  expect(JSON.stringify(summary)).not.toContain(jpeg);
+});
 
 it("counts unanswered, unmatched and reused calls without exposing tool input or IDs", () => {
   const summary = summarizePromptToolHistory([

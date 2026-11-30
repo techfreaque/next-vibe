@@ -21,6 +21,7 @@ import { StreamErrorType } from "../core/constants";
 import { clearStreamingState } from "../core/stream";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
 import { endLoopNeedsAnswerStep } from "./helpers";
+import { summarizePromptImages } from "./prompt-size";
 import type { StreamLoopState } from "./state";
 import {
   producedImageFile,
@@ -367,6 +368,13 @@ export async function complete(
     outputTokens: finalOutputTokens,
     cachedInputTokens: finalCachedInputTokens,
     maxOutputTokens: state.p.ctx.creditBudgetOutputTokens,
+    completedTokenSteps: state.p.ctx.tokenStepCount,
+    waitingToolResults: state.p.ctx.pendingToolMessages.size,
+    warningCount: streamWarnings?.length ?? 0,
+    initialPromptImageCount:
+      providerFailed || finishReason === "content-filter"
+        ? summarizePromptImages(messages).count
+        : undefined,
   };
   if (finishReason === "error") {
     // The provider's error part (if any) was already logged where it arrived,
@@ -652,6 +660,8 @@ export async function complete(
           streamFailureEvidence: {
             errorMessageId,
             presentedErrorKey: errorKey,
+            providerFailureKey: providerKey,
+            sawProviderErrorPart: providerErrorText !== null,
             assistantContentChars: ctx.currentAssistantContent.length,
           },
           stepLimitReached: ctx.reachedTurnStepLimit,

@@ -591,6 +591,10 @@ export const translations: typeof enTranslations = {
       "Questa risposta è stata bloccata dal filtro dei contenuti del fornitore. Prova un modello diverso.",
     contextTooLong:
       "Troppo lungo per la finestra di contesto di questo modello. Accorcia il messaggio, avvia una nuova chat o scegli un modello con una finestra di contesto più ampia.",
+    providerRequestTooLarge:
+      "La richiesta è troppo grande per questo provider. Accorcia la conversazione, rimuovi gli allegati più grandi o cambia modello.",
+    providerInvalidImage:
+      "Questo modello non è riuscito a leggere un’immagine nella chat. Caricala di nuovo in JPEG o PNG oppure avvia una nuova chat.",
     imageTooLarge:
       "L’immagine supera il limite di dimensioni del modello. Riducila e inviala di nuovo.",
     malformedToolCall:

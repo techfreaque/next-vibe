@@ -15,6 +15,28 @@ describe("providerErrorTranslationKey", () => {
     expect(providerErrorTranslationKey("Input exceeds 3000 tokens")).toBeNull();
   });
 
+  it("distinguishes the HTTP request byte limit from a context token limit", () => {
+    expect(
+      providerErrorTranslationKey(
+        '{"error":{"code":"upstream_rejected_request","message":"Upstream returned 413 Request Entity Too Large"}}',
+      ),
+    ).toBe("errors.providerRequestTooLarge");
+    expect(
+      providerErrorTranslationKey(
+        'HTTP 413 {"error":{"code":"upstream_rejected_request"}}',
+      ),
+    ).toBe("errors.providerRequestTooLarge");
+    expect(providerErrorTranslationKey("The request took 413 ms")).toBeNull();
+  });
+
+  it("gives the user a recovery path for a provider's image decoding failure", () => {
+    expect(
+      providerErrorTranslationKey(
+        "Image not valid. The image data could not be decoded. Send a complete base64 encoded image.",
+      ),
+    ).toBe("errors.providerInvalidImage");
+  });
+
   it("overloads and outages say retry or switch", () => {
     expect(
       providerErrorTranslationKey(

@@ -103,6 +103,7 @@ import {
 import { extractMediaPrompt, onFilePart } from "./media-parts";
 import {
   isContextOverflowText,
+  summarizePromptImages,
   summarizePromptSize,
   summarizePromptToolHistory,
 } from "./prompt-size";
@@ -1317,7 +1318,7 @@ export class StreamLoop implements StreamLoopState {
             upstreamError.message,
             upstreamError.statusCode === undefined
               ? ""
-              : String(upstreamError.statusCode),
+              : `HTTP ${upstreamError.statusCode}`,
             typeof upstreamError.responseBody === "string"
               ? upstreamError.responseBody
               : "",
@@ -1333,11 +1334,8 @@ export class StreamLoop implements StreamLoopState {
       // timeouts) are outside our control and already shown to the user as an
       // error bubble - warn, so the error log stays for actual bugs.
       const transient = isTransientErrorText(errorText);
-      const promptImages = this.lastPromptMessages.flatMap((message) =>
-        message.role === "user" && Array.isArray(message.content)
-          ? message.content.filter((item) => item.type === "image")
-          : [],
-      );
+      const upstreamReason = providerErrorTranslationKey(errorText);
+      const promptImages = summarizePromptImages(this.lastPromptMessages);
       // Mid-stream error parts are NOT retried (the AI SDK's maxRetries only
       // covers the initial request) - the turn ends with an error bubble.
       // Record which upstream served it and how far the stream got so an
@@ -1363,6 +1361,17 @@ export class StreamLoop implements StreamLoopState {
             this.p.ctx.stepPricingStartedAt === undefined
               ? null
               : Date.now() - this.p.ctx.stepPricingStartedAt,
+          imageInputs: promptImages.samples,
+          requestSize:
+            upstreamError?.statusCode === 413 ||
+            upstreamReason === "errors.providerRequestTooLarge"
+              ? {
+                  ...summarizePromptSize(
+                    this.p.systemPrompt,
+                    this.lastPromptMessages,
+                  ),
+                }
+              : undefined,
         },
         initialPromptToolHistory:
           this.lastPromptStep > 0
@@ -1376,15 +1385,13 @@ export class StreamLoop implements StreamLoopState {
         upstreamContentType: upstreamError?.responseHeaders?.["content-type"],
         upstreamResponseBytes: upstreamError?.responseBody?.length,
         completedTokenSteps: this.p.ctx.tokenStepCount,
-        upstreamReason: providerErrorTranslationKey(errorText),
+        upstreamReason,
         model,
         apiProvider: this.p.modelConfig.apiProvider,
         providerModel: this.p.modelConfig.providerModel,
         offeredToolCount: Object.keys(this.p.tools ?? {}).length,
-        promptImageCount: promptImages.length,
-        promptImageUrlCount: promptImages.filter(
-          (item) => item.image instanceof URL,
-        ).length,
+        promptImageCount: promptImages.count,
+        promptImageUrlCount: promptImages.urlCount,
         threadId,
         transient,
         retried: false,
