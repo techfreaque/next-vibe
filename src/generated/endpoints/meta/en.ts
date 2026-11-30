@@ -27458,7 +27458,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Uncensored models consent",
     titleShort: "Uncensored consent",
     description:
-      "Shows whether this account or guest confirmed being 18+ and accepts unfiltered output from uncensored models. Uncensored models refuse to run until this is confirmed.",
+      "Shows whether this account or guest confirmed being 18+ and accepts output from uncensored models. Uncensored models refuse to run until this is confirmed.",
     icon: "shield-off",
     category: "ai",
     subCategory: "chatSettings",
@@ -27489,7 +27489,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Unlock uncensored models",
     titleShort: "Unlock uncensored",
     description:
-      "One-time confirmation for uncensored models: you are 18 or older and accept that they can produce offensive, false, dangerous, illegal or malicious content, with no filter. A human must confirm this, never an AI acting for them.",
+      "One-time confirmation for uncensored models: you are 18 or older and accept that they can produce offensive, false, dangerous, illegal or malicious content. A human must confirm this, never an AI acting for them.",
     icon: "shield-off",
     category: "ai",
     subCategory: "chatSettings",

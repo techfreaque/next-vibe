@@ -27543,7 +27543,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Consentimiento para usar modelos sin censura",
     titleShort: "Consentimiento para uso sin censura",
     description:
-      "Muestra si la persona titular de la cuenta o invitada confirmó que tiene al menos 18 años y acepta respuestas sin filtros. Los modelos sin censura permanecen bloqueados hasta que se confirme.",
+      "Muestra si la persona titular de la cuenta o invitada confirmó que tiene al menos 18 años y acepta respuestas sin censura. Los modelos sin censura permanecen bloqueados hasta que se confirme.",
     icon: "shield-off",
     category: "ai",
     subCategory: "chatSettings",
@@ -27574,7 +27574,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Desbloquear modelos sin censura",
     titleShort: "Desbloquear modelos",
     description:
-      "Confirma una sola vez que tienes al menos 18 años y aceptas que los modelos sin censura puedan generar contenido ofensivo, falso, peligroso, ilegal o malicioso sin aplicar filtros. Solo una persona puede dar su propio consentimiento.",
+      "Confirma una sola vez que tienes al menos 18 años y aceptas que los modelos sin censura puedan generar contenido ofensivo, falso, peligroso, ilegal o malicioso. Solo una persona puede dar su propio consentimiento.",
     icon: "shield-off",
     category: "ai",
     subCategory: "chatSettings",

@@ -27501,7 +27501,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Súhlas s používaním modelov bez cenzúry",
     titleShort: "Súhlas s modelmi bez cenzúry",
     description:
-      "Zobrazí stav potvrdenia veku aspoň 18 rokov a súhlasu s nefiltrovanými odpoveďami pre účet alebo hosťa. Modely bez cenzúry sa spustia až po potvrdení.",
+      "Zobrazí stav potvrdenia veku aspoň 18 rokov a súhlasu s odpoveďami bez cenzúry pre účet alebo hosťa. Modely bez cenzúry sa spustia až po potvrdení.",
     icon: "shield-off",
     category: "ai",
     subCategory: "chatSettings",
@@ -27532,7 +27532,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Odomknúť modely bez cenzúry",
     titleShort: "Odomknúť modely",
     description:
-      "Jednorazové potvrdenie pre modely bez cenzúry. Potvrdzujete, že máte aspoň 18 rokov a beriete na vedomie, že modely môžu bez filtrovania vytvárať urážlivý, nepravdivý, nebezpečný, nezákonný alebo škodlivý obsah. Súhlas musí potvrdiť človek osobne. AI ho nemôže potvrdiť za vás.",
+      "Jednorazové potvrdenie pre modely bez cenzúry. Potvrdzujete, že máte aspoň 18 rokov a beriete na vedomie, že modely môžu bez cenzúry vytvárať urážlivý, nepravdivý, nebezpečný, nezákonný alebo škodlivý obsah. Súhlas musí potvrdiť človek osobne. AI ho nemôže potvrdiť za vás.",
     icon: "shield-off",
     category: "ai",
     subCategory: "chatSettings",

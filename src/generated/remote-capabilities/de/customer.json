@@ -60460,7 +60460,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Inhaltsstufe",
-          "description": "Nach Inhaltspolitik filtern. Mainstream = Standard-Sicherheitsfilter. Open = weniger Einschränkungen. Uncensored = keine Filter.",
+          "description": "Nach Inhaltspolitik filtern. Mainstream = Standard-Sicherheitsfilter. Open = weniger Einschränkungen. Uncensored = keine Plattform-Zensur.",
           "placeholder": "Alle Inhaltsstufen",
           "options": [
             {
@@ -61107,7 +61107,7 @@
     "toolName": "uncensored-consent",
     "title": "Einwilligung für unzensierte Modelle",
     "titleShort": "Unzensiert-Einwilligung",
-    "description": "Zeigt, ob dieses Konto oder dieser Gast bestätigt hat, volljährig zu sein und ungefilterte Ausgaben unzensierter Modelle zu akzeptieren. Ohne Bestätigung laufen unzensierte Modelle nicht.",
+    "description": "Zeigt, ob dieses Konto oder dieser Gast bestätigt hat, volljährig zu sein und Ausgaben unzensierter Modelle zu akzeptieren. Ohne Bestätigung laufen unzensierte Modelle nicht.",
     "fields": {
       "usage": {
         "response": true

@@ -430099,7 +430099,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Livello di contenuto",
-          "description": "Filtra per politica dei contenuti. Mainstream = filtri di sicurezza standard. Aperto = meno restrizioni. Uncensored = nessun filtro.",
+          "description": "Filtra per politica dei contenuti. Mainstream = filtri di sicurezza standard. Open = meno restrizioni. Uncensored = zero censura della piattaforma.",
           "placeholder": "Tutti i livelli di contenuto",
           "options": [
             {
@@ -432841,7 +432841,7 @@
     "toolName": "uncensored-consent",
     "title": "Consenso per i modelli senza censura",
     "titleShort": "Consenso per l’uso senza censura",
-    "description": "Mostra se l’utente o l’ospite ha confermato di avere almeno 18 anni e di accettare risposte senza filtri. I modelli senza censura restano bloccati fino alla conferma.",
+    "description": "Mostra se l’utente o l’ospite ha confermato di avere almeno 18 anni e di accettare risposte senza censura. I modelli senza censura restano bloccati fino alla conferma.",
     "fields": {
       "usage": {
         "response": true

@@ -32332,7 +32332,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Úroveň obsahu",
-          "description": "Filtrovať podľa pravidiel obsahu: mainstream (bežné bezpečnostné filtre), open (menej obmedzení) alebo uncensored (bez filtrov).",
+          "description": "Filtrovať podľa pravidiel obsahu. Mainstream = bežné bezpečnostné filtre. Open = menej obmedzení. Uncensored = nulová cenzúra platformy.",
           "placeholder": "Všetky úrovne obsahu",
           "options": [
             {
@@ -32979,7 +32979,7 @@
     "toolName": "uncensored-consent",
     "title": "Súhlas s používaním modelov bez cenzúry",
     "titleShort": "Súhlas s modelmi bez cenzúry",
-    "description": "Zobrazí stav potvrdenia veku aspoň 18 rokov a súhlasu s nefiltrovanými odpoveďami pre účet alebo hosťa. Modely bez cenzúry sa spustia až po potvrdení.",
+    "description": "Zobrazí stav potvrdenia veku aspoň 18 rokov a súhlasu s odpoveďami bez cenzúry pre účet alebo hosťa. Modely bez cenzúry sa spustia až po potvrdení.",
     "fields": {
       "usage": {
         "response": true

@@ -32332,7 +32332,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Niveau de contenu",
-          "description": "Filtrer par politique de contenu. Mainstream = filtres de sécurité standard. Open = moins de restrictions. Uncensored = aucun filtre.",
+          "description": "Filtrer par politique de contenu. Mainstream = filtres de sécurité standard. Open = moins de restrictions. Uncensored = zéro censure de la plateforme.",
           "placeholder": "Tous les niveaux de contenu",
           "options": [
             {
@@ -32979,7 +32979,7 @@
     "toolName": "uncensored-consent",
     "title": "Consentement aux modèles non censurés",
     "titleShort": "Consentement non censuré",
-    "description": "Indique si ce compte ou cet invité a confirmé avoir 18 ans ou plus et accepte les réponses non filtrées des modèles non censurés. Les modèles non censurés refusent de tourner tant que ce n'est pas confirmé.",
+    "description": "Indique si ce compte ou cet invité a confirmé avoir 18 ans ou plus et accepte les réponses des modèles non censurés. Les modèles non censurés refusent de tourner tant que ce n'est pas confirmé.",
     "fields": {
       "usage": {
         "response": true

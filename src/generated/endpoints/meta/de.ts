@@ -27487,7 +27487,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Einwilligung für unzensierte Modelle",
     titleShort: "Unzensiert-Einwilligung",
     description:
-      "Zeigt, ob dieses Konto oder dieser Gast bestätigt hat, volljährig zu sein und ungefilterte Ausgaben unzensierter Modelle zu akzeptieren. Ohne Bestätigung laufen unzensierte Modelle nicht.",
+      "Zeigt, ob dieses Konto oder dieser Gast bestätigt hat, volljährig zu sein und Ausgaben unzensierter Modelle zu akzeptieren. Ohne Bestätigung laufen unzensierte Modelle nicht.",
     icon: "shield-off",
     category: "ai",
     subCategory: "chatSettings",
@@ -27518,7 +27518,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Unzensierte Modelle freischalten",
     titleShort: "Unzensiert freischalten",
     description:
-      "Einmalige Bestätigung für unzensierte Modelle: Du bist mindestens 18 und akzeptierst, dass sie beleidigende, falsche, gefährliche, illegale oder bösartige Inhalte erzeugen können, ungefiltert. Das bestätigt ein Mensch, nie eine KI in seinem Namen.",
+      "Einmalige Bestätigung für unzensierte Modelle: Du bist mindestens 18 und akzeptierst, dass sie beleidigende, falsche, gefährliche, illegale oder bösartige Inhalte erzeugen können. Das bestätigt ein Mensch, nie eine KI in seinem Namen.",
     icon: "shield-off",
     category: "ai",
     subCategory: "chatSettings",

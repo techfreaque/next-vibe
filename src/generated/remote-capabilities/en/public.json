@@ -32332,7 +32332,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Content level",
-          "description": "Filter by content policy. Mainstream = standard safety filters. Open = fewer restrictions. Uncensored = no filters.",
+          "description": "Filter by content policy. Mainstream = standard safety filters. Open = fewer restrictions. Uncensored = zero platform censorship.",
           "placeholder": "All content levels",
           "options": [
             {
@@ -32979,7 +32979,7 @@
     "toolName": "uncensored-consent",
     "title": "Uncensored models consent",
     "titleShort": "Uncensored consent",
-    "description": "Shows whether this account or guest confirmed being 18+ and accepts unfiltered output from uncensored models. Uncensored models refuse to run until this is confirmed.",
+    "description": "Shows whether this account or guest confirmed being 18+ and accepts output from uncensored models. Uncensored models refuse to run until this is confirmed.",
     "fields": {
       "usage": {
         "response": true

@@ -27457,7 +27457,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Zgoda na modele bez cenzury",
     titleShort: "Zgoda: bez cenzury",
     description:
-      "Pokazuje, czy to konto lub gość potwierdził pełnoletność i akceptuje niefiltrowane odpowiedzi modeli bez cenzury. Bez potwierdzenia te modele nie ruszą.",
+      "Pokazuje, czy to konto lub gość potwierdził pełnoletność i akceptuje niecenzurowane odpowiedzi modeli bez cenzury. Bez potwierdzenia te modele nie ruszą.",
     icon: "shield-off",
     category: "ai",
     subCategory: "chatSettings",
@@ -27488,7 +27488,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Odblokuj modele bez cenzury",
     titleShort: "Odblokuj bez cenzury",
     description:
-      "Jednorazowe potwierdzenie dla modeli bez cenzury: masz ukończone 18 lat i akceptujesz, że mogą generować obraźliwe, fałszywe, niebezpieczne, nielegalne lub złośliwe treści, bez filtra. Potwierdza to człowiek, nigdy AI w jego imieniu.",
+      "Jednorazowe potwierdzenie dla modeli bez cenzury: masz ukończone 18 lat i akceptujesz, że mogą generować obraźliwe, fałszywe, niebezpieczne, nielegalne lub złośliwe treści. Potwierdza to człowiek, nigdy AI w jego imieniu.",
     icon: "shield-off",
     category: "ai",
     subCategory: "chatSettings",

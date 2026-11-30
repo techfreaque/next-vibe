@@ -430099,7 +430099,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "Poziom treści",
-          "description": "Filtruj według polityki treści. Mainstream = standardowe filtry. Open = mniej ograniczeń. Uncensored = brak filtrów.",
+          "description": "Filtruj według polityki treści. Mainstream = standardowe filtry bezpieczeństwa. Open = mniej ograniczeń. Uncensored = zero cenzury ze strony platformy.",
           "placeholder": "Wszystkie poziomy treści",
           "options": [
             {
@@ -432841,7 +432841,7 @@
     "toolName": "uncensored-consent",
     "title": "Zgoda na modele bez cenzury",
     "titleShort": "Zgoda: bez cenzury",
-    "description": "Pokazuje, czy to konto lub gość potwierdził pełnoletność i akceptuje niefiltrowane odpowiedzi modeli bez cenzury. Bez potwierdzenia te modele nie ruszą.",
+    "description": "Pokazuje, czy to konto lub gość potwierdził pełnoletność i akceptuje niecenzurowane odpowiedzi modeli bez cenzury. Bez potwierdzenia te modele nie ruszą.",
     "fields": {
       "usage": {
         "response": true

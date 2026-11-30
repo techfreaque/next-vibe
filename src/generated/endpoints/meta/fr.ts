@@ -27570,7 +27570,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Consentement aux modèles non censurés",
     titleShort: "Consentement non censuré",
     description:
-      "Indique si ce compte ou cet invité a confirmé avoir 18 ans ou plus et accepte les réponses non filtrées des modèles non censurés. Les modèles non censurés refusent de tourner tant que ce n'est pas confirmé.",
+      "Indique si ce compte ou cet invité a confirmé avoir 18 ans ou plus et accepte les réponses des modèles non censurés. Les modèles non censurés refusent de tourner tant que ce n'est pas confirmé.",
     icon: "shield-off",
     category: "ai",
     subCategory: "chatSettings",
@@ -27601,7 +27601,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Débloquer les modèles non censurés",
     titleShort: "Débloquer le non censuré",
     description:
-      "Confirmation unique pour les modèles non censurés : vous avez 18 ans ou plus et acceptez qu'ils puissent produire des contenus offensants, faux, dangereux, illégaux ou malveillants, sans aucun filtre. Un humain doit le confirmer, jamais une IA agissant à sa place.",
+      "Confirmation unique pour les modèles non censurés : vous avez 18 ans ou plus et acceptez qu'ils puissent produire des contenus offensants, faux, dangereux, illégaux ou malveillants. Un humain doit le confirmer, jamais une IA agissant à sa place.",
     icon: "shield-off",
     category: "ai",
     subCategory: "chatSettings",
