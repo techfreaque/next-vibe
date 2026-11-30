@@ -268,3 +268,69 @@ test("HTTP media reads send a ranged GetObject and use HeadObject for bodyless r
     await server.stop(true);
   }
 });
+
+test("purge deletes remove every version and delete marker of the exact key", async () => {
+  const deletes: { key: string; versionId: string | null }[] = [];
+  const fileKey = "chat-attachments/thread-a/file-1.png";
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch(request) {
+      const url = new URL(request.url);
+      const key = decodeURIComponent(
+        url.pathname.replace(/^\/fixture-media\//, ""),
+      );
+      if (request.method === "DELETE") {
+        deletes.push({ key, versionId: url.searchParams.get("versionId") });
+        return new Response(null, { status: 204 });
+      }
+      const prefix = url.searchParams.get("prefix") ?? "";
+      // The file has an old version and a delete marker (a plain delete on a
+      // versioned bucket); the metadata key was never versioned.
+      const entries =
+        prefix === fileKey
+          ? `<Version><Key>${fileKey}</Key><VersionId>v-old</VersionId><IsLatest>false</IsLatest></Version><Version><Key>${fileKey}.bak</Key><VersionId>v-other</VersionId><IsLatest>true</IsLatest></Version><DeleteMarker><Key>${fileKey}</Key><VersionId>dm-1</VersionId><IsLatest>true</IsLatest></DeleteMarker>`
+          : "";
+      return new Response(
+        `<ListVersionsResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>fixture-media</Name><Prefix>${prefix}</Prefix><IsTruncated>false</IsTruncated>${entries}</ListVersionsResult>`,
+        { headers: { "Content-Type": "application/xml" } },
+      );
+    },
+  });
+  void mock.module("../../env", () => ({
+    agentEnv: {
+      CHAT_STORAGE_TYPE: "s3",
+      S3_ENDPOINT: server.url.origin,
+      S3_REGION: "us-east-1",
+      S3_BUCKET: "fixture-media",
+      S3_ACCESS_KEY_ID: "fixture-access-key",
+      S3_SECRET_ACCESS_KEY: "fixture-secret-key",
+    },
+  }));
+  try {
+    const { S3StorageAdapter } = await import("./s3-adapter");
+    const adapter = new S3StorageAdapter();
+    const file = {
+      id: "file-1",
+      threadId: "thread-a",
+      filename: "file-1.png",
+      originalFilename: "x.png",
+      mimeType: "image/png",
+      size: 1,
+      uploadedAt: new Date("2026-01-01T00:00:00Z"),
+    };
+    await adapter.deleteFileContent(file);
+    await adapter.deleteFileMetadata(file);
+    expect(deletes).toEqual([
+      { key: fileKey, versionId: "v-old" },
+      { key: fileKey, versionId: "dm-1" },
+      // Nothing listed: one plain (idempotent) delete.
+      {
+        key: "chat-attachments/thread-a/.metadata/file-1.json",
+        versionId: null,
+      },
+    ]);
+  } finally {
+    await server.stop(true);
+  }
+});

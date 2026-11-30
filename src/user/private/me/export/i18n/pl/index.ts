@@ -28,6 +28,16 @@ export const translations: typeof enTranslations = {
       contents: "Zawartość",
       records: "rekordów",
       note: "Pełne szczegóły są w pliku JSON. Eksport zawiera tylko dane powiązane z Twoim kontem.",
+      files: "Pliki",
+      filesNone: "Brak zapisanych plików.",
+      filesCount: "Plików: {{count}} (przesłane i wygenerowane media).",
+      filesLinks:
+        "Linki do pobrania działają, gdy jesteś zalogowany na to konto. Nie wygasają i nie da się ich udostępnić: serwer sprawdza logowanie przy każdym pobraniu.",
+      filesTruncated:
+        "Lista obejmuje tylko {{max}} najnowszych plików. Po pełne archiwum napisz do wsparcia.",
+      filesIncomplete:
+        "Część odczytów z magazynu się nie powiodła, więc na liście może brakować plików. Uruchom eksport ponownie później.",
+      filesMore: "Kolejne pliki ({{count}}) znajdziesz w pliku JSON.",
     },
     widget: {
       intro:

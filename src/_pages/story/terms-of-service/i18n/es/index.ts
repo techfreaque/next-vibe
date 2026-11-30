@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "En esta página",
   printButton: "Imprimir",
   title: "Condiciones del servicio",
-  lastUpdated: "Última actualización: 24 de noviembre de 2026",
+  lastUpdated: "Última actualización: 30 de noviembre de 2026",
   bindingVersionNotice:
     "Esta traducción se facilita a título informativo. La versión en alemán es la jurídicamente vinculante.",
   introduction:
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       billing: {
         title: "Facturación",
         content:
-          "Las suscripciones se facturan cada mes o cada año. Los planes anuales reciben sus créditos mensuales cada mes. Los paquetes de créditos son recargas puntuales para quienes tienen una suscripción activa y nunca vencen. Aceptamos tarjetas, PayPal, Apple Pay y Google Pay mediante Stripe, y criptomonedas mediante NowPayments.",
+          "Las suscripciones se facturan cada mes o cada año. Los planes anuales reciben sus créditos mensuales cada mes. Los paquetes de créditos son recargas puntuales para quienes tienen una suscripción activa y nunca vencen. Los nuevos pagos con tarjeta se gestionan a través de Whop y los pagos con criptomonedas a través de NOWPayments. Las suscripciones contratadas anteriormente a través de Stripe siguen facturándose por Stripe hasta que finalicen o se cambien.",
       },
       cancellation: {
         title: "Cancelación",
@@ -135,6 +135,28 @@ export const translations: typeof enTranslations = {
             "Intentar acceder a la plataforma sin autorización o comprometer su funcionamiento",
         },
       },
+    },
+    illegalUse: {
+      title: "Uso ilegal y personas reales",
+      stance:
+        "No añadimos filtros de contenido ni mecanismos de rechazo propios. Eres una persona adulta y decides qué preguntas, lees y creas. Se permite el contenido ofensivo, provocador o polémico siempre que sea legal. Eres responsable de lo que generas y de lo que haces con ello, en particular cuando lo publicas.",
+      intro:
+        "Algunos usos son ilegales con independencia de cómo se comporte un modelo. Están prohibidos en {{appName}}:",
+      items: {
+        csam: "Representaciones sexuales de menores en cualquier forma, incluidas las dibujadas, ficticias o generadas por IA.",
+        intimate:
+          "Imágenes, videos o audios íntimos o sexuales de una persona real e identificable sin su consentimiento, incluidos los deepfakes.",
+        deepfakes:
+          "Deepfakes o clones de voz de personas reales que se hacen pasar por auténticos para engañar, difamar, acosar o chantajear.",
+        impersonation:
+          "Suplantar a personas, empresas o autoridades reales para cometer fraudes, phishing u otros engaños.",
+        otherLaw:
+          "Cualquier otro uso que infrinja la ley aplicable a ti o a nosotros, por ejemplo la incitación a la violencia.",
+      },
+      labelling:
+        "Si publicas imágenes, videos o audios realistas generados o alterados por IA de personas, lugares o hechos reales, indica que han sido generados por IA cuando la ley lo exija (por ejemplo, conforme al artículo 50 del Reglamento de IA de la UE).",
+      enforcement:
+        "Si tenemos conocimiento de un uso de este tipo, podemos retirar el contenido y cerrar la cuenta sin previo aviso. Cuando la ley lo exija, en particular en el caso de material de abuso sexual infantil, lo denunciamos a las autoridades.",
     },
     aiOutput: {
       title: "Resultados generados por IA",

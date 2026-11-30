@@ -770,6 +770,7 @@ export const translations: typeof enTranslations = {
       imprint: "Identifikačné údaje prevádzkovateľa",
       privacyPolicy: "Ochrana osobných údajov",
       termsOfService: "Podmienky používania",
+      dataProcessingAgreement: "Zmluva o spracúvaní (DPA)",
     },
     legal: {
       title: "Právne informácie",

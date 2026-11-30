@@ -5,7 +5,7 @@ import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
 import { Shield } from "next-vibe/ui/components/icons/Shield";
 import { Li } from "next-vibe/ui/components/li";
-import { ExternalLink } from "next-vibe/ui/components/link";
+import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
 import { Ul } from "next-vibe/ui/components/ul";
@@ -23,7 +23,7 @@ import {
 } from "../_shared/legal";
 import { PrintButton } from "../_shared/print-button";
 import { scopedTranslation } from "./i18n";
-import { PROCESSOR_GROUPS } from "./processors";
+import { isRequestProcessor, PROCESSOR_GROUPS } from "./processors";
 
 interface Props {
   params: Promise<{ locale: CountryLanguage }>;
@@ -144,6 +144,17 @@ export function TanstackPage({
           ),
         },
         {
+          id: "hosting",
+          title: t("sections.hosting.title"),
+          content: (
+            <>
+              <LegalP>{t("sections.hosting.servers")}</LegalP>
+              <LegalP>{t("sections.hosting.replica")}</LegalP>
+              <LegalP>{t("sections.hosting.email")}</LegalP>
+            </>
+          ),
+        },
+        {
           id: "disclosure",
           title: t("sections.disclosure.title"),
           content: (
@@ -151,7 +162,16 @@ export function TanstackPage({
               <LegalP>{t("sections.disclosure.description")}</LegalP>
               <LegalH3>{t("sections.businessTransfers.title")}</LegalH3>
               <LegalP>{t("sections.businessTransfers.description")}</LegalP>
-              <LegalH3>{t("sections.thirdParty.title")}</LegalH3>
+              <LegalH3>{t("sections.legal.title")}</LegalH3>
+              <LegalP>{t("sections.legal.description")}</LegalP>
+            </>
+          ),
+        },
+        {
+          id: "third-party-services",
+          title: t("sections.thirdParty.title"),
+          content: (
+            <>
               <LegalP>{t("sections.thirdParty.description")}</LegalP>
               <LegalP>{t("sections.thirdParty.aiNotice")}</LegalP>
               <LegalP>{t("sections.thirdParty.transfers")}</LegalP>
@@ -194,6 +214,18 @@ export function TanstackPage({
                             )}
                           </Span>
                         </Div>
+                        {isRequestProcessor(processor.id) && (
+                          <Div className="mt-1 grid gap-x-4 gap-y-1 sm:grid-cols-[9rem_minmax(0,1fr)]">
+                            <Span className="font-medium text-foreground">
+                              {t("sections.thirdParty.labels.training")}
+                            </Span>
+                            <Span>
+                              {t(
+                                `sections.thirdParty.providers.${processor.id}.training`,
+                              )}
+                            </Span>
+                          </Div>
+                        )}
                         <ExternalLink
                           href={processor.privacyUrl}
                           target="_blank"
@@ -207,15 +239,49 @@ export function TanstackPage({
                   </Ul>
                 </Div>
               ))}
-              <LegalH3>{t("sections.legal.title")}</LegalH3>
-              <LegalP>{t("sections.legal.description")}</LegalP>
+            </>
+          ),
+        },
+        {
+          id: "ai-training",
+          title: t("sections.training.title"),
+          content: (
+            <>
+              <LegalP>{t("sections.training.ours")}</LegalP>
+              <LegalP>{t("sections.training.providers")}</LegalP>
+              <LegalP>{t("sections.training.optOut")}</LegalP>
+            </>
+          ),
+        },
+        {
+          id: "retention",
+          title: t("sections.retention.title"),
+          content: (
+            <>
+              <LegalP>{t("sections.retention.description")}</LegalP>
+              <LegalList
+                items={[
+                  t("sections.retention.items.account"),
+                  t("sections.retention.items.deletion"),
+                  t("sections.retention.items.backups"),
+                  t("sections.retention.items.guestMedia"),
+                  t("sections.retention.items.leads"),
+                  t("sections.retention.items.logs"),
+                  t("sections.retention.items.billing"),
+                ]}
+              />
             </>
           ),
         },
         {
           id: "security",
           title: t("sections.security.title"),
-          content: <LegalP>{t("sections.security.description")}</LegalP>,
+          content: (
+            <>
+              <LegalP>{t("sections.security.description")}</LegalP>
+              <LegalP>{t("sections.security.certificates")}</LegalP>
+            </>
+          ),
         },
         {
           id: "your-rights",
@@ -230,8 +296,35 @@ export function TanstackPage({
                   t("sections.rights.items.deletion"),
                   t("sections.rights.items.objection"),
                   t("sections.rights.items.portability"),
+                  t("sections.rights.items.complaint"),
                 ]}
               />
+              <LegalP>
+                {t("sections.rights.request")}{" "}
+                <ExternalLink
+                  href={`mailto:${supportEmail}`}
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  {supportEmail}
+                </ExternalLink>
+              </LegalP>
+            </>
+          ),
+        },
+        {
+          id: "business-customers",
+          title: t("sections.business.title"),
+          content: (
+            <>
+              <LegalP>{t("sections.business.description", { appName })}</LegalP>
+              <LegalP>
+                <Link
+                  href={`/${locale}/story/dpa`}
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  {t("sections.business.link")}
+                </Link>
+              </LegalP>
             </>
           ),
         },

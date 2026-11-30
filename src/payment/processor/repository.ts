@@ -217,7 +217,8 @@ export class PaymentProcessorRepository {
       db
         .select({
           id: paymentTransactions.id,
-          userId: paymentTransactions.userId,
+          // Inner join on users: only rows of existing accounts.
+          userId: users.id,
           userEmail: users.email,
           amount: paymentTransactions.amount,
           currency: paymentTransactions.currency,

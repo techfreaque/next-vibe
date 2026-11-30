@@ -28,6 +28,16 @@ export const translations: typeof enTranslations = {
       contents: "Inhalt",
       records: "Datensätze",
       note: "Alle Details stehen in der JSON-Datei. Der Export enthält nur Daten, die zu deinem Konto gehören.",
+      files: "Dateien",
+      filesNone: "Keine gespeicherten Dateien.",
+      filesCount: "{{count}} Dateien (Uploads und generierte Medien).",
+      filesLinks:
+        "Die Download-Links funktionieren, solange du in diesem Konto angemeldet bist. Sie laufen nicht ab und lassen sich nicht teilen: Der Server prüft bei jedem Download deine Anmeldung.",
+      filesTruncated:
+        "Nur die neuesten {{max}} Dateien sind aufgeführt. Für ein vollständiges Archiv wende dich an den Support.",
+      filesIncomplete:
+        "Einige Speicherzugriffe sind fehlgeschlagen, daher kann die Liste unvollständig sein. Starte den Export später erneut.",
+      filesMore: "{{count}} weitere Dateien stehen in der JSON-Datei.",
     },
     widget: {
       intro:

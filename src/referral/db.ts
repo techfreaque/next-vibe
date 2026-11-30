@@ -111,9 +111,13 @@ export const referralEarnings = pgTable(
     earnerUserId: uuid("earner_user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    sourceUserId: uuid("source_user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    /**
+     * The referred buyer. Null once their account is deleted: the earner keeps
+     * the commission record (it backs credits/payouts already granted).
+     */
+    sourceUserId: uuid("source_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
     transactionId: uuid("transaction_id")
       .notNull()
       .references(() => paymentTransactions.id, { onDelete: "cascade" }),
@@ -153,9 +157,8 @@ export const referralEarnings = pgTable(
  */
 export const payoutRequests = pgTable("payout_requests", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
+  /** Null once the account is deleted: payouts are bookkeeping records. */
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
   amountCents: integer("amount_cents").notNull(),
   currency: text("currency", { enum: PayoutCurrencyDB }).notNull(),
   status: text("status", { enum: PayoutStatusDB })

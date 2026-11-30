@@ -421,7 +421,7 @@ export class StripeAdminToolsImpl implements StripeAdminTools {
             ? data.reason
             : "requested_by_customer",
         metadata: {
-          userId: transaction.userId,
+          ...(transaction.userId ? { userId: transaction.userId } : {}),
           adminId: userId,
           transactionId: data.transactionId,
         },

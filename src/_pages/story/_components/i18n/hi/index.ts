@@ -747,6 +747,7 @@ export const translations: typeof enTranslations = {
       imprint: "कानूनी जानकारी",
       privacyPolicy: "प्राइवेसी पॉलिसी",
       termsOfService: "सेवा की शर्तें",
+      dataProcessingAgreement: "डेटा प्रोसेसिंग अनुबंध (DPA)",
     },
     legal: {
       title: "कानूनी",

@@ -753,6 +753,7 @@ export const translations = {
       imprint: "Legal Notice",
       privacyPolicy: "Privacy Policy",
       termsOfService: "Terms of Service",
+      dataProcessingAgreement: "Data Processing Agreement",
     },
     legal: {
       title: "Legal",

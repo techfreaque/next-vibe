@@ -8,8 +8,11 @@ import "server-only";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { DEFAULT_CHAT_MODEL_SELECTION } from "next-vibe/agent/ai-stream/constants";
 import { getBestChatModel } from "next-vibe/agent/ai-stream/models";
+import { chatThreads } from "next-vibe/agent/chat/db";
 import { formatSkillId } from "next-vibe/agent/chat/slugify";
+import { enqueueStoragePurge } from "next-vibe/agent/chat/storage/storage-purge/enqueue";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import { studioGenerations } from "next-vibe/agent/media-studio/db";
 import { getModelDisplayName } from "next-vibe/agent/models/all-models";
 import { modelProviders } from "next-vibe/agent/models/models";
 import { customSkills } from "next-vibe/agent/skills/db";
@@ -32,6 +35,7 @@ import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import { UserDetailLevel } from "next-vibe/identity/user/enum";
 import { UserRepository } from "next-vibe/identity/user/repository";
+import { pseudonymiseUserInErrorLogs } from "next-vibe/logger/error-monitor/pseudonymise";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { contacts } from "../../../contact/db";
@@ -652,7 +656,7 @@ export class UserProfileRepository {
 
       // 2. All DB work in ONE transaction: either the account is fully gone
       //    or nothing changed.
-      await withTransaction(logger, async (tx) => {
+      const erasure = await withTransaction(logger, async (tx) => {
         // Prevent a concurrent conversion from adding a link before deletion.
         await tx
           .select({ id: users.id })
@@ -668,6 +672,19 @@ export class UserProfileRepository {
           .from(userLeadLinks)
           .where(eq(userLeadLinks.userId, userId));
         const linkedLeadIds = linkedLeadRows.map((r) => r.leadId);
+        const convertedLeadRows = await tx
+          .select({ id: leads.id })
+          .from(leads)
+          .where(eq(leads.convertedUserId, userId));
+        const ownLeadIds = [
+          ...new Set([...linkedLeadIds, ...convertedLeadRows.map((r) => r.id)]),
+        ];
+        // Thread namespaces in storage: the rows cascade with the user, the
+        // files do not.
+        const ownThreadRows = await tx
+          .select({ id: chatThreads.id })
+          .from(chatThreads)
+          .where(eq(chatThreads.userId, userId));
         const linkedConditions = [eq(leads.convertedUserId, userId)];
         if (linkedLeadIds.length > 0) {
           linkedConditions.push(inArray(leads.id, linkedLeadIds));
@@ -716,6 +733,30 @@ export class UserProfileRepository {
             updatedAt: new Date(),
           })
           .where(or(...journeyConditions));
+
+        // Studio generations made while signed out (incognito) belong to the
+        // person's leads, which survive scrubbed: drop them with their files.
+        // Account-owned studio rows cascade with the user.
+        if (ownLeadIds.length > 0) {
+          await tx
+            .delete(studioGenerations)
+            .where(inArray(studioGenerations.leadId, ownLeadIds));
+        }
+
+        // Stored files (S3/MinIO, local disk) are outside the DB: queue their
+        // deletion in this transaction; the storage-purge cron deletes every
+        // file in the user's thread namespaces, every file they uploaded
+        // (uploadedBy) and every file of their leads (leadId), with retries.
+        const purgeJobId = await enqueueStoragePurge(tx, {
+          reason: "accountDeletion",
+          userId,
+          leadIds: ownLeadIds,
+          threadIds: ownThreadRows.map((r) => r.id),
+        });
+
+        // Error logs stay for diagnosis (180 days) but stop pointing at the
+        // account: every copy of its id becomes one random pseudonym.
+        const errorLogResult = await pseudonymiseUserInErrorLogs(tx, userId);
 
         // Contact-form messages carry name/email/free text: scrub, keep row.
         const contactConditions = [eq(contacts.userId, userId)];
@@ -778,11 +819,24 @@ export class UserProfileRepository {
           .set({ processedByUserId: null })
           .where(eq(payoutRequests.processedByUserId, userId));
 
-        // Delete user — all remaining FK constraints use ON DELETE cascade.
+        // Delete user: the remaining FK constraints cascade, except the
+        // payment records (transactions, refunds, disputes, invoices, payout
+        // requests, referral earnings by source) which are ON DELETE SET NULL:
+        // tax law requires keeping them for 8 years (§ 147 AO, § 14b UStG;
+        // see TAX_RECORD_RETENTION in src/payment/db.ts), so they stay,
+        // unlinked from the account.
         await tx.delete(users).where(eq(users.id, userId));
+
+        return {
+          purgeJobId,
+          threadNamespaces: ownThreadRows.length,
+          leads: ownLeadIds.length,
+          errorLogRows: errorLogResult.errorLogRows,
+          errorLogDailyRows: errorLogResult.dailyRows,
+        };
       });
 
-      logger.debug("Successfully deleted user account", { userId });
+      logger.info("Deleted user account", { userId, ...erasure });
 
       return success({
         exists: true,

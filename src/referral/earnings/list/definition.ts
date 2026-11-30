@@ -94,7 +94,7 @@ export const { GET } = createEndpoint({
             id: z.string(),
             earnerUserId: z.string(),
             earnerName: z.string().nullable().optional(),
-            sourceUserId: z.string(),
+            sourceUserId: z.string().nullable(),
             transactionId: z.string(),
             level: z.coerce.number(),
             amountCents: z.coerce.number(),

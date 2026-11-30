@@ -126,7 +126,10 @@ export async function resolveRecognizedPackRefund(
     .innerJoin(creditWallets, eq(creditWallets.id, creditPacks.walletId))
     .where(
       and(
-        eq(creditWallets.userId, transaction.userId),
+        // Deleted account: the payment row is kept unlinked (tax records).
+        transaction.userId === null
+          ? sql`false`
+          : eq(creditWallets.userId, transaction.userId),
         eq(creditPacks.type, CreditPackType.PERMANENT),
         sql`${creditPacks.metadata}->>'sessionId' = ${providerSessionId}`,
       ),

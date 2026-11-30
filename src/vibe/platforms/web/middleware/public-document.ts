@@ -19,6 +19,7 @@ const publicPages = new Set([
   "story/abliterated-ai-chat",
   "story/about-us",
   "story/business",
+  "story/dpa",
   "story/blog",
   "story/careers",
   "story/earn",

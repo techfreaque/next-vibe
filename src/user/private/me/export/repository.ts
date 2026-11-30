@@ -12,13 +12,15 @@
 
 import "server-only";
 
-import { eq, getTableColumns, inArray, or } from "drizzle-orm";
+import { desc, eq, getTableColumns, inArray, or } from "drizzle-orm";
 import {
   chatFolders,
   chatMessages,
   chatThreads,
 } from "next-vibe/agent/chat/db";
+import { getStorageAdapter } from "next-vibe/agent/chat/storage";
 import { cortexNodes } from "next-vibe/agent/cortex/db";
+import { studioGenerations } from "next-vibe/agent/media-studio/db";
 import { customSkills } from "next-vibe/agent/skills/db";
 import { chatFavorites } from "next-vibe/agent/skills/favorites/db";
 import {
@@ -47,6 +49,12 @@ import {
 } from "../../../../referral/db";
 import { subscriptions } from "../../../../subscription/db";
 import type { ExportMyDataResponseOutput } from "./definition";
+import {
+  collectExportFiles,
+  EXPORT_FILE_CAP,
+  EXPORT_NAMESPACE_CAP,
+  type ExportFilesResult,
+} from "./files";
 import type { ExportMyDataT } from "./i18n";
 
 const {
@@ -69,6 +77,19 @@ void [
   omitPassword,
   omitTwoFactorSecret,
 ];
+
+/** Links listed in the Markdown summary; the JSON carries every file. */
+const MARKDOWN_FILE_LINKS = 200;
+
+function formatBytes(size: number): string {
+  if (size < 1024) {
+    return `${size} B`;
+  }
+  if (size < 1024 * 1024) {
+    return `${(size / 1024).toFixed(1)} KB`;
+  }
+  return `${(size / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export class ExportMyDataRepository {
   static async exportMyData(
@@ -133,6 +154,9 @@ export class ExportMyDataRepository {
         contactRows,
         leadRows,
         journeys,
+        studioRows,
+        recentThreadIds,
+        linkedLeadRows,
       ] = await Promise.all([
         db.select().from(userRoles).where(eq(userRoles.userId, userId)),
         db.select().from(userAddresses).where(eq(userAddresses.userId, userId)),
@@ -213,7 +237,36 @@ export class ExportMyDataRepository {
               inArray(growthJourneys.leadId, linkedLeadIds),
             ),
           ),
+        db
+          .select()
+          .from(studioGenerations)
+          .where(
+            or(
+              eq(studioGenerations.userId, userId),
+              inArray(studioGenerations.leadId, linkedLeadIds),
+            ),
+          )
+          .orderBy(desc(studioGenerations.createdAt)),
+        // Newest threads first; one extra row detects the namespace cap.
+        db
+          .select({ id: chatThreads.id })
+          .from(chatThreads)
+          .where(eq(chatThreads.userId, userId))
+          .orderBy(desc(chatThreads.updatedAt))
+          .limit(EXPORT_NAMESPACE_CAP + 1),
+        db
+          .select({ id: userLeadLinks.leadId })
+          .from(userLeadLinks)
+          .where(eq(userLeadLinks.userId, userId)),
       ]);
+
+      const storedFiles = await ExportMyDataRepository.collectFiles({
+        userId,
+        recentThreadIds: recentThreadIds.map((row) => row.id),
+        leadIds: linkedLeadRows.map((row) => row.id),
+        studioUrls: studioRows.flatMap((row) => (row.url ? [row.url] : [])),
+        logger,
+      });
 
       const generatedAt = new Date();
       const sections = {
@@ -238,10 +291,18 @@ export class ExportMyDataRepository {
         contactMessages: contactRows,
         leads: leadRows,
         attribution: journeys,
+        studioGenerations: studioRows,
+        files: storedFiles.files,
       };
 
       const json = JSON.stringify(
-        { exportedAt: generatedAt.toISOString(), userId, ...sections },
+        {
+          exportedAt: generatedAt.toISOString(),
+          userId,
+          filesListComplete: storedFiles.complete,
+          filesListTruncated: storedFiles.truncated,
+          ...sections,
+        },
         null,
         2,
       );
@@ -263,6 +324,7 @@ export class ExportMyDataRepository {
           ([name, rows]) => `- ${name}: ${rows.length} ${t("get.md.records")}`,
         ),
         "",
+        ...ExportMyDataRepository.filesMarkdown(storedFiles, t),
         t("get.md.note"),
         "",
       ];
@@ -283,5 +345,76 @@ export class ExportMyDataRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  /** Stored files, bounded; storage failures mark the list incomplete. */
+  private static async collectFiles(params: {
+    userId: string;
+    recentThreadIds: string[];
+    leadIds: string[];
+    studioUrls: string[];
+    logger: EndpointLogger;
+  }): Promise<ExportFilesResult> {
+    try {
+      return await collectExportFiles({
+        userId: params.userId,
+        ownThreadIds: params.recentThreadIds.slice(0, EXPORT_NAMESPACE_CAP),
+        namespacesTruncated:
+          params.recentThreadIds.length > EXPORT_NAMESPACE_CAP,
+        leadIds: params.leadIds,
+        studioUrls: params.studioUrls,
+        adapter: getStorageAdapter(),
+        logger: params.logger,
+      });
+    } catch (error) {
+      params.logger.error(
+        "Data export: collecting files failed",
+        parseError(error),
+        {
+          userId: params.userId,
+        },
+      );
+      return { files: [], truncated: false, complete: false };
+    }
+  }
+
+  private static filesMarkdown(
+    stored: ExportFilesResult,
+    t: ExportMyDataT,
+  ): string[] {
+    const lines = [
+      `## ${t("get.md.files")}`,
+      "",
+      stored.files.length === 0
+        ? t("get.md.filesNone")
+        : t("get.md.filesCount", { count: stored.files.length }),
+      "",
+    ];
+    if (stored.truncated) {
+      lines.push(t("get.md.filesTruncated", { max: EXPORT_FILE_CAP }), "");
+    }
+    if (!stored.complete) {
+      lines.push(t("get.md.filesIncomplete"), "");
+    }
+    if (stored.files.length === 0) {
+      return lines;
+    }
+    lines.push(t("get.md.filesLinks"), "");
+    for (const file of stored.files.slice(0, MARKDOWN_FILE_LINKS)) {
+      const label = (file.originalFilename || file.filename).replace(
+        /[[\]\\]/g,
+        "",
+      );
+      const day = file.uploadedAt ? `, ${file.uploadedAt.slice(0, 10)}` : "";
+      lines.push(
+        `- [${label}](${file.downloadUrl}) (${file.mimeType}, ${formatBytes(file.size)}${day})`,
+      );
+    }
+    const rest = stored.files.length - MARKDOWN_FILE_LINKS;
+    if (rest > 0) {
+      lines.push("", t("get.md.filesMore", { count: rest }));
+    }
+    lines.push("");
+    return lines;
   }
 }

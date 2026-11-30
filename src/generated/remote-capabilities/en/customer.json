@@ -10797,9 +10797,15 @@
                     },
                     "sourceUserId": {
                       "def": {
-                        "type": "string"
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string"
+                          },
+                          "type": "string"
+                        }
                       },
-                      "type": "string"
+                      "type": "nullable"
                     },
                     "transactionId": {
                       "def": {
@@ -11016,9 +11022,15 @@
                   },
                   "sourceUserId": {
                     "def": {
-                      "type": "string"
+                      "type": "nullable",
+                      "innerType": {
+                        "def": {
+                          "type": "string"
+                        },
+                        "type": "string"
+                      }
                     },
-                    "type": "string"
+                    "type": "nullable"
                   },
                   "transactionId": {
                     "def": {

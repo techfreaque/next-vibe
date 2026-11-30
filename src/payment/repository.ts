@@ -1242,14 +1242,18 @@ export class PaymentRepository {
         });
       }
 
-      // Look up user's locale from DB - the transaction userId is the source of truth
-      const [userRecord] = await db
-        .select({ locale: users.locale })
-        .from(users)
-        .where(eq(users.id, transaction.userId))
-        .limit(1);
+      // Look up user's locale from DB - the transaction userId is the source of truth.
+      // Null once the account was deleted (the row is kept for tax records).
+      const transactionUserId = transaction.userId;
+      const [userRecord] = transactionUserId
+        ? await db
+            .select({ locale: users.locale })
+            .from(users)
+            .where(eq(users.id, transactionUserId))
+            .limit(1)
+        : [];
 
-      if (!userRecord) {
+      if (!userRecord || !transactionUserId) {
         logger.warn(
           "User not found for transaction - cannot process checkout",
           {
@@ -1378,7 +1382,7 @@ export class PaymentRepository {
           await import("@/leads/growth/repository");
         const { FunnelStep, PaidKind } = await import("@/leads/growth/enum");
         await GrowthJourneyRepository.markStep(
-          { userId: transaction.userId },
+          { userId: transactionUserId },
           FunnelStep.PAID,
           logger,
           type === "subscription" ? PaidKind.SUBSCRIPTION : PaidKind.PACK,
@@ -1448,7 +1452,7 @@ export class PaymentRepository {
           const { ReferralRepository } = await import("../referral/repository");
           await ReferralRepository.applyReferralPayoutOnPayment(
             transaction.id,
-            transaction.userId,
+            transactionUserId,
             revenueUsdCents,
             logger,
             userLocale,

@@ -61,6 +61,7 @@ export const SITEMAP_STATIC_PATHS: readonly string[] = [
   "/story/imprint",
   "/story/privacy-policy",
   "/story/terms-of-service",
+  "/story/dpa",
   "/docs/api",
   "/subscription/overview",
   "/help",

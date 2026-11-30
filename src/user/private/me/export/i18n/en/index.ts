@@ -26,6 +26,16 @@ export const translations = {
       contents: "Contents",
       records: "records",
       note: "Full details are in the JSON file. This export only contains data tied to your account.",
+      files: "Files",
+      filesNone: "No stored files.",
+      filesCount: "{{count}} files (uploads and generated media).",
+      filesLinks:
+        "Download links open while you are signed in to this account. They do not expire and are not shareable: the server checks your login on every download.",
+      filesTruncated:
+        "Only the newest {{max}} files are listed. Contact support for a full archive.",
+      filesIncomplete:
+        "Some storage reads failed, so this list may miss files. Run the export again later.",
+      filesMore: "{{count}} more files are listed in the JSON file.",
     },
     widget: {
       intro:

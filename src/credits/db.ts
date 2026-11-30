@@ -208,7 +208,8 @@ export interface TransferMetadata {
 }
 
 export interface ReferralEarningMetadata {
-  sourceUserId: string;
+  /** Absent once the referred buyer deleted their account. */
+  sourceUserId?: string;
   sourceUserEmail?: string;
   transactionId: string;
   commissionPercent: number;

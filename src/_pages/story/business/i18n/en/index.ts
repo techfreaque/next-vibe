@@ -229,6 +229,8 @@ export const translations = {
     terminalTitle: "Start your instance",
     guide: "Full self-hosting guide",
     developers: "Build your own modules",
+    dpaIntro: "Using our hosted version with customer or employee data?",
+    dpaLink: "Data processing agreement (Art. 28 GDPR)",
   },
   code: {
     copy: "Copy",

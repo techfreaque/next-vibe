@@ -22,7 +22,11 @@ import { ExportMyDataRepository } from "./repository";
 
 const exportSchema = z.record(
   z.string(),
-  z.union([z.string(), z.array(z.record(z.string(), z.json()))]),
+  z.union([
+    z.string(),
+    z.boolean(),
+    z.array(z.record(z.string(), z.json())),
+  ]),
 );
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -105,6 +109,8 @@ describe("ExportMyDataRepository.exportMyData", () => {
       "newsletter",
       "leads",
       "attribution",
+      "studioGenerations",
+      "files",
     ]) {
       expect(Array.isArray(parsed[key])).toBe(true);
     }
@@ -113,6 +119,8 @@ describe("ExportMyDataRepository.exportMyData", () => {
     expect(parsed.account[0]).not.toHaveProperty("twoFactorSecret");
     expect(result.data.markdown).toContain(`export-b-${stamp}@example.com`);
     expect(result.data.jsonFilename).toMatch(/\.json$/);
+    expect(typeof parsed.filesListComplete).toBe("boolean");
+    expect(result.data.markdown).toContain(`## ${t("get.md.files")}`);
   });
 
   it("rejects public callers", async () => {

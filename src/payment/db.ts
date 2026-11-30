@@ -1,6 +1,24 @@
 /**
  * Payment database schema
  * Defines the database tables and schemas for payment-related data
+ *
+ * TAX_RECORD_RETENTION: payment transactions, refunds, disputes and invoices
+ * (with their lines and receipts) are bookkeeping records (Buchungsbelege,
+ * § 147 Abs. 1 Nr. 4 AO) and invoices (§ 14b Abs. 1 UStG). Both must be kept
+ * for 8 years from the end of the calendar year they were created in (cut from
+ * 10 years by the Viertes Buerokratieentlastungsgesetz, in force since
+ * 2025-01-01; books and annual statements under § 147 Abs. 1 Nr. 1 AO stay at
+ * 10 years). So deleting an account must NOT delete them: their `userId` is
+ * `ON DELETE SET NULL`: deleting the account unlinks them (pseudonymised:
+ * the person is no longer identifiable from these rows alone) and keeps them.
+ * GDPR Art. 17(3)(b) allows keeping what the law requires. The rows hold no
+ * contact data of the buyer: amounts, currency, dates, status, provider ids,
+ * invoice numbers and technical checkout metadata (plan/subscription ids).
+ * Invoice content is never edited after issue (GoBD: records must stay
+ * unaltered); the buyer's details live at the payment provider and in the
+ * issued invoice document itself, which the same retention rule covers.
+ * Referral earnings and payout requests (src/referral/db.ts) follow the
+ * same rule.
  */
 
 import {
@@ -70,9 +88,8 @@ const CurrencyDB = CurrenciesArr;
  */
 export const paymentTransactions = pgTable("payment_transactions", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
+  /** Null once the account is deleted: the record is kept (see TAX_RECORD_RETENTION). */
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
   providerSessionId: text("provider_session_id"),
   providerPaymentIntentId: text("provider_payment_intent_id"),
   /**
@@ -159,9 +176,8 @@ export const paymentWebhooks = pgTable("payment_webhooks", {
  */
 export const paymentRefunds = pgTable("payment_refunds", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
+  /** Null once the account is deleted: the record is kept (see TAX_RECORD_RETENTION). */
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
   transactionId: uuid("transaction_id")
     .notNull()
     .references(() => paymentTransactions.id, { onDelete: "cascade" }),
@@ -183,9 +199,8 @@ export const paymentRefunds = pgTable("payment_refunds", {
  */
 export const paymentInvoices = pgTable("payment_invoices", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
+  /** Null once the account is deleted: the record is kept (see TAX_RECORD_RETENTION). */
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
   companyId: uuid("company_id").references(() => companies.id, {
     onDelete: "set null",
   }),
@@ -245,9 +260,8 @@ export const paymentInvoiceReceipts = pgTable(
  */
 export const paymentDisputes = pgTable("payment_disputes", {
   id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
+  /** Null once the account is deleted: the record is kept (see TAX_RECORD_RETENTION). */
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
   transactionId: uuid("transaction_id")
     .notNull()
     .references(() => paymentTransactions.id, { onDelete: "cascade" }),

@@ -232,6 +232,9 @@ export const translations: typeof enTranslations = {
     terminalTitle: "Instanz starten",
     guide: "Komplette Self-Hosting-Anleitung",
     developers: "Eigene Module bauen",
+    dpaIntro:
+      "Sie nutzen unsere gehostete Version mit Kunden- oder Mitarbeiterdaten?",
+    dpaLink: "Auftragsverarbeitungsvertrag (Art. 28 DSGVO)",
   },
   code: {
     copy: "Kopieren",

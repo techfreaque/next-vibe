@@ -626,7 +626,9 @@ export class SalesAccountingRepository {
                     )
                     .where(
                       and(
-                        eq(creditWallets.userId, transaction.userId),
+                        transaction.userId === null
+                          ? sql`false`
+                          : eq(creditWallets.userId, transaction.userId),
                         eq(creditPacks.type, CreditPackType.PERMANENT),
                         sql`${creditPacks.metadata}->>'sessionId' = ${transaction.providerSessionId}`,
                       ),
@@ -820,7 +822,11 @@ export class SalesAccountingRepository {
             publicName: users.publicName,
           })
           .from(users)
-          .where(eq(users.id, transaction.userId));
+          .where(
+            transaction.userId === null
+              ? sql`false`
+              : eq(users.id, transaction.userId),
+          );
         const customerName =
           customer?.privateName?.trim() || customer?.publicName?.trim();
         let receiptEntryId: string | null = null;

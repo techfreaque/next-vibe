@@ -185,7 +185,9 @@ export async function loadSnapshots(
           ),
         );
       for (const r of payRows) {
-        paidIds.add(r.userId);
+        if (r.userId) {
+          paidIds.add(r.userId);
+        }
       }
       const growthRows = await db
         .select({ userId: growthJourneys.userId })

@@ -126,7 +126,8 @@ const { POST } = createEndpoint({
           userId: responseField(scopedTranslation, {
             type: WidgetType.TEXT,
             label: "post.response.refund.userId" as const,
-            schema: z.uuid(),
+            // Null when the buyer's account was deleted (payment kept for tax records).
+            schema: z.uuid().nullable(),
           }),
           transactionId: responseField(scopedTranslation, {
             type: WidgetType.TEXT,

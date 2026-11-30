@@ -762,6 +762,7 @@ export const translations: typeof enTranslations = {
       imprint: "Impressum",
       privacyPolicy: "Datenschutz",
       termsOfService: "Nutzungsbedingungen",
+      dataProcessingAgreement: "Auftragsverarbeitungsvertrag (AVV)",
     },
     legal: {
       title: "Rechtliches",

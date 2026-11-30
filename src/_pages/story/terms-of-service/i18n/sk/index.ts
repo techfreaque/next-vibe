@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tejto stránke",
   printButton: "Vytlačiť",
   title: "Podmienky používania",
-  lastUpdated: "Posledná aktualizácia: 24. novembra 2026",
+  lastUpdated: "Posledná aktualizácia: 30. novembra 2026",
   bindingVersionNotice:
     "Preklad je určený na uľahčenie porozumenia. Právne záväzné je nemecké znenie tohto dokumentu.",
   introduction:
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       billing: {
         title: "Vyúčtovanie",
         content:
-          "Predplatné účtujeme mesačne alebo ročne. Pri ročnom predplatnom pripisujeme mesačné kredity každý mesiac. Balíky kreditov si môžu jednorazovo dokúpiť predplatitelia s aktívnym predplatným. Platnosť balíkov nekončí. Prostredníctvom Stripe prijímame platobné karty, PayPal, Apple Pay a Google Pay, prostredníctvom NowPayments kryptomeny.",
+          "Predplatné účtujeme mesačne alebo ročne. Pri ročnom predplatnom pripisujeme mesačné kredity každý mesiac. Balíky kreditov si môžu jednorazovo dokúpiť predplatitelia s aktívnym predplatným. Platnosť balíkov nekončí. Nové platby kartou spracúva Whop, platby kryptomenami NOWPayments. Predplatné uzavreté skôr cez Stripe naďalej účtuje Stripe, kým neskončí alebo kým ho neprevediete k inému poskytovateľovi.",
       },
       cancellation: {
         title: "Zrušenie predplatného",
@@ -134,6 +134,28 @@ export const translations: typeof enTranslations = {
             "Pokusy o neoprávnený prístup k platforme alebo o narušenie jej bezpečnosti",
         },
       },
+    },
+    illegalUse: {
+      title: "Nezákonné použitie a skutočné osoby",
+      stance:
+        "Nepridávame žiadne vlastné obsahové filtre ani vrstvy odmietania. Ste dospelí a sami rozhodujete, na čo sa pýtate, čo čítate a čo vytvárate. Obsah, ktorý je urážlivý, provokatívny alebo kontroverzný, no zákonný, je povolený. Za to, čo vygenerujete a čo s tým urobíte, zodpovedáte vy, najmä ak to zverejníte.",
+      intro:
+        "Niektoré spôsoby použitia sú nezákonné bez ohľadu na to, ako sa model správa. V službe {{appName}} sú zakázané:",
+      items: {
+        csam: "Sexuálne zobrazenia maloletých v akejkoľvek forme vrátane kreslených, fiktívnych alebo vytvorených pomocou AI.",
+        intimate:
+          "Intímne alebo sexuálne obrázky, videá alebo zvukové záznamy skutočnej, identifikovateľnej osoby bez jej súhlasu vrátane deepfakov.",
+        deepfakes:
+          "Deepfaky alebo klony hlasu skutočných osôb, ktoré sa vydávajú za pravé s cieľom klamať, ohovárať, obťažovať alebo vydierať.",
+        impersonation:
+          "Vydávanie sa za skutočné osoby, spoločnosti alebo orgány verejnej moci s cieľom podvodu, phishingu alebo iného klamania.",
+        otherLaw:
+          "Akékoľvek iné použitie, ktoré porušuje právo uplatniteľné na vás alebo na nás, napríklad podnecovanie k násiliu.",
+      },
+      labelling:
+        "Ak zverejníte realistické obrázky, videá alebo zvukové záznamy skutočných osôb, miest alebo udalostí vytvorené alebo upravené pomocou AI, označte ich ako vytvorené pomocou AI tam, kde to vyžaduje zákon (napríklad podľa článku 50 Aktu EÚ o umelej inteligencii).",
+      enforcement:
+        "Ak sa o takom použití dozvieme, môžeme obsah odstrániť a účet bez upozornenia zrušiť. Ak to vyžaduje zákon, najmä pri materiáli zobrazujúcom sexuálne zneužívanie detí, oznámime to orgánom.",
     },
     aiOutput: {
       title: "Výstupy vytvorené AI",

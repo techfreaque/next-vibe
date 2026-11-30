@@ -937,11 +937,14 @@ export class ReferralRepository {
               return null;
             }
 
-            const [sourceUser] = await tx
-              .select({ email: users.email })
-              .from(users)
-              .where(eq(users.id, locked.sourceUserId))
-              .limit(1);
+            // Null once the referred buyer deleted their account.
+            const [sourceUser] = locked.sourceUserId
+              ? await tx
+                  .select({ email: users.email })
+                  .from(users)
+                  .where(eq(users.id, locked.sourceUserId))
+                  .limit(1)
+              : [];
 
             // Commission base: revenue in USD cents (legacy rows: credits)
             const base = locked.baseAmountUsdCents ?? locked.baseCredits ?? 0;
@@ -956,7 +959,9 @@ export class ReferralRepository {
                   expiresAt: null,
                   source: "referral_earning",
                   metadata: {
-                    sourceUserId: locked.sourceUserId,
+                    ...(locked.sourceUserId
+                      ? { sourceUserId: locked.sourceUserId }
+                      : {}),
                     transactionId: locked.transactionId,
                   },
                 })
@@ -979,7 +984,9 @@ export class ReferralRepository {
                 packId: newPack.id,
                 freePeriodId: wallet.freePeriodId,
                 metadata: {
-                  sourceUserId: locked.sourceUserId,
+                  ...(locked.sourceUserId
+                    ? { sourceUserId: locked.sourceUserId }
+                    : {}),
                   sourceUserEmail: sourceUser?.email,
                   transactionId: locked.transactionId,
                   commissionPercent:
@@ -1793,7 +1800,8 @@ export class ReferralRepository {
       const requests = await db
         .select({
           id: payoutRequests.id,
-          userId: payoutRequests.userId,
+          // Inner join on users: requests of existing accounts only.
+          userId: users.id,
           userEmail: users.email,
           amountCents: payoutRequests.amountCents,
           currency: payoutRequests.currency,
@@ -2021,6 +2029,14 @@ export class ReferralRepository {
             errorType: ErrorResponseTypes.NOT_FOUND,
           });
         }
+        // Payout rows outlive a deleted account (bookkeeping); nothing to pay.
+        const payoutUserId = request.userId;
+        if (!payoutUserId) {
+          return fail({
+            message: t("payout.errors.notFound"),
+            errorType: ErrorResponseTypes.NOT_FOUND,
+          });
+        }
         if (!getAdminPayoutActions(request).includes("complete")) {
           return fail({
             message: t("payout.errors.invalidStatus"),
@@ -2029,7 +2045,7 @@ export class ReferralRepository {
         }
 
         const deduction = await CreditRepository.deductEarnedCredits(
-          request.userId,
+          payoutUserId,
           request.amountCents,
           requestId,
           request.currency === PayoutCurrency.BTC ? "BTC" : "USDC",

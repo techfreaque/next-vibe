@@ -230,6 +230,9 @@ export const translations: typeof enTranslations = {
     terminalTitle: "अपना इंस्टेंस शुरू करें",
     guide: "पूरी सेल्फ़-होस्टिंग गाइड",
     developers: "अपने मॉड्यूल बनाएँ",
+    dpaIntro:
+      "क्या आप हमारे होस्ट किए गए संस्करण में ग्राहकों या कर्मचारियों का डेटा इस्तेमाल करते हैं?",
+    dpaLink: "डेटा प्रोसेसिंग अनुबंध (GDPR अनुच्छेद 28)",
   },
   code: {
     copy: "कॉपी करें",

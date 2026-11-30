@@ -4,11 +4,16 @@
 
 import "server-only";
 
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
+import { chatThreads } from "next-vibe/agent/chat/db";
+import { storagePurgeJobs } from "next-vibe/agent/chat/storage/storage-purge/db";
+import { studioGenerations } from "next-vibe/agent/media-studio/db";
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { leads } from "next-vibe/identity/lead/db";
 import { userAddresses, users } from "next-vibe/identity/user/db";
+import { errorLogs } from "next-vibe/logger/error-monitor/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import {
   createTestUser,
@@ -19,6 +24,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { contacts } from "../../../contact/db";
 import { newsletterSubscriptions } from "../../../newsletter/db";
+import { paymentInvoices, paymentTransactions } from "../../../payment/db";
 import { scopedTranslation } from "./i18n";
 import { UserProfileRepository } from "./repository";
 
@@ -29,6 +35,11 @@ const email = `erase-${stamp}@example.com`;
 
 let account: TestUser;
 let contactId: string;
+let threadId: string;
+let transactionId: string;
+let invoiceId: string;
+let studioRowId: string;
+const errorFingerprint = `erase-test-${stamp}`;
 
 async function userExists(): Promise<boolean> {
   const rows = await db
@@ -62,6 +73,47 @@ describe("account erasure", () => {
       .values({ name: "Erase Me", email, subject: "hi", message: "secret", userId: account.user.id })
       .returning({ id: contacts.id });
     contactId = c?.id ?? "";
+    const [thread] = await db
+      .insert(chatThreads)
+      .values({
+        userId: account.user.id,
+        title: "erase thread",
+        rootFolderId: DefaultFolderId.PRIVATE,
+      })
+      .returning({ id: chatThreads.id });
+    threadId = thread?.id ?? "";
+    const [payment] = await db
+      .insert(paymentTransactions)
+      .values({ userId: account.user.id, amount: "8.00", currency: "USD" })
+      .returning({ id: paymentTransactions.id });
+    transactionId = payment?.id ?? "";
+    const [invoice] = await db
+      .insert(paymentInvoices)
+      .values({
+        userId: account.user.id,
+        providerInvoiceId: `in_erase_${stamp}`,
+        amount: "8.00",
+        currency: "USD",
+      })
+      .returning({ id: paymentInvoices.id });
+    invoiceId = invoice?.id ?? "";
+    // Incognito generation: owned by the lead, which survives scrubbed.
+    const [studio] = await db
+      .insert(studioGenerations)
+      .values({
+        leadId: account.user.leadId,
+        kind: "image",
+        model: "test",
+        title: "erase me",
+        status: "completed",
+      })
+      .returning({ id: studioGenerations.id });
+    studioRowId = studio?.id ?? "";
+    await db.insert(errorLogs).values({
+      message: `Credit check failed for ${account.user.id}`,
+      metadata: [{ userId: account.user.id }],
+      fingerprint: errorFingerprint,
+    });
   });
 
   afterAll(async () => {
@@ -71,6 +123,14 @@ describe("account erasure", () => {
       await deleteTestUser(account.user.id);
     }
     await db.delete(contacts).where(eq(contacts.id, contactId));
+    await db.delete(paymentInvoices).where(eq(paymentInvoices.id, invoiceId));
+    await db
+      .delete(paymentTransactions)
+      .where(eq(paymentTransactions.id, transactionId));
+    await db.delete(errorLogs).where(eq(errorLogs.fingerprint, errorFingerprint));
+    await db
+      .delete(storagePurgeJobs)
+      .where(sql`${storagePurgeJobs.threadIds} @> ${JSON.stringify([threadId])}::jsonb`);
   });
 
   it("rolls everything back when a statement fails mid-transaction", async () => {
@@ -125,5 +185,49 @@ describe("account erasure", () => {
     expect(contact?.email).toBeNull();
     expect(contact?.message).toBe("");
     expect(contact?.userId).toBeNull();
+  });
+
+  it("keeps payment records for the tax retention period, unlinked", async () => {
+    const [payment] = await db
+      .select()
+      .from(paymentTransactions)
+      .where(eq(paymentTransactions.id, transactionId));
+    expect(payment?.amount).toBe("8.00");
+    expect(payment?.userId).toBeNull();
+    const [invoice] = await db
+      .select()
+      .from(paymentInvoices)
+      .where(eq(paymentInvoices.id, invoiceId));
+    expect(invoice?.providerInvoiceId).toBe(`in_erase_${stamp}`);
+    expect(invoice?.userId).toBeNull();
+  });
+
+  it("queues the account's stored files for deletion", async () => {
+    const jobs = await db
+      .select()
+      .from(storagePurgeJobs)
+      .where(eq(storagePurgeJobs.userId, account.user.id));
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]?.reason).toBe("accountDeletion");
+    expect(jobs[0]?.status).toBe("pending");
+    expect(jobs[0]?.threadIds).toEqual([threadId]);
+    expect(jobs[0]?.leadIds).toContain(account.user.leadId);
+    expect(
+      await db
+        .select()
+        .from(studioGenerations)
+        .where(inArray(studioGenerations.id, [studioRowId])),
+    ).toHaveLength(0);
+  });
+
+  it("pseudonymises the account id in error logs and keeps the row", async () => {
+    const [row] = await db
+      .select()
+      .from(errorLogs)
+      .where(eq(errorLogs.fingerprint, errorFingerprint));
+    expect(row).toBeDefined();
+    const dump = JSON.stringify(row);
+    expect(dump).not.toContain(account.user.id);
+    expect(row?.message).toMatch(/deleted-[0-9a-f]{12}/);
   });
 });

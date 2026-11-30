@@ -45,7 +45,7 @@ import { Users } from "next-vibe/ui/components/icons/Users";
 import { Wallet } from "next-vibe/ui/components/icons/Wallet";
 import { Image } from "next-vibe/ui/components/image";
 import { JsonLd, type JsonLdNode } from "next-vibe/ui/components/json-ld";
-import { ExternalLink } from "next-vibe/ui/components/link";
+import { ExternalLink, Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
 import {
   Table,
@@ -841,6 +841,15 @@ export function TanstackPage({
               variant="secondary"
             />
           </CtaRow>
+          <P className="text-sm text-muted-foreground lg:col-span-2">
+            {t("start.dpaIntro")}{" "}
+            <Link
+              href={`/${locale}/story/dpa`}
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              {t("start.dpaLink")}
+            </Link>
+          </P>
         </Div>
       </PageSection>
 

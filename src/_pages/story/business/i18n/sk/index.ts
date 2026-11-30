@@ -233,6 +233,9 @@ export const translations: typeof enTranslations = {
     terminalTitle: "Spusti svoju inštanciu",
     guide: "Celý návod na vlastnú inštaláciu",
     developers: "Postav si vlastné moduly",
+    dpaIntro:
+      "Používate našu hostovanú verziu s údajmi zákazníkov alebo zamestnancov?",
+    dpaLink: "Zmluva o spracúvaní osobných údajov (čl. 28 GDPR)",
   },
   code: {
     copy: "Kopírovať",

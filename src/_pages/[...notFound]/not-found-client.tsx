@@ -31,7 +31,8 @@ export function NotFoundBackButton({
             <Div className="grid md:grid-cols-2">
               {/* Left side - Illustration */}
               <Div className="relative h-64 md:h-full bg-primary overflow-hidden">
-                <Div className="absolute inset-0 opacity-20 bg-[url('https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?q=80&w=1974')] bg-cover bg-center" />
+                {/* Self-hosted (public/images): no third-party request on a 404. */}
+                <Div className="absolute inset-0 opacity-20 bg-[url('/images/not-found-bg.jpg')] bg-cover bg-center" />
                 <Div className="relative z-10 h-full flex flex-col items-center justify-center p-6 text-white">
                   <Div className="animate-float">
                     {/* Local icon: the external popsy.co illustration went

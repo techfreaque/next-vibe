@@ -762,6 +762,7 @@ export const translations: typeof enTranslations = {
       imprint: "Informacje prawne",
       privacyPolicy: "Polityka prywatności",
       termsOfService: "Warunki korzystania",
+      dataProcessingAgreement: "Umowa powierzenia (DPA)",
     },
     legal: {
       title: "Prawne",

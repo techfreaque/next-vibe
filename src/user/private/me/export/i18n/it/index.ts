@@ -28,10 +28,20 @@ export const translations: typeof enTranslations = {
       contents: "Contenuto",
       records: "record",
       note: "I dettagli completi sono nel file JSON. Questa esportazione contiene solo i dati legati al tuo account.",
+      files: "File",
+      filesNone: "Nessun file salvato.",
+      filesCount: "{{count}} file (caricamenti e media generati).",
+      filesLinks:
+        "I link di download funzionano finché hai effettuato l'accesso a questo account. Non scadono e non si possono condividere: il server verifica l'accesso a ogni download.",
+      filesTruncated:
+        "Sono elencati solo i {{max}} file più recenti. Contatta l'assistenza per un archivio completo.",
+      filesIncomplete:
+        "Alcune letture dallo storage non sono riuscite, quindi l'elenco potrebbe essere incompleto. Riprova l'esportazione più tardi.",
+      filesMore: "Altri {{count}} file sono nel file JSON.",
     },
     widget: {
       intro:
-        "Ottieni una copia dei tuoi dati. Ricevete un file JSON completo e un riepilogo Markdown leggibile. Solo i tuoi dati sono inclusi.",
+        "Ottieni una copia dei tuoi dati. Ricevi un file JSON completo e un riepilogo Markdown leggibile. Solo i tuoi dati sono inclusi.",
       downloadJson: "Scarica JSON",
       downloadMarkdown: "Riepilogo del download",
       generate: "Preparare l'esportazione",

@@ -32,7 +32,7 @@ export function canManageCompanyDocuments(
 
 export async function getDocumentAccess(
   userId: string,
-  scope: { companyId: string | null; userId?: string },
+  scope: { companyId: string | null; userId?: string | null },
   tx?: Pick<typeof db, "select">,
 ): Promise<{ companyName: string | null; canManage: boolean } | null> {
   if (!scope.companyId) {

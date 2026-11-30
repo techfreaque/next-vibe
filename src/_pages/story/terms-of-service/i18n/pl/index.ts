@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tej stronie",
   printButton: "Drukuj",
   title: "Warunki korzystania z usługi",
-  lastUpdated: "Ostatnia aktualizacja: 24 listopada 2026",
+  lastUpdated: "Ostatnia aktualizacja: 30 listopada 2026",
   bindingVersionNotice:
     "Tłumaczenie ma charakter wyłącznie informacyjny. Wiążąca prawnie jest niemiecka wersja tego dokumentu.",
   introduction:
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       billing: {
         title: "Rozliczenia",
         content:
-          "Subskrypcje są rozliczane miesięcznie lub rocznie; plany roczne dostają miesięczne kredyty co miesiąc. Pakiety kredytów to jednorazowe doładowania dla aktywnych subskrybentów i nigdy nie wygasają. Akceptujemy karty, PayPal, Apple Pay i Google Pay przez Stripe oraz kryptowaluty przez NowPayments.",
+          "Subskrypcje są rozliczane miesięcznie lub rocznie; plany roczne dostają miesięczne kredyty co miesiąc. Pakiety kredytów to jednorazowe doładowania dla aktywnych subskrybentów i nigdy nie wygasają. Nowe płatności kartą obsługuje Whop, kryptowaluty NOWPayments. Subskrypcje rozpoczęte wcześniej przez Stripe są nadal rozliczane przez Stripe, dopóki się nie zakończą lub nie zostaną przeniesione.",
       },
       cancellation: {
         title: "Anulowanie",
@@ -133,6 +133,28 @@ export const translations: typeof enTranslations = {
           item4: "Próbować hakować lub kompromitować platformę",
         },
       },
+    },
+    illegalUse: {
+      title: "Nielegalne użycie i prawdziwe osoby",
+      stance:
+        "Nie dodajemy własnych filtrów treści ani warstw odmów. Jesteś osobą dorosłą i sam decydujesz, o co pytasz, co czytasz i co tworzysz. Treści obraźliwe, prowokacyjne lub kontrowersyjne, ale legalne, są dozwolone. Odpowiadasz za to, co generujesz, i za to, co z tym robisz, w szczególności gdy to publikujesz.",
+      intro:
+        "Niektóre sposoby użycia są nielegalne bez względu na to, jak zachowuje się model. W {{appName}} są zabronione:",
+      items: {
+        csam: "Seksualne przedstawienia małoletnich w jakiejkolwiek formie, także rysowane, fikcyjne lub wygenerowane przez AI.",
+        intimate:
+          "Intymne lub seksualne obrazy, wideo lub nagrania audio prawdziwej, możliwej do zidentyfikowania osoby bez jej zgody, w tym deepfake'i.",
+        deepfakes:
+          "Deepfake'i lub klony głosu prawdziwych osób przedstawiane jako autentyczne w celu wprowadzenia w błąd, zniesławienia, nękania lub szantażu.",
+        impersonation:
+          "Podszywanie się pod prawdziwe osoby, firmy lub organy władzy w celu oszustwa, phishingu lub innego wprowadzenia w błąd.",
+        otherLaw:
+          "Każde inne użycie, które narusza prawo obowiązujące Ciebie lub nas, na przykład nawoływanie do przemocy.",
+      },
+      labelling:
+        "Jeśli publikujesz realistyczne obrazy, wideo lub nagrania audio prawdziwych osób, miejsc lub wydarzeń, wygenerowane lub zmienione przez AI, oznacz je jako wygenerowane przez AI tam, gdzie wymaga tego prawo (na przykład zgodnie z art. 50 unijnego aktu w sprawie sztucznej inteligencji).",
+      enforcement:
+        "Jeśli dowiemy się o takim użyciu, możemy usunąć treść i zamknąć konto bez uprzedzenia. Tam, gdzie wymaga tego prawo, w szczególności w przypadku materiałów przedstawiających seksualne wykorzystywanie dzieci, zgłaszamy to organom ścigania.",
     },
     aiOutput: {
       title: "Treści generowane przez AI",

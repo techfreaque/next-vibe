@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tej stronie",
   printButton: "Drukuj",
   title: "Polityka prywatności",
-  lastUpdated: "Ostatnia aktualizacja: listopad 2026",
+  lastUpdated: "Ostatnia aktualizacja: 30 listopada 2026",
   bindingVersionNotice:
     "Tłumaczenie ma charakter wyłącznie informacyjny. Wiążąca prawnie jest niemiecka wersja tego dokumentu.",
   introduction:
@@ -66,6 +66,15 @@ export const translations: typeof enTranslations = {
         personalize: "Aby personalizować Twoje doświadczenie",
       },
     },
+    hosting: {
+      title: "Gdzie przechowujemy Twoje dane",
+      servers:
+        "Twoje konto, czaty, wspomnienia, pliki i dane płatności przechowujemy na serwerach wirtualnych, które wynajmujemy od Hostinger w centrach danych w Niemczech. Baza danych (PostgreSQL), magazyn plików (MinIO) i cache (Redis) działają na tych serwerach i obsługujemy je sami. Nie korzystamy z żadnego innego magazynu w chmurze.",
+      replica:
+        "Codzienna kopia zapasowa jest przechowywana na sprzęcie kontrolowanym przez operatora w Niemczech.",
+      email:
+        "Nasz serwer poczty działa na serwerze wirtualnym w Szwajcarii. Komisja Europejska uznaje, że Szwajcaria zapewnia odpowiedni stopień ochrony danych.",
+    },
     disclosure: {
       title: "Ujawnianie informacji",
       description:
@@ -81,13 +90,14 @@ export const translations: typeof enTranslations = {
       description:
         "Dane osobowe przekazujemy tylko wymienionym niżej usługodawcom i tylko w takim zakresie, jakiego każdy z nich potrzebuje do swojej pracy. Twoje konto, czaty i pliki przechowujemy na własnych serwerach w Niemczech.",
       aiNotice:
-        "Gdy czatujesz albo generujesz media, zapytanie trafia do dostawcy wybranego modelu. Zawiera to, czego model potrzebuje do odpowiedzi: Twoją wiadomość, wcześniejsze wiadomości z rozmowy, załączniki, instrukcje i wspomnienia, z których korzysta AI, oraz nazwę wyświetlaną z Twojego profilu. Twojego adresu e-mail nie wysyłamy. Pośrednicy tacy jak OpenRouter, NanoGPT i Venice przekazują zapytanie firmie, która uruchamia model, na przykład OpenAI, Anthropic, Google, xAI, DeepSeek albo Mistral. Jak długo dostawca przechowuje zapytanie i co może z nim zrobić, określa jego regulamin. Nie trenujemy modeli AI na Twoich czatach.",
+        "Gdy czatujesz albo generujesz media, zapytanie trafia do dostawcy wybranego modelu. Zawiera to, czego model potrzebuje do odpowiedzi: Twoją wiadomość, wcześniejsze wiadomości z rozmowy, załączniki, instrukcje i wspomnienia, z których korzysta AI, oraz nazwę wyświetlaną z Twojego profilu. Nie wysyłamy Twojego adresu e-mail ani ID Twojego konta. Pośrednicy tacy jak OpenRouter, NanoGPT i Venice przekazują zapytanie firmie, która uruchamia model, na przykład OpenAI, Anthropic, Google, xAI, DeepSeek albo Mistral. Jak długo dostawca przechowuje zapytanie i co może z nim zrobić, określa jego regulamin. Nie trenujemy modeli AI na Twoich czatach (zob. sekcja o trenowaniu AI).",
       transfers:
-        "Kilku dostawców ma siedzibę poza UE. Jeśli dostawca oferuje standardowe klauzule umowne Komisji Europejskiej, jak Stripe i OpenRouter, to one są podstawą przekazania danych. W pozostałych przypadkach dane są przekazywane na warunkach dostawcy.",
+        "Kilku dostawców ma siedzibę poza UE, głównie w USA. Jeśli dostawca oferuje standardowe klauzule umowne Komisji Europejskiej, jak Stripe, Whop, OpenRouter i Eden AI, to one są podstawą przekazania danych. Niektórzy dostawcy nie oferują takiego zabezpieczenia; NanoGPT na przykład oświadcza, że nie oferuje ani umowy powierzenia przetwarzania danych, ani standardowych klauzul umownych. Zapytanie trafia do takiego dostawcy tylko wtedy, gdy wybierzesz jeden z jego modeli, a przekazanie danych jest wtedy niezbędne do wykonania Twojego zlecenia (art. 49 ust. 1 lit. b RODO).",
       labels: {
         purpose: "Cel",
         data: "Przekazywane dane",
         privacyPolicy: "Polityka prywatności",
+        training: "Przechowywanie i trenowanie",
       },
       groups: {
         hosting: "Hosting i przechowywanie",
@@ -99,25 +109,32 @@ export const translations: typeof enTranslations = {
       providers: {
         hostinger: {
           purpose:
-            "Wynajmuje nam dwa serwery wirtualne, na których działa platforma. Bazę danych, magazyn plików (MinIO) i cache (Redis) obsługujemy sami na tych serwerach. Żadna osobna usługa chmurowa nie bierze w tym udziału.",
+            "Wynajmuje nam serwery wirtualne, na których działa platforma. Bazę danych, magazyn plików (MinIO) i cache (Redis) obsługujemy sami na tych serwerach. Żadna osobna usługa chmurowa nie bierze w tym udziału.",
           data: "Wszystko, co jest zapisane na platformie: dane konta, czaty, wspomnienia, przesłane i wygenerowane pliki, dane płatności.",
           location: "Serwery w Niemczech, firma na Litwie (UE)",
         },
         hosttech: {
           purpose:
-            "Serwer poczty dla naszych adresów e-mail. Wysyła kody rejestracji, potwierdzenia i newslettery oraz odbiera Twoje wiadomości do nas.",
+            "Wynajmuje nam serwer wirtualny, na którym obsługujemy własny serwer poczty (mailcow). Wysyła on kody rejestracji, potwierdzenia i newslettery oraz odbiera Twoje wiadomości do nas.",
           data: "Adres e-mail, imię i nazwisko, treść wiadomości.",
           location:
             "Szwajcaria (decyzja UE stwierdzająca odpowiedni stopień ochrony)",
         },
+        whop: {
+          purpose:
+            "Płatności kartą za subskrypcje i pakiety kredytów oraz faktury za nie.",
+          data: "Imię i nazwisko, adres e-mail, adres rozliczeniowy, dane płatności, kwoty, ID Twojego konta. Pełnego numeru karty nigdy nie widzimy.",
+          location: "USA",
+        },
         stripe: {
-          purpose: "Płatności kartą, subskrypcje i faktury.",
+          purpose:
+            "Płatności kartą za subskrypcje zawarte przez Stripe. Nowe płatności obsługuje obecnie Whop.",
           data: "Imię i nazwisko, adres e-mail, adres rozliczeniowy, dane płatności, kwoty, ID Twojego konta. Pełnego numeru karty nigdy nie widzimy.",
           location:
             "Stripe Payments Europe, Ltd., Irlandia (UE); spółka matka w USA",
         },
         paypal: {
-          purpose: "Tylko jeśli wybierzesz PayPal w płatności Stripe.",
+          purpose: "Tylko jeśli zapłaciłeś przez PayPal w płatności Stripe.",
           data: "Imię i nazwisko, adres e-mail, dane płatności, kwoty.",
           location: "PayPal (Europe) S.à r.l. et Cie, S.C.A., Luksemburg (UE)",
         },
@@ -131,69 +148,129 @@ export const translations: typeof enTranslations = {
             "Przekazuje większość modeli czatu (na przykład od OpenAI, Anthropic, Google, xAI, DeepSeek, Mistral i Qwen) oraz część modeli obrazu i wideo firmie, która je uruchamia.",
           data: "Treść zapytania do AI opisana wyżej. Firma uruchamiająca model otrzymuje tę samą treść.",
           location: "USA",
+          training:
+            "OpenRouter oświadcza, że nie trenuje na zapytaniach. Firma uruchamiająca model może przechowywać zapytania, a w przypadku niektórych modeli wykorzystywać je do trenowania na podstawie własnego regulaminu. Obecnie nie ograniczamy przekazywania do dostawców, którzy wykluczają przechowywanie lub trenowanie.",
         },
         nanogpt: {
           purpose: "Modele czatu, obrazu i wideo, zamiana tekstu na mowę.",
           data: "Treść zapytania do AI, tekst, który chcesz odsłuchać.",
           location: "USA",
+          training:
+            "NanoGPT oświadcza, że nie trenuje na zapytaniach i domyślnie nie przechowuje treści promptów. Według NanoGPT wyjątkiem jest kilka specjalnie oznaczonych modeli i tras.",
         },
         venice: {
           purpose: "Modele czatu, obrazu i wideo bez cenzury.",
           data: "Treść zapytania do AI.",
           location: "USA",
+          training:
+            "Venice oświadcza, że nie przechowuje treści promptów ani odpowiedzi. W przypadku niektórych modeli przekazuje zapytania innym dostawcom, którzy mogą je przechowywać na podstawie własnego regulaminu.",
         },
         uncensoredAi: {
           purpose: "Model czatu UncensoredLM.",
           data: "Treść zapytania do AI.",
           location: "USA",
+          training:
+            "uncensored.ai oświadcza, że Twoje dane nie są wykorzystywane do trenowania modeli AI. Przekazuje zapytania swojemu dostawcy mocy obliczeniowej Parasail AI, który może tymczasowo przechowywać dane.",
+        },
+        openuncensored: {
+          purpose: "Modele czatu abliterated i bez cenzury.",
+          data: "Treść zapytania do AI.",
+          location: "USA",
+          training:
+            "OpenUncensored oświadcza, że nie zapisuje tekstu promptów ani odpowiedzi, a jedynie metadane zapytań, takie jak czas, model i liczba tokenów. Jego polityka nie odnosi się do trenowania; hosty, do których przekazuje zapytania, stosują własne regulaminy.",
         },
         freedomgpt: {
           purpose: "Modele czatu FreedomGPT.",
           data: "Treść zapytania do AI.",
           location: "USA",
+          training:
+            "Polityka FreedomGPT nie określa, czy zapytania API są przechowywane lub wykorzystywane do trenowania. FreedomGPT oświadcza, że wykorzystuje dane do ulepszania swojej usługi.",
         },
         gabAi: {
           purpose: "Modele czatu Gab AI.",
           data: "Treść zapytania do AI.",
           location: "USA",
+          training:
+            "Polityka Gab AI nie odnosi się do przechowywania zapytań do AI ani trenowania na nich.",
         },
         modelslab: {
           purpose: "Modele obrazu, wideo i muzyki.",
           data: "Twój prompt i dołączone obrazy.",
           location: "Indie",
+          training:
+            "Polityka ModelsLab nie odnosi się do przechowywania zapytań ani trenowania na nich.",
         },
         edenAi: {
           purpose:
             "Zamiana mowy na tekst i tekstu na mowę. Przekazuje dźwięk lub tekst do używanego silnika mowy.",
           data: "Nagrania głosowe do transkrypcji, tekst, który chcesz odsłuchać.",
           location: "Francja (UE)",
+          training:
+            "Eden AI oświadcza, że dane klientów nigdy nie są wykorzystywane do trenowania modeli AI, a treść zapytań domyślnie nie jest przechowywana. Posiada certyfikat ISO/IEC 27001.",
         },
         braveSearch: {
           purpose: "Wyszukiwanie w sieci, gdy AI szuka w internecie.",
           data: "Zapytanie, które formułuje AI. Bez danych konta.",
           location: "USA",
+          training:
+            "Brave przechowuje zapytania wyszukiwania maksymalnie przez 90 dni. Jego polityka nie odnosi się do trenowania.",
         },
         mojeekSearch: {
           purpose: "Wyszukiwanie w sieci, gdy AI szuka w internecie.",
           data: "Zapytanie, które formułuje AI. Bez danych konta.",
           location: "Wielka Brytania",
+          training:
+            "Mojeek oświadcza, że nie wykorzystuje zapytań API do własnych celów i przechowuje je maksymalnie przez 90 dni w celu usuwania błędów.",
         },
         yepSearch: {
           purpose: "Wyszukiwanie w sieci, gdy AI szuka w internecie.",
           data: "Zapytanie, które formułuje AI. Bez danych konta.",
           location: "Singapur",
+          training:
+            "Nie udało nam się zweryfikować, co Yep publikuje na temat przechowywania zapytań; obowiązuje jego własny regulamin.",
         },
         kagi: {
           purpose:
             "Wyszukiwanie w sieci i krótkie odpowiedzi z sieci, gdy AI szuka w internecie.",
           data: "Zapytanie, które formułuje AI. Bez danych konta.",
           location: "USA",
+          training:
+            "Kagi oświadcza, że zapisuje zapytania API tylko tymczasowo i bez powiązania z kontem. Jego polityka nie odnosi się do trenowania.",
         },
         scrappey: {
           purpose: "Pobiera stronę internetową, gdy AI czyta link.",
           data: "Adres strony. Bez danych konta.",
           location: "UE",
+          training:
+            "Scrappey przetwarza adres strony jako podmiot przetwarzający w UE. Jego polityka nie odnosi się do trenowania.",
         },
+      },
+    },
+    training: {
+      title: "Trenowanie AI na Twoich treściach",
+      ours: "Nie trenujemy ani nie dostrajamy modeli AI na Twoich czatach, plikach, nagraniach głosowych ani żadnych innych treściach i nie sprzedajemy ani nie licencjonujemy Twoich treści nikomu do trenowania. Twoje treści służą wyłącznie do odpowiadania na Twoje zapytania.",
+      providers:
+        "Każde zapytanie trafia do dostawcy wybranego przez Ciebie modelu. Co ten dostawca może przechowywać lub wykorzystywać do trenowania, określa jego własny regulamin. Powyższa lista usługodawców podaje dla każdego dostawcy AI i wyszukiwania, co publikuje on na temat przechowywania zapytań i trenowania na nich, wraz z linkiem do jego polityki.",
+      optOut:
+        "Po naszej stronie nie ma z czego się wypisywać, bo nie trenujemy. Jeśli nie chcesz, żeby zapytanie trafiło do danego dostawcy, wybierz model innego dostawcy: selektor modeli pokazuje, kto uruchamia każdy model. Nie wpisuj danych, których nie udostępniłbyś dostawcy używanego modelu.",
+    },
+    retention: {
+      title: "Okresy przechowywania i usuwanie",
+      description: "Jak długo przechowujemy poszczególne dane:",
+      items: {
+        account:
+          "Dane konta, czaty, wspomnienia i pliki: tak długo, jak istnieje Twoje konto. Pojedyncze czaty, foldery i wspomnienia możesz usunąć w dowolnej chwili.",
+        deletion:
+          "Usunięcie konta w ustawieniach działa natychmiast. Usuwamy Twój profil, czaty, wspomnienia, adresy, subskrypcję, dane programu poleceń i zapis do newslettera. Przesłane lub wygenerowane przez Ciebie pliki usuwamy automatycznie w ciągu godziny. Dane osobowe w powiązanych rekordach odwiedzających i zapytaniach kontaktowych są usuwane. Rejestr kredytów zachowujemy bez żadnego powiązania z Tobą. Faktury i dokumenty płatności przechowujemy przez 8 lat bez powiązania z Twoim kontem, bo wymaga tego prawo podatkowe.",
+        backups:
+          "Kopie zapasowe: usunięte dane znikają ze wszystkich kopii zapasowych w ciągu 35 dni.",
+        guestMedia:
+          "Media tworzone bez konta: usuwane 4 miesiące po utworzeniu, jeśli nigdy nie założysz konta.",
+        leads:
+          "Rekordy odwiedzających bez konta (ID przeglądarki, język, sposób trafienia do nas oraz, jeśli użyłeś formularza kontaktowego, Twoje dane): nie ma jeszcze automatycznego okresu usuwania. Napisz do nas, a je usuniemy.",
+        logs: "Logi błędów, które mogą zawierać ID Twojego konta: 180 dni. Po usunięciu konta Twoje ID zastępujemy w nich losowym pseudonimem.",
+        billing:
+          "Faktury i dokumenty płatności: przechowywane przez naszych dostawców płatności i w naszej księgowości przez okres wymagany przepisami prawa podatkowego i handlowego. Przechowujemy je przez 8 lat, po usunięciu konta bez żadnego powiązania z Twoim kontem.",
       },
     },
     legal: {
@@ -205,6 +282,8 @@ export const translations: typeof enTranslations = {
       title: "Środki bezpieczeństwa",
       description:
         "Wdrażamy odpowiednie techniczne i organizacyjne środki bezpieczeństwa w celu ochrony Twoich danych osobowych.",
+      certificates:
+        "Nasze środki obejmują: dostęp administratora do serwerów wyłącznie za pomocą kluczy SSH, bazę danych i magazyn plików niedostępne z internetu, HTTPS dla każdego połączenia oraz hasła przechowywane wyłącznie jako skróty Argon2id. Nie posiadamy własnej certyfikacji, takiej jak ISO 27001. Nasz dostawca hostingu oświadcza, że Hostinger Operations, UAB posiada certyfikat ISO/IEC 27001:2022.",
     },
     rights: {
       title: "Twoje prawa dotyczące ochrony danych",
@@ -218,8 +297,18 @@ export const translations: typeof enTranslations = {
           "Prawo do usunięcia: usuń konto w ustawieniach, a Twoje dane osobowe zostaną skasowane",
         objection: "Prawo sprzeciwu wobec przetwarzania Twoich danych",
         portability:
-          "Prawo do przenoszenia danych: wyeksportuj wszystkie dane jako JSON w ustawieniach",
+          "Prawo do przenoszenia danych: wyeksportuj swoje dane jako JSON w ustawieniach, z linkami do pobrania przesłanych i wygenerowanych plików",
+        complaint:
+          "Prawo do wniesienia skargi do organu nadzorczego. Organem właściwym dla nas jest Bawarski Krajowy Urząd Nadzoru nad Ochroną Danych (BayLDA) w Ansbach.",
       },
+      request:
+        "W ustawieniach możesz wyeksportować dane lub usunąć konto. We wszystkich innych sprawach, albo jeśli wolisz e-mail, napisz do nas. Odpowiadamy w ciągu jednego miesiąca.",
+    },
+    business: {
+      title: "Klienci biznesowi",
+      description:
+        "Jeśli korzystasz z {{appName}} w celach biznesowych i przetwarzasz przy tym dane osobowe innych osób, zawieramy z Tobą umowę powierzenia przetwarzania danych zgodnie z art. 28 RODO. Określa ona nasz hosting, dalszych podmiotów przetwarzających i środki bezpieczeństwa.",
+      link: "Umowa powierzenia przetwarzania danych (wzór)",
     },
     cookies: {
       title: "Pliki cookie i śledzenie",
@@ -253,7 +342,7 @@ export const translations: typeof enTranslations = {
     gdpr: {
       title: "Zgodność z RODO",
       description:
-        "Dla użytkowników z Unii Europejskiej szanujemy Twoje prawa wynikające z RODO. Eksportuj dane w dowolnej chwili w ustawieniach. Po usunięciu konta kasujemy profil, czaty, wspomnienia, adresy, zapis do newslettera i dane kontaktowe, a dane osobowe w powiązanych rekordach odwiedzających są usuwane. Zachowujemy anonimowe statystyki zbiorcze oraz rejestr kredytów (niepowiązany już z Tobą). W sprawach, których ustawienia nie obejmują, skontaktuj się z nami.",
+        "Dla użytkowników z Unii Europejskiej szanujemy Twoje prawa wynikające z RODO. Eksportuj dane w dowolnej chwili w ustawieniach. Co dzieje się po usunięciu konta i jak długo przechowujemy pozostałe dane, opisuje sekcja Okresy przechowywania i usuwanie. Zachowujemy anonimowe statystyki zbiorcze. W sprawach, których ustawienia nie obejmują, skontaktuj się z nami.",
     },
   },
   post: {

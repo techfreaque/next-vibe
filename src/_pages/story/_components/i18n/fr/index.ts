@@ -770,6 +770,7 @@ export const translations: typeof enTranslations = {
       imprint: "Mentions légales",
       privacyPolicy: "Politique de confidentialité",
       termsOfService: "Conditions d'utilisation",
+      dataProcessingAgreement: "Accord de sous-traitance (DPA)",
     },
     legal: {
       title: "Mentions légales",

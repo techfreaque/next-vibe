@@ -353,6 +353,14 @@ const Footer: React.FC<FooterProps> = ({
               </Li>
               <Li>
                 <Link
+                  href={`/${locale}/story/dpa`}
+                  className="hover:text-foreground transition-colors"
+                >
+                  {t("footer.company.dataProcessingAgreement")}
+                </Link>
+              </Li>
+              <Li>
+                <Link
                   href={`/${locale}/story/imprint`}
                   className="hover:text-foreground transition-colors"
                 >

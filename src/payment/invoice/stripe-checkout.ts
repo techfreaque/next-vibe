@@ -465,7 +465,7 @@ export async function settleErpInvoiceFromStripeWebhook(
             description: `Stripe payment: ${invoiceLabel}`,
             sourceType: JournalSourceType.AR_PAYMENT,
             sourceId: invoice.id,
-            postedByUserId: invoice.userId,
+            postedByUserId: invoice.userId ?? undefined,
             lines: [
               {
                 accountNodeId: settings?.stripeClearingAccountId ?? undefined,

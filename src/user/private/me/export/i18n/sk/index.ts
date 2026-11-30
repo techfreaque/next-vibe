@@ -28,6 +28,16 @@ export const translations: typeof enTranslations = {
       contents: "Obsah",
       records: "záz.",
       note: "Všetky podrobnosti nájdeš v súbore JSON. Export obsahuje iba údaje prepojené s tvojím účtom.",
+      files: "Súbory",
+      filesNone: "Žiadne uložené súbory.",
+      filesCount: "Počet súborov: {{count}} (nahrané aj vygenerované médiá).",
+      filesLinks:
+        "Odkazy na stiahnutie fungujú, kým si prihlásený do tohto účtu. Nevypršia a nedajú sa zdieľať: server pri každom stiahnutí overí tvoje prihlásenie.",
+      filesTruncated:
+        "Zoznam obsahuje iba {{max}} najnovších súborov. Pre úplný archív kontaktuj podporu.",
+      filesIncomplete:
+        "Niektoré čítania z úložiska zlyhali, v zozname preto môžu chýbať súbory. Spusti export neskôr znova.",
+      filesMore: "Ďalšie súbory ({{count}}) nájdeš v súbore JSON.",
     },
     widget: {
       intro:

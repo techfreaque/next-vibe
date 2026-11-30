@@ -18,7 +18,7 @@ export const translations = {
   onThisPage: "On this page",
   printButton: "Print",
   title: "Terms of Service",
-  lastUpdated: "Last updated: 24 November 2026",
+  lastUpdated: "Last updated: 30 November 2026",
   bindingVersionNotice:
     "Translation provided for convenience. The German version of this document is the legally binding one.",
   introduction:
@@ -44,7 +44,7 @@ export const translations = {
       billing: {
         title: "Billing",
         content:
-          "Subscriptions are billed monthly or yearly; yearly plans get their monthly credits every month. Credit packs are one-time top-ups for active subscribers and never expire. We accept cards, PayPal, Apple Pay and Google Pay via Stripe and cryptocurrency via NowPayments.",
+          "Subscriptions are billed monthly or yearly; yearly plans get their monthly credits every month. Credit packs are one-time top-ups for active subscribers and never expire. New card payments run through Whop, cryptocurrency through NOWPayments. Subscriptions started earlier through Stripe keep being billed by Stripe until they end or are switched.",
       },
       cancellation: {
         title: "Cancellation",
@@ -131,6 +131,28 @@ export const translations = {
           item4: "Attempt to hack or compromise the platform",
         },
       },
+    },
+    illegalUse: {
+      title: "Illegal Use and Real People",
+      stance:
+        "We add no content filters or refusal layers of our own. You are an adult and you decide what you ask, read and create. Content that is offensive, provocative or controversial but legal is allowed. You are responsible for what you generate and for what you do with it, in particular when you publish it.",
+      intro:
+        "Some uses are illegal no matter how a model behaves. They are forbidden on {{appName}}:",
+      items: {
+        csam: "Sexual depictions of minors in any form, including drawn, fictional or AI-generated ones.",
+        intimate:
+          "Intimate or sexual images, video or audio of a real, identifiable person without that person's consent, including deepfakes.",
+        deepfakes:
+          "Deepfakes or voice clones of real people that are passed off as genuine to deceive, defame, harass or blackmail.",
+        impersonation:
+          "Impersonating real people, companies or authorities to commit fraud, phishing or other deception.",
+        otherLaw:
+          "Any other use that breaks the law that applies to you or to us, for example incitement to violence.",
+      },
+      labelling:
+        "If you publish realistic AI-generated or AI-altered images, video or audio of real people, places or events, label them as AI-generated where the law requires it (for example under Article 50 of the EU AI Act).",
+      enforcement:
+        "If we become aware of such use, we may remove the content and close the account without notice. Where the law requires it, in particular for child sexual abuse material, we report it to the authorities.",
     },
     aiOutput: {
       title: "AI-Generated Output",

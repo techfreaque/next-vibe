@@ -1,6 +1,8 @@
 /**
  * Error Logs Cleanup Cron Task
- * Prunes error_logs older than 7 days. Runs daily at midnight.
+ * Prunes error_logs older than 180 days (and caps the table at 100K rows,
+ * see repository.ts). Runs daily at midnight. Account ids in kept rows are
+ * pseudonymised when the account is deleted (pseudonymise.ts).
  */
 
 import "server-only";

@@ -3,6 +3,8 @@
  * production instance, grouped for the privacy policy "Third-Party Services"
  * section. Source of truth: the providers configured in the prod env
  * (AI keys in src/vibe/agent/env.ts, payments, mail host, hosting).
+ * Storage/training notes per request processor were read from each
+ * provider's published policy on 2026-11-30.
  * Purpose, shared data and location are translated per provider id in i18n.
  */
 
@@ -10,6 +12,7 @@ export interface Processor {
   readonly id:
     | "hostinger"
     | "hosttech"
+    | "whop"
     | "stripe"
     | "paypal"
     | "nowpayments"
@@ -17,6 +20,7 @@ export interface Processor {
     | "nanogpt"
     | "venice"
     | "uncensoredAi"
+    | "openuncensored"
     | "freedomgpt"
     | "gabAi"
     | "modelslab"
@@ -29,6 +33,50 @@ export interface Processor {
   /** Company / brand name, not translated. */
   readonly name: string;
   readonly privacyUrl: string;
+}
+
+/** Providers that receive AI or search requests: the policy states what each one publishes about storing and training on them. */
+export type RequestProcessorId = Extract<
+  Processor["id"],
+  | "openrouter"
+  | "nanogpt"
+  | "venice"
+  | "uncensoredAi"
+  | "openuncensored"
+  | "freedomgpt"
+  | "gabAi"
+  | "modelslab"
+  | "edenAi"
+  | "braveSearch"
+  | "mojeekSearch"
+  | "yepSearch"
+  | "kagi"
+  | "scrappey"
+>;
+
+const REQUEST_PROCESSOR_IDS: ReadonlySet<Processor["id"]> = new Set<
+  Processor["id"]
+>([
+  "openrouter",
+  "nanogpt",
+  "venice",
+  "uncensoredAi",
+  "openuncensored",
+  "freedomgpt",
+  "gabAi",
+  "modelslab",
+  "edenAi",
+  "braveSearch",
+  "mojeekSearch",
+  "yepSearch",
+  "kagi",
+  "scrappey",
+]);
+
+export function isRequestProcessor(
+  id: Processor["id"],
+): id is RequestProcessorId {
+  return REQUEST_PROCESSOR_IDS.has(id);
 }
 
 export interface ProcessorGroup {
@@ -61,6 +109,11 @@ export const PROCESSOR_GROUPS: readonly ProcessorGroup[] = [
   {
     id: "payments",
     processors: [
+      {
+        id: "whop",
+        name: "Whop, Inc.",
+        privacyUrl: "https://whop.com/privacy/",
+      },
       {
         id: "stripe",
         name: "Stripe",
@@ -102,6 +155,11 @@ export const PROCESSOR_GROUPS: readonly ProcessorGroup[] = [
         privacyUrl: "https://uncensored.ai/privacy-policy",
       },
       {
+        id: "openuncensored",
+        name: "OpenUncensored",
+        privacyUrl: "https://openuncensored.com/privacy",
+      },
+      {
         id: "freedomgpt",
         name: "FreedomGPT Inc.",
         privacyUrl: "https://www.freedomgpt.com/privacy-policy",
@@ -109,7 +167,7 @@ export const PROCESSOR_GROUPS: readonly ProcessorGroup[] = [
       {
         id: "gabAi",
         name: "Gab AI Inc.",
-        privacyUrl: "https://gab.ai/privacy",
+        privacyUrl: "https://gab.com/about/privacy",
       },
       {
         id: "modelslab",

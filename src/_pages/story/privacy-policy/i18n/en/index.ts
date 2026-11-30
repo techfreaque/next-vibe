@@ -18,7 +18,7 @@ export const translations = {
   onThisPage: "On this page",
   printButton: "Print",
   title: "Privacy Policy",
-  lastUpdated: "Last updated: November 2026",
+  lastUpdated: "Last updated: 30 November 2026",
   bindingVersionNotice:
     "Translation provided for convenience. The German version of this document is the legally binding one.",
   introduction:
@@ -66,6 +66,15 @@ export const translations = {
           "To personalize your experience and deliver relevant content",
       },
     },
+    hosting: {
+      title: "Where Your Data Is Stored",
+      servers:
+        "Your account, chats, memories, files and payment records are stored on virtual servers that we rent from Hostinger in data centres in Germany. The database (PostgreSQL), file storage (MinIO) and cache (Redis) run on these servers and are operated by us. We use no other cloud storage.",
+      replica:
+        "A daily backup is kept on hardware controlled by the operator in Germany.",
+      email:
+        "Our mail server runs on a virtual server in Switzerland. The European Commission recognises Switzerland as providing an adequate level of data protection.",
+    },
     disclosure: {
       title: "Information Disclosure",
       description:
@@ -81,13 +90,14 @@ export const translations = {
       description:
         "We share personal data only with the service providers listed below, and only as far as each one needs it to do its job. Your account, chats and files are stored on our own servers in Germany.",
       aiNotice:
-        "When you chat or generate media, the request goes to the provider of the model you picked. It contains what the model needs to answer: your message, earlier messages of the conversation, attachments, the instructions and memories the AI uses, and the display name you set in your profile. We do not send your email address. Routers such as OpenRouter, NanoGPT and Venice pass the request on to the company that runs the model, for example OpenAI, Anthropic, Google, xAI, DeepSeek or Mistral. How long a provider keeps a request and what it may do with it is governed by that provider's terms. We do not train AI models on your chats.",
+        "When you chat or generate media, the request goes to the provider of the model you picked. It contains what the model needs to answer: your message, earlier messages of the conversation, attachments, the instructions and memories the AI uses, and the display name you set in your profile. We do not send your email address or your account ID. Routers such as OpenRouter, NanoGPT and Venice pass the request on to the company that runs the model, for example OpenAI, Anthropic, Google, xAI, DeepSeek or Mistral. How long a provider keeps a request and what it may do with it is governed by that provider's terms. We do not train AI models on your chats (see the section on AI training).",
       transfers:
-        "Several providers are based outside the EU. Where a provider offers the European Commission's Standard Contractual Clauses, for example Stripe and OpenRouter, they are the basis for the transfer. Otherwise, data is transferred under the provider's terms.",
+        "Several providers are based outside the EU, mainly in the USA. Where a provider offers the European Commission's Standard Contractual Clauses, for example Stripe, Whop, OpenRouter and Eden AI, they are the basis for the transfer. Some providers offer no such safeguard; NanoGPT, for example, states that it offers neither a data processing agreement nor Standard Contractual Clauses. A request goes to such a provider only when you pick one of its models, and the transfer is then necessary to carry out your request (Article 49(1)(b) GDPR).",
       labels: {
         purpose: "Purpose",
         data: "Data shared",
         privacyPolicy: "Privacy policy",
+        training: "Storage and training",
       },
       groups: {
         hosting: "Hosting and storage",
@@ -99,24 +109,31 @@ export const translations = {
       providers: {
         hostinger: {
           purpose:
-            "Rents us the two virtual servers that run the platform. We operate the database, file storage (MinIO) and cache (Redis) ourselves on these servers. No separate cloud storage service is involved.",
+            "Rents us the virtual servers that run the platform. We operate the database, file storage (MinIO) and cache (Redis) ourselves on these servers. No separate cloud storage service is involved.",
           data: "Everything stored on the platform: account details, chats, memories, uploaded and generated files, payment records.",
           location: "Servers in Germany, company in Lithuania (EU)",
         },
         hosttech: {
           purpose:
-            "Mail server for our email addresses. Sends sign-up codes, receipts and newsletters and receives the emails you send us.",
+            "Rents us the virtual server on which we run our own mail server (mailcow). It sends sign-up codes, receipts and newsletters and receives the emails you send us.",
           data: "Email address, name, content of the emails.",
           location: "Switzerland (EU adequacy decision)",
         },
+        whop: {
+          purpose:
+            "Card payments for subscriptions and credit packs, and the invoices for them.",
+          data: "Name, email address, billing address, payment details, amounts, your account ID. We never see your full card number.",
+          location: "USA",
+        },
         stripe: {
-          purpose: "Card payments, subscriptions and invoices.",
+          purpose:
+            "Card payments for subscriptions concluded through Stripe. New checkouts currently run through Whop.",
           data: "Name, email address, billing address, payment details, amounts, your account ID. We never see your full card number.",
           location:
             "Stripe Payments Europe, Ltd., Ireland (EU); parent company in the USA",
         },
         paypal: {
-          purpose: "Only if you choose PayPal in the Stripe checkout.",
+          purpose: "Only if you paid with PayPal in the Stripe checkout.",
           data: "Name, email address, payment details, amounts.",
           location: "PayPal (Europe) S.à r.l. et Cie, S.C.A., Luxembourg (EU)",
         },
@@ -130,69 +147,129 @@ export const translations = {
             "Routes most chat models (for example from OpenAI, Anthropic, Google, xAI, DeepSeek, Mistral and Qwen) and some image and video models to the company that runs them.",
           data: "Content of the AI request as described above. The company that runs the model receives the same content.",
           location: "USA",
+          training:
+            "OpenRouter states that it does not train on requests. The company that runs the model may store requests and, for some models, use them for training under its own terms. We do not currently limit routing to providers that exclude storage or training.",
         },
         nanogpt: {
           purpose: "Chat, image and video models, text to speech.",
           data: "Content of the AI request, text you have read aloud.",
           location: "USA",
+          training:
+            "NanoGPT states that it does not train on requests and stores no prompt content by default. According to NanoGPT, a few specially marked models and routes are an exception.",
         },
         venice: {
           purpose: "Uncensored chat, image and video models.",
           data: "Content of the AI request.",
           location: "USA",
+          training:
+            "Venice states that it does not store the content of prompts or outputs. For some models it passes requests on to other providers, which may store them under their own terms.",
         },
         uncensoredAi: {
           purpose: "UncensoredLM chat model.",
           data: "Content of the AI request.",
           location: "USA",
+          training:
+            "uncensored.ai states that your data is not used to train AI models. It passes requests to its compute provider Parasail AI, which may keep data temporarily.",
+        },
+        openuncensored: {
+          purpose: "Abliterated and uncensored chat models.",
+          data: "Content of the AI request.",
+          location: "USA",
+          training:
+            "OpenUncensored states that it does not log the text of prompts or replies, only request metadata such as time, model and token count. Its policy does not address training; the hosts it routes to apply their own terms.",
         },
         freedomgpt: {
           purpose: "FreedomGPT chat models.",
           data: "Content of the AI request.",
           location: "USA",
+          training:
+            "FreedomGPT's policy does not say whether API requests are stored or used for training. It states that it uses data to improve its service.",
         },
         gabAi: {
           purpose: "Gab AI chat models.",
           data: "Content of the AI request.",
           location: "USA",
+          training:
+            "Gab AI's policy does not address storing or training on AI requests.",
         },
         modelslab: {
           purpose: "Image, video and music models.",
           data: "Your prompt and any images you attach.",
           location: "India",
+          training:
+            "ModelsLab's policy does not address storing or training on requests.",
         },
         edenAi: {
           purpose:
             "Speech to text and text to speech. Passes audio or text on to the speech engine it uses.",
           data: "Voice recordings you transcribe, text you have read aloud.",
           location: "France (EU)",
+          training:
+            "Eden AI states that customer data is never used to train AI models and that request content is not stored by default. It is certified to ISO/IEC 27001.",
         },
         braveSearch: {
           purpose: "Web search when the AI searches the internet.",
           data: "The search query the AI writes. No account data.",
           location: "USA",
+          training:
+            "Brave keeps search queries for at most 90 days. Its policy does not address training.",
         },
         mojeekSearch: {
           purpose: "Web search when the AI searches the internet.",
           data: "The search query the AI writes. No account data.",
           location: "UK",
+          training:
+            "Mojeek states that it does not use API queries for its own purposes and keeps them for at most 90 days to fix faults.",
         },
         yepSearch: {
           purpose: "Web search when the AI searches the internet.",
           data: "The search query the AI writes. No account data.",
           location: "Singapore",
+          training:
+            "We could not verify what Yep publishes about storing queries; its own terms apply.",
         },
         kagi: {
           purpose:
             "Web search and short web answers when the AI searches the internet.",
           data: "The search query the AI writes. No account data.",
           location: "USA",
+          training:
+            "Kagi states that it logs API queries only temporarily and without linking them to an account. Its policy does not address training.",
         },
         scrappey: {
           purpose: "Loads a web page when the AI reads a link.",
           data: "The address of the page. No account data.",
           location: "EU",
+          training:
+            "Scrappey processes the page address as a processor in the EU. Its policy does not address training.",
         },
+      },
+    },
+    training: {
+      title: "AI Training on Your Content",
+      ours: "We do not train or fine-tune AI models on your chats, files, voice recordings or any other content, and we do not sell or license your content to anyone for training. Your content is used only to answer your requests.",
+      providers:
+        "Each request goes to the provider of the model you pick. What that provider may store or train on is set by its own terms. The list of service providers above states for each AI and search provider what it publishes about storing and training on requests, with a link to its policy.",
+      optOut:
+        "There is nothing to opt out of on our side, because we do not train. To keep a request away from a provider, pick a model from another provider: the model selector shows who runs each model. Do not enter data you would not share with the provider of the model you use.",
+    },
+    retention: {
+      title: "Storage Periods and Deletion",
+      description: "How long we keep what:",
+      items: {
+        account:
+          "Account data, chats, memories and files: as long as your account exists. You can delete single chats, folders and memories at any time.",
+        deletion:
+          "Account deletion in Settings takes effect at once. Your profile, chats, memories, addresses, subscription, referral data and newsletter subscription are deleted. Files you uploaded or generated are deleted automatically within one hour. Personal details on linked visitor records and contact requests are removed. The credit ledger is kept without any link to you. Invoices and payment records are kept for 8 years without a link to your account, because tax law requires it.",
+        backups:
+          "Backups: deleted data is gone from all backups within 35 days.",
+        guestMedia:
+          "Media created without an account: deleted 4 months after creation if you never create an account.",
+        leads:
+          "Records of visitors without an account (browser ID, language, how you arrived and, if you used the contact form, your details): there is no automatic deletion period yet. Email us and we delete them.",
+        logs: "Error logs, which can contain your account ID: 180 days. When you delete your account, your ID in them is replaced by a random pseudonym.",
+        billing:
+          "Invoices and payment records: kept by our payment providers and in our accounting for the period required by tax and commercial law. We keep them for 8 years, after account deletion without any link to your account.",
       },
     },
     legal: {
@@ -204,6 +281,8 @@ export const translations = {
       title: "Security Measures",
       description:
         "We implement appropriate technical and organizational security measures to protect your personal data from unauthorized access, alteration, disclosure, or destruction. However, no method of transmission over the internet is 100% secure.",
+      certificates:
+        "Our measures include: administrator access to the servers only with SSH keys, database and file storage not reachable from the internet, HTTPS for every connection, and passwords stored only as Argon2id hashes. We hold no certification of our own, such as ISO 27001. Our hosting provider states that Hostinger Operations, UAB is certified to ISO/IEC 27001:2022.",
     },
     rights: {
       title: "Your Data Protection Rights",
@@ -216,8 +295,18 @@ export const translations = {
           "Right to deletion: delete your account from Settings and your personal data is erased",
         objection: "Right to object to processing of your data",
         portability:
-          "Right to data portability: export all your data as JSON from Settings",
+          "Right to data portability: export your data as JSON from Settings, with download links for your uploaded and generated files",
+        complaint:
+          "Right to lodge a complaint with a supervisory authority. The authority responsible for us is the Bavarian State Office for Data Protection Supervision (BayLDA), Ansbach.",
       },
+      request:
+        "Use Settings to export your data or delete your account. For everything else, or if you prefer email, write to us. We answer within one month.",
+    },
+    business: {
+      title: "Business Customers",
+      description:
+        "If you use {{appName}} for business and process personal data of other people with it, we conclude a data processing agreement under Article 28 GDPR with you. It states our hosting, subprocessors and security measures.",
+      link: "Data processing agreement (template)",
     },
     cookies: {
       title: "Cookies and Tracking",
@@ -251,7 +340,7 @@ export const translations = {
     gdpr: {
       title: "GDPR Compliance",
       description:
-        "For users in the European Union, we respect your GDPR rights. Export your data any time from Settings. When you delete your account, your profile, chats, memories, addresses, newsletter subscription and contact details are erased, and personal details on linked visitor records are removed. Anonymous aggregate statistics and the credit ledger (no longer linked to you) are kept. Contact us for anything Settings does not cover.",
+        "For users in the European Union, we respect your GDPR rights. Export your data any time from Settings. What happens when you delete your account and how long other data is kept is described in the section Storage Periods and Deletion. Anonymous aggregate statistics are kept. Contact us for anything Settings does not cover.",
     },
   },
   post: {

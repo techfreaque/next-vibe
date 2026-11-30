@@ -215,6 +215,27 @@ export function TanstackPage({
           ),
         },
         {
+          id: "illegal-use",
+          title: t("sections.illegalUse.title"),
+          content: (
+            <>
+              <LegalP>{t("sections.illegalUse.stance")}</LegalP>
+              <LegalP>{t("sections.illegalUse.intro", { appName })}</LegalP>
+              <LegalList
+                items={[
+                  t("sections.illegalUse.items.csam"),
+                  t("sections.illegalUse.items.intimate"),
+                  t("sections.illegalUse.items.deepfakes"),
+                  t("sections.illegalUse.items.impersonation"),
+                  t("sections.illegalUse.items.otherLaw"),
+                ]}
+              />
+              <LegalP>{t("sections.illegalUse.labelling")}</LegalP>
+              <LegalP>{t("sections.illegalUse.enforcement")}</LegalP>
+            </>
+          ),
+        },
+        {
           id: "ai-output",
           title: t("sections.aiOutput.title"),
           content: (

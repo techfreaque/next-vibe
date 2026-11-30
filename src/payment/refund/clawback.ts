@@ -662,7 +662,9 @@ export class PaymentClawbackRepository {
       .from(subscriptions)
       .where(
         and(
-          eq(subscriptions.userId, transaction.userId),
+          transaction.userId === null
+            ? sql`false`
+            : eq(subscriptions.userId, transaction.userId),
           eq(subscriptions.provider, transaction.provider),
         ),
       );

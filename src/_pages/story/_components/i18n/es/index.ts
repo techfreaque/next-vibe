@@ -766,6 +766,7 @@ export const translations: typeof enTranslations = {
       imprint: "Aviso legal",
       privacyPolicy: "Política de privacidad",
       termsOfService: "Condiciones del servicio",
+      dataProcessingAgreement: "Contrato de encargo (DPA)",
     },
     legal: {
       title: "Legal",

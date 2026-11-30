@@ -10,6 +10,7 @@ import {
   GetObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
+  ListObjectVersionsCommand,
   PutObjectCommand,
   S3Client,
   S3ServiceException,
@@ -31,6 +32,8 @@ import { buildStorageFileUrl } from "./url-utils";
 // S3 SDK XML parsing runs on the application thread. Keep pages small and
 // yield between pages so guest cleanup never stalls concurrent HTTP traffic.
 const ATTACHMENT_LIST_PAGE_SIZE = 25;
+/** Version listing pages read per permanent delete (1000 entries each). */
+const MAX_VERSION_LIST_PAGES = 10;
 
 export class S3StorageAdapter implements StorageAdapter {
   private client!: S3Client;
@@ -230,23 +233,78 @@ export class S3StorageAdapter implements StorageAdapter {
     file: FileMetadata,
     signal?: AbortSignal,
   ): Promise<void> {
-    await this.client.send(
-      new DeleteObjectCommand({
-        Bucket: this.bucket,
-        Key: `chat-attachments/${file.threadId}/${file.filename}`,
-      }),
-      { abortSignal: signal },
+    await this.deleteAllVersions(
+      `chat-attachments/${file.threadId}/${file.filename}`,
+      signal,
     );
   }
 
   async deleteFileMetadata(file: FileMetadata): Promise<void> {
-    await this.client.send(
-      new DeleteObjectCommand({
-        Bucket: this.bucket,
-        Key: `chat-attachments/${file.threadId}/.metadata/${file.id}.json`,
-      }),
-      { abortSignal: AbortSignal.timeout(10_000) },
+    await this.deleteAllVersions(
+      `chat-attachments/${file.threadId}/.metadata/${file.id}.json`,
+      AbortSignal.timeout(10_000),
     );
+  }
+
+  /**
+   * Remove an object for good. The prod bucket is versioned (MinIO S1->S2
+   * replication requires it), so a plain DeleteObject only adds a delete
+   * marker and the bytes stay behind as a noncurrent version. This deletes
+   * every version and delete marker of the exact key by VersionId; with
+   * delete replication on, the replica drops them too. An unversioned bucket
+   * lists one "null" version, which deletes the same way. Nothing listed
+   * (already gone): one plain delete, which is a no-op.
+   */
+  private async deleteAllVersions(
+    key: string,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const versionIds: string[] = [];
+    let keyMarker: string | undefined;
+    let versionIdMarker: string | undefined;
+    for (let page = 0; page < MAX_VERSION_LIST_PAGES; page++) {
+      const listing = await this.client.send(
+        new ListObjectVersionsCommand({
+          Bucket: this.bucket,
+          Prefix: key,
+          KeyMarker: keyMarker,
+          VersionIdMarker: versionIdMarker,
+        }),
+        { abortSignal: signal },
+      );
+      for (const entry of [
+        ...(listing.Versions ?? []),
+        ...(listing.DeleteMarkers ?? []),
+      ]) {
+        // Prefix match: skip longer keys that merely start with this one.
+        if (entry.Key === key && entry.VersionId) {
+          versionIds.push(entry.VersionId);
+        }
+      }
+      if (!listing.IsTruncated) {
+        break;
+      }
+      keyMarker = listing.NextKeyMarker;
+      versionIdMarker = listing.NextVersionIdMarker;
+    }
+
+    if (versionIds.length === 0) {
+      await this.client.send(
+        new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
+        { abortSignal: signal },
+      );
+      return;
+    }
+    for (const versionId of versionIds) {
+      await this.client.send(
+        new DeleteObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          VersionId: versionId,
+        }),
+        { abortSignal: signal },
+      );
+    }
   }
 
   async writeFileMetadata(file: FileMetadata): Promise<void> {

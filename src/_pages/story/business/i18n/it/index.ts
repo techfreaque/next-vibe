@@ -231,6 +231,9 @@ export const translations: typeof enTranslations = {
     terminalTitle: "Avvia la tua istanza",
     guide: "Guida completa al self-hosting",
     developers: "Crea i tuoi moduli",
+    dpaIntro:
+      "Usi la nostra versione ospitata con dati di clienti o dipendenti?",
+    dpaLink: "Accordo sul trattamento dei dati (art. 28 GDPR)",
   },
   code: {
     copy: "Copia",

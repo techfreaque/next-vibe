@@ -10,8 +10,8 @@ import { PaymentStatus } from "../enum";
 type CheckoutTransaction = typeof paymentTransactions.$inferSelect;
 type CheckoutInput = Pick<
   CheckoutTransaction,
-  "userId" | "provider" | "amount" | "currency" | "mode" | "metadata"
-> & { providerSessionId: string };
+  "provider" | "amount" | "currency" | "mode" | "metadata"
+> & { userId: string; providerSessionId: string };
 
 /** A paid callback can recover the same checkout row as the session creator. */
 export async function ensureCheckoutTransaction(

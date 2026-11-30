@@ -71,7 +71,10 @@ export interface StorageAdapter {
    */
   deleteFile(fileId: string, threadId?: string): Promise<void>;
 
-  /** Strict, idempotent deletes for the guest media cleanup transaction. */
+  /**
+   * Strict, idempotent, permanent deletes for the guest media cleanup and the
+   * storage purge: on a versioned bucket every version of the object goes.
+   */
   deleteFileContent(file: FileMetadata, signal?: AbortSignal): Promise<void>;
   deleteFileMetadata(file: FileMetadata): Promise<void>;
   writeFileMetadata(file: FileMetadata): Promise<void>;

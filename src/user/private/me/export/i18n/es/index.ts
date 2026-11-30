@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       description: "Su archivo de datos fue generado",
     },
     md: {
-      heading: "Sus datos exportan",
+      heading: "Exportación de sus datos",
       generated: "Generado",
       account: "Cuenta",
       email: "Correo electrónico",
@@ -28,10 +28,20 @@ export const translations: typeof enTranslations = {
       contents: "Índice",
       records: "registros",
       note: "Los detalles completos están en el archivo JSON. Esta exportación sólo contiene datos vinculados a su cuenta.",
+      files: "Archivos",
+      filesNone: "No hay archivos guardados.",
+      filesCount: "{{count}} archivos (subidas y contenido generado).",
+      filesLinks:
+        "Los enlaces de descarga funcionan mientras tenga la sesión iniciada en esta cuenta. No caducan y no se pueden compartir: el servidor comprueba su sesión en cada descarga.",
+      filesTruncated:
+        "Solo aparecen los {{max}} archivos más recientes. Escriba a soporte para recibir un archivo completo.",
+      filesIncomplete:
+        "Algunas lecturas del almacenamiento fallaron, así que pueden faltar archivos. Vuelva a exportar más tarde.",
+      filesMore: "Otros {{count}} archivos están en el archivo JSON.",
     },
     widget: {
       intro:
-        "Obtenga una copia de sus datos. Usted recibe un archivo JSON completo y un resumen de marcado legible. Sólo tus propios datos están incluidos.",
+        "Obtenga una copia de sus datos. Recibe un archivo JSON completo y un resumen legible en Markdown. Solo se incluyen sus propios datos.",
       downloadJson: "Descargar JSON",
       downloadMarkdown: "Descargar resumen",
       generate: "Preparar exportación",

@@ -232,6 +232,9 @@ export const translations: typeof enTranslations = {
     terminalTitle: "Lancer votre instance",
     guide: "Guide complet d'auto-hébergement",
     developers: "Créer vos propres modules",
+    dpaIntro:
+      "Vous utilisez notre version hébergée avec des données de clients ou de salariés ?",
+    dpaLink: "Accord de sous-traitance (art. 28 RGPD)",
   },
   code: {
     copy: "Copier",

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Auf dieser Seite",
   printButton: "Drucken",
   title: "Nutzungsbedingungen",
-  lastUpdated: "Zuletzt aktualisiert: 24. November 2026",
+  lastUpdated: "Zuletzt aktualisiert: 30. November 2026",
   bindingVersionNotice:
     "Diese Übersetzung dient nur der Information. Rechtsverbindlich ist die deutsche Fassung dieses Dokuments.",
   introduction:
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
       billing: {
         title: "Abrechnung",
         content:
-          "Abonnements werden monatlich oder jährlich abgerechnet; Jahrespläne erhalten ihre monatlichen Credits jeden Monat. Kredit-Pakete sind einmalige Aufstockungen für aktive Abonnenten und laufen nie ab. Wir akzeptieren Karten, PayPal, Apple Pay und Google Pay über Stripe sowie Kryptowährung über NowPayments.",
+          "Abonnements werden monatlich oder jährlich abgerechnet; Jahrespläne erhalten ihre monatlichen Credits jeden Monat. Kredit-Pakete sind einmalige Aufstockungen für aktive Abonnenten und laufen nie ab. Neue Kartenzahlungen werden über Whop abgewickelt, Zahlungen mit Kryptowährung über NOWPayments. Früher über Stripe abgeschlossene Abonnements werden weiterhin über Stripe abgerechnet, bis sie enden oder umgestellt werden.",
       },
       cancellation: {
         title: "Kündigung",
@@ -133,6 +133,28 @@ export const translations: typeof enTranslations = {
           item4: "Die Plattform zu hacken oder zu kompromittieren",
         },
       },
+    },
+    illegalUse: {
+      title: "Rechtswidrige Nutzung und reale Personen",
+      stance:
+        "Wir setzen keine eigenen Inhaltsfilter oder Verweigerungsmechanismen ein. Sie sind volljährig und entscheiden selbst, was Sie fragen, lesen und erstellen. Inhalte, die anstößig, provokant oder umstritten, aber rechtmäßig sind, sind erlaubt. Sie sind für das verantwortlich, was Sie erzeugen, und für das, was Sie damit tun, insbesondere wenn Sie es veröffentlichen.",
+      intro:
+        "Manche Nutzungen sind rechtswidrig, unabhängig davon, wie sich ein Modell verhält. Auf {{appName}} sind sie verboten:",
+      items: {
+        csam: "Sexuelle Darstellungen Minderjähriger in jeder Form, auch gezeichnete, fiktive oder KI-generierte.",
+        intimate:
+          "Intime oder sexuelle Bilder, Videos oder Tonaufnahmen einer realen, identifizierbaren Person ohne deren Einwilligung, einschließlich Deepfakes.",
+        deepfakes:
+          "Deepfakes oder Stimmklone realer Personen, die als echt ausgegeben werden, um zu täuschen, zu verleumden, zu belästigen oder zu erpressen.",
+        impersonation:
+          "Das Auftreten als reale Person, als Unternehmen oder als Behörde, um Betrug, Phishing oder eine andere Täuschung zu begehen.",
+        otherLaw:
+          "Jede sonstige Nutzung, die gegen das für Sie oder für uns geltende Recht verstößt, zum Beispiel die Aufforderung zu Gewalt.",
+      },
+      labelling:
+        "Veröffentlichen Sie realistische KI-generierte oder mit KI veränderte Bilder, Videos oder Tonaufnahmen realer Personen, Orte oder Ereignisse, kennzeichnen Sie diese als KI-generiert, soweit das Gesetz dies verlangt (zum Beispiel nach Art. 50 der KI-Verordnung der EU).",
+      enforcement:
+        "Erfahren wir von einer solchen Nutzung, können wir die Inhalte entfernen und das Konto ohne Vorankündigung schließen. Soweit gesetzlich vorgeschrieben, insbesondere bei Darstellungen sexuellen Missbrauchs von Kindern, melden wir dies den Behörden.",
     },
     aiOutput: {
       title: "KI-generierte Ausgaben",

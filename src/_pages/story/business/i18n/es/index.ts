@@ -233,6 +233,9 @@ export const translations: typeof enTranslations = {
     terminalTitle: "Arranca tu instancia",
     guide: "Guía completa de autoalojamiento",
     developers: "Crea tus propios módulos",
+    dpaIntro:
+      "¿Usas nuestra versión alojada con datos de clientes o empleados?",
+    dpaLink: "Contrato de encargo del tratamiento (art. 28 RGPD)",
   },
   code: {
     copy: "Copiar",
