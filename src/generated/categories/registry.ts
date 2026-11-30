@@ -2001,7 +2001,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "payment-invoice-list",
         "payment-bill-list",
         "payment-estimate-list",
+        "recurring-invoices",
         "mail-bill-reviews",
+        "company-payment-settings",
       ],
       actions: [
         "payment_invoice_create_POST",
@@ -2060,6 +2062,34 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK": "Faktúry a doklady z e-mailu pripravené na zaúčtovanie.",
           "hi-IN": "ईमेल से आए इनवॉइस और रसीदें, बुक करने के लिए तैयार।",
         },
+        "recurring-invoices": {
+          "en-US": "Monthly, quarterly and yearly invoice schedules.",
+          "en-GLOBAL": "Monthly, quarterly and yearly invoice schedules.",
+          "de-DE": "Monatliche, quartalsweise und jährliche Abo-Rechnungen.",
+          "pl-PL": "Miesięczne, kwartalne i roczne harmonogramy faktur.",
+          "fr-FR":
+            "Échéanciers de facturation mensuels, trimestriels et annuels.",
+          "it-IT": "Piani di fatturazione mensili, trimestrali e annuali.",
+          "es-ES":
+            "Programaciones de facturas mensuales, trimestrales y anuales.",
+          "sk-SK": "Mesačné, štvrťročné a ročné plány opakovaných faktúr.",
+          "hi-IN": "मासिक, तिमाही और सालाना ऑटोमैटिक इनवॉइस शेड्यूल।",
+        },
+        "company-payment-settings": {
+          "en-US": "IBAN, QR transfer details, Stripe links and auto-issuance.",
+          "en-GLOBAL":
+            "IBAN, QR transfer details, Stripe links and auto-issuance.",
+          "de-DE": "IBAN, QR-Überweisung, Stripe-Links und Auto-Ausstellung.",
+          "pl-PL": "IBAN, kod QR, linki Stripe i automatyczne wystawianie.",
+          "fr-FR":
+            "IBAN, QR de virement, liens Stripe et émission automatique.",
+          "it-IT": "IBAN, QR bonifico, link Stripe ed emissione automatica.",
+          "es-ES":
+            "IBAN, QR de transferencia, enlaces Stripe y emisión automática.",
+          "sk-SK":
+            "IBAN, platobný QR kód, Stripe odkazy a automatické vystavovanie.",
+          "hi-IN": "IBAN, QR ट्रांसफ़र विवरण, Stripe लिंक और ऑटो-इशू।",
+        },
       },
     },
     descriptions: {
@@ -2103,7 +2133,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "hi-IN": "सेल्स इनवॉइस",
           "en-GLOBAL": "Sales invoices",
         },
-        adminPathPrefixes: ["payment/invoice"],
+        adminPathPrefixes: ["payment/invoice", "payment/company-settings"],
       },
       supplierBills: {
         icon: "file-text",
@@ -2181,14 +2211,89 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       contextualActions: true,
       overview: { alias: "accounting-dashboard", scope: "company" },
       destinations: [
+        "coa-account-list",
         "coa-journal-list",
+        "coa-trial-balance",
         "coa-profit-loss",
         "coa-balance-sheet",
+        "coa-statutory-statements",
         "coa-receivables-aging",
         "coa-payables-aging",
         "coa-period-list",
+        "coa-journal-export",
+        "coa-exchange-rates",
       ],
       destinationDescriptions: {
+        "coa-account-list": {
+          "en-US": "Your full chart of accounts with live balances.",
+          "en-GLOBAL": "Your full chart of accounts with live balances.",
+          "de-DE": "Ihr vollständiger Kontenplan mit aktuellen Salden.",
+          "pl-PL": "Pełny plan kont z aktualnymi saldami.",
+          "fr-FR": "Votre plan comptable complet avec les soldes en cours.",
+          "it-IT": "Il piano dei conti completo con i saldi aggiornati.",
+          "es-ES": "Su plan de cuentas completo con saldos actuales.",
+          "sk-SK": "Váš úplný účtový rozvrh s aktuálnymi zostatkami.",
+          "hi-IN": "लाइव बैलेंस के साथ आपका पूरा चार्ट ऑफ़ अकाउंट्स।",
+        },
+        "coa-trial-balance": {
+          "en-US":
+            "Debits, credits and balance per account to verify the books.",
+          "en-GLOBAL":
+            "Debits, credits and balance per account to verify the books.",
+          "de-DE": "Soll, Haben und Saldo je Konto zur Abstimmung der Bücher.",
+          "pl-PL":
+            "Obroty Wn, Ma i salda na każdym koncie do sprawdzenia ksiąg.",
+          "fr-FR":
+            "Débits, crédits et soldes par compte pour vérifier la balance.",
+          "it-IT":
+            "Dare, avere e saldo per conto per verificare la quadratura.",
+          "es-ES": "Debe, haber y saldo por cuenta para comprobar el cuadre.",
+          "sk-SK": "Obraty MD, D a zostatky účtov na kontrolu podvojnosti.",
+          "hi-IN":
+            "खातों का मिलान जांचने के लिए हर अकाउंट के डेबिट, क्रेडिट और बैलेंस।",
+        },
+        "coa-statutory-statements": {
+          "en-US": "Official balance sheet and P&L layout for your country.",
+          "en-GLOBAL":
+            "Official balance sheet and P&L layout for your country.",
+          "de-DE": "Gesetzliche Bilanz und GuV im Format Ihres Landes.",
+          "pl-PL":
+            "Urzędowy bilans i rachunek zysków i strat dla Twojego kraju.",
+          "fr-FR": "Bilan et compte de résultat au format légal de votre pays.",
+          "it-IT":
+            "Bilancio e conto economico nel formato ufficiale del Paese.",
+          "es-ES":
+            "Balance y cuenta de resultados en el formato oficial del país.",
+          "sk-SK": "Účtovná závierka v úradnom formáte vašej krajiny.",
+          "hi-IN": "आपके देश के आधिकारिक फ़ॉर्मेट में बैलेंस शीट और P&L।",
+        },
+        "coa-journal-export": {
+          "en-US": "Export posted journal entries to CSV for your tax adviser.",
+          "en-GLOBAL":
+            "Export posted journal entries to CSV for your tax adviser.",
+          "de-DE":
+            "Gebuchte Journaleinträge als CSV für den Steuerberater exportieren.",
+          "pl-PL":
+            "Eksportuj zaksięgowane zapisy do CSV dla biura rachunkowego.",
+          "fr-FR":
+            "Exportez les écritures comptables en CSV pour votre comptable.",
+          "it-IT": "Esporti le registrazioni in CSV per il commercialista.",
+          "es-ES": "Exporte los asientos contabilizados a CSV para su asesor.",
+          "sk-SK": "Exportujte zaúčtované zápisy do CSV pre účtovníka.",
+          "hi-IN":
+            "अपने टैक्स सलाहकार के लिए पोस्ट की गई जर्नल एंट्री CSV में एक्सपोर्ट करें।",
+        },
+        "coa-exchange-rates": {
+          "en-US": "Daily ECB reference rates and manual FX overrides.",
+          "en-GLOBAL": "Daily ECB reference rates and manual FX overrides.",
+          "de-DE": "Tägliche EZB-Referenzkurse und manuelle Wechselkurse.",
+          "pl-PL": "Dzienne kursy EBC oraz ręczne kursy walutowe.",
+          "fr-FR": "Taux de référence BCE quotidiens et taux manuels.",
+          "it-IT": "Tassi giornalieri BCE e cambi manuali.",
+          "es-ES": "Tipos diarios del BCE y tipos de cambio manuales.",
+          "sk-SK": "Denné kurzy ECB a manuálne výmenné kurzy.",
+          "hi-IN": "दैनिक ECB रेफ़रेंस दरें और मैनुअल एक्सचेंज रेट।",
+        },
         "coa-journal-list": {
           "en-US": "Every posted entry, filtered by account and date.",
           "en-GLOBAL": "Every posted entry, filtered by account and date.",

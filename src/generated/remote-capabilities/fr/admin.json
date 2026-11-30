@@ -53489,6 +53489,26 @@
           },
           "schemaType": "primitive"
         },
+        "canPost": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "accountCount": {
           "type": "text",
           "label": "Comptes",
@@ -59247,6 +59267,130 @@
               }
             },
             "type": "prefault"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "periodId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Du",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "uuid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "status": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Export CSV du journal",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.journalEntryStatus.POSTED": "enums.journalEntryStatus.POSTED",
+                    "enums.journalEntryStatus.REVERSED": "enums.journalEntryStatus.REVERSED"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.journalEntryStatus.POSTED": "enums.journalEntryStatus.POSTED",
+                  "enums.journalEntryStatus.REVERSED": "enums.journalEntryStatus.REVERSED"
+                },
+                "options": [
+                  "enums.journalEntryStatus.POSTED",
+                  "enums.journalEntryStatus.REVERSED"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sourceType": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Source",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "enums.journalSourceType.MANUAL": "enums.journalSourceType.MANUAL",
+                    "enums.journalSourceType.AR_INVOICE": "enums.journalSourceType.AR_INVOICE",
+                    "enums.journalSourceType.AR_PAYMENT": "enums.journalSourceType.AR_PAYMENT",
+                    "enums.journalSourceType.AP_BILL": "enums.journalSourceType.AP_BILL",
+                    "enums.journalSourceType.AP_PAYMENT": "enums.journalSourceType.AP_PAYMENT",
+                    "enums.journalSourceType.SUPPLIER_EVIDENCE": "enums.journalSourceType.SUPPLIER_EVIDENCE",
+                    "enums.journalSourceType.BANK_RECONCILIATION": "enums.journalSourceType.BANK_RECONCILIATION",
+                    "enums.journalSourceType.POS_ORDER": "enums.journalSourceType.POS_ORDER",
+                    "enums.journalSourceType.TAX_PAYMENT": "enums.journalSourceType.TAX_PAYMENT",
+                    "enums.journalSourceType.PERIOD_CLOSE": "enums.journalSourceType.PERIOD_CLOSE",
+                    "enums.journalSourceType.CREDIT_TRANSACTION": "enums.journalSourceType.CREDIT_TRANSACTION",
+                    "enums.journalSourceType.REVENUE_RECOGNITION": "enums.journalSourceType.REVENUE_RECOGNITION"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "enums.journalSourceType.MANUAL": "enums.journalSourceType.MANUAL",
+                  "enums.journalSourceType.AR_INVOICE": "enums.journalSourceType.AR_INVOICE",
+                  "enums.journalSourceType.AR_PAYMENT": "enums.journalSourceType.AR_PAYMENT",
+                  "enums.journalSourceType.AP_BILL": "enums.journalSourceType.AP_BILL",
+                  "enums.journalSourceType.AP_PAYMENT": "enums.journalSourceType.AP_PAYMENT",
+                  "enums.journalSourceType.SUPPLIER_EVIDENCE": "enums.journalSourceType.SUPPLIER_EVIDENCE",
+                  "enums.journalSourceType.BANK_RECONCILIATION": "enums.journalSourceType.BANK_RECONCILIATION",
+                  "enums.journalSourceType.POS_ORDER": "enums.journalSourceType.POS_ORDER",
+                  "enums.journalSourceType.TAX_PAYMENT": "enums.journalSourceType.TAX_PAYMENT",
+                  "enums.journalSourceType.PERIOD_CLOSE": "enums.journalSourceType.PERIOD_CLOSE",
+                  "enums.journalSourceType.CREDIT_TRANSACTION": "enums.journalSourceType.CREDIT_TRANSACTION",
+                  "enums.journalSourceType.REVENUE_RECOGNITION": "enums.journalSourceType.REVENUE_RECOGNITION"
+                },
+                "options": [
+                  "enums.journalSourceType.MANUAL",
+                  "enums.journalSourceType.AR_INVOICE",
+                  "enums.journalSourceType.AR_PAYMENT",
+                  "enums.journalSourceType.AP_BILL",
+                  "enums.journalSourceType.AP_PAYMENT",
+                  "enums.journalSourceType.SUPPLIER_EVIDENCE",
+                  "enums.journalSourceType.BANK_RECONCILIATION",
+                  "enums.journalSourceType.POS_ORDER",
+                  "enums.journalSourceType.TAX_PAYMENT",
+                  "enums.journalSourceType.PERIOD_CLOSE",
+                  "enums.journalSourceType.CREDIT_TRANSACTION",
+                  "enums.journalSourceType.REVENUE_RECOGNITION"
+                ]
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "request": "data"
@@ -68199,9 +68343,204 @@
           },
           "schemaType": "primitive"
         },
+        "registrationNumber": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "fiscalYearStart": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "address": {
           "type": "text",
           "label": "Adresse",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "addressLine1": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "addressLine2": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "city": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "region": {
+          "type": "text",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "nullable",
+                  "innerType": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "nullable"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "postalCode": {
+          "type": "text",
+          "hidden": true,
           "schema": {
             "def": {
               "type": "optional",
@@ -69687,127 +70026,22 @@
               "placeholder": "DE123456789",
               "schema": {
                 "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "string",
-                      "checks": [{}]
-                    },
-                    "type": "string"
-                  }
-                },
-                "type": "optional"
-              },
-              "usage": {
-                "request": "data"
-              },
-              "schemaType": "primitive"
-            },
-            "country": {
-              "type": "form_field",
-              "fieldType": "text",
-              "label": "Pays",
-              "description": "Pays d'immatriculation",
-              "placeholder": "DE",
-              "schema": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "string",
-                      "checks": [{}]
-                    },
-                    "type": "string"
-                  }
-                },
-                "type": "optional"
-              },
-              "usage": {
-                "request": "data"
-              },
-              "schemaType": "primitive"
-            },
-            "currency": {
-              "type": "form_field",
-              "fieldType": "text",
-              "label": "Devise par défaut",
-              "description": "Devise principale de facturation",
-              "placeholder": "EUR",
-              "schema": {
-                "def": {
-                  "type": "optional",
-                  "innerType": {
-                    "def": {
-                      "type": "string",
-                      "checks": [{}]
-                    },
-                    "type": "string"
-                  }
-                },
-                "type": "optional"
-              },
-              "usage": {
-                "request": "data"
-              },
-              "schemaType": "primitive"
-            },
-            "email": {
-              "type": "form_field",
-              "fieldType": "email",
-              "label": "E-mail de l'entreprise",
-              "description": "E-mail professionnel principal",
-              "placeholder": "contact@entreprise.fr",
-              "schema": {
-                "def": {
                   "type": "pipe",
                   "in": {
                     "def": {
                       "type": "optional",
                       "innerType": {
                         "def": {
-                          "type": "union",
-                          "options": [
-                            {
-                              "def": {
-                                "type": "string",
-                                "format": "email",
-                                "check": "string_format",
-                                "abort": false,
-                                "pattern": {}
-                              },
-                              "type": "string"
-                            },
-                            {
-                              "def": {
-                                "type": "literal",
-                                "values": [""]
-                              },
-                              "type": "literal",
-                              "values": {}
-                            }
-                          ]
-                        },
-                        "type": "union",
-                        "options": [
-                          {
+                          "type": "nullable",
+                          "innerType": {
                             "def": {
                               "type": "string",
-                              "format": "email",
-                              "check": "string_format",
-                              "abort": false,
-                              "pattern": {}
+                              "checks": [{}]
                             },
                             "type": "string"
-                          },
-                          {
-                            "def": {
-                              "type": "literal",
-                              "values": [""]
-                            },
-                            "type": "literal",
-                            "values": {}
                           }
-                        ]
+                        },
+                        "type": "nullable"
                       }
                     },
                     "type": "optional"
@@ -69825,49 +70059,16 @@
                     "type": "optional",
                     "innerType": {
                       "def": {
-                        "type": "union",
-                        "options": [
-                          {
-                            "def": {
-                              "type": "string",
-                              "format": "email",
-                              "check": "string_format",
-                              "abort": false,
-                              "pattern": {}
-                            },
-                            "type": "string"
-                          },
-                          {
-                            "def": {
-                              "type": "literal",
-                              "values": [""]
-                            },
-                            "type": "literal",
-                            "values": {}
-                          }
-                        ]
-                      },
-                      "type": "union",
-                      "options": [
-                        {
+                        "type": "nullable",
+                        "innerType": {
                           "def": {
                             "type": "string",
-                            "format": "email",
-                            "check": "string_format",
-                            "abort": false,
-                            "pattern": {}
+                            "checks": [{}]
                           },
                           "type": "string"
-                        },
-                        {
-                          "def": {
-                            "type": "literal",
-                            "values": [""]
-                          },
-                          "type": "literal",
-                          "values": {}
                         }
-                      ]
+                      },
+                      "type": "nullable"
                     }
                   },
                   "type": "optional"
@@ -69884,12 +70085,201 @@
               },
               "schemaType": "primitive"
             },
-            "phone": {
+            "taxId": {
               "type": "form_field",
-              "fieldType": "tel",
-              "label": "Téléphone de l'entreprise",
-              "description": "Téléphone professionnel principal",
-              "placeholder": "+43 1 234 5678",
+              "fieldType": "text",
+              "label": "Numéro fiscal",
+              "description": "Identifiant fiscal national",
+              "placeholder": "123456789",
+              "schema": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}]
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "registrationNumber": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Numéro d'immatriculation",
+              "description": "SIREN, RCS ou identifiant légal",
+              "placeholder": "RCS Paris 123 456 789",
+              "schema": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}]
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "country": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Pays",
+              "description": "Pays d'immatriculation",
+              "placeholder": "DE",
+              "schema": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "currency": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Devise par défaut",
+              "description": "Devise principale de facturation",
+              "placeholder": "EUR",
               "schema": {
                 "def": {
                   "type": "pipe",
@@ -70005,6 +70395,658 @@
               },
               "schemaType": "primitive"
             },
+            "fiscalYearStart": {
+              "type": "form_field",
+              "fieldType": "number",
+              "label": "Début de l'exercice fiscal",
+              "description": "Premier mois de l'exercice comptable",
+              "placeholder": "Janvier",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "addressLine1": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Adresse",
+              "description": "Rue et numéro du siège social",
+              "placeholder": "12 rue de Rivoli",
+              "schema": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}]
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "addressLine2": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Complément d'adresse",
+              "description": "Bâtiment, étage ou mention complémentaire",
+              "placeholder": "Bâtiment B",
+              "schema": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}]
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "postalCode": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Code postal",
+              "description": "Code postal du siège",
+              "placeholder": "75001",
+              "schema": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}]
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "city": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Ville",
+              "description": "Ville ou commune",
+              "placeholder": "Paris",
+              "schema": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}]
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "region": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Région",
+              "description": "Région ou département (facultatif)",
+              "placeholder": "Île-de-France",
+              "schema": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string",
+                              "checks": [{}]
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "email": {
+              "type": "form_field",
+              "fieldType": "email",
+              "label": "E-mail de l'entreprise",
+              "description": "E-mail professionnel principal",
+              "placeholder": "contact@entreprise.fr",
+              "schema": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "union",
+                              "options": [
+                                {
+                                  "def": {
+                                    "type": "string",
+                                    "format": "email",
+                                    "check": "string_format",
+                                    "abort": false,
+                                    "pattern": {}
+                                  },
+                                  "type": "string"
+                                },
+                                {
+                                  "def": {
+                                    "type": "literal",
+                                    "values": [""]
+                                  },
+                                  "type": "literal",
+                                  "values": {}
+                                }
+                              ]
+                            },
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string",
+                                  "format": "email",
+                                  "check": "string_format",
+                                  "abort": false,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "literal",
+                                  "values": [""]
+                                },
+                                "type": "literal",
+                                "values": {}
+                              }
+                            ]
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string",
+                                  "format": "email",
+                                  "check": "string_format",
+                                  "abort": false,
+                                  "pattern": {}
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "literal",
+                                  "values": [""]
+                                },
+                                "type": "literal",
+                                "values": {}
+                              }
+                            ]
+                          },
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string",
+                                "format": "email",
+                                "check": "string_format",
+                                "abort": false,
+                                "pattern": {}
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "literal",
+                                "values": [""]
+                              },
+                              "type": "literal",
+                              "values": {}
+                            }
+                          ]
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "phone": {
+              "type": "form_field",
+              "fieldType": "tel",
+              "label": "Téléphone de l'entreprise",
+              "description": "Téléphone professionnel principal",
+              "placeholder": "+43 1 234 5678",
+              "schema": {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "union",
+                              "options": [
+                                {
+                                  "def": {
+                                    "type": "string",
+                                    "checks": [{}]
+                                  },
+                                  "type": "string"
+                                },
+                                {
+                                  "def": {
+                                    "type": "literal",
+                                    "values": [""]
+                                  },
+                                  "type": "literal",
+                                  "values": {}
+                                }
+                              ]
+                            },
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [{}]
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "literal",
+                                  "values": [""]
+                                },
+                                "type": "literal",
+                                "values": {}
+                              }
+                            ]
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [{}]
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "literal",
+                                  "values": [""]
+                                },
+                                "type": "literal",
+                                "values": {}
+                              }
+                            ]
+                          },
+                          "type": "union",
+                          "options": [
+                            {
+                              "def": {
+                                "type": "string",
+                                "checks": [{}]
+                              },
+                              "type": "string"
+                            },
+                            {
+                              "def": {
+                                "type": "literal",
+                                "values": [""]
+                              },
+                              "type": "literal",
+                              "values": {}
+                            }
+                          ]
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "out": {
+                  "def": {
+                    "type": "transform"
+                  },
+                  "type": "transform"
+                }
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
             "website": {
               "type": "form_field",
               "fieldType": "url",
@@ -70019,6 +71061,118 @@
                       "type": "optional",
                       "innerType": {
                         "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "union",
+                              "options": [
+                                {
+                                  "def": {
+                                    "type": "string",
+                                    "checks": [
+                                      {
+                                        "def": {
+                                          "type": "string",
+                                          "format": "url",
+                                          "check": "string_format",
+                                          "abort": false
+                                        },
+                                        "type": "string"
+                                      }
+                                    ]
+                                  },
+                                  "type": "string"
+                                },
+                                {
+                                  "def": {
+                                    "type": "literal",
+                                    "values": [""]
+                                  },
+                                  "type": "literal",
+                                  "values": {}
+                                }
+                              ]
+                            },
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [
+                                    {
+                                      "def": {
+                                        "type": "string",
+                                        "format": "url",
+                                        "check": "string_format",
+                                        "abort": false
+                                      },
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "literal",
+                                  "values": [""]
+                                },
+                                "type": "literal",
+                                "values": {}
+                              }
+                            ]
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "union",
+                            "options": [
+                              {
+                                "def": {
+                                  "type": "string",
+                                  "checks": [
+                                    {
+                                      "def": {
+                                        "type": "string",
+                                        "format": "url",
+                                        "check": "string_format",
+                                        "abort": false
+                                      },
+                                      "type": "string"
+                                    }
+                                  ]
+                                },
+                                "type": "string"
+                              },
+                              {
+                                "def": {
+                                  "type": "literal",
+                                  "values": [""]
+                                },
+                                "type": "literal",
+                                "values": {}
+                              }
+                            ]
+                          },
                           "type": "union",
                           "options": [
                             {
@@ -70047,109 +71201,9 @@
                               "values": {}
                             }
                           ]
-                        },
-                        "type": "union",
-                        "options": [
-                          {
-                            "def": {
-                              "type": "string",
-                              "checks": [
-                                {
-                                  "def": {
-                                    "type": "string",
-                                    "format": "url",
-                                    "check": "string_format",
-                                    "abort": false
-                                  },
-                                  "type": "string"
-                                }
-                              ]
-                            },
-                            "type": "string"
-                          },
-                          {
-                            "def": {
-                              "type": "literal",
-                              "values": [""]
-                            },
-                            "type": "literal",
-                            "values": {}
-                          }
-                        ]
-                      }
-                    },
-                    "type": "optional"
-                  },
-                  "out": {
-                    "def": {
-                      "type": "transform"
-                    },
-                    "type": "transform"
-                  }
-                },
-                "type": "pipe",
-                "in": {
-                  "def": {
-                    "type": "optional",
-                    "innerType": {
-                      "def": {
-                        "type": "union",
-                        "options": [
-                          {
-                            "def": {
-                              "type": "string",
-                              "checks": [
-                                {
-                                  "def": {
-                                    "type": "string",
-                                    "format": "url",
-                                    "check": "string_format",
-                                    "abort": false
-                                  },
-                                  "type": "string"
-                                }
-                              ]
-                            },
-                            "type": "string"
-                          },
-                          {
-                            "def": {
-                              "type": "literal",
-                              "values": [""]
-                            },
-                            "type": "literal",
-                            "values": {}
-                          }
-                        ]
-                      },
-                      "type": "union",
-                      "options": [
-                        {
-                          "def": {
-                            "type": "string",
-                            "checks": [
-                              {
-                                "def": {
-                                  "type": "string",
-                                  "format": "url",
-                                  "check": "string_format",
-                                  "abort": false
-                                },
-                                "type": "string"
-                              }
-                            ]
-                          },
-                          "type": "string"
-                        },
-                        {
-                          "def": {
-                            "type": "literal",
-                            "values": [""]
-                          },
-                          "type": "literal",
-                          "values": {}
                         }
-                      ]
+                      },
+                      "type": "nullable"
                     }
                   },
                   "type": "optional"
@@ -70329,6 +71383,54 @@
               },
               "schemaType": "primitive"
             },
+            "taxId": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Numéro fiscal",
+              "description": "Identifiant fiscal national",
+              "placeholder": "123456789",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "registrationNumber": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Numéro d'immatriculation",
+              "description": "SIREN, RCS ou identifiant légal",
+              "placeholder": "RCS Paris 123 456 789",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
             "country": {
               "type": "form_field",
               "fieldType": "text",
@@ -70359,6 +71461,165 @@
               "label": "Devise par défaut",
               "description": "Devise principale de facturation",
               "placeholder": "EUR",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "fiscalYearStart": {
+              "type": "form_field",
+              "fieldType": "number",
+              "label": "Début de l'exercice fiscal",
+              "description": "Premier mois de l'exercice comptable",
+              "placeholder": "Janvier",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "number",
+                      "coerce": true,
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "addressLine1": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Adresse",
+              "description": "Rue et numéro du siège social",
+              "placeholder": "12 rue de Rivoli",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "addressLine2": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Complément d'adresse",
+              "description": "Bâtiment, étage ou mention complémentaire",
+              "placeholder": "Bâtiment B",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "postalCode": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Code postal",
+              "description": "Code postal du siège",
+              "placeholder": "75001",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "city": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Ville",
+              "description": "Ville ou commune",
+              "placeholder": "Paris",
+              "schema": {
+                "def": {
+                  "type": "optional",
+                  "innerType": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  }
+                },
+                "type": "optional"
+              },
+              "usage": {
+                "request": "data"
+              },
+              "schemaType": "primitive"
+            },
+            "region": {
+              "type": "form_field",
+              "fieldType": "text",
+              "label": "Région",
+              "description": "Région ou département (facultatif)",
+              "placeholder": "Île-de-France",
               "schema": {
                 "def": {
                   "type": "optional",
@@ -70900,6 +72161,30 @@
                   "type": "boolean"
                 },
                 "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "search": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Filtrer par nom, pays ou devise...",
+          "placeholder": "Filtrer par nom, pays ou devise...",
+          "includeInCacheKey": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}, {}]
+                },
+                "type": "string"
               }
             },
             "type": "optional"
@@ -72588,25 +73873,279 @@
           "columns": 12,
           "schema": {
             "def": {
-              "type": "number",
-              "coerce": true,
-              "checks": [
+              "type": "union",
+              "options": [
                 {
                   "def": {
                     "type": "number",
-                    "check": "number_format",
-                    "abort": false,
-                    "format": "safeint"
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {},
+                      {}
+                    ]
                   },
                   "type": "number",
                   "isFinite": true
                 },
-                {},
-                {}
+                {
+                  "def": {
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "pipe",
+                        "in": {
+                          "def": {
+                            "type": "string",
+                            "checks": [{}]
+                          },
+                          "type": "string"
+                        },
+                        "out": {
+                          "def": {
+                            "type": "transform"
+                          },
+                          "type": "transform"
+                        }
+                      },
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "out": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          {},
+                          {}
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  },
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "out": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
               ]
             },
-            "type": "number",
-            "isFinite": true
+            "type": "union",
+            "options": [
+              {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {},
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              },
+              {
+                "def": {
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "pipe",
+                      "in": {
+                        "def": {
+                          "type": "string",
+                          "checks": [{}]
+                        },
+                        "type": "string"
+                      },
+                      "out": {
+                        "def": {
+                          "type": "transform"
+                        },
+                        "type": "transform"
+                      }
+                    },
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "out": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                },
+                "type": "pipe",
+                "in": {
+                  "def": {
+                    "type": "pipe",
+                    "in": {
+                      "def": {
+                        "type": "string",
+                        "checks": [{}]
+                      },
+                      "type": "string"
+                    },
+                    "out": {
+                      "def": {
+                        "type": "transform"
+                      },
+                      "type": "transform"
+                    }
+                  },
+                  "type": "pipe",
+                  "in": {
+                    "def": {
+                      "type": "string",
+                      "checks": [{}]
+                    },
+                    "type": "string"
+                  },
+                  "out": {
+                    "def": {
+                      "type": "transform"
+                    },
+                    "type": "transform"
+                  }
+                },
+                "out": {
+                  "def": {
+                    "type": "number",
+                    "checks": [
+                      {
+                        "def": {
+                          "type": "number",
+                          "check": "number_format",
+                          "abort": false,
+                          "format": "safeint"
+                        },
+                        "type": "number",
+                        "isFinite": true
+                      },
+                      {},
+                      {}
+                    ]
+                  },
+                  "type": "number",
+                  "isFinite": true
+                }
+              }
+            ]
           },
           "usage": {
             "request": "data"
@@ -256008,6 +257547,24 @@
           "labelField": "name",
           "usage": {
             "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "selectedCompanyId": {
+          "type": "text",
+          "label": "Société",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
           },
           "schemaType": "primitive"
         },
@@ -703406,6 +704963,26 @@
             },
             "type": "number",
             "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "filterKey": {
+          "type": "text",
+          "label": "Recherche",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
           },
           "usage": {
             "response": true

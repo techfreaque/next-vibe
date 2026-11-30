@@ -5142,13 +5142,14 @@ export const endpointsMeta: EndpointMeta[] = [
     ],
     aliases: [],
     admin: { role: "destination" },
-    title: "Bank privacy",
-    titleShort: "Bank privacy",
-    description: "Screen mixed bank activity before it reaches your books.",
+    title: "बैंक गोपनीयता",
+    titleShort: "बैंक गोपनीयता",
+    description:
+      "मिक्स्ड बैंक गतिविधियों को अकाउंटिंग में जाने से पहले फ़िल्टर करें।",
     icon: "shield",
     category: "finance",
     subCategory: "Bank reconciliation",
-    tags: ["Bank privacy"],
+    tags: ["बैंक गोपनीयता"],
     examples: {
       inputs: { default: {} },
       responses: {
@@ -5169,14 +5170,14 @@ export const endpointsMeta: EndpointMeta[] = [
     ],
     aliases: [],
     admin: { role: "record" },
-    title: "Decision for this movement",
-    titleShort: "Decision for this movement",
+    title: "इस ट्रांज़ैक्शन का निर्णय",
+    titleShort: "इस ट्रांज़ैक्शन का निर्णय",
     description:
-      "Choose business to import it, or private to erase the details.",
+      "इसे इंपोर्ट करने के लिए बिज़नेस चुनें, या विवरण हटाने के लिए निजी चुनें।",
     icon: "shield",
     category: "finance",
     subCategory: "Bank reconciliation",
-    tags: ["Bank privacy"],
+    tags: ["बैंक गोपनीयता"],
     examples: {
       inputs: {
         default: {
@@ -5203,13 +5204,13 @@ export const endpointsMeta: EndpointMeta[] = [
     ],
     aliases: [],
     admin: { role: "record" },
-    title: "Privacy settings",
-    titleShort: "Privacy settings",
-    description: "Choose what the bank feed can send to accounting.",
+    title: "गोपनीयता सेटिंग्स",
+    titleShort: "गोपनीयता सेटिंग्स",
+    description: "चुनें कि बैंक फ़ीड अकाउंटिंग में क्या भेज सकता है।",
     icon: "shield",
     category: "finance",
     subCategory: "Bank reconciliation",
-    tags: ["Bank privacy"],
+    tags: ["बैंक गोपनीयता"],
     examples: {
       inputs: {
         default: {
@@ -13692,6 +13693,7 @@ export const endpointsMeta: EndpointMeta[] = [
       },
       responses: {
         default: {
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           bankAccountHolder: "Muster GmbH",
           bankIban: "DE89370400440532013000",
           bankBic: "COBADEFFXXX",
@@ -16020,14 +16022,14 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["pos", "fiscal", "settings"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
-    title: "Fiscal receipts",
-    titleShort: "Fiscal receipts",
+    title: "फ़िस्कल रसीदें",
+    titleShort: "फ़िस्कल रसीदें",
     description:
-      "See whether your country requires online fiscal receipts and which cash register registers your POS sales.",
+      "देखें कि क्या आपके देश में ऑनलाइन फ़िस्कल रसीदें ज़रूरी हैं और कौन सा कैश रजिस्टर आपकी POS बिक्री दर्ज करता है।",
     icon: "receipt",
     category: "pos",
     subCategory: "POS: Terminals",
-    tags: ["POS", "Fiscal receipts"],
+    tags: ["POS", "फ़िस्कल रसीदें"],
     examples: {
       inputs: {
         default: { companyId: "00000000-0000-4000-8000-000000000001" },
@@ -16053,14 +16055,14 @@ export const endpointsMeta: EndpointMeta[] = [
     path: ["pos", "fiscal", "settings"],
     allowedRoles: ["enums.userRole.admin"],
     aliases: [],
-    title: "Fiscal cash register",
-    titleShort: "Fiscal cash register",
+    title: "फ़िस्कल कैश रजिस्टर",
+    titleShort: "फ़िस्कल कैश रजिस्टर",
     description:
-      "Connect the cash register that registers your POS sales with the tax authority.",
+      "टैक्स प्राधिकरण के साथ आपकी POS बिक्री दर्ज करने वाला कैश रजिस्टर कनेक्ट करें।",
     icon: "receipt",
     category: "pos",
     subCategory: "POS: Terminals",
-    tags: ["POS", "Fiscal receipts"],
+    tags: ["POS", "फ़िस्कल रसीदें"],
     examples: {
       inputs: {
         default: {
@@ -32729,7 +32731,13 @@ export const endpointsMeta: EndpointMeta[] = [
     tags: ["Cron", "शेड्यूलिंग"],
     examples: {
       inputs: { default: {} },
-      responses: { default: { tasks: [], totalTasks: 0 } },
+      responses: {
+        default: {
+          tasks: [],
+          totalTasks: 0,
+          filterKey: '["",0,200,"hiddenFilter.all",[],[]]',
+        },
+      },
     },
   },
   {

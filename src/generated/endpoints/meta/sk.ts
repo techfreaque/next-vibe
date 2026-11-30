@@ -13727,6 +13727,7 @@ export const endpointsMeta: EndpointMeta[] = [
       },
       responses: {
         default: {
+          selectedCompanyId: "00000000-0000-4000-8000-000000000001",
           bankAccountHolder: "Muster GmbH",
           bankIban: "DE89370400440532013000",
           bankBic: "COBADEFFXXX",
@@ -32792,7 +32793,13 @@ export const endpointsMeta: EndpointMeta[] = [
     tags: ["Cron", "Plánovanie"],
     examples: {
       inputs: { default: {} },
-      responses: { default: { tasks: [], totalTasks: 0 } },
+      responses: {
+        default: {
+          tasks: [],
+          totalTasks: 0,
+          filterKey: '["",0,200,"hiddenFilter.all",[],[]]',
+        },
+      },
     },
   },
   {
