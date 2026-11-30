@@ -453,9 +453,17 @@ export class SignupRepository {
             : null;
           pendingEventLookupFailed = events === null;
         }
+        const alreadyConfirmed = lastPendingEvent === SignupEventType.CONFIRMED;
+        // Only status readers that can handle completion opt into this result.
+        const reportsConfirmedStatus =
+          alreadyConfirmed &&
+          data.includeConfirmedStatus === true &&
+          !data.resend &&
+          !data.newEmail;
         logger.warn("Signup confirmation has no pending signup for this lead", {
           resend: Boolean(data.resend),
           changeEmail: Boolean(data.newEmail),
+          ...(reportsConfirmedStatus ? { reportsConfirmedStatus } : {}),
           lastPendingEvent,
           lastPendingEventAgeMs,
           pendingEventLookupFailed,
@@ -468,7 +476,14 @@ export class SignupRepository {
         });
         // Another tab or device finished this signup: point to login instead
         // of "start again", which ends at "account already exists".
-        if (lastPendingEvent === SignupEventType.CONFIRMED) {
+        if (reportsConfirmedStatus) {
+          return success({
+            address: "",
+            message: t("confirmation.alreadyConfirmed"),
+            alreadyConfirmed: true,
+          });
+        }
+        if (alreadyConfirmed) {
           return fail({
             message: t("confirmation.alreadyConfirmed"),
             errorType: ErrorResponseTypes.CONFLICT,

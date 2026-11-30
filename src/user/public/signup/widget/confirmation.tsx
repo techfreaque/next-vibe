@@ -154,6 +154,14 @@ export function SignupConfirmationStep({
           }
           return;
         }
+        if (response.data.alreadyConfirmed) {
+          unavailableRef.current = true;
+          setError("");
+          setStatus(response.data);
+          setUnavailable(true);
+          setConfirmedElsewhere(true);
+          return;
+        }
         if (!hasStatus.current) {
           setError("");
         }
@@ -184,9 +192,12 @@ export function SignupConfirmationStep({
       const token = new URL(getCurrentUrl()).hash.slice(1);
       void run({ token }, true);
     } else if (pendingId && !magicLink) {
-      const initial = setTimeout(() => {
-        void run({ pendingId }, true);
-      }, 0);
+      const readStatus = (): void => {
+        if (!unavailableRef.current) {
+          void run({ pendingId, includeConfirmedStatus: true }, true);
+        }
+      };
+      const initial = setTimeout(readStatus, 0);
       // Poll only while the tab is visible and refresh on return. Hidden
       // tabs get throttled or frozen: their status checks hung for 15-67 s
       // and failed as "Failed to fetch" while the person read the email
@@ -197,14 +208,14 @@ export function SignupConfirmationStep({
           return;
         }
         if (getVisibilityState() !== "hidden") {
-          void run({ pendingId }, true);
+          readStatus();
         }
       }, 15000);
       const removeVisibilityListener = addDocumentListener(
         "visibilitychange",
         () => {
-          if (!unavailableRef.current && getVisibilityState() === "visible") {
-            void run({ pendingId }, true);
+          if (getVisibilityState() === "visible") {
+            readStatus();
           }
         },
       );

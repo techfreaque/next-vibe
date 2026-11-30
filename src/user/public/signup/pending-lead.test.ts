@@ -4,16 +4,37 @@ import { PGlite } from "@electric-sql/pglite";
 import { afterAll, expect, it, mock, spyOn } from "bun:test";
 import { drizzle } from "drizzle-orm/pglite";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import {
+  ErrorResponseTypes,
+  type ResponseType,
+} from "next-vibe/core/route/response.schema";
+import * as database from "next-vibe/database";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 
 import type { PendingSignup } from "./db";
+import type {
+  SignupPatchRequestOutput,
+  SignupPatchResponseOutput,
+} from "./definition";
+import { SignupEventType } from "./event-type";
 import { scopedTranslation } from "./i18n";
 
 const pg = new PGlite();
-mock.module("next-vibe/database", () => ({ db: drizzle(pg), isPglite: true }));
+const databaseExports = { ...database };
+mock.module("next-vibe/database", () => ({
+  ...databaseExports,
+  db: drizzle(pg),
+  isPglite: true,
+}));
 mock.module("./confirmation-mail", () => ({
   sendSignupChallenge: (): null => null,
 }));
+
+function hashFixtureValue(value: string): string {
+  return createHash("sha256").update(value).digest("hex");
+}
 
 afterAll(async () => {
   await pg.close();
@@ -74,7 +95,7 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
         shared,
         email,
         defaultLocale,
-        createHash("sha256").update(token).digest("hex"),
+        hashFixtureValue(token),
       ],
     );
     const claimed = await consumeSignupChallenge(
@@ -174,8 +195,6 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
   };
   const leadId = randomUUID();
   await pg.query("INSERT INTO leads (id) VALUES ($1)", [leadId]);
-  const sha = (value: string): string =>
-    createHash("sha256").update(value).digest("hex");
   const insert = async (params: {
     token: string;
     expiresIn: string;
@@ -191,8 +210,8 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
       [
         leadId,
         defaultLocale,
-        sha(params.token),
-        sha("not-the-code"),
+        hashFixtureValue(params.token),
+        hashFixtureValue("not-the-code"),
         params.attempts,
         params.expiresIn,
       ],
@@ -307,9 +326,9 @@ it("distinguishes resend cooldown from hourly budgets without consuming more sen
     locale: defaultLocale,
   };
   const logger = createEndpointLogger(false, defaultLocale);
-  const warn = spyOn(logger, "warn").mockImplementation(() => {});
+  const warn = spyOn(logger, "warn").mockImplementation((): void => undefined);
   const deliver = mock(async () => "fixture");
-  const issue = () =>
+  const issue = (): Promise<ResponseType<PendingSignup>> =>
     issueSignupChallenge(
       input,
       null,
@@ -360,4 +379,72 @@ it("distinguishes resend cooldown from hourly budgets without consuming more sen
       )
     ).rows[0]?.count,
   ).toBe(6);
+});
+
+it("reports completed signup status only to the original lead and sends no second confirmation", async () => {
+  const { default: endpoints } = await import("./definition");
+  const { SignupRepository } = await import("./repository");
+  const pendingId = randomUUID();
+  const originalLead = randomUUID();
+  const otherLead = randomUUID();
+  await pg.query("INSERT INTO leads (id) VALUES ($1), ($2)", [
+    originalLead,
+    otherLead,
+  ]);
+  await pg.query(
+    "INSERT INTO signup_events (lead_id, pending_id, type, occurred_at) VALUES ($1, $2, $3, now())",
+    [originalLead, pendingId, SignupEventType.CONFIRMED],
+  );
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation((): void => undefined);
+  const deliver = mock(async () => "fixture");
+  const confirm = (
+    data: SignupPatchRequestOutput,
+    leadId: string = originalLead,
+  ): Promise<ResponseType<SignupPatchResponseOutput>> =>
+    SignupRepository.confirmation(
+      endpoints.PATCH.requestSchema.parse({ pendingId, ...data }),
+      { isPublic: true, roles: [UserPermissionRole.PUBLIC], leadId },
+      defaultLocale,
+      logger,
+      Platform.NEXT_API,
+      t,
+      undefined,
+      deliver,
+    );
+  const [status, resend, legacy, unrelated] = await Promise.all([
+    confirm({ includeConfirmedStatus: true }),
+    confirm({ includeConfirmedStatus: true, resend: true }),
+    confirm({}),
+    confirm({ includeConfirmedStatus: true }, otherLead),
+  ]);
+  expect(
+    status.success && endpoints.PATCH.responseSchema.parse(status.data),
+  ).toEqual({
+    address: "",
+    alreadyConfirmed: true,
+    message: t("confirmation.alreadyConfirmed"),
+  });
+  expect(resend).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.CONFLICT,
+  });
+  expect(legacy).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.CONFLICT,
+  });
+  expect(unrelated).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  });
+  expect(warn).toHaveBeenCalledWith(
+    "Signup confirmation has no pending signup for this lead",
+    expect.objectContaining({
+      lastPendingEvent: SignupEventType.CONFIRMED,
+      pendingLookup: "missing-pending-row",
+      reportsConfirmedStatus: true,
+    }),
+  );
+  expect(deliver).not.toHaveBeenCalled();
 });

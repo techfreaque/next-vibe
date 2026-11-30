@@ -464,6 +464,13 @@ const { PATCH } = createEndpoint({
         label: "confirmation.resend",
         schema: z.boolean().optional(),
       }),
+      includeConfirmedStatus: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "confirmation.alreadyConfirmed",
+        hidden: true,
+        schema: z.boolean().optional(),
+      }),
       address: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "confirmation.email",
@@ -473,6 +480,12 @@ const { PATCH } = createEndpoint({
         type: WidgetType.TEXT,
         label: "confirmation.title",
         schema: z.string(),
+      }),
+      alreadyConfirmed: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "confirmation.alreadyConfirmed",
+        hidden: true,
+        schema: z.boolean().optional(),
       }),
       bounced: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
