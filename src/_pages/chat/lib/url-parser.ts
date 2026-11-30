@@ -16,6 +16,23 @@ interface ParsedChatUrl {
   initialThreadId: string | null;
 }
 
+/** Thread content the server can seed for the page's chat view. */
+export function getThreadIdForServerPrefetch(
+  rootFolderId: DefaultFolderId,
+  threadId: string | null,
+  isGuest: boolean,
+): string | null {
+  if (
+    threadId === NEW_MESSAGE_ID ||
+    rootFolderId === DefaultFolderId.INCOGNITO ||
+    (isGuest && rootFolderId !== DefaultFolderId.PUBLIC)
+  ) {
+    // Incognito is local-only. Guests on restricted links see the sign-in gate.
+    return null;
+  }
+  return threadId;
+}
+
 /**
  * Check if a string is a valid UUID
  */

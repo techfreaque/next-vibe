@@ -63,7 +63,11 @@ import { notFound } from "next-vibe/ui/lib/not-found";
 import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
-import { isUUID, parseChatUrl } from "@/_pages/chat/lib/url-parser";
+import {
+  getThreadIdForServerPrefetch,
+  isUUID,
+  parseChatUrl,
+} from "@/_pages/chat/lib/url-parser";
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
@@ -361,10 +365,11 @@ export async function tanstackLoader({
     const { t: folderContentsT } =
       folderContentsScopedTranslation.scopedT(locale);
 
-    const activeThreadIdForFetch =
-      initialThreadId && initialThreadId !== NEW_MESSAGE_ID
-        ? initialThreadId
-        : null;
+    const activeThreadIdForFetch = getThreadIdForServerPrefetch(
+      initialRootFolderId,
+      initialThreadId,
+      user.isPublic,
+    );
 
     // Fetch folders, threads, messages, settings in parallel (settings needed to know the character)
     const [foldersResult, threadsResult, messagesResult, settingsResult] =
