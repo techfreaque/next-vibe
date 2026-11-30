@@ -982,6 +982,7 @@ const PaletteSection = React.memo(function PaletteSection({
   return (
     <Div className="border-b border-border/40">
       <Button
+        type="button"
         variant="ghost"
         size="sm"
         onClick={() => setOpen(!open)}
@@ -1022,6 +1023,7 @@ const PaletteSubSection = React.memo(function PaletteSubSection({
   return (
     <Div className="ml-1 border-l border-border/30 pl-1 mb-0.5">
       <Button
+        type="button"
         variant="ghost"
         size="sm"
         onClick={() => setOpen(!open)}
@@ -1065,6 +1067,7 @@ const PaletteItem = React.memo(function PaletteItem({
 
   return (
     <Button
+      type="button"
       variant="ghost"
       size="sm"
       onClick={onClick}
@@ -1157,6 +1160,7 @@ function ParamFieldControl({
       <Div className="flex items-center gap-0.5 border rounded-md overflow-hidden bg-muted/30">
         {([true, false] as const).map((opt) => (
           <Button
+            type="button"
             key={String(opt)}
             variant="ghost"
             size="sm"
@@ -1308,6 +1312,7 @@ const NodeInspector = React.memo(function NodeInspector({
           {isConfirmingDelete ? (
             <>
               <Button
+                type="button"
                 variant="destructive"
                 size="sm"
                 className="h-6 px-2 text-[10px]"
@@ -1319,6 +1324,7 @@ const NodeInspector = React.memo(function NodeInspector({
                 {t("widget.inspector.deleteConfirmYes")}
               </Button>
               <Button
+                type="button"
                 variant="ghost"
                 size="sm"
                 className="h-6 px-2 text-[10px]"
@@ -1329,6 +1335,7 @@ const NodeInspector = React.memo(function NodeInspector({
             </>
           ) : (
             <Button
+              type="button"
               variant="ghost"
               size="sm"
               className="h-6 w-6 p-0"
@@ -1339,6 +1346,7 @@ const NodeInspector = React.memo(function NodeInspector({
             </Button>
           )}
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             className="h-6 w-6 p-0"
@@ -1359,6 +1367,7 @@ const NodeInspector = React.memo(function NodeInspector({
                 {nodeConfig.endpointPath ?? ""}
               </P>
               <Button
+                type="button"
                 variant="ghost"
                 size="sm"
                 className="h-6 w-6 p-0 shrink-0"
@@ -1371,6 +1380,7 @@ const NodeInspector = React.memo(function NodeInspector({
               </Button>
             </Div>
             <Button
+              type="button"
               variant="outline"
               size="sm"
               className="h-6 text-[10px] w-full gap-1"
@@ -1403,6 +1413,7 @@ const NodeInspector = React.memo(function NodeInspector({
                     <ArrowLeft className="h-3 w-3 text-muted-foreground/50 shrink-0" />
                     {connectedEdge ? (
                       <Button
+                        type="button"
                         variant="ghost"
                         size="sm"
                         className="h-4 px-1 text-[10px] font-mono text-primary hover:text-primary hover:underline truncate max-w-[80px]"
@@ -1438,6 +1449,7 @@ const NodeInspector = React.memo(function NodeInspector({
                       <Div className="flex flex-wrap gap-0.5">
                         {connectedTo.map((toId) => (
                           <Button
+                            type="button"
                             key={toId}
                             variant="ghost"
                             size="sm"
@@ -1541,6 +1553,7 @@ const NodeInspector = React.memo(function NodeInspector({
           <Div className="flex items-center gap-0.5 border rounded-md overflow-hidden bg-muted/30">
             {(["always", "never", "snapshot"] as const).map((mode) => (
               <Button
+                type="button"
                 key={mode}
                 variant="ghost"
                 size="sm"
@@ -1606,6 +1619,7 @@ const NodeInspector = React.memo(function NodeInspector({
                       {field}
                     </P>
                     <Button
+                      type="button"
                       variant="ghost"
                       size="sm"
                       className="h-4 w-4 p-0"
@@ -1652,6 +1666,7 @@ const NodeInspector = React.memo(function NodeInspector({
                 </Div>
               ))}
               <Button
+                type="button"
                 variant="outline"
                 size="sm"
                 className="h-6 text-[10px] w-full border-dashed"
@@ -1713,6 +1728,7 @@ const NodeInspector = React.memo(function NodeInspector({
               <Div className="flex items-center gap-0.5 border rounded-md overflow-hidden bg-muted/30">
                 {/* No-chart button */}
                 <Button
+                  type="button"
                   variant="ghost"
                   size="sm"
                   title={t("widget.inspector.paneNone")}
@@ -1737,6 +1753,7 @@ const NodeInspector = React.memo(function NodeInspector({
                     nodeConfig.pane === null ? null : (nodeConfig.pane ?? 0);
                   return (
                     <Button
+                      type="button"
                       key={pane}
                       variant="ghost"
                       size="sm"
@@ -1939,6 +1956,7 @@ const NodePalette = React.memo(function NodePalette({
         />
         {paletteSearch && (
           <Button
+            type="button"
             variant="ghost"
             size="sm"
             className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 p-0"
@@ -2896,10 +2914,18 @@ function EditFormInner({
             {t("widget.confirmBackDescription")}
           </DialogDescription>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmBackOpen(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setConfirmBackOpen(false)}
+            >
               {t("widget.confirmBackStay")}
             </Button>
-            <Button variant="destructive" onClick={handleConfirmLeave}>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleConfirmLeave}
+            >
               {t("widget.confirmBackLeave")}
             </Button>
           </DialogFooter>
@@ -2909,6 +2935,7 @@ function EditFormInner({
       {/* Top Toolbar */}
       <Div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 border-b bg-background px-3 py-1.5">
         <Button
+          type="button"
           variant="ghost"
           size="sm"
           onClick={handleBack}
@@ -2918,6 +2945,7 @@ function EditFormInner({
           {t("widget.back")}
         </Button>
         <Button
+          type="button"
           variant="ghost"
           size="sm"
           onClick={() => setPaletteOpen(!paletteOpen)}
@@ -2985,6 +3013,7 @@ function EditFormInner({
               title="Version history"
             >
               <Button
+                type="button"
                 variant="ghost"
                 size="sm"
                 onClick={handleVersionUndo}
@@ -3002,6 +3031,7 @@ function EditFormInner({
                 </Span>
               </Div>
               <Button
+                type="button"
                 variant="ghost"
                 size="sm"
                 onClick={handleVersionRedo}
