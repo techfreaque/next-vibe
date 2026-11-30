@@ -612,9 +612,10 @@ export class MessagesRepository {
     sequenceId: string | null;
     logger: EndpointLogger;
     locale: CountryLanguage;
-    /** Authoritative creation time shared with the message-created wire — see
-     *  createToolMessage.createdAt for why wire and DB must agree. */
+    /** Authoritative creation time shared with the message-created wire. */
     createdAt?: Date;
+    writePhase: "first-content" | "placeholder";
+    priorLandedWrites: number;
   }): Promise<ResponseType<void>> {
     // Verify thread exists before attempting the insert - same race
     // createUserMessage guards against: queued/streamed messages can arrive
@@ -657,23 +658,34 @@ export class MessagesRepository {
         )
         .limit(1);
       if (!parent) {
-        const [lastCommitted] = await db
-          .select({ id: chatMessages.id })
-          .from(chatMessages)
-          .where(eq(chatMessages.threadId, params.threadId))
-          .orderBy(desc(chatMessages.createdAt))
-          .limit(1);
+        const parentMiss = await describeParentMiss(
+          params.threadId,
+          resolvedParentId,
+        );
+        const parentCommitted =
+          parentMiss.parentLookup === "committed-after-first-read";
+        const fallbackParentId = parentCommitted
+          ? resolvedParentId
+          : parentMiss.lastCommittedId;
         params.logger.warn(
-          "createTextMessage: parent not found, using last committed message",
+          parentCommitted
+            ? "createTextMessage: parent committed during the write"
+            : "createTextMessage: parent not found, using last committed message",
           {
-            ...(await describeParentMiss(params.threadId, resolvedParentId)),
+            ...parentMiss,
+            streamFailureEvidence: {
+              ...parentMiss.streamFailureEvidence,
+              writePhase: params.writePhase,
+              priorLandedWrites: params.priorLandedWrites,
+              sequencePresent: params.sequenceId !== null,
+            },
             requestedParentId: resolvedParentId,
-            resolvedParentId: lastCommitted?.id ?? null,
+            resolvedParentId: fallbackParentId,
             messageId: params.messageId,
             threadId: params.threadId,
           },
         );
-        resolvedParentId = lastCommitted?.id ?? null;
+        resolvedParentId = fallbackParentId;
       }
     }
 

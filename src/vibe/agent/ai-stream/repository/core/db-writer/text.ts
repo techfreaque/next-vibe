@@ -118,6 +118,8 @@ export async function emitMessageCreated(
       logger: w.deps.logger,
       locale: w.deps.locale,
       createdAt,
+      writePhase: "first-content",
+      priorLandedWrites: w.landedWrites,
     });
     if (!result.success) {
       if (
@@ -367,6 +369,8 @@ export async function emitPlaceholderAssistantMessage(
       sequenceId,
       logger: w.deps.logger,
       locale: w.deps.locale,
+      writePhase: "placeholder",
+      priorLandedWrites: w.landedWrites,
     });
     if (!result.success) {
       if (

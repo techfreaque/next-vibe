@@ -13,6 +13,55 @@ export function serializeError(error: ErrorResponseType): string {
   return JSON.stringify(error);
 }
 
+const UPSTREAM_CONNECTION_CODES = new Set([
+  "EAI_AGAIN",
+  "ENOTFOUND",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ENETUNREACH",
+  "EHOSTUNREACH",
+  "ETIMEDOUT",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+  "UND_ERR_SOCKET",
+  "CERT_HAS_EXPIRED",
+  "ERR_TLS_CERT_ALTNAME_INVALID",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+]);
+
+/** Record bounded connection codes, including individual address failures
+ * hidden by the AggregateError used by the network stack. */
+export function upstreamConnectionCodes(error: APICallError | null): string[] {
+  const codes = new Set<string>();
+  const visit = (cause: Error, depth: number): void => {
+    if (
+      "code" in cause &&
+      typeof cause.code === "string" &&
+      UPSTREAM_CONNECTION_CODES.has(cause.code)
+    ) {
+      codes.add(cause.code);
+    }
+    if (depth >= 4) {
+      return;
+    }
+    if (cause.cause instanceof Error) {
+      visit(cause.cause, depth + 1);
+    }
+    if (cause instanceof AggregateError) {
+      for (const nested of cause.errors.slice(0, 4)) {
+        if (nested instanceof Error) {
+          visit(nested, depth + 1);
+        }
+      }
+    }
+  };
+  if (error?.cause instanceof Error) {
+    visit(error.cause, 0);
+  }
+  return [...codes].toSorted();
+}
+
 /** The AI SDK wraps a successful HTTP response whose body read disconnected. */
 export function upstreamDisconnectCode(
   error: Error | JSONValue,

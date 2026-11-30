@@ -1,7 +1,7 @@
 import { APICallError } from "ai";
 import { describe, expect, it } from "bun:test";
 
-import { upstreamDisconnectCode } from "./error-utils";
+import { upstreamConnectionCodes, upstreamDisconnectCode } from "./error-utils";
 
 function responseError(statusCode: number, cause: Error): APICallError {
   return new APICallError({
@@ -12,6 +12,23 @@ function responseError(statusCode: number, cause: Error): APICallError {
     cause,
   });
 }
+
+it("extracts bounded codes from a retry's aggregate connection failure", () => {
+  const cause = new AggregateError([
+    Object.assign(new Error("first address"), { code: "ETIMEDOUT" }),
+    Object.assign(new Error("second address"), { code: "ENETUNREACH" }),
+    Object.assign(new Error("private diagnostic"), { code: "unknown-code" }),
+    Object.assign(new Error("third address"), { code: "ETIMEDOUT" }),
+  ]);
+  const error = new APICallError({
+    message: "Could not reach provider",
+    url: "https://provider.invalid/chat/completions",
+    requestBodyValues: {},
+    cause,
+  });
+  expect(upstreamConnectionCodes(error)).toEqual(["ENETUNREACH", "ETIMEDOUT"]);
+  expect(upstreamConnectionCodes(null)).toEqual([]);
+});
 
 describe("upstreamDisconnectCode", () => {
   it("identifies a nested provider socket failure after HTTP 200", () => {

@@ -82,6 +82,7 @@ import {
 } from "../core/stream";
 import { estimateInputTokens } from "../core/token-estimator";
 import { readOpenRouterGenerationId } from "../errors/cut-off-cost";
+import { upstreamConnectionCodes } from "../errors/error-utils";
 import { providerErrorTranslationKey } from "../errors/provider-error-key";
 import { isTransientErrorText } from "../errors/transient";
 import {
@@ -541,7 +542,12 @@ export class StreamLoop implements StreamLoopState {
               availableCredits: poolRefusal.availableCredits,
               turnRemainingCredits: remainingCredits,
               ownTurnHoldIds: [...ctx.dbWriter.creditHoldIds],
-              holders: poolRefusal.holders,
+              holders: poolRefusal.holders.map((holder) => ({
+                ...holder,
+                belongsToThisTurn: ctx.dbWriter.creditHoldIds.includes(
+                  holder.holdId,
+                ),
+              })),
               freeTier: isInFlightHold,
             },
           },
@@ -1472,6 +1478,15 @@ export class StreamLoop implements StreamLoopState {
           sawVisibleText: this.p.ctx.stepHasAnswerText,
           waitingToolResults: this.p.ctx.pendingToolMessages.size,
           providerRequestCount: this.p.ctx.providerJobIds.length,
+          upstreamConnectionCodes: upstreamConnectionCodes(upstreamError),
+          upstreamFailureStage: !upstreamError
+            ? "stream-part"
+            : upstreamError.statusCode === undefined
+              ? "before-http-response"
+              : upstreamError.statusCode >= 200 &&
+                  upstreamError.statusCode < 300
+                ? "response-body"
+                : "http-rejection",
           maxOutputTokens: this.p.ctx.creditBudgetOutputTokens,
           stepElapsedMs:
             this.p.ctx.stepPricingStartedAt === undefined
