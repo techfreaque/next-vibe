@@ -228,13 +228,13 @@ export interface CreditHoldGrant {
 }
 
 /** One live hold of a pool, for refusal diagnostics (no payer data). */
-export interface CreditHoldHolder {
+export type CreditHoldHolder = {
   holdId: string;
   amount: number;
   modelId: string | null;
   ageMs: number;
   expiresInMs: number;
-}
+};
 
 export interface CreditTransactionOutput {
   id: string;
