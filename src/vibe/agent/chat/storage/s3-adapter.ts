@@ -2,6 +2,7 @@
  * S3 storage adapter for chat file attachments
  */
 
+import { Readable } from "node:stream";
 import { setImmediate as yieldToEventLoop } from "node:timers/promises";
 
 import {
@@ -24,6 +25,7 @@ import type {
   StorageAdapter,
   StoredFileContent,
 } from "./index";
+import { streamS3NodeBody } from "./s3-body-stream";
 import { buildStorageFileUrl } from "./url-utils";
 
 // S3 SDK XML parsing runs on the application thread. Keep pages small and
@@ -409,7 +411,10 @@ export class S3StorageAdapter implements StorageAdapter {
       if (!result.Body) {
         return null;
       }
-      const body = result.Body.transformToWebStream();
+      const body =
+        result.Body instanceof Readable
+          ? streamS3NodeBody(result.Body)
+          : result.Body.transformToWebStream();
       if (
         result.ContentLength === undefined ||
         (range &&
