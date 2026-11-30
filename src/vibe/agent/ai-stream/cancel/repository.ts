@@ -200,8 +200,18 @@ export class cancelRepository {
 
       // STREAMING: deliver abort signal immediately — before any DB writes — so
       // the stream loop stops as fast as possible. DB bookkeeping follows.
+      // ABORTING = an earlier cancel is still being finalized by the run (or
+      // its orphan reap is pending). A repeat cancel (double click, or the
+      // client re-sending after an in-flight stream POST) must re-signal the
+      // run, not declare the thread idle under a run that is still saving its
+      // partial answer. Local loops only: the orphan reap below guarantees a
+      // stream-finished; a remote loop keeps the old reset-to-idle unlock.
+      const isRepeatCancel =
+        thread.streamingState === ThreadStreamingState.ABORTING &&
+        thread.loopInstanceId === null;
       const isStreaming =
-        thread.streamingState === ThreadStreamingState.STREAMING;
+        thread.streamingState === ThreadStreamingState.STREAMING ||
+        isRepeatCancel;
       // WAITING: the stream already exited (parked an escalated task or a remote
       // WAIT call). No live stream subscriber — StreamControl.deliver() fires into
       // a vacuum. Must run the parked-task cancellation path instead.
@@ -212,11 +222,14 @@ export class cancelRepository {
       }
 
       // Mark as aborting in DB (gives cross-process visibility + frontend feedback)
-      await setStreamingStateAborting(threadId, logger, user);
+      if (!isRepeatCancel) {
+        await setStreamingStateAborting(threadId, logger, user);
+      }
 
       if (isStreaming) {
         logger.info("[Cancel] Stream cancelled via control channel", {
           threadId,
+          repeatCancel: isRepeatCancel,
         });
         // The control signal is fire-and-forget: if the process that owned
         // the stream died (deploy/restart mid-turn) the DB still says
@@ -241,8 +254,8 @@ export class cancelRepository {
       }
 
       if (!isWaiting) {
-        // Thread is IDLE or ABORTING — nothing to cancel. The setStreamingStateAborting
-        // above was a no-op; reset to IDLE so the frontend unlocks.
+        // Thread is IDLE (or ABORTING under a remote loop) — nothing to cancel.
+        // Reset to IDLE so the frontend unlocks.
         await clearStreamingState(threadId, logger, user, undefined);
         createMessagesEmitter(logger, user, {
           threadId,

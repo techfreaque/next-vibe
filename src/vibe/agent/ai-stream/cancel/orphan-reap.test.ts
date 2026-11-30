@@ -88,3 +88,61 @@ describe("POST /agent/ai-stream/cancel - orphaned stream", () => {
     expect(current.runId).toBeNull();
   }, 20_000);
 });
+
+/**
+ * A repeat cancel while the first one is still being finalized (double click,
+ * or the client re-sending after an in-flight stream POST) must re-signal the
+ * run and keep ABORTING. It used to reset the thread to IDLE and emit
+ * stream-finished under a run that was still saving its partial answer.
+ */
+describe("POST /agent/ai-stream/cancel - repeat cancel while aborting", () => {
+  let admin: JwtPrivatePayloadType;
+  const threadId = crypto.randomUUID();
+
+  beforeAll(async () => {
+    admin = await resolveTestAdminUser();
+    await db.insert(chatThreads).values({
+      id: threadId,
+      userId: admin.id,
+      leadId: admin.leadId,
+      title: "repeat-cancel test",
+      rootFolderId: DefaultFolderId.PRIVATE,
+      streamingState: ThreadStreamingState.ABORTING,
+      streamingRunId: `aborting-${threadId}`,
+    });
+  });
+
+  afterAll(async () => {
+    await db.delete(chatThreads).where(eq(chatThreads.id, threadId));
+  });
+
+  it("keeps the thread aborting and still reaps it when no run finalizes", async () => {
+    const res = await sendTestRequest({
+      toolExecutionContext: undefined,
+      endpoint,
+      user: admin,
+      data: { threadId },
+    });
+    expect(res.success, JSON.stringify(res)).toBe(true);
+    if (!res.success) {
+      return;
+    }
+    expect(res.data.cancelled).toBe(true);
+    const afterCancel = await readState(threadId);
+    expect(afterCancel.state).toBe(ThreadStreamingState.ABORTING);
+    expect(afterCancel.runId).toBe(`aborting-${threadId}`);
+
+    // The reap is the existing mechanism (above); allow a loaded event loop.
+    const deadline = Date.now() + 30_000;
+    let current = afterCancel;
+    while (
+      current.state === ThreadStreamingState.ABORTING &&
+      Date.now() < deadline
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      current = await readState(threadId);
+    }
+    expect(current.state).toBe(ThreadStreamingState.IDLE);
+    expect(current.runId).toBeNull();
+  }, 40_000);
+});

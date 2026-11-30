@@ -25,17 +25,10 @@ import type { ChatModelId } from "../../models";
 import { scopedTranslation } from "../i18n";
 import { findUnreadableAttachment } from "./attachment-readability";
 import { getAudioQueue } from "./audio-queue";
+import { resolveSendParentId } from "./send-parent";
 import type { StartStreamFn } from "./shared";
 import { createAndSendUserMessage } from "./shared";
 import type { StreamFailure } from "./use-ai-stream";
-
-/**
- * Client-only rows (optimistic placeholders, local error bubbles from a failed
- * send) were never committed server-side and must never become a parent.
- */
-function isClientOnly(m: ChatMessage): boolean {
-  return m.metadata?.isOptimistic === true || m.metadata?.isLocalOnly === true;
-}
 
 export interface SendMessageParams {
   content: string;
@@ -171,74 +164,11 @@ export async function sendMessage(
         threadMessages = cached?.success ? cached.data.messages : [];
       }
 
-      if (params.parentId) {
-        parentMessageId = params.parentId;
-      } else if (threadMessages.length > 0) {
-        // Walk DOWN from leafMessageId following the latest child at each level.
-        // leafMessageId is kept up-to-date by auto-switch (including wakeUp revival chains),
-        // so it always points to the current branch's true leaf.
-        // Client-only rows (optimistic placeholders, local error bubbles from a
-        // failed send) were never committed server-side - chaining off one makes
-        // the server re-parent the message ("parent not committed"). Resolve the
-        // parent over server-known messages only.
-        const allById = new Map(threadMessages.map((m) => [m.id, m]));
-        const serverMessages = threadMessages.filter((m) => !isClientOnly(m));
-        const childrenByParent = new Map<string | null, ChatMessage[]>();
-        for (const msg of serverMessages) {
-          const key = msg.parentId ?? null;
-          const arr = childrenByParent.get(key) ?? [];
-          arr.push(msg);
-          childrenByParent.set(key, arr);
-        }
-        for (const [key, arr] of childrenByParent.entries()) {
-          childrenByParent.set(
-            key,
-            arr.toSorted(
-              (a, b) =>
-                new Date(a.createdAt).getTime() -
-                new Date(b.createdAt).getTime(),
-            ),
-          );
-        }
-
-        // Start from leafMessageId if present (climbing out of a client-only
-        // leaf to its nearest server-known ancestor), otherwise last by createdAt
-        let startMsg = leafMessageId ? allById.get(leafMessageId) : undefined;
-        const visited = new Set<string>();
-        while (
-          startMsg &&
-          isClientOnly(startMsg) &&
-          !visited.has(startMsg.id)
-        ) {
-          visited.add(startMsg.id);
-          startMsg = startMsg.parentId
-            ? allById.get(startMsg.parentId)
-            : undefined;
-        }
-        const startId = startMsg
-          ? startMsg.id
-          : (serverMessages.toSorted(
-              (a, b) =>
-                new Date(b.createdAt).getTime() -
-                new Date(a.createdAt).getTime(),
-            )[0]?.id ?? null);
-
-        if (startId) {
-          let currentId: string = startId;
-          while (true) {
-            const kids = childrenByParent.get(currentId);
-            if (!kids || kids.length === 0) {
-              break;
-            }
-            const latestKid = kids[kids.length - 1];
-            if (!latestKid) {
-              break;
-            }
-            currentId = latestKid.id;
-          }
-          parentMessageId = currentId;
-        }
-      }
+      parentMessageId = resolveSendParentId({
+        threadMessages,
+        explicitParentId: params.parentId ?? null,
+        leafMessageId,
+      });
 
       // Server threads: never send messageHistory - server fetches from DB.
       // Incognito: send full message history.
