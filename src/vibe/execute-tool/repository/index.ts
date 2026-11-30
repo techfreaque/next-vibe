@@ -28,6 +28,7 @@ import {
   fail,
   success,
 } from "../../core/route/response.schema";
+import { recordToolNotFound } from "../../core/route/tool-refusal-evidence";
 import type { WidgetData } from "../../core/utils/json";
 import { parseError } from "../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../identity/auth/types";
@@ -74,7 +75,8 @@ export class RouteExecuteRepository {
   ): Promise<ResponseType<RouteExecuteResponseOutput>> {
     const _execStart = Date.now();
     let _toolName = data.toolName;
-    let stage = "resolve-dispatch";
+    let stage: "resolve-dispatch" | "non-local-dispatch" | "local-wait" =
+      "resolve-dispatch";
     try {
       // Bail out immediately if the stream was cancelled before tool execution started.
       // The abort signal fires when StreamRegistry.cancel() is called - any DB writes
@@ -167,6 +169,12 @@ export class RouteExecuteRepository {
         toolName,
       });
       if (nonLocal) {
+        recordToolNotFound(nonLocal, {
+          toolName,
+          dispatch: stage,
+          isPublic: user.isPublic,
+          platform,
+        });
         logToolLine(
           logger,
           toolName,
@@ -186,6 +194,12 @@ export class RouteExecuteRepository {
         input,
         instanceId,
         callbackMode,
+      });
+      recordToolNotFound(waitResult, {
+        toolName,
+        dispatch: stage,
+        isPublic: user.isPublic,
+        platform,
       });
       logToolLine(
         logger,
