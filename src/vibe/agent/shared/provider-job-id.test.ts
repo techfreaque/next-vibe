@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import type { JSONValue } from "ai";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
@@ -239,15 +239,31 @@ describe("media provider adapters capture providerJobId", () => {
       logger: requestLogger,
       locale,
       fetchImpl: makeFetch([
-        Response.json({ error: { message: reason, code: 400 } }, { status: 400 }),
+        Response.json(
+          {
+            error: {
+              message: reason,
+              code: 400,
+              metadata: {
+                provider_name: "Black Forest Labs",
+                raw: "private provider fixture",
+              },
+            },
+          },
+          { status: 400 },
+        ),
       ]),
     });
     expect(result.success).toBe(false);
     expect(logged).toHaveBeenCalledWith("[OpenRouter Image] API error", expect.objectContaining({
       failureKind: "contentPolicy",
+      upstreamProvider: "Black Forest Labs",
       streamFailureEvidence: expect.objectContaining({ reportedPolicyCategory: category }),
     }));
     expect(JSON.stringify(logged.mock.calls)).not.toContain("private fixture");
+    expect(JSON.stringify(logged.mock.calls)).not.toContain(
+      "private provider fixture",
+    );
   });
 
   test("fal.ai image records request_id on submit and returns it", async () => {

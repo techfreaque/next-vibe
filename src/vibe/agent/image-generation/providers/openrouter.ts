@@ -50,7 +50,11 @@ interface OpenRouterImageData {
 interface OpenRouterImagesResponse {
   id?: string;
   data?: OpenRouterImageData[];
-  error?: { message?: string; code?: number };
+  error?: {
+    message?: string;
+    code?: number;
+    metadata?: { provider_name?: string };
+  };
   /** Real charge of the call in USD (no markup). */
   usage?: { cost?: number };
 }
@@ -185,11 +189,17 @@ export async function generateWithOpenRouter(params: {
       const errorMsg = data.error?.message ?? `HTTP ${response.status}`;
       const errorWithStatus = `${errorMsg} (HTTP ${response.status})`;
       const failureKind = classifyImageProviderError(errorWithStatus);
+      const providerName = data.error?.metadata?.provider_name;
       logger.error("[OpenRouter Image] API error", {
         error: errorMsg,
         status: response.status,
         providerErrorCode: data.error?.code ?? null,
         providerJobId: providerJobId ?? null,
+        upstreamProvider:
+          typeof providerName === "string" &&
+          /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,63}$/.test(providerName)
+            ? providerName
+            : null,
         model: providerModel,
         imageToImage: Boolean(inputMediaUrl),
         streamFailureEvidence: {
