@@ -28,6 +28,10 @@ const CHUNK_REPORTS = new Set([
   "[client] [chunk] Load failed and no reload guard is available",
   "[client] [chunk] Page started after reload",
   "[client] [chunk] Page started on a later navigation",
+  "[client] [chunk] Load failed, recovered by reload",
+  "[client] [chunk] Load failed, page started on a later navigation",
+  "[client] [chunk] Load failed, reload outcome not observed",
+  "[client] [chunk] Load failed, page left before the reload",
 ]);
 const EVENT_LOOP_REPORTS = new Set([
   "[EventLoop] Elevated lag",

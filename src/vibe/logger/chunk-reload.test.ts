@@ -70,6 +70,7 @@ describe("handleChunkLoadFailure", () => {
   let session: FakeSessionStorage;
   let buildId = "old-build";
   let appRouter = false;
+  let pageEvents = new EventTarget();
 
   beforeEach(() => {
     reloads = 0;
@@ -82,8 +83,11 @@ describe("handleChunkLoadFailure", () => {
       configurable: true,
       writable: true,
     });
+    pageEvents = new EventTarget();
     Object.defineProperty(globalThis, "window", {
       value: {
+        addEventListener: pageEvents.addEventListener.bind(pageEvents),
+        removeEventListener: pageEvents.removeEventListener.bind(pageEvents),
         location: {
           href: "https://unbottled.ai/en-US/chat",
           origin: "https://unbottled.ai",
@@ -316,25 +320,23 @@ describe("handleChunkLoadFailure", () => {
         error: chunkError("4522"),
       }),
     ).toBe(true);
+    // The first failure waits for its outcome; a second chunk failing while
+    // the reload is pending is reported at once.
     expect(calls).toMatchObject([
       {
         level: "error",
-        context: {
-          chunkId: "4521",
-          buildIdBefore: "old-build",
-          recoveredByReload: null,
-        },
-      },
-      {
-        level: "error",
+        message: "[chunk] Load failed while a reload is pending",
         context: { chunkId: "4522", recoveredByReload: null, reloadRequestedAt: null },
       },
     ]);
     await waitForReload();
     expect(reloads).toBe(1);
+    // The reload's own pagehide does not send the stored report.
+    pageEvents.dispatchEvent(new Event("pagehide"));
+    expect(calls).toHaveLength(1);
     // The old document can still receive a failure after location.reload().
     handleChunkLoadFailure(logger, { source: "test", error: chunkError("4523") });
-    expect(calls[2]?.context).toMatchObject({
+    expect(calls[1]?.context).toMatchObject({
       reloadRequestedAt: expect.any(Number),
       reloadTimerElapsedMs: expect.any(Number),
       recoveredByReload: null,
@@ -367,13 +369,14 @@ describe("handleChunkLoadFailure", () => {
         error: chunkError(),
       }),
     ).toBe(false);
-    expect(calls).toHaveLength(4);
-    expect(calls[3]?.message).toBe(
+    expect(calls).toHaveLength(3);
+    expect(calls[2]?.message).toBe(
       "[chunk] Load still failing after an automatic reload",
     );
-    expect(calls[3]?.context).toMatchObject({
+    expect(calls[2]?.context).toMatchObject({
       source: "after",
       firstSource: "test",
+      firstErrorMessage: expect.stringContaining("Loading chunk 4521 failed"),
       firstChunkId: "4521",
       firstEdgeRequestId: originalRequestId,
       firstEdgeTimingNode: "s1",
@@ -391,8 +394,8 @@ describe("handleChunkLoadFailure", () => {
         error: chunkError("4524"),
       }),
     ).toBe(false);
-    expect(calls).toHaveLength(5);
-    expect(calls[4]?.context).toMatchObject({ chunkId: "4524" });
+    expect(calls).toHaveLength(4);
+    expect(calls[3]?.context).toMatchObject({ chunkId: "4524" });
     expect(reloads).toBe(1);
   });
 
@@ -423,10 +426,7 @@ describe("handleChunkLoadFailure", () => {
           level: "warn",
         }),
       ).toBe(true);
-      expect(calls[0]).toMatchObject({
-        level: "warn",
-        context: { chunkId: "icon-abc.js", recoveredByReload: null },
-      });
+      expect(calls).toHaveLength(0);
       await waitForReload();
       expect(reloads).toBe(1);
       resetChunkReloadForTests();
@@ -435,10 +435,17 @@ describe("handleChunkLoadFailure", () => {
       observeChunkReloadOutcome(logger);
       observeChunkReloadOutcome(logger);
       await waitForReload();
-      expect(calls).toHaveLength(2);
-      expect(calls[1]).toMatchObject({
+      // One row per incident: the failure, merged with its observed outcome.
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toMatchObject({
         level: "warn",
+        message:
+          navigationType === "reload"
+            ? "[chunk] Load failed, recovered by reload"
+            : "[chunk] Load failed, page started on a later navigation",
         context: {
+          source: "icon-loader",
+          errorMessage: expect.stringContaining("icon-abc.js"),
           chunkId: "icon-abc.js",
           buildIdBefore: "old-build",
           buildIdAfter: "new-build",
@@ -459,6 +466,48 @@ describe("handleChunkLoadFailure", () => {
     }
   });
 
+  it("sends a stored failure when the page is left before the reload", () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    expect(
+      handleChunkLoadFailure(logger, { source: "test", error: chunkError() }),
+    ).toBe(true);
+    pageEvents.dispatchEvent(new Event("pagehide"));
+    expect(calls).toMatchObject([
+      {
+        level: "error",
+        message: "[chunk] Load failed, page left before the reload",
+        context: { chunkId: "4521", recoveryEvidence: "page-left" },
+      },
+    ]);
+  });
+
+  it("sends a stored failure whose outcome a later page cannot observe", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const now = spyOn(Date, "now").mockReturnValue(
+      Math.floor(performance.timeOrigin) - 1,
+    );
+    try {
+      handleChunkLoadFailure(logger, { source: "test", error: chunkError() });
+      await waitForReload();
+      resetChunkReloadForTests();
+      // The next document of this tab opened another route.
+      window.location.pathname = "/en-US/story";
+      observeChunkReloadOutcome(logger);
+      observeChunkReloadOutcome(logger);
+      expect(calls).toMatchObject([
+        {
+          level: "error",
+          message: "[chunk] Load failed, reload outcome not observed",
+          context: { chunkId: "4521", recoveryEvidence: "not-observed" },
+        },
+      ]);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it("flags a loader timeout that fired before the 120 s limit (virtual-time renderer)", () => {
     const calls: LoggedCall[] = [];
     const logger = createCapturingLogger(calls);
@@ -468,12 +517,13 @@ describe("handleChunkLoadFailure", () => {
     timeout.name = "ChunkLoadError";
     handleChunkLoadFailure(logger, { source: "test", error: timeout });
     handleChunkLoadFailure(logger, { source: "test", error: chunkError() });
+    pageEvents.dispatchEvent(new Event("pagehide"));
     // The test process is seconds old, like the prod tab that "timed out" 4 s in.
-    expect(calls[0]?.context).toMatchObject({
+    expect(calls[1]?.context).toMatchObject({
       chunkFailKind: "timeout",
       timeoutBeforeLoaderLimit: true,
     });
-    expect(calls[1]?.context).toMatchObject({ timeoutBeforeLoaderLimit: null });
+    expect(calls[0]?.context).toMatchObject({ timeoutBeforeLoaderLimit: null });
   });
 
   it("reports the failure when the reload guard cannot be stored", () => {
