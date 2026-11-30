@@ -13,13 +13,14 @@ export const { GET, PATCH, DELETE, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ urlPathParams, user, logger, locale }) =>
+    handler: ({ urlPathParams, user, logger, locale, request }) =>
       SkillsRepository.getSkillById(
         urlPathParams,
         user,
         logger,
         locale,
         "single-skill-endpoint",
+        request,
       ),
     resolveChannel: (ctx) => SkillsRepository.resolveSubscriptionChannel(ctx),
   },

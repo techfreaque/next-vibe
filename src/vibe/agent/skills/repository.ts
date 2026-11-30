@@ -51,6 +51,7 @@ import {
 import {
   ensureUniqueSlug,
   generateSlug,
+  isRemovedSkillId,
   isUuid,
   parseSkillId,
   resolveIdAlias,
@@ -939,6 +940,7 @@ export class SkillsRepository {
     logger: EndpointLogger,
     locale: CountryLanguage,
     source?: "single-skill-endpoint" | "chat-selected-skill" | "chat-default-skill",
+    request?: Pick<Request, "headers">,
   ): Promise<ResponseType<SkillGetResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
@@ -1076,25 +1078,43 @@ export class SkillsRepository {
         .limit(1);
 
       if (!customSkill) {
-        // Prod 2026-11-27: "gemini-4-carbon" (a model id, not a skill) was
-        // fetched from a thread page. Record what the id is so the next
-        // occurrence names its source: a private skill of someone else, an
-        // unpublished or deleted one, or an id that was never a skill.
+        // Keep missing and inaccessible skills indistinguishable to clients.
         const [hidden] = await db
           .select({ ownershipType: customSkills.ownershipType })
           .from(customSkills)
           .where(idCondition)
           .limit(1)
           .catch(() => [{ ownershipType: "lookup-failed" }]);
+        const matchesKnownModelId = Object.hasOwn(chatModelOptionsIndex, skillId);
+        const containsWhitespace = /\s/.test(skillId);
+        const containsPathSeparator = /[/\\]/.test(skillId);
+        const referer = request?.headers.get("referer");
+        const refererPath = referer ? URL.parse(referer)?.pathname : undefined;
+        const refererPage = refererPath?.match(
+          /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|skill|tools)(?:\/|$)/,
+        )?.[1];
+        let reason = idShape === "other" ? "invalid-id-shape" : "missing";
+        if (hidden) {
+          reason =
+            hidden.ownershipType === "lookup-failed"
+              ? "diagnostic-query-failed"
+              : "not-visible";
+        } else if (isRemovedSkillId(skillId)) {
+          reason = "removed-legacy-skill";
+        } else if (matchesKnownModelId) {
+          reason = "model-id";
+        }
         logger.warn("Skill lookup found no skill visible to this user", {
           ...lookupIdEvidence,
           existsHidden: hidden?.ownershipType ?? null,
-          matchesKnownModelId: Object.hasOwn(chatModelOptionsIndex, skillId),
+          matchesKnownModelId,
           isPublic: user.isPublic,
           refusalDetail: {
             source: source ?? null,
-            containsWhitespace: /\s/.test(skillId),
-            containsPathSeparator: /[/\\]/.test(skillId),
+            refererPage: refererPage ?? (refererPath ? "other" : null),
+            reason,
+            containsWhitespace,
+            containsPathSeparator,
           },
         });
         return fail({

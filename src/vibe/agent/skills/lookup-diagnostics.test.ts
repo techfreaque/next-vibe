@@ -20,6 +20,9 @@ it.each([
     idShape: "slug",
     hidden: null,
     variant: null,
+    reason: "missing",
+    referer: null,
+    refererPage: null,
   },
   {
     id: "private-skill__sample",
@@ -27,6 +30,9 @@ it.each([
     idShape: "slug",
     hidden: SkillOwnershipType.USER,
     variant: "sample",
+    reason: "not-visible",
+    referer: "https://unbottled.ai/pl-PL/skill/private-referrer-fragment",
+    refererPage: "skill",
   },
   {
     id: `invalid/?content=${"x".repeat(2_000)}`,
@@ -34,6 +40,9 @@ it.each([
     idShape: "other",
     hidden: null,
     variant: null,
+    reason: "invalid-id-shape",
+    referer: "malformed referer",
+    refererPage: null,
   },
   {
     id: "Example private display name",
@@ -41,13 +50,60 @@ it.each([
     idShape: "other",
     hidden: null,
     variant: null,
+    reason: "invalid-id-shape",
+    referer:
+      "https://unbottled.ai/en-US/threads/private-referrer-fragment?name=private-referrer-query",
+    refererPage: "threads",
+  },
+  {
+    id: "gaming-bot",
+    loggedId: "gaming-bot",
+    idShape: "slug",
+    hidden: null,
+    variant: null,
+    reason: "removed-legacy-skill",
+    referer: "https://unbottled.ai/en-US/account/private-referrer-fragment",
+    refererPage: "other",
+  },
+  {
+    id: "gemini-4-carbon",
+    loggedId: "gemini-4-carbon",
+    idShape: "slug",
+    hidden: null,
+    variant: null,
+    reason: "model-id",
+    referer: null,
+    refererPage: null,
+  },
+  {
+    id: "example-skill",
+    loggedId: "example-skill",
+    idShape: "slug",
+    hidden: "lookup-failed",
+    variant: null,
+    reason: "diagnostic-query-failed",
+    referer: null,
+    refererPage: null,
   },
 ])(
   "keeps the public skill 404 and reports bounded $idShape diagnostics",
-  async ({ id, loggedId, idShape, hidden, variant }) => {
+  async ({
+    id,
+    loggedId,
+    idShape,
+    hidden,
+    variant,
+    reason,
+    referer,
+    refererPage,
+  }) => {
     const { SkillsRepository } = await import("./repository");
     limit.mockResolvedValueOnce([]);
-    limit.mockResolvedValueOnce(hidden ? [{ ownershipType: hidden }] : []);
+    if (hidden === "lookup-failed") {
+      limit.mockRejectedValueOnce(new Error("Diagnostic query failed"));
+    } else {
+      limit.mockResolvedValueOnce(hidden ? [{ ownershipType: hidden }] : []);
+    }
     const warn = mock<EndpointLogger["warn"]>();
     const logger = { ...createEndpointLogger(false, defaultLocale), warn };
     const result = await SkillsRepository.getSkillById(
@@ -59,7 +115,8 @@ it.each([
       },
       logger,
       defaultLocale,
-      "chat-selected-skill",
+      "single-skill-endpoint",
+      { headers: new Headers(referer ? { referer } : undefined) },
     );
 
     expect(result).toMatchObject({
@@ -76,12 +133,15 @@ it.each([
         variantId: variant,
         hasExplicitVariant: variant !== null,
         refusalDetail: {
-          source: "chat-selected-skill",
+          source: "single-skill-endpoint",
+          reason,
+          refererPage,
           containsWhitespace: id.includes(" "),
           containsPathSeparator: id.includes("/"),
         },
       }),
     );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("private-referrer-");
     if (loggedId === null) {
       expect(JSON.stringify(warn.mock.calls)).not.toContain(id);
     }
