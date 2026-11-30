@@ -53,12 +53,15 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     visibilityState: "visible",
   });
   const onlineDescriptor = Object.getOwnPropertyDescriptor(navigator, "onLine");
+  const infos: LoggerMetadata[] = [];
   const errors: LoggerMetadata[] = [];
   const warnings: LoggerMetadata[] = [];
   const logger: EndpointLogger = {
     isDebugEnabled: false,
     debug: () => undefined,
-    info: () => undefined,
+    info: (message, context) => {
+      infos.push({ message, context });
+    },
     warn: (message, context) => {
       warnings.push({ message, context });
     },
@@ -121,8 +124,11 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     jest.advanceTimersByTime(120_000);
     expect(WrappedSocket.sockets).toHaveLength(1);
 
-    // Back in view: reconnect at once and resubscribe from the cursor.
+    // Back in view after background park: wait the 200ms network-wake settle
+    // beat before opening /ws, then resubscribe from the cursor.
     show();
+    expect(WrappedSocket.sockets).toHaveLength(1);
+    jest.advanceTimersByTime(200);
     expect(WrappedSocket.sockets).toHaveLength(2);
     const second = WrappedSocket.sockets[1];
     expect(new URL(second?.url ?? "").searchParams.has("retry")).toBe(false);
@@ -137,10 +143,10 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       }),
     );
 
-    // Hidden while traffic flows: the socket stays until it goes quiet.
+    // Hidden while traffic flows: the socket stays until it goes quiet (3s).
     hide();
     for (let i = 0; i < 4; i++) {
-      jest.advanceTimersByTime(3_000);
+      jest.advanceTimersByTime(2_000);
       second?.frame(
         JSON.stringify({
           channel: "idle",
@@ -151,12 +157,13 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       );
     }
     expect(second?.closeRequest).toBeNull();
-    jest.advanceTimersByTime(5_000);
+    jest.advanceTimersByTime(3_000);
     expect(second?.closeRequest).toEqual({
       code: 1000,
       reason: "background-park",
     });
     show();
+    jest.advanceTimersByTime(200);
     const third = WrappedSocket.sockets[2];
     third?.open();
 
@@ -173,7 +180,8 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     third?.drop(1006, "");
     jest.advanceTimersByTime(1_000);
     expect(WrappedSocket.sockets).toHaveLength(4);
-    WrappedSocket.sockets[3]?.open();
+    const fourth = WrappedSocket.sockets[3];
+    fourth?.open();
     expect(errors.at(-1)).toMatchObject({
       message: "[WS Client] Connection lost",
       context: {
@@ -185,6 +193,68 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     });
     expect(errors).toHaveLength(1);
     expect(warnings).toEqual([]);
+
+    // Post-park wake handshake abort (mobile radio waking) that recovers on
+    // retry 1 within 5s logs an info sleep/resume recovery, not an error.
+    show();
+    jest.advanceTimersByTime(4_000);
+    hide();
+    expect(fourth?.closeRequest).toEqual({
+      code: 1000,
+      reason: "background-park",
+    });
+    show();
+    jest.advanceTimersByTime(200);
+    const wakeAttempt = WrappedSocket.sockets[4];
+    wakeAttempt?.drop(1006, "");
+    jest.advanceTimersByTime(600);
+    const wakeRetry = WrappedSocket.sockets[5];
+    wakeRetry?.open();
+    expect(errors).toHaveLength(1);
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Reconnected after sleep/resume",
+      context: {
+        dropCause: "resume-handshake-failed",
+        resumedFromBackgroundPark: true,
+        recovered: true,
+      },
+    });
+
+    // Server restart control frame before an iOS WebKit 1005 close still
+    // classifies as a planned deploy reconnect and recovers seamlessly.
+    wakeRetry?.frame(
+      JSON.stringify({ type: "server-restart", reason: "server-draining" }),
+    );
+    wakeRetry?.drop(1005, "", true);
+    jest.advanceTimersByTime(600);
+    const afterDrain = WrappedSocket.sockets[6];
+    expect(new URL(afterDrain?.url ?? "").searchParams.get("restart")).toBe("1");
+    afterDrain?.open();
+    expect(errors).toHaveLength(1);
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Planned reconnect after server restart",
+      context: {
+        dropCause: "server-restart",
+        plannedRestart: true,
+        code: 1005,
+        reason: "server-draining",
+        recovered: true,
+      },
+    });
+
+    // Firefox clean 1001 Going Away followed immediately by pagehide is part
+    // of normal navigation/unload, not a mid-session error.
+    afterDrain?.drop(1001, "", true);
+    jest.advanceTimersByTime(50);
+    fakeWindow.dispatchEvent(new Event("pagehide"));
+    expect(errors).toHaveLength(1);
+    expect(infos.at(-1)).toMatchObject({
+      message: "[WS Client] Socket closed on page unload",
+      context: {
+        code: 1001,
+        dropReportTrigger: "pagehide",
+      },
+    });
   } finally {
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {

@@ -26,6 +26,8 @@ const DEVICE_RESUME_WINDOW_MS = 15_000;
 export type WsDropCause =
   | "server-restart"
   | "heartbeat-timeout"
+  | "resume-handshake-timeout"
+  | "resume-handshake-failed"
   | "handshake-timeout"
   | "handshake-failed"
   | "browser-offline"
@@ -40,6 +42,8 @@ export type WsDropCause =
 
 export interface WsDropEvidence {
   code: number;
+  plannedRestart?: boolean;
+  resumedFromBackgroundPark?: boolean;
   handshakeTimedOut?: boolean;
   wasClean: boolean;
   online: boolean;
@@ -58,7 +62,7 @@ export interface WsDropEvidence {
 }
 
 export function classifyWsDrop(drop: WsDropEvidence): WsDropCause {
-  if (drop.code === WS_SERVICE_RESTART_CODE) {
+  if (drop.code === WS_SERVICE_RESTART_CODE || drop.plannedRestart) {
     return "server-restart";
   }
   // The hub sends 4002 when its inbound heartbeat deadline expires. The
@@ -67,6 +71,11 @@ export function classifyWsDrop(drop: WsDropEvidence): WsDropCause {
     return "heartbeat-timeout";
   }
   if (drop.connectedForMs === null) {
+    if (drop.resumedFromBackgroundPark) {
+      return drop.handshakeTimedOut
+        ? "resume-handshake-timeout"
+        : "resume-handshake-failed";
+    }
     return drop.handshakeTimedOut ? "handshake-timeout" : "handshake-failed";
   }
   if (!drop.online) {

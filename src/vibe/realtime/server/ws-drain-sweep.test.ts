@@ -8,17 +8,27 @@ import {
 } from "./ws-drain-sweep";
 
 function makeSocket(
-  opts: { ignoresClose: boolean; selfHub?: boolean; userAgent?: string },
+  opts: {
+    ignoresClose: boolean;
+    selfHub?: boolean;
+    userAgent?: string;
+    restartFrame?: boolean;
+  },
   open: Set<SweepSocket>,
-): SweepSocket & { closeCalls: number; terminated: boolean } {
+): SweepSocket & { closeCalls: number; sent: string[]; terminated: boolean } {
   const ws = {
     data: {
       connectedAt: 1000,
       selfHub: opts.selfHub,
       userAgent: opts.userAgent,
+      restartFrame: opts.restartFrame,
     },
     closeCalls: 0,
+    sent: [] as string[],
     terminated: false,
+    send(data: string): void {
+      ws.sent.push(data);
+    },
     close(): void {
       ws.closeCalls += 1;
       if (!opts.ignoresClose) {
@@ -35,17 +45,31 @@ function makeSocket(
 }
 
 describe("ws drain sweep", () => {
-  it("terminates a client that ignores close frames and reaches zero", () => {
+  it("notifies clients before closing with 1012 and terminates stragglers", () => {
     const open = new Set<SweepSocket>();
-    const good = makeSocket({ ignoresClose: false }, open);
+    const good = makeSocket({ ignoresClose: false, restartFrame: true }, open);
     const stuck = makeSocket(
-      { ignoresClose: true, userAgent: "Mozilla/5.0 Chrome/120" },
+      {
+        ignoresClose: true,
+        userAgent: "Mozilla/5.0 Chrome/120",
+        restartFrame: true,
+      },
       open,
     );
     const hub = makeSocket({ ignoresClose: true, selfHub: true }, open);
+    const legacy = makeSocket({ ignoresClose: false }, open);
 
     const swept = closeSockets(open, 1012, "server-draining", true);
-    expect(swept).toHaveLength(2);
+    expect(swept).toHaveLength(3);
+    // Older cached client builds would log a parse error on the frame.
+    expect(legacy.sent).toEqual([]);
+    expect(good.sent).toEqual([
+      JSON.stringify({ type: "server-restart", reason: "server-draining" }),
+    ]);
+    expect(stuck.sent).toEqual([
+      JSON.stringify({ type: "server-restart", reason: "server-draining" }),
+    ]);
+    expect(hub.sent).toEqual([]);
     expect(good.closeCalls).toBe(1);
     expect(hub.closeCalls).toBe(0);
     expect(open.size).toBe(2);

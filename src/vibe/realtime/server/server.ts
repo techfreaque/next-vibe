@@ -808,6 +808,7 @@ export function startWebSocketServer(
             connectorInstanceId,
             requestId,
             selfHub: selfHub || undefined,
+            restartFrame: url.searchParams.get("rf") === "1" || undefined,
             browserHandshake,
             securityIp,
             userAgent: req.headers.get("user-agent") ?? undefined,

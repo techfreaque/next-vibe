@@ -138,6 +138,13 @@ export type WsGuestIdentityChangedFrame = z.infer<
   typeof guestIdentityChangedFrameSchema
 >;
 
+const serverRestartFrameSchema = z.object({
+  type: z.literal("server-restart"),
+  reason: z.string(),
+});
+
+export type WsServerRestartFrame = z.infer<typeof serverRestartFrameSchema>;
+
 /**
  * Browser-side frame parser: event/batch frames plus the subscribe ack, which
  * only a client that asked for replay (`replay: true`) ever receives. Server
@@ -145,7 +152,12 @@ export type WsGuestIdentityChangedFrame = z.infer<
  */
 export function parseWsClientFrame(
   raw: string,
-): WsWireFrame | WsSubscribedFrame | WsGuestIdentityChangedFrame | null {
+):
+  | WsWireFrame
+  | WsSubscribedFrame
+  | WsGuestIdentityChangedFrame
+  | WsServerRestartFrame
+  | null {
   if (raw.startsWith('{"type":"subscribed"')) {
     try {
       const result = subscribedFrameSchema.safeParse(JSON.parse(raw));
@@ -157,6 +169,14 @@ export function parseWsClientFrame(
   if (raw.startsWith('{"type":"guest-identity-changed"')) {
     try {
       const result = guestIdentityChangedFrameSchema.safeParse(JSON.parse(raw));
+      return result.success ? result.data : null;
+    } catch {
+      return null;
+    }
+  }
+  if (raw.startsWith('{"type":"server-restart"')) {
+    try {
+      const result = serverRestartFrameSchema.safeParse(JSON.parse(raw));
       return result.success ? result.data : null;
     } catch {
       return null;
@@ -324,6 +344,12 @@ export interface WsConnectionData {
    * move to the peer node. Set only for loopback upgrades without an Origin.
    */
   selfHub?: boolean;
+  /**
+   * Client announced (`rf=1`) that it understands the `server-restart` control
+   * frame. Older cached builds would log a parse error for it, so it is only
+   * ever sent to opted-in sockets.
+   */
+  restartFrame?: boolean;
   /** User-Agent of the upgrade request (deploy-drain diagnostics only). */
   userAgent?: string;
   /**

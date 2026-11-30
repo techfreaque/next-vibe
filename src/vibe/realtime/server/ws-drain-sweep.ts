@@ -11,8 +11,13 @@ import type { WsConnectionData } from "../core/types";
 export interface SweepSocket {
   data: Pick<
     WsConnectionData,
-    "connectedAt" | "connectorInstanceId" | "selfHub" | "userAgent"
+    | "connectedAt"
+    | "connectorInstanceId"
+    | "selfHub"
+    | "userAgent"
+    | "restartFrame"
   >;
+  send?: (data: string) => void;
   close: (code?: number, reason?: string) => void;
   terminate: () => void;
 }
@@ -61,7 +66,23 @@ export function closeSockets<T extends SweepSocket>(
   const targets = [...sockets].filter(
     (ws) => !keepSelfHub || ws.data.selfHub !== true,
   );
+  // iOS WebKit strips RFC 6455 close code 1012 into 1005 with an empty reason.
+  // Send an explicit control frame right before closing so every browser knows
+  // the close is a planned deploy/restart drain and reconnects seamlessly.
+  const restartFrame =
+    code === 1012 ? JSON.stringify({ type: "server-restart", reason }) : null;
   for (const ws of targets) {
+    if (
+      restartFrame &&
+      ws.data.restartFrame === true &&
+      typeof ws.send === "function"
+    ) {
+      try {
+        ws.send(restartFrame);
+      } catch {
+        /* already closing */
+      }
+    }
     try {
       ws.close(code, reason);
     } catch {

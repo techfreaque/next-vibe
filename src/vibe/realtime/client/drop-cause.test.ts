@@ -20,10 +20,31 @@ const base: WsDropEvidence = {
 };
 
 describe("classifyWsDrop", () => {
-  it("names a deploy drain before anything else", () => {
-    expect(classifyWsDrop({ ...base, code: 1012, wasClean: true, hiddenAtClose: true })).toBe(
-      "server-restart",
-    );
+  it("names a deploy drain before anything else (including iOS 1005 with restart notice)", () => {
+    expect(
+      classifyWsDrop({ ...base, code: 1012, wasClean: true, hiddenAtClose: true }),
+    ).toBe("server-restart");
+    expect(
+      classifyWsDrop({ ...base, code: 1005, wasClean: true, plannedRestart: true }),
+    ).toBe("server-restart");
+  });
+
+  it("separates post-park wake handshake failures from cold handshake failures", () => {
+    expect(
+      classifyWsDrop({
+        ...base,
+        connectedForMs: null,
+        resumedFromBackgroundPark: true,
+      }),
+    ).toBe("resume-handshake-failed");
+    expect(
+      classifyWsDrop({
+        ...base,
+        connectedForMs: null,
+        resumedFromBackgroundPark: true,
+        handshakeTimedOut: true,
+      }),
+    ).toBe("resume-handshake-timeout");
   });
 
   it("separates a failed handshake, offline browser and network change", () => {

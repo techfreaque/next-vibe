@@ -116,6 +116,11 @@ const DROP_CHECK_INTERVAL_MS = 5_000;
 const HANDSHAKE_TIMEOUT_MS = 15_000;
 /** A drained node has a serving peer. Retry one slow foreground upgrade early. */
 const FIRST_RESTART_HANDSHAKE_MS = 5_000;
+/** After waking from background park, retry a stalled post-sleep upgrade early. */
+const FIRST_WAKE_HANDSHAKE_MS = 4_000;
+/** Brief settle beat on visibility restore after background park so mobile/OS
+ * network stacks finish resuming before opening /ws (mirrors BFCache 150ms). */
+const VISIBILITY_RESUME_SETTLE_MS = 200;
 /** Retry an exhausted connection slowly while the tab is visible and online. */
 const RECONNECT_COOLDOWN_MS = 60_000;
 const MAX_FAST_RECONNECT_ATTEMPTS = 6;
@@ -135,13 +140,11 @@ const WS_CLOSED = 3;
  * Background park: a hidden tab's socket is closed by us (1000) once it has
  * been quiet this long, and reopened with replay when the tab is visible
  * again. Browsers and mobile OSes otherwise kill or freeze a hidden tab's
- * socket on their own schedule (iOS suspends right after hiding, Chrome
- * stops answering pings in long-hidden tabs). Each of those kills used to
- * surface as a client "Connection lost" plus a server "Closed idle socket"
- * row, and a hidden tab reconnected and died again every few minutes. The
- * user saw nothing while hidden; after resume they got a half-dead socket.
+ * socket on their own schedule (Android Chrome kills hidden sockets at ~4.9s;
+ * iOS suspends right after hiding). Parking at 3s closes cleanly before the
+ * OS tears the socket down mid-idle.
  */
-const BACKGROUND_PARK_QUIET_MS = 5_000;
+const BACKGROUND_PARK_QUIET_MS = 3_000;
 /**
  * Right after a stream request (preWarmChannel) the channel can go quiet
  * between steps (tool calls, media generation) while the answer is still
@@ -166,6 +169,7 @@ let pendingHandshake: {
   requestId: string;
   startedAt: number;
   timedOut: boolean;
+  resumedFromBackgroundPark: boolean;
 } | null = null;
 let handshakeTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectAttempts = 0;
@@ -202,6 +206,8 @@ let lastNetworkChangeAt: number | null = null;
 // to become visible again instead of retrying in the background.
 let lastPreWarmAt: number | null = null;
 let parkTimer: ReturnType<typeof setTimeout> | null = null;
+let backgroundParkedAt: number | null = null;
+let visibilityResumeTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectHeldForVisibility = false;
 let livenessTimer: ReturnType<typeof setInterval> | null = null;
 let lastLivenessTickAt: number | null = null;
@@ -214,6 +220,12 @@ interface DropInfo {
   code: number;
   reason: string;
   wasClean: boolean;
+  /** True when the server sent 1012 or an explicit server-restart frame before close. */
+  plannedRestart: boolean;
+  /** True when this handshake was the first wake reconnect after background-park. */
+  resumedFromBackgroundPark: boolean;
+  /** How long the tab sat background-parked before waking (null = not post-park). */
+  parkedForMs: number | null;
   online: boolean;
   /** Tab was hidden when the socket closed (mobile background, frozen tab). */
   hiddenAtClose: boolean;
@@ -230,6 +242,7 @@ interface DropInfo {
     | "batch"
     | "subscribed"
     | "guest-identity-changed"
+    | "server-restart"
     | null;
   acknowledgedChannels: number;
   sinceLastFrameMs: number | null;
@@ -315,7 +328,9 @@ function reportDrop(
   }
   dropReported = true;
   stopDropCheck();
-  const plannedRestart = pendingDrop?.code === WS_SERVICE_RESTART_CODE;
+  const plannedRestart =
+    pendingDrop?.plannedRestart ??
+    pendingDrop?.code === WS_SERVICE_RESTART_CODE;
   const dropCause = pendingDrop
     ? classifyWsDrop({ ...pendingDrop, maxReconnectTimerOverrunMs })
     : null;
@@ -324,24 +339,40 @@ function reportDrop(
     dropReportTrigger === "reconnected" &&
     currentNoticeableDownMs() < FIRST_RESTART_HANDSHAKE_MS &&
     failedHandshakesDuringDrop === 0;
-  // The device slept (or the tab was frozen) and the first handshake after
-  // wake restored the socket with replay before the user could notice: the
-  // same recovery as a planned restart. Any failed handshake, a second
-  // attempt or a visible outage stays an error.
+  // The device slept (or the tab was frozen / background-parked) and the
+  // first handshake after wake restored the socket with replay before the
+  // user could notice: the same recovery as a planned restart. Any failed
+  // retry handshake, a second attempt, a handshake timeout, or a visible
+  // outage >= 5s stays an error.
   const seamlessWakeRecovery =
     !seamless &&
     dropReportTrigger === "reconnected" &&
     failedHandshakesDuringDrop === 0 &&
     dropReconnectCount <= 1 &&
     currentNoticeableDownMs() < FIRST_RESTART_HANDSHAKE_MS &&
-    (dropCause === "device-suspended" || dropCause === "detected-on-resume");
-  const log = seamless || seamlessWakeRecovery ? logger.info : logger.error;
+    (dropCause === "device-suspended" ||
+      dropCause === "detected-on-resume" ||
+      dropCause === "resume-handshake-failed");
+  // Firefox sends a clean 1001 "Going Away" close on navigation/tab close
+  // right before window.pagehide fires. That close is part of the page
+  // unload itself, not a mid-session drop.
+  const firefoxUnloadClose =
+    dropReportTrigger === "pagehide" &&
+    pendingDrop?.code === 1001 &&
+    pendingDrop.wasClean &&
+    Date.now() - pendingDrop.closedAtMs < FIRST_RESTART_HANDSHAKE_MS;
+  const log =
+    seamless || seamlessWakeRecovery || firefoxUnloadClose
+      ? logger.info
+      : logger.error;
   log(
     seamless
       ? "[WS Client] Planned reconnect after server restart"
       : seamlessWakeRecovery
         ? "[WS Client] Reconnected after sleep/resume"
-        : "[WS Client] Connection lost",
+        : firefoxUnloadClose
+          ? "[WS Client] Socket closed on page unload"
+          : "[WS Client] Connection lost",
     {
       ...pendingDrop,
       ...recovery,
@@ -427,7 +458,9 @@ function handleOpen(
       reconnectHandshakeMs: openedAt - connectStartedAt,
     };
     if (dropReported) {
-      const plannedRestart = pendingDrop?.code === WS_SERVICE_RESTART_CODE;
+      const plannedRestart =
+        pendingDrop?.plannedRestart ??
+        pendingDrop?.code === WS_SERVICE_RESTART_CODE;
       logger.warn(
         plannedRestart
           ? "[WS Client] Reconnected after server restart"
@@ -530,6 +563,13 @@ function clearParkTimer(): void {
   }
 }
 
+function clearVisibilityResumeTimer(): void {
+  if (visibilityResumeTimer !== null) {
+    clearTimeout(visibilityResumeTimer);
+    visibilityResumeTimer = null;
+  }
+}
+
 /** How long a hidden socket must be quiet before it is parked. */
 function backgroundParkQuietMs(now: number): number {
   return lastPreWarmAt !== null &&
@@ -568,6 +608,7 @@ function scheduleBackgroundPark(): void {
   refreshHandshakeDeadline();
   openedAt = null;
   lastFrameAt = null;
+  backgroundParkedAt = now;
   reconnectAttempts = 0;
   reconnectPaused = false;
   try {
@@ -688,6 +729,7 @@ function connect(logger: EndpointLogger): void {
   }
 
   clearReconnectTimer();
+  clearVisibilityResumeTimer();
 
   const protocol = getCurrentProtocol() === "https:" ? "wss:" : "ws:";
   const requestId = mintRequestId();
@@ -696,21 +738,32 @@ function connect(logger: EndpointLogger): void {
     ? `&retry=1&firstDropRequestId=${encodeURIComponent(pendingDrop.requestId)}`
     : "";
   const restart =
-    pendingDrop?.code === WS_SERVICE_RESTART_CODE ? "&restart=1" : "";
-  const url = `${protocol}//${getCurrentHost()}/ws?requestId=${requestId}${retry}${restart}`;
+    pendingDrop?.plannedRestart || pendingDrop?.code === WS_SERVICE_RESTART_CODE
+      ? "&restart=1"
+      : "";
+  const url = `${protocol}//${getCurrentHost()}/ws?requestId=${requestId}&rf=1${retry}${restart}`;
 
   lastLogger = logger;
   ensureLivenessTimer();
   const connectStartedAt = Date.now();
+  const resumedFromBackgroundPark =
+    backgroundParkedAt !== null && pendingDrop === null;
+  const parkedForMs =
+    resumedFromBackgroundPark && backgroundParkedAt !== null
+      ? Math.max(0, connectStartedAt - backgroundParkedAt)
+      : null;
+  backgroundParkedAt = null;
   const handshakeContext = readHandshakeContext();
   const ws = new WebSocket(url);
   let socketErrorPhase: DropInfo["socketErrorPhase"] = null;
   let lastValidFrame: DropInfo["lastValidFrame"] = null;
+  let serverRestartNotice: { reason: string } | null = null;
   sharedWs = ws;
   pendingHandshake = {
     requestId,
     startedAt: connectStartedAt,
     timedOut: false,
+    resumedFromBackgroundPark,
   };
   refreshHandshakeDeadline();
   if (pendingDrop !== null) {
@@ -744,6 +797,8 @@ function connect(logger: EndpointLogger): void {
       for (const handler of guestIdentityChangeHandlers) {
         handler();
       }
+    } else if (frame.type === "server-restart") {
+      serverRestartNotice = { reason: frame.reason.slice(0, 200) };
     } else {
       handleSubscribed(frame, logger);
     }
@@ -776,6 +831,13 @@ function connect(logger: EndpointLogger): void {
         socketErrorPhase,
       };
     }
+    const plannedRestart =
+      event.code === WS_SERVICE_RESTART_CODE || serverRestartNotice !== null;
+    const closeReason = (
+      event.reason ||
+      serverRestartNotice?.reason ||
+      ""
+    ).slice(0, 200);
     // Keep the first close of the episode. Recovery, the report timer, or
     // pagehide reports it once, even when several reconnects fail.
     if (disconnectedAt === null && !pageUnloading) {
@@ -791,8 +853,11 @@ function connect(logger: EndpointLogger): void {
         requestId,
         closedAtMs: closedAt,
         code: event.code,
-        reason: event.reason.slice(0, 200),
+        reason: closeReason,
         wasClean: event.wasClean,
+        plannedRestart,
+        resumedFromBackgroundPark,
+        parkedForMs,
         online: isOnline(),
         hiddenAtClose: !isTabVisible(),
         backgroundParkScheduled: parkTimer !== null,
@@ -886,8 +951,7 @@ function connect(logger: EndpointLogger): void {
     // looking at the page, and a cut connection (1006 from a carrier, NAT or
     // proxy) usually reconnects on the first try. pagehide cancels the retry
     // on an actual navigation.
-    const fastClose =
-      event.code === WS_SERVICE_RESTART_CODE || (isTabVisible() && isOnline());
+    const fastClose = plannedRestart || (isTabVisible() && isOnline());
     const delay =
       fastClose && reconnectAttempts === 0
         ? 100 + Math.floor(Math.random() * 400)
@@ -930,10 +994,13 @@ function refreshHandshakeDeadline(): void {
     return;
   }
   const timeout =
-    pendingDrop?.code === WS_SERVICE_RESTART_CODE &&
+    (pendingDrop?.plannedRestart ||
+      pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
     failedHandshakesDuringDrop === 0
       ? FIRST_RESTART_HANDSHAKE_MS
-      : HANDSHAKE_TIMEOUT_MS;
+      : handshake.resumedFromBackgroundPark && pendingDrop === null
+        ? FIRST_WAKE_HANDSHAKE_MS
+        : HANDSHAKE_TIMEOUT_MS;
   const remaining = handshake.startedAt + timeout - Date.now();
   handshakeTimer = setTimeout(
     () => {
@@ -972,6 +1039,8 @@ if (typeof document !== "undefined") {
     pageUnloading = true;
     clearReconnectTimer();
     clearParkTimer();
+    clearVisibilityResumeTimer();
+    backgroundParkedAt = null;
     noticeableDownMs = currentNoticeableDownMs();
     noticeableSince = null;
     if (lastLogger) {
@@ -1011,8 +1080,26 @@ if (typeof document !== "undefined") {
     refreshHandshakeDeadline();
     if (isTabVisible()) {
       clearParkTimer();
-      resumeReconnect();
+      if (
+        backgroundParkedAt !== null &&
+        !sharedWs &&
+        channels.size > 0 &&
+        !pageUnloading &&
+        isOnline()
+      ) {
+        // Give mobile / desktop OS network stacks a brief beat to resume
+        // after waking a background-parked tab so the first /ws upgrade does
+        // not race into a 0-6ms 1006 abort or 15s stale-socket hang.
+        clearVisibilityResumeTimer();
+        visibilityResumeTimer = setTimeout(() => {
+          visibilityResumeTimer = null;
+          resumeReconnect();
+        }, VISIBILITY_RESUME_SETTLE_MS);
+      } else {
+        resumeReconnect();
+      }
     } else {
+      clearVisibilityResumeTimer();
       scheduleBackgroundPark();
     }
   });
@@ -1194,6 +1281,8 @@ export function onChannelResync(
  * channels so it defers the pre-switch ones the same way.
  */
 export function reconnectForIdentityChange(logger: EndpointLogger): void {
+  clearVisibilityResumeTimer();
+  backgroundParkedAt = null;
   const old = sharedWs;
   if (!old) {
     for (const state of channels.values()) {
