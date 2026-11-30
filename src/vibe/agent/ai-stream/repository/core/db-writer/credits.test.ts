@@ -136,12 +136,14 @@ describe("deductAndEmitCredits — fail closed", () => {
       type: "tool",
       model: undefined,
     });
+    writer.creditHoldIds.push("fixture-hold-one", "fixture-hold-two");
     await deductAndEmitCredits(writer, {
       user,
       amount: 5,
       feature: model,
       type: "model",
       model,
+      settlesTurnHolds: true,
       turnBudget: {
         startingCredits: 30,
         trackedModelSteps: 2,
@@ -162,8 +164,15 @@ describe("deductAndEmitCredits — fail closed", () => {
         },
         chargeExceedsTurnBudget: false,
         spentElsewhereDuringTurn: 3,
+        balanceEvidence: expect.objectContaining({
+          settlesTurnHolds: true,
+          submittedHoldCount: 2,
+          retriedDeduction: false,
+          ledgerReportedPartial: true,
+        }),
       }),
     );
+    expect(writer.creditHoldIds).toEqual([]);
     const result = await shapeRunResult({
       headlessResult: {
         lastAiMessageId: "fixture-answer",

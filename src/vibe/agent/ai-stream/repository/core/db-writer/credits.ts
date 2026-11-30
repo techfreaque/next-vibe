@@ -155,7 +155,8 @@ export async function deductAndEmitCredits(
 
   // One retry absorbs transient DB failures (pool hiccup, lock timeout).
   let deductResult = await deduct();
-  if (!deductResult.success) {
+  const retriedDeduction = !deductResult.success;
+  if (retriedDeduction) {
     await new Promise<void>((resolve) => {
       setTimeout(resolve, BILLING_RETRY_DELAY_MS);
     });
@@ -174,12 +175,17 @@ export async function deductAndEmitCredits(
         {
           model: params.model,
           apiProvider: params.apiProvider,
+          threadId: w.lastThreadId,
           requestedCredits: params.amount,
           deductedCredits: deducted,
           shortfallCredits: params.amount - deducted,
           creditsDeductedBeforeCharge,
           turnBudget,
           balanceEvidence: {
+            settlesTurnHolds: params.settlesTurnHolds ?? false,
+            submittedHoldCount: holdIds.length,
+            retriedDeduction,
+            ledgerReportedPartial: deductResult.data?.partialDeduction ?? null,
             billingBasis: params.upstreamCost?.billingBasis ?? "listed-price",
             upstreamCostUsd: params.upstreamCost?.upstreamCostUsd ?? null,
             fallbackCostUsd: params.upstreamCost?.fallbackCostUsd ?? null,
