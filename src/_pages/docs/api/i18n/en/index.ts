@@ -16,6 +16,7 @@ export const translations = {
       chat: "Chat",
       media: "Media",
       reference: "Reference",
+      search: "Search and RAG",
       integrations: "Integrations",
     },
   },
@@ -38,6 +39,7 @@ export const translations = {
     transcriptions: "Transcription",
     videos: "Video",
     music: "Music",
+    embeddings: "Embeddings",
     mediaFiles: "Media files",
   },
   hero: {
@@ -123,7 +125,7 @@ export const translations = {
     points: {
       hash: "We store a hash, not the key. Lose it and you create a new one.",
       scope:
-        "A key works on the API only: `/v1/models`, chat (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) and media (`/v1/images`, `/v1/audio`, `/v1/videos`, `/v1/music`, `/v1/media`). It cannot touch your account, payments or settings.",
+        "A key works on the API only: `/v1/models`, chat (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) and media (`/v1/images`, `/v1/audio`, `/v1/videos`, `/v1/music`, `/v1/media`), `/v1/embeddings`. It cannot touch your account, payments or settings.",
       limit:
         "Up to {{maxKeys}} active keys per account. Revoke any key at any time: it stops working at once.",
       missing:
@@ -413,6 +415,21 @@ export const translations = {
       seconds:
         "seconds: about 8, 20 or 30. The model may round it. Describe style, mood, instruments and tempo in prompt.",
       billing: "Billed per clip once it is ready. A failed job costs nothing.",
+    },
+  },
+  embeddings: {
+    title: "Embeddings",
+    intro:
+      "Text in, vectors out. Build search, RAG and deduplication on the same key you use for uncensored chat. Stock OpenAI SDKs work: `client.embeddings.create`.",
+    points: {
+      models:
+        "model is an embedding id from `GET /v1/models` (modality embedding): OpenAI text-embedding-3 small and large, BGE-M3, Qwen3 Embedding, Gemini, Mistral, Voyage and more. Bare OpenAI names like `text-embedding-3-small` work.",
+      batch:
+        "input is one string or an array of up to {{maxInputs}} strings. One vector per input, in the same order.",
+      options:
+        "`dimensions` shortens vectors on models that support it. `encoding_format` base64 returns little-endian float32 bytes.",
+      billing:
+        "Billed per input token at the provider's real cost plus markup, never for a failed call. `credits_charged` and the `X-Credits-Charged` header say what the call cost.",
     },
   },
   mediaFiles: {

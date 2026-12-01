@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       chat: "चैट",
       media: "मीडिया",
       reference: "रेफ़रेंस",
+      search: "सर्च और RAG",
       integrations: "इंटीग्रेशन",
     },
   },
@@ -40,6 +41,7 @@ export const translations: typeof enTranslations = {
     transcriptions: "ट्रांसक्रिप्शन",
     videos: "वीडियो",
     music: "म्यूज़िक",
+    embeddings: "एम्बेडिंग",
     mediaFiles: "मीडिया फ़ाइलें",
   },
   hero: {
@@ -124,7 +126,7 @@ export const translations: typeof enTranslations = {
     points: {
       hash: "हम key नहीं, उसका hash सेव करते हैं। key खो जाए तो नई बना लें।",
       scope:
-        "Key सिर्फ़ API पर चलती है: `/v1/models`, चैट (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) और मीडिया (`/v1/images`, `/v1/audio`, `/v1/videos`, `/v1/music`, `/v1/media`)। यह आपके अकाउंट, पेमेंट या सेटिंग्स को छू नहीं सकती।",
+        "Key सिर्फ़ API पर चलती है: `/v1/models`, चैट (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) और मीडिया (`/v1/images`, `/v1/audio`, `/v1/videos`, `/v1/music`, `/v1/media`), `/v1/embeddings`। यह आपके अकाउंट, पेमेंट या सेटिंग्स को छू नहीं सकती।",
       limit:
         "हर अकाउंट पर ज़्यादा से ज़्यादा {{maxKeys}} एक्टिव keys। कोई भी key कभी भी रद्द करें: वह तुरंत काम करना बंद कर देती है।",
       missing:
@@ -412,6 +414,21 @@ export const translations: typeof enTranslations = {
         "seconds: लगभग 8, 20 या 30। मॉडल इसे राउंड कर सकता है। स्टाइल, मूड, इंस्ट्रूमेंट और टेम्पो prompt में बताएँ।",
       billing:
         "क्लिप तैयार होने पर प्रति क्लिप बिल होता है। फ़ेल हुए जॉब का कोई पैसा नहीं लगता।",
+    },
+  },
+  embeddings: {
+    title: "एम्बेडिंग",
+    intro:
+      "टेक्स्ट अंदर, वेक्टर बाहर। उसी key से सर्च, RAG और डुप्लिकेट पहचान बनाएं जिससे आप अनसेंसर्ड चैट करते हैं। सामान्य OpenAI SDK चलते हैं: `client.embeddings.create`।",
+    points: {
+      models:
+        "model, `GET /v1/models` (modality embedding) से एक एम्बेडिंग ID है: OpenAI text-embedding-3 small और large, BGE-M3, Qwen3 Embedding, Gemini, Mistral, Voyage और भी। `text-embedding-3-small` जैसे सीधे OpenAI नाम भी चलते हैं।",
+      batch:
+        "input एक string है या {{maxInputs}} तक strings की array। हर इनपुट का एक वेक्टर, उसी क्रम में।",
+      options:
+        "`dimensions` उन मॉडलों पर वेक्टर छोटे करता है जो इसे सपोर्ट करते हैं। `encoding_format` base64, little-endian float32 बाइट्स लौटाता है।",
+      billing:
+        "हर इनपुट टोकन पर प्रोवाइडर की असली लागत और मार्कअप से बिल, असफल कॉल पर कभी नहीं। `credits_charged` और `X-Credits-Charged` हेडर बताते हैं कि कॉल की लागत कितनी रही।",
     },
   },
   mediaFiles: {

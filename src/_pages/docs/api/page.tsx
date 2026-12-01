@@ -34,6 +34,7 @@ import { scopedTranslation as apiKeysScopedTranslation } from "@/api-keys/i18n";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   V1_MAX_AUDIO_BYTES,
+  V1_MAX_EMBEDDING_INPUTS,
   V1_MAX_IMAGES_PER_CALL,
   V1_MAX_OUTPUT_TOKENS,
   V1_MAX_SPEECH_CHARACTERS,
@@ -247,6 +248,10 @@ export function TanstackPage({
         { id: "music", label: t("nav.music") },
         { id: "media-files", label: t("nav.mediaFiles") },
       ],
+    },
+    {
+      label: t("toc.groups.search"),
+      items: [{ id: "embeddings", label: t("nav.embeddings") }],
     },
     {
       label: t("toc.groups.reference"),
@@ -1013,10 +1018,45 @@ export function TanstackPage({
               />
             </DocSection>
 
+            {/* ── Embeddings ── */}
+            <DocSection
+              id="embeddings"
+              group={group(3)}
+              title={t("embeddings.title")}
+              endpoints={[{ method: "POST", path: "/v1/embeddings" }]}
+              intro={t("embeddings.intro")}
+            >
+              <CodeTabs
+                title={t("code.request")}
+                tabs={[
+                  curl(snippets.embeddings),
+                  python(snippets.embeddingsPython),
+                  node(snippets.embeddingsNode),
+                ]}
+                {...copy}
+              />
+              <ResponseExample
+                summary={t("code.showResponse")}
+                title="200"
+                tabs={[json("json", snippets.embeddingsResponse)]}
+                {...copy}
+              />
+              <Bullets
+                items={[
+                  t("embeddings.points.models"),
+                  t("embeddings.points.batch", {
+                    maxInputs: V1_MAX_EMBEDDING_INPUTS,
+                  }),
+                  t("embeddings.points.options"),
+                  t("embeddings.points.billing"),
+                ]}
+              />
+            </DocSection>
+
             {/* ── Models ── */}
             <DocSection
               id="models"
-              group={group(3)}
+              group={group(4)}
               title={t("models.title")}
               endpoints={[{ method: "GET", path: "/v1/models" }]}
               intro={t("models.intro")}
@@ -1156,7 +1196,7 @@ export function TanstackPage({
             {/* ── Coding tools ── */}
             <DocSection
               id="coding-tools"
-              group={group(4)}
+              group={group(5)}
               title={t("codingTools.title")}
               intro={t("codingTools.intro")}
             >

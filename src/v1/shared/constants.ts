@@ -20,6 +20,7 @@ export const V1_MUSIC_ALIAS = "v1-music" as const;
 export const V1_MUSIC_JOB_ALIAS = "v1-music-job" as const;
 export const V1_MUSIC_CONTENT_ALIAS = "v1-music-content" as const;
 export const V1_MEDIA_FILE_ALIAS = "v1-media-file" as const;
+export const V1_EMBEDDINGS_ALIAS = "v1-embeddings" as const;
 
 /** Images per /v1/images call (each one is generated and billed). */
 export const V1_MAX_IMAGES_PER_CALL = 4;
@@ -31,3 +32,7 @@ export const V1_MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 export const V1_MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 /** A queued or running media job older than this died with its process. */
 export const V1_MEDIA_JOB_STALE_MS = 45 * 60 * 1000;
+/** Inputs per /v1/embeddings call (OpenAI's limit). */
+export const V1_MAX_EMBEDDING_INPUTS = 2048;
+/** Estimated tokens per /v1/embeddings call, summed over all inputs (OpenAI's limit). */
+export const V1_MAX_EMBEDDING_TOKENS_PER_CALL = 300_000;

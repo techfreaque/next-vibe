@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       chat: "Chat",
       media: "Médias",
       reference: "Référence",
+      search: "Recherche et RAG",
       integrations: "Intégrations",
     },
   },
@@ -40,6 +41,7 @@ export const translations: typeof enTranslations = {
     transcriptions: "Transcription",
     videos: "Vidéo",
     music: "Musique",
+    embeddings: "Embeddings",
     mediaFiles: "Fichiers média",
   },
   hero: {
@@ -125,7 +127,7 @@ export const translations: typeof enTranslations = {
     points: {
       hash: "Nous stockons une empreinte (hash), pas la clé. Si vous la perdez, créez-en une nouvelle.",
       scope:
-        "Une clé fonctionne uniquement sur l'API : `/v1/models`, chat (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) et médias (`/v1/images`, `/v1/audio`, `/v1/videos`, `/v1/music`, `/v1/media`). Elle ne peut pas toucher à votre compte, à vos paiements ni à vos paramètres.",
+        "Une clé fonctionne uniquement sur l'API : `/v1/models`, chat (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) et médias (`/v1/images`, `/v1/audio`, `/v1/videos`, `/v1/music`, `/v1/media`), `/v1/embeddings`. Elle ne peut pas toucher à votre compte, à vos paiements ni à vos paramètres.",
       limit:
         "Jusqu'à {{maxKeys}} clés actives par compte. Révoquez une clé à tout moment : elle cesse aussitôt de fonctionner.",
       missing:
@@ -421,6 +423,21 @@ export const translations: typeof enTranslations = {
         "seconds : environ 8, 20 ou 30. Le modèle peut arrondir. Décrivez style, ambiance, instruments et tempo dans prompt.",
       billing:
         "Facturé au clip une fois prêt. Une tâche échouée ne coûte rien.",
+    },
+  },
+  embeddings: {
+    title: "Embeddings",
+    intro:
+      "Du texte en entrée, des vecteurs en sortie. Construisez recherche, RAG et dédoublonnage avec la même clé que pour le chat non censuré. Les SDK OpenAI fonctionnent tels quels : `client.embeddings.create`.",
+    points: {
+      models:
+        "model est un ID d'embeddings de `GET /v1/models` (modality embedding) : OpenAI text-embedding-3 small et large, BGE-M3, Qwen3 Embedding, Gemini, Mistral, Voyage et d'autres. Les noms OpenAI sans préfixe comme `text-embedding-3-small` fonctionnent.",
+      batch:
+        "input est une chaîne ou un tableau de {{maxInputs}} chaînes maximum. Un vecteur par entrée, dans le même ordre.",
+      options:
+        "`dimensions` raccourcit les vecteurs sur les modèles qui le permettent. `encoding_format` base64 renvoie des octets float32 little-endian.",
+      billing:
+        "Facturé par token d'entrée au coût réel du fournisseur plus marge, jamais pour un appel échoué. `credits_charged` et l'en-tête `X-Credits-Charged` indiquent le coût de l'appel.",
     },
   },
   mediaFiles: {

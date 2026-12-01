@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       chat: "Chat",
       media: "Médiá",
       reference: "Referenčná príručka",
+      search: "Vyhľadávanie a RAG",
       integrations: "Integrácie",
     },
   },
@@ -40,6 +41,7 @@ export const translations: typeof enTranslations = {
     transcriptions: "Prepis reči",
     videos: "Video",
     music: "Hudba",
+    embeddings: "Embeddingy",
     mediaFiles: "Mediálne súbory",
   },
   hero: {
@@ -125,7 +127,7 @@ export const translations: typeof enTranslations = {
     points: {
       hash: "Ukladáme iba odtlačok kľúča. Ak kľúč stratíš, vytvor si nový.",
       scope:
-        "Kľúč funguje iba v API: `/v1/models`, chat (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) a médiá (`/v1/images`, `/v1/audio`, `/v1/videos`, `/v1/music`, `/v1/media`). Nedáva prístup k účtu, platbám ani nastaveniam.",
+        "Kľúč funguje iba v API: `/v1/models`, chat (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) a médiá (`/v1/images`, `/v1/audio`, `/v1/videos`, `/v1/music`, `/v1/media`), `/v1/embeddings`. Nedáva prístup k účtu, platbám ani nastaveniam.",
       limit:
         "Na jeden účet môžeš mať najviac {{maxKeys}} aktívnych kľúčov. Kľúč môžeš kedykoľvek zrušiť a okamžite prestane fungovať.",
       missing:
@@ -422,6 +424,21 @@ export const translations: typeof enTranslations = {
       seconds:
         "`seconds`: približne 8, 20 alebo 30 sekúnd. Model môže dĺžku zaokrúhliť. V poli `prompt` opíš štýl, náladu, nástroje a tempo.",
       billing: "Hotové klipy účtujeme za kus. Neúspešná úloha nič nestojí.",
+    },
+  },
+  embeddings: {
+    title: "Embeddingy",
+    intro:
+      "Text dnu, vektory von. Postav vyhľadávanie, RAG a deduplikáciu na tom istom kľúči, ktorý používaš na necenzurovaný chat. Bežné OpenAI SDK fungujú: `client.embeddings.create`.",
+    points: {
+      models:
+        "model je ID embeddingu z `GET /v1/models` (modality embedding): OpenAI text-embedding-3 small a large, BGE-M3, Qwen3 Embedding, Gemini, Mistral, Voyage a ďalšie. Fungujú aj holé mená OpenAI ako `text-embedding-3-small`.",
+      batch:
+        "input je jeden reťazec alebo pole až {{maxInputs}} reťazcov. Jeden vektor na vstup, v rovnakom poradí.",
+      options:
+        "`dimensions` skráti vektory na modeloch, ktoré to podporujú. `encoding_format` base64 vracia bajty float32 little-endian.",
+      billing:
+        "Účtované za vstupný token podľa skutočnej ceny poskytovateľa plus prirážka, nikdy za neúspešné volanie. `credits_charged` a hlavička `X-Credits-Charged` ukazujú, koľko volanie stálo.",
     },
   },
   mediaFiles: {

@@ -18,6 +18,7 @@ export const translations: typeof enTranslations = {
       chat: "Chat",
       media: "Medien",
       reference: "Referenz",
+      search: "Suche und RAG",
       integrations: "Integrationen",
     },
   },
@@ -40,6 +41,7 @@ export const translations: typeof enTranslations = {
     transcriptions: "Transkription",
     videos: "Video",
     music: "Musik",
+    embeddings: "Embeddings",
     mediaFiles: "Mediendateien",
   },
   hero: {
@@ -125,7 +127,7 @@ export const translations: typeof enTranslations = {
     points: {
       hash: "Wir speichern einen Hash, nicht den Schlüssel. Verloren heißt: neuen erstellen.",
       scope:
-        "Ein Schlüssel gilt nur für die API: `/v1/models`, Chat (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) und Medien (`/v1/images`, `/v1/audio`, `/v1/videos`, `/v1/music`, `/v1/media`). Auf Konto, Zahlungen oder Einstellungen kommt er nicht.",
+        "Ein Schlüssel gilt nur für die API: `/v1/models`, Chat (`/v1/chat/completions`, `/v1/responses`, `/v1/messages`) und Medien (`/v1/images`, `/v1/audio`, `/v1/videos`, `/v1/music`, `/v1/media`), `/v1/embeddings`. Auf Konto, Zahlungen oder Einstellungen kommt er nicht.",
       limit:
         "Bis zu {{maxKeys}} aktive Schlüssel pro Konto. Jeden Schlüssel kannst du jederzeit widerrufen: Er stoppt sofort.",
       missing:
@@ -420,6 +422,21 @@ export const translations: typeof enTranslations = {
         "seconds: etwa 8, 20 oder 30. Das Modell kann runden. Stil, Stimmung, Instrumente und Tempo gehören in prompt.",
       billing:
         "Abrechnung pro Clip, sobald er fertig ist. Ein fehlgeschlagener Job kostet nichts.",
+    },
+  },
+  embeddings: {
+    title: "Embeddings",
+    intro:
+      "Text rein, Vektoren raus. Baue Suche, RAG und Dublettenerkennung mit demselben Key, den du für unzensierten Chat nutzt. Die normalen OpenAI-SDKs funktionieren: `client.embeddings.create`.",
+    points: {
+      models:
+        "model ist eine Embedding-ID aus `GET /v1/models` (modality embedding): OpenAI text-embedding-3 small und large, BGE-M3, Qwen3 Embedding, Gemini, Mistral, Voyage und mehr. Reine OpenAI-Namen wie `text-embedding-3-small` funktionieren.",
+      batch:
+        "input ist ein String oder ein Array mit bis zu {{maxInputs}} Strings. Ein Vektor pro Input, in derselben Reihenfolge.",
+      options:
+        "`dimensions` kürzt Vektoren bei Modellen, die das können. `encoding_format` base64 liefert float32-Bytes in Little-Endian.",
+      billing:
+        "Abgerechnet pro Input-Token zu den echten Anbieterkosten plus Aufschlag, nie für einen fehlgeschlagenen Aufruf. `credits_charged` und der Header `X-Credits-Charged` zeigen, was der Aufruf gekostet hat.",
     },
   },
   mediaFiles: {

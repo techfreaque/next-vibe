@@ -58,7 +58,8 @@ export type V1Modality =
   | "video"
   | "music"
   | "speech"
-  | "transcription";
+  | "transcription"
+  | "embedding";
 
 /** The /v1 paths a modality is called on. */
 export const V1_MODALITY_ENDPOINTS: Record<V1Modality, readonly string[]> = {
@@ -68,6 +69,7 @@ export const V1_MODALITY_ENDPOINTS: Record<V1Modality, readonly string[]> = {
   music: ["/v1/music"],
   speech: ["/v1/audio/speech"],
   transcription: ["/v1/audio/transcriptions"],
+  embedding: ["/v1/embeddings"],
 };
 
 /** One media model as GET /v1/models reports it. */

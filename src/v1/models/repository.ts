@@ -2,7 +2,7 @@
  * GET /v1/models - the chat and media models this API key's user can call, in
  * a shape both OpenAI and Anthropic clients accept. `modality` says which
  * endpoint family a model belongs to (chat, image, video, music, speech,
- * transcription); `endpoints` lists the paths to call it on.
+ * transcription, embedding); `endpoints` lists the paths to call it on.
  */
 
 import "server-only";
@@ -13,6 +13,10 @@ import type { StreamingResponse } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import {
+  embeddingCreditsPerMillionTokens,
+  V1_EMBEDDING_MODELS,
+} from "../embeddings/models";
 import type { V1T } from "../i18n";
 import { chatTokenPricing } from "../shared/chat-pricing";
 import { gateApiKeyRequest } from "../shared/gate";
@@ -54,7 +58,14 @@ export class V1ModelsRepository {
       : listUserMediaModels(gate.user, availability).filter(
           (m) => !chatIds.has(m.id),
         );
-    const ids = [...models.map((m) => m.id), ...media.map((m) => m.id)];
+    // Embeddings run on OpenRouter only; Anthropic clients never call them.
+    const embeddings =
+      anthropicClient || !availability.openRouter ? [] : V1_EMBEDDING_MODELS;
+    const ids = [
+      ...models.map((m) => m.id),
+      ...media.map((m) => m.id),
+      ...embeddings.map((m) => m.id),
+    ];
     // One body both SDK families parse: OpenAI reads object/data[].object,
     // Anthropic reads data[].type/display_name/created_at + has_more.
     return openAiJson({
@@ -94,6 +105,26 @@ export class V1ModelsRepository {
           input_modalities: m.inputs,
           output_modalities: m.outputs,
           pricing: m.pricing,
+        })),
+        ...embeddings.map((m) => ({
+          id: m.id,
+          object: "model",
+          type: "model",
+          display_name: m.name,
+          created_at: MODEL_CREATED_AT_ISO,
+          created: MODEL_CREATED_AT,
+          owned_by: m.ownedBy,
+          name: m.name,
+          modality: "embedding",
+          endpoints: [...V1_MODALITY_ENDPOINTS.embedding],
+          context_length: m.contextLength,
+          dimensions: m.dimensions,
+          input_modalities: ["text"],
+          output_modalities: ["embeddings"],
+          pricing: {
+            input_credits_per_million_tokens:
+              embeddingCreditsPerMillionTokens(m),
+          },
         })),
       ],
     });

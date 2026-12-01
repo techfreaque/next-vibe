@@ -30,6 +30,8 @@ const DOCS_MUSIC_MODEL = MusicGenModelId.MUSICGEN_STEREO;
 const DOCS_VOICE = TtsModelId.OPENAI_NOVA;
 const DOCS_VIDEO_ID = "video_8f2c0e5a7b1d4c3e9a6f0b2d4e6a8c1f";
 const DOCS_MUSIC_ID = "music_3b7d1f9a2c4e6a8b0d2f4a6c8e0b1d3f";
+/** Embedding example: listed by GET /v1/models with modality embedding. */
+const DOCS_EMBEDDING_MODEL = "text-embedding-3-small";
 /** Anthropic id as Claude Code sends it by default; maps to our matching Claude model. */
 const ANTHROPIC_DEFAULT_ID = "claude-sonnet-4-5-20250929";
 
@@ -84,6 +86,10 @@ export interface DocsSnippets {
   speechNode: string;
   transcriptionPython: string;
   transcriptionNode: string;
+  embeddings: string;
+  embeddingsResponse: string;
+  embeddingsPython: string;
+  embeddingsNode: string;
   envSetup: string;
 }
 
@@ -559,6 +565,33 @@ const result = await client.audio.transcriptions.create({
   file: createReadStream("meeting.mp3"),
 });
 console.log(result.text);`,
+    embeddings: `curl ${baseUrl}/embeddings \\
+  ${auth} \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${DOCS_EMBEDDING_MODEL}",
+    "input": ["How do I rotate an API key?", "Billing and invoices"]
+  }'`,
+    embeddingsResponse: `{
+  "object": "list",
+  "data": [
+    { "object": "embedding", "index": 0, "embedding": [0.0123, -0.0456, ...] },
+    { "object": "embedding", "index": 1, "embedding": [-0.0311, 0.0087, ...] }
+  ],
+  "model": "openai/${DOCS_EMBEDDING_MODEL}",
+  "usage": { "prompt_tokens": 12, "total_tokens": 12 },
+  "credits_charged": 0.01
+}`,
+    embeddingsPython: `result = client.embeddings.create(
+    model="${DOCS_EMBEDDING_MODEL}",
+    input=["How do I rotate an API key?", "Billing and invoices"],
+)
+vectors = [item.embedding for item in result.data]`,
+    embeddingsNode: `const result = await client.embeddings.create({
+  model: "${DOCS_EMBEDDING_MODEL}",
+  input: ["How do I rotate an API key?", "Billing and invoices"],
+});
+const vectors = result.data.map((item) => item.embedding);`,
     envSetup: `export OPENAI_BASE_URL="${baseUrl}"
 export OPENAI_API_KEY="${API_KEY_PLACEHOLDER}"`,
   };
