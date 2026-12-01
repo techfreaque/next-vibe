@@ -357915,7 +357915,10 @@
                           "QWEN_4_MAX": "qwen-4-max",
                           "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                           "HY_4": "hy4",
-                          "HY_4_FLASH": "hy4-flash"
+                          "HY_4_FLASH": "hy4-flash",
+                          "STEP_5": "step-5",
+                          "HEMMINGWAY_1_5": "hemmingway-1.5",
+                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                         }
                       },
                       "type": "enum",
@@ -358060,7 +358063,10 @@
                         "QWEN_4_MAX": "qwen-4-max",
                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                         "HY_4": "hy4",
-                        "HY_4_FLASH": "hy4-flash"
+                        "HY_4_FLASH": "hy4-flash",
+                        "STEP_5": "step-5",
+                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -358203,7 +358209,10 @@
                         "qwen-4-max",
                         "kimi-k3.1-pro-uncensored",
                         "hy4",
-                        "hy4-flash"
+                        "hy4-flash",
+                        "step-5",
+                        "hemmingway-1.5",
+                        "qwen-3.8-27b-uncensored"
                       ]
                     }
                   },
@@ -361091,7 +361100,10 @@
                               "QWEN_4_MAX": "qwen-4-max",
                               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                               "HY_4": "hy4",
-                              "HY_4_FLASH": "hy4-flash"
+                              "HY_4_FLASH": "hy4-flash",
+                              "STEP_5": "step-5",
+                              "HEMMINGWAY_1_5": "hemmingway-1.5",
+                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                             }
                           },
                           "type": "enum",
@@ -361236,7 +361248,10 @@
                             "QWEN_4_MAX": "qwen-4-max",
                             "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                             "HY_4": "hy4",
-                            "HY_4_FLASH": "hy4-flash"
+                            "HY_4_FLASH": "hy4-flash",
+                            "STEP_5": "step-5",
+                            "HEMMINGWAY_1_5": "hemmingway-1.5",
+                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                           },
                           "options": [
                             "gpt-55",
@@ -361379,7 +361394,10 @@
                             "qwen-4-max",
                             "kimi-k3.1-pro-uncensored",
                             "hy4",
-                            "hy4-flash"
+                            "hy4-flash",
+                            "step-5",
+                            "hemmingway-1.5",
+                            "qwen-3.8-27b-uncensored"
                           ]
                         }
                       },
@@ -375782,10 +375800,6 @@
               "label": "models.names.GPT_6_2_ASTRA"
             },
             {
-              "value": "supergemma4-26b-uncensored",
-              "label": "models.names.SUPERGEMMA_4_26B"
-            },
-            {
               "value": "deepseek-v4.1-flash-1017-abliterated-csf",
               "label": "models.names.DEEPSEEK_V4_1_FLASH_CSF"
             },
@@ -375804,6 +375818,18 @@
             {
               "value": "hy4-flash",
               "label": "models.names.HY_4_FLASH"
+            },
+            {
+              "value": "step-5",
+              "label": "models.names.STEP_5"
+            },
+            {
+              "value": "hemmingway-1.5",
+              "label": "models.names.HEMMINGWAY_1_5"
+            },
+            {
+              "value": "qwen-3.8-27b-uncensored",
+              "label": "models.names.QWEN_3_8_27B_UNCENSORED"
             }
           ],
           "columns": 6,
@@ -375955,7 +375981,10 @@
                     "QWEN_4_MAX": "qwen-4-max",
                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                     "HY_4": "hy4",
-                    "HY_4_FLASH": "hy4-flash"
+                    "HY_4_FLASH": "hy4-flash",
+                    "STEP_5": "step-5",
+                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                   }
                 },
                 "type": "enum",
@@ -376100,7 +376129,10 @@
                   "QWEN_4_MAX": "qwen-4-max",
                   "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                   "HY_4": "hy4",
-                  "HY_4_FLASH": "hy4-flash"
+                  "HY_4_FLASH": "hy4-flash",
+                  "STEP_5": "step-5",
+                  "HEMMINGWAY_1_5": "hemmingway-1.5",
+                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                 },
                 "options": [
                   "gpt-55",
@@ -376243,7 +376275,10 @@
                   "qwen-4-max",
                   "kimi-k3.1-pro-uncensored",
                   "hy4",
-                  "hy4-flash"
+                  "hy4-flash",
+                  "step-5",
+                  "hemmingway-1.5",
+                  "qwen-3.8-27b-uncensored"
                 ]
               }
             },
@@ -406747,7 +406782,10 @@
                         "QWEN_4_MAX": "qwen-4-max",
                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                         "HY_4": "hy4",
-                        "HY_4_FLASH": "hy4-flash"
+                        "HY_4_FLASH": "hy4-flash",
+                        "STEP_5": "step-5",
+                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                       }
                     },
                     "type": "enum",
@@ -406892,7 +406930,10 @@
                       "QWEN_4_MAX": "qwen-4-max",
                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                       "HY_4": "hy4",
-                      "HY_4_FLASH": "hy4-flash"
+                      "HY_4_FLASH": "hy4-flash",
+                      "STEP_5": "step-5",
+                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                     },
                     "options": [
                       "gpt-55",
@@ -407035,7 +407076,10 @@
                       "qwen-4-max",
                       "kimi-k3.1-pro-uncensored",
                       "hy4",
-                      "hy4-flash"
+                      "hy4-flash",
+                      "step-5",
+                      "hemmingway-1.5",
+                      "qwen-3.8-27b-uncensored"
                     ]
                   }
                 },
@@ -408348,10 +408392,6 @@
               "label": "models.names.GPT_6_2_ASTRA"
             },
             {
-              "value": "supergemma4-26b-uncensored",
-              "label": "models.names.SUPERGEMMA_4_26B"
-            },
-            {
               "value": "deepseek-v4.1-flash-1017-abliterated-csf",
               "label": "models.names.DEEPSEEK_V4_1_FLASH_CSF"
             },
@@ -408370,6 +408410,18 @@
             {
               "value": "hy4-flash",
               "label": "models.names.HY_4_FLASH"
+            },
+            {
+              "value": "step-5",
+              "label": "models.names.STEP_5"
+            },
+            {
+              "value": "hemmingway-1.5",
+              "label": "models.names.HEMMINGWAY_1_5"
+            },
+            {
+              "value": "qwen-3.8-27b-uncensored",
+              "label": "models.names.QWEN_3_8_27B_UNCENSORED"
             }
           ],
           "columns": 6,
@@ -408520,7 +408572,10 @@
                     "QWEN_4_MAX": "qwen-4-max",
                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                     "HY_4": "hy4",
-                    "HY_4_FLASH": "hy4-flash"
+                    "HY_4_FLASH": "hy4-flash",
+                    "STEP_5": "step-5",
+                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                   }
                 },
                 "type": "enum",
@@ -408665,7 +408720,10 @@
                   "QWEN_4_MAX": "qwen-4-max",
                   "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                   "HY_4": "hy4",
-                  "HY_4_FLASH": "hy4-flash"
+                  "HY_4_FLASH": "hy4-flash",
+                  "STEP_5": "step-5",
+                  "HEMMINGWAY_1_5": "hemmingway-1.5",
+                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                 },
                 "options": [
                   "gpt-55",
@@ -408808,7 +408866,10 @@
                   "qwen-4-max",
                   "kimi-k3.1-pro-uncensored",
                   "hy4",
-                  "hy4-flash"
+                  "hy4-flash",
+                  "step-5",
+                  "hemmingway-1.5",
+                  "qwen-3.8-27b-uncensored"
                 ]
               }
             },
@@ -410821,7 +410882,10 @@
                         "QWEN_4_MAX": "qwen-4-max",
                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                         "HY_4": "hy4",
-                        "HY_4_FLASH": "hy4-flash"
+                        "HY_4_FLASH": "hy4-flash",
+                        "STEP_5": "step-5",
+                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                       }
                     },
                     "type": "enum",
@@ -410966,7 +411030,10 @@
                       "QWEN_4_MAX": "qwen-4-max",
                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                       "HY_4": "hy4",
-                      "HY_4_FLASH": "hy4-flash"
+                      "HY_4_FLASH": "hy4-flash",
+                      "STEP_5": "step-5",
+                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                     },
                     "options": [
                       "gpt-55",
@@ -411109,7 +411176,10 @@
                       "qwen-4-max",
                       "kimi-k3.1-pro-uncensored",
                       "hy4",
-                      "hy4-flash"
+                      "hy4-flash",
+                      "step-5",
+                      "hemmingway-1.5",
+                      "qwen-3.8-27b-uncensored"
                     ]
                   }
                 },
@@ -414084,7 +414154,10 @@
                           "QWEN_4_MAX": "qwen-4-max",
                           "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                           "HY_4": "hy4",
-                          "HY_4_FLASH": "hy4-flash"
+                          "HY_4_FLASH": "hy4-flash",
+                          "STEP_5": "step-5",
+                          "HEMMINGWAY_1_5": "hemmingway-1.5",
+                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                         }
                       },
                       "type": "enum",
@@ -414229,7 +414302,10 @@
                         "QWEN_4_MAX": "qwen-4-max",
                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                         "HY_4": "hy4",
-                        "HY_4_FLASH": "hy4-flash"
+                        "HY_4_FLASH": "hy4-flash",
+                        "STEP_5": "step-5",
+                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -414372,7 +414448,10 @@
                         "qwen-4-max",
                         "kimi-k3.1-pro-uncensored",
                         "hy4",
-                        "hy4-flash"
+                        "hy4-flash",
+                        "step-5",
+                        "hemmingway-1.5",
+                        "qwen-3.8-27b-uncensored"
                       ]
                     }
                   },
@@ -415313,7 +415392,10 @@
                     "QWEN_4_MAX": "qwen-4-max",
                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                     "HY_4": "hy4",
-                    "HY_4_FLASH": "hy4-flash"
+                    "HY_4_FLASH": "hy4-flash",
+                    "STEP_5": "step-5",
+                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                   }
                 },
                 "type": "enum",
@@ -415458,7 +415540,10 @@
                   "QWEN_4_MAX": "qwen-4-max",
                   "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                   "HY_4": "hy4",
-                  "HY_4_FLASH": "hy4-flash"
+                  "HY_4_FLASH": "hy4-flash",
+                  "STEP_5": "step-5",
+                  "HEMMINGWAY_1_5": "hemmingway-1.5",
+                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                 },
                 "options": [
                   "gpt-55",
@@ -415601,7 +415686,10 @@
                   "qwen-4-max",
                   "kimi-k3.1-pro-uncensored",
                   "hy4",
-                  "hy4-flash"
+                  "hy4-flash",
+                  "step-5",
+                  "hemmingway-1.5",
+                  "qwen-3.8-27b-uncensored"
                 ]
               }
             },
@@ -416343,7 +416431,10 @@
                           "QWEN_4_MAX": "qwen-4-max",
                           "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                           "HY_4": "hy4",
-                          "HY_4_FLASH": "hy4-flash"
+                          "HY_4_FLASH": "hy4-flash",
+                          "STEP_5": "step-5",
+                          "HEMMINGWAY_1_5": "hemmingway-1.5",
+                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                         }
                       },
                       "type": "enum",
@@ -416488,7 +416579,10 @@
                         "QWEN_4_MAX": "qwen-4-max",
                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                         "HY_4": "hy4",
-                        "HY_4_FLASH": "hy4-flash"
+                        "HY_4_FLASH": "hy4-flash",
+                        "STEP_5": "step-5",
+                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                       },
                       "options": [
                         "gpt-55",
@@ -416631,7 +416725,10 @@
                         "qwen-4-max",
                         "kimi-k3.1-pro-uncensored",
                         "hy4",
-                        "hy4-flash"
+                        "hy4-flash",
+                        "step-5",
+                        "hemmingway-1.5",
+                        "qwen-3.8-27b-uncensored"
                       ]
                     }
                   },
@@ -422423,7 +422520,10 @@
                 "QWEN_4_MAX": "qwen-4-max",
                 "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                 "HY_4": "hy4",
-                "HY_4_FLASH": "hy4-flash"
+                "HY_4_FLASH": "hy4-flash",
+                "STEP_5": "step-5",
+                "HEMMINGWAY_1_5": "hemmingway-1.5",
+                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
               }
             },
             "type": "enum",
@@ -422568,7 +422668,10 @@
               "QWEN_4_MAX": "qwen-4-max",
               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
               "HY_4": "hy4",
-              "HY_4_FLASH": "hy4-flash"
+              "HY_4_FLASH": "hy4-flash",
+              "STEP_5": "step-5",
+              "HEMMINGWAY_1_5": "hemmingway-1.5",
+              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
             },
             "options": [
               "gpt-55",
@@ -422711,7 +422814,10 @@
               "qwen-4-max",
               "kimi-k3.1-pro-uncensored",
               "hy4",
-              "hy4-flash"
+              "hy4-flash",
+              "step-5",
+              "hemmingway-1.5",
+              "qwen-3.8-27b-uncensored"
             ]
           },
           "usage": {
@@ -439199,7 +439305,10 @@
                                             "QWEN_4_MAX": "qwen-4-max",
                                             "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                             "HY_4": "hy4",
-                                            "HY_4_FLASH": "hy4-flash"
+                                            "HY_4_FLASH": "hy4-flash",
+                                            "STEP_5": "step-5",
+                                            "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -439344,7 +439453,10 @@
                                           "QWEN_4_MAX": "qwen-4-max",
                                           "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                           "HY_4": "hy4",
-                                          "HY_4_FLASH": "hy4-flash"
+                                          "HY_4_FLASH": "hy4-flash",
+                                          "STEP_5": "step-5",
+                                          "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -439487,7 +439599,10 @@
                                           "qwen-4-max",
                                           "kimi-k3.1-pro-uncensored",
                                           "hy4",
-                                          "hy4-flash"
+                                          "hy4-flash",
+                                          "step-5",
+                                          "hemmingway-1.5",
+                                          "qwen-3.8-27b-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -440288,7 +440403,10 @@
                                           "QWEN_4_MAX": "qwen-4-max",
                                           "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                           "HY_4": "hy4",
-                                          "HY_4_FLASH": "hy4-flash"
+                                          "HY_4_FLASH": "hy4-flash",
+                                          "STEP_5": "step-5",
+                                          "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -440433,7 +440551,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -440576,7 +440697,10 @@
                                         "qwen-4-max",
                                         "kimi-k3.1-pro-uncensored",
                                         "hy4",
-                                        "hy4-flash"
+                                        "hy4-flash",
+                                        "step-5",
+                                        "hemmingway-1.5",
+                                        "qwen-3.8-27b-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -442057,7 +442181,10 @@
                                           "QWEN_4_MAX": "qwen-4-max",
                                           "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                           "HY_4": "hy4",
-                                          "HY_4_FLASH": "hy4-flash"
+                                          "HY_4_FLASH": "hy4-flash",
+                                          "STEP_5": "step-5",
+                                          "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -442202,7 +442329,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -442345,7 +442475,10 @@
                                         "qwen-4-max",
                                         "kimi-k3.1-pro-uncensored",
                                         "hy4",
-                                        "hy4-flash"
+                                        "hy4-flash",
+                                        "step-5",
+                                        "hemmingway-1.5",
+                                        "qwen-3.8-27b-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -443146,7 +443279,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -443291,7 +443427,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -443434,7 +443573,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -457521,7 +457663,10 @@
                                           "QWEN_4_MAX": "qwen-4-max",
                                           "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                           "HY_4": "hy4",
-                                          "HY_4_FLASH": "hy4-flash"
+                                          "HY_4_FLASH": "hy4-flash",
+                                          "STEP_5": "step-5",
+                                          "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -457666,7 +457811,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -457809,7 +457957,10 @@
                                         "qwen-4-max",
                                         "kimi-k3.1-pro-uncensored",
                                         "hy4",
-                                        "hy4-flash"
+                                        "hy4-flash",
+                                        "step-5",
+                                        "hemmingway-1.5",
+                                        "qwen-3.8-27b-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -458610,7 +458761,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -458755,7 +458909,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -458898,7 +459055,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -460377,7 +460537,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -460522,7 +460685,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -460665,7 +460831,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -461464,7 +461633,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -461609,7 +461781,10 @@
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -461752,7 +461927,10 @@
                                     "qwen-4-max",
                                     "kimi-k3.1-pro-uncensored",
                                     "hy4",
-                                    "hy4-flash"
+                                    "hy4-flash",
+                                    "step-5",
+                                    "hemmingway-1.5",
+                                    "qwen-3.8-27b-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -476514,7 +476692,10 @@
                                           "QWEN_4_MAX": "qwen-4-max",
                                           "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                           "HY_4": "hy4",
-                                          "HY_4_FLASH": "hy4-flash"
+                                          "HY_4_FLASH": "hy4-flash",
+                                          "STEP_5": "step-5",
+                                          "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -476659,7 +476840,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -476802,7 +476986,10 @@
                                         "qwen-4-max",
                                         "kimi-k3.1-pro-uncensored",
                                         "hy4",
-                                        "hy4-flash"
+                                        "hy4-flash",
+                                        "step-5",
+                                        "hemmingway-1.5",
+                                        "qwen-3.8-27b-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -477603,7 +477790,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -477748,7 +477938,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -477891,7 +478084,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -491253,7 +491449,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -491398,7 +491597,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -491541,7 +491743,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -492340,7 +492545,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -492485,7 +492693,10 @@
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -492628,7 +492839,10 @@
                                     "qwen-4-max",
                                     "kimi-k3.1-pro-uncensored",
                                     "hy4",
-                                    "hy4-flash"
+                                    "hy4-flash",
+                                    "step-5",
+                                    "hemmingway-1.5",
+                                    "qwen-3.8-27b-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -520228,7 +520442,10 @@
                                           "QWEN_4_MAX": "qwen-4-max",
                                           "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                           "HY_4": "hy4",
-                                          "HY_4_FLASH": "hy4-flash"
+                                          "HY_4_FLASH": "hy4-flash",
+                                          "STEP_5": "step-5",
+                                          "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -520373,7 +520590,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -520516,7 +520736,10 @@
                                         "qwen-4-max",
                                         "kimi-k3.1-pro-uncensored",
                                         "hy4",
-                                        "hy4-flash"
+                                        "hy4-flash",
+                                        "step-5",
+                                        "hemmingway-1.5",
+                                        "qwen-3.8-27b-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -521317,7 +521540,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -521462,7 +521688,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -521605,7 +521834,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -534967,7 +535199,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -535112,7 +535347,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -535255,7 +535493,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -536054,7 +536295,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -536199,7 +536443,10 @@
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -536342,7 +536589,10 @@
                                     "qwen-4-max",
                                     "kimi-k3.1-pro-uncensored",
                                     "hy4",
-                                    "hy4-flash"
+                                    "hy4-flash",
+                                    "step-5",
+                                    "hemmingway-1.5",
+                                    "qwen-3.8-27b-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -550103,7 +550353,7 @@
           "variant": "muted",
           "label": "Počet dostupných modelov: {{count}}. Vyber si model podľa schopností, pravidiel obsahu a ceny.",
           "contentParams": {
-            "count": 269
+            "count": 272
           },
           "usage": {
             "response": true
@@ -550634,7 +550884,10 @@
                                 "QWEN_4_MAX": "qwen-4-max",
                                 "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                 "HY_4": "hy4",
-                                "HY_4_FLASH": "hy4-flash"
+                                "HY_4_FLASH": "hy4-flash",
+                                "STEP_5": "step-5",
+                                "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                               }
                             },
                             "type": "enum",
@@ -550779,7 +551032,10 @@
                               "QWEN_4_MAX": "qwen-4-max",
                               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                               "HY_4": "hy4",
-                              "HY_4_FLASH": "hy4-flash"
+                              "HY_4_FLASH": "hy4-flash",
+                              "STEP_5": "step-5",
+                              "HEMMINGWAY_1_5": "hemmingway-1.5",
+                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                             },
                             "options": [
                               "gpt-55",
@@ -550922,7 +551178,10 @@
                               "qwen-4-max",
                               "kimi-k3.1-pro-uncensored",
                               "hy4",
-                              "hy4-flash"
+                              "hy4-flash",
+                              "step-5",
+                              "hemmingway-1.5",
+                              "qwen-3.8-27b-uncensored"
                             ]
                           }
                         },
@@ -551556,7 +551815,10 @@
                                                 "QWEN_4_MAX": "qwen-4-max",
                                                 "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                                 "HY_4": "hy4",
-                                                "HY_4_FLASH": "hy4-flash"
+                                                "HY_4_FLASH": "hy4-flash",
+                                                "STEP_5": "step-5",
+                                                "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -551701,7 +551963,10 @@
                                               "QWEN_4_MAX": "qwen-4-max",
                                               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                               "HY_4": "hy4",
-                                              "HY_4_FLASH": "hy4-flash"
+                                              "HY_4_FLASH": "hy4-flash",
+                                              "STEP_5": "step-5",
+                                              "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -551844,7 +552109,10 @@
                                               "qwen-4-max",
                                               "kimi-k3.1-pro-uncensored",
                                               "hy4",
-                                              "hy4-flash"
+                                              "hy4-flash",
+                                              "step-5",
+                                              "hemmingway-1.5",
+                                              "qwen-3.8-27b-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -552647,7 +552915,10 @@
                                               "QWEN_4_MAX": "qwen-4-max",
                                               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                               "HY_4": "hy4",
-                                              "HY_4_FLASH": "hy4-flash"
+                                              "HY_4_FLASH": "hy4-flash",
+                                              "STEP_5": "step-5",
+                                              "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -552792,7 +553063,10 @@
                                             "QWEN_4_MAX": "qwen-4-max",
                                             "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                             "HY_4": "hy4",
-                                            "HY_4_FLASH": "hy4-flash"
+                                            "HY_4_FLASH": "hy4-flash",
+                                            "STEP_5": "step-5",
+                                            "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -552935,7 +553209,10 @@
                                             "qwen-4-max",
                                             "kimi-k3.1-pro-uncensored",
                                             "hy4",
-                                            "hy4-flash"
+                                            "hy4-flash",
+                                            "step-5",
+                                            "hemmingway-1.5",
+                                            "qwen-3.8-27b-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -554109,7 +554386,10 @@
                                                 "QWEN_4_MAX": "qwen-4-max",
                                                 "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                                 "HY_4": "hy4",
-                                                "HY_4_FLASH": "hy4-flash"
+                                                "HY_4_FLASH": "hy4-flash",
+                                                "STEP_5": "step-5",
+                                                "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -554254,7 +554534,10 @@
                                               "QWEN_4_MAX": "qwen-4-max",
                                               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                               "HY_4": "hy4",
-                                              "HY_4_FLASH": "hy4-flash"
+                                              "HY_4_FLASH": "hy4-flash",
+                                              "STEP_5": "step-5",
+                                              "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -554397,7 +554680,10 @@
                                               "qwen-4-max",
                                               "kimi-k3.1-pro-uncensored",
                                               "hy4",
-                                              "hy4-flash"
+                                              "hy4-flash",
+                                              "step-5",
+                                              "hemmingway-1.5",
+                                              "qwen-3.8-27b-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -555200,7 +555486,10 @@
                                               "QWEN_4_MAX": "qwen-4-max",
                                               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                               "HY_4": "hy4",
-                                              "HY_4_FLASH": "hy4-flash"
+                                              "HY_4_FLASH": "hy4-flash",
+                                              "STEP_5": "step-5",
+                                              "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -555345,7 +555634,10 @@
                                             "QWEN_4_MAX": "qwen-4-max",
                                             "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                             "HY_4": "hy4",
-                                            "HY_4_FLASH": "hy4-flash"
+                                            "HY_4_FLASH": "hy4-flash",
+                                            "STEP_5": "step-5",
+                                            "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -555488,7 +555780,10 @@
                                             "qwen-4-max",
                                             "kimi-k3.1-pro-uncensored",
                                             "hy4",
-                                            "hy4-flash"
+                                            "hy4-flash",
+                                            "step-5",
+                                            "hemmingway-1.5",
+                                            "qwen-3.8-27b-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -569225,7 +569520,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -569370,7 +569668,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -569513,7 +569814,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -570312,7 +570616,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -570457,7 +570764,10 @@
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -570600,7 +570910,10 @@
                                     "qwen-4-max",
                                     "kimi-k3.1-pro-uncensored",
                                     "hy4",
-                                    "hy4-flash"
+                                    "hy4-flash",
+                                    "step-5",
+                                    "hemmingway-1.5",
+                                    "qwen-3.8-27b-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -584441,7 +584754,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -584586,7 +584902,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -584729,7 +585048,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -585528,7 +585850,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -585673,7 +585998,10 @@
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -585816,7 +586144,10 @@
                                     "qwen-4-max",
                                     "kimi-k3.1-pro-uncensored",
                                     "hy4",
-                                    "hy4-flash"
+                                    "hy4-flash",
+                                    "step-5",
+                                    "hemmingway-1.5",
+                                    "qwen-3.8-27b-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -599459,7 +599790,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -599604,7 +599938,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -599747,7 +600084,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -600546,7 +600886,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -600691,7 +601034,10 @@
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -600834,7 +601180,10 @@
                                     "qwen-4-max",
                                     "kimi-k3.1-pro-uncensored",
                                     "hy4",
-                                    "hy4-flash"
+                                    "hy4-flash",
+                                    "step-5",
+                                    "hemmingway-1.5",
+                                    "qwen-3.8-27b-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -602054,7 +602403,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -602199,7 +602551,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -602342,7 +602697,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -603141,7 +603499,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -603286,7 +603647,10 @@
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -603429,7 +603793,10 @@
                                     "qwen-4-max",
                                     "kimi-k3.1-pro-uncensored",
                                     "hy4",
-                                    "hy4-flash"
+                                    "hy4-flash",
+                                    "step-5",
+                                    "hemmingway-1.5",
+                                    "qwen-3.8-27b-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -604596,7 +604963,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -604741,7 +605111,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -604884,7 +605257,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -605683,7 +606059,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -605828,7 +606207,10 @@
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -605971,7 +606353,10 @@
                                     "qwen-4-max",
                                     "kimi-k3.1-pro-uncensored",
                                     "hy4",
-                                    "hy4-flash"
+                                    "hy4-flash",
+                                    "step-5",
+                                    "hemmingway-1.5",
+                                    "qwen-3.8-27b-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -619646,7 +620031,10 @@
                                 "QWEN_4_MAX": "qwen-4-max",
                                 "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                 "HY_4": "hy4",
-                                "HY_4_FLASH": "hy4-flash"
+                                "HY_4_FLASH": "hy4-flash",
+                                "STEP_5": "step-5",
+                                "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                               }
                             },
                             "type": "enum",
@@ -619791,7 +620179,10 @@
                               "QWEN_4_MAX": "qwen-4-max",
                               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                               "HY_4": "hy4",
-                              "HY_4_FLASH": "hy4-flash"
+                              "HY_4_FLASH": "hy4-flash",
+                              "STEP_5": "step-5",
+                              "HEMMINGWAY_1_5": "hemmingway-1.5",
+                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                             },
                             "options": [
                               "gpt-55",
@@ -619934,7 +620325,10 @@
                               "qwen-4-max",
                               "kimi-k3.1-pro-uncensored",
                               "hy4",
-                              "hy4-flash"
+                              "hy4-flash",
+                              "step-5",
+                              "hemmingway-1.5",
+                              "qwen-3.8-27b-uncensored"
                             ]
                           },
                           "intelligenceRange": {
@@ -620733,7 +621127,10 @@
                               "QWEN_4_MAX": "qwen-4-max",
                               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                               "HY_4": "hy4",
-                              "HY_4_FLASH": "hy4-flash"
+                              "HY_4_FLASH": "hy4-flash",
+                              "STEP_5": "step-5",
+                              "HEMMINGWAY_1_5": "hemmingway-1.5",
+                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                             }
                           },
                           "type": "enum",
@@ -620878,7 +621275,10 @@
                             "QWEN_4_MAX": "qwen-4-max",
                             "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                             "HY_4": "hy4",
-                            "HY_4_FLASH": "hy4-flash"
+                            "HY_4_FLASH": "hy4-flash",
+                            "STEP_5": "step-5",
+                            "HEMMINGWAY_1_5": "hemmingway-1.5",
+                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                           },
                           "options": [
                             "gpt-55",
@@ -621021,7 +621421,10 @@
                             "qwen-4-max",
                             "kimi-k3.1-pro-uncensored",
                             "hy4",
-                            "hy4-flash"
+                            "hy4-flash",
+                            "step-5",
+                            "hemmingway-1.5",
+                            "qwen-3.8-27b-uncensored"
                           ]
                         },
                         "intelligenceRange": {
@@ -621837,7 +622240,10 @@
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -621982,7 +622388,10 @@
                                   "QWEN_4_MAX": "qwen-4-max",
                                   "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                   "HY_4": "hy4",
-                                  "HY_4_FLASH": "hy4-flash"
+                                  "HY_4_FLASH": "hy4-flash",
+                                  "STEP_5": "step-5",
+                                  "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -622125,7 +622534,10 @@
                                   "qwen-4-max",
                                   "kimi-k3.1-pro-uncensored",
                                   "hy4",
-                                  "hy4-flash"
+                                  "hy4-flash",
+                                  "step-5",
+                                  "hemmingway-1.5",
+                                  "qwen-3.8-27b-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -622924,7 +623336,10 @@
                                   "QWEN_4_MAX": "qwen-4-max",
                                   "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                   "HY_4": "hy4",
-                                  "HY_4_FLASH": "hy4-flash"
+                                  "HY_4_FLASH": "hy4-flash",
+                                  "STEP_5": "step-5",
+                                  "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -623069,7 +623484,10 @@
                                 "QWEN_4_MAX": "qwen-4-max",
                                 "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                 "HY_4": "hy4",
-                                "HY_4_FLASH": "hy4-flash"
+                                "HY_4_FLASH": "hy4-flash",
+                                "STEP_5": "step-5",
+                                "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                               },
                               "options": [
                                 "gpt-55",
@@ -623212,7 +623630,10 @@
                                 "qwen-4-max",
                                 "kimi-k3.1-pro-uncensored",
                                 "hy4",
-                                "hy4-flash"
+                                "hy4-flash",
+                                "step-5",
+                                "hemmingway-1.5",
+                                "qwen-3.8-27b-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -624475,7 +624896,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -624620,7 +625044,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -624763,7 +625190,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -625562,7 +625992,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -625707,7 +626140,10 @@
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -625850,7 +626286,10 @@
                                     "qwen-4-max",
                                     "kimi-k3.1-pro-uncensored",
                                     "hy4",
-                                    "hy4-flash"
+                                    "hy4-flash",
+                                    "step-5",
+                                    "hemmingway-1.5",
+                                    "qwen-3.8-27b-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -627017,7 +627456,10 @@
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       }
                                     },
                                     "type": "enum",
@@ -627162,7 +627604,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     },
                                     "options": [
                                       "gpt-55",
@@ -627305,7 +627750,10 @@
                                       "qwen-4-max",
                                       "kimi-k3.1-pro-uncensored",
                                       "hy4",
-                                      "hy4-flash"
+                                      "hy4-flash",
+                                      "step-5",
+                                      "hemmingway-1.5",
+                                      "qwen-3.8-27b-uncensored"
                                     ]
                                   },
                                   "intelligenceRange": {
@@ -628104,7 +628552,10 @@
                                       "QWEN_4_MAX": "qwen-4-max",
                                       "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                       "HY_4": "hy4",
-                                      "HY_4_FLASH": "hy4-flash"
+                                      "HY_4_FLASH": "hy4-flash",
+                                      "STEP_5": "step-5",
+                                      "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                      "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                     }
                                   },
                                   "type": "enum",
@@ -628249,7 +628700,10 @@
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   },
                                   "options": [
                                     "gpt-55",
@@ -628392,7 +628846,10 @@
                                     "qwen-4-max",
                                     "kimi-k3.1-pro-uncensored",
                                     "hy4",
-                                    "hy4-flash"
+                                    "hy4-flash",
+                                    "step-5",
+                                    "hemmingway-1.5",
+                                    "qwen-3.8-27b-uncensored"
                                   ]
                                 },
                                 "intelligenceRange": {
@@ -642079,7 +642536,10 @@
                                 "QWEN_4_MAX": "qwen-4-max",
                                 "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                 "HY_4": "hy4",
-                                "HY_4_FLASH": "hy4-flash"
+                                "HY_4_FLASH": "hy4-flash",
+                                "STEP_5": "step-5",
+                                "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                               }
                             },
                             "type": "enum",
@@ -642224,7 +642684,10 @@
                               "QWEN_4_MAX": "qwen-4-max",
                               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                               "HY_4": "hy4",
-                              "HY_4_FLASH": "hy4-flash"
+                              "HY_4_FLASH": "hy4-flash",
+                              "STEP_5": "step-5",
+                              "HEMMINGWAY_1_5": "hemmingway-1.5",
+                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                             },
                             "options": [
                               "gpt-55",
@@ -642367,7 +642830,10 @@
                               "qwen-4-max",
                               "kimi-k3.1-pro-uncensored",
                               "hy4",
-                              "hy4-flash"
+                              "hy4-flash",
+                              "step-5",
+                              "hemmingway-1.5",
+                              "qwen-3.8-27b-uncensored"
                             ]
                           },
                           "intelligenceRange": {
@@ -643166,7 +643632,10 @@
                               "QWEN_4_MAX": "qwen-4-max",
                               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                               "HY_4": "hy4",
-                              "HY_4_FLASH": "hy4-flash"
+                              "HY_4_FLASH": "hy4-flash",
+                              "STEP_5": "step-5",
+                              "HEMMINGWAY_1_5": "hemmingway-1.5",
+                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                             }
                           },
                           "type": "enum",
@@ -643311,7 +643780,10 @@
                             "QWEN_4_MAX": "qwen-4-max",
                             "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                             "HY_4": "hy4",
-                            "HY_4_FLASH": "hy4-flash"
+                            "HY_4_FLASH": "hy4-flash",
+                            "STEP_5": "step-5",
+                            "HEMMINGWAY_1_5": "hemmingway-1.5",
+                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                           },
                           "options": [
                             "gpt-55",
@@ -643454,7 +643926,10 @@
                             "qwen-4-max",
                             "kimi-k3.1-pro-uncensored",
                             "hy4",
-                            "hy4-flash"
+                            "hy4-flash",
+                            "step-5",
+                            "hemmingway-1.5",
+                            "qwen-3.8-27b-uncensored"
                           ]
                         },
                         "intelligenceRange": {
@@ -644751,7 +645226,10 @@
                                 "QWEN_4_MAX": "qwen-4-max",
                                 "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                 "HY_4": "hy4",
-                                "HY_4_FLASH": "hy4-flash"
+                                "HY_4_FLASH": "hy4-flash",
+                                "STEP_5": "step-5",
+                                "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                               }
                             },
                             "type": "enum",
@@ -644896,7 +645374,10 @@
                               "QWEN_4_MAX": "qwen-4-max",
                               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                               "HY_4": "hy4",
-                              "HY_4_FLASH": "hy4-flash"
+                              "HY_4_FLASH": "hy4-flash",
+                              "STEP_5": "step-5",
+                              "HEMMINGWAY_1_5": "hemmingway-1.5",
+                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                             },
                             "options": [
                               "gpt-55",
@@ -645039,7 +645520,10 @@
                               "qwen-4-max",
                               "kimi-k3.1-pro-uncensored",
                               "hy4",
-                              "hy4-flash"
+                              "hy4-flash",
+                              "step-5",
+                              "hemmingway-1.5",
+                              "qwen-3.8-27b-uncensored"
                             ]
                           },
                           "intelligenceRange": {
@@ -645838,7 +646322,10 @@
                               "QWEN_4_MAX": "qwen-4-max",
                               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                               "HY_4": "hy4",
-                              "HY_4_FLASH": "hy4-flash"
+                              "HY_4_FLASH": "hy4-flash",
+                              "STEP_5": "step-5",
+                              "HEMMINGWAY_1_5": "hemmingway-1.5",
+                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                             }
                           },
                           "type": "enum",
@@ -645983,7 +646470,10 @@
                             "QWEN_4_MAX": "qwen-4-max",
                             "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                             "HY_4": "hy4",
-                            "HY_4_FLASH": "hy4-flash"
+                            "HY_4_FLASH": "hy4-flash",
+                            "STEP_5": "step-5",
+                            "HEMMINGWAY_1_5": "hemmingway-1.5",
+                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                           },
                           "options": [
                             "gpt-55",
@@ -646126,7 +646616,10 @@
                             "qwen-4-max",
                             "kimi-k3.1-pro-uncensored",
                             "hy4",
-                            "hy4-flash"
+                            "hy4-flash",
+                            "step-5",
+                            "hemmingway-1.5",
+                            "qwen-3.8-27b-uncensored"
                           ]
                         },
                         "intelligenceRange": {
@@ -659814,7 +660307,10 @@
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -659959,7 +660455,10 @@
                                   "QWEN_4_MAX": "qwen-4-max",
                                   "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                   "HY_4": "hy4",
-                                  "HY_4_FLASH": "hy4-flash"
+                                  "HY_4_FLASH": "hy4-flash",
+                                  "STEP_5": "step-5",
+                                  "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -660102,7 +660601,10 @@
                                   "qwen-4-max",
                                   "kimi-k3.1-pro-uncensored",
                                   "hy4",
-                                  "hy4-flash"
+                                  "hy4-flash",
+                                  "step-5",
+                                  "hemmingway-1.5",
+                                  "qwen-3.8-27b-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -660901,7 +661403,10 @@
                                   "QWEN_4_MAX": "qwen-4-max",
                                   "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                   "HY_4": "hy4",
-                                  "HY_4_FLASH": "hy4-flash"
+                                  "HY_4_FLASH": "hy4-flash",
+                                  "STEP_5": "step-5",
+                                  "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -661046,7 +661551,10 @@
                                 "QWEN_4_MAX": "qwen-4-max",
                                 "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                                 "HY_4": "hy4",
-                                "HY_4_FLASH": "hy4-flash"
+                                "HY_4_FLASH": "hy4-flash",
+                                "STEP_5": "step-5",
+                                "HEMMINGWAY_1_5": "hemmingway-1.5",
+                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                               },
                               "options": [
                                 "gpt-55",
@@ -661189,7 +661697,10 @@
                                 "qwen-4-max",
                                 "kimi-k3.1-pro-uncensored",
                                 "hy4",
-                                "hy4-flash"
+                                "hy4-flash",
+                                "step-5",
+                                "hemmingway-1.5",
+                                "qwen-3.8-27b-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -683391,7 +683902,10 @@
                               "QWEN_4_MAX": "qwen-4-max",
                               "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                               "HY_4": "hy4",
-                              "HY_4_FLASH": "hy4-flash"
+                              "HY_4_FLASH": "hy4-flash",
+                              "STEP_5": "step-5",
+                              "HEMMINGWAY_1_5": "hemmingway-1.5",
+                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                             }
                           },
                           "type": "enum",
@@ -683536,7 +684050,10 @@
                             "QWEN_4_MAX": "qwen-4-max",
                             "KIMI_K3_1_PRO_UNCENSORED": "kimi-k3.1-pro-uncensored",
                             "HY_4": "hy4",
-                            "HY_4_FLASH": "hy4-flash"
+                            "HY_4_FLASH": "hy4-flash",
+                            "STEP_5": "step-5",
+                            "HEMMINGWAY_1_5": "hemmingway-1.5",
+                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                           },
                           "options": [
                             "gpt-55",
@@ -683679,7 +684196,10 @@
                             "qwen-4-max",
                             "kimi-k3.1-pro-uncensored",
                             "hy4",
-                            "hy4-flash"
+                            "hy4-flash",
+                            "step-5",
+                            "hemmingway-1.5",
+                            "qwen-3.8-27b-uncensored"
                           ]
                         }
                       },

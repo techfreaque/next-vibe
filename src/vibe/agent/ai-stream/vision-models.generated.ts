@@ -104,10 +104,11 @@ export enum ImageVisionModelId {
   META_MUSE_EMBER = "meta-muse-ember",
   GPT_6_2_SOL = "gpt-6.2-sol",
   GPT_6_2_ASTRA = "gpt-6.2-astra",
-  SUPERGEMMA_4_26B = "supergemma4-26b-uncensored",
   QWEN_4_MAX = "qwen-4-max",
   HY_4 = "hy4",
   HY_4_FLASH = "hy4-flash",
+  STEP_5 = "step-5",
+  QWEN_3_8_27B_UNCENSORED = "qwen-3.8-27b-uncensored",
 }
 
 export enum VideoVisionModelId {
@@ -141,6 +142,7 @@ export enum VideoVisionModelId {
   MINIMAX_M3_1_FLASH = "minimax-m3.1-flash",
   META_MUSE_EMBER = "meta-muse-ember",
   QWEN_4_MAX = "qwen-4-max",
+  STEP_5 = "step-5",
 }
 
 export enum AudioVisionModelId {
