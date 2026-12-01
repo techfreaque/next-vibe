@@ -174,7 +174,7 @@ export const translations: typeof enTranslations = {
     },
     language: {
       label: "Idioma",
-      description: "Idioma del audio",
+      description: "Idioma hablado como código ISO 639-1, p. ej. pt. Déjalo vacío o pon auto para detectarlo.",
     },
     response: {
       title: "Transcripción Resultado",

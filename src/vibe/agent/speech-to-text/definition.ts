@@ -138,7 +138,8 @@ const { POST } = createEndpoint({
       language: requestField(scopedTranslation, {
         type: WidgetType.FORM_FIELD,
         fieldType: FieldDataType.TEXT,
-        label: "hotkey.post.language.label",
+        label: "post.language.label",
+        description: "post.language.description",
         schema: z
           .union([z.literal(STT_AUTO_LANGUAGE), z.string().regex(/^[a-z]{2}$/)])
           .optional(),

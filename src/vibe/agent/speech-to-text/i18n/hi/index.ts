@@ -173,7 +173,7 @@ export const translations: typeof enTranslations = {
     },
     language: {
       label: "भाषा",
-      description: "ऑडियो की भाषा",
+      description: "बोली गई भाषा का ISO 639-1 कोड, जैसे pt. खाली छोड़ें या auto लिखें, भाषा अपने आप पहचानी जाएगी।",
     },
     response: {
       title: "ट्रांसक्रिप्शन का नतीजा",

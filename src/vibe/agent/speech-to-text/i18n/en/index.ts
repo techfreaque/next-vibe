@@ -171,7 +171,7 @@ export const translations = {
     },
     language: {
       label: "Language",
-      description: "Language of the audio",
+      description: "Spoken language as an ISO 639-1 code, e.g. pt. Leave empty or set auto to detect it.",
     },
     response: {
       title: "Transcription Result",

@@ -7,7 +7,6 @@ import "server-only";
 
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -54,6 +53,7 @@ import {
 } from "../shared/provider-job-id";
 import { ModelSelectionType } from "../skills/enum";
 import { DEFAULT_STT_MODEL_SELECTION, STT_AUTO_LANGUAGE } from "./constants";
+import { resolveSttLanguage } from "./language";
 import type {
   SpeechToTextPostRequestOutput,
   SpeechToTextPostResponseOutput,
@@ -99,11 +99,11 @@ export interface SttSegment {
 }
 
 /**
- * Per-call options (the /v1/audio API). Absent = the chat tool's behaviour:
- * transcribe in the caller's locale language.
+ * Per-call options (the /v1/audio API). Absent = auto-detect the spoken
+ * language, like OpenAI's API.
  */
 export interface SttCallOptions {
-  /** ISO-639-1 language of the audio; default: the request locale's */
+  /** ISO-639-1 language of the audio, or "auto"; default: auto-detect */
   language?: string;
   /** "translate" = English translation (Whisper on OpenAI only) */
   task?: "transcribe" | "translate";
@@ -357,12 +357,8 @@ export class SpeechToTextRepository {
     onProviderJobId?: ProviderJobIdRecorder,
   ): Promise<ResponseType<SttTranscription>> {
     const t = sttScopedTranslation.scopedT(locale).t;
-    // "auto" lets the model detect the spoken language (Studio default):
-    // forcing the UI language garbles audio in any other language.
-    const language =
-      options.language === STT_AUTO_LANGUAGE
-        ? undefined
-        : (options.language ?? getLanguageFromLocale(locale));
+    // No language (or "auto") lets the model detect the spoken language.
+    const language = resolveSttLanguage(options.language);
 
     // Accept raw SttModelId string or full selection object; fall back to default
     const selection: SttModelSelection =

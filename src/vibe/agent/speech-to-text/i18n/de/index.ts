@@ -176,7 +176,7 @@ export const translations: typeof enTranslations = {
     },
     language: {
       label: "Sprache",
-      description: "Sprache der Audiodatei",
+      description: "Gesprochene Sprache als ISO-639-1-Code, z. B. pt. Leer lassen oder auto setzen, dann wird sie erkannt.",
     },
     response: {
       title: "Transkriptionsergebnis",

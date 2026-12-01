@@ -173,7 +173,7 @@ export const translations: typeof enTranslations = {
     },
     language: {
       label: "Jazyk",
-      description: "Jazyk zvuku",
+      description: "Hovorený jazyk ako kód ISO 639-1, napr. pt. Nechaj prázdne alebo zadaj auto a jazyk sa rozpozná.",
     },
     response: {
       title: "Výsledok prepisu",
