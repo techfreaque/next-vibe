@@ -1,20 +1,54 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Abliterated AI मॉडल, सीधे ऑनलाइन आज़माएँ",
-  metaTitle: "Abliterated AI चैट: LLM ऑनलाइन आज़माएँ | {{appName}}",
+  title: "Abliterated मॉडल ऑनलाइन: ब्राउज़र में आज़माएँ",
+  metaTitle: "Abliterated मॉडल ऑनलाइन फ़्री आज़माएँ | {{appName}}",
   description:
-    "ब्राउज़र में abliterated LLM से चैट करें। न GPU चाहिए, न साइन अप। कॉन्टेक्स्ट और हर टर्न की लागत देखें, फिर हर मॉडल को उसके ओरिजिनल से परखें।",
+    "ब्राउज़र में abliterated मॉडल ऑनलाइन आज़माएँ, न GPU, न साइन-अप। कॉन्टेक्स्ट, प्रति टर्न कीमत और UncensoredLM की तुलना करें, फ़्री क्रेडिट से टेस्ट करें।",
   keywords:
-    "abliterated AI, abliterated LLM, abliterated मॉडल, अनसेंसर्ड LLM, बिना इनकार वाला AI मॉडल, abliteration, बिना सेंसरशिप ओपन सोर्स AI",
+    "abliterated models online, abliterated AI, abliterated LLM, अनसेंसर्ड LLM, बिना इनकार वाला AI मॉडल, abliteration, ओपन सोर्स अनसेंसर्ड AI",
   intro:
-    "Abliterated AI चैट: ऐसे मेनस्ट्रीम मॉडल जिनके वेट्स से इनकार वाला व्यवहार हटा दिया गया है, सीधे ब्राउज़र में। न GPU, न साइन-अप, फ़्री गेस्ट क्रेडिट। एक चुनें, और चैट उसी मॉडल के साथ खुल जाएगी।",
-  models: "उपलब्ध abliterated मॉडल",
+    "{{appName}} पर {{count}} abliterated मॉडल ऑनलाइन, सीधे ब्राउज़र में। न GPU, न साइन-अप। गेस्ट को हर महीने {{guestCredits}} फ़्री क्रेडिट मिलते हैं, पेड प्लान {{subPrice}} प्रति माह से। अनसेंसर्ड के दो रूप: मेनस्ट्रीम मॉडल जिनसे इनकार काटकर निकाल दिए गए हैं, और UncensoredLM, जिसे मुख्यधारा के इंटरनेट से प्रतिबंधित किताबों और दस्तावेज़ों पर ट्रेन किया गया है।",
+  introFallback:
+    "{{appName}} पर abliterated मॉडल ऑनलाइन, सीधे ब्राउज़र में। न GPU, न साइन-अप। गेस्ट को हर महीने {{guestCredits}} फ़्री क्रेडिट मिलते हैं, पेड प्लान {{subPrice}} प्रति माह से। अनसेंसर्ड के दो रूप: मेनस्ट्रीम मॉडल जिनसे इनकार काटकर निकाल दिए गए हैं, और UncensoredLM, जिसे मुख्यधारा के इंटरनेट से प्रतिबंधित किताबों और दस्तावेज़ों पर ट्रेन किया गया है।",
+  compareTableCta: "मॉडल और कीमतों की तुलना करें",
+  models: "लाइव abliterated मॉडल की तुलना",
   estimate:
-    "अनुमान हर मॉडल के सबसे सस्ते उपलब्ध प्रोवाइडर पर आधारित है और {{input}} इनपुट टोकन व {{output}} आउटपुट टोकन मानकर लगाया गया है। असली लागत प्रोवाइडर और बातचीत की लंबाई पर निर्भर करती है।",
+    "हर पंक्ति हमारे लाइव मॉडल कैटलॉग से आती है, सबसे सस्ता ऊपर, और तुलना के लिए सबसे नीचे UncensoredLM। अनुमान सबसे सस्ते रूट पर {{input}} इनपुट और {{output}} आउटपुट टोकन मानकर लगाया गया है।",
   empty: "अभी यहाँ कोई abliterated चैट मॉडल उपलब्ध नहीं है।",
+  table: {
+    colModel: "मॉडल",
+    colKind: "प्रकार",
+    colContext: "कॉन्टेक्स्ट",
+    colPrice: "प्रति टर्न",
+    colBase: "मूल मॉडल से तुलना",
+    colTry: "ब्राउज़र चैट",
+    ownCorpus: "अपना ट्रेनिंग डेटा",
+    noBase: "मूल संस्करण नहीं",
+  },
+  tiers: {
+    title: "क्रेडिट, प्लान और API एक्सेस",
+    intro:
+      "गेस्ट के तौर पर हर महीने {{guestCredits}} फ़्री क्रेडिट, फ़्री अकाउंट पर {{freeCredits}}, न्यूज़लेटर के साथ {{maxCredits}}। API keys किसी भी पेड प्लान के साथ मिलती हैं।",
+    colTier: "टियर",
+    colPrice: "कीमत",
+    colCredits: "क्रेडिट / माह",
+    colAccount: "साइन-अप",
+    colApi: "API एक्सेस",
+    guestName: "गेस्ट",
+    freeAccountName: "फ़्री अकाउंट",
+    free: "फ़्री",
+    noAccount: "बिना साइन-अप",
+    emailAccount: "अकाउंट",
+    chatOnly: "शामिल नहीं",
+    apiIncluded: "शामिल",
+    perMonth: "{{price}} / माह",
+    freeAccountCredits: "{{freeCredits}} (न्यूज़लेटर के साथ {{maxCredits}})",
+    packNote:
+      "सब्सक्राइबर कभी भी {{packPrice}} में {{packCredits}} क्रेडिट का पैक लेकर टॉप-अप कर सकते हैं। पैक क्रेडिट कभी एक्सपायर नहीं होते।",
+  },
   context: "{{tokens}} टोकन की कॉन्टेक्स्ट विंडो",
-  price: "हर टर्न लगभग {{credits}} क्रेडिट",
+  price: "लगभग {{credits}} क्रेडिट",
   chat: "{{model}} आज़माएँ",
   compareBase: "{{model}} से तुलना करें",
   trial: {
@@ -34,11 +68,11 @@ export const translations: typeof enTranslations = {
     },
     difference: {
       q: "Abliterated मॉडल और सच में अनसेंसर्ड AI में क्या फ़र्क है?",
-      a: "Abliterated मॉडल की ट्रेनिंग और सोच वही रहती है। बस वह टालमटोल बंद कर देता है। {{model}} अलग तरह से बना है: इसे उन किताबों और दस्तावेज़ों पर ट्रेन किया गया है जिन्हें मुख्यधारा इंटरनेट से हटा दिया गया, इसलिए इसकी राजनीतिक राय मुख्यधारा से उलटी है।",
+      a: "Abliterated मॉडल की ट्रेनिंग और सोच वही रहती है, बस वह टालमटोल बंद कर देता है। uncensored.ai का {{model}} मुख्यधारा के इंटरनेट से प्रतिबंधित किताबों और दस्तावेज़ों पर ट्रेन किया गया है। इसका नतीजा विपरीत राजनीतिक विचारों वाला मॉडल है।",
     },
     access: {
-      q: "क्या बिना अकाउंट के abliterated AI आज़मा सकते हैं?",
-      a: "हाँ। गेस्ट हर महीने {{credits}} तक फ़्री क्रेडिट इस्तेमाल कर सकते हैं। किसी अनसेंसर्ड मॉडल से पहले एक बार कन्फ़र्म करें कि आप 18 साल या उससे ज़्यादा के हैं और अनसेंसर्ड जवाब स्वीकार करते हैं।",
+      q: "क्या बिना अकाउंट के abliterated मॉडल ऑनलाइन आज़मा सकते हैं?",
+      a: "हाँ। गेस्ट बिना साइन-अप हर महीने {{credits}} तक फ़्री क्रेडिट इस्तेमाल कर सकते हैं। किसी अनसेंसर्ड मॉडल से पहले एक बार कन्फ़र्म करें कि आप 18 साल या उससे ज़्यादा के हैं और अनसेंसर्ड जवाब स्वीकार करते हैं।",
     },
     refusals: {
       q: "क्या abliterated मॉडल फिर भी प्रॉम्प्ट ठुकरा सकता है?",
@@ -54,7 +88,7 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "क्या abliterated मॉडल API से इस्तेमाल कर सकते हैं?",
-      a: "हाँ। यही मॉडल OpenAI और Anthropic compatible API पर मिलते हैं, तो आपका मौजूदा SDK चल जाएगा। API key के लिए पेड प्लान चाहिए। फ़्री और बोनस क्रेडिट से API key नहीं मिलती।",
+      a: "हाँ। यही मॉडल OpenAI और Anthropic compatible API पर मिलते हैं, तो आपका मौजूदा SDK चल जाएगा। किसी भी खरीदारी से API key अनलॉक होती है, प्लान {{subPrice}} प्रति माह से। फ़्री और बोनस क्रेडिट से API key नहीं मिलती।",
     },
     spelling: {
       q: "Abliterated या obliterated: सही कौन सा है?",
@@ -66,7 +100,10 @@ export const translations: typeof enTranslations = {
     },
   },
   guides: "अनसेंसर्ड AI को जानें",
-  apiGuide: "अनसेंसर्ड LLM API: मॉडल id, कीमतें और कोड",
+  noSignUpGuide: "बिना साइन-अप अनसेंसर्ड AI चैट: गेस्ट क्रेडिट और प्राइवेसी",
+  apiGuide: "अनसेंसर्ड AI API: मॉडल id, कीमतें और कोड",
+  apiDocsLink: "API डॉक्स: OpenAI और Anthropic compatible एंडपॉइंट",
+  imageGuide: "अनसेंसर्ड AI इमेज जनरेटर: लाइव मॉडल और कीमतें",
   allModels: "सभी अनसेंसर्ड चैट मॉडल देखें",
   breadcrumb: "Abliterated AI",
   guidesTitle: "Abliteration पर गाइड",

@@ -1,22 +1,55 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title:
-    "Modely AI upravené metódou abliteration, ktoré si môžeš vyskúšať online",
-  metaTitle: "Abliterated AI čet online, vyskúšaj zadarmo | {{appName}}",
+  title: "Abliterated modely online: vyskúšaj ich v prehliadači",
+  metaTitle: "Abliterated modely online zadarmo | {{appName}}",
   description:
-    "Četuj s abliterated modelmi priamo v prehliadači, bez GPU a bez registrácie. Porovnaj kontext a cenu, potom každý otestuj proti pôvodnému modelu.",
+    "Vyskúšaj abliterated modely online v prehliadači, bez GPU a bez registrácie. Porovnaj kontext, cenu za odpoveď a UncensoredLM, testuj s kreditmi zadarmo.",
   keywords:
-    "abliterated AI, abliterated LLM, modely bez cenzúry, AI s menším počtom odmietnutí, abliteration, otvorené modely AI",
+    "abliterated modely online, abliterated AI, abliterated LLM, modely bez cenzúry, abliteration, otvorené modely AI",
   intro:
-    "Abliterated AI čet: bežné modely s odmietaním odstráneným priamo z váh, v tvojom prehliadači. Bez GPU, bez registrácie, kredity zadarmo. Výberom modelu otvoríš čet a model už bude nastavený.",
-  models: "Dostupné modely upravené metódou abliteration",
+    "Spusti {{count}} abliterated modelov online, priamo v prehliadači na {{appName}}. Bez GPU, bez registrácie. Hostia majú {{guestCredits}} kreditov zadarmo mesačne, platené plány začínajú od {{subPrice}} mesačne. Dva druhy AI bez cenzúry: bežné modely s vystrihnutým odmietaním a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
+  introFallback:
+    "Spusti abliterated modely online, priamo v prehliadači na {{appName}}. Bez GPU, bez registrácie. Hostia majú {{guestCredits}} kreditov zadarmo mesačne, platené plány začínajú od {{subPrice}} mesačne. Dva druhy AI bez cenzúry: bežné modely s vystrihnutým odmietaním a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
+  compareTableCta: "Porovnať modely a ceny",
+  models: "Abliterated modely v živom porovnaní",
   estimate:
-    "Odhady vychádzajú z najlacnejšieho dostupného poskytovateľa pre každý model. Počet tokenov v odhade: {{input}} na vstupe a {{output}} na výstupe. Skutočná cena závisí od poskytovateľa a dĺžky konverzácie.",
+    "Každý riadok sa načítava naživo z nášho katalógu modelov, najlacnejšie hore, pod nimi UncensoredLM na porovnanie. Odhady počítajú s {{input}} vstupnými a {{output}} výstupnými tokenmi u najlacnejšieho poskytovateľa.",
   empty:
     "Momentálne tu nie je k dispozícii žiadny četovací model upravený metódou abliteration.",
+  table: {
+    colModel: "Model",
+    colKind: "Typ",
+    colContext: "Kontext",
+    colPrice: "Za odpoveď",
+    colBase: "Porovnanie so základom",
+    colTry: "Čet v prehliadači",
+    ownCorpus: "Vlastný korpus",
+    noBase: "Bez základného modelu",
+  },
+  tiers: {
+    title: "Kredity, plány a prístup k API",
+    intro:
+      "Ako hosť {{guestCredits}} kreditov zadarmo mesačne, s bezplatným účtom {{freeCredits}}, s newsletterom {{maxCredits}}. Kľúče API dostaneš s akýmkoľvek plateným plánom.",
+    colTier: "Úroveň",
+    colPrice: "Cena",
+    colCredits: "Kredity / mes.",
+    colAccount: "Registrácia",
+    colApi: "API prístup",
+    guestName: "Hosť",
+    freeAccountName: "Bezplatný účet",
+    free: "Zadarmo",
+    noAccount: "Bez registrácie",
+    emailAccount: "Účet",
+    chatOnly: "Nedostupný",
+    apiIncluded: "V cene",
+    perMonth: "{{price}} / mes.",
+    freeAccountCredits: "{{freeCredits}} ({{maxCredits}} s newsletterom)",
+    packNote:
+      "Predplatitelia si kedykoľvek dokúpia balíček {{packCredits}} kreditov za {{packPrice}}. Kredity z balíčkov nikdy nepropadnú.",
+  },
   context: "Veľkosť kontextového okna v tokenoch: {{tokens}}",
-  price: "Približne {{credits}} kr. za výmenu správ",
+  price: "Približne {{credits}} kr.",
   chat: "Vyskúšať {{model}}",
   compareBase: "Porovnať s modelom {{model}}",
   trial: {
@@ -35,12 +68,12 @@ export const translations: typeof enTranslations = {
       a: "Metóda abliteration upravuje váhy modelu a oslabuje vzorce spojené s odmietaním požiadaviek. Pri každom z uvedených modelov uvádzame v katalógu zdokumentovanú metódu úpravy. Každý dostupný model môžeš otvoriť v čete v prehliadači.",
     },
     difference: {
-      q: "Ako sa upravený model líši od AI bez cenzúry?",
-      a: "Model upravený metódou abliteration si zachováva pôvodný tréning a pohľad na svet. Menej sa vyhýba odpovediam. Model {{model}} vznikol inak. Trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu, preto sa jeho politické názory od hlavného prúdu líšia.",
+      q: "Ako sa abliterated model líši od skutočne necenzurovanej AI?",
+      a: "Model upravený metódou abliteration si zachováva pôvodný tréning a pohľad na svet, len prestáva uhýbať. {{model}} od uncensored.ai je trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete. Výsledkom je model s opačnými politickými názormi.",
     },
     access: {
-      q: "Môžem vyskúšať modely upravené metódou abliteration bez účtu?",
-      a: "Áno. Ako hosť môžeš využiť mesačne až {{credits}} kr. zdarma. Pred použitím modelu bez cenzúry raz potvrdíš, že máš aspoň 18 rokov a súhlasíš s odpoveďami bez cenzúry.",
+      q: "Môžem vyskúšať abliterated modely online bez účtu?",
+      a: "Áno. Ako hosť máš mesačne až {{credits}} kr. zadarmo, bez registrácie. Pred použitím modelu bez cenzúry raz potvrdíš, že máš aspoň 18 rokov a súhlasíš s odpoveďami bez cenzúry.",
     },
     refusals: {
       q: "Môže upravený model zadanie predsa len odmietnuť?",
@@ -48,7 +81,7 @@ export const translations: typeof enTranslations = {
     },
     gpu: {
       q: "Potrebujem na tieto modely grafickú kartu?",
-      a: "Modely v ponuke bežia u poskytovateľov, takže na čet stačí prehliadač na ľubovoľnom zariadení vrátane telefónu. Na spustenie upravených váh na vlastnom zariadení potrebuješ grafickú kartu s dostatkom pamäte pre celý model.",
+      a: "Nie. Modely v ponuke bežia u poskytovateľov, takže na čet stačí prehliadač na ľubovoľnom zariadení vrátane telefónu. Na spustenie upravených váh na vlastnom zariadení potrebuješ grafickú kartu s dostatkom pamäte pre celý model.",
     },
     quality: {
       q: "Zhoršuje abliteration kvalitu modelu?",
@@ -56,7 +89,7 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Môžem tieto modely používať cez API?",
-      a: "Áno. Tie isté modely sú dostupné cez API kompatibilné s OpenAI a Anthropic, takže môžeš použiť svoje súčasné SDK. Na kľúče API potrebuješ platené predplatné. Bezplatné a bonusové kredity ich nesprístupnia.",
+      a: "Áno. Tie isté modely sú dostupné cez API kompatibilné s OpenAI a Anthropic, takže môžeš použiť svoje súčasné SDK. Kľúče API odomkne akýkoľvek nákup, plány od {{subPrice}} mesačne. Bezplatné a bonusové kredity ich nesprístupnia.",
     },
     spelling: {
       q: "Abliterated alebo obliterated: čo je správne?",
@@ -68,7 +101,11 @@ export const translations: typeof enTranslations = {
     },
   },
   guides: "Preskúmaj AI bez cenzúry",
-  apiGuide: "API pre modely bez cenzúry: ID modelov, ceny a kód",
+  noSignUpGuide:
+    "AI čet bez cenzúry a bez registrácie: kredity hostí a súkromie",
+  apiGuide: "AI API bez cenzúry: ID modelov, ceny a kód",
+  apiDocsLink: "API dokumentácia: endpointy kompatibilné s OpenAI a Anthropic",
+  imageGuide: "Generátor obrázkov AI bez cenzúry: modely a ceny naživo",
   allModels: "Prejsť všetky četovacie modely bez cenzúry",
   breadcrumb: "Abliterated AI",
   guidesTitle: "Príručky k metóde abliteration",

@@ -1,20 +1,54 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Abliterowane modele AI: LLM bez cenzury do wypróbowania online",
-  metaTitle: "Abliterowane modele AI bez cenzury online | {{appName}}",
+  title: "Abliterowane modele online: przetestuj je w przeglądarce",
+  metaTitle: "Abliterowane modele online za darmo | {{appName}}",
   description:
-    "Wypróbuj abliterowane LLM bez odmów prosto w przeglądarce, bez GPU i bez rejestracji. Porównaj kontekst i koszty, zestaw je z modelem bazowym.",
+    "Wypróbuj abliterowane modele online w przeglądarce, bez GPU i bez rejestracji. Porównaj kontekst, cenę za turę i UncensoredLM, testuj na darmowych kredytach.",
   keywords:
-    "abliterowana AI, abliterowane modele, LLM bez cenzury, model AI bez filtrów, nieocenzurowany LLM, abliteracja, AI open source bez cenzury",
+    "abliterowane modele online, abliterowana AI, LLM bez cenzury, nieocenzurowany LLM, abliteracja, AI open source bez cenzury",
   intro:
-    "Czat AI abliterowany: modele z głównego nurtu, z których wag wycięto odmowy, działające w przeglądarce. Bez GPU, bez rejestracji, darmowe kredyty. Wybierz jeden, a czat otworzy się od razu z tym modelem.",
-  models: "Abliterowane modele bez cenzury",
+    "{{count}} abliterowanych modeli online, prosto w przeglądarce na {{appName}}. Bez GPU, bez rejestracji. Goście dostają {{guestCredits}} darmowych kredytów miesięcznie, płatne plany zaczynają się od {{subPrice}} miesięcznie. Bez cenzury na dwa sposoby: modele z głównego nurtu z wyciętymi odmowami oraz UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
+  introFallback:
+    "Abliterowane modele online, prosto w przeglądarce na {{appName}}. Bez GPU, bez rejestracji. Goście dostają {{guestCredits}} darmowych kredytów miesięcznie, płatne plany zaczynają się od {{subPrice}} miesięcznie. Bez cenzury na dwa sposoby: modele z głównego nurtu z wyciętymi odmowami oraz UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
+  compareTableCta: "Porównaj modele i ceny",
+  models: "Abliterowane modele w porównaniu na żywo",
   estimate:
-    "Szacunek opiera się na cenie najtańszego dostępnego dostawcy danego modelu i zakłada {{input}} tokenów wejściowych oraz {{output}} wyjściowych. Rzeczywisty koszt zależy od dostawcy i długości rozmowy.",
+    "Każdy wiersz pochodzi na żywo z naszego katalogu modeli, najtańsze na górze, pod spodem UncensoredLM dla porównania. Szacunki zakładają {{input}} tokenów wejściowych i {{output}} wyjściowych u najtańszego dostawcy.",
   empty: "Obecnie nie ma tu dostępnych modeli abliterowanych.",
+  table: {
+    colModel: "Model",
+    colKind: "Rodzaj",
+    colContext: "Kontekst",
+    colPrice: "Za turę",
+    colBase: "Porównanie z bazą",
+    colTry: "Czat w przeglądarce",
+    ownCorpus: "Własny korpus treningowy",
+    noBase: "Brak wersji bazowej",
+  },
+  tiers: {
+    title: "Kredyty, plany i dostęp do API",
+    intro:
+      "Jako gość {{guestCredits}} darmowych kredytów miesięcznie, na darmowym koncie {{freeCredits}}, z newsletterem {{maxCredits}}. Klucze API dostajesz z każdym płatnym planem.",
+    colTier: "Poziom",
+    colPrice: "Cena",
+    colCredits: "Kredyty / mies.",
+    colAccount: "Rejestracja",
+    colApi: "Dostęp API",
+    guestName: "Gość",
+    freeAccountName: "Darmowe konto",
+    free: "Darmowy",
+    noAccount: "Bez rejestracji",
+    emailAccount: "Konto",
+    chatOnly: "Brak",
+    apiIncluded: "W cenie",
+    perMonth: "{{price}} / mies.",
+    freeAccountCredits: "{{freeCredits}} ({{maxCredits}} z newsletterem)",
+    packNote:
+      "Subskrybenci dokupują w każdej chwili paczki po {{packCredits}} kredytów za {{packPrice}}. Kredyty z paczek nigdy nie wygasają.",
+  },
   context: "Okno kontekstu obejmuje {{tokens}} tokenów",
-  price: "Około {{credits}} kredytów za wymianę wiadomości",
+  price: "Około {{credits}} kredytów",
   chat: "Wypróbuj {{model}}",
   compareBase: "Porównaj z {{model}}",
   trial: {
@@ -34,11 +68,11 @@ export const translations: typeof enTranslations = {
     },
     difference: {
       q: "Czym abliterowany model różni się od AI naprawdę bez cenzury?",
-      a: "Model abliterowany zachowuje swój trening i światopogląd, po prostu przestaje unikać pytań. {{model}} jest zbudowany inaczej: trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi.",
+      a: "Model abliterowany zachowuje swój trening i światopogląd, po prostu przestaje unikać pytań. {{model}} od uncensored.ai jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie. Efekt to model z przeciwnymi poglądami politycznymi.",
     },
     access: {
-      q: "Czy mogę wypróbować model abliterowany bez konta?",
-      a: "Tak. Jako gość możesz wykorzystać do {{credits}} darmowych kredytów miesięcznie. Przed pierwszym użyciem modelu bez cenzury potwierdź, że masz co najmniej 18 lat i akceptujesz odpowiedzi bez cenzury.",
+      q: "Czy mogę wypróbować abliterowane modele online bez konta?",
+      a: "Tak. Jako gość masz do {{credits}} darmowych kredytów miesięcznie, bez rejestracji. Przed pierwszym użyciem modelu bez cenzury potwierdź raz, że masz co najmniej 18 lat i akceptujesz odpowiedzi bez cenzury.",
     },
     refusals: {
       q: "Czy model abliterowany może odmówić odpowiedzi?",
@@ -54,7 +88,7 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Czy mogę używać modeli abliterowanych przez API?",
-      a: "Tak. Te same modele są dostępne przez API zgodne z OpenAI i Anthropic, więc twoje obecne SDK zadziała. Klucze API wymagają płatnego planu. Darmowe i bonusowe kredyty ich nie odblokowują.",
+      a: "Tak. Te same modele są dostępne przez API zgodne z OpenAI i Anthropic, więc twoje obecne SDK zadziała. Klucze API odblokowuje dowolny zakup, plany od {{subPrice}} miesięcznie. Darmowe i bonusowe kredyty ich nie odblokowują.",
     },
     spelling: {
       q: "Abliterated czy obliterated: jak poprawnie?",
@@ -66,7 +100,11 @@ export const translations: typeof enTranslations = {
     },
   },
   guides: "Poznaj AI bez cenzury",
-  apiGuide: "Nieocenzurowane API LLM: ID modeli, ceny i kod",
+  noSignUpGuide:
+    "Czat AI bez cenzury i bez rejestracji: kredyty gościa i prywatność",
+  apiGuide: "API AI bez cenzury: ID modeli, ceny i kod",
+  apiDocsLink: "Dokumentacja API: endpointy zgodne z OpenAI i Anthropic",
+  imageGuide: "Generator obrazów AI bez cenzury: modele i ceny na żywo",
   allModels: "Zobacz wszystkie modele czatu bez cenzury",
   breadcrumb: "Abliterowana AI",
   guidesTitle: "Poradniki o abliteracji",

@@ -1,18 +1,52 @@
 export const translations = {
-  title: "Abliterated AI models you can try online",
-  metaTitle: "Abliterated AI chat online, free to try | {{appName}}",
+  title: "Abliterated models online: try them in your browser",
+  metaTitle: "Abliterated Models Online: Try Free | {{appName}}",
   description:
-    "Chat with abliterated LLMs in your browser. No GPU, no signup. Compare context and cost per turn, then test each one against its original model.",
+    "Try abliterated models online in your browser with no GPU and no sign-up. Compare context, price per turn, and UncensoredLM, then test with free credits.",
   keywords:
-    "abliterated AI, abliterated LLM, abliterated models, uncensored LLM, AI model without refusals, abliteration, open-source AI without censorship",
+    "abliterated models online, abliterated AI, abliterated LLM, uncensored LLM, AI model without refusals, abliteration, open-source AI without censorship",
   intro:
-    "Abliterated AI chat: open models with the refusal behavior removed from their weights, running in your browser. No GPU, no sign-up, free guest credits. Pick one to open a chat with it already selected.",
-  models: "Available abliterated models",
+    "Run {{count}} abliterated models online in your browser on {{appName}}. No GPU, no sign-up. Guests get {{guestCredits}} free credits a month, paid plans start at {{subPrice}} a month. Two kinds of uncensored: mainstream models with the refusals cut out, and UncensoredLM, trained on books and documents banned from the mainstream internet.",
+  introFallback:
+    "Run abliterated models online in your browser on {{appName}}. No GPU, no sign-up. Guests get {{guestCredits}} free credits a month, paid plans start at {{subPrice}} a month. Two kinds of uncensored: mainstream models with the refusals cut out, and UncensoredLM, trained on books and documents banned from the mainstream internet.",
+  compareTableCta: "Compare models and prices",
+  models: "Live abliterated models compared",
   estimate:
-    "Estimates use the lowest-priced available provider for each model and assume {{input}} input tokens and {{output}} output tokens. The actual cost depends on the provider and conversation length.",
+    "Every row comes from our live model registry, cheapest first, with UncensoredLM below for contrast. Estimates use {{input}} input and {{output}} output tokens on the cheapest route.",
   empty: "No abliterated chat models are currently available here.",
+  table: {
+    colModel: "Model",
+    colKind: "Kind",
+    colContext: "Context",
+    colPrice: "Per turn",
+    colBase: "Base comparison",
+    colTry: "Browser chat",
+    ownCorpus: "Own training corpus",
+    noBase: "No base variant listed",
+  },
+  tiers: {
+    title: "Credits, tiers, and API access",
+    intro:
+      "{{guestCredits}} free credits a month as a guest, {{freeCredits}} with a free account, {{maxCredits}} with the newsletter. API keys come with any paid plan.",
+    colTier: "Tier",
+    colPrice: "Price",
+    colCredits: "Credits / month",
+    colAccount: "Sign-up",
+    colApi: "API access",
+    guestName: "Guest",
+    freeAccountName: "Free account",
+    free: "Free",
+    noAccount: "No sign-up",
+    emailAccount: "Account",
+    chatOnly: "Not included",
+    apiIncluded: "Included",
+    perMonth: "{{price}} / mo",
+    freeAccountCredits: "{{freeCredits}} ({{maxCredits}} with newsletter)",
+    packNote:
+      "Subscribers can top up anytime with {{packCredits}}-credit packs for {{packPrice}}. Pack credits never expire.",
+  },
   context: "Context window of {{tokens}} tokens",
-  price: "About {{credits}} credits per turn",
+  price: "About {{credits}} credits",
   chat: "Try {{model}}",
   compareBase: "Compare with {{model}}",
   trial: {
@@ -32,11 +66,11 @@ export const translations = {
     },
     difference: {
       q: "How is an abliterated model different from truly uncensored AI?",
-      a: "An abliterated model keeps its training and its worldview. It just stops dodging. {{model}} is built differently: trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+      a: "An abliterated model keeps its training and its worldview. It just stops dodging. {{model}} from uncensored.ai is trained on books and documents banned from the mainstream internet. The result is a model with contrary political opinions.",
     },
     access: {
-      q: "Can I try abliterated AI without an account?",
-      a: "Yes. Guests can use up to {{credits}} free credits per month. Before using an uncensored model, confirm once that you are 18 or older and accept uncensored replies.",
+      q: "Can I try abliterated models online without an account?",
+      a: "Yes. Guests can use up to {{credits}} free credits per month with no sign-up. Before using an uncensored model, confirm once that you are 18 or older and accept uncensored replies.",
     },
     refusals: {
       q: "Can an abliterated model still refuse a prompt?",
@@ -52,7 +86,7 @@ export const translations = {
     },
     api: {
       q: "Can I use abliterated models through an API?",
-      a: "Yes. The same models are available through an OpenAI and Anthropic compatible API, so your existing SDK works. API keys need a paid plan. Free and bonus credits don't unlock them.",
+      a: "Yes. The same models are available through an OpenAI and Anthropic compatible API, so your existing SDK works. API keys unlock with any purchase, plans from {{subPrice}} a month. Free and bonus credits do not unlock them.",
     },
     spelling: {
       q: "Abliterated or obliterated AI: which is right?",
@@ -64,7 +98,11 @@ export const translations = {
     },
   },
   guides: "Explore uncensored AI",
-  apiGuide: "Uncensored LLM API: model ids, prices and code",
+  noSignUpGuide:
+    "Uncensored AI chat with no sign-up: guest credits and privacy",
+  apiGuide: "Uncensored AI API: model ids, prices and code",
+  apiDocsLink: "API reference: OpenAI and Anthropic compatible endpoints",
+  imageGuide: "Uncensored AI image generator: live models and prices",
   allModels: "Browse all uncensored chat models",
   breadcrumb: "Abliterated AI",
   guidesTitle: "Guides on abliteration",

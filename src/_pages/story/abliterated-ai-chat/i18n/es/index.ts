@@ -1,20 +1,54 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Modelos de IA abliterados: LLM sin censura para probar en línea",
-  metaTitle: "Chat de IA abliterada online, gratis | {{appName}}",
+  title: "Modelos abliterados online: pruébalos en tu navegador",
+  metaTitle: "Modelos abliterados online: pruébalos gratis | {{appName}}",
   description:
-    "Prueba LLM abliterados, sin rechazos, directamente en el navegador, sin GPU y sin registro. Compara contexto y costo, y enfréntalos al modelo original.",
+    "Modelos abliterados online en tu navegador, sin GPU y sin registro. Compara contexto, precio por turno y UncensoredLM, y empieza con créditos gratis.",
   keywords:
-    "IA abliterada, modelos abliterados, LLM sin censura, modelo de IA sin filtros, ablación de rechazos, IA de código abierto sin censura",
+    "modelos abliterados online, IA abliterada, LLM sin censura, ablación de rechazos, IA de código abierto sin censura",
   intro:
-    "Chat de IA abliterada: modelos convencionales a los que se les quitó el rechazo de los pesos, en tu navegador. Sin GPU, sin registro y con créditos gratis. Elige uno y el chat se abre con ese modelo ya seleccionado.",
-  models: "Modelos abliterados sin censura",
+    "Usa {{count}} modelos abliterados online desde tu navegador en {{appName}}. Sin GPU, sin registro. Los invitados reciben {{guestCredits}} créditos gratis al mes y los planes de pago empiezan en {{subPrice}} al mes. Dos formas de IA sin censura: modelos convencionales a los que se les quitaron los rechazos, y UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional.",
+  introFallback:
+    "Usa modelos abliterados online desde tu navegador en {{appName}}. Sin GPU, sin registro. Los invitados reciben {{guestCredits}} créditos gratis al mes y los planes de pago empiezan en {{subPrice}} al mes. Dos formas de IA sin censura: modelos convencionales a los que se les quitaron los rechazos, y UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional.",
+  compareTableCta: "Comparar modelos y precios",
+  models: "Modelos abliterados disponibles, comparados",
   estimate:
-    "Cada estimación usa el proveedor disponible más económico para ese modelo y parte de {{input}} tokens de entrada y {{output}} de salida. El costo real depende del proveedor y de la longitud de la conversación.",
+    "Cada fila sale de nuestro catálogo de modelos actualizado, del más barato al más caro, con UncensoredLM al final para comparar. Las estimaciones usan {{input}} tokens de entrada y {{output}} de salida en la ruta más barata.",
   empty: "Por ahora no hay modelos de chat abliterados disponibles aquí.",
+  table: {
+    colModel: "Modelo",
+    colKind: "Tipo",
+    colContext: "Contexto",
+    colPrice: "Por turno",
+    colBase: "Comparar con la base",
+    colTry: "Chat en el navegador",
+    ownCorpus: "Corpus de entrenamiento propio",
+    noBase: "Sin modelo base indicado",
+  },
+  tiers: {
+    title: "Créditos, planes y acceso a la API",
+    intro:
+      "{{guestCredits}} créditos gratis al mes como invitado, {{freeCredits}} con una cuenta gratis y {{maxCredits}} con el boletín. Las claves API vienen con cualquier plan de pago.",
+    colTier: "Nivel",
+    colPrice: "Precio",
+    colCredits: "Créditos / mes",
+    colAccount: "Registro",
+    colApi: "Acceso API",
+    guestName: "Invitado",
+    freeAccountName: "Cuenta gratis",
+    free: "Gratis",
+    noAccount: "Sin registro",
+    emailAccount: "Cuenta",
+    chatOnly: "No incluido",
+    apiIncluded: "Incluido",
+    perMonth: "{{price}} / mes",
+    freeAccountCredits: "{{freeCredits}} ({{maxCredits}} con boletín)",
+    packNote:
+      "Los suscriptores pueden recargar cuando quieran con paquetes de {{packCredits}} créditos por {{packPrice}}. Los créditos de los paquetes no caducan nunca.",
+  },
   context: "Ventana de contexto de {{tokens}} tokens",
-  price: "Unos {{credits}} créditos por intercambio",
+  price: "Unos {{credits}} créditos",
   chat: "Prueba {{model}}",
   compareBase: "Comparar con {{model}}",
   trial: {
@@ -34,11 +68,11 @@ export const translations: typeof enTranslations = {
     },
     difference: {
       q: "¿En qué se diferencia un modelo abliterado de una IA realmente sin censura?",
-      a: "Un modelo abliterado conserva su entrenamiento y su visión del mundo: solo deja de esquivar preguntas. {{model}} está hecho de otra forma: entrenado con libros y documentos prohibidos en el internet convencional. El resultado es un modelo con opiniones políticas contrarias.",
+      a: "Un modelo abliterado conserva su entrenamiento y su visión del mundo: solo deja de esquivar preguntas. {{model}}, de uncensored.ai, está entrenado con libros y documentos prohibidos en el internet convencional. El resultado es un modelo con opiniones políticas contrarias.",
     },
     access: {
-      q: "¿Puedo probar un modelo abliterado sin tener cuenta?",
-      a: "Sí. Como visitante puedes usar hasta {{credits}} créditos gratuitos al mes. Antes de usar un modelo sin censura, confirma una sola vez que tienes al menos 18 años y aceptas respuestas sin censura.",
+      q: "¿Puedo probar modelos abliterados online sin cuenta?",
+      a: "Sí. Como invitado puedes usar hasta {{credits}} créditos gratis al mes, sin registrarte. Antes de usar un modelo sin censura, confirma una sola vez que tienes al menos 18 años y que aceptas respuestas sin censura.",
     },
     refusals: {
       q: "¿Un modelo abliterado aún puede rechazar una solicitud?",
@@ -54,7 +88,7 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "¿Puedo usar modelos abliterados por API?",
-      a: "Sí. Los mismos modelos están disponibles en una API compatible con OpenAI y Anthropic, así que tu SDK actual funciona. Las claves de API necesitan un plan de pago. Los créditos gratis y de bonificación no las desbloquean.",
+      a: "Sí. Los mismos modelos están disponibles en una API compatible con OpenAI y Anthropic, así que tu SDK actual funciona. Cualquier compra desbloquea las claves API, con planes desde {{subPrice}} al mes. Los créditos gratis y de bonificación no las desbloquean.",
     },
     spelling: {
       q: "¿Abliterated u obliterated? ¿Cuál es correcto?",
@@ -66,7 +100,13 @@ export const translations: typeof enTranslations = {
     },
   },
   guides: "Explora la IA sin censura",
-  apiGuide: "API de LLM sin censura: IDs, precios y código",
+  noSignUpGuide:
+    "Chat de IA sin censura y sin registro: créditos de invitado y privacidad",
+  apiGuide: "API de IA sin censura: IDs, precios y código",
+  apiDocsLink:
+    "Referencia de la API: endpoints compatibles con OpenAI y Anthropic",
+  imageGuide:
+    "Generador de imágenes IA sin censura: modelos y precios actuales",
   allModels: "Explora todos los modelos de chat sin censura",
   breadcrumb: "IA abliterada",
   guidesTitle: "Guías sobre la ablación",
