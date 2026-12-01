@@ -293,7 +293,7 @@ function missingPriceEvidence(
 }
 
 class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
-  private pricedStreamHost?: ReturnType<typeof fetchOpenUncensoredPricedHost>;
+  private streamHostQuote?: ReturnType<typeof fetchOpenUncensoredPricedHost>;
   private readonly hostPrices = new Map<
     string,
     ReturnType<OpenUncensoredChatModel["lookupHostPrice"]>
@@ -476,7 +476,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       inputTokens - cachedInputTokens,
       cache.cacheWriteTokens,
     );
-    const quoted = await this.pricedStreamHost;
+    const quote = await this.streamHostQuote;
+    const quoted = quote?.status === "found" ? quote : undefined;
     const pinnedRates =
       quoted &&
       attempt.pinnedHost === quoted.rates.name &&
@@ -608,6 +609,20 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     );
     this.hostPrices.set(key, lookup);
     return lookup;
+  }
+
+  private getStreamHostQuote(): ReturnType<typeof fetchOpenUncensoredPricedHost> {
+    this.streamHostQuote ??= fetchOpenUncensoredPricedHost(
+      this.modelId,
+      this.fetchImpl,
+    ).then((quote) => {
+      if (quote.status !== "found") {
+        // Let the next step recover from a temporary catalog failure.
+        this.streamHostQuote = undefined;
+      }
+      return quote;
+    });
+    return this.streamHostQuote;
   }
 
   private priceUsage(
@@ -773,16 +788,12 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
 
   override async doStream(options: CallOptions): Promise<StreamResult> {
     this.attempts.beginCall();
-    if (
+    const quote =
       this.listedRoute?.providerModel === this.modelId &&
       MODELS_REQUIRING_PRICED_HOST.has(this.modelId)
-    ) {
-      this.pricedStreamHost ??= fetchOpenUncensoredPricedHost(
-        this.modelId,
-        this.fetchImpl,
-      );
-    }
-    const quoted = await this.pricedStreamHost;
+        ? await this.getStreamHostQuote()
+        : undefined;
+    const quoted = quote?.status === "found" ? quote : undefined;
     const result = await super.doStream(
       quoted
         ? {
@@ -935,6 +946,10 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                 : (lookup?.catalogModel ?? null),
               responseModelLookup: lookup?.responseModelLookup ?? null,
               quotedHost: quoted?.rates.name ?? null,
+              quoteStatus: quote?.status ?? null,
+              ...(quote?.status === "catalog-unavailable"
+                ? { quoteCatalogFailure: { ...quote.catalogFailure } }
+                : {}),
               hostAttribution: agreedRates
                 ? "agreed-route"
                 : hostPrice

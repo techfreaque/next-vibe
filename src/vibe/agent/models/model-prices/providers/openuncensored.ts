@@ -207,10 +207,20 @@ async function fetchModelCatalog(
 export async function fetchOpenUncensoredPricedHost(
   providerModel: string,
   fetchImpl: typeof globalThis.fetch,
-): Promise<{ rates: PricedHost; upstreamModel: string | null } | undefined> {
+): Promise<
+  | { status: "found"; rates: PricedHost; upstreamModel: string | null }
+  | { status: "catalog-unavailable"; catalogFailure: CatalogFailure }
+  | { status: "model-unavailable" | "no-eligible-tariff" }
+> {
   const lookup = await fetchModelCatalog(providerModel, fetchImpl);
-  if (!lookup.ok || lookup.model.available === false) {
-    return undefined;
+  if (!lookup.ok) {
+    return {
+      status: "catalog-unavailable",
+      catalogFailure: lookup.catalogFailure,
+    };
+  }
+  if (lookup.model.available === false) {
+    return { status: "model-unavailable" };
   }
   const hosts = (lookup.model.providers ?? []).filter(
     (host): host is OpenUncensoredHost =>
@@ -218,8 +228,9 @@ export async function fetchOpenUncensoredPricedHost(
   );
   const rates = cheapestServingHost(hosts);
   return rates === undefined
-    ? undefined
+    ? { status: "no-eligible-tariff" }
     : {
+        status: "found",
         rates,
         upstreamModel:
           hosts.find((host) => host.name === rates.name)?.upstream_model ??

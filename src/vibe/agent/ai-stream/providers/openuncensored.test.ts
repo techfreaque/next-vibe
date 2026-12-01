@@ -584,6 +584,93 @@ describe("OpenUncensored chat model", () => {
     } : { billingBasis: "token_price", upstreamCostUsd: 0 });
   });
 
+  it("retries a failed routing quote on the next stream step", async () => {
+    if (!BILLING_ROUTE) {
+      expect.unreachable("missing OpenUncensored GLM 5.3 route");
+    }
+    const modelId = BILLING_ROUTE.providerModel;
+    const seen: SeenRequest[] = [];
+    const chunks = [
+      { choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: "stop" }] },
+      { choices: [], usage: USAGE },
+    ];
+    const body = chunks
+      .map((part) => `data: ${JSON.stringify(part)}\n\n`)
+      .join("");
+    let catalogRequests = 0;
+    const provider = createOpenUncensored(
+      logger,
+      fakeFetch(seen, ({ url }) => {
+        if (url.endsWith("/chat/completions")) {
+          return new Response(`${body}data: [DONE]\n\n`, {
+            headers: {
+              "content-type": "text/event-stream",
+              "x-ou-provider": "openuncensored",
+            },
+          });
+        }
+        catalogRequests += 1;
+        if (catalogRequests === 1) {
+          return new Response(null, { status: 503 });
+        }
+        return Response.json({
+          id: modelId,
+          providers: [
+            {
+              name: "uncensuredai",
+              status: "online",
+              pricing: {
+                input_per_mtok: 0.39,
+                output_per_mtok: 1.32,
+                cache_read_per_mtok: 0.15,
+              },
+            },
+            {
+              name: "refuseless",
+              status: "online",
+              pricing: { input_per_mtok: 1, output_per_mtok: 2 },
+            },
+          ],
+        });
+      }),
+      undefined,
+      BILLING_ROUTE,
+    );
+    const model = provider.chat(modelId);
+    const first = streamText({ model, prompt: "Hi" });
+    expect(await first.text).toBe("Hi");
+    expect(readStepUpstreamCost(await first.providerMetadata)).toMatchObject({
+      costUsd: null,
+      reportedUsage: {
+        hostPriceStatus: "router-name-unlisted",
+        quoteStatus: "catalog-unavailable",
+        quoteCatalogFailure: { stage: "http", httpStatus: 503 },
+      },
+    });
+
+    for (const prompt of ["Again", "Third"]) {
+      const step = streamText({ model, prompt });
+      expect(await step.text).toBe("Hi");
+      expect(readStepUpstreamCost(await step.providerMetadata)).toMatchObject({
+        costUsd: expect.closeTo(
+          ((12 * 0.39 + 3 * 1.32) * 1.2) / 1_000_000,
+          12,
+        ),
+        provider: "uncensuredai",
+        reportedUsage: { quoteStatus: "found" },
+      });
+    }
+
+    const calls = seen.filter(({ url }) => url.endsWith("/chat/completions"));
+    expect(calls).toHaveLength(3);
+    for (const request of calls.slice(1)) {
+      expect(JSON.parse(String(request.body))).toMatchObject({
+        routing: { only: ["uncensuredai"], allow_fallbacks: false },
+      });
+    }
+    expect(catalogRequests).toBe(3);
+  });
+
   it("uses a reported stream cost even without tariff or usage", async () => {
     const body = [
       { choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: "stop" }] },
