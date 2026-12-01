@@ -2,7 +2,7 @@ export const translations = {
   meta: {
     title: "Uncensored AI Image Generator & Pricing | {{appName}}",
     description:
-      "{{uncensoredCount}} uncensored AI image generators next to Flux, Seedream, GPT Image and Recraft: {{modelCount}} models, real price per image, no blur. Edit your own photos too.",
+      "{{uncensoredCount}} uncensored AI image models next to Flux, Seedream, GPT Image and Recraft: {{modelCount}} models, real price per image, no blur. Edit photos too.",
     category: "Model Comparison",
     imageAlt: "{{appName}}: uncensored AI image generators compared",
     keywords:
@@ -12,13 +12,13 @@ export const translations = {
     backToBlog: "Back to Blog",
     category: "Model Comparison",
     readTime: "8 min read",
-    title: "Uncensored AI image generators. Real prices, no blur.",
+    title: "Uncensored AI image generator: live models and prices",
     subtitle:
       "{{modelCount}} image models from {{labCount}} labs on one balance, {{uncensoredCount}} of them uncensored. What each one does, what it costs per image, and where it falls short.",
   },
   intro: {
-    lead: "You typed a normal prompt. The image came back blurred, cropped or refused. A figure study, a horror cover, a scene from your own novel. Mainstream image generators filter for the most cautious user on earth, and you pay a monthly fee for the privilege.",
-    p2: "{{appName}} runs {{modelCount}} image models from {{labCount}} labs, {{uncensoredCount}} of them uncensored, all on one credit balance. Below: which models are truly uncensored, every model side by side with its filter level and real price per image, the picks per job, and how to make or edit an image straight from a chat.",
+    lead: "{{appName}} runs {{uncensoredCount}} uncensored AI image models next to {{openCount}} open and {{mainstreamCount}} mainstream ones, from {{uncensoredPrice}} per uncensored image. No blur. Try them in your browser with {{guestCredits}} free guest credits a month and no sign-up, or call the same models over the /v1 image API with any plan from {{subPrice}} a month. For chat, the same balance runs abliterated models and UncensoredLM, trained on books and documents banned from the mainstream internet.",
+    p2: "Below: which image models are truly uncensored, every live model side by side with its filter level and real price per image, the picks per job, and how to make or edit an image from a chat or the image generator page.",
   },
   exists: {
     title: "Is there an uncensored AI image generator?",
@@ -181,9 +181,13 @@ export const translations = {
     },
     api: {
       q: "Can I generate images through the API?",
-      a: "The {{appName}} API covers chat models in the OpenAI and Anthropic formats. Image generation runs in the chat and on the image generator page.",
+      a: "Yes. The OpenAI-compatible API serves the same image models on POST /v1/images/generations and POST /v1/images/edits, uncensored ones included after a one-time 18+ confirmation. Any purchase unlocks API keys, plans from {{subPrice}} a month.",
     },
-    videoLink: "Compare the AI video generators",
+    videoLink: "Uncensored AI video generator? Compare every video model",
+    abliteratedLink: "Abliterated models online: try them in your browser",
+    noSignUpLink: "Uncensored AI chat with no sign-up: guest credits",
+    apiLink: "Uncensored AI API: OpenAI and Anthropic compatible",
+    faqLink: "Uncensored AI FAQ: straight answers",
     chatLink: "Read the guide to every uncensored chat model",
   },
   partners: {

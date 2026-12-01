@@ -2,26 +2,26 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generátory obrázkov bez cenzúry a ich ceny | {{appName}}",
+    title: "Obrázky AI bez cenzúry: modely a ceny | {{appName}}",
     description:
-      "Modely na obrázky ({{modelCount}}), z toho bez cenzúry ({{uncensoredCount}}), vedľa Flux, Seedream, GPT Image a Recraft. Ceny za obrázok aj úpravy vlastných fotiek.",
+      "Obrazové modely bez cenzúry ({{uncensoredCount}}) vedľa Flux, Seedream, GPT Image a Recraft: {{modelCount}} modelov, skutočná cena za obrázok, bez rozmazania.",
     category: "Porovnanie modelov",
     imageAlt:
       "{{appName}}: porovnanie necenzurovaných generátorov obrázkov s AI",
     keywords:
-      "necenzurovaný generátor obrázkov AI, generovanie obrázkov bez obmedzení, AI obrázky bez filtra, obrázky pre dospelých vytvorené AI, necenzurovaná úprava obrázkov, Chroma, Lustify, Qwen Edit Uncensored, FLUX.3, Seedream 5.5, GPT Image, Recraft, cena AI za obrázok, najlacnejší generátor obrázkov AI, {{appName}}",
+      "necenzurovaný generátor obrázkov AI, generátor obrázkov AI bez cenzúry, generovanie obrázkov bez obmedzení, AI obrázky bez filtra, obrázky pre dospelých vytvorené AI, necenzurovaná úprava obrázkov, Chroma, Lustify, Qwen Edit Uncensored, FLUX.3, Seedream 5.5, GPT Image, Recraft, cena AI za obrázok, najlacnejší generátor obrázkov AI, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
     category: "Porovnanie modelov",
     readTime: "8 min čítania",
-    title: "Generátory obrázkov bez cenzúry. Ceny za obrázok.",
+    title: "Generátor obrázkov AI bez cenzúry: modely a ceny naživo",
     subtitle:
       "Modely na obrázky ({{modelCount}}) od vývojárov ({{labCount}}). Z toho bez cenzúry ({{uncensoredCount}}). Jeden zostatok, prehľad možností, cien aj slabých stránok každého modelu.",
   },
   intro: {
-    lead: "Napíšeš obyčajné zadanie. Príde rozmazaný či orezaný obrázok, alebo ho generátor rovno odmietne. Štúdia postavy, hororová obálka, výjav z tvojho románu. Bežné generátory filtrujú všetko podľa najopatrnejšieho používateľa a ešte si za to berú mesačný poplatok.",
-    p2: "Na {{appName}} máš k dispozícii {{modelCount}} obrazových modelov od {{labCount}} tímov, z toho {{uncensoredCount}} bez cenzúry. Všetky čerpajú z rovnakých kreditov. Nižšie zistíš, ktoré modely sú naozaj bez cenzúry, porovnáš ich úroveň filtrovania, skutočnú cenu za obrázok aj výber podľa úlohy a uvidíš, ako obrázok vytvoriť alebo upraviť priamo v čete.",
+    lead: "{{appName}} má obrazové modely AI bez cenzúry ({{uncensoredCount}}) popri otvorených ({{openCount}}) a bežných ({{mainstreamCount}}), od {{uncensoredPrice}} za obrázok bez cenzúry. Bez rozmazania. Vyskúšaj ich v prehliadači s {{guestCredits}} kreditmi zadarmo mesačne, bez registrácie, alebo používaj tie isté modely cez obrázkové API /v1 s akýmkoľvek plánom od {{subPrice}} mesačne. V čete ten istý zostatok pokrýva abliterated modely a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
+    p2: "Nižšie: ktoré obrazové modely sú naozaj bez cenzúry, všetky modely vedľa seba s úrovňou filtra a skutočnou cenou za obrázok, výber podľa úlohy a ako vytvoríš alebo upravíš obrázok v čete či na stránke generátora obrázkov.",
   },
   exists: {
     title: "Existuje necenzurovaný generátor obrázkov s AI?",
@@ -184,9 +184,13 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Môžem vytvárať obrázky cez API?",
-      a: "API {{appName}} sprístupňuje četové modely vo formátoch OpenAI a Anthropic. Obrázky môžeš vytvárať v čete aj na stránke generátora.",
+      a: "Áno. API kompatibilné s OpenAI ponúka tie isté obrazové modely cez POST /v1/images/generations a POST /v1/images/edits, vrátane modelov bez cenzúry po jednorazovom potvrdení 18+. Kľúče API odomkne akýkoľvek nákup, plány od {{subPrice}} mesačne.",
     },
-    videoLink: "Porovnať generátory videa s AI",
+    videoLink: "Generátor videa AI bez cenzúry? Porovnanie všetkých modelov",
+    abliteratedLink: "Abliterated modely online: vyskúšaj ich v prehliadači",
+    noSignUpLink: "AI čet bez cenzúry a bez registrácie: kredity hostí",
+    apiLink: "AI API bez cenzúry: kompatibilné s OpenAI a Anthropic",
+    faqLink: "FAQ o AI bez cenzúry: priame odpovede",
     chatLink: "Prečítať si sprievodcu necenzurovanými četovými modelmi",
   },
   partners: {

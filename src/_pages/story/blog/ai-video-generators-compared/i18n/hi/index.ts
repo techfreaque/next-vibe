@@ -2,25 +2,25 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "AI वीडियो जनरेटर: Kling, Seedance, Veo | {{appName}}",
+    title: "अनसेंसर्ड AI वीडियो जनरेटर? लाइव मॉडल | {{appName}}",
     description:
-      "{{modelCount}} AI वीडियो जनरेटर की तुलना: Kling, Seedance, Veo 3.1, Sora 2, Wan 3.0, Hailuo। टेक्स्ट व इमेज से वीडियो, असली कीमतें, बिना वॉटरमार्क।",
+      "क्या कोई अनसेंसर्ड AI वीडियो जनरेटर है? ईमानदार जवाब, साथ में {{modelCount}} वीडियो मॉडल की तुलना: Kling, Seedance, Veo 3.1, Sora 2, Wan। असली कीमतें।",
     category: "मॉडल तुलना",
     imageAlt: "{{appName}}: AI वीडियो जनरेटर की आमने-सामने तुलना",
     keywords:
-      "बेस्ट AI वीडियो जनरेटर, AI वीडियो जनरेटर, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine video, Gemini Omni, Runway Gen-4.5, इमेज से वीडियो AI, टेक्स्ट से वीडियो AI, बिना वॉटरमार्क AI वीडियो जनरेटर, AI वीडियो जनरेटर प्रति सेकंड कीमत, {{appName}}",
+      "अनसेंसर्ड AI वीडियो जनरेटर, बेस्ट AI वीडियो जनरेटर, AI वीडियो जनरेटर, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine video, Gemini Omni, Runway Gen-4.5, इमेज से वीडियो AI, टेक्स्ट से वीडियो AI, बिना वॉटरमार्क AI वीडियो जनरेटर, AI वीडियो जनरेटर प्रति सेकंड कीमत, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
     category: "मॉडल तुलना",
     readTime: "10 मिनट का पढ़ना",
-    title: "{{modelCount}} AI वीडियो जनरेटर। एक बैलेंस। तुलना के साथ।",
+    title: "अनसेंसर्ड AI वीडियो जनरेटर? {{modelCount}} मॉडल की तुलना",
     subtitle:
-      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine और Gemini Omni। प्रति सेकंड असली कीमत, असली क्लिप लंबाई, फ़्रेम कंट्रोल और साउंड। शॉट के हिसाब से मॉडल चुनिए, फिर {{appName}} पर किसी भी चैट से बनाइए।",
+      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine और Gemini Omni। ईमानदार फ़िल्टर स्थिति, प्रति सेकंड असली कीमत, क्लिप लंबाई, फ़्रेम और साउंड।",
   },
   intro: {
-    lead: "हर लैब अपने मॉडल को बेस्ट AI वीडियो जनरेटर कहती है। हर एक को अपना ऐप, अपने क्रेडिट, अपना सब्सक्रिप्शन चाहिए। आपको चाहिए एक चीज़: काम के लिए सही क्लिप, ऐसी कीमत पर जो जनरेट दबाने से पहले दिखे।",
-    p2: "{{appName}} {{labCount}} लैब के {{modelCount}} वीडियो मॉडल एक क्रेडिट बैलेंस पर चलाता है: Veo, Sora, Kling, Seedance, Wan, Hailuo, Grok Imagine, Gemini Omni, Runway और बाकी। नीचे सब आमने-सामने हैं, सीधे हमारी लाइव मॉडल रजिस्ट्री से: इनपुट, फ़्रेम कंट्रोल, लंबाई, रेज़ोल्यूशन, साउंड और प्रति सेकंड असली कीमत। फिर काम के हिसाब से चुनाव, आमने-सामने मुकाबले, किसी भी चैट से क्लिप कैसे बनाएँ, और वे सीमाएँ जो लैंडिंग पेज पर कोई नहीं लिखता।",
+    lead: "{{appName}} पर आज कोई अनसेंसर्ड वीडियो मॉडल नहीं चलता, और हम इसका दिखावा नहीं करेंगे। {{labCount}} लैब के सभी {{modelCount}} वीडियो मॉडल अपनी लैब और प्रोवाइडर के फ़िल्टर के पीछे चलते हैं। क्लिप {{cheapestClipPrice}} से शुरू, हमारी तरफ़ से कोई वॉटरमार्क नहीं। इसी बैलेंस पर अनसेंसर्ड: {{uncensoredImageCount}} इमेज मॉडल और {{uncensoredChatCount}} चैट मॉडल, abliterated मॉडल से लेकर UncensoredLM तक, जिसे मुख्यधारा के इंटरनेट से प्रतिबंधित किताबों और दस्तावेज़ों पर ट्रेन किया गया है।",
+    p2: "नीचे: हमारी लाइव मॉडल रजिस्ट्री से हर वीडियो मॉडल साथ-साथ (इनपुट, फ़्रेम कंट्रोल, लंबाई, रेज़ोल्यूशन, साउंड और प्रति सेकंड असली कीमत), काम के हिसाब से चुनाव, आमने-सामने मुकाबले, चैट या वीडियो जनरेटर पेज से क्लिप बनाने का तरीका, और असली सीमाएँ।",
   },
   table: {
     title: "सभी {{modelCount}} वीडियो मॉडल, आमने-सामने",
@@ -205,8 +205,13 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "क्या अनसेंसर्ड AI वीडियो जनरेटर है?",
-      a: "यहाँ नहीं, और हम दिखावा नहीं करेंगे। {{appName}} का हर वीडियो मॉडल किसी मुख्यधारा लैब का है, उसके प्रोवाइडर के फ़िल्टर के पीछे। उनमें से कोई स्पष्ट कंटेंट नहीं बनाता। हमारे अनसेंसर्ड मॉडल चैट मॉडल हैं।",
+      a: "यहाँ नहीं, और हम इसका दिखावा नहीं करते। {{appName}} के सभी {{modelCount}} वीडियो मॉडल अपनी लैब और प्रोवाइडर के फ़िल्टर के पीछे चलते हैं। इसी बैलेंस पर अनसेंसर्ड जनरेशन के लिए हमारे {{uncensoredImageCount}} अनसेंसर्ड इमेज मॉडल या {{uncensoredChatCount}} अनसेंसर्ड चैट मॉडल (abliterated और UncensoredLM) आज़माएँ।",
     },
+    imageLink: "अनसेंसर्ड AI इमेज जनरेटर: लाइव मॉडल और कीमतें",
+    abliteratedLink: "Abliterated मॉडल ऑनलाइन: ब्राउज़र में आज़माएँ",
+    noSignUpLink: "बिना साइन-अप अनसेंसर्ड AI चैट: गेस्ट क्रेडिट",
+    apiLink: "अनसेंसर्ड AI API: OpenAI और Anthropic संगत",
+    faqLink: "अनसेंसर्ड AI FAQ: सीधे जवाब",
     modelsLink: "स्पेक्स और कीमतों के साथ सभी मॉडल देखें",
     pricingLink: "प्लान और कीमतें देखें",
   },

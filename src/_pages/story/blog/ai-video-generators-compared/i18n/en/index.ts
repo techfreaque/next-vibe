@@ -1,24 +1,24 @@
 export const translations = {
   meta: {
-    title: "AI Video Generators: Kling, Seedance, Veo | {{appName}}",
+    title: "Uncensored AI Video Generator? Live Models | {{appName}}",
     description:
-      "{{modelCount}} AI video generators compared: Kling vs Seedance, Veo 3.1 vs Sora 2, Wan 3.0, Hailuo. Text and image to video, real prices, no watermark from us.",
+      "Is there an uncensored AI video generator? The honest answer, plus {{modelCount}} video models compared: Kling, Seedance, Veo 3.1, Sora 2, Wan. Real prices.",
     category: "Model Comparison",
     imageAlt: "{{appName}}: AI video generators compared side by side",
     keywords:
-      "best AI video generator, AI video generator, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine video, Gemini Omni, Runway Gen-4.5, image to video AI, text to video AI, AI video generator without watermark, AI video generator price per second, {{appName}}",
+      "uncensored AI video generator, best AI video generator, AI video generator, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine video, Gemini Omni, Runway Gen-4.5, image to video AI, text to video AI, AI video generator without watermark, AI video generator price per second, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
     category: "Model Comparison",
     readTime: "10 min read",
-    title: "{{modelCount}} AI video generators. One balance. Compared.",
+    title: "Uncensored AI video generator? {{modelCount}} models compared",
     subtitle:
-      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine and Gemini Omni. Real price per second, real clip lengths, frame control and sound. Pick the model for the shot, then make it from any chat on {{appName}}.",
+      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine and Gemini Omni. Honest filter status, live price per second, clip lengths, frame control and sound.",
   },
   intro: {
-    lead: "Every lab calls its model the best AI video generator. Each one wants its own app, its own credits, its own subscription. You want one thing: the right clip for the job, at a price you see before you hit generate.",
-    p2: "{{appName}} runs {{modelCount}} video models from {{labCount}} labs on one credit balance: Veo, Sora, Kling, Seedance, Wan, Hailuo, Grok Imagine, Gemini Omni, Runway and more. Below, all of them side by side, straight from our live model registry: inputs, frame control, length, resolution, sound and the real price per second. Then the picks per job, the head-to-heads, how to make a clip from any chat, and the limits nobody puts on the landing page.",
+    lead: "No uncensored video model runs on {{appName}} today, and we won't pretend otherwise. All {{modelCount}} video models from {{labCount}} labs run behind their labs' and providers' filters. Clips start at {{cheapestClipPrice}}, with no watermark from us. Uncensored on the same balance: {{uncensoredImageCount}} image models and {{uncensoredChatCount}} chat models, from abliterated builds to UncensoredLM, trained on books and documents banned from the mainstream internet.",
+    p2: "Below: every live video model side by side from our registry (inputs, frame control, length, resolution, audio and real price per second), picks per job, head-to-heads, how to make a clip from a chat or the video generator page, and the honest limits.",
   },
   table: {
     title: "All {{modelCount}} video models, side by side",
@@ -204,8 +204,13 @@ export const translations = {
     },
     uncensored: {
       q: "Is there an uncensored AI video generator?",
-      a: "Not here, and we won't pretend otherwise. Every video model on {{appName}} is a mainstream lab's model behind its provider's filters. None of them makes explicit content. Our uncensored models are chat models.",
+      a: "Not here, and we won't pretend otherwise. All {{modelCount}} video models on {{appName}} run behind their labs' and providers' filters. For uncensored generation on the same balance, use our {{uncensoredImageCount}} uncensored image models or {{uncensoredChatCount}} uncensored chat models (abliterated builds plus UncensoredLM).",
     },
+    imageLink: "Uncensored AI image generator: live models and prices",
+    abliteratedLink: "Abliterated models online: try them in your browser",
+    noSignUpLink: "Uncensored AI chat with no sign-up: guest credits",
+    apiLink: "Uncensored AI API: OpenAI and Anthropic compatible",
+    faqLink: "Uncensored AI FAQ: straight answers",
     modelsLink: "Browse all models with specs and prices",
     pricingLink: "See plans and pricing",
   },

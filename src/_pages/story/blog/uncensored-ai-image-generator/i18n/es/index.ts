@@ -2,202 +2,206 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generadores de imágenes con IA sin censura | {{appName}}",
+    title: "Generador de imágenes IA sin censura: precios | {{appName}}",
     description:
-      "{{uncensoredCount}} generadores de imágenes con IA sin censura junto a Flux, Seedream, GPT Image y Recraft: {{modelCount}} modelos, precio real, sin desenfoque.",
+      "{{uncensoredCount}} modelos de imagen IA sin censura junto a Flux, Seedream, GPT Image y Recraft: {{modelCount}} modelos, precio real, sin desenfoque. Edita fotos también.",
     category: "Comparación de modelos",
-    imageAlt: "{{appName}} : generadores de imagen AI sin censura comparados",
+    imageAlt: "{{appName}}: generadores de imágenes IA sin censura comparados",
     keywords:
-      "sin censura AI generador de imagen, AI generador de imagen sin restricciones, AI generador de imagen sin filtro, NSFW AI generador de imagen, edición de imágenes sin censura, croma, lustificar, Qwen Editar sin censura, FLUX.3, Seedream 5.5, GPT Imagen, Recraft, AI generador de imagen precio por imagen, más barato AI generador de imagen, {{appName}}",
+      "generador de imágenes IA sin censura, generador de imágenes IA sin restricciones, generador de imágenes IA NSFW, edición de imágenes sin censura, Chroma, Lustify, Qwen Edit Uncensored, FLUX.3, Seedream 5.5, GPT Image, Recraft, precio por imagen IA, {{appName}}",
   },
   hero: {
-    backToBlog: "Volver al Blog",
+    backToBlog: "Volver al blog",
     category: "Comparación de modelos",
-    readTime: "8 min leer",
-    title:
-      "Generadores de imágenes con IA sin censura. Precios reales, sin difuminar nada.",
+    readTime: "8 min de lectura",
+    title: "Generador de imágenes IA sin censura: modelos y precios",
     subtitle:
-      "{{modelCount}} modelos de imágenes de {{labCount}} laboratorios, con un solo saldo. {{uncensoredCount}} funcionan sin censura. Descubre qué hace cada modelo, cuánto cuesta una imagen y qué límites tiene.",
+      "{{modelCount}} modelos de imagen de {{labCount}} laboratorios con un solo saldo, {{uncensoredCount}} de ellos sin censura. Qué hace cada uno, cuánto cuesta por imagen y dónde se queda corto.",
   },
   intro: {
-    lead: "Escribiste un aviso normal. La imagen volvió borrosa, agrietada o rechazada. Un estudio de figuras, una cubierta de horror, una escena de tu propia novela. Los generadores de imagen de corriente principal filtran para el usuario más cauteloso de la tierra, y pagas una cuota mensual por el privilegio.",
-    p2: "{{appName}} reúne {{modelCount}} modelos de imagen de {{labCount}} laboratorios, {{uncensoredCount}} de ellos sin censura, todo con un mismo saldo de créditos. Debajo: qué modelos son de verdad sin censura, todos cara a cara con su nivel de filtro y precio real por imagen, las recomendaciones por tarea y cómo crear o editar una imagen directo desde el chat.",
+    lead: "{{appName}} ofrece {{uncensoredCount}} modelos de imagen IA sin censura junto a {{openCount}} abiertos y {{mainstreamCount}} convencionales, desde {{uncensoredPrice}} por imagen sin censura. Sin desenfoque. Pruébalos en tu navegador con {{guestCredits}} créditos gratis de invitado al mes y sin registro, o usa los mismos modelos por la API de imágenes /v1 con cualquier plan desde {{subPrice}} al mes. Para el chat, el mismo saldo da acceso a modelos abliterados y a UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional.",
+    p2: "Abajo: qué modelos de imagen son de verdad sin censura, todos los modelos disponibles lado a lado con su nivel de filtro y su precio real por imagen, la mejor opción para cada tarea y cómo crear o editar una imagen desde un chat o desde la página del generador de imágenes.",
   },
   exists: {
-    title: "¿Hay un generador de imagen AI sin censura?",
+    title: "¿Existe un generador de imágenes IA sin censura?",
     intro:
-      "Si. {{uncensoredCount}} de ellos corren aquí, servido por Venice.ai sin borrón y sin rechazos. Dos hacen imágenes del texto, dos editan una imagen que les das.",
+      "Sí. Aquí funcionan {{uncensoredCount}}, servidos por Venice.ai, sin desenfoque y sin rechazos. Dos crean imágenes a partir de texto y dos editan una imagen que tú les das.",
     models: {
       lustify:
-        "Imagenes de adultos fotorreales. Construido para cuerpos y piel. Debilidad en texto en imágenes y escenas complejas.",
+        "Imágenes fotorrealistas para adultos. Hecho para cuerpos y piel. Flojo con el texto dentro de la imagen y con escenas complejas.",
       chroma:
-        "Pesos abiertos, reentrenado sin censura. Prompts largos, amplia gama de estilos artísticos y contenido explícito incluido.",
+        "Pesos abiertos, reentrenado sin censura. Prompts largos, gran variedad de estilos artísticos, contenido explícito incluido.",
       qwenEdit:
-        "Edición sin censura. Pásalo una foto y una instrucción: cambiar trajes, restyle, volver a trabajar la escena.",
+        "Edición sin censura. Dale una imagen y una instrucción: cambia la ropa, el estilo o la escena entera.",
       fireRed:
-        "Ediciones exactas. Cambia lo que describiste y deja el resto de la imagen solo.",
+        "Ediciones precisas. Cambia lo que describes y deja intacto el resto de la imagen.",
       other:
-        "Modelo de imagen sin censura. Vea la página modelo para lo que hace mejor.",
+        "Modelo de imagen sin censura. Consulta la página del modelo para ver en qué destaca.",
     },
     consent:
-      "Los modelos sin censura son para adultos. La primera vez que usas uno, confirmas que tienes 18 años o más. Una vez. Después de eso, decides lo que haces, no una empresa.",
+      "Los modelos sin censura son para adultos. La primera vez que uses uno, confirmas que tienes 18 años o más. Una sola vez. A partir de ahí decides tú lo que creas, no una corporación.",
   },
   levels: {
-    title: "Lo que los niveles de filtro significan para las imágenes",
-    intro: "Cada modelo de imagen lleva uno de tres niveles.",
+    title: "Qué significan los niveles de filtro en imágenes",
+    intro: "Cada modelo de imagen tiene uno de estos tres niveles.",
     mainstream:
-      "Mainstream ({{mainstreamCount}} modelos): OpenAI y Recraft. Filtros más estrictos. Gran en texto y diseño, inútil para cualquier cosa que un equipo de seguridad de marca bandera.",
-    open: "Abierto (modelos {{openCount}}): FLUX, Seedream, Qwen, Grok Imagine, Wan y más. Filtros más ligeros, fino para el arte oscuro y temas maduros, pero no explícito.",
+      "Convencionales ({{mainstreamCount}} modelos): OpenAI y Recraft. Filtros estrictos. Muy buenos con texto y diseño, inútiles para todo lo que marcaría un equipo de seguridad de marca.",
+    open: "Abiertos ({{openCount}} modelos): FLUX, Seedream, Qwen, Grok Imagine, Wan y más. Filtros más suaves, válidos para arte oscuro y temas adultos, pero no para contenido explícito.",
     uncensored:
-      "Sin censura ({{uncensoredCount}} modelos): ninguna censura por nuestra parte y cero rechazos en origen. Contenido explícito en los modelos hechos para ello.",
-    p1: "Escoge el nivel por imagen, no por cuenta. ¿Necesitas un producto limpio? Usa un modelo abierto. ¿Necesitas la escena que tu historia realmente llama? Usa uno sin censura. El mismo saldo, el mismo chat.",
+      "Sin censura ({{uncensoredCount}} modelos): sin censura por nuestra parte y sin rechazos del proveedor. Contenido explícito en los modelos hechos para ello.",
+    p1: "Elige el nivel para cada imagen, no para toda la cuenta. ¿Necesitas una foto de producto limpia? Usa un modelo abierto. ¿Necesitas la escena que tu historia pide de verdad? Usa uno sin censura. Mismo saldo, mismo chat.",
   },
   table: {
-    title: "Todos los modelos de imagen {{modelCount}}, lado a lado",
+    title: "Los {{modelCount}} modelos de imagen, lado a lado",
     intro:
-      "No censurado primero, luego abierto, luego convencional. Los más baratos primero dentro de cada nivel. Los precios incluyen nuestra marca {{markup}} %. 1 crédito = {{creditValue}}.",
+      "Primero los sin censura, luego los abiertos y al final los convencionales. Dentro de cada nivel, del más barato al más caro. Los precios incluyen nuestro margen del {{markup}} %. 1 crédito = {{creditValue}}.",
     colModel: "Modelo",
     colFilter: "Nivel de filtro",
-    colInput: "Input",
+    colInput: "Entrada",
     colCredits: "Créditos / imagen",
     colPrice: "Precio / imagen",
     inputText: "Texto",
     inputEdit: "Texto o imagen",
     perUnit: "{{perUnit}} imágenes por {{unit}}",
     footnote:
-      '"Texto o imagen" significa que el modelo toma una imagen de referencia: ediciones, imagen a imagen, caracteres consistentes. El precio es el tamaño predeterminado; unos pocos modelos cobran más para tamaños más grandes. Modelos facturados por token en lugar de por imagen se sientan en la lista completa del modelo.',
-    allModels: "Ver todos los modelos con las especificaciones completas",
+      "«Texto o imagen» significa que el modelo acepta una imagen de referencia: ediciones, imagen a imagen, personajes coherentes. El precio es el del tamaño por defecto; algunos modelos cobran más por tamaños grandes. Los modelos que se cobran por token en vez de por imagen están en la lista completa de modelos.",
+    allModels: "Ver todos los modelos con sus especificaciones",
   },
   picks: {
-    title: "El mejor generador de imagen AI para cada trabajo",
+    title: "El mejor generador de imágenes IA para cada tarea",
     intro:
-      "Ningún modelo gana. Seis puestos de trabajo, los modelos que se ajustan a ellos, los hechos duros bajo cada uno.",
+      "Ningún modelo gana en todo. Seis tareas, los modelos que encajan y los datos concretos de cada uno.",
     factLine:
-      "Créditos {{credits}} ({{price}}) · {{perUnit}} por {{unit}} · {{tier}} · {{input}}",
+      "{{credits}} créditos ({{price}}) · {{perUnit}} por {{unit}} · {{tier}} · {{input}}",
     uncensored: {
       title: "Sin censura: explícito y tabú",
-      body: "De texto, nada borroso. Croma para rango: ilustración, pintura, fantasía, largos avisos detallados. Lustify for photoreal bodies. Ambos están entre los modelos más baratos de la plataforma.",
+      body: "Desde texto, nada desenfocado. Chroma para la variedad: ilustración, pintura, fantasía, prompts largos y detallados. Lustify para cuerpos fotorrealistas. Los dos están entre los modelos más baratos de la plataforma.",
     },
     uncensoredEdit: {
       title: "Sin censura: edita tu propia imagen",
-      body: "Sube una imagen, di lo que cambia. Qwen Edit Uncensored es el que está etiquetado para la salida explícita. FireRed es el preciso. En ediciones duras, ejecute ambas.",
+      body: "Sube una imagen y di qué cambia. Qwen Edit Uncensored es el marcado para contenido explícito. FireRed es el preciso. En ediciones difíciles, prueba los dos.",
     },
     cheap: {
-      title: "Los más baratos: borradores y volumen",
-      body: "Thumbnails, tablas de estado de ánimo, probar un aviso antes del render real. {{cheapestName}} cuesta créditos {{cheapestCredits}}, imágenes {{cheapestPerUnit}} por {{unit}}.",
+      title: "Lo más barato: borradores y volumen",
+      body: "Miniaturas, moodboards, probar un prompt antes del render de verdad. {{cheapestName}} cuesta {{cheapestCredits}} créditos, {{cheapestPerUnit}} imágenes por {{unit}}.",
     },
     quality: {
-      title: "Mejor detalle: el render final",
-      body: "Cuando la imagen es la entregable. Detalle de afeitado, más rápido después. Borrar sobre un modelo barato, hacer que el guardián aquí.",
+      title: "El mejor detalle: el render final",
+      body: "Cuando la imagen es el entregable. Más nitidez, más fidelidad al prompt. Haz los borradores con un modelo barato y el render definitivo aquí.",
     },
     text: {
       title: "Texto en la imagen: carteles, logos, anuncios",
-      body: "La mayoría de modelos mangle letras. Esto no lo hace. La artesanía está construida para el diseño. GPT Image mantiene los diseños densos intactos. Qwen Image 3 Pro es la opción abierta. Todos ellos están filtrados.",
+      body: "La mayoría de modelos destrozan las letras. Estos no. Recraft está hecho para diseño. GPT Image mantiene intactas las maquetaciones densas. Qwen Image 3 Pro es la opción abierta. Todos tienen filtros.",
     },
     references: {
-      title: "Imágenes de referencia y caracteres consistentes",
-      body: "La misma cara, el mismo producto, disparado después de disparo. Estos toman una o más imágenes de referencia. Los modelos {{editCount}} aquí toman una imagen como entrada.",
+      title: "Imágenes de referencia y personajes coherentes",
+      body: "La misma cara, el mismo producto, imagen tras imagen. Estos modelos aceptan una o varias imágenes de referencia. Aquí, {{editCount}} modelos aceptan una imagen como entrada.",
     },
   },
   chat: {
-    title: "Haga una imagen de cualquier chat",
+    title: "Crea una imagen desde cualquier chat",
     intro:
-      "No hay aplicación separada. Pregunte en cualquier chat en {{appName}} y el AI llama al generador de imagen para usted.",
+      "Sin app aparte. Pídela en cualquier chat de {{appName}} y la IA llama al generador de imágenes por ti.",
     steps: {
       ask: {
-        title: "Describir la imagen",
-        body: "Asunto, estilo, luz, encuadre. Palabras sencillas. El AI escribe el aviso de generación.",
+        title: "Describe la imagen",
+        body: "Tema, estilo, luz, encuadre. Con palabras normales. La IA escribe el prompt de generación.",
       },
       model: {
-        title: "Utilice el predeterminado, o nombre un modelo",
-        body: 'La configuración de imagen de su habilidad elige el modelo: {{defaultModel}} a menos que lo hayas cambiado. ¿Quieres otro? Dilo: "usar FLUX.3".',
+        title: "Usa el modelo por defecto o nombra otro",
+        body: "El ajuste de imagen de tu skill elige el modelo: {{defaultModel}}, salvo que lo hayas cambiado. ¿Quieres otro? Dilo: «usa FLUX.3».",
       },
       edit: {
-        title: "Adjuntar una imagen para editarla",
-        body: "Suelta una imagen y di lo que cambia. Edits necesita un modelo que toma imágenes, como Qwen Editar Sin censura o Seedream. Los modelos solo de texto no pueden leer su imagen.",
+        title: "Adjunta una imagen para editarla",
+        body: "Suelta una imagen y di qué cambia. Para editar hace falta un modelo que acepte imágenes, como Qwen Edit Uncensored o Seedream. Los modelos solo de texto no pueden ver tu imagen.",
       },
       result: {
-        title: "Míralo, quédatelo.",
-        body: "La imagen aparece en el chat en segundos y guarda su almacenamiento. Sigue hablando para refinarlo.",
+        title: "Mírala y guárdala",
+        body: "La imagen aparece en el chat en segundos y se guarda en tu almacenamiento. Sigue hablando para pulirla.",
       },
     },
     toolPage:
-      "¿Quieres un control completo? La página generador de imagen establece el modelo, tamaño, relación de aspecto y calidad directamente.",
-    toolLink: "Abra el generador de imagen",
+      "¿Quieres control total? La página del generador de imágenes fija directamente modelo, tamaño, relación de aspecto y calidad.",
+    toolLink: "Abrir el generador de imágenes",
     roleplayLink:
-      "Ilustraciones de personajes para tu rol: guía de rol sin censura",
+      "Arte de personajes para tu roleplay: la guía de roleplay sin censura",
   },
   pricing: {
-    title: "Qué cuesta una imagen AI aquí",
-    intro: "Créditos por imagen. Un saldo paga por cada modelo.",
+    title: "Cuánto cuesta aquí una imagen IA",
+    intro: "Créditos por imagen. Un solo saldo paga todos los modelos.",
     perImage:
-      "Cada modelo tiene un precio por imagen: el precio del proveedor más nuestra marca {{markup}} %, redondeado hasta una décima parte de un crédito. 1 crédito = {{creditValue}}.",
+      "Cada modelo tiene un precio por imagen: el precio del proveedor más nuestro margen del {{markup}} %, redondeado hacia arriba a la décima de crédito. 1 crédito = {{creditValue}}.",
     range:
-      "Los más baratos ahora: {{cheapestName}} at {{cheapestPrice}}. Los más baratos sin censura: {{uncensoredName}} en {{uncensoredPrice}}. Priciest: {{priciestName}} en {{priciestPrice}}.",
+      "El más barato ahora mismo: {{cheapestName}}, a {{cheapestPrice}}. El sin censura más barato: {{uncensoredName}}, a {{uncensoredPrice}}. El más caro: {{priciestName}}, a {{priciestPrice}}.",
     failed:
-      "Los créditos salen sólo después de que una imagen sea entregada. Trabajo fallido o rechazo de corriente: no pagas nada.",
-    free: "Gratis: {{guestCredits}} créditos al mes sin cuenta, {{freeCredits}} con una cuenta gratuita, {{maxCredits}} con el boletín. Con {{uncensoredName}} son {{freeUncensoredImages}} imágenes al mes sin pagar nada.",
-    sub: "Planes mensuales: cuatro tamaños, comenzando en créditos {{subCredits}} para {{subPrice}}.",
-    pack: "Paquetes para recargar los créditos de tu suscripción. {{packCredits}} créditos por {{packPrice}}. Nunca vencen. Paga con tarjeta, PayPal o criptomonedas.",
-    link: "Ver planes y paquetes de crédito",
+      "Los créditos se descuentan solo cuando la imagen se entrega. Si el trabajo falla o el proveedor lo rechaza, no pagas nada.",
+    free: "Gratis: {{guestCredits}} créditos al mes sin cuenta, {{freeCredits}} con una cuenta gratis y {{maxCredits}} con el boletín. Con {{uncensoredName}} eso son {{freeUncensoredImages}} imágenes al mes sin pagar nada.",
+    sub: "Planes mensuales: cuatro tamaños, desde {{subCredits}} créditos por {{subPrice}}.",
+    pack: "Paquetes de créditos: una recarga para suscriptores, {{packCredits}} créditos por {{packPrice}}. No caducan nunca. Tarjeta, PayPal o cripto.",
+    link: "Ver planes y paquetes de créditos",
   },
   limits: {
-    title: "Los límites, rectos",
-    intro: "Conoce los bordes antes de pasar.",
+    title: "Los límites, sin rodeos",
+    intro: "Conoce los bordes antes de gastar.",
     textOnly:
-      "Los dos generadores sin censura solo aceptan texto. Para editar una imagen existente sin censura, cambia a un modelo de edición sin censura.",
+      "Los dos generadores sin censura solo aceptan texto. Para editar sin censura una imagen que ya tienes, cambia a un modelo de edición sin censura.",
     specialists:
-      "Los modelos sin censura son especialistas. Para la tipografía, logotipos y tomas de productos limpios, los modelos principales y abiertos son mejores.",
+      "Los modelos sin censura son especialistas. Para tipografía, logos y fotos de producto limpias, los modelos convencionales y abiertos son mejores.",
     upstream:
-      "Modelos abiertos e convencionales corren detrás de la moderación de sus proveedores. Si uno se niega, no cuesta nada. Cambia a un modelo sin censura en lugar de rewords.",
+      "Los modelos abiertos y convencionales pasan por la moderación de sus proveedores. Si uno rechaza la petición, no cuesta nada. Cambia a un modelo sin censura en vez de reformular.",
     video:
-      "El vídeo es diferente. Cada modelo de vídeo viene de un laboratorio con filtros de su proveedor. El sin censura se detiene en imágenes todavía.",
-    law: "Sin censura significa sin red de seguridad. Lo que creas y publicas es tu responsabilidad, y las leyes de tu país siguen aplicando. Las imágenes sexuales de menores son ilegales en todas partes. En muchos países también lo son las imágenes sexuales de una persona real creadas sin su consentimiento.",
+      "El vídeo es otra historia. Todos los modelos de vídeo de aquí vienen de laboratorios convencionales, con los filtros de sus proveedores. Lo sin censura se queda en la imagen fija.",
+    law: "Sin censura significa sin red de seguridad. Lo que creas y publicas es responsabilidad tuya, y la ley de donde vives sigue aplicándose. Las imágenes sexuales de menores son ilegales en todas partes. En muchos países también lo son las imágenes sexuales de una persona real creadas sin su consentimiento.",
     callout:
-      "Los adultos deciden lo que miran. Te damos las herramientas y los hechos, no una conferencia.",
+      "Los adultos deciden qué miran. Nosotros te damos las herramientas y los datos, no un sermón.",
   },
   faq: {
-    title: "FAQ",
+    title: "Preguntas frecuentes",
     exists: {
-      q: "¿Hay un generador de imagen AI sin restricciones?",
-      a: "Sí. {{appName}} ejecuta modelos de imagen sin censura {{uncensoredCount}}: Chroma y Lustify hacen imágenes del texto, Qwen Editar Sin censura y FireRed edita tus propias imágenes. Sin borrón, sin rechazo. Una confirmación de 18+ de una sola vez los desbloquea.",
+      q: "¿Existe un generador de imágenes IA sin restricciones?",
+      a: "Sí. {{appName}} ofrece {{uncensoredCount}} modelos de imagen sin censura: Chroma y Lustify crean imágenes a partir de texto, Qwen Edit Uncensored y FireRed editan tus propias imágenes. Sin desenfoque, sin rechazos. Una confirmación única de mayoría de edad los desbloquea.",
     },
     free: {
-      q: "¿Hay un generador de imagen AI sin censura?",
-      a: "{{guestCredits}} créditos al mes sin cuenta, {{freeCredits}} con una cuenta gratuita, {{maxCredits}} con el boletín. {{uncensoredName}} cuesta {{uncensoredCredits}} créditos por imagen. Después de eso: un plan, desde {{subPrice}} al mes.",
+      q: "¿Hay un generador de imágenes IA sin censura gratis?",
+      a: "Puedes empezar gratis. {{guestCredits}} créditos al mes sin cuenta, {{freeCredits}} con una cuenta gratis y {{maxCredits}} con el boletín. {{uncensoredName}} cuesta {{uncensoredCredits}} créditos por imagen. Después, un plan desde {{subPrice}} al mes.",
     },
     cheapest: {
-      q: "¿Cuál es el generador de imagen AI más barato?",
-      a: "Ahora mismo {{cheapestName}} en {{cheapestCredits}} créditos ({{cheapestPrice}}) por imagen. Todos los precios de {{modelCount}} están en la tabla anterior, lea en vivo desde nuestro registro modelo.",
+      q: "¿Cuál es el generador de imágenes IA más barato?",
+      a: "Ahora mismo, {{cheapestName}}: {{cheapestCredits}} créditos ({{cheapestPrice}}) por imagen. Los {{modelCount}} precios están en la tabla de arriba, leídos en directo de nuestro registro de modelos.",
     },
     edit: {
       q: "¿Puedo editar una foto con un modelo sin censura?",
-      a: "Sí. Adjuntar la imagen en un chat y describir el cambio, a continuación, nombre Qwen Editar Uncensored o FireRed. Los modelos de edición abierta y corriente principal aplican los filtros de sus proveedores.",
+      a: "Sí. Adjunta la imagen en un chat, describe el cambio y nombra Qwen Edit Uncensored o FireRed. Los modelos de edición convencionales y abiertos aplican los filtros de sus proveedores.",
     },
     consent: {
-      q: "¿Por qué necesito confirmar que tengo 18 años?",
-      a: "Los modelos no censurados pueden producir contenido explícito. Usted confirma una vez que usted es un adulto, y eso es todo. Sin carga ID, sin advertencias repetidas.",
+      q: "¿Por qué tengo que confirmar que tengo 18 años?",
+      a: "Los modelos sin censura pueden generar contenido explícito. Confirmas una vez que eres adulto y listo. Sin subir documentos, sin avisos repetidos.",
     },
     watermark: {
-      q: "¿Las imágenes tienen una marca de agua?",
-      a: "No de nosotros. Sin logo, sin superposición. Algunos laboratorios incrustan datos de procedencia invisible por sí mismos, que provienen del laboratorio.",
+      q: "¿Las imágenes llevan marca de agua?",
+      a: "Nuestra, no. Ni logo ni sello. Algunos laboratorios incrustan por su cuenta datos de procedencia invisibles; eso viene del laboratorio.",
     },
     api: {
-      q: "¿Puedo generar imágenes a través del API?",
-      a: "El {{appName}} API cubre los modelos de chat en los formatos OpenAI y Anthropic. La generación de imágenes se ejecuta en el chat y en la página generador de imagen.",
+      q: "¿Puedo generar imágenes a través de la API?",
+      a: "Sí. La API compatible con OpenAI sirve los mismos modelos de imagen en POST /v1/images/generations y POST /v1/images/edits, incluidos los sin censura tras confirmar una sola vez que eres mayor de 18 años. Cualquier compra desbloquea las claves API, con planes desde {{subPrice}} al mes.",
     },
-    videoLink: "Compare los generadores de vídeo AI",
-    chatLink: "Lea la guía de cada modelo de chat sin censura",
+    videoLink:
+      "¿Generador de vídeo IA sin censura? Todos los modelos comparados",
+    abliteratedLink: "Modelos abliterados online: pruébalos en tu navegador",
+    noSignUpLink: "Chat de IA sin censura y sin registro: créditos de invitado",
+    apiLink: "API de IA sin censura: compatible con OpenAI y Anthropic",
+    faqLink: "FAQ de IA sin censura: respuestas directas",
+    chatLink: "Lee la guía de cada modelo de chat sin censura",
   },
   partners: {
-    body: "¿Ejecutar un canal o comunidad sobre el arte AI? El programa socio {{appName}} paga una parte recurrente de cada pago que se refiere.",
+    body: "¿Tienes un canal o una comunidad sobre arte con IA? El programa de socios de {{appName}} paga una parte recurrente de cada pago que traigas.",
     link: "Ver el programa de socios",
   },
   cta: {
-    title: "Escoge un modelo. Haz la foto.",
+    title: "Elige un modelo. Crea la imagen.",
     subtitle:
-      "Créditos gratis {{guestCredits}} al mes, sin cuenta necesaria. Sin censura, abierta o convencional, por imagen.",
+      "{{guestCredits}} créditos gratis al mes, sin cuenta. Sin censura, abiertos o convencionales, imagen a imagen.",
     generate: "Generar una imagen",
-    models: "Examine todos los modelos",
+    models: "Ver todos los modelos",
   },
 };

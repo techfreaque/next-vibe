@@ -88,11 +88,13 @@ export const translations: typeof enTranslations = {
       pitch:
         "Du texte à l'image, ou la retouche d'une référence. Photoréaliste, anime, art : tout ce que vous décrivez.",
       title: "Créer une image",
-      metaTitle: "Générateur d'images IA sans censure : {{appName}}",
+      metaTitle: "Générateur d'images IA non censuré | {{appName}}",
       metaDescription:
-        "Créez des images à partir d'un texte ou retouchez une photo. Modèles grand public et sans censure côte à côte, du photoréaliste à l'anime. Paiement au résultat.",
-      description: "Décrivez une scène et choisissez votre cadrage.",
-      keywords: "générateur d'images IA sans censure, art IA, texte vers image",
+        "Générez des images à partir d'un texte ou retouchez vos photos avec des modèles non censurés, ouverts et grand public côte à côte. Paiement à l'image.",
+      description:
+        "Générez des images à partir d'un texte ou retouchez une photo de référence avec des modèles non censurés, ouverts et grand public, sur un seul solde de crédits.",
+      keywords:
+        "générateur d'images IA non censuré, générateur d'images IA sans censure, art IA, texte vers image",
     },
     video: {
       label: "Vidéo",
@@ -100,11 +102,13 @@ export const translations: typeof enTranslations = {
       pitch:
         "Un texte ou une première image devient un clip. Vous choisissez durée, format et résolution.",
       title: "Créer une vidéo",
-      metaTitle: "Générateur de vidéos IA : {{appName}}",
+      metaTitle: "Générateur vidéo IA : les modèles actuels | {{appName}}",
       metaDescription:
-        "Transformez un prompt ou une première image en clip vidéo. Durée, format et résolution au choix, avec les meilleurs modèles vidéo. Paiement au résultat.",
-      description: "Animez votre scène, de la première à la dernière image.",
-      keywords: "générateur de vidéos IA, texte vers vidéo, image vers vidéo",
+        "Transformez un prompt ou une première image en clip vidéo avec les meilleurs modèles, sans filigrane de notre part. Durée, format et résolution au choix.",
+      description:
+        "Transformez un prompt ou une image de référence en clip vidéo, avec un contrôle total sur la durée, le format et la résolution.",
+      keywords:
+        "générateur vidéo IA, générateur vidéo IA non censuré, texte vers vidéo, image vers vidéo",
     },
     music: {
       label: "Musique",
@@ -142,6 +146,66 @@ export const translations: typeof enTranslations = {
         "Importez un enregistrement et récupérez un texte propre à télécharger. Des modèles de transcription précis dans de nombreuses langues. Paiement au résultat.",
       description: "Transformez un enregistrement en texte à télécharger.",
       keywords: "transcription audio, transcription IA, audio vers texte",
+    },
+  },
+  answer: {
+    faqTitle: "Questions fréquentes",
+    table: {
+      colModel: "Modèle",
+      colTier: "Niveau de filtre",
+      colInput: "Entrée",
+      colCost: "Prix",
+      imageRequired: "Image requise",
+      textOrImage: "Prompt texte",
+    },
+    links: {
+      abliterated:
+        "Modèles abliterated en ligne : testez-les dans votre navigateur",
+      noSignUp: "Chat IA non censuré sans inscription : crédits invités",
+      api: "API IA non censurée : compatible OpenAI et Anthropic",
+      faq: "FAQ IA non censurée : réponses directes",
+    },
+    image: {
+      heading: "Générateur d'images IA non censuré : modèles, niveaux et prix",
+      lead: "{{appName}} fait tourner {{uncensoredCount}} modèles d'images IA non censurés à côté de modèles ouverts et grand public, {{modelCount}} au total, dès {{uncensoredPrice}} l'image non censurée. Aucun flou. Commencez avec {{guestCredits}} crédits invités gratuits par mois, sans inscription, ou appelez les mêmes modèles via l'API images /v1 avec n'importe quel forfait dès {{subPrice}} par mois. Sur le même solde, le chat propose des modèles abliterated et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
+      tableTitle: "Les {{modelCount}} modèles d'images actuels, comparés",
+      guideLink:
+        "Guide complet du générateur d'images IA non censuré : le bon modèle pour chaque usage",
+      faq: {
+        uncensored: {
+          q: "Quels modèles d'images sont vraiment non censurés ?",
+          a: "Les {{uncensoredCount}} modèles marqués Non censuré dans le tableau ci-dessus. Le moins cher est {{uncensoredName}}, à {{uncensoredPrice}} l'image. Ils se débloquent après une confirmation 18+ unique.",
+        },
+        free: {
+          q: "Puis-je utiliser le générateur d'images non censuré sans inscription ?",
+          a: "Oui. Les invités reçoivent {{guestCredits}} crédits gratuits par mois, sans compte. Avec un compte gratuit, vous montez jusqu'à {{freeCredits}} crédits par mois ({{maxCredits}} avec la newsletter).",
+        },
+        api: {
+          q: "Ces modèles d'images sont-ils accessibles via API ?",
+          a: "Oui. Les mêmes modèles d'images tournent sur nos endpoints /v1/images/generations et /v1/images/edits, compatibles OpenAI. Tout achat débloque les clés API, forfaits dès {{subPrice}} par mois.",
+        },
+      },
+    },
+    video: {
+      heading: "Existe-t-il ici un générateur vidéo IA non censuré ?",
+      lead: "Non. Aucun modèle vidéo non censuré ne tourne aujourd'hui sur {{appName}}. Les {{modelCount}} modèles vidéo passent tous par les filtres de leurs labos et de leurs fournisseurs, dès {{cheapestPrice}} la seconde sur {{cheapestName}}, sans filigrane de notre part. Pour du non censuré sur le même solde, utilisez les modèles d'images non censurés ou le chat non censuré : modèles abliterated et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
+      tableTitle: "Les {{modelCount}} modèles vidéo actuels, comparés",
+      guideLink:
+        "Comparatif complet des générateurs vidéo IA : durée des clips, son et images clés",
+      faq: {
+        uncensored: {
+          q: "Y a-t-il un générateur vidéo IA non censuré sur {{appName}} ?",
+          a: "Pas aujourd'hui. Les {{modelCount}} modèles vidéo passent par les filtres de leurs fournisseurs, et une génération échouée ne coûte rien. La génération non censurée existe pour les images et le chat.",
+        },
+        free: {
+          q: "Puis-je essayer la génération vidéo IA sans compte ?",
+          a: "Oui. Les invités ont {{guestCredits}} crédits gratuits par mois, {{freeCredits}} avec un compte gratuit, {{maxCredits}} avec la newsletter. Le modèle le moins cher en ce moment est {{cheapestName}}, à {{cheapestCredits}} crédits la seconde.",
+        },
+        api: {
+          q: "Puis-je générer des vidéos via l'API ?",
+          a: "Oui. Les mêmes modèles vidéo tournent en asynchrone sur POST /v1/videos, facturés sur les mêmes crédits. Tout achat débloque les clés API, forfaits dès {{subPrice}} par mois.",
+        },
+      },
     },
   },
 };

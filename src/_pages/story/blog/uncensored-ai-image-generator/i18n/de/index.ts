@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "KI-Bildgenerator ohne Zensur, Preis pro Bild | {{appName}}",
+    title: "Unzensierter KI-Bildgenerator: Preise | {{appName}}",
     description:
-      "{{uncensoredCount}} unzensierte KI-Bildgeneratoren neben Flux, Seedream, GPT Image und Recraft: {{modelCount}} Modelle, echter Preis pro Bild, kein Weichzeichner. Auch zum Bearbeiten.",
+      "{{uncensoredCount}} unzensierte KI-Bildmodelle neben Flux, Seedream, GPT Image und Recraft: {{modelCount}} Modelle, echter Preis pro Bild, kein Weichzeichner.",
     category: "Modellvergleich",
     imageAlt: "{{appName}}: unzensierte KI-Bildgeneratoren im Vergleich",
     keywords:
@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Zurück zum Blog",
     category: "Modellvergleich",
     readTime: "8 Min. Lesezeit",
-    title: "KI-Bildgeneratoren ohne Zensur. Echte Preise, kein Weichzeichner.",
+    title: "Unzensierter KI-Bildgenerator: Live-Modelle und Preise",
     subtitle:
       "{{modelCount}} Bildmodelle von {{labCount}} Anbietern auf einem Guthaben, {{uncensoredCount}} davon unzensiert. Was jedes kann, was ein Bild kostet und wo die Grenzen liegen.",
   },
   intro: {
-    lead: "Ein ganz normaler Prompt. Zurück kommt ein verpixeltes, beschnittenes oder abgelehntes Bild. Eine Aktstudie, ein Horror-Cover, eine Szene aus deinem eigenen Roman. Die großen Bildgeneratoren filtern für den vorsichtigsten Nutzer der Welt, und du zahlst dafür jeden Monat.",
-    p2: "{{appName}} betreibt {{modelCount}} Bildmodelle von {{labCount}} Anbietern, {{uncensoredCount}} davon unzensiert, alle auf einem Credit-Guthaben. Hier steht, welche Modelle wirklich unzensiert generieren, alle Modelle im direkten Vergleich mit Filterstufe und echtem Preis pro Bild, die Empfehlung je Aufgabe und wie du Bilder direkt im Chat erzeugst oder bearbeitest.",
+    lead: "{{appName}} betreibt {{uncensoredCount}} unzensierte KI-Bildmodelle neben {{openCount}} offenen und {{mainstreamCount}} Mainstream-Modellen, ab {{uncensoredPrice}} pro unzensiertem Bild. Kein Weichzeichner. Teste sie im Browser mit {{guestCredits}} Gratis-Credits im Monat, ganz ohne Anmeldung, oder nutze dieselben Modelle über die /v1-Bild-API, mit jedem Plan ab {{subPrice}} im Monat. Im Chat laufen auf demselben Guthaben abliterierte Modelle und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+    p2: "Weiter unten: welche Bildmodelle wirklich unzensiert sind, alle Live-Modelle im direkten Vergleich mit Filterstufe und echtem Preis pro Bild, die Empfehlung je Aufgabe und wie du ein Bild im Chat oder auf der Seite des Bildgenerators erzeugst oder bearbeitest.",
   },
   exists: {
     title: "Gibt es einen KI-Bildgenerator ohne Zensur?",
@@ -183,9 +183,13 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Kann ich Bilder über die API erzeugen?",
-      a: "Die {{appName}}-API deckt Chatmodelle im OpenAI- und Anthropic-Format ab. Bilder erzeugst du im Chat und auf der Seite des Bildgenerators.",
+      a: "Ja. Die OpenAI-kompatible API bedient dieselben Bildmodelle über POST /v1/images/generations und POST /v1/images/edits, die unzensierten eingeschlossen, nach einer einmaligen 18+-Bestätigung. Jeder Kauf schaltet API-Schlüssel frei, Pläne ab {{subPrice}} im Monat.",
     },
-    videoLink: "KI-Videogeneratoren im Vergleich",
+    videoLink: "Unzensierter KI-Videogenerator? Alle Videomodelle im Vergleich",
+    abliteratedLink: "Abliterierte Modelle online: direkt im Browser testen",
+    noSignUpLink: "Unzensierter KI-Chat ohne Anmeldung: Gast-Credits",
+    apiLink: "Unzensierte KI-API: OpenAI- und Anthropic-kompatibel",
+    faqLink: "Unzensierte KI: Fragen und klare Antworten",
     chatLink: "Ratgeber zu allen unzensierten Chatmodellen",
   },
   partners: {

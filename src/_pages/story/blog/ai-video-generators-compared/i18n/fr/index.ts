@@ -2,25 +2,25 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Générateurs vidéo IA : Kling vs Seedance | {{appName}}",
+    title: "Générateur vidéo IA non censuré ? Modèles | {{appName}}",
     description:
-      "{{modelCount}} générateurs vidéo IA comparés : Kling vs Seedance, Veo 3.1 vs Sora 2, Wan 3.0, Hailuo. Texte ou image vers vidéo, vrais prix, sans filigrane ajouté.",
+      "Existe-t-il un générateur vidéo IA non censuré ? La réponse honnête, et {{modelCount}} modèles vidéo comparés : Kling, Seedance, Veo 3.1, Sora 2, Wan. Vrais prix.",
     category: "Comparatif de modèles",
     imageAlt: "{{appName}} : générateurs de vidéo IA comparés côte à côte",
     keywords:
-      "meilleur générateur de vidéo IA, générateur de vidéo IA, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine vidéo, Gemini Omni, Runway Gen-4.5, image vers vidéo IA, texte vers vidéo IA, générateur de vidéo IA sans filigrane, générateur de vidéo IA prix par seconde, {{appName}}",
+      "générateur vidéo IA non censuré, meilleur générateur de vidéo IA, générateur de vidéo IA, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine vidéo, Gemini Omni, Runway Gen-4.5, image vers vidéo IA, texte vers vidéo IA, générateur de vidéo IA sans filigrane, générateur de vidéo IA prix par seconde, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
     category: "Comparatif de modèles",
     readTime: "10 min de lecture",
-    title: "{{modelCount}} générateurs de vidéo IA. Un seul solde. Comparés.",
+    title: "Générateur vidéo IA non censuré ? {{modelCount}} modèles comparés",
     subtitle:
-      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine et Gemini Omni. Le vrai prix par seconde, les vraies durées de clip, le contrôle des images clés et le son. Choisissez le modèle adapté au plan, puis générez-le depuis n'importe quelle discussion sur {{appName}}.",
+      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine et Gemini Omni. L'état réel des filtres, le prix par seconde à jour, la durée des clips, les images clés et le son.",
   },
   intro: {
-    lead: "Chaque labo présente son modèle comme le meilleur générateur de vidéo IA. Chacun veut son appli, ses crédits, son abonnement. Vous, vous voulez une seule chose : le bon clip pour le bon usage, à un prix affiché avant de cliquer sur générer.",
-    p2: "{{appName}} fait tourner {{modelCount}} modèles vidéo de {{labCount}} labos sur un seul solde de crédits : Veo, Sora, Kling, Seedance, Wan, Hailuo, Grok Imagine, Gemini Omni, Runway et d'autres. Ci-dessous, tous côte à côte, directement issus de notre registre de modèles en temps réel : entrées, contrôle des images clés, durée, résolution, son et vrai prix par seconde. Ensuite, les choix par usage, les duels, comment créer un clip depuis n'importe quelle discussion, et les limites que personne n'affiche sur sa page d'accueil.",
+    lead: "Aucun modèle vidéo non censuré ne tourne aujourd'hui sur {{appName}}, et nous ne prétendrons pas le contraire. Les {{modelCount}} modèles vidéo de {{labCount}} labos passent tous par les filtres de leurs labos et de leurs fournisseurs. Les clips démarrent à {{cheapestClipPrice}}, sans filigrane de notre part. Côté non censuré, sur le même solde : {{uncensoredImageCount}} modèles d'images et {{uncensoredChatCount}} modèles de chat, des versions abliterated jusqu'à UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
+    p2: "Ci-dessous : tous les modèles vidéo disponibles côte à côte, tirés de notre registre (entrées, images clés, durée, résolution, son et vrai prix par seconde), le bon choix selon l'usage, les duels, comment créer un clip depuis un chat ou la page du générateur vidéo, et les limites honnêtes.",
   },
   table: {
     title: "Les {{modelCount}} modèles vidéo, côte à côte",
@@ -207,8 +207,14 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Existe-t-il un générateur de vidéo IA non censuré ?",
-      a: "Pas ici, et nous ne prétendrons pas le contraire. Chaque modèle vidéo sur {{appName}} vient d'un labo grand public et passe par les filtres de son fournisseur. Aucun ne génère de contenu explicite. Nos modèles non censurés sont des modèles de chat.",
+      a: "Pas ici, et nous ne prétendrons pas le contraire. Les {{modelCount}} modèles vidéo de {{appName}} passent par les filtres de leurs labos et de leurs fournisseurs. Pour du non censuré sur le même solde, utilisez nos {{uncensoredImageCount}} modèles d'images non censurés ou nos {{uncensoredChatCount}} modèles de chat non censurés (versions abliterated et UncensoredLM).",
     },
+    imageLink: "Générateur d'images IA non censuré : modèles et prix",
+    abliteratedLink:
+      "Modèles abliterated en ligne : testez-les dans votre navigateur",
+    noSignUpLink: "Chat IA non censuré sans inscription : crédits invités",
+    apiLink: "API IA non censurée : compatible OpenAI et Anthropic",
+    faqLink: "FAQ IA non censurée : réponses directes",
     modelsLink: "Parcourir tous les modèles avec specs et prix",
     pricingLink: "Voir les formules et les tarifs",
   },

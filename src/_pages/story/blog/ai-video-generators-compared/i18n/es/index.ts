@@ -2,226 +2,231 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generadores de vídeo IA: Kling y Seedance | {{appName}}",
+    title: "¿Generador de vídeo IA sin censura? Modelos | {{appName}}",
     description:
-      "{{modelCount}} generadores de vídeo IA comparados: Kling, Seedance, Veo 3.1, Sora 2, Wan 3.0 y Hailuo. Texto o imagen a vídeo, precios reales, sin marca.",
+      "¿Existe un generador de vídeo IA sin censura? La respuesta honesta y {{modelCount}} modelos de vídeo comparados: Kling, Seedance, Veo 3.1, Sora 2, Wan. Precios reales.",
     category: "Comparación de modelos",
-    imageAlt: "{{appName}} : Generadores de vídeo AI comparados lado a lado",
+    imageAlt: "{{appName}}: generadores de vídeo IA comparados lado a lado",
     keywords:
-      "lo mejor AI generador de vídeo, AI generador de vídeo, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagínate el video. Gemini Omni, Runway Gen-4.5, imagen a vídeo AI, texto a vídeo AI, AI generador de vídeo sin marca de agua, AI video generador precio por segundo, {{appName}}",
+      "generador de vídeo IA sin censura, mejor generador de vídeo IA, generador de vídeo IA, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine video, Gemini Omni, Runway Gen-4.5, imagen a vídeo IA, texto a vídeo IA, vídeo IA sin marca de agua, precio vídeo IA por segundo, {{appName}}",
   },
   hero: {
-    backToBlog: "Volver al Blog",
+    backToBlog: "Volver al blog",
     category: "Comparación de modelos",
-    readTime: "10 min leer",
+    readTime: "10 min de lectura",
     title:
-      "{{modelCount}} generadores de video con IA comparados. Un solo saldo.",
+      "¿Generador de vídeo IA sin censura? {{modelCount}} modelos comparados",
     subtitle:
-      "Kling frente a Seedance, Veo frente a Sora, Wan, Hailuo, Grok Imagine y Gemini Omni. Compara el precio por segundo, la duración, el control de fotogramas y el sonido. Elige el modelo para tu escena y genérala desde cualquier chat en {{appName}}.",
+      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine y Gemini Omni. Estado real de los filtros, precio por segundo al día, duración de los clips, control de fotogramas y sonido.",
   },
   intro: {
-    lead: "Cada laboratorio llama a su modelo el mejor generador de vídeo AI. Cada uno quiere su propia aplicación, sus propios créditos, su propia suscripción. Quieres una cosa: el clip adecuado para el trabajo, a un precio que ves antes de que llegues a generar.",
-    p2: "{{appName}} ejecuta modelos de vídeo {{modelCount}} de laboratorios {{labCount}} en un saldo de crédito: Veo, Sora, Kling, Seedance, Wan, Hailuo, Grok Imagine, Gemini Omni, Runway y más. A continuación, todos ellos lado a lado, directamente de nuestro registro modelo en vivo: entradas, control de marcos, longitud, resolución, sonido y el precio real por segundo. Luego las selecciones por trabajo, la cabeza a cabeza, cómo hacer un clip de cualquier chat, y los límites que nadie pone en la página de aterrizaje.",
+    lead: "Hoy no hay ningún modelo de vídeo sin censura en {{appName}}, y no vamos a fingir lo contrario. Los {{modelCount}} modelos de vídeo de {{labCount}} laboratorios pasan por los filtros de sus laboratorios y proveedores. Los clips empiezan en {{cheapestClipPrice}}, sin marca de agua nuestra. Sin censura con el mismo saldo: {{uncensoredImageCount}} modelos de imagen y {{uncensoredChatCount}} modelos de chat, desde versiones abliteradas hasta UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional.",
+    p2: "Abajo: todos los modelos de vídeo disponibles lado a lado, desde nuestro registro (entradas, control de fotogramas, duración, resolución, audio y precio real por segundo), la mejor opción para cada tarea, comparativas cara a cara, cómo crear un clip desde un chat o desde la página del generador de vídeo, y los límites reales.",
   },
   table: {
-    title: "Todos los modelos de vídeo {{modelCount}}, lado a lado",
+    title: "Los {{modelCount}} modelos de vídeo, lado a lado",
     intro:
-      "Cada modelo actual de los laboratorios {{labCount}}, más barato por segundo primero. Los precios incluyen nuestra marca {{markup}} %. 1 crédito = {{creditValue}}.",
+      "Todos los modelos actuales de {{labCount}} laboratorios, del más barato por segundo al más caro. Los precios incluyen nuestro margen del {{markup}} %. 1 crédito = {{creditValue}}.",
     colModel: "Modelo",
-    colInput: "Input",
-    colFrames: "Frames",
+    colInput: "Entrada",
+    colFrames: "Fotogramas",
     colLength: "Duración",
     colResolution: "Resolución",
     colAudio: "Audio",
-    colRate: "Créditos / sec",
-    colClip: "Chat clip",
+    colRate: "Créditos / s",
+    colClip: "Clip desde el chat",
     i2v: "Texto o imagen",
     t2v: "Texto",
     v2v: "Texto y vídeo",
-    videoAudio: "Video y audio",
-    framesFirst: "Primer marco",
-    framesFirstLast: "Primer y último marco",
-    framesNone: "No control de marco",
+    videoAudio: "Vídeo y audio",
+    framesFirst: "Primer fotograma",
+    framesFirstLast: "Primer y último fotograma",
+    framesNone: "Sin control de fotogramas",
     secondsFixed: "{{max}} s",
-    seconds: "{{min}} a {{max}} s",
-    resolutionDefault: "Predeterminado del proveedor",
+    seconds: "De {{min}} a {{max}} s",
+    resolutionDefault: "La del proveedor",
     audioYes: "Audio nativo",
-    audioNo: "Silent",
+    audioNo: "Sin sonido",
     withImage: "Con imagen: {{credits}}",
-    clipValue: "Créditos {{credits}}, {{seconds}} s",
+    clipValue: "{{credits}} créditos, {{seconds}} s",
     footnote:
-      'Créditos / sec es la tasa en la resolución predeterminada del modelo. Cuando la resolución cambia el precio, la línea pequeña lista cada tarifa. "Con imagen" es la tasa cuando una imagen adjunta mueve el trabajo a la ruta de imagen de ese modelo. El clip de chat es lo que una solicitud de los costos de chat: Segundos {{seconds}}, se rompió a la longitud más cercana el soporte del modelo.',
-    allModels: "Ver todos los modelos con las especificaciones completas",
+      "Créditos / s es la tarifa con la resolución por defecto del modelo. Si la resolución cambia el precio, la línea pequeña muestra cada tarifa. «Con imagen» es la tarifa cuando una imagen adjunta pasa el trabajo a la ruta de imagen de ese modelo. Clip desde el chat es lo que cuesta una petición desde el chat: {{seconds}} segundos pedidos, ajustados a la duración más cercana que admite el modelo.",
+    allModels: "Ver todos los modelos con sus especificaciones",
   },
   picks: {
-    title: "El mejor generador de vídeo AI para cada trabajo",
+    title: "El mejor generador de vídeo IA para cada tarea",
     intro:
-      "No hay nada mejor. Hay el mejor ajuste para el disparo. Seis puestos de trabajo, los modelos que se ajustan a ellos, los hechos duros bajo cada uno.",
+      "No existe un único mejor. Existe el que mejor encaja con cada plano. Seis tareas, los modelos que encajan y los datos concretos de cada uno.",
     factLine:
-      "{{rate}} credits/s · hasta {{max}} s · {{resolution}} · {{audio}} · {{frames}}",
+      "{{rate}} créditos/s · hasta {{max}} s · {{resolution}} · {{audio}} · {{frames}}",
     quality: {
-      title: "La mejor calidad: el disparo final",
-      body: "Cuando el clip es la entregable. Realismo cinematográfico, física creíble, pulido. Estos se sientan en la parte superior de la gama de precios, así que clave el impulso en un modelo barato primero, luego render aquí.",
+      title: "La mejor calidad: el plano final",
+      body: "Cuando el clip es el entregable. Realismo cinematográfico, física creíble, acabado pulido. Están en lo más alto de la escala de precios, así que afina el prompt primero en un modelo barato y haz el render aquí.",
     },
     budget: {
-      title: "Los más baratos: borradores y volumen",
-      body: "Incitaciones de prueba, iteran en movimiento, alimentan socialmente a volumen. Menos detalles, una factura mucho más pequeña. La mayoría de sus intentos pertenecen aquí.",
+      title: "Lo más barato: borradores y volumen",
+      body: "Prueba prompts, itera el movimiento, alimenta las redes a lo grande. Menos detalle, una factura mucho menor. La mayoría de tus intentos van aquí.",
     },
     long: {
-      title: "clips más largos: una toma continua",
-      body: "Hasta los segundos de {{longestSeconds}} en un solo clip. Menos cortes, menos costuras cosidas. Establece la longitud en la página del generador de vídeo; una solicitud de chat pide segundos {{seconds}}.",
+      title: "Los clips más largos: una toma continua",
+      body: "Hasta {{longestSeconds}} segundos en un solo clip. Menos cortes, menos costuras. Fija la duración en la página del generador de vídeo; una petición desde el chat pide {{seconds}} segundos.",
     },
     frames: {
-      title: "Inicio y control de marco final",
-      body: "Entrega el primer marco y el último, el modelo llena el movimiento entre. Transitions, product reveals, clean loops. Los modelos {{lastFrameCount}} toman un último marco.",
+      title: "Control del primer y el último fotograma",
+      body: "Entrega el primer fotograma y el último, y el modelo rellena el movimiento entre ambos. Transiciones, presentaciones de producto, bucles limpios. {{lastFrameCount}} modelos aceptan un último fotograma.",
     },
     audio: {
-      title: "Sonido nativo en el mismo paso",
-      body: "Imagen y audio en una generación: ambiente, efectos y en algunos modelos de diálogo. No hay paso de sonido separado, sin sincronización a mano. Los modelos {{audioCount}} hacen el sonido nativamente.",
+      title: "Sonido nativo en la misma pasada",
+      body: "Imagen y audio en una sola generación: ambiente, efectos y, en algunos modelos, diálogo. Sin paso de sonido aparte, sin sincronizar a mano. {{audioCount}} modelos generan sonido de forma nativa.",
     },
     editing: {
-      title: "Especialistas: avatares, sincronía de labios, edición",
-      body: "No para escenas frescas desde un momento. Omnihuman 1.5 anima a una persona de una foto y una pista de audio. Lipsync 2 coincide con las bocas en las imágenes existentes a una nueva voz. Gen4 Aleph edita las imágenes existentes: añadir o eliminar objetos, reestilo, relight, cambiar el ángulo de la cámara.",
+      title: "Especialistas: avatares, sincronización labial, edición",
+      body: "No sirven para escenas nuevas a partir de un prompt. Omnihuman 1.5 anima a una persona a partir de una foto y una pista de audio. Lipsync 2 ajusta las bocas de un vídeo existente a una voz nueva. Gen4 Aleph edita vídeo existente: añade o quita objetos, cambia el estilo, la iluminación o el ángulo de cámara.",
     },
   },
   versus: {
-    title: "Cabeza a cabeza: las personas que buscan",
+    title: "Cara a cara: las comparativas que más se buscan",
     intro:
-      "Cuatro comparaciones que aparecen una y otra vez. Para qué se construye cada modelo, y cuándo escoger cuál.",
+      "Cuatro comparaciones que salen una y otra vez. Para qué está hecho cada modelo y cuándo elegir cuál.",
     pairTitle: "{{a}} vs {{b}}",
     klingSeedance:
-      "{{a}} es la selección de valor de la línea Kling 3: movimiento animado, convincente, audio nativo, primer y último cuadro, clips hasta segundos {{aMax}}. La captura: 720p es el techo. {{b}} alcanza hasta 4K y toma la entrada de referencia que mantiene caracteres recurrentes consistentes a través de los disparos. Por segundo: créditos {{aRate}} para {{a}}, {{bRate}} para {{b}}. Bordes y clips sociales: {{a}}. Historias con la misma escena del personaje después de la escena: {{b}}.",
+      "{{a}} es la opción con mejor relación calidad-precio de la línea Kling 3: movimiento vivo y convincente, audio nativo, primer y último fotograma, clips de hasta {{aMax}} segundos. La pega: 720p es el techo. {{b}} llega hasta 4K y acepta referencias que mantienen coherentes a los personajes recurrentes de un plano a otro. Por segundo: {{aRate}} créditos con {{a}}, {{bRate}} con {{b}}. Borradores y clips para redes: {{a}}. Planos de una historia con el mismo personaje escena tras escena: {{b}}.",
     veoSora:
-      "{{a}} es el buque insignia de Google: realismo cinematográfico, audio nativo con diálogo y efectos, primer y último marco, una imagen como la toma de apertura, hasta 4K. {{b}} es OpenAI 's, conocida por la física creíble. En esta plataforma sólo se necesita texto, paisaje solamente. Longitud máxima: segundos {{aMax}} para {{a}}, {{bMax}} para {{b}}. Por segundo: créditos {{aRate}} contra {{bRate}}. Necesita sonido o una imagen inicial: {{a}}. Límite de texto puro, más tiempo tomar: {{b}}.",
+      "{{a}} es el buque insignia de Google: realismo cinematográfico, audio nativo con diálogo y efectos, primer y último fotograma, una imagen como plano inicial, hasta 4K. {{b}} es el de OpenAI, conocido por su física creíble. En esta plataforma solo acepta texto y solo en horizontal. Duración máxima: {{aMax}} segundos con {{a}}, {{bMax}} con {{b}}. Por segundo: {{aRate}} créditos frente a {{bRate}}. Si necesitas sonido o una imagen inicial: {{a}}. Solo texto y una toma más larga: {{b}}.",
     hailuoWan:
-      "{{a}} va para la nitidez: salida 2K, audio nativo, primer y último marco, clips hasta segundos {{aMax}}. {{b}} va por longitud: hasta segundos {{bMax}} en una toma, audio nativo, control de marco, 480p a 1080p, más un nivel de 480p barato para los borradores. Por segundo: créditos {{aRate}} para {{a}}, {{bRate}} para {{b}}. Disparos cortos de crisis: {{a}}. Larga toma un presupuesto: {{b}}.",
+      "{{a}} apuesta por la nitidez: salida en 2K, audio nativo, primer y último fotograma, clips de hasta {{aMax}} segundos. {{b}} apuesta por la duración: hasta {{bMax}} segundos en una toma, audio nativo, control de fotogramas, de 480p a 1080p, y además un nivel barato en 480p para borradores. Por segundo: {{aRate}} créditos con {{a}}, {{bRate}} con {{b}}. Planos cortos y nítidos: {{a}}. Tomas largas con poco presupuesto: {{b}}.",
     grokGemini:
-      "{{a}} es de xAI: 480p a 1080p, un primer marco opcional, sin sonido, clips hasta segundos {{aMax}}. {{b}} es Google 's: audio nativo, primer y último cuadro, 360p hasta 4K, clips hasta segundos {{bMax}}. Por segundo: créditos {{aRate}} contra {{bRate}}. Control de sonido y marco: {{b}}. clips silenciosos rápidos a cualquier longitud de un segundo: {{a}}.",
+      "{{a}} es el de xAI: de 480p a 1080p, primer fotograma opcional, sin sonido, clips de hasta {{aMax}} segundos. {{b}} es el de Google: audio nativo, primer y último fotograma, de 360p hasta 4K, clips de hasta {{bMax}} segundos. Por segundo: {{aRate}} créditos frente a {{bRate}}. Sonido y control de fotogramas: {{b}}. Clips rápidos sin sonido de cualquier duración desde un segundo: {{a}}.",
     verdict:
-      "Ningún modelo gana cada trabajo. Empieza barato: {{cheapestName}} se ejecuta en créditos {{minRate}} un segundo. Los modelos {{audioCount}} lo hacen de forma nativa. {{lastFrameCount}} toma un último marco. Pagar la prima sólo por el render que guardas.",
+      "Ningún modelo gana en todo. Empieza barato: {{cheapestName}} cuesta {{minRate}} créditos por segundo. ¿Necesitas sonido? {{audioCount}} modelos lo generan de forma nativa. ¿Necesitas fijar el final? {{lastFrameCount}} aceptan un último fotograma. Paga lo premium solo por el render que te quedas.",
   },
   chat: {
-    title: "Haga un vídeo de cualquier chat",
+    title: "Crea un vídeo desde cualquier chat",
     intro:
-      "No hay aplicación independiente, no hay cuenta nueva. Pregunte en cualquier chat en {{appName}} y el AI llama al generador de vídeo para usted.",
+      "Sin app aparte, sin cuenta nueva. Pídelo en cualquier chat de {{appName}} y la IA llama al generador de vídeo por ti.",
     steps: {
       ask: {
-        title: "Describir el disparo",
-        body: 'Asunto, movimiento, cámara, estado de ánimo. Palabras sencillas. "Un zorro pasa por la nieve fresca al amanecer, bajo tiro de rastreo." El AI lo convierte en una petición de generación.',
+        title: "Describe el plano",
+        body: "Sujeto, movimiento, cámara, ambiente. Con palabras normales. «Un zorro corre por la nieve recién caída al amanecer, travelling bajo.» La IA lo convierte en una petición de generación.",
       },
       model: {
-        title: "Utilice el predeterminado, o nombre un modelo",
-        body: 'La configuración de vídeo de tu habilidad elige el modelo, {{defaultModel}} a menos que lo cambies. ¿Quieres otro? Dilo en el aviso: "usar Kling 3.0". El AI pasa ese modelo.',
+        title: "Usa el modelo por defecto o nombra otro",
+        body: "El ajuste de vídeo de tu skill elige el modelo: {{defaultModel}}, salvo que lo hayas cambiado. ¿Quieres otro? Dilo en el prompt: «usa Kling 3.0». La IA le pasa ese modelo.",
       },
       image: {
-        title: "Adjuntar una imagen para animarla",
-        body: "Suelta una imagen y se convierte en el marco de apertura. Eso es imagen a vídeo. Si su modelo no puede tomar imágenes, el trabajo se mueve a la ruta de imagen de ese modelo, o al modelo más barato que toma uno.",
+        title: "Adjunta una imagen para animarla",
+        body: "Suelta una imagen y se convierte en el fotograma inicial. Eso es imagen a vídeo. Si tu modelo no acepta imágenes, el trabajo pasa a la ruta de imagen de ese modelo o al modelo más barato que acepte una.",
       },
       lastFrame: {
-        title: "Pin el último marco",
-        body: "Adjuntar una segunda imagen y decir que es el final. El modelo anima de uno a otro. Funciona en los modelos {{lastFrameCount}}, y ambos marcos deben ser imágenes. También puede añadir imágenes, audio o vídeo como referencias para guiar el look.",
+        title: "Fija el último fotograma",
+        body: "Adjunta una segunda imagen y di que es el final. El modelo anima de una a otra. Funciona en {{lastFrameCount}} modelos, y los dos fotogramas tienen que ser imágenes. También puedes añadir imágenes, audio o vídeo como referencias para guiar el estilo.",
       },
       result: {
-        title: "Cuidado, quédatelo",
-        body: "El clip juega justo en el chat y ahorra a su propio almacenamiento. Los chats Incognito lo mantienen atado a su sesión del navegador. Espera un minuto hasta varios minutos por clip.",
+        title: "Míralo y guárdalo",
+        body: "El clip se reproduce en el mismo chat y se guarda en tu almacenamiento. En los chats de incógnito queda ligado a la sesión de tu navegador. Cuenta con entre un minuto y varios minutos por clip.",
       },
     },
     toolPage:
-      "Un intercambio. En el chat el AI no puede establecer longitud, resolución o relación de aspecto: cada clip de chat pide segundos {{seconds}} en la resolución predeterminada del modelo. ¿Necesitas control completo? La página del generador de vídeo establece el modelo, duración, relación de aspecto, resolución, primer y último marco, y un impulso negativo.",
-    toolLink: "Abra el generador de vídeo",
+      "Una contrapartida. En el chat, la IA no puede fijar duración, resolución ni relación de aspecto: cada clip desde el chat pide {{seconds}} segundos con la resolución por defecto del modelo. ¿Necesitas control total? La página del generador de vídeo fija modelo, duración, relación de aspecto, resolución, primer y último fotograma, y un prompt negativo.",
+    toolLink: "Abrir el generador de vídeo",
   },
   pricing: {
-    title: "Qué video de AI cuesta aquí",
+    title: "Cuánto cuesta aquí el vídeo IA",
     intro:
-      "Créditos por segundos. Esa es toda la fórmula. Un saldo paga por cada modelo.",
+      "Créditos por segundo multiplicados por segundos. Esa es toda la fórmula. Un solo saldo paga todos los modelos.",
     perSecond:
-      "Cada modelo tiene una tasa por segundo: el precio del proveedor más nuestra marca {{markup}} %, redondeado hasta un décimo de un crédito. 1 crédito = {{creditValue}}.",
+      "Cada modelo tiene una tarifa por segundo: el precio del proveedor más nuestro margen del {{markup}} %, redondeado hacia arriba a la décima de crédito. 1 crédito = {{creditValue}}.",
     cheapest:
-      "El clip de chat más barato ahora mismo: {{cheapestClipName}}, {{cheapestClipCredits}} créditos ({{cheapestClipPrice}}). Tasa más baja: {{cheapestName}} en {{minRate}} créditos por segundo.",
+      "El clip desde el chat más barato ahora mismo: {{cheapestClipName}}, {{cheapestClipCredits}} créditos ({{cheapestClipPrice}}). La tarifa más baja: {{cheapestName}}, a {{minRate}} créditos por segundo.",
     priciest:
-      "Priciest chat clip: {{priciestClipName}}, {{priciestClipCredits}} credits ({{priciestClipPrice}}). Tarifa más alta: {{priciestName}} en {{maxRate}} créditos por segundo.",
+      "El clip desde el chat más caro: {{priciestClipName}}, {{priciestClipCredits}} créditos ({{priciestClipPrice}}). La tarifa más alta: {{priciestName}}, a {{maxRate}} créditos por segundo.",
     resolution:
-      "La resolución más alta cuesta más por segundo en los modelos que precio por resolución. En la tabla se enumeran esas tasas.",
+      "En los modelos que cobran según la resolución, más resolución cuesta más por segundo. La tabla muestra esas tarifas.",
     failed:
-      "Los créditos salen sólo después de que se entrega un clip. Trabajo fallido, rehusado, puntualidad: no pagas nada.",
+      "Los créditos se descuentan solo cuando el clip se entrega. Trabajo fallido, prompt rechazado, tiempo agotado: no pagas nada.",
     reported:
-      "Rutas a través de la factura OpenRouter el costo real reportado del proveedor más el marcado, por lo que la carga final puede aterrizar ligeramente fuera de la mesa.",
-    sub: "Planes mensuales: cuatro tamaños, comenzando en créditos {{subCredits}} para {{subPrice}}.",
-    pack: "Paquetes para recargar los créditos de tu suscripción. {{packCredits}} créditos por {{packPrice}}. Nunca vencen. Paga con tarjeta, PayPal o criptomonedas.",
-    link: "Ver planes y paquetes de crédito",
+      "Las rutas servidas a través de OpenRouter cobran el coste real que informa el proveedor más el margen, así que el cargo final puede variar un poco respecto a la tabla.",
+    sub: "Planes mensuales: cuatro tamaños, desde {{subCredits}} créditos por {{subPrice}}.",
+    pack: "Paquetes de créditos: una recarga para suscriptores, {{packCredits}} créditos por {{packPrice}}. No caducan nunca. Tarjeta, PayPal o cripto.",
+    link: "Ver planes y paquetes de créditos",
   },
   watermark: {
-    title: "AI video sin marca de agua",
+    title: "Vídeo IA sin marca de agua",
     intro:
-      "{{appName}} no estalla nada en tu clip. Conseguiste el archivo crudo.",
-    ours: "Sin marca de agua, sin logo, sin sobrecarga de nosotros. Usted descarga el vídeo exactamente como el modelo lo entregó.",
+      "{{appName}} no estampa nada en tu clip. Recibes el archivo tal cual.",
+    ours: "Sin marca de agua, sin logo, sin sello nuestro. Descargas el vídeo exactamente como lo entregó el modelo.",
     provenance:
-      "Algunos laboratorios incrustaron marcas de procedencia invisible o metadatos. Google pone SynthID en la salida de sus modelos de vídeo. OpenAI adjunta metadatos C2PA a clips Sora. Los que vienen del laboratorio, no de nosotros.",
+      "Algunos laboratorios incrustan por su cuenta marcas de procedencia invisibles o metadatos. Google mete SynthID en lo que generan sus modelos de vídeo. OpenAI añade metadatos C2PA a los clips de Sora. Eso viene del laboratorio, no de nosotros.",
     storage:
-      "Cada clip guarda su propio almacenamiento. En los chats incognito se mantiene propiedad de su sesión del navegador.",
+      "Cada clip se guarda en tu almacenamiento. En los chats de incógnito sigue ligado a la sesión de tu navegador.",
   },
   limits: {
-    title: "Los límites, rectos",
+    title: "Los límites, sin rodeos",
     intro:
-      "El vídeo es el modo difícil de generar AI. Conoce los bordes antes de pasar.",
-    time: "Un clip tarda aproximadamente un minuto hasta varios minutos. Los trabajos largos pueden salir y un tiempo libre no cuesta nada.",
-    cost: "El vídeo es el tipo de medios más caro en {{appName}}. Borrar en un modelo barato, hacer que el guardián de una prima.",
+      "El vídeo es el modo difícil de la IA generativa. Conoce los bordes antes de gastar.",
+    time: "Un clip tarda entre un minuto y varios minutos. Los trabajos largos pueden agotar el tiempo, y eso no cuesta nada.",
+    cost: "El vídeo es el tipo de medio más caro de {{appName}}. Haz los borradores con un modelo barato y el render definitivo con uno premium.",
     filters:
-      "Cada modelo de vídeo aquí viene de un laboratorio principal y corre detrás de la moderación de su proveedor. El contenido sexual explícito, figuras públicas reales, menores o gore pueden ser rechazados en el río arriba. Esa negativa es del proveedor, no la nuestra, y no le cuesta nada.",
+      "Todos los modelos de vídeo de aquí vienen de laboratorios convencionales y pasan por la moderación de sus proveedores. El contenido sexual explícito, las figuras públicas reales, los menores o el gore pueden ser rechazados por el proveedor. Ese rechazo es del proveedor, no nuestro, y no te cuesta nada.",
     chatControls:
-      "En chat, longitud, resolución y relación de aspecto se mantienen en sus defectos. La página del generador de vídeo los desbloquea a todos.",
-    snap: "Cada modelo soporta su propio conjunto de longitudes. Una solicitud se ajusta a la más cercana, por lo que algunos clips de chat funcionan un poco más corto o más que los segundos {{seconds}}.",
+      "En el chat, la duración, la resolución y la relación de aspecto se quedan en sus valores por defecto. La página del generador de vídeo los desbloquea todos.",
+    snap: "Cada modelo admite su propio conjunto de duraciones. La petición se ajusta a la más cercana, así que algunos clips desde el chat duran un poco más o un poco menos de {{seconds}} segundos.",
     legacy:
-      "Los modelos más antiguos {{legacyCount}} quedan fuera de esta tabla. Todavía se sientan en la lista de modelos completos.",
+      "{{legacyCount}} modelos antiguos no aparecen en esta tabla. Siguen en la lista completa de modelos.",
     callout:
-      "Sin censura es nuestra promesa para los modelos de chat. El vídeo se ejecuta en modelos convencionales con filtros de sus proveedores. Ninguno de ellos expresa su contenido.",
+      "Sin censura es nuestra promesa para los modelos de chat. El vídeo funciona con modelos convencionales y los filtros de sus proveedores. Ninguno genera contenido explícito.",
   },
   faq: {
-    title: "FAQ",
+    title: "Preguntas frecuentes",
     best: {
-      q: "¿Cuál es el mejor generador de vídeo AI?",
-      a: "El que se ajusta al disparo. Realismo cinematográfico con sonido: Veo 3.1. Tomas largas continuas: Wan 3.0 o Seedance 2.5. Personajes consistentes en escenas: Seedance 2.0. Proyectos baratos: {{cheapestName}}. Una persona que habla de una foto: Omnihuman 1.5. Todos los {{modelCount}} funcionan con un saldo {{appName}}, para que puedas cambiar por clip.",
+      q: "¿Cuál es el mejor generador de vídeo IA?",
+      a: "El que encaja con el plano. Realismo cinematográfico con sonido: Veo 3.1. Tomas largas y continuas: Wan 3.0 o Seedance 2.5. Personajes coherentes entre escenas: Seedance 2.0. Borradores baratos: {{cheapestName}}. Una persona que habla a partir de una foto: Omnihuman 1.5. Los {{modelCount}} funcionan con un solo saldo de {{appName}}, así que puedes cambiar en cada clip.",
     },
     klingVsSeedance: {
-      q: "Kling vs Seedance: ¿qué es mejor?",
-      a: "Diferentes trabajos. Kling 3.0 Std es la opción de valor: movimiento animado, audio nativo, control de marco, capped a 720p. Seedance 2.0 cuesta más por segundo y sube a 4K, con entrada de referencia que mantiene un personaje consistente de disparo a tiro. Borrador de Kling, termina fotos sobre Seedance.",
+      q: "Kling vs Seedance: ¿cuál es mejor?",
+      a: "Sirven para cosas distintas. Kling 3.0 Std es la opción con mejor relación calidad-precio: movimiento vivo, audio nativo, control de fotogramas, con techo en 720p. Seedance 2.0 cuesta más por segundo y llega a 4K, con referencias que mantienen coherente a un personaje de un plano a otro. Borradores en Kling, planos finales de la historia en Seedance.",
     },
     imageToVideo: {
-      q: "¿Cómo puedo convertir una imagen en un video con AI?",
-      a: "Adjuntar la imagen en cualquier chat y describir el movimiento. Se convierte en el marco de apertura. Los modelos {{i2vCount}} de {{modelCount}} toman una imagen directamente; si la tuya no, el trabajo se mueve a una ruta que puede ser capaz de imagen. Añade una segunda imagen como el último marco en modelos que la soportan.",
+      q: "¿Cómo convierto una imagen en vídeo con IA?",
+      a: "Adjunta la imagen en cualquier chat y describe el movimiento. Se convierte en el fotograma inicial. {{i2vCount}} de los {{modelCount}} modelos aceptan una imagen directamente; si el tuyo no, el trabajo pasa a una ruta que sí la acepta. En los modelos compatibles, añade una segunda imagen como último fotograma.",
     },
     watermark: {
-      q: "¿Hay un generador de vídeo AI sin marca de agua?",
-      a: "Si. {{appName}} no añade marca de agua, logo o sobreimpresión. Usted descarga el archivo crudo. Algunos laboratorios incrustaron marcas invisibles por su cuenta: Google 's SynthID en sus modelos de vídeo, metadatos C2PA en los clips Sora de OpenAI.",
+      q: "¿Hay un generador de vídeo IA sin marca de agua?",
+      a: "Sí. {{appName}} no añade marca de agua, logo ni sello. Descargas el archivo tal cual. Algunos laboratorios incrustan marcas invisibles por su cuenta: SynthID de Google en sus modelos de vídeo, metadatos C2PA en los clips de Sora de OpenAI.",
     },
     cost: {
-      q: "¿Cuánto cuesta la generación de vídeo AI?",
-      a: "De {{cheapestClipPrice}} a {{priciestClipPrice}} por chat clip ahora mismo, dependiendo del modelo. Cada modelo tiene una tasa por segundo, precio del proveedor más marca {{markup}} %. 1 crédito = {{creditValue}}. Los trabajos fallidos no cuestan nada.",
+      q: "¿Cuánto cuesta generar vídeo con IA?",
+      a: "Ahora mismo, de {{cheapestClipPrice}} a {{priciestClipPrice}} por clip desde el chat, según el modelo. Cada modelo tiene una tarifa por segundo: precio del proveedor más un margen del {{markup}} %. 1 crédito = {{creditValue}}. Los trabajos fallidos no cuestan nada.",
     },
     free: {
-      q: "¿Puedo hacer videos AI gratis?",
-      a: "Las cuentas nuevas obtienen créditos gratis. El vídeo es una de las cosas más primitivas que puedes generar, por lo que cubren algunos clips al máximo. El clip más barato ahora es {{cheapestClipName}} en créditos {{cheapestClipCredits}}. Después de eso: un plan, desde {{subPrice}} al mes.",
+      q: "¿Puedo crear vídeos con IA gratis?",
+      a: "Las cuentas nuevas reciben créditos gratis. El vídeo es de lo más caro que puedes generar, así que dan como mucho para unos pocos clips. El clip más barato ahora mismo es {{cheapestClipName}}, a {{cheapestClipCredits}} créditos. Después, un plan desde {{subPrice}} al mes.",
     },
     length: {
-      q: "¿Cuánto tiempo puede ser un vídeo AI?",
-      a: "Hasta los segundos de {{longestSeconds}} en un clip, en {{longestName}}. La mayoría de los modelos se detienen bien antes de eso. Una solicitud de chat pide segundos {{seconds}}; establece una duración más larga en la página del generador de vídeo.",
+      q: "¿Cuánto puede durar un vídeo IA?",
+      a: "Hasta {{longestSeconds}} segundos en un clip, con {{longestName}}. La mayoría de modelos se quedan muy por debajo. Una petición desde el chat pide {{seconds}} segundos; fija una duración mayor en la página del generador de vídeo.",
     },
     uncensored: {
-      q: "¿Hay un generador de vídeo AI sin censura?",
-      a: "Aquí no, y no pretenderemos otra cosa. Cada modelo de vídeo en {{appName}} es un modelo de laboratorio principal detrás de los filtros de su proveedor. Ninguno de ellos expresa su contenido. Nuestros modelos sin censura son modelos de chat.",
+      q: "¿Hay un generador de vídeo IA sin censura?",
+      a: "Aquí no, y no vamos a fingir lo contrario. Los {{modelCount}} modelos de vídeo de {{appName}} pasan por los filtros de sus laboratorios y proveedores. Para generar sin censura con el mismo saldo, usa nuestros {{uncensoredImageCount}} modelos de imagen sin censura o nuestros {{uncensoredChatCount}} modelos de chat sin censura (versiones abliteradas y UncensoredLM).",
     },
-    modelsLink: "Examine todos los modelos con especificaciones y precios",
+    imageLink: "Generador de imágenes IA sin censura: modelos y precios",
+    abliteratedLink: "Modelos abliterados online: pruébalos en tu navegador",
+    noSignUpLink: "Chat de IA sin censura y sin registro: créditos de invitado",
+    apiLink: "API de IA sin censura: compatible con OpenAI y Anthropic",
+    faqLink: "FAQ de IA sin censura: respuestas directas",
+    modelsLink: "Explora todos los modelos con especificaciones y precios",
     pricingLink: "Ver planes y precios",
   },
   partners: {
-    body: "¿Hacer contenido de vídeo AI? El programa de socios {{appName}} le paga una parte recurrente de cada pago que se refiere.",
-    link: "Únase al programa partner",
+    body: "¿Haces contenido de vídeo con IA? El programa de socios de {{appName}} te paga una parte recurrente de cada pago que traigas.",
+    link: "Únete al programa de socios",
   },
   cta: {
-    title: "Escoge un modelo. Haz el disparo.",
+    title: "Elige un modelo. Crea el plano.",
     subtitle:
-      "Control completo en la página del generador de vídeo: modelo, longitud, relación de aspecto, resolución, marcos. O simplemente pregunte en cualquier chat en {{appName}}.",
+      "Control total en la página del generador de vídeo: modelo, duración, relación de aspecto, resolución, fotogramas. O pídelo sin más en cualquier chat de {{appName}}.",
     generate: "Generar un vídeo",
-    models: "Examine todos los modelos",
+    models: "Ver todos los modelos",
   },
 };

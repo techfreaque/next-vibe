@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
 import { isUncensoredContent } from "next-vibe/agent/models/uncensored-consent/constants";
+import { videoGenModelDefinitions } from "next-vibe/agent/video-generation/models";
 import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
@@ -36,4 +37,14 @@ test("studio hub counts every visible modality and uses the same cheapest model 
         models[0],
     );
   }
+});
+
+// /create/video and /story/blog/ai-video-generators-compared answer "Is there an
+// uncensored AI video generator?" with a plain no. Adding an uncensored video
+// model makes that copy false: rewrite both answers, then update this test.
+test("no video model is uncensored, as the video answer copy states", () => {
+  const uncensored = Object.values(videoGenModelDefinitions)
+    .filter((model) => isUncensoredContent(model.content))
+    .map((model) => model.name);
+  expect(uncensored).toEqual([]);
 });

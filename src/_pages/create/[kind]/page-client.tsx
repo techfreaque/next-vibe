@@ -30,6 +30,7 @@ import {
   StudioTranscribe,
 } from "../_shared/audio-forms";
 import { CommercialUseOverview } from "../_shared/commercial-use-overview";
+import { CreateAnswerSection } from "../_shared/create-answer";
 import {
   CREATE_MODEL_PARAM,
   CREATE_SETTINGS_PARAM,
@@ -235,6 +236,11 @@ export function CreatePageClient(data: CreatePageData): JSX.Element {
           />
         </Div>
       </Div>
+      <CreateAnswerSection
+        locale={data.locale}
+        kind={data.kind}
+        models={data.models}
+      />
       <CommercialUseOverview
         locale={data.locale}
         rows={data.commercialUse}

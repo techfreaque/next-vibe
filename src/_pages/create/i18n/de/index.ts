@@ -88,10 +88,11 @@ export const translations: typeof enTranslations = {
       pitch:
         "Text zu Bild oder Bearbeitung einer Vorlage. Fotorealistisch, Anime, Kunst, was immer du beschreibst.",
       title: "Bild erstellen",
-      metaTitle: "Unzensierter KI-Bildgenerator: {{appName}}",
+      metaTitle: "Unzensierter KI-Bildgenerator | {{appName}}",
       metaDescription:
-        "Bilder aus Text erzeugen oder ein Referenzfoto bearbeiten. Mainstream- und unzensierte Modelle nebeneinander, von fotoreal bis Anime. Bezahlt wird pro Ergebnis.",
-      description: "Beschreibe dein Motiv und wähle den Bildausschnitt.",
+        "Bilder aus Text erzeugen oder Fotos bearbeiten: unzensierte, offene und Mainstream-Modelle auf einem Guthaben. Gratis-Credits ohne Anmeldung.",
+      description:
+        "Erzeuge Bilder aus Text oder bearbeite Fotos mit unzensierten, offenen und Mainstream-Modellen auf einem Guthaben.",
       keywords: "unzensierter KI-Bildgenerator, KI-Kunst, Text zu Bild",
     },
     video: {
@@ -100,12 +101,13 @@ export const translations: typeof enTranslations = {
       pitch:
         "Aus Text oder einem Startbild wird ein Clip. Länge, Format und Auflösung bestimmst du.",
       title: "Video erstellen",
-      metaTitle: "KI-Videogenerator: {{appName}}",
+      metaTitle: "KI-Videogenerator: Live-Modelle | {{appName}}",
       metaDescription:
-        "Aus einem Prompt oder einem Startbild wird ein Videoclip. Länge, Seitenverhältnis und Auflösung wählst du selbst. Bezahlt wird pro Ergebnis.",
+        "Videoclips aus Text oder Startbild, mit führenden Modellen und ohne Wasserzeichen von uns. Länge, Format und Auflösung wählst du. Bezahlt wird pro Clip.",
       description:
-        "Bring deine Szene in Bewegung, vom ersten bis zum letzten Bild.",
-      keywords: "KI-Videogenerator, Text zu Video, Bild zu Video",
+        "Erzeuge Videoclips aus Text oder Startbild mit voller Kontrolle über Länge, Seitenverhältnis und Auflösung.",
+      keywords:
+        "KI-Videogenerator, unzensierter KI-Videogenerator, Text zu Video, Bild zu Video",
     },
     music: {
       label: "Musik",
@@ -143,6 +145,65 @@ export const translations: typeof enTranslations = {
       description:
         "Verwandle eine Aufnahme in ein Transkript zum Herunterladen.",
       keywords: "Sprache zu Text, KI-Transkription, Audio zu Text",
+    },
+  },
+  answer: {
+    faqTitle: "Häufige Fragen",
+    table: {
+      colModel: "Modell",
+      colTier: "Filterstufe",
+      colInput: "Eingabe",
+      colCost: "Preis",
+      imageRequired: "Bild erforderlich",
+      textOrImage: "Text-Prompt",
+    },
+    links: {
+      abliterated: "Abliterierte Modelle online: direkt im Browser testen",
+      noSignUp: "Unzensierter KI-Chat ohne Anmeldung: Gast-Credits",
+      api: "Unzensierte KI-API: OpenAI- und Anthropic-kompatibel",
+      faq: "Unzensierte KI: Fragen und klare Antworten",
+    },
+    image: {
+      heading: "Unzensierter KI-Bildgenerator: Modelle, Stufen und Preise",
+      lead: "{{appName}} betreibt {{uncensoredCount}} unzensierte KI-Bildmodelle neben offenen und Mainstream-Modellen, {{modelCount}} insgesamt, ab {{uncensoredPrice}} pro unzensiertem Bild. Kein Weichzeichner. Starte als Gast mit {{guestCredits}} Gratis-Credits im Monat, ganz ohne Anmeldung, oder nutze dieselben Modelle über die /v1-Bild-API, mit jedem Plan ab {{subPrice}} im Monat. Im Chat laufen auf demselben Guthaben abliterierte Modelle und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+      tableTitle: "Alle {{modelCount}} Live-Bildmodelle im Vergleich",
+      guideLink:
+        "Der komplette Ratgeber zum unzensierten KI-Bildgenerator, mit Empfehlungen je Aufgabe",
+      faq: {
+        uncensored: {
+          q: "Welche Bildmodelle sind wirklich unzensiert?",
+          a: "Die {{uncensoredCount}} Modelle, die in der Tabelle oben als unzensiert markiert sind. Am günstigsten ist {{uncensoredName}} mit {{uncensoredPrice}} pro Bild. Freigeschaltet werden sie nach einer einmaligen 18+-Bestätigung.",
+        },
+        free: {
+          q: "Kann ich den unzensierten KI-Bildgenerator ohne Anmeldung nutzen?",
+          a: "Ja. Gäste bekommen jeden Monat {{guestCredits}} Gratis-Credits, ganz ohne Konto. Mit einem kostenlosen Konto sind es bis zu {{freeCredits}} Credits im Monat, mit Newsletter {{maxCredits}}.",
+        },
+        api: {
+          q: "Sind diese Bildmodelle über eine API verfügbar?",
+          a: "Ja. Dieselben Bildmodelle laufen über unsere OpenAI-kompatiblen Endpunkte /v1/images/generations und /v1/images/edits. Jeder Kauf schaltet API-Schlüssel frei, Pläne ab {{subPrice}} im Monat.",
+        },
+      },
+    },
+    video: {
+      heading: "Gibt es hier einen unzensierten KI-Videogenerator?",
+      lead: "Nein. Auf {{appName}} läuft derzeit kein unzensiertes Videomodell. Alle {{modelCount}} Videomodelle laufen hinter den Filtern ihrer Labs und Anbieter, ab {{cheapestPrice}} pro Sekunde auf {{cheapestName}}, ohne Wasserzeichen von uns. Für unzensierte Inhalte auf demselben Guthaben nimmst du die unzensierten Bildmodelle oder den unzensierten Chat: abliterierte Modelle und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+      tableTitle: "Alle {{modelCount}} Live-Videomodelle im Vergleich",
+      guideLink:
+        "Alle KI-Videogeneratoren im Vergleich: Cliplänge, Ton und Frames",
+      faq: {
+        uncensored: {
+          q: "Gibt es einen unzensierten KI-Videogenerator auf {{appName}}?",
+          a: "Derzeit nicht. Alle {{modelCount}} Videomodelle laufen hinter den Filtern ihrer Anbieter, und fehlgeschlagene Jobs kosten nichts. Unzensiert generieren kannst du Bilder und Chat-Antworten.",
+        },
+        free: {
+          q: "Kann ich KI-Videogenerierung ohne Konto testen?",
+          a: "Ja. Gäste bekommen {{guestCredits}} Gratis-Credits im Monat, mit kostenlosem Konto {{freeCredits}}, mit Newsletter {{maxCredits}}. Am günstigsten ist gerade {{cheapestName}} mit {{cheapestCredits}} Credits pro Sekunde.",
+        },
+        api: {
+          q: "Kann ich Videos über die API erzeugen?",
+          a: "Ja. Dieselben Videomodelle laufen asynchron über POST /v1/videos, abgerechnet vom selben Guthaben. Jeder Kauf schaltet API-Schlüssel frei, Pläne ab {{subPrice}} im Monat.",
+        },
+      },
     },
   },
 };

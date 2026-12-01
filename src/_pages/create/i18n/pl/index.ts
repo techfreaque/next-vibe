@@ -87,10 +87,11 @@ export const translations: typeof enTranslations = {
       pitch:
         "Tekst na obraz albo edycja zdjęcia. Fotorealizm, anime, sztuka, cokolwiek opiszesz.",
       title: "Stwórz obraz",
-      metaTitle: "Generator obrazów AI bez cenzury: {{appName}}",
+      metaTitle: "Generator obrazów AI bez cenzury | {{appName}}",
       metaDescription:
-        "Twórz obrazy z tekstu albo edytuj zdjęcie referencyjne. Modele mainstreamowe i bez cenzury obok siebie, od fotorealizmu po anime. Płacisz za wynik.",
-      description: "Opisz scenę i wybierz kadr.",
+        "Twórz obrazy z tekstu albo edytuj zdjęcia. Modele bez cenzury, otwarte i mainstreamowe na jednym saldzie. Płacisz za obraz, na start darmowe kredyty.",
+      description:
+        "Twórz obrazy z tekstu albo edytuj zdjęcie referencyjne. Modele bez cenzury, otwarte i mainstreamowe, wszystkie na jednym saldzie kredytów.",
       keywords: "generator obrazów AI bez cenzury, grafika AI, tekst na obraz",
     },
     video: {
@@ -99,11 +100,13 @@ export const translations: typeof enTranslations = {
       pitch:
         "Z tekstu lub pierwszej klatki powstaje klip. Ty wybierasz długość, proporcje i rozdzielczość.",
       title: "Stwórz wideo",
-      metaTitle: "Generator wideo AI: {{appName}}",
+      metaTitle: "Generator wideo AI: modele na żywo | {{appName}}",
       metaDescription:
-        "Zamień prompt albo pierwszą klatkę w klip wideo. Sam wybierasz długość, proporcje i rozdzielczość w czołowych modelach wideo. Płacisz za wynik.",
-      description: "Wpraw scenę w ruch, od pierwszej do ostatniej klatki.",
-      keywords: "generator wideo AI, tekst na wideo, obraz na wideo",
+        "Zamień prompt albo pierwszą klatkę w klip wideo w czołowych modelach, bez znaku wodnego od nas. Ty wybierasz długość, proporcje i rozdzielczość.",
+      description:
+        "Zamień opis albo pierwszą klatkę w klip wideo. Długość, proporcje i rozdzielczość ustawiasz sam.",
+      keywords:
+        "generator wideo AI, generator wideo AI bez cenzury, tekst na wideo, obraz na wideo",
     },
     music: {
       label: "Muzyka",
@@ -138,6 +141,65 @@ export const translations: typeof enTranslations = {
         "Wgraj nagranie i odbierz czysty tekst gotowy do pobrania. Dokładne modele zamiany mowy na tekst w wielu językach. Płacisz za wynik.",
       description: "Zamień nagranie w tekst gotowy do pobrania.",
       keywords: "mowa na tekst, transkrypcja AI, audio na tekst",
+    },
+  },
+  answer: {
+    faqTitle: "Częste pytania",
+    table: {
+      colModel: "Model",
+      colTier: "Poziom filtra",
+      colInput: "Wejście",
+      colCost: "Cena",
+      imageRequired: "Wymagany obraz",
+      textOrImage: "Prompt tekstowy",
+    },
+    links: {
+      abliterated: "Abliterowane modele online: przetestuj je w przeglądarce",
+      noSignUp: "Czat AI bez cenzury i bez rejestracji: kredyty gościa",
+      api: "API AI bez cenzury: zgodne z OpenAI i Anthropic",
+      faq: "FAQ o AI bez cenzury: konkretne odpowiedzi",
+    },
+    image: {
+      heading: "Generator obrazów AI bez cenzury: modele, poziomy i ceny",
+      lead: "{{appName}} ma {{uncensoredCount}} modeli obrazów AI bez cenzury obok modeli otwartych i mainstreamowych, łącznie {{modelCount}}, od {{uncensoredPrice}} za obraz bez cenzury. Bez rozmycia. Zacznij jako gość z {{guestCredits}} darmowymi kredytami miesięcznie, bez rejestracji, albo korzystaj z tych samych modeli przez API obrazów /v1 w dowolnym planie od {{subPrice}} miesięcznie. Czat na tym samym saldzie to modele abliterowane i UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
+      tableTitle: "Wszystkie {{modelCount}} modeli obrazów na żywo",
+      guideLink:
+        "Pełny poradnik: generator obrazów AI bez cenzury i modele do każdego zadania",
+      faq: {
+        uncensored: {
+          q: "Które modele obrazów są naprawdę bez cenzury?",
+          a: "Te {{uncensoredCount}} modeli, które w tabeli powyżej mają oznaczenie bez cenzury. Najtańszy jest {{uncensoredName}}: {{uncensoredPrice}} za obraz. Odblokowujesz je jednorazowym potwierdzeniem 18+.",
+        },
+        free: {
+          q: "Czy mogę używać generatora obrazów bez cenzury bez rejestracji?",
+          a: "Tak. Goście dostają co miesiąc {{guestCredits}} darmowych kredytów, bez konta. Darmowe konto daje do {{freeCredits}} kredytów miesięcznie, z newsletterem {{maxCredits}}.",
+        },
+        api: {
+          q: "Czy te modele obrazów są dostępne przez API?",
+          a: "Tak. Te same modele obrazów działają na naszych endpointach /v1/images/generations i /v1/images/edits zgodnych z OpenAI. Klucze API odblokowuje dowolny zakup, plany od {{subPrice}} miesięcznie.",
+        },
+      },
+    },
+    video: {
+      heading: "Czy jest tu generator wideo AI bez cenzury?",
+      lead: "Nie. Na {{appName}} nie działa dziś żaden model wideo bez cenzury. Wszystkie {{modelCount}} modeli wideo działają za filtrami swoich laboratoriów i dostawców, od {{cheapestPrice}} za sekundę na {{cheapestName}}, bez znaku wodnego od nas. Bez cenzury na tym samym saldzie działają modele obrazów i czat: modele abliterowane i UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
+      tableTitle: "Wszystkie {{modelCount}} modeli wideo na żywo",
+      guideLink:
+        "Pełne porównanie generatorów wideo AI: długość klipów, dźwięk i klatki",
+      faq: {
+        uncensored: {
+          q: "Czy na {{appName}} jest generator wideo AI bez cenzury?",
+          a: "Dziś nie. Wszystkie {{modelCount}} modeli wideo działają za filtrami swoich dostawców, a nieudane zadania nic nie kosztują. Bez cenzury generujesz obrazy i rozmawiasz na czacie.",
+        },
+        free: {
+          q: "Czy mogę przetestować generowanie wideo AI bez konta?",
+          a: "Tak. Goście dostają {{guestCredits}} darmowych kredytów miesięcznie, na darmowym koncie {{freeCredits}}, z newsletterem {{maxCredits}}. Najtańszy model to teraz {{cheapestName}}: {{cheapestCredits}} kredytów za sekundę.",
+        },
+        api: {
+          q: "Czy mogę generować wideo przez API?",
+          a: "Tak. Te same modele wideo działają asynchronicznie przez POST /v1/videos, rozliczane z tego samego salda. Klucze API odblokowuje dowolny zakup, plany od {{subPrice}} miesięcznie.",
+        },
+      },
     },
   },
 };

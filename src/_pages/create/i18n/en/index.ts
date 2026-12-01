@@ -85,10 +85,11 @@ export const translations = {
       pitch:
         "Text to image, or edit a reference. Photoreal, anime, art, anything you describe.",
       title: "Create an image",
-      metaTitle: "Uncensored AI image generator: {{appName}}",
+      metaTitle: "Uncensored AI Image Generator | {{appName}}",
       metaDescription:
-        "Generate images from text or edit a reference photo. Mainstream and uncensored models side by side, photoreal to anime. Pay per result.",
-      description: "Describe a scene and choose its framing.",
+        "Generate images from text or edit photos with uncensored, open, and mainstream AI models side by side. Pay per image with free guest credits.",
+      description:
+        "Generate images from text or edit a reference photo across uncensored, open, and mainstream models on one credit balance.",
       keywords: "uncensored AI image generator, AI art, text to image",
     },
     video: {
@@ -97,11 +98,13 @@ export const translations = {
       pitch:
         "Text or a first frame to a clip. Pick length, ratio and resolution.",
       title: "Create a video",
-      metaTitle: "AI video generator: {{appName}}",
+      metaTitle: "AI Video Generator: Live Models | {{appName}}",
       metaDescription:
-        "Turn a prompt or a first frame into a video clip. Pick length, aspect ratio and resolution across leading video models. Pay per result.",
-      description: "Set a scene in motion, from the first frame to the last.",
-      keywords: "AI video generator, text to video, image to video",
+        "Turn a prompt or a first frame into a video clip across leading models with no watermark from us. Pick length, ratio and resolution. Pay per result.",
+      description:
+        "Turn a prompt or reference frame into a video clip with full control over length, aspect ratio, and resolution.",
+      keywords:
+        "AI video generator, uncensored AI video generator, text to video, image to video",
     },
     music: {
       label: "Music",
@@ -135,6 +138,64 @@ export const translations = {
         "Upload a recording and get clean text back as a downloadable file. Accurate speech to text models in many languages. Pay per result.",
       description: "Turn a recording into a transcript you can download.",
       keywords: "speech to text, AI transcription, audio to text",
+    },
+  },
+  answer: {
+    faqTitle: "Frequently asked questions",
+    table: {
+      colModel: "Model",
+      colTier: "Filter level",
+      colInput: "Input",
+      colCost: "Price",
+      imageRequired: "Image required",
+      textOrImage: "Text prompt",
+    },
+    links: {
+      abliterated: "Abliterated models online: try them in your browser",
+      noSignUp: "Uncensored AI chat with no sign-up: guest credits",
+      api: "Uncensored AI API: OpenAI and Anthropic compatible",
+      faq: "Uncensored AI FAQ: straight answers",
+    },
+    image: {
+      heading: "Uncensored AI image generator: models, tiers, and prices",
+      lead: "{{appName}} runs {{uncensoredCount}} uncensored AI image models next to open and mainstream ones, {{modelCount}} in total, from {{uncensoredPrice}} per uncensored image. No blur. Start with {{guestCredits}} free guest credits a month and no sign-up, or call the same models over the /v1 image API with any plan from {{subPrice}} a month. Chat on the same balance runs abliterated models and UncensoredLM, trained on books and documents banned from the mainstream internet.",
+      tableTitle: "All {{modelCount}} live image models compared",
+      guideLink: "Full uncensored AI image generator guide and job picks",
+      faq: {
+        uncensored: {
+          q: "Which image models are truly uncensored?",
+          a: "The {{uncensoredCount}} models marked Uncensored in the table above. The cheapest is {{uncensoredName}} at {{uncensoredPrice}} per image. They unlock after a one-time 18+ confirmation.",
+        },
+        free: {
+          q: "Can I use the uncensored AI image generator without signing up?",
+          a: "Yes. Guests get {{guestCredits}} free credits every month with no account. A free account adds up to {{freeCredits}} credits a month ({{maxCredits}} with the newsletter).",
+        },
+        api: {
+          q: "Are these image models available through an API?",
+          a: "Yes. The same image models run on our OpenAI-compatible /v1/images/generations and /v1/images/edits endpoints. Any purchase unlocks API keys, plans from {{subPrice}} a month.",
+        },
+      },
+    },
+    video: {
+      heading: "Is there an uncensored AI video generator here?",
+      lead: "No. No uncensored video model runs on {{appName}} today. All {{modelCount}} video models run behind their labs' and providers' filters, from {{cheapestPrice}} per second on {{cheapestName}}, with no watermark from us. For uncensored work on the same balance, use the uncensored image models or uncensored chat: abliterated models and UncensoredLM, trained on books and documents banned from the mainstream internet.",
+      tableTitle: "All {{modelCount}} live video models compared",
+      guideLink:
+        "Full AI video generator comparison: clip lengths, audio and frames",
+      faq: {
+        uncensored: {
+          q: "Is there an uncensored AI video generator on {{appName}}?",
+          a: "Not today. All {{modelCount}} video models run behind their providers' filters, and failed jobs cost nothing. Uncensored generation is available for images and chat.",
+        },
+        free: {
+          q: "Can I try AI video generation without an account?",
+          a: "Yes. Guests get {{guestCredits}} free credits a month, {{freeCredits}} with a free account, {{maxCredits}} with the newsletter. The cheapest model right now is {{cheapestName}} at {{cheapestCredits}} credits per second.",
+        },
+        api: {
+          q: "Can I generate videos through the API?",
+          a: "Yes. The same video models run asynchronously on POST /v1/videos, billed from the same credits. Any purchase unlocks API keys, plans from {{subPrice}} a month.",
+        },
+      },
     },
   },
 };

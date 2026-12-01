@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Generator obrazów AI bez cenzury i ceny | {{appName}}",
     description:
-      "Generatory obrazów AI bez cenzury obok Flux, Seedream, GPT Image i Recraft. {{modelCount}} modeli, prawdziwa cena za obraz, zero rozmycia. Także edycja.",
+      "{{uncensoredCount}} modeli obrazów AI bez cenzury obok Flux, Seedream, GPT Image i Recraft: {{modelCount}} modeli, realna cena za obraz, bez rozmycia.",
     category: "Porównanie modeli",
     imageAlt: "{{appName}}: generatory obrazów AI bez cenzury w porównaniu",
     keywords:
@@ -14,13 +14,13 @@ export const translations: typeof enTranslations = {
     backToBlog: "Wróć do bloga",
     category: "Porównanie modeli",
     readTime: "8 min czytania",
-    title: "Generatory obrazów AI bez cenzury. Prawdziwe ceny, zero rozmycia.",
+    title: "Generator obrazów AI bez cenzury: modele i ceny na żywo",
     subtitle:
       "Modele obrazu z {{labCount}} laboratoriów na jednym saldzie. Łącznie: {{modelCount}}, bez cenzury: {{uncensoredCount}}. Co potrafi każdy, ile kosztuje jeden obraz i gdzie kończą się jego możliwości.",
   },
   intro: {
-    lead: "Zwykły prompt. Obraz wraca rozmyty, przycięty albo wcale. Studium aktu, okładka horroru, scena z twojej własnej powieści. Popularne generatory obrazów filtrują pod najbardziej ostrożnego użytkownika na świecie, a ty płacisz za to co miesiąc.",
-    p2: "{{appName}} daje ci modele obrazu z {{labCount}} laboratoriów na jednym saldzie kredytów. Łącznie: {{modelCount}}, w tym bez cenzury: {{uncensoredCount}}. Poniżej: które modele są naprawdę bez cenzury, wszystkie modele obok siebie z poziomem filtra i prawdziwą ceną za obraz, najlepszy wybór do każdego zadania i jak tworzyć lub edytować obrazy prosto z czatu.",
+    lead: "{{appName}} ma {{uncensoredCount}} modeli obrazów AI bez cenzury obok {{openCount}} otwartych i {{mainstreamCount}} mainstreamowych, od {{uncensoredPrice}} za obraz bez cenzury. Bez rozmycia. Wypróbuj je w przeglądarce z {{guestCredits}} darmowymi kredytami gościa miesięcznie, bez rejestracji, albo korzystaj z tych samych modeli przez API obrazów /v1 w dowolnym planie od {{subPrice}} miesięcznie. Na czacie to samo saldo obsługuje modele abliterowane i UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
+    p2: "Poniżej: które modele obrazów są naprawdę bez cenzury, wszystkie modele obok siebie z poziomem filtra i realną ceną za obraz, wybór do każdego zadania oraz jak stworzyć lub edytować obraz w czacie albo na stronie generatora obrazów.",
   },
   exists: {
     title: "Czy istnieje generator obrazów AI bez cenzury?",
@@ -183,9 +183,13 @@ export const translations: typeof enTranslations = {
     },
     api: {
       q: "Czy mogę generować obrazy przez API?",
-      a: "API {{appName}} obejmuje modele czatu w formatach OpenAI i Anthropic. Obrazy generujesz w czacie i na stronie generatora obrazów.",
+      a: "Tak. API zgodne z OpenAI obsługuje te same modele obrazów przez POST /v1/images/generations i POST /v1/images/edits, także modele bez cenzury po jednorazowym potwierdzeniu 18+. Klucze API odblokowuje dowolny zakup, plany od {{subPrice}} miesięcznie.",
     },
-    videoLink: "Porównaj generatory wideo AI",
+    videoLink: "Generator wideo AI bez cenzury? Porównanie wszystkich modeli",
+    abliteratedLink: "Abliterowane modele online: przetestuj je w przeglądarce",
+    noSignUpLink: "Czat AI bez cenzury i bez rejestracji: kredyty gościa",
+    apiLink: "API AI bez cenzury: zgodne z OpenAI i Anthropic",
+    faqLink: "FAQ o AI bez cenzury: konkretne odpowiedzi",
     chatLink: "Przeczytaj przewodnik po wszystkich modelach czatu bez cenzury",
   },
   partners: {

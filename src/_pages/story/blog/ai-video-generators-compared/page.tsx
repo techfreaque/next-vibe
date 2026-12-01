@@ -14,13 +14,14 @@ import {
   type AgentEnvAvailability,
   getEnvAvailability,
 } from "next-vibe/agent/env-availability";
+import { getCurrentChatModelCountsByContentLevel } from "next-vibe/agent/models/all-models";
 import {
   ApiProvider,
   type ModelProviderConfig,
   type ModelProviderConfigVideoBased,
   roundMediaCost,
 } from "next-vibe/agent/models/models";
-import { ModelSelectionType } from "next-vibe/agent/skills/enum";
+import { ContentLevel, ModelSelectionType } from "next-vibe/agent/skills/enum";
 import {
   DEFAULT_VIDEO_DURATION_SECONDS,
   DEFAULT_VIDEO_GEN_MODEL_SELECTION,
@@ -66,6 +67,7 @@ import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   CREDIT_VALUE_USD,
+  FREE_CREDIT_ALLOWANCE,
   STANDARD_MARKUP_PERCENTAGE,
 } from "@/products/constants";
 import { ProductIds, productsRepository } from "@/products/platform-products";
@@ -133,6 +135,8 @@ export interface VideoPostPageData {
   rows: VideoModelRow[];
   labCount: number;
   legacyCount: number;
+  uncensoredImageCount: number;
+  uncensoredChatCount: number;
   defaultModelName: string;
   subPrice: string;
   subCredits: number;
@@ -382,9 +386,20 @@ export async function tanstackLoader({
       return row ? [row] : [];
     })
     .toSorted((a, b) => a.creditsPerSecond - b.creditsPerSecond);
-  const legacyCount = listMediaFacts(availability).filter(
+  const mediaFacts = listMediaFacts(availability);
+  const legacyCount = mediaFacts.filter(
     (f) => f.type === "video" && f.isLegacy,
   ).length;
+  const uncensoredImageCount = mediaFacts.filter(
+    (f) =>
+      f.type === "image" &&
+      !f.isLegacy &&
+      f.content === ContentLevel.UNCENSORED,
+  ).length;
+  const uncensoredChatCount = getCurrentChatModelCountsByContentLevel(
+    false,
+    availability,
+  ).uncensored;
   const defaultId =
     DEFAULT_VIDEO_GEN_MODEL_SELECTION.selectionType ===
     ModelSelectionType.MANUAL
@@ -395,6 +410,8 @@ export async function tanstackLoader({
     rows,
     labCount: new Set(rows.map((r) => r.lab)).size,
     legacyCount,
+    uncensoredImageCount,
+    uncensoredChatCount,
     defaultModelName: videoGenModelDefinitions[defaultId].name,
     subPrice: formatCurrency(subscription.price, subscription.currency, locale),
     subCredits: subscription.credits,
@@ -444,6 +461,8 @@ export function TanstackPage({
   rows,
   labCount,
   legacyCount,
+  uncensoredImageCount,
+  uncensoredChatCount,
   defaultModelName,
   subPrice,
   subCredits,
@@ -472,6 +491,9 @@ export function TanstackPage({
     modelCount,
     labCount,
     legacyCount,
+    uncensoredImageCount,
+    uncensoredChatCount,
+    guestCredits: FREE_CREDIT_ALLOWANCE.guest,
     i2vCount: rows.filter((r) => r.imageToVideo).length,
     lastFrameCount: rows.filter((r) => r.lastFrame).length,
     audioCount: rows.filter((r) => r.audio).length,
@@ -542,7 +564,7 @@ export function TanstackPage({
 
       <ArticleBody>
         <Div className="flex flex-col gap-5">
-          <ArticleLead>{t("intro.lead")}</ArticleLead>
+          <ArticleLead>{t("intro.lead", stats)}</ArticleLead>
           <ArticleP>{t("intro.p2", stats)}</ArticleP>
         </Div>
 
@@ -818,6 +840,30 @@ export function TanstackPage({
             </Div>
           ))}
           <Div className="flex flex-col">
+            <CardLink
+              href={createHref(locale, "video")}
+              label={t("chat.toolLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/blog/uncensored-ai-image-generator`}
+              label={t("faq.imageLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/abliterated-ai-chat`}
+              label={t("faq.abliteratedLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/blog/ai-chat-no-sign-up`}
+              label={t("faq.noSignUpLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/blog/uncensored-llm-api`}
+              label={t("faq.apiLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/uncensored-ai-faq`}
+              label={t("faq.faqLink")}
+            />
             <CardLink
               href={`/${locale}/models`}
               label={t("faq.modelsLink", stats)}

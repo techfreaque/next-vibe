@@ -2,25 +2,25 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generatory wideo AI: Kling vs Seedance | {{appName}}",
+    title: "Generator wideo AI bez cenzury? Modele | {{appName}}",
     description:
-      "Porównanie {{modelCount}} generatorów wideo AI: Kling vs Seedance, Veo 3.1 vs Sora 2, Wan 3.0, Hailuo. Tekst i obraz na wideo, realne ceny, bez znaku wodnego.",
+      "Czy istnieje generator wideo AI bez cenzury? Uczciwa odpowiedź i {{modelCount}} modeli wideo w porównaniu: Kling, Seedance, Veo, Sora, Wan. Realne ceny.",
     category: "Porównanie modeli",
     imageAlt: "{{appName}}: generatory wideo AI porównane obok siebie",
     keywords:
-      "najlepszy generator wideo AI, generator wideo AI, generator filmów AI, best AI video generator, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine wideo, Gemini Omni, Runway Gen-4.5, zdjęcie na wideo AI, obraz na wideo AI, tekst na wideo AI, image to video AI, wideo AI bez znaku wodnego, cena wideo AI za sekundę, {{appName}}",
+      "generator wideo AI bez cenzury, najlepszy generator wideo AI, generator wideo AI, generator filmów AI, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine wideo, Gemini Omni, Runway Gen-4.5, zdjęcie na wideo AI, obraz na wideo AI, tekst na wideo AI, wideo AI bez znaku wodnego, cena wideo AI za sekundę, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
     category: "Porównanie modeli",
     readTime: "10 min czytania",
-    title: "Porównanie {{modelCount}} generatorów wideo AI. Jedno saldo.",
+    title: "Generator wideo AI bez cenzury? {{modelCount}} modeli porównanych",
     subtitle:
-      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine i Gemini Omni. Prawdziwa cena za sekundę, prawdziwe długości klipów, kontrola klatek i dźwięk. Wybierz model pod ujęcie i zrób je z dowolnego czatu na {{appName}}.",
+      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine i Gemini Omni. Uczciwy status filtrów, realna cena za sekundę, długości klipów, klatki i dźwięk.",
   },
   intro: {
-    lead: "Każde laboratorium nazywa swój model najlepszym generatorem wideo AI. Każde chce osobnej aplikacji, osobnych kredytów, osobnej subskrypcji. A ty chcesz jednego: właściwego klipu do zadania, w cenie, którą znasz, zanim klikniesz Generuj.",
-    p2: "{{appName}} daje ci modele wideo z {{labCount}} laboratoriów na jednym saldzie kredytów, łącznie: {{modelCount}}. Veo, Sora, Kling, Seedance, Wan, Hailuo, Grok Imagine, Gemini Omni, Runway i inne. Niżej wszystkie obok siebie, prosto z naszego rejestru modeli na żywo: wejścia, kontrola klatek, długość, rozdzielczość, dźwięk i prawdziwa cena za sekundę. Potem wybór pod konkretne zadania, pojedynki, jak zrobić klip z dowolnego czatu i ograniczenia, o których nikt nie pisze na stronie głównej.",
+    lead: "Na {{appName}} nie działa dziś żaden model wideo bez cenzury i nie będziemy udawać, że jest inaczej. Wszystkie {{modelCount}} modeli wideo z {{labCount}} laboratoriów działają za filtrami swoich laboratoriów i dostawców. Klipy kosztują od {{cheapestClipPrice}}, bez znaku wodnego od nas. Bez cenzury na tym samym saldzie: {{uncensoredImageCount}} modeli obrazów i {{uncensoredChatCount}} modeli czatu, od modeli abliterowanych po UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
+    p2: "Poniżej: wszystkie modele wideo obok siebie, prosto z naszego rejestru (wejścia, kontrola klatek, długość, rozdzielczość, dźwięk i prawdziwa cena za sekundę), wybór pod zadania, pojedynki, jak zrobić klip w czacie albo na stronie generatora wideo oraz uczciwe ograniczenia.",
   },
   table: {
     title: "Wszystkie modele wideo ({{modelCount}}) obok siebie",
@@ -207,8 +207,13 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Czy jest generator wideo AI bez cenzury?",
-      a: "Nie tutaj i nie będziemy udawać, że jest. Każdy model wideo na {{appName}} pochodzi z laboratorium głównego nurtu i działa za filtrami swojego dostawcy. Żaden z nich nie generuje treści dosłownych. Nasze modele bez cenzury to modele czatu.",
+      a: "Nie tutaj i nie będziemy udawać, że jest. Wszystkie {{modelCount}} modeli wideo na {{appName}} działają za filtrami swoich laboratoriów i dostawców. Do generowania bez cenzury na tym samym saldzie masz {{uncensoredImageCount}} modeli obrazów bez cenzury i {{uncensoredChatCount}} modeli czatu bez cenzury (modele abliterowane i UncensoredLM).",
     },
+    imageLink: "Generator obrazów AI bez cenzury: modele i ceny",
+    abliteratedLink: "Abliterowane modele online: przetestuj je w przeglądarce",
+    noSignUpLink: "Czat AI bez cenzury i bez rejestracji: kredyty gościa",
+    apiLink: "API AI bez cenzury: zgodne z OpenAI i Anthropic",
+    faqLink: "FAQ o AI bez cenzury: konkretne odpowiedzi",
     modelsLink: "Przeglądaj wszystkie modele ze specyfikacją i cenami",
     pricingLink: "Zobacz plany i ceny",
   },

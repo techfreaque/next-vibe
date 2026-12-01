@@ -88,12 +88,13 @@ export const translations: typeof enTranslations = {
       pitch:
         "Vytvor obrázok podľa zadania alebo uprav predlohu. Fotorealizmus, anime či umelecká ilustrácia podľa tvojho opisu.",
       title: "Vytvoriť obrázok",
-      metaTitle: "Necenzurovaný generátor obrázkov AI | {{appName}}",
+      metaTitle: "Generátor obrázkov AI bez cenzúry | {{appName}}",
       metaDescription:
-        "Vytváraj obrázky podľa opisu alebo upravuj fotografie. Vyber si bežný či necenzurovaný model a štýl od fotorealizmu po anime. Platíš za výsledok.",
-      description: "Opíš scénu a vyber si kompozíciu.",
+        "Obrázky z textu aj úpravy fotiek. Modely bez cenzúry, otvorené aj bežné na jednom zostatku. Platíš za obrázok, na začiatok máš kredity zadarmo.",
+      description:
+        "Vytváraj obrázky z textu alebo uprav referenčnú fotku. Modely bez cenzúry, otvorené aj bežné, všetky na jednom zostatku kreditov.",
       keywords:
-        "necenzurovaný generátor obrázkov AI, umenie s AI, obrázok z textu",
+        "generátor obrázkov AI bez cenzúry, necenzurovaný generátor obrázkov AI, umenie s AI, obrázok z textu",
     },
     video: {
       label: "Video",
@@ -101,11 +102,13 @@ export const translations: typeof enTranslations = {
       pitch:
         "Vytvor klip zo zadania alebo z úvodnej snímky. Zvoľ si dĺžku, pomer strán a rozlíšenie.",
       title: "Vytvoriť video",
-      metaTitle: "Generátor videa s AI | {{appName}}",
+      metaTitle: "Generátor videa AI: živé modely | {{appName}}",
       metaDescription:
-        "Vytvor video zo zadania alebo z úvodnej snímky. Vyber si z popredných modelov, nastav dĺžku, pomer strán a rozlíšenie. Platíš za výsledok.",
-      description: "Rozhýb scénu od prvej snímky až po poslednú.",
-      keywords: "generátor videa s AI, video z textu, video z obrázka",
+        "Video z opisu alebo z prvej snímky, s poprednými modelmi a bez vodoznaku od nás. Dĺžku, pomer strán a rozlíšenie nastavíš sám. Platíš za výsledok.",
+      description:
+        "Vytvor video z opisu alebo úvodnej snímky s plnou kontrolou nad dĺžkou, pomerom strán a rozlíšením.",
+      keywords:
+        "generátor videa AI, generátor videa AI bez cenzúry, video z textu, video z obrázka",
     },
     music: {
       label: "Hudba",
@@ -142,6 +145,66 @@ export const translations: typeof enTranslations = {
       description: "Premeň nahrávku na prepis a stiahni si ho.",
       keywords:
         "prepis reči, automatický prepis pomocou AI, prevod zvuku na text",
+    },
+  },
+  answer: {
+    faqTitle: "Časté otázky",
+    table: {
+      colModel: "Model",
+      colTier: "Úroveň filtra",
+      colInput: "Vstup",
+      colCost: "Cena",
+      imageRequired: "Vyžaduje obrázok",
+      textOrImage: "Textové zadanie",
+    },
+    links: {
+      abliterated: "Abliterated modely online: vyskúšaj ich v prehliadači",
+      noSignUp: "AI čet bez cenzúry a bez registrácie: kredity hostí",
+      api: "AI API bez cenzúry: kompatibilné s OpenAI a Anthropic",
+      faq: "FAQ o AI bez cenzúry: priame odpovede",
+    },
+    image: {
+      heading: "Generátor obrázkov AI bez cenzúry: modely, úrovne a ceny",
+      lead: "{{appName}} má obrazové modely bez cenzúry ({{uncensoredCount}}) popri otvorených a bežných, spolu {{modelCount}} modelov, od {{uncensoredPrice}} za obrázok bez cenzúry. Bez rozmazania. Začni ako hosť s {{guestCredits}} kreditmi zadarmo mesačne, bez registrácie, alebo používaj tie isté modely cez obrázkové API /v1 s akýmkoľvek plánom od {{subPrice}} mesačne. Čet na tom istom zostatku ponúka abliterated modely a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
+      tableTitle:
+        "Porovnanie všetkých {{modelCount}} dostupných obrazových modelov",
+      guideLink:
+        "Kompletný sprievodca: generátor obrázkov AI bez cenzúry a výber modelu podľa úlohy",
+      faq: {
+        uncensored: {
+          q: "Ktoré obrazové modely sú naozaj bez cenzúry?",
+          a: "Tie, ktoré sú v tabuľke vyššie označené ako bez cenzúry ({{uncensoredCount}}). Najlacnejší je {{uncensoredName}}: {{uncensoredPrice}} za obrázok. Odomkneš ich jednorazovým potvrdením 18+.",
+        },
+        free: {
+          q: "Môžem používať generátor obrázkov bez cenzúry bez registrácie?",
+          a: "Áno. Hostia dostávajú každý mesiac {{guestCredits}} kreditov zadarmo, bez účtu. S bezplatným účtom je to až {{freeCredits}} kreditov mesačne, s newsletterom {{maxCredits}}.",
+        },
+        api: {
+          q: "Sú tieto obrazové modely dostupné cez API?",
+          a: "Áno. Tie isté obrazové modely bežia na našich koncových bodoch /v1/images/generations a /v1/images/edits kompatibilných s OpenAI. Kľúče API odomkne akýkoľvek nákup, plány od {{subPrice}} mesačne.",
+        },
+      },
+    },
+    video: {
+      heading: "Je tu generátor videa AI bez cenzúry?",
+      lead: "Nie. Na {{appName}} dnes nebeží žiadny video model bez cenzúry. Všetkých {{modelCount}} video modelov beží za filtrami svojich vývojárov a poskytovateľov, od {{cheapestPrice}} za sekundu na {{cheapestName}}, bez vodoznaku od nás. Bez cenzúry na tom istom zostatku fungujú obrazové modely a čet: abliterated modely a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
+      tableTitle: "Porovnanie všetkých {{modelCount}} dostupných video modelov",
+      guideLink:
+        "Kompletné porovnanie generátorov videa AI: dĺžka klipu, zvuk a snímky",
+      faq: {
+        uncensored: {
+          q: "Je na {{appName}} necenzurovaný generátor videa AI?",
+          a: "Zatiaľ nie. Všetkých {{modelCount}} video modelov beží za filtrami svojich poskytovateľov a neúspešné úlohy nič nestoja. Generovanie bez cenzúry je dostupné pre obrázky a čet.",
+        },
+        free: {
+          q: "Môžem vyskúšať generovanie videa AI bez účtu?",
+          a: "Áno. Hostia majú {{guestCredits}} kreditov zadarmo mesačne, s bezplatným účtom {{freeCredits}}, s newsletterom {{maxCredits}}. Najlacnejší model je teraz {{cheapestName}}: {{cheapestCredits}} kreditov za sekundu.",
+        },
+        api: {
+          q: "Môžem generovať videá cez API?",
+          a: "Áno. Tie isté video modely bežia asynchrónne cez POST /v1/videos a platíš ich z rovnakého zostatku. Kľúče API odomkne akýkoľvek nákup, plány od {{subPrice}} mesačne.",
+        },
+      },
     },
   },
 };

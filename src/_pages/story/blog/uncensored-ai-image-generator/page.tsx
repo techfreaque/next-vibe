@@ -440,7 +440,7 @@ export function TanstackPage({
 
       <ArticleBody>
         <Div className="flex flex-col gap-5">
-          <ArticleLead>{t("intro.lead")}</ArticleLead>
+          <ArticleLead>{t("intro.lead", stats)}</ArticleLead>
           <ArticleP>{t("intro.p2", stats)}</ArticleP>
         </Div>
 
@@ -664,8 +664,28 @@ export function TanstackPage({
           ))}
           <Div className="flex flex-col">
             <CardLink
+              href={createHref(locale, "image")}
+              label={t("chat.toolLink")}
+            />
+            <CardLink
               href={`/${locale}/story/blog/ai-video-generators-compared`}
               label={t("faq.videoLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/abliterated-ai-chat`}
+              label={t("faq.abliteratedLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/blog/ai-chat-no-sign-up`}
+              label={t("faq.noSignUpLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/blog/uncensored-llm-api`}
+              label={t("faq.apiLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/uncensored-ai-faq`}
+              label={t("faq.faqLink")}
             />
             <CardLink
               href={`/${locale}/story/blog/uncensored-models-what-each-is-good-at`}

@@ -2,25 +2,26 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Bester KI-Videogenerator: Kling vs Seedance | {{appName}}",
+    title: "Unzensierter KI-Videogenerator? Live-Modelle | {{appName}}",
     description:
-      "{{modelCount}} KI-Videogeneratoren im Vergleich: Kling vs Seedance, Veo 3.1 vs Sora 2, Wan 3.0, Hailuo. Text und Bild zu Video, echte Preise, ohne Wasserzeichen.",
+      "Gibt es einen unzensierten KI-Videogenerator? Die ehrliche Antwort, dazu {{modelCount}} Videomodelle im Vergleich: Kling, Seedance, Veo, Sora, Wan. Echte Preise.",
     category: "Modellvergleich",
     imageAlt: "{{appName}}: KI-Videogeneratoren im direkten Vergleich",
     keywords:
-      "bester KI-Videogenerator, KI Video Generator, KI-Video erstellen, best AI video generator, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine Video, Gemini Omni, Runway Gen-4.5, Bild zu Video KI, Text zu Video KI, image to video AI, KI-Video ohne Wasserzeichen, KI-Video Preis pro Sekunde, {{appName}}",
+      "unzensierter KI-Videogenerator, bester KI-Videogenerator, KI Video Generator, KI-Video erstellen, Kling vs Seedance, Seedance 2.0, Seedance 2.5, Kling 3.0, Veo 3.1 vs Sora 2, Veo 3.1, Sora 2, Wan 3.0, Hailuo 3, Grok Imagine Video, Gemini Omni, Runway Gen-4.5, Bild zu Video KI, Text zu Video KI, KI-Video ohne Wasserzeichen, KI-Video Preis pro Sekunde, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
     category: "Modellvergleich",
     readTime: "10 Min. Lesezeit",
-    title: "{{modelCount}} KI-Videogeneratoren. Ein Guthaben. Im Vergleich.",
+    title:
+      "Unzensierter KI-Videogenerator? {{modelCount}} Modelle im Vergleich",
     subtitle:
-      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine und Gemini Omni. Echter Preis pro Sekunde, echte Cliplängen, Frame-Steuerung und Ton. Wähl das Modell passend zur Szene und erzeug sie direkt aus jedem Chat auf {{appName}}.",
+      "Kling vs Seedance, Veo vs Sora, Wan, Hailuo, Grok Imagine und Gemini Omni. Ehrlicher Filter-Status, echter Preis pro Sekunde, Cliplängen, Frames und Ton.",
   },
   intro: {
-    lead: "Jedes Lab nennt sein Modell den besten KI-Videogenerator. Jedes will seine eigene App, seine eigenen Credits, sein eigenes Abo. Du willst nur eins: den richtigen Clip für den Job, zu einem Preis, den du kennst, bevor du auf Generieren drückst.",
-    p2: "{{appName}} betreibt {{modelCount}} Videomodelle von {{labCount}} Labs auf einem Credit-Guthaben: Veo, Sora, Kling, Seedance, Wan, Hailuo, Grok Imagine, Gemini Omni, Runway und mehr. Unten stehen alle nebeneinander, direkt aus unserer Live-Modellregistry: Eingaben, Frame-Steuerung, Länge, Auflösung, Ton und der echte Preis pro Sekunde. Danach die Empfehlungen pro Aufgabe, die Duelle, der Weg zum Clip aus jedem Chat und die Grenzen, die sonst keiner auf die Landingpage schreibt.",
+    lead: "Auf {{appName}} läuft derzeit kein unzensiertes Videomodell, und wir tun auch nicht so. Alle {{modelCount}} Videomodelle von {{labCount}} Labs laufen hinter den Filtern ihrer Labs und Anbieter. Clips gibt es ab {{cheapestClipPrice}}, ohne Wasserzeichen von uns. Unzensiert auf demselben Guthaben: {{uncensoredImageCount}} Bildmodelle und {{uncensoredChatCount}} Chatmodelle, von abliterierten Modellen bis zu UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+    p2: "Weiter unten: jedes Live-Videomodell aus unserer Modellregistry nebeneinander (Eingaben, Frame-Steuerung, Länge, Auflösung, Ton und echter Preis pro Sekunde), Empfehlungen je Aufgabe, Duelle, wie du einen Clip im Chat oder auf der Seite des Videogenerators erzeugst, und die ehrlichen Grenzen.",
   },
   table: {
     title: "Alle {{modelCount}} Videomodelle im Überblick",
@@ -207,8 +208,13 @@ export const translations: typeof enTranslations = {
     },
     uncensored: {
       q: "Gibt es einen unzensierten KI-Videogenerator?",
-      a: "Nicht hier, und wir tun auch nicht so. Jedes Videomodell auf {{appName}} stammt von einem Mainstream-Lab und läuft hinter den Filtern seines Anbieters. Explizite Inhalte erzeugt keines davon. Unsere unzensierten Modelle sind Chat-Modelle.",
+      a: "Hier nicht, und wir tun auch nicht so. Alle {{modelCount}} Videomodelle auf {{appName}} laufen hinter den Filtern ihrer Labs und Anbieter. Für unzensierte Generierung auf demselben Guthaben nutzt du unsere {{uncensoredImageCount}} unzensierten Bildmodelle oder {{uncensoredChatCount}} unzensierten Chatmodelle (abliterierte Modelle plus UncensoredLM).",
     },
+    imageLink: "Unzensierter KI-Bildgenerator: Live-Modelle und Preise",
+    abliteratedLink: "Abliterierte Modelle online: direkt im Browser testen",
+    noSignUpLink: "Unzensierter KI-Chat ohne Anmeldung: Gast-Credits",
+    apiLink: "Unzensierte KI-API: OpenAI- und Anthropic-kompatibel",
+    faqLink: "Unzensierte KI: Fragen und klare Antworten",
     modelsLink: "Alle Modelle mit Daten und Preisen ansehen",
     pricingLink: "Tarife und Preise ansehen",
   },
