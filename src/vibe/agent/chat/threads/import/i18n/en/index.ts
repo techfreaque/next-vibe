@@ -36,6 +36,12 @@ export const translations = {
         tooLarge: "File too large. The limit is 50 MB.",
       },
     },
+    picker: {
+      prompt: "Drop conversations.json here, or choose a file",
+      choose: "Choose file",
+      change: "Change file",
+      clear: "Remove file",
+    },
     response: {
       source: { content: "Source" },
       folderId: { content: "Folder ID" },
@@ -63,6 +69,7 @@ export const translations = {
       remaining:
         "Conversations left: {{remaining}}. Upload the same file again to import the rest.",
       openFolder: "Open imported chats",
+      importAnother: "Import another file",
     },
     backButton: { label: "Back" },
     submitButton: {

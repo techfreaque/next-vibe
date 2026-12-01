@@ -39,6 +39,12 @@ export const translations: typeof enTranslations = {
         tooLarge: "Fichier trop volumineux. La limite est de 50 Mo.",
       },
     },
+    picker: {
+      prompt: "Déposez conversations.json ici ou choisissez un fichier",
+      choose: "Choisir un fichier",
+      change: "Changer de fichier",
+      clear: "Retirer le fichier",
+    },
     response: {
       source: { content: "Source" },
       folderId: { content: "ID du dossier" },
@@ -65,6 +71,7 @@ export const translations: typeof enTranslations = {
       remaining:
         "Conversations restantes : {{remaining}}. Renvoyez le même fichier pour importer la suite.",
       openFolder: "Ouvrir les chats importés",
+      importAnother: "Importer un autre fichier",
     },
     backButton: { label: "Retour" },
     submitButton: {

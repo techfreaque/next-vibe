@@ -39,6 +39,12 @@ export const translations: typeof enTranslations = {
         tooLarge: "फ़ाइल बहुत बड़ी है। सीमा 50 MB है।",
       },
     },
+    picker: {
+      prompt: "conversations.json यहाँ छोड़ें या फ़ाइल चुनें",
+      choose: "फ़ाइल चुनें",
+      change: "फ़ाइल बदलें",
+      clear: "फ़ाइल हटाएँ",
+    },
     response: {
       source: { content: "स्रोत" },
       folderId: { content: "फ़ोल्डर ID" },
@@ -65,6 +71,7 @@ export const translations: typeof enTranslations = {
       remaining:
         "बाकी बातचीत: {{remaining}}। बाकी इम्पोर्ट करने के लिए वही फ़ाइल फिर से अपलोड करें।",
       openFolder: "इम्पोर्ट की गई चैट खोलें",
+      importAnother: "एक और फ़ाइल इम्पोर्ट करें",
     },
     backButton: { label: "वापस" },
     submitButton: {

@@ -39,6 +39,12 @@ export const translations: typeof enTranslations = {
         tooLarge: "Súbor je príliš veľký. Limit je 50 MB.",
       },
     },
+    picker: {
+      prompt: "Presuň sem conversations.json alebo vyber súbor",
+      choose: "Vybrať súbor",
+      change: "Zmeniť súbor",
+      clear: "Odstrániť súbor",
+    },
     response: {
       source: { content: "Zdroj" },
       folderId: { content: "ID priečinka" },
@@ -65,6 +71,7 @@ export const translations: typeof enTranslations = {
       remaining:
         "Zostáva konverzácií: {{remaining}}. Nahraj ten istý súbor znova a importuj zvyšok.",
       openFolder: "Otvoriť importované chaty",
+      importAnother: "Importovať ďalší súbor",
     },
     backButton: { label: "Späť" },
     submitButton: {
