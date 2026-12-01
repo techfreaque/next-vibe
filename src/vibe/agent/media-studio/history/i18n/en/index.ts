@@ -96,6 +96,8 @@ export const translations = {
     loadingMore: "Loading",
     loadMoreFailed: "More results did not load.",
     endOfList: "That is everything.",
+    moreHint:
+      "Showing {{shown}} of {{count}}. Older results: cursor {{cursor}}",
     emptyTitle: "Nothing made yet",
     emptyHint: "Every result you generate lands here, ready to download.",
     emptyKindHint: "Your first result appears here the moment it finishes.",

@@ -538,7 +538,16 @@ function LoadingGrid({ count }: { count: number }): JSX.Element {
 }
 
 /** One line per result: what the AI and the CLI get. */
-function CompactList({ items }: { items: MediaHistoryItem[] }): JSX.Element {
+/** CLI / MCP list. Ends with the cursor for the next page when there is one. */
+function CompactList({
+  items,
+  totalCount,
+  nextCursor,
+}: {
+  items: MediaHistoryItem[];
+  totalCount: number;
+  nextCursor: string | null;
+}): JSX.Element {
   const locale = useWidgetLocale();
   const { t } = scopedTranslation.scopedT(locale);
   return (
@@ -548,6 +557,15 @@ function CompactList({ items }: { items: MediaHistoryItem[] }): JSX.Element {
           {`${t(`widget.kinds.${item.kind}`)} · ${t(`widget.status.${item.status}`)} · ${item.title}${item.url ? ` · ${resolveMediaSrc(item.url, { absolute: true })}` : ""}`}
         </Span>
       ))}
+      {nextCursor && (
+        <Span>
+          {t("widget.moreHint", {
+            shown: items.length,
+            count: totalCount,
+            cursor: nextCursor,
+          })}
+        </Span>
+      )}
     </Div>
   );
 }
@@ -625,7 +643,13 @@ export function MediaHistoryWidget(): JSX.Element {
   }, [running, refetch]);
 
   if (responseOnly) {
-    return <CompactList items={items} />;
+    return (
+      <CompactList
+        items={items}
+        totalCount={pagination?.totalCount ?? items.length}
+        nextCursor={nextCursor}
+      />
+    );
   }
 
   const EmptyIcon = kind ? KIND_ICONS[kind] : Layers;

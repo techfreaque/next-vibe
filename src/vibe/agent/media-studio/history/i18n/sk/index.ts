@@ -98,6 +98,8 @@ export const translations: typeof enTranslations = {
     loadingMore: "Načítava sa",
     loadMoreFailed: "Ďalšie výsledky sa nepodarilo načítať.",
     endOfList: "To je všetko.",
+    moreHint:
+      "Zobrazených {{shown}} z {{count}}. Staršie výsledky: kurzor {{cursor}}",
     emptyTitle: "Zatiaľ tu nič nie je",
     emptyHint: "Tu nájdeš všetko, čo vytvoríš, a môžeš si to stiahnuť.",
     emptyKindHint: "Prvý výsledok sa tu zobrazí po dokončení.",

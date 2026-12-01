@@ -98,6 +98,7 @@ export const translations: typeof enTranslations = {
     loadingMore: "लोड हो रहा है",
     loadMoreFailed: "और नतीजे लोड नहीं हुए।",
     endOfList: "बस इतना ही है।",
+    moreHint: "{{count}} में से {{shown}} दिख रहे हैं। पुराने नतीजे: कर्सर {{cursor}}",
     emptyTitle: "अभी कुछ नहीं बना",
     emptyHint: "आप जो भी बनाते हैं वह यहाँ आता है, डाउनलोड के लिए तैयार।",
     emptyKindHint: "आपका पहला नतीजा पूरा होते ही यहाँ दिखेगा।",

@@ -98,6 +98,8 @@ export const translations: typeof enTranslations = {
     loadingMore: "Ładowanie",
     loadMoreFailed: "Nie udało się wczytać kolejnych wyników.",
     endOfList: "To już wszystko.",
+    moreHint:
+      "Wyświetlono {{shown}} z {{count}}. Starsze wyniki: kursor {{cursor}}",
     emptyTitle: "Jeszcze nic tu nie ma",
     emptyHint: "Każdy wynik trafia tutaj, gotowy do pobrania.",
     emptyKindHint:
