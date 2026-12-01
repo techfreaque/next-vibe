@@ -580,6 +580,8 @@ export const translations: typeof enTranslations = {
       apiKeysHint: "आपके कोड, Codex या Claude Code में {{modelCount}} मॉडल",
       exportData: "मेरा डेटा एक्सपोर्ट करें",
       exportDataHint: "हमारे पास आपका जो भी डेटा है उसकी कॉपी डाउनलोड करें",
+      importChats: "ChatGPT और Claude चैट इम्पोर्ट करें",
+      importChatsHint: "अपनी हिस्ट्री साथ लाएँ। बिना सेंसरशिप के बात जारी रखें।",
       creator: "क्रिएटर",
       referral: "रेफ़रल प्रोग्राम",
       referralHint: "आपके लाए हर पेमेंट पर कमाएँ",

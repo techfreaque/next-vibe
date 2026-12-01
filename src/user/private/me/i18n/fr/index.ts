@@ -599,6 +599,9 @@ export const translations: typeof enTranslations = {
       exportData: "Exporter mes données",
       exportDataHint:
         "Télécharger une copie de tout ce que nous détenons sur vous",
+      importChats: "Importer les chats ChatGPT et Claude",
+      importChatsHint:
+        "Ramenez votre historique. Continuez à parler, sans censure.",
       creator: "Créateur",
       referral: "Programme de parrainage",
       referralHint:

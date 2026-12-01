@@ -588,6 +588,8 @@ export const translations: typeof enTranslations = {
         "{{modelCount}} modeli w twoim kodzie, Codex albo Claude Code",
       exportData: "Eksportuj moje dane",
       exportDataHint: "Pobierz kopię wszystkiego, co o Tobie przechowujemy",
+      importChats: "Importuj czaty z ChatGPT i Claude",
+      importChatsHint: "Zabierz swoją historię. Rozmawiaj dalej bez cenzury.",
       creator: "Twórca",
       referral: "Program poleceń",
       referralHint: "Zarabiaj na każdej płatności, którą przyprowadzisz",

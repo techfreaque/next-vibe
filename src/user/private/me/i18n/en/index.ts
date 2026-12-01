@@ -580,6 +580,8 @@ export const translations = {
       apiKeysHint: "{{modelCount}} models in your code, Codex or Claude Code",
       exportData: "Export my data",
       exportDataHint: "Download a copy of everything we hold about you",
+      importChats: "Import ChatGPT and Claude chats",
+      importChatsHint: "Bring your history. Keep talking, uncensored.",
       creator: "Creator",
       referral: "Referral program",
       referralHint: "Earn from every payment you bring in",

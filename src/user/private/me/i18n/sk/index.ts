@@ -592,6 +592,8 @@ export const translations: typeof enTranslations = {
       exportData: "Exportovať moje údaje",
       exportDataHint:
         "Stiahni si kópiu všetkých údajov, ktoré o tebe uchovávame",
+      importChats: "Importovať chaty z ChatGPT a Claude",
+      importChatsHint: "Prines si históriu. Pokračuj v rozhovore bez cenzúry.",
       creator: "Tvorca",
       referral: "Program odporúčaní",
       referralHint:

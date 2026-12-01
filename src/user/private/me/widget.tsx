@@ -4,6 +4,7 @@ import { turnStepLimitSchema } from "next-vibe/agent/chat/settings/constants";
 import chatSettingsDef from "next-vibe/agent/chat/settings/definition";
 import { useChatSettings } from "next-vibe/agent/chat/settings/hooks";
 import { scopedTranslation as chatSettingsScopedTranslation } from "next-vibe/agent/chat/settings/i18n";
+import chatImportDef from "next-vibe/agent/chat/threads/import/definition";
 import { useProviderAvailability } from "next-vibe/agent/env-availability-store";
 import { getAvailableChatModelCount } from "next-vibe/agent/models/all-models";
 import skillsDef from "next-vibe/agent/skills/definition";
@@ -58,6 +59,7 @@ import { Sparkles } from "next-vibe/ui/components/icons/Sparkles";
 import { Sun } from "next-vibe/ui/components/icons/Sun";
 import { TrendingUp } from "next-vibe/ui/components/icons/TrendingUp";
 import { Twitter } from "next-vibe/ui/components/icons/Twitter";
+import { Upload } from "next-vibe/ui/components/icons/Upload";
 import { Youtube } from "next-vibe/ui/components/icons/Youtube";
 import { Zap } from "next-vibe/ui/components/icons/Zap";
 import { Input } from "next-vibe/ui/components/input";
@@ -1688,6 +1690,14 @@ export function MeUpdateWidget({ field }: MeUpdateWidgetProps): JSX.Element {
             subtitle={t("widget.sections.exportDataHint")}
             onClick={(): void => {
               navigate(exportDef.GET, {});
+            }}
+          />
+          <HubRow
+            icon={<Upload className={iconClass} />}
+            title={t("widget.sections.importChats")}
+            subtitle={t("widget.sections.importChatsHint")}
+            onClick={(): void => {
+              navigate(chatImportDef.POST, {});
             }}
           />
         </HubCard>

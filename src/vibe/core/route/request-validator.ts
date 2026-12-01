@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import type { z } from "zod";
+import { z } from "zod";
 
 import { httpValidationEvidence } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
@@ -55,18 +55,43 @@ export interface ValidatedRequestData<TRequestOutput, TUrlVariablesOutput> {
   locale: CountryLanguage;
 }
 
+/** Strip optional/nullable/default wrappers to reach the field's own schema. */
+function unwrapFieldSchema(
+  schema: z.core.$ZodType | undefined,
+): z.core.$ZodType | undefined {
+  let field = schema;
+  while (
+    field instanceof z.ZodOptional ||
+    field instanceof z.ZodNullable ||
+    field instanceof z.ZodDefault ||
+    field instanceof z.ZodPrefault
+  ) {
+    field = field.unwrap();
+  }
+  return field;
+}
+
 /**
  * Recursively parse JSON strings in request data.
  * AI models sometimes send object/array fields as JSON-stringified strings.
- * This normalizes them so Zod validation succeeds.
+ * This normalizes them so Zod validation succeeds. A string the field's own
+ * schema already accepts (e.g. a JSON file passed to a string field via
+ * `--field-file`) stays a string.
  */
-function deepParseJsonStrings(value: WidgetData): WidgetData {
+function deepParseJsonStrings(
+  value: WidgetData,
+  schema?: z.core.$ZodType,
+): WidgetData {
+  const field = unwrapFieldSchema(schema);
   if (typeof value === "string") {
     const trimmed = value.trim();
     if (
       (trimmed.startsWith("{") && trimmed.endsWith("}")) ||
       (trimmed.startsWith("[") && trimmed.endsWith("]"))
     ) {
+      if (field && z.safeParse(field, value).success) {
+        return value;
+      }
       try {
         return JSON.parse(trimmed) as WidgetData;
       } catch {
@@ -76,15 +101,20 @@ function deepParseJsonStrings(value: WidgetData): WidgetData {
     return value;
   }
   if (Array.isArray(value)) {
-    return value.map(deepParseJsonStrings);
+    const element = field instanceof z.ZodArray ? field.element : undefined;
+    return value.map((item) => deepParseJsonStrings(item, element));
   }
   if (value instanceof File || value instanceof Blob) {
     return value;
   }
   if (value !== null && typeof value === "object") {
+    const shape = field instanceof z.ZodObject ? field.shape : undefined;
     const result: Record<string, WidgetData> = {};
     for (const [k, v] of Object.entries(value)) {
-      result[k] = deepParseJsonStrings(v);
+      result[k] = deepParseJsonStrings(
+        v,
+        shape && Object.hasOwn(shape, k) ? shape[k] : undefined,
+      );
     }
     return result;
   }
@@ -178,7 +208,10 @@ export function validateHandlerRequestData<
     const isLenientCaller =
       isAgentPlatform(platform) || isCliPlatform(platform);
     let normalizedRequestData = isLenientCaller
-      ? deepParseJsonStrings(context.requestData as WidgetData)
+      ? deepParseJsonStrings(
+          context.requestData as WidgetData,
+          endpoint.requestSchema,
+        )
       : (context.requestData as WidgetData);
     // AI/CLI callers send enum shorthands ("BRAVE" for "enums.provider.BRAVE");
     // map an unambiguous one to the real value instead of failing the call.

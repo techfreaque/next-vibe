@@ -596,6 +596,8 @@ export const translations: typeof enTranslations = {
       apiKeysHint: "Modelos {{modelCount}} en su código, Codex o Claude",
       exportData: "Exportar mis datos",
       exportDataHint: "Descargue una copia de todo lo que tenemos sobre usted",
+      importChats: "Importar chats de ChatGPT y Claude",
+      importChatsHint: "Trae tu historial. Sigue hablando sin censura.",
       creator: "Creador",
       referral: "Programa de referencia",
       referralHint: "Ganar de cada pago que traes",
