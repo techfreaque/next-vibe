@@ -20,7 +20,7 @@ import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { CREATE_KINDS } from "@/_pages/create/_shared/create-kinds";
 import { scopedTranslation as studioTranslation } from "@/_pages/create/i18n";
 import { buildPublicApiBaseUrl } from "@/api-keys/coding-tools";
-import { GITHUB_REPO_URL } from "@/env/constants";
+import { FOUNDED_YEAR, GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
@@ -199,6 +199,7 @@ export async function buildLlmsTxt(
         ]
       : []),
     t("facts.openSource", { repoUrl: GITHUB_REPO_URL }),
+    t("facts.founded", { foundedYear: FOUNDED_YEAR }),
     t("facts.selfHost", { url: page("/story/self-host") }),
     t("facts.referral", {
       direct: Math.round(REFERRAL_CONFIG.DIRECT_PERCENTAGE * 100),
@@ -237,17 +238,32 @@ export async function buildLlmsTxt(
       page("/story/abliterated-ai-chat"),
       abliteratedT("description"),
     ),
-    link(studioT("studio"), page("/create")),
-    ...CREATE_KINDS.map((kind) =>
-      link(studioT(`kinds.${kind}.title`), page(`/create/${kind}`)),
-    ),
+    link(t("pages.home"), page("/story"), t("pages.homeDesc")),
     link(t("pages.models"), page("/models"), t("pages.modelsDesc")),
+    link(
+      t("pages.modelsCompare"),
+      page("/models/compare"),
+      t("pages.modelsCompareDesc"),
+    ),
+    link(
+      t("pages.modelsChangelog"),
+      page("/models/changelog"),
+      t("pages.modelsChangelogDesc"),
+    ),
     link(
       t("pages.pricing"),
       page("/subscription/overview"),
       t("pages.pricingDesc"),
     ),
     link(t("pages.api"), page("/docs/api"), t("pages.apiDesc")),
+    link(studioT("studio"), page("/create"), studioT("hub.metaDescription")),
+    ...CREATE_KINDS.map((kind) =>
+      link(
+        studioT(`kinds.${kind}.title`),
+        page(`/create/${kind}`),
+        studioT(`kinds.${kind}.metaDescription`),
+      ),
+    ),
     link(t("pages.blog"), page("/story/blog"), t("pages.blogDesc")),
     link(t("pages.partners"), page("/story/partners"), t("pages.partnersDesc")),
     link(t("pages.earn"), page("/story/earn"), t("pages.earnDesc")),

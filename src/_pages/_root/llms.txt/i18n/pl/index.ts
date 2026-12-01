@@ -28,12 +28,23 @@ export const translations: typeof enTranslations = {
       "Program poleceń: {{direct}}% stałej prowizji od płatności poleconych osób, plus pula {{upline}}% dzielona na {{levels}} poziomów wyżej. Wypłata w kredytach albo w BTC/USDC, minimalna wypłata {{minPayout}}.",
     languages:
       "Serwis jest dostępny w języku angielskim ({{en}}), niemieckim ({{de}}), polskim ({{pl}}), francuskim ({{fr}}), włoskim ({{it}}), hiszpańskim ({{es}}), słowackim ({{sk}}) i hindi ({{hi}}).",
+    founded:
+      "Rok założenia: {{foundedYear}}. Zbudowane na otwartym frameworku next-vibe.",
   },
   pages: {
     heading: "Główne strony",
+    home: "Strona główna",
+    homeDesc:
+      "czat AI bez cenzury: modele mainstreamowe, otwarte i bez cenzury w jednym saldzie kredytów",
     models: "Modele",
     modelsDesc:
       "każdy model z ceną za wiadomość, oknem kontekstu, poziomem treści i porównaniami",
+    modelsCompare: "Porównania modeli",
+    modelsCompareDesc:
+      "zestawienie cen, okna kontekstu i poziomu treści dla dowolnych dwóch modeli czatu",
+    modelsChangelog: "Changelog modeli",
+    modelsChangelogDesc:
+      "datowany wykaz nowych, wycofanych i zmienionych cenowo modeli AI",
     pricing: "Cennik",
     pricingDesc:
       "darmowe kredyty, cztery plany i pakiet kredytów do doładowania",

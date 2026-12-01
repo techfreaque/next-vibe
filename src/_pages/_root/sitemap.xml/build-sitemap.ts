@@ -38,7 +38,9 @@ import {
 } from "../../models/_shared/model-facts";
 import { listMediaFacts } from "../../models/_shared/model-media-facts";
 import { BLOG_POST_DATES } from "../../story/blog/posts-meta";
+import { UNCENSORED_AI_FAQ_PATH } from "../../story/blog/topics";
 import { listCompareEntries } from "../../story/compare/_shared/platforms";
+import { FAQ_UPDATED_DATE } from "../../story/uncensored-ai-faq/faq-data";
 
 /** Public marketing pages (locale-less paths). */
 export const SITEMAP_STATIC_PATHS: readonly string[] = [
@@ -101,7 +103,7 @@ export function collectSitemapEntries(
 ): SitemapEntry[] {
   const entries: SitemapEntry[] = SITEMAP_STATIC_PATHS.map((path) => ({
     path,
-    lastmod: null,
+    lastmod: path === UNCENSORED_AI_FAQ_PATH ? FAQ_UPDATED_DATE : null,
   }));
 
   for (const [slug, date] of Object.entries(BLOG_POST_DATES)) {

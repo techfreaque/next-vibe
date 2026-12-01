@@ -28,12 +28,23 @@ export const translations: typeof enTranslations = {
       "Program odporúčaní: za platby odporučených používateľov pravidelne získavaš províziu {{direct}} %. Ďalších {{upline}} % sa rozdeľuje medzi {{levels}} úrovní sprostredkovateľov. Odmenu si môžeš vybrať v kreditoch, BTC alebo USDC. Minimálna suma na výplatu je {{minPayout}}.",
     languages:
       "Jazyky webu: angličtina ({{en}}), nemčina ({{de}}), poľština ({{pl}}), francúzština ({{fr}}), taliančina ({{it}}), španielčina ({{es}}), slovenčina ({{sk}}) a hindčina ({{hi}}).",
+    founded:
+      "Rok založenia: {{foundedYear}}. Postavené na otvorenom frameworku next-vibe.",
   },
   pages: {
     heading: "Hlavné stránky",
+    home: "Domov",
+    homeDesc:
+      "čet s AI bez cenzúry: bežné, otvorené aj necenzurované modely v jednom kreditovom účte",
     models: "Modely",
     modelsDesc:
       "pri každom modeli nájdeš cenu za správu, veľkosť kontextu, úroveň filtrovania aj priame porovnania",
+    modelsCompare: "Porovnania modelov",
+    modelsCompareDesc:
+      "priame porovnanie ceny, kontextu a úrovne obsahu medzi dvoma četovými modelmi",
+    modelsChangelog: "Changelog modelov",
+    modelsChangelogDesc:
+      "datovaný prehľad nových, vyradených a precenených modelov",
     pricing: "Cenník",
     pricingDesc:
       "bezplatné kredity, štyri programy predplatného a jednorazové doplnenie kreditov",

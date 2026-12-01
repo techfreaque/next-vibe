@@ -28,12 +28,23 @@ export const translations: typeof enTranslations = {
       "Empfehlungsprogramm: {{direct}} % wiederkehrende Provision auf vermittelte Zahlungen, dazu ein Pool von {{upline}} % über {{levels}} Upline-Ebenen. Auszahlung als Credits oder in BTC/USDC, Mindestauszahlung {{minPayout}}.",
     languages:
       "Sprachen der Website: Englisch ({{en}}), Deutsch ({{de}}), Polnisch ({{pl}}), Französisch ({{fr}}), Italienisch ({{it}}), Spanisch ({{es}}), Slowakisch ({{sk}}) und Hindi ({{hi}}).",
+    founded:
+      "Gegründet: {{foundedYear}}. Aufgebaut auf dem Open-Source-Framework next-vibe.",
   },
   pages: {
     heading: "Wichtige Seiten",
+    home: "Startseite",
+    homeDesc:
+      "Überblick über den unzensierten KI-Chat: Mainstream-, Open- und unzensierte Modelle auf einem Credit-Konto",
     models: "Modelle",
     modelsDesc:
       "jedes Modell mit Preis pro Nachricht, Kontextfenster, Inhaltsstufe und Direktvergleichen",
+    modelsCompare: "Modellvergleiche",
+    modelsCompareDesc:
+      "Preis, Kontextfenster und Inhaltsstufe beliebiger Chatmodelle direkt im Vergleich",
+    modelsChangelog: "Modell-Changelog",
+    modelsChangelogDesc:
+      "datierte Liste neuer, abgelöster und neu bepreister Modelle sowie Stufenwechsel",
     pricing: "Preise",
     pricingDesc:
       "Gratis-Credits, die vier Tarife und das Credit-Paket zum Aufstocken",

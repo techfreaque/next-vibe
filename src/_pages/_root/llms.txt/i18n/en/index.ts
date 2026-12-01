@@ -26,12 +26,23 @@ export const translations = {
       "Referral program: {{direct}}% recurring commission on referred payments, plus a {{upline}}% pool shared across {{levels}} upline levels. Paid out as credits or BTC/USDC, minimum payout {{minPayout}}.",
     languages:
       "Site languages: English ({{en}}), German ({{de}}), Polish ({{pl}}), French ({{fr}}), Italian ({{it}}), Spanish ({{es}}), Slovak ({{sk}}), and Hindi ({{hi}}).",
+    founded:
+      "Founded: {{foundedYear}}. Built on the open-source next-vibe framework.",
   },
   pages: {
     heading: "Main pages",
+    home: "Home",
+    homeDesc:
+      "uncensored AI chat overview: mainstream, open and uncensored models on one credit balance",
     models: "Models",
     modelsDesc:
       "every model with price per message, context window, content tier and head-to-head comparisons",
+    modelsCompare: "Model comparisons",
+    modelsCompareDesc:
+      "side-by-side price, context window and content tier comparisons for any two chat models",
+    modelsChangelog: "Model changelog",
+    modelsChangelogDesc:
+      "dated log of new models, retired models, price updates and tier changes",
     pricing: "Pricing",
     pricingDesc: "free credits, the four plans and the credit pack top-up",
     api: "API docs",

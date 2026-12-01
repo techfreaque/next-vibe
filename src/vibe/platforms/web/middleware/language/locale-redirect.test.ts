@@ -212,6 +212,10 @@ describe("middleware locale redirect", () => {
       ["/en-us", 308, "/en-GLOBAL/story"],
       ["/de-PL/about-us", 308, "/de-DE/story/about-us"],
       ["/de-pl/about-us", 308, "/de-DE/story/about-us"],
+      ["/en-US/story/compare", 308, "/en-GLOBAL/story/compare/uncensored-ai-platforms"],
+      ["/de-DE/story/compare/", 308, "/de-DE/story/compare/uncensored-ai-platforms"],
+      ["/en-US/pricing", 308, "/en-GLOBAL/subscription/overview"],
+      ["/de-US/subscription", 308, "/de-DE/subscription/overview"],
       ["/en-US/login?next=x", 308, "/en-US/user/login?next=x"],
       ["/login", 307, "/en-GLOBAL/user/login"],
       ["/v1/audio", 307, "/en-GLOBAL/docs/api"],
@@ -223,7 +227,33 @@ describe("middleware locale redirect", () => {
       expect(res.headers.get("location"), path).toBe(
         `http://localhost:3000${location}`,
       );
+      if (
+        path === "/" ||
+        path === "/de-US" ||
+        path === "/en-US/" ||
+        path === "/de-DE" ||
+        path === "/de" ||
+        path === "/en-us" ||
+        path === "/en-US/story/compare" ||
+        path === "/en-US/pricing"
+      ) {
+        expect(res.headers.get("link"), path).toContain(
+          `${location}>; rel="canonical"`,
+        );
+      }
     }
+    // Root `/` with non-canonical regional Accept-Language consolidates to canonical SEO locale.
+    const rootUs = await middleware(
+      request("/", { "accept-language": "en-US,en;q=0.9" }),
+      options,
+    );
+    expect(rootUs.status).toBe(307);
+    expect(rootUs.headers.get("location")).toBe(
+      "http://localhost:3000/en-GLOBAL/story",
+    );
+    expect(rootUs.headers.get("link")).toContain(
+      '/en-GLOBAL/story>; rel="canonical"',
+    );
     // Signed-in visitors: the locale page decides (chat), no story redirect.
     const signedIn = await middleware(
       request("/de-DE", { cookie: `${AUTH_TOKEN_COOKIE_NAME}=x` }),

@@ -49,6 +49,11 @@ describe("llms.txt", () => {
     expect(text).toContain("/v1/images/generations");
     expect(text).toContain("/v1/videos");
     expect(text).toContain("/llms-full.txt");
+    expect(text).toContain("Founded: 2025.");
+    expect(text).toContain(`/${locale}/story/uncensored-ai-faq)`);
+    expect(text).toContain(`/${locale}/story)`);
+    expect(text).toContain(`/${locale}/models/compare)`);
+    expect(text).toContain(`/${locale}/models/changelog)`);
     for (const slug of slugs) {
       expect(text).toContain(`/${locale}/story/blog/${slug})`);
     }

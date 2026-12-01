@@ -3,6 +3,8 @@ import { isHermesDev, isPreviewMode } from "next-vibe/env/detect";
 import { Environment } from "next-vibe/env/env-util";
 
 export const GITHUB_REPO_URL = "https://github.com/techfreaque/next-vibe"; // eslint-disable-line i18next/no-literal-string
+/** Year unbottled.ai launched (shared across about-us, llms.txt and JSON-LD). */
+export const FOUNDED_YEAR = 2025;
 
 /**
  * Canonical list of platforms that every next-vibe endpoint automatically becomes.

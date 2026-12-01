@@ -19,6 +19,7 @@ import { Users } from "next-vibe/ui/components/icons/Users";
 import { Zap } from "next-vibe/ui/components/icons/Zap";
 import type { JSX } from "react";
 
+import { FOUNDED_YEAR } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
@@ -96,8 +97,6 @@ export async function tanstackLoader({
     toolCount: endpointsMeta.length,
   };
 }
-
-const FOUNDED_YEAR = 2024;
 
 export function TanstackPage({
   locale,

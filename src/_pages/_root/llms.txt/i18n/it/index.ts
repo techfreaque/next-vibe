@@ -28,12 +28,23 @@ export const translations: typeof enTranslations = {
       "Programma referral: {{direct}}% di commissione ricorrente sui pagamenti dei referral, più un pool del {{upline}}% condiviso su {{levels}} livelli superiori. Pagamento in crediti o in BTC/USDC, pagamento minimo {{minPayout}}.",
     languages:
       "Lingue del sito: inglese ({{en}}), tedesco ({{de}}), polacco ({{pl}}), francese ({{fr}}), italiano ({{it}}), spagnolo ({{es}}), slovacco ({{sk}}) e hindi ({{hi}}).",
+    founded:
+      "Fondazione: {{foundedYear}}. Basato sul framework open source next-vibe.",
   },
   pages: {
     heading: "Pagine principali",
+    home: "Home",
+    homeDesc:
+      "chat IA senza censura: modelli tradizionali, aperti e senza censura con un unico saldo crediti",
     models: "Modelli",
     modelsDesc:
       "ogni modello con prezzo per messaggio, finestra di contesto, livello di contenuto e confronti testa a testa",
+    modelsCompare: "Confronti tra modelli",
+    modelsCompareDesc:
+      "prezzo, contesto e livello di contenuto a confronto tra due modelli di chat",
+    modelsChangelog: "Changelog modelli",
+    modelsChangelogDesc:
+      "registro datato di nuovi modelli, ritiri, cambi di prezzo e di livello",
     pricing: "Prezzi",
     pricingDesc: "crediti gratuiti, i quattro piani e il pacchetto di ricarica",
     api: "Documentazione API",

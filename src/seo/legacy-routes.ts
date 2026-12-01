@@ -32,6 +32,12 @@ const EXACT_ROUTES: Readonly<Record<string, LegacyRoute>> = {
   blog: { target: "story/blog", canonical: true },
   contact: { target: "help", canonical: true },
   faq: { target: "help", canonical: true },
+  pricing: { target: "subscription/overview", canonical: true },
+  subscription: { target: "subscription/overview", canonical: true },
+  "story/compare": {
+    target: "story/compare/uncensored-ai-platforms",
+    canonical: true,
+  },
   "story/referral": { target: "story/earn", canonical: true },
   "story/docs": { target: "story/framework", canonical: true },
   "story/blog/i-got-fired": { target: "story/blog", canonical: true },

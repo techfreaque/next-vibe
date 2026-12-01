@@ -28,12 +28,23 @@ export const translations: typeof enTranslations = {
       "Programme de parrainage : {{direct}} % de commission récurrente sur les paiements des filleuls, plus une cagnotte de {{upline}} % partagée sur {{levels}} niveaux de parrains. Versement en crédits ou en BTC/USDC, versement minimum {{minPayout}}.",
     languages:
       "Langues du site : anglais ({{en}}), allemand ({{de}}), polonais ({{pl}}), français ({{fr}}), italien ({{it}}), espagnol ({{es}}), slovaque ({{sk}}) et hindi ({{hi}}).",
+    founded:
+      "Fondation : {{foundedYear}}. Construit sur le framework open source next-vibe.",
   },
   pages: {
     heading: "Pages principales",
+    home: "Accueil",
+    homeDesc:
+      "chat IA sans censure : modèles grand public, ouverts et sans censure sur un seul solde de crédits",
     models: "Modèles",
     modelsDesc:
       "chaque modèle avec son prix par message, sa fenêtre de contexte, son niveau de contenu et des comparaisons face à face",
+    modelsCompare: "Comparatifs de modèles",
+    modelsCompareDesc:
+      "prix, fenêtre de contexte et niveau de contenu comparés face à face entre deux modèles",
+    modelsChangelog: "Changelog des modèles",
+    modelsChangelogDesc:
+      "journal daté des nouveaux modèles, retraits, ajustements de prix et de niveau",
     pricing: "Tarifs",
     pricingDesc:
       "crédits gratuits, les quatre formules et le pack de crédits en recharge",

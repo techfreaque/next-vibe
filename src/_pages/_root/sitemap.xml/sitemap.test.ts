@@ -108,12 +108,19 @@ describe("sitemap.xml", () => {
     );
 
     for (const locale of SEO_LOCALES) {
+      expect(urls).toContain(`${BASE}/${locale}/story`);
+      expect(urls).toContain(`${BASE}/${locale}/story/uncensored-ai`);
+      expect(urls).toContain(`${BASE}/${locale}/story/uncensored-ai-faq`);
       expect(urls).toContain(`${BASE}/${locale}/story/abliterated-ai-chat`);
       expect(urls).toContain(`${BASE}/${locale}/models/${chat[0]?.slug}`);
       expect(urls).toContain(`${BASE}/${locale}/models/${media[0]?.slug}`);
       expect(urls).toContain(`${BASE}/${locale}/skill/community-skill`);
       expect(urls).toContain(`${BASE}/${locale}/models/changelog`);
     }
+    const faqEntry = collectSitemapEntries(ALL).find(
+      (entry) => entry.path === "/story/uncensored-ai-faq",
+    );
+    expect(faqEntry?.lastmod).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(new Set(urls).size).toBe(urls.length);
     expect(urls.length).toBeGreaterThan(SITEMAP_STATIC_PATHS.length * n);
   });
