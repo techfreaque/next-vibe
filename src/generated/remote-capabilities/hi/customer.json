@@ -77169,10 +77169,11 @@
                                                   "META_MUSE_EMBER": "meta-muse-ember",
                                                   "GPT_6_2_SOL": "gpt-6.2-sol",
                                                   "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                                  "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                                   "QWEN_4_MAX": "qwen-4-max",
                                                   "HY_4": "hy4",
-                                                  "HY_4_FLASH": "hy4-flash"
+                                                  "HY_4_FLASH": "hy4-flash",
+                                                  "STEP_5": "step-5",
+                                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                                 }
                                               },
                                               "type": "enum",
@@ -77274,10 +77275,11 @@
                                                 "META_MUSE_EMBER": "meta-muse-ember",
                                                 "GPT_6_2_SOL": "gpt-6.2-sol",
                                                 "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                                "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                                 "QWEN_4_MAX": "qwen-4-max",
                                                 "HY_4": "hy4",
-                                                "HY_4_FLASH": "hy4-flash"
+                                                "HY_4_FLASH": "hy4-flash",
+                                                "STEP_5": "step-5",
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                               },
                                               "options": [
                                                 "gpt-55",
@@ -77377,10 +77379,11 @@
                                                 "meta-muse-ember",
                                                 "gpt-6.2-sol",
                                                 "gpt-6.2-astra",
-                                                "supergemma4-26b-uncensored",
                                                 "qwen-4-max",
                                                 "hy4",
-                                                "hy4-flash"
+                                                "hy4-flash",
+                                                "step-5",
+                                                "qwen-3.8-27b-uncensored"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -78140,10 +78143,11 @@
                                                 "META_MUSE_EMBER": "meta-muse-ember",
                                                 "GPT_6_2_SOL": "gpt-6.2-sol",
                                                 "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                                "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                                 "QWEN_4_MAX": "qwen-4-max",
                                                 "HY_4": "hy4",
-                                                "HY_4_FLASH": "hy4-flash"
+                                                "HY_4_FLASH": "hy4-flash",
+                                                "STEP_5": "step-5",
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -78245,10 +78249,11 @@
                                               "META_MUSE_EMBER": "meta-muse-ember",
                                               "GPT_6_2_SOL": "gpt-6.2-sol",
                                               "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                              "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                               "QWEN_4_MAX": "qwen-4-max",
                                               "HY_4": "hy4",
-                                              "HY_4_FLASH": "hy4-flash"
+                                              "HY_4_FLASH": "hy4-flash",
+                                              "STEP_5": "step-5",
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -78348,10 +78353,11 @@
                                               "meta-muse-ember",
                                               "gpt-6.2-sol",
                                               "gpt-6.2-astra",
-                                              "supergemma4-26b-uncensored",
                                               "qwen-4-max",
                                               "hy4",
-                                              "hy4-flash"
+                                              "hy4-flash",
+                                              "step-5",
+                                              "qwen-3.8-27b-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -79061,7 +79067,8 @@
                                                   "GEMINI_4_CARBON": "gemini-4-carbon",
                                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                   "META_MUSE_EMBER": "meta-muse-ember",
-                                                  "QWEN_4_MAX": "qwen-4-max"
+                                                  "QWEN_4_MAX": "qwen-4-max",
+                                                  "STEP_5": "step-5"
                                                 }
                                               },
                                               "type": "enum",
@@ -79095,7 +79102,8 @@
                                                 "GEMINI_4_CARBON": "gemini-4-carbon",
                                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                 "META_MUSE_EMBER": "meta-muse-ember",
-                                                "QWEN_4_MAX": "qwen-4-max"
+                                                "QWEN_4_MAX": "qwen-4-max",
+                                                "STEP_5": "step-5"
                                               },
                                               "options": [
                                                 "gemini-3.1-pro-preview-customtools",
@@ -79127,7 +79135,8 @@
                                                 "gemini-4-carbon",
                                                 "minimax-m3.1-flash",
                                                 "meta-muse-ember",
-                                                "qwen-4-max"
+                                                "qwen-4-max",
+                                                "step-5"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -79819,7 +79828,8 @@
                                                 "GEMINI_4_CARBON": "gemini-4-carbon",
                                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                 "META_MUSE_EMBER": "meta-muse-ember",
-                                                "QWEN_4_MAX": "qwen-4-max"
+                                                "QWEN_4_MAX": "qwen-4-max",
+                                                "STEP_5": "step-5"
                                               }
                                             },
                                             "type": "enum",
@@ -79853,7 +79863,8 @@
                                               "GEMINI_4_CARBON": "gemini-4-carbon",
                                               "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                               "META_MUSE_EMBER": "meta-muse-ember",
-                                              "QWEN_4_MAX": "qwen-4-max"
+                                              "QWEN_4_MAX": "qwen-4-max",
+                                              "STEP_5": "step-5"
                                             },
                                             "options": [
                                               "gemini-3.1-pro-preview-customtools",
@@ -79885,7 +79896,8 @@
                                               "gemini-4-carbon",
                                               "minimax-m3.1-flash",
                                               "meta-muse-ember",
-                                              "qwen-4-max"
+                                              "qwen-4-max",
+                                              "step-5"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -95523,10 +95535,11 @@
                                                 "META_MUSE_EMBER": "meta-muse-ember",
                                                 "GPT_6_2_SOL": "gpt-6.2-sol",
                                                 "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                                "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                                 "QWEN_4_MAX": "qwen-4-max",
                                                 "HY_4": "hy4",
-                                                "HY_4_FLASH": "hy4-flash"
+                                                "HY_4_FLASH": "hy4-flash",
+                                                "STEP_5": "step-5",
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -95628,10 +95641,11 @@
                                               "META_MUSE_EMBER": "meta-muse-ember",
                                               "GPT_6_2_SOL": "gpt-6.2-sol",
                                               "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                              "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                               "QWEN_4_MAX": "qwen-4-max",
                                               "HY_4": "hy4",
-                                              "HY_4_FLASH": "hy4-flash"
+                                              "HY_4_FLASH": "hy4-flash",
+                                              "STEP_5": "step-5",
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -95731,10 +95745,11 @@
                                               "meta-muse-ember",
                                               "gpt-6.2-sol",
                                               "gpt-6.2-astra",
-                                              "supergemma4-26b-uncensored",
                                               "qwen-4-max",
                                               "hy4",
-                                              "hy4-flash"
+                                              "hy4-flash",
+                                              "step-5",
+                                              "qwen-3.8-27b-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -96494,10 +96509,11 @@
                                               "META_MUSE_EMBER": "meta-muse-ember",
                                               "GPT_6_2_SOL": "gpt-6.2-sol",
                                               "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                              "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                               "QWEN_4_MAX": "qwen-4-max",
                                               "HY_4": "hy4",
-                                              "HY_4_FLASH": "hy4-flash"
+                                              "HY_4_FLASH": "hy4-flash",
+                                              "STEP_5": "step-5",
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -96599,10 +96615,11 @@
                                             "META_MUSE_EMBER": "meta-muse-ember",
                                             "GPT_6_2_SOL": "gpt-6.2-sol",
                                             "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                            "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                             "QWEN_4_MAX": "qwen-4-max",
                                             "HY_4": "hy4",
-                                            "HY_4_FLASH": "hy4-flash"
+                                            "HY_4_FLASH": "hy4-flash",
+                                            "STEP_5": "step-5",
+                                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -96702,10 +96719,11 @@
                                             "meta-muse-ember",
                                             "gpt-6.2-sol",
                                             "gpt-6.2-astra",
-                                            "supergemma4-26b-uncensored",
                                             "qwen-4-max",
                                             "hy4",
-                                            "hy4-flash"
+                                            "hy4-flash",
+                                            "step-5",
+                                            "qwen-3.8-27b-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -97415,7 +97433,8 @@
                                                 "GEMINI_4_CARBON": "gemini-4-carbon",
                                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                 "META_MUSE_EMBER": "meta-muse-ember",
-                                                "QWEN_4_MAX": "qwen-4-max"
+                                                "QWEN_4_MAX": "qwen-4-max",
+                                                "STEP_5": "step-5"
                                               }
                                             },
                                             "type": "enum",
@@ -97449,7 +97468,8 @@
                                               "GEMINI_4_CARBON": "gemini-4-carbon",
                                               "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                               "META_MUSE_EMBER": "meta-muse-ember",
-                                              "QWEN_4_MAX": "qwen-4-max"
+                                              "QWEN_4_MAX": "qwen-4-max",
+                                              "STEP_5": "step-5"
                                             },
                                             "options": [
                                               "gemini-3.1-pro-preview-customtools",
@@ -97481,7 +97501,8 @@
                                               "gemini-4-carbon",
                                               "minimax-m3.1-flash",
                                               "meta-muse-ember",
-                                              "qwen-4-max"
+                                              "qwen-4-max",
+                                              "step-5"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -98173,7 +98194,8 @@
                                               "GEMINI_4_CARBON": "gemini-4-carbon",
                                               "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                               "META_MUSE_EMBER": "meta-muse-ember",
-                                              "QWEN_4_MAX": "qwen-4-max"
+                                              "QWEN_4_MAX": "qwen-4-max",
+                                              "STEP_5": "step-5"
                                             }
                                           },
                                           "type": "enum",
@@ -98207,7 +98229,8 @@
                                             "GEMINI_4_CARBON": "gemini-4-carbon",
                                             "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                             "META_MUSE_EMBER": "meta-muse-ember",
-                                            "QWEN_4_MAX": "qwen-4-max"
+                                            "QWEN_4_MAX": "qwen-4-max",
+                                            "STEP_5": "step-5"
                                           },
                                           "options": [
                                             "gemini-3.1-pro-preview-customtools",
@@ -98239,7 +98262,8 @@
                                             "gemini-4-carbon",
                                             "minimax-m3.1-flash",
                                             "meta-muse-ember",
-                                            "qwen-4-max"
+                                            "qwen-4-max",
+                                            "step-5"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -110969,10 +110993,11 @@
                                                   "META_MUSE_EMBER": "meta-muse-ember",
                                                   "GPT_6_2_SOL": "gpt-6.2-sol",
                                                   "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                                  "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                                   "QWEN_4_MAX": "qwen-4-max",
                                                   "HY_4": "hy4",
-                                                  "HY_4_FLASH": "hy4-flash"
+                                                  "HY_4_FLASH": "hy4-flash",
+                                                  "STEP_5": "step-5",
+                                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                                 }
                                               },
                                               "type": "enum",
@@ -111074,10 +111099,11 @@
                                                 "META_MUSE_EMBER": "meta-muse-ember",
                                                 "GPT_6_2_SOL": "gpt-6.2-sol",
                                                 "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                                "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                                 "QWEN_4_MAX": "qwen-4-max",
                                                 "HY_4": "hy4",
-                                                "HY_4_FLASH": "hy4-flash"
+                                                "HY_4_FLASH": "hy4-flash",
+                                                "STEP_5": "step-5",
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                               },
                                               "options": [
                                                 "gpt-55",
@@ -111177,10 +111203,11 @@
                                                 "meta-muse-ember",
                                                 "gpt-6.2-sol",
                                                 "gpt-6.2-astra",
-                                                "supergemma4-26b-uncensored",
                                                 "qwen-4-max",
                                                 "hy4",
-                                                "hy4-flash"
+                                                "hy4-flash",
+                                                "step-5",
+                                                "qwen-3.8-27b-uncensored"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -111940,10 +111967,11 @@
                                                 "META_MUSE_EMBER": "meta-muse-ember",
                                                 "GPT_6_2_SOL": "gpt-6.2-sol",
                                                 "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                                "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                                 "QWEN_4_MAX": "qwen-4-max",
                                                 "HY_4": "hy4",
-                                                "HY_4_FLASH": "hy4-flash"
+                                                "HY_4_FLASH": "hy4-flash",
+                                                "STEP_5": "step-5",
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -112045,10 +112073,11 @@
                                               "META_MUSE_EMBER": "meta-muse-ember",
                                               "GPT_6_2_SOL": "gpt-6.2-sol",
                                               "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                              "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                               "QWEN_4_MAX": "qwen-4-max",
                                               "HY_4": "hy4",
-                                              "HY_4_FLASH": "hy4-flash"
+                                              "HY_4_FLASH": "hy4-flash",
+                                              "STEP_5": "step-5",
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -112148,10 +112177,11 @@
                                               "meta-muse-ember",
                                               "gpt-6.2-sol",
                                               "gpt-6.2-astra",
-                                              "supergemma4-26b-uncensored",
                                               "qwen-4-max",
                                               "hy4",
-                                              "hy4-flash"
+                                              "hy4-flash",
+                                              "step-5",
+                                              "qwen-3.8-27b-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -112855,7 +112885,8 @@
                                                   "GEMINI_4_CARBON": "gemini-4-carbon",
                                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                   "META_MUSE_EMBER": "meta-muse-ember",
-                                                  "QWEN_4_MAX": "qwen-4-max"
+                                                  "QWEN_4_MAX": "qwen-4-max",
+                                                  "STEP_5": "step-5"
                                                 }
                                               },
                                               "type": "enum",
@@ -112889,7 +112920,8 @@
                                                 "GEMINI_4_CARBON": "gemini-4-carbon",
                                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                 "META_MUSE_EMBER": "meta-muse-ember",
-                                                "QWEN_4_MAX": "qwen-4-max"
+                                                "QWEN_4_MAX": "qwen-4-max",
+                                                "STEP_5": "step-5"
                                               },
                                               "options": [
                                                 "gemini-3.1-pro-preview-customtools",
@@ -112921,7 +112953,8 @@
                                                 "gemini-4-carbon",
                                                 "minimax-m3.1-flash",
                                                 "meta-muse-ember",
-                                                "qwen-4-max"
+                                                "qwen-4-max",
+                                                "step-5"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -113613,7 +113646,8 @@
                                                 "GEMINI_4_CARBON": "gemini-4-carbon",
                                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                 "META_MUSE_EMBER": "meta-muse-ember",
-                                                "QWEN_4_MAX": "qwen-4-max"
+                                                "QWEN_4_MAX": "qwen-4-max",
+                                                "STEP_5": "step-5"
                                               }
                                             },
                                             "type": "enum",
@@ -113647,7 +113681,8 @@
                                               "GEMINI_4_CARBON": "gemini-4-carbon",
                                               "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                               "META_MUSE_EMBER": "meta-muse-ember",
-                                              "QWEN_4_MAX": "qwen-4-max"
+                                              "QWEN_4_MAX": "qwen-4-max",
+                                              "STEP_5": "step-5"
                                             },
                                             "options": [
                                               "gemini-3.1-pro-preview-customtools",
@@ -113679,7 +113714,8 @@
                                               "gemini-4-carbon",
                                               "minimax-m3.1-flash",
                                               "meta-muse-ember",
-                                              "qwen-4-max"
+                                              "qwen-4-max",
+                                              "step-5"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -125724,10 +125760,11 @@
                                                 "META_MUSE_EMBER": "meta-muse-ember",
                                                 "GPT_6_2_SOL": "gpt-6.2-sol",
                                                 "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                                "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                                 "QWEN_4_MAX": "qwen-4-max",
                                                 "HY_4": "hy4",
-                                                "HY_4_FLASH": "hy4-flash"
+                                                "HY_4_FLASH": "hy4-flash",
+                                                "STEP_5": "step-5",
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -125829,10 +125866,11 @@
                                               "META_MUSE_EMBER": "meta-muse-ember",
                                               "GPT_6_2_SOL": "gpt-6.2-sol",
                                               "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                              "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                               "QWEN_4_MAX": "qwen-4-max",
                                               "HY_4": "hy4",
-                                              "HY_4_FLASH": "hy4-flash"
+                                              "HY_4_FLASH": "hy4-flash",
+                                              "STEP_5": "step-5",
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -125932,10 +125970,11 @@
                                               "meta-muse-ember",
                                               "gpt-6.2-sol",
                                               "gpt-6.2-astra",
-                                              "supergemma4-26b-uncensored",
                                               "qwen-4-max",
                                               "hy4",
-                                              "hy4-flash"
+                                              "hy4-flash",
+                                              "step-5",
+                                              "qwen-3.8-27b-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -126695,10 +126734,11 @@
                                               "META_MUSE_EMBER": "meta-muse-ember",
                                               "GPT_6_2_SOL": "gpt-6.2-sol",
                                               "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                              "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                               "QWEN_4_MAX": "qwen-4-max",
                                               "HY_4": "hy4",
-                                              "HY_4_FLASH": "hy4-flash"
+                                              "HY_4_FLASH": "hy4-flash",
+                                              "STEP_5": "step-5",
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -126800,10 +126840,11 @@
                                             "META_MUSE_EMBER": "meta-muse-ember",
                                             "GPT_6_2_SOL": "gpt-6.2-sol",
                                             "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                            "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                             "QWEN_4_MAX": "qwen-4-max",
                                             "HY_4": "hy4",
-                                            "HY_4_FLASH": "hy4-flash"
+                                            "HY_4_FLASH": "hy4-flash",
+                                            "STEP_5": "step-5",
+                                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -126903,10 +126944,11 @@
                                             "meta-muse-ember",
                                             "gpt-6.2-sol",
                                             "gpt-6.2-astra",
-                                            "supergemma4-26b-uncensored",
                                             "qwen-4-max",
                                             "hy4",
-                                            "hy4-flash"
+                                            "hy4-flash",
+                                            "step-5",
+                                            "qwen-3.8-27b-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -127610,7 +127652,8 @@
                                                 "GEMINI_4_CARBON": "gemini-4-carbon",
                                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                 "META_MUSE_EMBER": "meta-muse-ember",
-                                                "QWEN_4_MAX": "qwen-4-max"
+                                                "QWEN_4_MAX": "qwen-4-max",
+                                                "STEP_5": "step-5"
                                               }
                                             },
                                             "type": "enum",
@@ -127644,7 +127687,8 @@
                                               "GEMINI_4_CARBON": "gemini-4-carbon",
                                               "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                               "META_MUSE_EMBER": "meta-muse-ember",
-                                              "QWEN_4_MAX": "qwen-4-max"
+                                              "QWEN_4_MAX": "qwen-4-max",
+                                              "STEP_5": "step-5"
                                             },
                                             "options": [
                                               "gemini-3.1-pro-preview-customtools",
@@ -127676,7 +127720,8 @@
                                               "gemini-4-carbon",
                                               "minimax-m3.1-flash",
                                               "meta-muse-ember",
-                                              "qwen-4-max"
+                                              "qwen-4-max",
+                                              "step-5"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -128368,7 +128413,8 @@
                                               "GEMINI_4_CARBON": "gemini-4-carbon",
                                               "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                               "META_MUSE_EMBER": "meta-muse-ember",
-                                              "QWEN_4_MAX": "qwen-4-max"
+                                              "QWEN_4_MAX": "qwen-4-max",
+                                              "STEP_5": "step-5"
                                             }
                                           },
                                           "type": "enum",
@@ -128402,7 +128448,8 @@
                                             "GEMINI_4_CARBON": "gemini-4-carbon",
                                             "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                             "META_MUSE_EMBER": "meta-muse-ember",
-                                            "QWEN_4_MAX": "qwen-4-max"
+                                            "QWEN_4_MAX": "qwen-4-max",
+                                            "STEP_5": "step-5"
                                           },
                                           "options": [
                                             "gemini-3.1-pro-preview-customtools",
@@ -128434,7 +128481,8 @@
                                             "gemini-4-carbon",
                                             "minimax-m3.1-flash",
                                             "meta-muse-ember",
-                                            "qwen-4-max"
+                                            "qwen-4-max",
+                                            "step-5"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -135283,10 +135331,11 @@
                                     "META_MUSE_EMBER": "meta-muse-ember",
                                     "GPT_6_2_SOL": "gpt-6.2-sol",
                                     "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                    "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -135388,10 +135437,11 @@
                                   "META_MUSE_EMBER": "meta-muse-ember",
                                   "GPT_6_2_SOL": "gpt-6.2-sol",
                                   "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                  "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                   "QWEN_4_MAX": "qwen-4-max",
                                   "HY_4": "hy4",
-                                  "HY_4_FLASH": "hy4-flash"
+                                  "HY_4_FLASH": "hy4-flash",
+                                  "STEP_5": "step-5",
+                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -135491,10 +135541,11 @@
                                   "meta-muse-ember",
                                   "gpt-6.2-sol",
                                   "gpt-6.2-astra",
-                                  "supergemma4-26b-uncensored",
                                   "qwen-4-max",
                                   "hy4",
-                                  "hy4-flash"
+                                  "hy4-flash",
+                                  "step-5",
+                                  "qwen-3.8-27b-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -136250,10 +136301,11 @@
                                   "META_MUSE_EMBER": "meta-muse-ember",
                                   "GPT_6_2_SOL": "gpt-6.2-sol",
                                   "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                  "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                   "QWEN_4_MAX": "qwen-4-max",
                                   "HY_4": "hy4",
-                                  "HY_4_FLASH": "hy4-flash"
+                                  "HY_4_FLASH": "hy4-flash",
+                                  "STEP_5": "step-5",
+                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -136355,10 +136407,11 @@
                                 "META_MUSE_EMBER": "meta-muse-ember",
                                 "GPT_6_2_SOL": "gpt-6.2-sol",
                                 "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                 "QWEN_4_MAX": "qwen-4-max",
                                 "HY_4": "hy4",
-                                "HY_4_FLASH": "hy4-flash"
+                                "HY_4_FLASH": "hy4-flash",
+                                "STEP_5": "step-5",
+                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                               },
                               "options": [
                                 "gpt-55",
@@ -136458,10 +136511,11 @@
                                 "meta-muse-ember",
                                 "gpt-6.2-sol",
                                 "gpt-6.2-astra",
-                                "supergemma4-26b-uncensored",
                                 "qwen-4-max",
                                 "hy4",
-                                "hy4-flash"
+                                "hy4-flash",
+                                "step-5",
+                                "qwen-3.8-27b-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -137176,7 +137230,8 @@
                                     "GEMINI_4_CARBON": "gemini-4-carbon",
                                     "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                     "META_MUSE_EMBER": "meta-muse-ember",
-                                    "QWEN_4_MAX": "qwen-4-max"
+                                    "QWEN_4_MAX": "qwen-4-max",
+                                    "STEP_5": "step-5"
                                   }
                                 },
                                 "type": "enum",
@@ -137210,7 +137265,8 @@
                                   "GEMINI_4_CARBON": "gemini-4-carbon",
                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                   "META_MUSE_EMBER": "meta-muse-ember",
-                                  "QWEN_4_MAX": "qwen-4-max"
+                                  "QWEN_4_MAX": "qwen-4-max",
+                                  "STEP_5": "step-5"
                                 },
                                 "options": [
                                   "gemini-3.1-pro-preview-customtools",
@@ -137242,7 +137298,8 @@
                                   "gemini-4-carbon",
                                   "minimax-m3.1-flash",
                                   "meta-muse-ember",
-                                  "qwen-4-max"
+                                  "qwen-4-max",
+                                  "step-5"
                                 ]
                               },
                               "intelligenceRange": {
@@ -137930,7 +137987,8 @@
                                   "GEMINI_4_CARBON": "gemini-4-carbon",
                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                   "META_MUSE_EMBER": "meta-muse-ember",
-                                  "QWEN_4_MAX": "qwen-4-max"
+                                  "QWEN_4_MAX": "qwen-4-max",
+                                  "STEP_5": "step-5"
                                 }
                               },
                               "type": "enum",
@@ -137964,7 +138022,8 @@
                                 "GEMINI_4_CARBON": "gemini-4-carbon",
                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                 "META_MUSE_EMBER": "meta-muse-ember",
-                                "QWEN_4_MAX": "qwen-4-max"
+                                "QWEN_4_MAX": "qwen-4-max",
+                                "STEP_5": "step-5"
                               },
                               "options": [
                                 "gemini-3.1-pro-preview-customtools",
@@ -137996,7 +138055,8 @@
                                 "gemini-4-carbon",
                                 "minimax-m3.1-flash",
                                 "meta-muse-ember",
-                                "qwen-4-max"
+                                "qwen-4-max",
+                                "step-5"
                               ]
                             },
                             "intelligenceRange": {
@@ -154719,10 +154779,11 @@
                                                   "META_MUSE_EMBER": "meta-muse-ember",
                                                   "GPT_6_2_SOL": "gpt-6.2-sol",
                                                   "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                                  "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                                   "QWEN_4_MAX": "qwen-4-max",
                                                   "HY_4": "hy4",
-                                                  "HY_4_FLASH": "hy4-flash"
+                                                  "HY_4_FLASH": "hy4-flash",
+                                                  "STEP_5": "step-5",
+                                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                                 }
                                               },
                                               "type": "enum",
@@ -154824,10 +154885,11 @@
                                                 "META_MUSE_EMBER": "meta-muse-ember",
                                                 "GPT_6_2_SOL": "gpt-6.2-sol",
                                                 "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                                "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                                 "QWEN_4_MAX": "qwen-4-max",
                                                 "HY_4": "hy4",
-                                                "HY_4_FLASH": "hy4-flash"
+                                                "HY_4_FLASH": "hy4-flash",
+                                                "STEP_5": "step-5",
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                               },
                                               "options": [
                                                 "gpt-55",
@@ -154927,10 +154989,11 @@
                                                 "meta-muse-ember",
                                                 "gpt-6.2-sol",
                                                 "gpt-6.2-astra",
-                                                "supergemma4-26b-uncensored",
                                                 "qwen-4-max",
                                                 "hy4",
-                                                "hy4-flash"
+                                                "hy4-flash",
+                                                "step-5",
+                                                "qwen-3.8-27b-uncensored"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -155690,10 +155753,11 @@
                                                 "META_MUSE_EMBER": "meta-muse-ember",
                                                 "GPT_6_2_SOL": "gpt-6.2-sol",
                                                 "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                                "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                                 "QWEN_4_MAX": "qwen-4-max",
                                                 "HY_4": "hy4",
-                                                "HY_4_FLASH": "hy4-flash"
+                                                "HY_4_FLASH": "hy4-flash",
+                                                "STEP_5": "step-5",
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -155795,10 +155859,11 @@
                                               "META_MUSE_EMBER": "meta-muse-ember",
                                               "GPT_6_2_SOL": "gpt-6.2-sol",
                                               "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                              "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                               "QWEN_4_MAX": "qwen-4-max",
                                               "HY_4": "hy4",
-                                              "HY_4_FLASH": "hy4-flash"
+                                              "HY_4_FLASH": "hy4-flash",
+                                              "STEP_5": "step-5",
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -155898,10 +155963,11 @@
                                               "meta-muse-ember",
                                               "gpt-6.2-sol",
                                               "gpt-6.2-astra",
-                                              "supergemma4-26b-uncensored",
                                               "qwen-4-max",
                                               "hy4",
-                                              "hy4-flash"
+                                              "hy4-flash",
+                                              "step-5",
+                                              "qwen-3.8-27b-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -156605,7 +156671,8 @@
                                                   "GEMINI_4_CARBON": "gemini-4-carbon",
                                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                   "META_MUSE_EMBER": "meta-muse-ember",
-                                                  "QWEN_4_MAX": "qwen-4-max"
+                                                  "QWEN_4_MAX": "qwen-4-max",
+                                                  "STEP_5": "step-5"
                                                 }
                                               },
                                               "type": "enum",
@@ -156639,7 +156706,8 @@
                                                 "GEMINI_4_CARBON": "gemini-4-carbon",
                                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                 "META_MUSE_EMBER": "meta-muse-ember",
-                                                "QWEN_4_MAX": "qwen-4-max"
+                                                "QWEN_4_MAX": "qwen-4-max",
+                                                "STEP_5": "step-5"
                                               },
                                               "options": [
                                                 "gemini-3.1-pro-preview-customtools",
@@ -156671,7 +156739,8 @@
                                                 "gemini-4-carbon",
                                                 "minimax-m3.1-flash",
                                                 "meta-muse-ember",
-                                                "qwen-4-max"
+                                                "qwen-4-max",
+                                                "step-5"
                                               ]
                                             },
                                             "intelligenceRange": {
@@ -157363,7 +157432,8 @@
                                                 "GEMINI_4_CARBON": "gemini-4-carbon",
                                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                 "META_MUSE_EMBER": "meta-muse-ember",
-                                                "QWEN_4_MAX": "qwen-4-max"
+                                                "QWEN_4_MAX": "qwen-4-max",
+                                                "STEP_5": "step-5"
                                               }
                                             },
                                             "type": "enum",
@@ -157397,7 +157467,8 @@
                                               "GEMINI_4_CARBON": "gemini-4-carbon",
                                               "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                               "META_MUSE_EMBER": "meta-muse-ember",
-                                              "QWEN_4_MAX": "qwen-4-max"
+                                              "QWEN_4_MAX": "qwen-4-max",
+                                              "STEP_5": "step-5"
                                             },
                                             "options": [
                                               "gemini-3.1-pro-preview-customtools",
@@ -157429,7 +157500,8 @@
                                               "gemini-4-carbon",
                                               "minimax-m3.1-flash",
                                               "meta-muse-ember",
-                                              "qwen-4-max"
+                                              "qwen-4-max",
+                                              "step-5"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -169474,10 +169546,11 @@
                                                 "META_MUSE_EMBER": "meta-muse-ember",
                                                 "GPT_6_2_SOL": "gpt-6.2-sol",
                                                 "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                                "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                                 "QWEN_4_MAX": "qwen-4-max",
                                                 "HY_4": "hy4",
-                                                "HY_4_FLASH": "hy4-flash"
+                                                "HY_4_FLASH": "hy4-flash",
+                                                "STEP_5": "step-5",
+                                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                               }
                                             },
                                             "type": "enum",
@@ -169579,10 +169652,11 @@
                                               "META_MUSE_EMBER": "meta-muse-ember",
                                               "GPT_6_2_SOL": "gpt-6.2-sol",
                                               "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                              "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                               "QWEN_4_MAX": "qwen-4-max",
                                               "HY_4": "hy4",
-                                              "HY_4_FLASH": "hy4-flash"
+                                              "HY_4_FLASH": "hy4-flash",
+                                              "STEP_5": "step-5",
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                             },
                                             "options": [
                                               "gpt-55",
@@ -169682,10 +169756,11 @@
                                               "meta-muse-ember",
                                               "gpt-6.2-sol",
                                               "gpt-6.2-astra",
-                                              "supergemma4-26b-uncensored",
                                               "qwen-4-max",
                                               "hy4",
-                                              "hy4-flash"
+                                              "hy4-flash",
+                                              "step-5",
+                                              "qwen-3.8-27b-uncensored"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -170445,10 +170520,11 @@
                                               "META_MUSE_EMBER": "meta-muse-ember",
                                               "GPT_6_2_SOL": "gpt-6.2-sol",
                                               "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                              "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                               "QWEN_4_MAX": "qwen-4-max",
                                               "HY_4": "hy4",
-                                              "HY_4_FLASH": "hy4-flash"
+                                              "HY_4_FLASH": "hy4-flash",
+                                              "STEP_5": "step-5",
+                                              "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                             }
                                           },
                                           "type": "enum",
@@ -170550,10 +170626,11 @@
                                             "META_MUSE_EMBER": "meta-muse-ember",
                                             "GPT_6_2_SOL": "gpt-6.2-sol",
                                             "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                            "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                             "QWEN_4_MAX": "qwen-4-max",
                                             "HY_4": "hy4",
-                                            "HY_4_FLASH": "hy4-flash"
+                                            "HY_4_FLASH": "hy4-flash",
+                                            "STEP_5": "step-5",
+                                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                           },
                                           "options": [
                                             "gpt-55",
@@ -170653,10 +170730,11 @@
                                             "meta-muse-ember",
                                             "gpt-6.2-sol",
                                             "gpt-6.2-astra",
-                                            "supergemma4-26b-uncensored",
                                             "qwen-4-max",
                                             "hy4",
-                                            "hy4-flash"
+                                            "hy4-flash",
+                                            "step-5",
+                                            "qwen-3.8-27b-uncensored"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -171360,7 +171438,8 @@
                                                 "GEMINI_4_CARBON": "gemini-4-carbon",
                                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                                 "META_MUSE_EMBER": "meta-muse-ember",
-                                                "QWEN_4_MAX": "qwen-4-max"
+                                                "QWEN_4_MAX": "qwen-4-max",
+                                                "STEP_5": "step-5"
                                               }
                                             },
                                             "type": "enum",
@@ -171394,7 +171473,8 @@
                                               "GEMINI_4_CARBON": "gemini-4-carbon",
                                               "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                               "META_MUSE_EMBER": "meta-muse-ember",
-                                              "QWEN_4_MAX": "qwen-4-max"
+                                              "QWEN_4_MAX": "qwen-4-max",
+                                              "STEP_5": "step-5"
                                             },
                                             "options": [
                                               "gemini-3.1-pro-preview-customtools",
@@ -171426,7 +171506,8 @@
                                               "gemini-4-carbon",
                                               "minimax-m3.1-flash",
                                               "meta-muse-ember",
-                                              "qwen-4-max"
+                                              "qwen-4-max",
+                                              "step-5"
                                             ]
                                           },
                                           "intelligenceRange": {
@@ -172118,7 +172199,8 @@
                                               "GEMINI_4_CARBON": "gemini-4-carbon",
                                               "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                               "META_MUSE_EMBER": "meta-muse-ember",
-                                              "QWEN_4_MAX": "qwen-4-max"
+                                              "QWEN_4_MAX": "qwen-4-max",
+                                              "STEP_5": "step-5"
                                             }
                                           },
                                           "type": "enum",
@@ -172152,7 +172234,8 @@
                                             "GEMINI_4_CARBON": "gemini-4-carbon",
                                             "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                             "META_MUSE_EMBER": "meta-muse-ember",
-                                            "QWEN_4_MAX": "qwen-4-max"
+                                            "QWEN_4_MAX": "qwen-4-max",
+                                            "STEP_5": "step-5"
                                           },
                                           "options": [
                                             "gemini-3.1-pro-preview-customtools",
@@ -172184,7 +172267,8 @@
                                             "gemini-4-carbon",
                                             "minimax-m3.1-flash",
                                             "meta-muse-ember",
-                                            "qwen-4-max"
+                                            "qwen-4-max",
+                                            "step-5"
                                           ]
                                         },
                                         "intelligenceRange": {
@@ -184451,10 +184535,11 @@
                                             "META_MUSE_EMBER": "meta-muse-ember",
                                             "GPT_6_2_SOL": "gpt-6.2-sol",
                                             "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                            "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                             "QWEN_4_MAX": "qwen-4-max",
                                             "HY_4": "hy4",
-                                            "HY_4_FLASH": "hy4-flash"
+                                            "HY_4_FLASH": "hy4-flash",
+                                            "STEP_5": "step-5",
+                                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -184556,10 +184641,11 @@
                                           "META_MUSE_EMBER": "meta-muse-ember",
                                           "GPT_6_2_SOL": "gpt-6.2-sol",
                                           "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                          "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                           "QWEN_4_MAX": "qwen-4-max",
                                           "HY_4": "hy4",
-                                          "HY_4_FLASH": "hy4-flash"
+                                          "HY_4_FLASH": "hy4-flash",
+                                          "STEP_5": "step-5",
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -184659,10 +184745,11 @@
                                           "meta-muse-ember",
                                           "gpt-6.2-sol",
                                           "gpt-6.2-astra",
-                                          "supergemma4-26b-uncensored",
                                           "qwen-4-max",
                                           "hy4",
-                                          "hy4-flash"
+                                          "hy4-flash",
+                                          "step-5",
+                                          "qwen-3.8-27b-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -185420,10 +185507,11 @@
                                           "META_MUSE_EMBER": "meta-muse-ember",
                                           "GPT_6_2_SOL": "gpt-6.2-sol",
                                           "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                          "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                           "QWEN_4_MAX": "qwen-4-max",
                                           "HY_4": "hy4",
-                                          "HY_4_FLASH": "hy4-flash"
+                                          "HY_4_FLASH": "hy4-flash",
+                                          "STEP_5": "step-5",
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -185525,10 +185613,11 @@
                                         "META_MUSE_EMBER": "meta-muse-ember",
                                         "GPT_6_2_SOL": "gpt-6.2-sol",
                                         "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                        "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -185628,10 +185717,11 @@
                                         "meta-muse-ember",
                                         "gpt-6.2-sol",
                                         "gpt-6.2-astra",
-                                        "supergemma4-26b-uncensored",
                                         "qwen-4-max",
                                         "hy4",
-                                        "hy4-flash"
+                                        "hy4-flash",
+                                        "step-5",
+                                        "qwen-3.8-27b-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -186346,7 +186436,8 @@
                                             "GEMINI_4_CARBON": "gemini-4-carbon",
                                             "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                             "META_MUSE_EMBER": "meta-muse-ember",
-                                            "QWEN_4_MAX": "qwen-4-max"
+                                            "QWEN_4_MAX": "qwen-4-max",
+                                            "STEP_5": "step-5"
                                           }
                                         },
                                         "type": "enum",
@@ -186380,7 +186471,8 @@
                                           "GEMINI_4_CARBON": "gemini-4-carbon",
                                           "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                           "META_MUSE_EMBER": "meta-muse-ember",
-                                          "QWEN_4_MAX": "qwen-4-max"
+                                          "QWEN_4_MAX": "qwen-4-max",
+                                          "STEP_5": "step-5"
                                         },
                                         "options": [
                                           "gemini-3.1-pro-preview-customtools",
@@ -186412,7 +186504,8 @@
                                           "gemini-4-carbon",
                                           "minimax-m3.1-flash",
                                           "meta-muse-ember",
-                                          "qwen-4-max"
+                                          "qwen-4-max",
+                                          "step-5"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -187102,7 +187195,8 @@
                                           "GEMINI_4_CARBON": "gemini-4-carbon",
                                           "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                           "META_MUSE_EMBER": "meta-muse-ember",
-                                          "QWEN_4_MAX": "qwen-4-max"
+                                          "QWEN_4_MAX": "qwen-4-max",
+                                          "STEP_5": "step-5"
                                         }
                                       },
                                       "type": "enum",
@@ -187136,7 +187230,8 @@
                                         "GEMINI_4_CARBON": "gemini-4-carbon",
                                         "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                         "META_MUSE_EMBER": "meta-muse-ember",
-                                        "QWEN_4_MAX": "qwen-4-max"
+                                        "QWEN_4_MAX": "qwen-4-max",
+                                        "STEP_5": "step-5"
                                       },
                                       "options": [
                                         "gemini-3.1-pro-preview-customtools",
@@ -187168,7 +187263,8 @@
                                         "gemini-4-carbon",
                                         "minimax-m3.1-flash",
                                         "meta-muse-ember",
-                                        "qwen-4-max"
+                                        "qwen-4-max",
+                                        "step-5"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -199750,10 +199846,11 @@
                                             "META_MUSE_EMBER": "meta-muse-ember",
                                             "GPT_6_2_SOL": "gpt-6.2-sol",
                                             "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                            "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                             "QWEN_4_MAX": "qwen-4-max",
                                             "HY_4": "hy4",
-                                            "HY_4_FLASH": "hy4-flash"
+                                            "HY_4_FLASH": "hy4-flash",
+                                            "STEP_5": "step-5",
+                                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -199855,10 +199952,11 @@
                                           "META_MUSE_EMBER": "meta-muse-ember",
                                           "GPT_6_2_SOL": "gpt-6.2-sol",
                                           "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                          "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                           "QWEN_4_MAX": "qwen-4-max",
                                           "HY_4": "hy4",
-                                          "HY_4_FLASH": "hy4-flash"
+                                          "HY_4_FLASH": "hy4-flash",
+                                          "STEP_5": "step-5",
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -199958,10 +200056,11 @@
                                           "meta-muse-ember",
                                           "gpt-6.2-sol",
                                           "gpt-6.2-astra",
-                                          "supergemma4-26b-uncensored",
                                           "qwen-4-max",
                                           "hy4",
-                                          "hy4-flash"
+                                          "hy4-flash",
+                                          "step-5",
+                                          "qwen-3.8-27b-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -200719,10 +200818,11 @@
                                           "META_MUSE_EMBER": "meta-muse-ember",
                                           "GPT_6_2_SOL": "gpt-6.2-sol",
                                           "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                          "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                           "QWEN_4_MAX": "qwen-4-max",
                                           "HY_4": "hy4",
-                                          "HY_4_FLASH": "hy4-flash"
+                                          "HY_4_FLASH": "hy4-flash",
+                                          "STEP_5": "step-5",
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -200824,10 +200924,11 @@
                                         "META_MUSE_EMBER": "meta-muse-ember",
                                         "GPT_6_2_SOL": "gpt-6.2-sol",
                                         "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                        "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -200927,10 +201028,11 @@
                                         "meta-muse-ember",
                                         "gpt-6.2-sol",
                                         "gpt-6.2-astra",
-                                        "supergemma4-26b-uncensored",
                                         "qwen-4-max",
                                         "hy4",
-                                        "hy4-flash"
+                                        "hy4-flash",
+                                        "step-5",
+                                        "qwen-3.8-27b-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -201634,7 +201736,8 @@
                                             "GEMINI_4_CARBON": "gemini-4-carbon",
                                             "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                             "META_MUSE_EMBER": "meta-muse-ember",
-                                            "QWEN_4_MAX": "qwen-4-max"
+                                            "QWEN_4_MAX": "qwen-4-max",
+                                            "STEP_5": "step-5"
                                           }
                                         },
                                         "type": "enum",
@@ -201668,7 +201771,8 @@
                                           "GEMINI_4_CARBON": "gemini-4-carbon",
                                           "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                           "META_MUSE_EMBER": "meta-muse-ember",
-                                          "QWEN_4_MAX": "qwen-4-max"
+                                          "QWEN_4_MAX": "qwen-4-max",
+                                          "STEP_5": "step-5"
                                         },
                                         "options": [
                                           "gemini-3.1-pro-preview-customtools",
@@ -201700,7 +201804,8 @@
                                           "gemini-4-carbon",
                                           "minimax-m3.1-flash",
                                           "meta-muse-ember",
-                                          "qwen-4-max"
+                                          "qwen-4-max",
+                                          "step-5"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -202390,7 +202495,8 @@
                                           "GEMINI_4_CARBON": "gemini-4-carbon",
                                           "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                           "META_MUSE_EMBER": "meta-muse-ember",
-                                          "QWEN_4_MAX": "qwen-4-max"
+                                          "QWEN_4_MAX": "qwen-4-max",
+                                          "STEP_5": "step-5"
                                         }
                                       },
                                       "type": "enum",
@@ -202424,7 +202530,8 @@
                                         "GEMINI_4_CARBON": "gemini-4-carbon",
                                         "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                         "META_MUSE_EMBER": "meta-muse-ember",
-                                        "QWEN_4_MAX": "qwen-4-max"
+                                        "QWEN_4_MAX": "qwen-4-max",
+                                        "STEP_5": "step-5"
                                       },
                                       "options": [
                                         "gemini-3.1-pro-preview-customtools",
@@ -202456,7 +202563,8 @@
                                         "gemini-4-carbon",
                                         "minimax-m3.1-flash",
                                         "meta-muse-ember",
-                                        "qwen-4-max"
+                                        "qwen-4-max",
+                                        "step-5"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -214786,10 +214894,11 @@
                                             "META_MUSE_EMBER": "meta-muse-ember",
                                             "GPT_6_2_SOL": "gpt-6.2-sol",
                                             "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                            "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                             "QWEN_4_MAX": "qwen-4-max",
                                             "HY_4": "hy4",
-                                            "HY_4_FLASH": "hy4-flash"
+                                            "HY_4_FLASH": "hy4-flash",
+                                            "STEP_5": "step-5",
+                                            "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                           }
                                         },
                                         "type": "enum",
@@ -214891,10 +215000,11 @@
                                           "META_MUSE_EMBER": "meta-muse-ember",
                                           "GPT_6_2_SOL": "gpt-6.2-sol",
                                           "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                          "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                           "QWEN_4_MAX": "qwen-4-max",
                                           "HY_4": "hy4",
-                                          "HY_4_FLASH": "hy4-flash"
+                                          "HY_4_FLASH": "hy4-flash",
+                                          "STEP_5": "step-5",
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                         },
                                         "options": [
                                           "gpt-55",
@@ -214994,10 +215104,11 @@
                                           "meta-muse-ember",
                                           "gpt-6.2-sol",
                                           "gpt-6.2-astra",
-                                          "supergemma4-26b-uncensored",
                                           "qwen-4-max",
                                           "hy4",
-                                          "hy4-flash"
+                                          "hy4-flash",
+                                          "step-5",
+                                          "qwen-3.8-27b-uncensored"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -215755,10 +215866,11 @@
                                           "META_MUSE_EMBER": "meta-muse-ember",
                                           "GPT_6_2_SOL": "gpt-6.2-sol",
                                           "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                          "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                           "QWEN_4_MAX": "qwen-4-max",
                                           "HY_4": "hy4",
-                                          "HY_4_FLASH": "hy4-flash"
+                                          "HY_4_FLASH": "hy4-flash",
+                                          "STEP_5": "step-5",
+                                          "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                         }
                                       },
                                       "type": "enum",
@@ -215860,10 +215972,11 @@
                                         "META_MUSE_EMBER": "meta-muse-ember",
                                         "GPT_6_2_SOL": "gpt-6.2-sol",
                                         "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                        "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                         "QWEN_4_MAX": "qwen-4-max",
                                         "HY_4": "hy4",
-                                        "HY_4_FLASH": "hy4-flash"
+                                        "HY_4_FLASH": "hy4-flash",
+                                        "STEP_5": "step-5",
+                                        "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                       },
                                       "options": [
                                         "gpt-55",
@@ -215963,10 +216076,11 @@
                                         "meta-muse-ember",
                                         "gpt-6.2-sol",
                                         "gpt-6.2-astra",
-                                        "supergemma4-26b-uncensored",
                                         "qwen-4-max",
                                         "hy4",
-                                        "hy4-flash"
+                                        "hy4-flash",
+                                        "step-5",
+                                        "qwen-3.8-27b-uncensored"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -216670,7 +216784,8 @@
                                             "GEMINI_4_CARBON": "gemini-4-carbon",
                                             "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                             "META_MUSE_EMBER": "meta-muse-ember",
-                                            "QWEN_4_MAX": "qwen-4-max"
+                                            "QWEN_4_MAX": "qwen-4-max",
+                                            "STEP_5": "step-5"
                                           }
                                         },
                                         "type": "enum",
@@ -216704,7 +216819,8 @@
                                           "GEMINI_4_CARBON": "gemini-4-carbon",
                                           "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                           "META_MUSE_EMBER": "meta-muse-ember",
-                                          "QWEN_4_MAX": "qwen-4-max"
+                                          "QWEN_4_MAX": "qwen-4-max",
+                                          "STEP_5": "step-5"
                                         },
                                         "options": [
                                           "gemini-3.1-pro-preview-customtools",
@@ -216736,7 +216852,8 @@
                                           "gemini-4-carbon",
                                           "minimax-m3.1-flash",
                                           "meta-muse-ember",
-                                          "qwen-4-max"
+                                          "qwen-4-max",
+                                          "step-5"
                                         ]
                                       },
                                       "intelligenceRange": {
@@ -217426,7 +217543,8 @@
                                           "GEMINI_4_CARBON": "gemini-4-carbon",
                                           "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                           "META_MUSE_EMBER": "meta-muse-ember",
-                                          "QWEN_4_MAX": "qwen-4-max"
+                                          "QWEN_4_MAX": "qwen-4-max",
+                                          "STEP_5": "step-5"
                                         }
                                       },
                                       "type": "enum",
@@ -217460,7 +217578,8 @@
                                         "GEMINI_4_CARBON": "gemini-4-carbon",
                                         "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                         "META_MUSE_EMBER": "meta-muse-ember",
-                                        "QWEN_4_MAX": "qwen-4-max"
+                                        "QWEN_4_MAX": "qwen-4-max",
+                                        "STEP_5": "step-5"
                                       },
                                       "options": [
                                         "gemini-3.1-pro-preview-customtools",
@@ -217492,7 +217611,8 @@
                                         "gemini-4-carbon",
                                         "minimax-m3.1-flash",
                                         "meta-muse-ember",
-                                        "qwen-4-max"
+                                        "qwen-4-max",
+                                        "step-5"
                                       ]
                                     },
                                     "intelligenceRange": {
@@ -235013,10 +235133,11 @@
                                     "META_MUSE_EMBER": "meta-muse-ember",
                                     "GPT_6_2_SOL": "gpt-6.2-sol",
                                     "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                    "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -235118,10 +235239,11 @@
                                   "META_MUSE_EMBER": "meta-muse-ember",
                                   "GPT_6_2_SOL": "gpt-6.2-sol",
                                   "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                  "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                   "QWEN_4_MAX": "qwen-4-max",
                                   "HY_4": "hy4",
-                                  "HY_4_FLASH": "hy4-flash"
+                                  "HY_4_FLASH": "hy4-flash",
+                                  "STEP_5": "step-5",
+                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -235221,10 +235343,11 @@
                                   "meta-muse-ember",
                                   "gpt-6.2-sol",
                                   "gpt-6.2-astra",
-                                  "supergemma4-26b-uncensored",
                                   "qwen-4-max",
                                   "hy4",
-                                  "hy4-flash"
+                                  "hy4-flash",
+                                  "step-5",
+                                  "qwen-3.8-27b-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -235980,10 +236103,11 @@
                                   "META_MUSE_EMBER": "meta-muse-ember",
                                   "GPT_6_2_SOL": "gpt-6.2-sol",
                                   "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                  "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                   "QWEN_4_MAX": "qwen-4-max",
                                   "HY_4": "hy4",
-                                  "HY_4_FLASH": "hy4-flash"
+                                  "HY_4_FLASH": "hy4-flash",
+                                  "STEP_5": "step-5",
+                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -236085,10 +236209,11 @@
                                 "META_MUSE_EMBER": "meta-muse-ember",
                                 "GPT_6_2_SOL": "gpt-6.2-sol",
                                 "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                 "QWEN_4_MAX": "qwen-4-max",
                                 "HY_4": "hy4",
-                                "HY_4_FLASH": "hy4-flash"
+                                "HY_4_FLASH": "hy4-flash",
+                                "STEP_5": "step-5",
+                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                               },
                               "options": [
                                 "gpt-55",
@@ -236188,10 +236313,11 @@
                                 "meta-muse-ember",
                                 "gpt-6.2-sol",
                                 "gpt-6.2-astra",
-                                "supergemma4-26b-uncensored",
                                 "qwen-4-max",
                                 "hy4",
-                                "hy4-flash"
+                                "hy4-flash",
+                                "step-5",
+                                "qwen-3.8-27b-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -236899,7 +237025,8 @@
                                     "GEMINI_4_CARBON": "gemini-4-carbon",
                                     "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                     "META_MUSE_EMBER": "meta-muse-ember",
-                                    "QWEN_4_MAX": "qwen-4-max"
+                                    "QWEN_4_MAX": "qwen-4-max",
+                                    "STEP_5": "step-5"
                                   }
                                 },
                                 "type": "enum",
@@ -236933,7 +237060,8 @@
                                   "GEMINI_4_CARBON": "gemini-4-carbon",
                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                   "META_MUSE_EMBER": "meta-muse-ember",
-                                  "QWEN_4_MAX": "qwen-4-max"
+                                  "QWEN_4_MAX": "qwen-4-max",
+                                  "STEP_5": "step-5"
                                 },
                                 "options": [
                                   "gemini-3.1-pro-preview-customtools",
@@ -236965,7 +237093,8 @@
                                   "gemini-4-carbon",
                                   "minimax-m3.1-flash",
                                   "meta-muse-ember",
-                                  "qwen-4-max"
+                                  "qwen-4-max",
+                                  "step-5"
                                 ]
                               },
                               "intelligenceRange": {
@@ -237653,7 +237782,8 @@
                                   "GEMINI_4_CARBON": "gemini-4-carbon",
                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                   "META_MUSE_EMBER": "meta-muse-ember",
-                                  "QWEN_4_MAX": "qwen-4-max"
+                                  "QWEN_4_MAX": "qwen-4-max",
+                                  "STEP_5": "step-5"
                                 }
                               },
                               "type": "enum",
@@ -237687,7 +237817,8 @@
                                 "GEMINI_4_CARBON": "gemini-4-carbon",
                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                 "META_MUSE_EMBER": "meta-muse-ember",
-                                "QWEN_4_MAX": "qwen-4-max"
+                                "QWEN_4_MAX": "qwen-4-max",
+                                "STEP_5": "step-5"
                               },
                               "options": [
                                 "gemini-3.1-pro-preview-customtools",
@@ -237719,7 +237850,8 @@
                                 "gemini-4-carbon",
                                 "minimax-m3.1-flash",
                                 "meta-muse-ember",
-                                "qwen-4-max"
+                                "qwen-4-max",
+                                "step-5"
                               ]
                             },
                             "intelligenceRange": {
@@ -257501,10 +257633,11 @@
                                     "META_MUSE_EMBER": "meta-muse-ember",
                                     "GPT_6_2_SOL": "gpt-6.2-sol",
                                     "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                    "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -257606,10 +257739,11 @@
                                   "META_MUSE_EMBER": "meta-muse-ember",
                                   "GPT_6_2_SOL": "gpt-6.2-sol",
                                   "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                  "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                   "QWEN_4_MAX": "qwen-4-max",
                                   "HY_4": "hy4",
-                                  "HY_4_FLASH": "hy4-flash"
+                                  "HY_4_FLASH": "hy4-flash",
+                                  "STEP_5": "step-5",
+                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -257709,10 +257843,11 @@
                                   "meta-muse-ember",
                                   "gpt-6.2-sol",
                                   "gpt-6.2-astra",
-                                  "supergemma4-26b-uncensored",
                                   "qwen-4-max",
                                   "hy4",
-                                  "hy4-flash"
+                                  "hy4-flash",
+                                  "step-5",
+                                  "qwen-3.8-27b-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -258468,10 +258603,11 @@
                                   "META_MUSE_EMBER": "meta-muse-ember",
                                   "GPT_6_2_SOL": "gpt-6.2-sol",
                                   "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                  "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                   "QWEN_4_MAX": "qwen-4-max",
                                   "HY_4": "hy4",
-                                  "HY_4_FLASH": "hy4-flash"
+                                  "HY_4_FLASH": "hy4-flash",
+                                  "STEP_5": "step-5",
+                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -258573,10 +258709,11 @@
                                 "META_MUSE_EMBER": "meta-muse-ember",
                                 "GPT_6_2_SOL": "gpt-6.2-sol",
                                 "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                 "QWEN_4_MAX": "qwen-4-max",
                                 "HY_4": "hy4",
-                                "HY_4_FLASH": "hy4-flash"
+                                "HY_4_FLASH": "hy4-flash",
+                                "STEP_5": "step-5",
+                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                               },
                               "options": [
                                 "gpt-55",
@@ -258676,10 +258813,11 @@
                                 "meta-muse-ember",
                                 "gpt-6.2-sol",
                                 "gpt-6.2-astra",
-                                "supergemma4-26b-uncensored",
                                 "qwen-4-max",
                                 "hy4",
-                                "hy4-flash"
+                                "hy4-flash",
+                                "step-5",
+                                "qwen-3.8-27b-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -259390,7 +259528,8 @@
                                     "GEMINI_4_CARBON": "gemini-4-carbon",
                                     "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                     "META_MUSE_EMBER": "meta-muse-ember",
-                                    "QWEN_4_MAX": "qwen-4-max"
+                                    "QWEN_4_MAX": "qwen-4-max",
+                                    "STEP_5": "step-5"
                                   }
                                 },
                                 "type": "enum",
@@ -259424,7 +259563,8 @@
                                   "GEMINI_4_CARBON": "gemini-4-carbon",
                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                   "META_MUSE_EMBER": "meta-muse-ember",
-                                  "QWEN_4_MAX": "qwen-4-max"
+                                  "QWEN_4_MAX": "qwen-4-max",
+                                  "STEP_5": "step-5"
                                 },
                                 "options": [
                                   "gemini-3.1-pro-preview-customtools",
@@ -259456,7 +259596,8 @@
                                   "gemini-4-carbon",
                                   "minimax-m3.1-flash",
                                   "meta-muse-ember",
-                                  "qwen-4-max"
+                                  "qwen-4-max",
+                                  "step-5"
                                 ]
                               },
                               "intelligenceRange": {
@@ -260144,7 +260285,8 @@
                                   "GEMINI_4_CARBON": "gemini-4-carbon",
                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                   "META_MUSE_EMBER": "meta-muse-ember",
-                                  "QWEN_4_MAX": "qwen-4-max"
+                                  "QWEN_4_MAX": "qwen-4-max",
+                                  "STEP_5": "step-5"
                                 }
                               },
                               "type": "enum",
@@ -260178,7 +260320,8 @@
                                 "GEMINI_4_CARBON": "gemini-4-carbon",
                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                 "META_MUSE_EMBER": "meta-muse-ember",
-                                "QWEN_4_MAX": "qwen-4-max"
+                                "QWEN_4_MAX": "qwen-4-max",
+                                "STEP_5": "step-5"
                               },
                               "options": [
                                 "gemini-3.1-pro-preview-customtools",
@@ -260210,7 +260353,8 @@
                                 "gemini-4-carbon",
                                 "minimax-m3.1-flash",
                                 "meta-muse-ember",
-                                "qwen-4-max"
+                                "qwen-4-max",
+                                "step-5"
                               ]
                             },
                             "intelligenceRange": {
@@ -275269,10 +275413,11 @@
                                     "META_MUSE_EMBER": "meta-muse-ember",
                                     "GPT_6_2_SOL": "gpt-6.2-sol",
                                     "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                    "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                     "QWEN_4_MAX": "qwen-4-max",
                                     "HY_4": "hy4",
-                                    "HY_4_FLASH": "hy4-flash"
+                                    "HY_4_FLASH": "hy4-flash",
+                                    "STEP_5": "step-5",
+                                    "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                   }
                                 },
                                 "type": "enum",
@@ -275374,10 +275519,11 @@
                                   "META_MUSE_EMBER": "meta-muse-ember",
                                   "GPT_6_2_SOL": "gpt-6.2-sol",
                                   "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                  "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                   "QWEN_4_MAX": "qwen-4-max",
                                   "HY_4": "hy4",
-                                  "HY_4_FLASH": "hy4-flash"
+                                  "HY_4_FLASH": "hy4-flash",
+                                  "STEP_5": "step-5",
+                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                 },
                                 "options": [
                                   "gpt-55",
@@ -275477,10 +275623,11 @@
                                   "meta-muse-ember",
                                   "gpt-6.2-sol",
                                   "gpt-6.2-astra",
-                                  "supergemma4-26b-uncensored",
                                   "qwen-4-max",
                                   "hy4",
-                                  "hy4-flash"
+                                  "hy4-flash",
+                                  "step-5",
+                                  "qwen-3.8-27b-uncensored"
                                 ]
                               },
                               "intelligenceRange": {
@@ -276236,10 +276383,11 @@
                                   "META_MUSE_EMBER": "meta-muse-ember",
                                   "GPT_6_2_SOL": "gpt-6.2-sol",
                                   "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                  "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                   "QWEN_4_MAX": "qwen-4-max",
                                   "HY_4": "hy4",
-                                  "HY_4_FLASH": "hy4-flash"
+                                  "HY_4_FLASH": "hy4-flash",
+                                  "STEP_5": "step-5",
+                                  "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                                 }
                               },
                               "type": "enum",
@@ -276341,10 +276489,11 @@
                                 "META_MUSE_EMBER": "meta-muse-ember",
                                 "GPT_6_2_SOL": "gpt-6.2-sol",
                                 "GPT_6_2_ASTRA": "gpt-6.2-astra",
-                                "SUPERGEMMA_4_26B": "supergemma4-26b-uncensored",
                                 "QWEN_4_MAX": "qwen-4-max",
                                 "HY_4": "hy4",
-                                "HY_4_FLASH": "hy4-flash"
+                                "HY_4_FLASH": "hy4-flash",
+                                "STEP_5": "step-5",
+                                "QWEN_3_8_27B_UNCENSORED": "qwen-3.8-27b-uncensored"
                               },
                               "options": [
                                 "gpt-55",
@@ -276444,10 +276593,11 @@
                                 "meta-muse-ember",
                                 "gpt-6.2-sol",
                                 "gpt-6.2-astra",
-                                "supergemma4-26b-uncensored",
                                 "qwen-4-max",
                                 "hy4",
-                                "hy4-flash"
+                                "hy4-flash",
+                                "step-5",
+                                "qwen-3.8-27b-uncensored"
                               ]
                             },
                             "intelligenceRange": {
@@ -277158,7 +277308,8 @@
                                     "GEMINI_4_CARBON": "gemini-4-carbon",
                                     "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                     "META_MUSE_EMBER": "meta-muse-ember",
-                                    "QWEN_4_MAX": "qwen-4-max"
+                                    "QWEN_4_MAX": "qwen-4-max",
+                                    "STEP_5": "step-5"
                                   }
                                 },
                                 "type": "enum",
@@ -277192,7 +277343,8 @@
                                   "GEMINI_4_CARBON": "gemini-4-carbon",
                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                   "META_MUSE_EMBER": "meta-muse-ember",
-                                  "QWEN_4_MAX": "qwen-4-max"
+                                  "QWEN_4_MAX": "qwen-4-max",
+                                  "STEP_5": "step-5"
                                 },
                                 "options": [
                                   "gemini-3.1-pro-preview-customtools",
@@ -277224,7 +277376,8 @@
                                   "gemini-4-carbon",
                                   "minimax-m3.1-flash",
                                   "meta-muse-ember",
-                                  "qwen-4-max"
+                                  "qwen-4-max",
+                                  "step-5"
                                 ]
                               },
                               "intelligenceRange": {
@@ -277912,7 +278065,8 @@
                                   "GEMINI_4_CARBON": "gemini-4-carbon",
                                   "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                   "META_MUSE_EMBER": "meta-muse-ember",
-                                  "QWEN_4_MAX": "qwen-4-max"
+                                  "QWEN_4_MAX": "qwen-4-max",
+                                  "STEP_5": "step-5"
                                 }
                               },
                               "type": "enum",
@@ -277946,7 +278100,8 @@
                                 "GEMINI_4_CARBON": "gemini-4-carbon",
                                 "MINIMAX_M3_1_FLASH": "minimax-m3.1-flash",
                                 "META_MUSE_EMBER": "meta-muse-ember",
-                                "QWEN_4_MAX": "qwen-4-max"
+                                "QWEN_4_MAX": "qwen-4-max",
+                                "STEP_5": "step-5"
                               },
                               "options": [
                                 "gemini-3.1-pro-preview-customtools",
@@ -277978,7 +278133,8 @@
                                 "gemini-4-carbon",
                                 "minimax-m3.1-flash",
                                 "meta-muse-ember",
-                                "qwen-4-max"
+                                "qwen-4-max",
+                                "step-5"
                               ]
                             },
                             "intelligenceRange": {
