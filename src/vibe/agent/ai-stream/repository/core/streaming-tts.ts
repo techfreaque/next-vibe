@@ -329,18 +329,20 @@ export class StreamingTTSHandler {
         );
         if (creditsNeeded > 0) {
           const { t: creditsT } = creditsScopedTranslation.scopedT(this.locale);
+          const ttsModel = this.resolvedTtsModel || undefined;
           const deductResult = await CreditRepository.deductCreditsForTTS(
             this.user,
             creditsNeeded,
             this.logger,
             this.locale,
             creditsT,
-            protectionEnv.FREE_MODEL_MODE !== "off" && this.resolvedTtsModel
+            ttsModel
               ? {
-                  modelId: this.resolvedTtsModel.id,
-                  apiProvider: this.resolvedTtsModel.apiProvider,
+                  modelId: ttsModel.id,
+                  apiProvider: ttsModel.apiProvider,
                 }
               : undefined,
+            this.chargeMeter.consumePendingCost(ttsModel?.apiProvider),
           );
 
           if (deductResult.success) {

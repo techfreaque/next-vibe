@@ -5231,6 +5231,7 @@ export class CreditRepository {
     locale: CountryLanguage,
     t: CreditsT,
     attribution?: UsageAttribution,
+    upstreamCost?: UsageUpstreamCost,
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0) {
       logger.debug("Skipping TTS credit deduction - zero cost", { cost });
@@ -5264,7 +5265,7 @@ export class CreditRepository {
         t,
         locale,
         true, // allowPartial = true for TTS
-        undefined,
+        upstreamCost,
         attribution?.apiProvider,
         undefined,
         attribution
@@ -5321,6 +5322,7 @@ export class CreditRepository {
     // oxlint-disable-next-line no-unused-vars -- locale is unused on server, but required on native
     locale: CountryLanguage,
     attribution?: UsageAttribution,
+    upstreamCost?: UsageUpstreamCost,
   ): Promise<ResponseType<DeductForModelResult>> {
     if (cost <= 0) {
       logger.debug("Skipping STT credit deduction - zero cost", { cost });
@@ -5354,7 +5356,7 @@ export class CreditRepository {
         t,
         locale,
         true, // allowPartial = true for STT
-        undefined,
+        upstreamCost,
         attribution?.apiProvider,
         undefined,
         attribution

@@ -9,10 +9,16 @@ import { describe, expect, it } from "vitest";
 import { ApiProvider } from "../models/models";
 import sttEndpoints from "../speech-to-text/definition";
 import sttHotkeyEndpoints from "../speech-to-text/hotkey/definition";
-import { calculateSttCharge, SttModelId, sttModelOptions } from "../speech-to-text/models";
+import {
+  buildSttUpstreamCost,
+  calculateSttCharge,
+  SttModelId,
+  sttModelOptions,
+} from "../speech-to-text/models";
 import ttsEndpoints from "./definition";
 import {
   calculateTtsCharge,
+  calculateTtsUpstreamCost,
   estimateReadAloudCredits,
   TtsChargeMeter,
   TtsModelId,
@@ -159,5 +165,72 @@ describe("no double charge", () => {
     expect(ttsEndpoints.POST.credits).toBeUndefined();
     expect(sttEndpoints.POST.credits).toBeUndefined();
     expect(sttHotkeyEndpoints.POST.credits).toBeUndefined();
+  });
+});
+
+describe("TTS and STT upstream cost recording", () => {
+  it("records provider-reported cost as upstream_cost and list-rate TTS as token_price fallback", () => {
+    const edenCost = calculateTtsUpstreamCost(
+      { creditCostPerCharacter: 0.0016, apiProvider: ApiProvider.EDEN_AI_TTS },
+      1000,
+      0.016,
+    );
+    expect(edenCost).toEqual({
+      upstreamCostUsd: 0.016,
+      fallbackCostUsd: 0,
+      upstreamProvider: null,
+      billingBasis: "upstream_cost",
+    });
+
+    const fallbackCost = calculateTtsUpstreamCost(
+      { creditCostPerCharacter: 0.0016, apiProvider: ApiProvider.EDEN_AI_TTS },
+      1000,
+      undefined,
+    );
+    expect(fallbackCost?.upstreamCostUsd).toBe(0);
+    expect(fallbackCost?.fallbackCostUsd).toBeCloseTo(0.016, 12);
+    expect(fallbackCost?.billingBasis).toBe("token_price");
+
+    expect(
+      calculateTtsUpstreamCost(
+        { creditCostPerCharacter: 0.0016, apiProvider: ApiProvider.UNBOTTLED },
+        1000,
+        undefined,
+      ),
+    ).toBeUndefined();
+  });
+
+  it("carries pending chunk cost across 0-credit streamed TTS chunks and drains on debit", () => {
+    const rate = ttsRate(TtsModelId.KOKORO_BELLA, ApiProvider.NANO_GPT);
+    const meter = new TtsChargeMeter();
+    let totalFallbackUsd = 0;
+    for (let i = 0; i < 20; i++) {
+      const due = meter.addChunk(rate, 50, undefined);
+      if (due > 0) {
+        const cost = meter.consumePendingCost(ApiProvider.NANO_GPT);
+        expect(cost?.billingBasis).toBe("token_price");
+        totalFallbackUsd += cost?.fallbackCostUsd ?? 0;
+      }
+    }
+    // Drain any final fractional carryover for conservation check
+    const tail = meter.consumePendingCost(ApiProvider.NANO_GPT);
+    totalFallbackUsd += tail?.fallbackCostUsd ?? 0;
+    // 1000 chars x 0.00017 credits/char x $0.01/credit = $0.0017
+    expect(totalFallbackUsd).toBeCloseTo(0.0017, 12);
+  });
+
+  it("separates reported upstreamCostUsd and listed fallbackCostUsd in STT charges", () => {
+    const rate = sttRate(SttModelId.OPENAI_WHISPER, ApiProvider.OPENAI_STT);
+    const mixed = calculateSttCharge(rate, [
+      { duration: 30, providerCostUsd: 0.002 },
+      { duration: 30, providerCostUsd: undefined },
+    ]);
+    expect(mixed.upstreamCostUsd).toBeCloseTo(0.002, 12);
+    expect(mixed.fallbackCostUsd).toBeCloseTo(0.003, 12);
+    const meta = buildSttUpstreamCost(ApiProvider.EDEN_AI_STT, mixed);
+    expect(meta?.billingBasis).toBe("mixed");
+    expect(meta?.upstreamCostUsd).toBeCloseTo(0.002, 12);
+    expect(meta?.fallbackCostUsd).toBeCloseTo(0.003, 12);
+    expect(buildSttUpstreamCost(ApiProvider.UNBOTTLED, mixed)).toBeUndefined();
   });
 });

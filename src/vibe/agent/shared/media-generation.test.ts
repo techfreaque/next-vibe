@@ -216,3 +216,42 @@ describe("resolveMediaReference (own thread files)", () => {
     }
   });
 });
+
+describe("resolveMediaUpstreamCost", () => {
+  it("records reported provider cost as upstream_cost and listed-price media as token_price fallback", async () => {
+    const { ApiProvider } = await import("../models/models");
+    const { resolveMediaUpstreamCost } = await import("./media-generation");
+
+    expect(
+      resolveMediaUpstreamCost(13, ApiProvider.OPENROUTER, 0.1),
+    ).toEqual({
+      upstreamCostUsd: 0.1,
+      fallbackCostUsd: 0,
+      upstreamProvider: null,
+      billingBasis: "upstream_cost",
+    });
+
+    const veniceFallback = resolveMediaUpstreamCost(
+      1.3,
+      ApiProvider.VENICE_AI,
+      undefined,
+    );
+    expect(veniceFallback?.upstreamCostUsd).toBe(0);
+    expect(veniceFallback?.fallbackCostUsd).toBeCloseTo(0.01, 12);
+    expect(veniceFallback?.billingBasis).toBe("token_price");
+
+    const modelsLabFallback = resolveMediaUpstreamCost(
+      54.6,
+      ApiProvider.MODELSLAB,
+      undefined,
+    );
+    expect(modelsLabFallback?.upstreamCostUsd).toBe(0);
+    expect(modelsLabFallback?.fallbackCostUsd).toBeCloseTo(0.42, 12);
+    expect(modelsLabFallback?.billingBasis).toBe("token_price");
+
+    // Self-hosted relay bills remote credits, not direct upstream USD.
+    expect(
+      resolveMediaUpstreamCost(5.2, ApiProvider.UNBOTTLED, undefined),
+    ).toBeUndefined();
+  });
+});

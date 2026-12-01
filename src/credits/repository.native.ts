@@ -20,6 +20,7 @@ import type {
   ImageVisionModelId,
   VideoVisionModelId,
 } from "../vibe/agent/ai-stream/vision-models";
+import type { UsageAttribution, UsageUpstreamCost } from "./db";
 import creditsDefinitions, {
   type CreditsGetResponseOutput,
 } from "./definition";
@@ -454,6 +455,10 @@ export class CreditRepository {
     _locale: CountryLanguage,
     // oxlint-disable-next-line no-unused-vars -- required for type compatibility
     _t: CreditsT,
+    // oxlint-disable-next-line no-unused-vars -- required for type compatibility
+    _attribution?: UsageAttribution,
+    // oxlint-disable-next-line no-unused-vars -- required for type compatibility
+    _upstreamCost?: UsageUpstreamCost,
   ): Promise<ResponseType<{ messageId?: string; partialDeduction?: boolean }>> {
     // oxlint-disable-next-line restricted-syntax
     throw new Error("deductCreditsForTTS is not implemented on native");
@@ -470,6 +475,10 @@ export class CreditRepository {
     _t: CreditsT,
     // oxlint-disable-next-line no-unused-vars
     _locale: CountryLanguage,
+    // oxlint-disable-next-line no-unused-vars -- required for type compatibility
+    _attribution?: UsageAttribution,
+    // oxlint-disable-next-line no-unused-vars -- required for type compatibility
+    _upstreamCost?: UsageUpstreamCost,
   ): Promise<ResponseType<{ messageId?: string; partialDeduction?: boolean }>> {
     // oxlint-disable-next-line restricted-syntax
     throw new Error("deductCreditsForSTT is not implemented on native");

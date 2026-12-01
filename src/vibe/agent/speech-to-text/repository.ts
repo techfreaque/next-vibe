@@ -53,7 +53,6 @@ import {
 } from "../shared/provider-job-id";
 import { ModelSelectionType } from "../skills/enum";
 import { DEFAULT_STT_MODEL_SELECTION, STT_AUTO_LANGUAGE } from "./constants";
-import { resolveSttLanguage } from "./language";
 import type {
   SpeechToTextPostRequestOutput,
   SpeechToTextPostResponseOutput,
@@ -62,8 +61,10 @@ import {
   scopedTranslation as sttScopedTranslation,
   type SpeechToTextT,
 } from "./i18n";
+import { resolveSttLanguage } from "./language";
 import type { SttModelId } from "./models";
 import {
+  buildSttUpstreamCost,
   calculateSttCharge,
   getBestSttModel,
   type SttModelSelection,
@@ -602,6 +603,7 @@ export class SpeechToTextRepository {
           apiProvider: modelOption.apiProvider,
           ...providerJobs,
         },
+        buildSttUpstreamCost(modelOption.apiProvider, charge),
       );
 
       if (!deductResult.success) {

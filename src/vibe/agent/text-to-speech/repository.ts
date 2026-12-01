@@ -58,7 +58,11 @@ import type {
 } from "./definition";
 import { parseElevenLabsProviderModel } from "./elevenlabs";
 import type { TextToSpeechT } from "./i18n";
-import { calculateTtsCharge, getBestTtsModel } from "./models";
+import {
+  calculateTtsCharge,
+  calculateTtsUpstreamCost,
+  getBestTtsModel,
+} from "./models";
 import {
   fetchTtsWithRetry,
   formatTtsProviderFailure,
@@ -962,6 +966,7 @@ export class TextToSpeechRepository {
           apiProvider: modelOption.apiProvider,
           providerJobId,
         },
+        calculateTtsUpstreamCost(modelOption, characterCount, providerCostUsd),
       );
 
       if (!deductResult.success) {

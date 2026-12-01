@@ -2,6 +2,7 @@ import { objectEntries } from "next-vibe/core/utils/object";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { z } from "zod";
 
+import type { UsageUpstreamCost } from "@/credits/db";
 import { CREDIT_VALUE_USD } from "@/products/repository-client";
 
 import type { AgentEnvAvailability } from "../env-availability";
@@ -1158,6 +1159,42 @@ export function calculateTtsCharge(
     : calculateTtsCreditCost(option, characterCount);
 }
 
+/** Provider cost metadata for a single TTS call (invoice when reported, else list rate). */
+export function calculateTtsUpstreamCost(
+  option: Pick<ModelOptionTtsBased, "creditCostPerCharacter" | "apiProvider">,
+  characterCount: number,
+  providerCostUsd: number | undefined,
+): UsageUpstreamCost | undefined {
+  if (option.apiProvider === ApiProvider.UNBOTTLED) {
+    return undefined;
+  }
+  if (
+    providerCostUsd !== undefined &&
+    Number.isFinite(providerCostUsd) &&
+    providerCostUsd > 0
+  ) {
+    return {
+      upstreamCostUsd: providerCostUsd,
+      fallbackCostUsd: 0,
+      upstreamProvider: null,
+      billingBasis: "upstream_cost",
+    };
+  }
+  const fallbackCostUsd =
+    option.creditCostPerCharacter *
+    Math.max(0, characterCount) *
+    CREDIT_VALUE_USD;
+  if (!(fallbackCostUsd > 0)) {
+    return undefined;
+  }
+  return {
+    upstreamCostUsd: 0,
+    fallbackCostUsd,
+    upstreamProvider: null,
+    billingBasis: "token_price",
+  };
+}
+
 /**
  * Billing for TTS spoken in pieces (call mode / streamed replies). Each chunk
  * adds its upstream cost; addChunk returns only the growth of the rounded
@@ -1167,6 +1204,8 @@ export function calculateTtsCharge(
 export class TtsChargeMeter {
   private providerCredits = 0;
   private billed = 0;
+  private pendingUpstreamCostUsd = 0;
+  private pendingFallbackCostUsd = 0;
 
   /** Credits to deduct now for this chunk (0 while the total stays put). */
   addChunk(
@@ -1174,14 +1213,51 @@ export class TtsChargeMeter {
     characterCount: number,
     providerCostUsd: number | undefined,
   ): number {
-    this.providerCredits +=
-      providerCostUsd !== undefined && providerCostUsd > 0
-        ? providerCostUsd / CREDIT_VALUE_USD
-        : option.creditCostPerCharacter * Math.max(0, characterCount);
+    if (
+      providerCostUsd !== undefined &&
+      Number.isFinite(providerCostUsd) &&
+      providerCostUsd > 0
+    ) {
+      this.providerCredits += providerCostUsd / CREDIT_VALUE_USD;
+      this.pendingUpstreamCostUsd += providerCostUsd;
+    } else {
+      const listedProviderCredits =
+        option.creditCostPerCharacter * Math.max(0, characterCount);
+      this.providerCredits += listedProviderCredits;
+      this.pendingFallbackCostUsd += listedProviderCredits * CREDIT_VALUE_USD;
+    }
     const target = chargeForProviderCredits(this.providerCredits);
     const due = Math.round((target - this.billed) * 10) / 10;
     this.billed = target;
     return Math.max(0, due);
+  }
+
+  /**
+   * Drain the upstream/fallback USD accumulated since the last deduction.
+   * Preserves cost across fractional chunks that carried 0 due credits.
+   */
+  consumePendingCost(apiProvider?: ApiProvider): UsageUpstreamCost | undefined {
+    const upstreamCostUsd = this.pendingUpstreamCostUsd;
+    const fallbackCostUsd = this.pendingFallbackCostUsd;
+    this.pendingUpstreamCostUsd = 0;
+    this.pendingFallbackCostUsd = 0;
+    if (
+      apiProvider === ApiProvider.UNBOTTLED ||
+      !(upstreamCostUsd > 0 || fallbackCostUsd > 0)
+    ) {
+      return undefined;
+    }
+    return {
+      upstreamCostUsd,
+      fallbackCostUsd,
+      upstreamProvider: null,
+      billingBasis:
+        upstreamCostUsd > 0
+          ? fallbackCostUsd > 0
+            ? "mixed"
+            : "upstream_cost"
+          : "token_price",
+    };
   }
 
   /** Everything billed so far */

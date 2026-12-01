@@ -1,6 +1,7 @@
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { z } from "zod";
 
+import type { UsageUpstreamCost } from "@/credits/db";
 import { CREDIT_VALUE_USD } from "@/products/repository-client";
 
 import type { AgentEnvAvailability } from "../env-availability";
@@ -450,21 +451,37 @@ export function calculateSttCharge(
     "creditCostPerSecond" | "roundUpAudioSeconds"
   >,
   chunks: readonly SttChunkUsage[],
-): { credits: number; providerCostChunks: number; minimumChunks: number } {
+): {
+  credits: number;
+  providerCostChunks: number;
+  minimumChunks: number;
+  upstreamCostUsd: number;
+  fallbackCostUsd: number;
+} {
   let providerCredits = 0;
   let providerCostChunks = 0;
   let minimumChunks = 0;
+  let upstreamCostUsd = 0;
+  let fallbackCostUsd = 0;
   for (const chunk of chunks) {
-    if (chunk.providerCostUsd !== undefined && chunk.providerCostUsd > 0) {
+    if (
+      chunk.providerCostUsd !== undefined &&
+      Number.isFinite(chunk.providerCostUsd) &&
+      chunk.providerCostUsd > 0
+    ) {
       providerCredits += chunk.providerCostUsd / CREDIT_VALUE_USD;
+      upstreamCostUsd += chunk.providerCostUsd;
       providerCostChunks++;
     } else if (chunk.duration > 0) {
       const audioSeconds = option.roundUpAudioSeconds
         ? Math.ceil(chunk.duration)
         : chunk.duration;
-      providerCredits += audioSeconds * option.creditCostPerSecond;
+      const chunkProviderCredits = audioSeconds * option.creditCostPerSecond;
+      providerCredits += chunkProviderCredits;
+      fallbackCostUsd += chunkProviderCredits * CREDIT_VALUE_USD;
     } else {
       providerCredits += option.creditCostPerSecond;
+      fallbackCostUsd += option.creditCostPerSecond * CREDIT_VALUE_USD;
       minimumChunks++;
     }
   }
@@ -472,6 +489,35 @@ export function calculateSttCharge(
     credits: chargeForProviderCredits(providerCredits),
     providerCostChunks,
     minimumChunks,
+    upstreamCostUsd,
+    fallbackCostUsd,
+  };
+}
+
+/** Provider cost metadata for a completed STT transcription. */
+export function buildSttUpstreamCost(
+  apiProvider: ApiProvider,
+  charge: Pick<
+    ReturnType<typeof calculateSttCharge>,
+    "upstreamCostUsd" | "fallbackCostUsd"
+  >,
+): UsageUpstreamCost | undefined {
+  if (
+    apiProvider === ApiProvider.UNBOTTLED ||
+    !(charge.upstreamCostUsd > 0 || charge.fallbackCostUsd > 0)
+  ) {
+    return undefined;
+  }
+  return {
+    upstreamCostUsd: charge.upstreamCostUsd,
+    fallbackCostUsd: charge.fallbackCostUsd,
+    upstreamProvider: null,
+    billingBasis:
+      charge.upstreamCostUsd > 0
+        ? charge.fallbackCostUsd > 0
+          ? "mixed"
+          : "upstream_cost"
+        : "token_price",
   };
 }
 

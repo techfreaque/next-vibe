@@ -22,11 +22,15 @@ import type { UsageAttribution, UsageUpstreamCost } from "@/credits/db";
 import type { CreditsT } from "@/credits/i18n";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
+import {
+  CREDIT_VALUE_USD,
+  STANDARD_MARKUP_PERCENTAGE,
+} from "@/products/constants";
 
 import { parseStorageFileRef } from "../chat/storage/storage-url";
 import { mimeFromUrl } from "../chat/storage/url-utils";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
-import { resolveMediaCharge } from "../models/models";
+import { ApiProvider, resolveMediaCharge } from "../models/models";
 
 /** `data:<type>/<subtype>[;params];base64,<payload>` */
 const BASE64_DATA_URI =
@@ -211,6 +215,36 @@ export function chargeMediaGeneration(params: {
   return charge.credits;
 }
 
+/** Provider cost metadata for one media charge: invoice when reported, else listed price estimate. */
+export function resolveMediaUpstreamCost(
+  creditCost: number,
+  apiProvider: UsageAttribution["apiProvider"],
+  upstreamCostUsd: number | undefined,
+): UsageUpstreamCost | undefined {
+  if (
+    upstreamCostUsd !== undefined &&
+    Number.isFinite(upstreamCostUsd) &&
+    upstreamCostUsd >= 0
+  ) {
+    return {
+      upstreamCostUsd,
+      fallbackCostUsd: 0,
+      upstreamProvider: null,
+      billingBasis: "upstream_cost",
+    };
+  }
+  if (apiProvider === ApiProvider.UNBOTTLED || !(creditCost > 0)) {
+    return undefined;
+  }
+  return {
+    upstreamCostUsd: 0,
+    fallbackCostUsd:
+      (creditCost / (1 + STANDARD_MARKUP_PERCENTAGE)) * CREDIT_VALUE_USD,
+    upstreamProvider: null,
+    billingBasis: "token_price",
+  };
+}
+
 /**
  * Deduct credits for a generation feature after successful generation.
  * Uses the credits scoped translation internally.
@@ -226,17 +260,11 @@ export async function deductMediaCredits(
   attribution: UsageAttribution,
   upstreamCostUsd?: number,
 ): Promise<ResponseType<void>> {
-  const upstreamCost: UsageUpstreamCost | undefined =
-    upstreamCostUsd !== undefined &&
-    Number.isFinite(upstreamCostUsd) &&
-    upstreamCostUsd >= 0
-      ? {
-          upstreamCostUsd,
-          fallbackCostUsd: 0,
-          upstreamProvider: null,
-          billingBasis: "upstream_cost",
-        }
-      : undefined;
+  const upstreamCost = resolveMediaUpstreamCost(
+    creditCost,
+    attribution.apiProvider,
+    upstreamCostUsd,
+  );
   const deductResult = await CreditRepository.deductCreditsForFeature(
     user,
     creditCost,
@@ -257,7 +285,10 @@ export async function deductMediaCredits(
         model: attribution.modelId,
         apiProvider: attribution.apiProvider,
         providerJobId: attribution.providerJobId ?? null,
-        priceSource: upstreamCost === undefined ? "listed" : "provider",
+        priceSource:
+          upstreamCost?.billingBasis === "upstream_cost"
+            ? "provider"
+            : "listed",
         stage: "post-generation-settlement",
       },
       causeKey: deductResult.cause?.errorType.errorKey,
