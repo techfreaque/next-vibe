@@ -950,6 +950,7 @@ export class SkillsRepository {
     locale: CountryLanguage,
     source?:
       | "single-skill-endpoint"
+      | "skill-landing-page"
       | "chat-selected-skill"
       | "chat-default-skill"
       | "skill-export"

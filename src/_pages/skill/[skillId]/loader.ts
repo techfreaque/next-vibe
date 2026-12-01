@@ -201,6 +201,7 @@ const resolveLandingSkill = cache(async function resolveLandingSkill(
     user,
     logger,
     locale,
+    "skill-landing-page",
   );
   if (
     !result.success &&

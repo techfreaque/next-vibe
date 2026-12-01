@@ -106,6 +106,8 @@ it.each([
     }
     const warn = mock<EndpointLogger["warn"]>();
     const logger = { ...createEndpointLogger(false, defaultLocale), warn };
+    const source =
+      id === "missing-skill" ? "skill-landing-page" : "single-skill-endpoint";
     const result = await SkillsRepository.getSkillById(
       { id },
       {
@@ -115,8 +117,8 @@ it.each([
       },
       logger,
       defaultLocale,
-      "single-skill-endpoint",
-      { headers: new Headers(referer ? { referer } : undefined) },
+      source,
+      referer ? { headers: new Headers({ referer }) } : undefined,
     );
 
     expect(result).toMatchObject({
@@ -133,7 +135,7 @@ it.each([
         variantId: variant,
         hasExplicitVariant: variant !== null,
         refusalDetail: expect.objectContaining({
-          source: "single-skill-endpoint",
+          source,
           reason,
           refererPage,
           containsWhitespace: id.includes(" "),
