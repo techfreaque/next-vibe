@@ -43,6 +43,7 @@ import type { CountryLanguage } from "../../core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "../../core/i18n/core/language-utils";
 import { throwErrorResponse } from "../../core/route/error-response-error";
 import type { ResponseType } from "../../core/route/response.schema";
+import { httpValidationEvidence } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { isCliPlatform, Platform } from "../../platforms/platforms";
 import {
@@ -249,8 +250,8 @@ export class AuthRepository {
     // then fall back to cookie (same-origin browser requests).
     // This prevents creating duplicate leads on every page load.
     const cookieStore = await cookies();
-    const existingLeadId =
-      headerLeadId ?? cookieStore.get(LEAD_ID_COOKIE_NAME)?.value;
+    const cookieLeadId = cookieStore.get(LEAD_ID_COOKIE_NAME)?.value;
+    const existingLeadId = headerLeadId ?? cookieLeadId;
 
     // Use LeadAuthRepository to validate and reuse existing leadId
     if (existingLeadId) {
@@ -268,6 +269,14 @@ export class AuthRepository {
         invalidLeadId: existingLeadId,
         platform,
         leadIdSource: headerLeadId ? "bearer-suffix" : "cookie",
+        ...httpValidationEvidence(logger),
+        refusalDetail: {
+          leadCookiePresent: cookieLeadId !== undefined,
+          leadCookieMatchesBearer:
+            headerLeadId && cookieLeadId ? headerLeadId === cookieLeadId : null,
+          replacementAlreadyPending:
+            AuthRepository.pendingLeadCreations.has(existingLeadId),
+        },
       });
     }
 
