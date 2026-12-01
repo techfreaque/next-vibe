@@ -545,6 +545,45 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     );
   });
 
+  it("reports the original and replacement hosts when the retry also fails", async () => {
+    const first = new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller): void {
+          controller.error(new TypeError("terminated"));
+        },
+      }),
+      { headers: { "content-type": "text/event-stream" } },
+    );
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const replacement = sse([
+      data({ error: { message: "provider overloaded" } }),
+    ]);
+    replacement.headers.set("x-ou-provider", "replacement-host");
+    const resend = mock(async () => replacement);
+    const buffered = withBufferedToolCalls(first, {
+      provider: "OpenUncensored",
+      logger: { ...logger, warn },
+      responseHost: "original-host",
+      readResponseHost: (response) =>
+        response.headers.get("x-ou-provider") ?? undefined,
+      retry: { resend, replaceVisible: true },
+    });
+
+    await buffered.text();
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      "[OpenUncensored] Upstream reported busy mid-stream",
+      expect.objectContaining({
+        responseHost: "replacement-host",
+        firstFailure: expect.objectContaining({
+          kind: "body-read",
+          host: "original-host",
+        }),
+        retryBlockedBy: "attempt-already-retried",
+      }),
+    );
+  });
+
   it("re-sends a busy error part after a short pause", async () => {
     const { model, calls } = nanoModel([
       (): Response =>
@@ -611,18 +650,17 @@ describe("malformed tool call retry (OpenRouter host shape)", () => {
 });
 
 describe("host context overflow retry (OpenRouter)", () => {
-  const overflow = (): string =>
-    data({
-      provider: "Amazon Bedrock",
-      error: {
-        message:
-          "Mantle streaming error for requestId 29a7c8cb: Your input exceeds the context window of this model. Please adjust your input and try again.",
-      },
-    });
+  const overflow = data({
+    provider: "Amazon Bedrock",
+    error: {
+      message:
+        "Mantle streaming error for requestId 29a7c8cb: Your input exceeds the context window of this model. Please adjust your input and try again.",
+    },
+  });
 
   it("re-sends once past the host that rejected the prompt", async () => {
     const hosts: Array<string | null> = [];
-    const response = withBufferedToolCalls(sse([overflow()]), {
+    const response = withBufferedToolCalls(sse([overflow]), {
       provider: "OpenRouter",
       logger,
       retry: {
@@ -642,7 +680,7 @@ describe("host context overflow retry (OpenRouter)", () => {
 
   it("passes the overflow through when the resend cannot route past the host", async () => {
     const hosts: Array<string | null> = [];
-    const response = withBufferedToolCalls(sse([overflow()]), {
+    const response = withBufferedToolCalls(sse([overflow]), {
       provider: "NanoGPT",
       logger,
       retry: {

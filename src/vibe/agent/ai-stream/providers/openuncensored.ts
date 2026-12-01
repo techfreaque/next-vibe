@@ -659,6 +659,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   }
 }
 
+function readResponseHost(response: Response): string | undefined {
+  const host = response.headers.get("x-ou-provider")?.trim() ?? "";
+  return /^[a-z0-9_.-]{1,64}$/i.test(host) ? host : undefined;
+}
+
 /**
  * Create an OpenUncensored provider using the OpenAI-compatible Chat API.
  */
@@ -728,10 +733,10 @@ export function createOpenUncensored(
       });
       return upstreamErrorResponse(response, upstreamError);
     }
-    const host = response.headers.get("x-ou-provider")?.trim() ?? "";
     return withBufferedToolCalls(response, {
       provider: "OpenUncensored",
-      responseHost: /^[a-z0-9_.-]{1,64}$/i.test(host) ? host : undefined,
+      responseHost: readResponseHost(response),
+      readResponseHost,
       logger,
       retry: {
         replaceVisible: replaceVisibleRequested,

@@ -392,6 +392,8 @@ export interface ToolCallBufferOptions {
   readonly provider: string;
   /** Serving host from a provider-specific response header. */
   readonly responseHost?: string;
+  /** Read the serving host of a replacement response independently. */
+  readonly readResponseHost?: (response: Response) => string | undefined;
   readonly logger: EndpointLogger;
   /**
    * Re-send the same request once after a malformed-tool-call error part.
@@ -454,6 +456,10 @@ async function* transformEvents(
   let pending = new Map<number, PendingCall>();
   let lastIndex: number | null = null;
   let host: string | null = null;
+  let responseHost = opts.responseHost;
+  let firstFailure:
+    | { kind: string; host: string | null; elapsedMs: number }
+    | undefined;
   let model: string | null = null;
   let template: Chunk | null = null;
   let visibleForwarded = false;
@@ -527,7 +533,7 @@ async function* transformEvents(
       const { text, repair } = repairToolArguments(call.arguments);
       const evidence: ToolCallWireEvidence = {
         provider: opts.provider,
-        host: opts.responseHost ?? host,
+        host: responseHost ?? host,
         deltaCount: call.deltaCount,
         firstParsableChars: call.firstParsableChars,
         finalChars: call.arguments.length,
@@ -648,6 +654,8 @@ async function* transformEvents(
             alreadyRetried: retried,
             retryBlockedBy: noRetryReason(),
             attemptElapsedMs: Math.round(performance.now() - openedAt),
+            responseHost,
+            firstFailure,
             streamFailureEvidence: {
               enabled: retry !== undefined,
               upstreamAborted,
@@ -660,10 +668,21 @@ async function* transformEvents(
           return Promise.reject(next);
         }
         retried = true;
+        firstFailure = {
+          kind: "body-read",
+          host: responseHost ?? host,
+          elapsedMs: Math.round(performance.now() - openedAt),
+        };
         const response = await retry
           .resend(host)
           .catch((error: Error) => error);
         if (!(response instanceof Response) || !response.ok || !response.body) {
+          opts.logger.warn(`[${opts.provider}] Mid-stream retry could not start`, {
+            model,
+            status: response instanceof Response ? response.status : null,
+            error: response instanceof Response ? null : response.message,
+            firstFailure,
+          });
           if (response instanceof Response) {
             await response.body?.cancel().catch(() => undefined);
           }
@@ -671,6 +690,8 @@ async function* transformEvents(
         }
         pending = new Map();
         lastIndex = null;
+        responseHost = opts.readResponseHost?.(response);
+        host = null;
         source = readSseEvents(response.body);
         openedAt = performance.now();
         if (visibleForwarded) {
@@ -678,7 +699,7 @@ async function* transformEvents(
             choices: [],
             [GARBLED_RETRY_MARKER_KEY]: {
               rule: UPSTREAM_BODY_READ_RETRY_RULE,
-              host: host ?? opts.provider,
+              host: firstFailure.host ?? opts.provider,
             },
           });
         }
@@ -762,12 +783,19 @@ async function* transformEvents(
               alreadyRetried: retried,
               retryBlockedBy: noRetryReason(),
               attemptElapsedMs: Math.round(performance.now() - openedAt),
+              responseHost,
+              firstFailure,
               ...(busy ? { upstreamMessage: errorMessage.slice(0, 200) } : {}),
             },
           );
         }
         if (canRetry && retry) {
           retried = true;
+          firstFailure = {
+            kind: malformed ? "malformed-tool-call" : busy ? "busy" : "context-overflow",
+            host: responseHost ?? host,
+            elapsedMs: Math.round(performance.now() - openedAt),
+          };
           if (busy) {
             await new Promise((resolve) => {
               setTimeout(resolve, BUSY_RETRY_DELAY_MS);
@@ -780,6 +808,8 @@ async function* transformEvents(
             pending = new Map();
             lastIndex = null;
             await source.return(undefined);
+            responseHost = opts.readResponseHost?.(response);
+            host = null;
             source = readSseEvents(response.body);
             openedAt = performance.now();
             if (visibleForwarded) {
@@ -789,7 +819,7 @@ async function* transformEvents(
                   rule: malformed
                     ? MALFORMED_TOOL_CALL_RETRY_RULE
                     : PROVIDER_BUSY_RETRY_RULE,
-                  host: host ?? opts.provider,
+                  host: firstFailure.host ?? opts.provider,
                 },
               });
             }
@@ -804,6 +834,7 @@ async function* transformEvents(
               model,
               status: response instanceof Response ? response.status : null,
               error: response instanceof Response ? null : response.message,
+              firstFailure,
             },
           );
         }

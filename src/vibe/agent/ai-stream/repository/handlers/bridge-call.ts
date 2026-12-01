@@ -3,7 +3,7 @@
 import "server-only";
 
 import type { FilePart, ImagePart, LanguageModel } from "ai";
-import { APICallError, generateText as aiGenerateText } from "ai";
+import { APICallError, generateText as aiGenerateText, RetryError } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
@@ -220,6 +220,9 @@ export interface BridgeAttemptRecord {
   abortReason?: string;
   upstreamStatus?: number;
   upstreamRetryable?: boolean;
+  sdkRetryCount?: number;
+  errorName?: string;
+  localStackFrames?: string[];
   finishReason?: string;
   error?: string;
 }
@@ -337,7 +340,22 @@ async function attemptBridgeModel(params: {
       return { kind: "ok", result, output, requestStartedAt };
     } catch (attemptErr) {
       const parsedAttemptErr = parseError(attemptErr);
-      const apiError = APICallError.isInstance(attemptErr) ? attemptErr : null;
+      const sdkRetryError = RetryError.isInstance(attemptErr) ? attemptErr : null;
+      const finalError = sdkRetryError?.lastError ?? attemptErr;
+      const apiError = APICallError.isInstance(finalError) ? finalError : null;
+      const localError = apiError ? null : parseError(finalError);
+      // Keep package and source locations. Stack messages can contain
+      // provider data, and URLs or absolute paths are unnecessary here.
+      const localStackFrames = localError?.stack
+        ?.split("\n")
+        .slice(1)
+        .flatMap((line) => {
+          const frame = /(?:^|\/)((?:node_modules|src)\/[\w@./-]+:\d+:\d+)/.exec(
+            line,
+          )?.[1];
+          return frame ? [frame] : [];
+        })
+        .slice(0, 5);
       const endedBy = abortSignal.aborted
         ? "parent-stream"
         : attemptDeadline.aborted
@@ -350,6 +368,9 @@ async function attemptBridgeModel(params: {
         endedBy,
         upstreamStatus: apiError?.statusCode,
         upstreamRetryable: apiError?.isRetryable,
+        sdkRetryCount: sdkRetryError?.errors.length,
+        errorName: localError?.name ?? apiError?.name,
+        localStackFrames,
         error: parsedAttemptErr.message,
       };
       // Parent stream cancelled -> stop immediately.
