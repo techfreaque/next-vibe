@@ -92,3 +92,101 @@ it.each([
     (await new NOWPaymentsProvider().verifyWebhook(body, rawBodySignature, logger, locale)).success,
   ).toBe(false);
 });
+
+const signedBody = (payload: Record<string, string | number>): { body: string; signature: string } => {
+  const sorted = Object.fromEntries(Object.entries(payload).toSorted(([a], [b]) => a.localeCompare(b)));
+  const body = JSON.stringify(sorted);
+  return { body, signature: createHmac("sha512", ipnSecret).update(body).digest("hex") };
+};
+
+it("carries invoice id, payment id, status and pay amounts of every verified status for persistence", async () => {
+  const { NOWPaymentsProvider } = await import("./repository");
+  for (const status of ["partially_paid", "failed", "expired"]) {
+    const { body, signature } = signedBody({
+      payment_id: 99,
+      invoice_id: 4242,
+      payment_status: status,
+      order_id: "user1_order",
+      price_currency: "usd",
+      price_amount: 8,
+      pay_currency: "btc",
+      actually_paid: 0.0001,
+    });
+    const result = await new NOWPaymentsProvider().verifyWebhook(body, signature, logger, locale);
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        id: `99_${status}`,
+        data: {
+          id: "4242",
+          checkoutSessionId: "4242",
+          metadata: {
+            invoiceId: "4242",
+            paymentId: "99",
+            paymentStatus: status,
+            payCurrency: "btc",
+            actuallyPaid: "0.0001",
+          },
+        },
+      },
+    });
+  }
+});
+
+const apiPayment = {
+  payment_id: 99,
+  invoice_id: 4242,
+  payment_status: "finished",
+  order_id: "user1_order",
+  price_currency: "usd",
+  price_amount: 8,
+  pay_currency: "btc",
+  actually_paid: 0.0002,
+  pay_address: "bc1fixture",
+};
+
+it("maps a payment fetched from the API to the same event as the IPN", async () => {
+  const { NOWPaymentsProvider } = await import("./repository");
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = mock(async () => Response.json(apiPayment)) as unknown as typeof fetch;
+  try {
+    const provider = new NOWPaymentsProvider();
+    const fetched = await provider.fetchPaymentEvent("99", "4242", logger, locale);
+    const { body, signature } = signedBody({
+      payment_id: 99,
+      invoice_id: 4242,
+      payment_status: "finished",
+      order_id: "user1_order",
+      price_currency: "usd",
+      price_amount: 8,
+      pay_currency: "btc",
+      actually_paid: 0.0002,
+    });
+    const ipn = await provider.verifyWebhook(body, signature, logger, locale);
+    expect(fetched.success && ipn.success).toBe(true);
+    if (fetched.success && ipn.success) {
+      expect(fetched.data.event).toEqual(ipn.data);
+      expect(fetched.data.event.type).toBe("checkout.session.completed");
+    }
+
+    // an API payment without invoice id falls back to the checkout's invoice
+    globalThis.fetch = mock(async () =>
+      Response.json({ ...apiPayment, invoice_id: undefined }),
+    ) as unknown as typeof fetch;
+    const noInvoice = await provider.fetchPaymentEvent("99", "4242", logger, locale);
+    expect(noInvoice.success && noInvoice.data.event.data.metadata?.invoiceId).toBe("4242");
+
+    // a payment of another invoice or id is refused
+    globalThis.fetch = mock(async () =>
+      Response.json({ ...apiPayment, invoice_id: 1 }),
+    ) as unknown as typeof fetch;
+    expect((await provider.fetchPaymentEvent("99", "4242", logger, locale)).success).toBe(false);
+    expect((await provider.fetchPaymentEvent("98", "4242", logger, locale)).success).toBe(false);
+
+    // API errors surface as failures
+    globalThis.fetch = mock(async () => new Response("nope", { status: 404 })) as unknown as typeof fetch;
+    expect((await provider.fetchPaymentEvent("99", "4242", logger, locale)).success).toBe(false);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});

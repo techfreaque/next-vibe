@@ -123,19 +123,25 @@ interface NOWPaymentsPaymentStatus {
   outcome_currency?: string;
 }
 
+const webhookPayloadSchema = z.object({
+  payment_id: z.union([z.string().min(1), z.number()]),
+  invoice_id: z.union([z.string(), z.number()]).nullish(),
+  subscription_id: z.number().nullish(),
+  subscription_plan_id: z.number().nullish(),
+  payment_status: z.string().min(1),
+  order_id: z.string(),
+  price_currency: z.string(),
+  price_amount: z.number(),
+  pay_currency: z.string().nullish(),
+  pay_amount: z.union([z.string(), z.number()]).nullish(),
+  actually_paid: z.union([z.string(), z.number()]).nullish(),
+});
+
+type NOWPaymentsWebhookPayload = z.infer<typeof webhookPayloadSchema>;
+
 export class NOWPaymentsProvider implements PaymentProvider {
   private static readonly webhookJson = z.json();
 
-  private static readonly webhookPayload = z.object({
-    payment_id: z.union([z.string().min(1), z.number()]),
-    invoice_id: z.union([z.string(), z.number()]).nullish(),
-    subscription_id: z.number().nullish(),
-    subscription_plan_id: z.number().nullish(),
-    payment_status: z.string().min(1),
-    order_id: z.string(),
-    price_currency: z.string(),
-    price_amount: z.number(),
-  });
 
   name = PaymentProviderEnum.NOWPAYMENTS;
   private apiUrl: string;
@@ -499,7 +505,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
         });
       }
 
-      const validated = NOWPaymentsProvider.webhookPayload.safeParse(parsed);
+      const validated = webhookPayloadSchema.safeParse(parsed);
       if (!validated.success) {
         logger.error("NOWPayments verified webhook payload invalid", {
           fields: validated.error.issues.map((issue) => ({
@@ -514,87 +520,9 @@ export class NOWPaymentsProvider implements PaymentProvider {
           errorType: ErrorResponseTypes.BAD_REQUEST,
         });
       }
-      const payload = validated.data;
-      const paymentId = payload.payment_id.toString();
-      const invoiceId = payload.invoice_id
-        ? payload.invoice_id.toString()
-        : undefined;
-
-      logger.debug("NOWPayments webhook verified", {
-        paymentId,
-        paymentStatus: payload.payment_status,
-        orderId: payload.order_id,
-        subscriptionId: payload.subscription_id,
-      });
-
-      // Map NOWPayments status to generic event type
-      const eventType = this.mapPaymentStatusToEventType(
-        payload.payment_status,
-        !!payload.subscription_id,
+      return success<WebhookEvent>(
+        await this.buildWebhookEvent(validated.data, undefined, logger),
       );
-
-      // Determine payment type from metadata or subscription presence
-      const paymentType = payload.subscription_id
-        ? "subscription"
-        : "credit_pack";
-
-      // Retrieve stored invoice metadata from database
-      let storedMetadata: Record<string, string> = {};
-      if (invoiceId) {
-        try {
-          const [invoice] = await db
-            .select()
-            .from(paymentInvoices)
-            .where(eq(paymentInvoices.providerInvoiceId, invoiceId))
-            .limit(1);
-
-          if (invoice?.metadata && typeof invoice.metadata === "object") {
-            storedMetadata = Object.fromEntries(
-              Object.entries(invoice.metadata).map(([k, v]) => [k, String(v)]),
-            );
-            logger.debug("Retrieved stored invoice metadata", {
-              invoiceId,
-              metadata: storedMetadata,
-            });
-          }
-        } catch (dbError) {
-          logger.error("Failed to retrieve invoice metadata", {
-            error: parseError(dbError),
-            invoiceId,
-          });
-          // Continue without stored metadata
-        }
-      }
-
-      // Merge webhook payload metadata with stored metadata.
-      // Stored metadata takes precedence for `type` - e.g. subscription purchases
-      // use one-time invoices so payload.subscription_id is absent, but the stored
-      // metadata already has type:"subscription" set at checkout creation time.
-      const mergedMetadata = {
-        userId: payload.order_id.split("_")[0], // Extract userId from order_id
-        orderId: payload.order_id,
-        paymentId,
-        subscriptionId: payload.subscription_id?.toString(),
-        subscriptionPlanId: payload.subscription_plan_id?.toString(),
-        type: paymentType,
-        ...storedMetadata, // Stored metadata wins (preserves type, planId, billingInterval, etc.)
-      };
-
-      // Return standardized webhook event
-      return success<WebhookEvent>({
-        // One IPN per status change shares the same payment_id — key the
-        // idempotency row on id+status, or a later "refunded" (or "finished"
-        // after "waiting") would be skipped as already processed.
-        id: `${paymentId}_${payload.payment_status}`,
-        type: eventType,
-        data: {
-          id: invoiceId ?? paymentId,
-          metadata: mergedMetadata,
-          customer: payload.order_id.split("_")[0],
-          currency: payload.price_currency,
-          amount_total: Math.round(payload.price_amount * 100), // Convert to cents
-        },
-      });
     } catch (error) {
       logger.error("Failed to verify NOWPayments webhook", {
         error: parseError(error),
@@ -811,6 +739,164 @@ export class NOWPaymentsProvider implements PaymentProvider {
         NOWPaymentsProvider.sortWebhookJson(value[key] ?? null),
       ]),
     );
+  }
+
+  /**
+   * One event shape for a signed IPN and for a payment fetched from the API,
+   * so reconciliation runs through the exact same handlers (same event id,
+   * so the shared idempotency row also dedupes an IPN against a reconcile).
+   * `fallbackInvoiceId`: the invoice we already know for a fetched payment.
+   */
+  private async buildWebhookEvent(
+    payload: NOWPaymentsWebhookPayload,
+    fallbackInvoiceId: string | undefined,
+    logger: EndpointLogger,
+  ): Promise<WebhookEvent> {
+    const paymentId = payload.payment_id.toString();
+    const invoiceId = payload.invoice_id
+      ? payload.invoice_id.toString()
+      : fallbackInvoiceId;
+
+    logger.debug("NOWPayments webhook verified", {
+      paymentId,
+      paymentStatus: payload.payment_status,
+      orderId: payload.order_id,
+      subscriptionId: payload.subscription_id,
+    });
+
+    // Map NOWPayments status to generic event type
+    const eventType = this.mapPaymentStatusToEventType(
+      payload.payment_status,
+      !!payload.subscription_id,
+    );
+
+    // Determine payment type from metadata or subscription presence
+    const paymentType = payload.subscription_id
+      ? "subscription"
+      : "credit_pack";
+
+    // Retrieve stored invoice metadata from database
+    let storedMetadata: Record<string, string> = {};
+    if (invoiceId) {
+      try {
+        const [invoice] = await db
+          .select()
+          .from(paymentInvoices)
+          .where(eq(paymentInvoices.providerInvoiceId, invoiceId))
+          .limit(1);
+
+        if (invoice?.metadata && typeof invoice.metadata === "object") {
+          storedMetadata = Object.fromEntries(
+            Object.entries(invoice.metadata).map(([k, v]) => [k, String(v)]),
+          );
+          logger.debug("Retrieved stored invoice metadata", {
+            invoiceId,
+            metadata: storedMetadata,
+          });
+        }
+      } catch (dbError) {
+        logger.error("Failed to retrieve invoice metadata", {
+          error: parseError(dbError),
+          invoiceId,
+        });
+        // Continue without stored metadata
+      }
+    }
+
+    // Merge webhook payload metadata with stored metadata.
+    // Stored metadata takes precedence for `type` - e.g. subscription purchases
+    // use one-time invoices so payload.subscription_id is absent, but the stored
+    // metadata already has type:"subscription" set at checkout creation time.
+    const mergedMetadata = {
+      userId: payload.order_id.split("_")[0], // Extract userId from order_id
+      orderId: payload.order_id,
+      paymentId,
+      // Persisted on the checkout row by the shared webhook handler so a
+      // payment can be reconciled later (GET /v1/payment/{paymentId}).
+      invoiceId,
+      paymentStatus: payload.payment_status,
+      payCurrency: payload.pay_currency ?? undefined,
+      payAmount: payload.pay_amount?.toString(),
+      actuallyPaid: payload.actually_paid?.toString(),
+      subscriptionId: payload.subscription_id?.toString(),
+      subscriptionPlanId: payload.subscription_plan_id?.toString(),
+      type: paymentType,
+      ...storedMetadata, // Stored metadata wins (preserves type, planId, billingInterval, etc.)
+    };
+
+    // Return standardized webhook event
+    return {
+      // One IPN per status change shares the same payment_id — key the
+      // idempotency row on id+status, or a later "refunded" (or "finished"
+      // after "waiting") would be skipped as already processed.
+      id: `${paymentId}_${payload.payment_status}`,
+      type: eventType,
+      data: {
+        id: invoiceId ?? paymentId,
+        // Lets failed payments find the checkout row by provider session.
+        checkoutSessionId: invoiceId,
+        metadata: mergedMetadata,
+        customer: payload.order_id.split("_")[0],
+        currency: payload.price_currency,
+        amount_total: Math.round(payload.price_amount * 100), // Convert to cents
+      },
+    };
+  }
+
+  /**
+   * Fetch one payment from the NOWPayments API (our key only authenticates
+   * GET /v1/payment/{id}) and shape it exactly like a signed IPN, so the
+   * caller can feed it to the same webhook handlers. The invoice the API
+   * reports must match the checkout row we reconcile.
+   */
+  async fetchPaymentEvent(
+    paymentId: string,
+    expectedInvoiceId: string,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<{ event: WebhookEvent; body: string }>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    const fetched = await this.getPaymentStatus(paymentId, logger, locale);
+    if (!fetched.success) {
+      return fail({
+        message: fetched.message,
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        cause: fetched,
+      });
+    }
+    const parsed = webhookPayloadSchema.safeParse(fetched.data);
+    if (!parsed.success) {
+      return fail({
+        message: t("errors.paymentStatusFailed.detail", {
+          error: "Unexpected NOWPayments payment fields",
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    const payload = parsed.data;
+    if (
+      payload.payment_id.toString() !== paymentId ||
+      (payload.invoice_id !== null &&
+        payload.invoice_id !== undefined &&
+        payload.invoice_id.toString() !== expectedInvoiceId)
+    ) {
+      logger.error("NOWPayments payment does not belong to this checkout", {
+        paymentId,
+        expectedInvoiceId,
+      });
+      return fail({
+        message: t("errors.paymentStatusFailed.detail", {
+          error: "Payment does not match the checkout",
+        }),
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+      });
+    }
+    const event = await this.buildWebhookEvent(
+      payload,
+      expectedInvoiceId,
+      logger,
+    );
+    return success({ event, body: JSON.stringify(fetched.data) });
   }
 
   /**

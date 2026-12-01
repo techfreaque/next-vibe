@@ -215,6 +215,17 @@ The webhook handler:
 4. Delegates to credit/subscription modules
 5. Updates payment transaction status
 
+### Payment ids and reconciliation
+
+Checkout rows hold the invoice id (`provider_session_id`). Every verified IPN
+(any status) also stores the NOWPayments `payment_id` in
+`provider_payment_intent_id` and the payment's status / pay currency /
+amounts under `metadata.nowpayments.payments`. Our API key can only read
+`GET /v1/payment/{payment_id}`, so the hourly `payment-nowpayments-reconcile`
+task (`reconcile/`, admin endpoint `payment/providers/nowpayments/reconcile`)
+re-reads unsettled rows that have a payment id and feeds the result through
+`PaymentRepository.processVerifiedEvent`, the same path as a signed IPN.
+
 ### Payment Status Mapping
 
 | NOWPayments Status | One-Time Payment Event          | Subscription Payment Event      | Description                  |

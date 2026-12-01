@@ -97,7 +97,11 @@ import type {
 } from "./portal/definition";
 import { stripeAdminTools } from "./providers/stripe/admin";
 import { StripeProvider } from "./providers/stripe/repository";
-import type { CreditPackCheckoutSession, WebhookData } from "./providers/types";
+import type {
+  CreditPackCheckoutSession,
+  WebhookData,
+  WebhookEvent,
+} from "./providers/types";
 import { PROVIDER_SUBSCRIPTION_STATE_EVENT } from "./providers/whop/events";
 import type {
   PaymentRefundRequestOutput,
@@ -437,7 +441,65 @@ export class PaymentRepository {
         });
       }
 
-      const event = verificationResult.data;
+      return await this.processVerifiedEvent(
+        verificationResult.data,
+        body,
+        locale,
+        logger,
+        provider,
+      );
+    } catch (error) {
+      const parsedError = parseError(error);
+      logger.error("payment.webhook.error.processingFailed", {
+        error: parsedError.message,
+      });
+
+      return fail({
+        message: t("errors.server.detail", { error: parsedError.message }),
+        errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
+  }
+
+  /**
+   * Runs one VERIFIED provider event through the handlers. Signed webhooks
+   * come in via handleWebhook; NOWPayments reconciliation feeds payments it
+   * fetched itself with the provider API key through here too, so both paths
+   * grant credits and book finance events identically (same event id, same
+   * idempotency row).
+   */
+  static async processVerifiedEvent(
+    event: WebhookEvent,
+    body: string,
+    locale: CountryLanguage,
+    logger: EndpointLogger,
+    provider: typeof PaymentProviderValue,
+  ): Promise<ResponseType<{ received: boolean }>> {
+    const { t } = scopedTranslation.scopedT(locale);
+    try {
+      if (provider === PaymentProvider.NOWPAYMENTS) {
+        // Keep the payment id (every status) so the payment can be checked
+        // against the provider API later. Never blocks fulfilment.
+        try {
+          const { nowPaymentsRecordFromEvent, recordNowPaymentsPayment } =
+            await import("./providers/nowpayments/payment-record");
+          const record = nowPaymentsRecordFromEvent(event);
+          if (record) {
+            const recorded = await recordNowPaymentsPayment(record);
+            if (!recorded) {
+              logger.warn("NOWPayments payment has no checkout row", {
+                invoiceId: record.invoiceId,
+                paymentId: record.paymentId,
+              });
+            }
+          }
+        } catch (recordError) {
+          logger.error("NOWPayments payment id could not be stored", {
+            error: parseError(recordError),
+            eventId: event.id,
+          });
+        }
+      }
 
       let accountingEvidenceId: string | undefined;
       try {
