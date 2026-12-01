@@ -667,6 +667,16 @@ export const modelProviders: Record<string, ModelProvider> = {
   jiunsong: { name: "Jiunsong", icon: "brain" },
   jcartu: { name: "jcartu", icon: "si-deepseek" },
   tencent: { name: "Tencent", icon: "brain" },
+  stepfun: {
+    // eslint-disable-next-line i18next/no-literal-string -- Provider name is technical identifier
+    name: "StepFun",
+    icon: "brain",
+  },
+  hemmingway: {
+    // eslint-disable-next-line i18next/no-literal-string -- Provider name is technical identifier
+    name: "Hemmingway AI",
+    icon: "pen-tool",
+  },
   microsoft: { name: "Microsoft", icon: "image" },
   theDrummer: {
     // eslint-disable-next-line i18next/no-literal-string -- Provider name is technical identifier

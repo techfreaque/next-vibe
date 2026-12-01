@@ -163,6 +163,10 @@ export enum ChatModelId {
   // Added 2026-11-26
   HY_4 = "hy4",
   HY_4_FLASH = "hy4-flash",
+  // Added 2026-12-01
+  STEP_5 = "step-5",
+  HEMMINGWAY_1_5 = "hemmingway-1.5",
+  QWEN_3_8_27B_UNCENSORED = "qwen-3.8-27b-uncensored",
 }
 
 export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
@@ -365,6 +369,10 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     weaknesses: [ModelUtility.CODING, ModelUtility.ANALYSIS],
   },
   [ChatModelId.GEMMA_4_UNCENSORED]: {
+    // 2026-12-01: Venice dropped "gemma-4-uncensored" from /models (the scan
+    // reports it gone) but still serves it (probe OK). No vision-capable
+    // replacement route exists yet (OpenUncensored / NanoGPT TEE builds are
+    // text-only); retire to GLM 5.3 Flash Uncensored once calls fail.
     name: "Gemma 4 26B Uncensored",
     by: "google",
     description: "chat.models.descriptions.gemma4Uncensored",
@@ -578,8 +586,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "z-ai/glm-5.3-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 1.25, // updated: 2026-11-07 from nano-gpt-api
-        outputTokenCost: 2.25, // updated: 2026-11-07 from nano-gpt-api
+        inputTokenCost: 0.55, // updated: 2026-12-01 from nano-gpt-api
+        outputTokenCost: 1.4, // updated: 2026-12-01 from nano-gpt-api
         cacheReadTokenCost: 0.3, // updated: 2026-11-07 from nano-gpt-api
       },
       {
@@ -601,7 +609,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         cacheReadTokenCost: 0.3, // updated: 2026-11-07 from venice-api
       },
       {
-        // Refuseless direct route ($1.00/$2.00 vs NanoGPT $1.25/$2.25); used when configured and cheapest.
+        // Refuseless direct route ($1.00/$2.00, 1M ctx); used when configured and cheapest. NanoGPT dropped to $0.55/$1.40 on 2026-12-01.
         id: ChatModelId.GLM_5_3_UNCENSORED,
         apiProvider: ApiProvider.REFUSELESS,
         providerModel: "glm-5.3-abliterated",
@@ -690,9 +698,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENUNCENSORED,
         providerModel: "glm-5.3-flash-uncensored",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.12, // updated: 2026-11-27 from openuncensored-api
-        outputTokenCost: 0.5, // updated: 2026-11-27 from openuncensored-api
-        cacheReadTokenCost: 0.025, // updated: 2026-11-27 from openuncensored-api
+        inputTokenCost: 0.11, // updated: 2026-12-01 from openuncensored-api
+        outputTokenCost: 0.45, // updated: 2026-12-01 from openuncensored-api
+        cacheReadTokenCost: 0.045, // updated: 2026-12-01 from openuncensored-api
       },
       {
         id: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
@@ -2548,9 +2556,9 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "z-ai/glm-4.7",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.6, // updated: 2026-11-07 from openrouter-api
-        outputTokenCost: 2.2, // updated: 2026-11-07 from openrouter-api
-        cacheReadTokenCost: 0.11, // updated: 2026-11-07 from openrouter-api
+        inputTokenCost: 0.4, // updated: 2026-12-01 from openrouter-api
+        outputTokenCost: 1.75, // updated: 2026-12-01 from openrouter-api
+        cacheReadTokenCost: 0.08, // updated: 2026-12-01 from openrouter-api
       },
       {
         id: ChatModelId.GLM_4_7,
@@ -2651,7 +2659,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     by: "zAi",
     description: "chat.models.descriptions.glm46",
     parameterCount: undefined,
-    contextWindow: 204800,
+    contextWindow: 202752, // updated: 2026-12-01 from openrouter-api
     icon: "si-zdotai",
     inputs: ["text"], // updated: 2026-04-03 from openrouter-api
     outputs: ["text"], // updated: 2026-04-03 from openrouter-api
@@ -3382,8 +3390,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "deepseek/deepseek-r1-0528",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.571, // updated: 2026-11-26 from openrouter-api
-        outputTokenCost: 2.29, // updated: 2026-11-15 from openrouter-api
+        inputTokenCost: 0.5, // updated: 2026-12-01 from openrouter-api
+        outputTokenCost: 2.18, // updated: 2026-12-01 from openrouter-api
         cacheReadTokenCost: 0.35, // updated: 2026-07-02 from openrouter-api
       },
       {
@@ -4890,7 +4898,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         providerModel: "z-ai/glm-5.2",
         creditCost: calculateCreditCost,
         inputTokenCost: 0.007, // updated: 2026-11-21 from openrouter-endpoints
-        outputTokenCost: 6.8, // updated: 2026-11-07 from openrouter-api
+        outputTokenCost: 5.8, // updated: 2026-12-01 from openrouter-api
         cacheReadTokenCost: 0.006, // updated: 2026-11-21 from openrouter-endpoints
       },
       {
@@ -5955,7 +5963,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         providerModel: "moonshotai/kimi-k3.1-pro",
         creditCost: calculateCreditCost,
         inputTokenCost: 0.2403, // updated: 2026-11-26 from openrouter-api
-        outputTokenCost: 8.4023, // updated: 2026-11-26 from openrouter-api
+        outputTokenCost: 8.1523, // updated: 2026-12-01 from openrouter-api
         cacheReadTokenCost: 0.2, // updated: 2026-11-07 from openrouter-api
       },
       {
@@ -5999,11 +6007,13 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         // (also behind ~deepseek/deepseek-flash-latest), so pin the snapshot.
         // 2026-11-16: OpenRouter raised the snapshot to 0.30 / 1.20 while the
         // older undated alias dropped to 0.14 / 0.42 (the two prices swapped).
+        // 2026-12-01: the cheapest live endpoint (Sail Research, fp4) lists
+        // 0.02 / 0.20; OpenRouter bills the endpoint that served the call.
         providerModel: "deepseek/deepseek-v4.1-flash-1017",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.3, // updated: 2026-11-16 from openrouter-api
-        outputTokenCost: 1.2, // updated: 2026-11-16 from openrouter-api
-        cacheReadTokenCost: 0.006, // updated: 2026-11-26 from openrouter-api
+        inputTokenCost: 0.02, // updated: 2026-12-01 from openrouter-api
+        outputTokenCost: 0.2, // updated: 2026-12-01 from openrouter-api
+        cacheReadTokenCost: 0.001, // updated: 2026-12-01 from openrouter-api
       },
       {
         id: ChatModelId.DEEPSEEK_V4_1_FLASH,
@@ -6861,6 +6871,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     features: { ...defaultFeatures, toolCalling: true },
   },
   [ChatModelId.SUPERGEMMA_4_26B]: {
+    enabled: false, // retired: NanoGPT returns model_retired for "jiunsong/supergemma4-26b-uncensored" (verified 2026-12-01); page and stored picks resolve to the successor
     name: "SuperGemma4 26B Uncensored",
     by: "jiunsong",
     description: "chat.models.descriptions.superGemma426b",
@@ -6890,6 +6901,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
       },
     ],
     utilities: [
+      ModelUtility.LEGACY,
       ModelUtility.UNCENSORED,
       ModelUtility.CHAT,
       ModelUtility.CREATIVE,
@@ -6988,7 +7000,8 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
   },
 
   [ChatModelId.KIMI_K3_1_PRO_UNCENSORED]: {
-    // Abliterated Kimi K3.1 Pro served by Lyber through NanoGPT (2026-11-16):
+    // Abliterated Kimi K3.1 Pro through NanoGPT (YetaLabs primary since
+    // 2026-12-01, Lyber fallback; added 2026-11-16):
     // text only, reasoning on, native tool calls per NanoGPT capabilities.
     name: "Kimi K3.1 Pro Uncensored",
     by: "moonshotAI",
@@ -6999,6 +7012,18 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     inputs: ["text"], // updated: 2026-11-16 from nano-gpt-api
     outputs: ["text"], // updated: 2026-11-16 from nano-gpt-api
     providers: [
+      {
+        // YetaLabs abliterated Kimi K3.1 Pro on NanoGPT ($1.54/$3.08 vs Lyber
+        // $4/$15). Held on 2026-11-26 (all_fallbacks_failed); smoke OK
+        // 2026-12-01 (113 in / 35 out, $0.00028182 reported).
+        id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "yetalabs/kimi-k3.1-pro-abliterated",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1.54, // updated: 2026-12-01 from nano-gpt-api
+        outputTokenCost: 3.08, // updated: 2026-12-01 from nano-gpt-api
+        cacheReadTokenCost: 0.15, // updated: 2026-12-01 from nano-gpt-api
+      },
       {
         id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
         apiProvider: ApiProvider.NANO_GPT,
@@ -7026,7 +7051,7 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         creditCost: calculateCreditCost,
         inputTokenCost: 1.5, // updated: 2026-11-27 from openuncensored-api
         outputTokenCost: 3, // updated: 2026-11-27 from openuncensored-api
-        cacheReadTokenCost: 1.5, // updated: 2026-11-27 from openuncensored-api (no cache price listed)
+        cacheReadTokenCost: 0.15, // updated: 2026-12-01 from openuncensored-api
       },
       {
         id: ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
@@ -7120,18 +7145,18 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
         apiProvider: ApiProvider.OPENROUTER,
         providerModel: "tencent/hy4-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.035, // updated: 2026-11-26 from openrouter-api
-        outputTokenCost: 0.1405, // updated: 2026-11-26 from openrouter-api
-        cacheReadTokenCost: 0.0015, // updated: 2026-11-26 from openrouter-api
+        inputTokenCost: 0.05, // updated: 2026-12-01 from openrouter-api
+        outputTokenCost: 0.2, // updated: 2026-12-01 from openrouter-api
+        cacheReadTokenCost: 0.003, // updated: 2026-12-01 from openrouter-api
       },
       {
         id: ChatModelId.HY_4_FLASH,
         apiProvider: ApiProvider.NANO_GPT,
         providerModel: "tencent/hy4-flash",
         creditCost: calculateCreditCost,
-        inputTokenCost: 0.035, // updated: 2026-11-26 from nano-gpt-api
-        outputTokenCost: 0.1405, // updated: 2026-11-26 from nano-gpt-api
-        cacheReadTokenCost: 0.0015, // updated: 2026-11-26 from nano-gpt-api
+        inputTokenCost: 0.07, // updated: 2026-12-01 from nano-gpt-api
+        outputTokenCost: 0.281, // updated: 2026-12-01 from nano-gpt-api
+        cacheReadTokenCost: 0.003, // updated: 2026-12-01 from nano-gpt-api
       },
       {
         id: ChatModelId.HY_4_FLASH,
@@ -7152,6 +7177,120 @@ export const chatModelDefinitions: Record<ChatModelId, ModelDefinition> = {
     supportsTools: true,
     intelligence: IntelligenceLevel.QUICK,
     content: ContentLevel.MAINSTREAM,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.STEP_5]: {
+    // StepFun's flagship (OpenRouter 2026-11-30): 600B MoE, 27B active.
+    // Reasoning, tool calls, text + image + video in. Smoke OK 2026-12-01
+    // (14 in / 22 out, $0.0000734 reported).
+    name: "Step 5",
+    by: "stepfun",
+    description: "chat.models.descriptions.step5",
+    parameterCount: 600,
+    contextWindow: 1000000, // updated: 2026-12-01 from openrouter-api
+    icon: "brain",
+    inputs: ["text", "image", "video"], // updated: 2026-12-01 from openrouter-api
+    outputs: ["text"], // updated: 2026-12-01 from openrouter-api
+    providers: [
+      {
+        id: ChatModelId.STEP_5,
+        apiProvider: ApiProvider.OPENROUTER,
+        providerModel: "stepfun/step-5",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1, // updated: 2026-12-01 from openrouter-api
+        outputTokenCost: 2.7, // updated: 2026-12-01 from openrouter-api
+        cacheReadTokenCost: 0.1, // updated: 2026-12-01 from openrouter-api
+      },
+    ],
+    utilities: [
+      ModelUtility.SMART,
+      ModelUtility.CODING,
+      ModelUtility.ANALYSIS,
+      ModelUtility.REASONING,
+      ModelUtility.VISION,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.MAINSTREAM,
+    features: { ...defaultFeatures, toolCalling: true },
+  },
+  [ChatModelId.HEMMINGWAY_1_5]: {
+    // Hemmingway AI's writing specialist (NanoGPT 2026-11-30): emails,
+    // articles, dialogue, fiction. Text only, reasoning, tool calls.
+    // Smoke OK 2026-12-01 (130 in / 23 out, $0.0001557 reported).
+    name: "Hemmingway 1.5",
+    by: "hemmingway",
+    description: "chat.models.descriptions.hemmingway15",
+    parameterCount: undefined,
+    contextWindow: 262144, // updated: 2026-12-01 from nano-gpt-api
+    icon: "pen-tool",
+    inputs: ["text"], // updated: 2026-12-01 from nano-gpt-api
+    outputs: ["text"], // updated: 2026-12-01 from nano-gpt-api
+    providers: [
+      {
+        id: ChatModelId.HEMMINGWAY_1_5,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "hemmingway/hemmingway-1.5",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.72, // updated: 2026-12-01 from nano-gpt-api
+        outputTokenCost: 2.7, // updated: 2026-12-01 from nano-gpt-api
+      },
+    ],
+    utilities: [
+      ModelUtility.CREATIVE,
+      ModelUtility.CHAT,
+      ModelUtility.ROLEPLAY,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.MAINSTREAM,
+    features: { ...defaultFeatures, toolCalling: true },
+    weaknesses: [ModelUtility.CODING],
+  },
+  [ChatModelId.QWEN_3_8_27B_UNCENSORED]: {
+    // Qwen 3.8 27B with refusals tuned out (NanoGPT LoRA build; OpenUncensored
+    // routes the same model family to Heabsy / RedPill hosts). Text + image
+    // in, tool calls. Smoke OK on NanoGPT 2026-12-01 (15 in / 2 out,
+    // $0.000021 reported).
+    name: "Qwen 3.8 27B Uncensored",
+    by: "alibaba",
+    description: "chat.models.descriptions.qwen3827bUncensored",
+    parameterCount: 27,
+    contextWindow: 1048576, // updated: 2026-12-01 from nano-gpt-api
+    icon: "si-qwen",
+    inputs: ["text", "image"], // updated: 2026-12-01 from nano-gpt-api
+    outputs: ["text"], // updated: 2026-12-01 from nano-gpt-api
+    providers: [
+      {
+        id: ChatModelId.QWEN_3_8_27B_UNCENSORED,
+        apiProvider: ApiProvider.NANO_GPT,
+        providerModel: "qwen/qwen3.8-27b-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 1, // updated: 2026-12-01 from nano-gpt-api
+        outputTokenCost: 3, // updated: 2026-12-01 from nano-gpt-api
+        cacheReadTokenCost: 0.22, // updated: 2026-12-01 from nano-gpt-api
+      },
+      {
+        // OpenUncensored ($0.25/$1.20 vs NanoGPT $1/$3); used when configured and cheapest.
+        id: ChatModelId.QWEN_3_8_27B_UNCENSORED,
+        apiProvider: ApiProvider.OPENUNCENSORED,
+        providerModel: "qwen3.8-27b-uncensored",
+        creditCost: calculateCreditCost,
+        inputTokenCost: 0.25, // updated: 2026-12-01 from openuncensored-api
+        outputTokenCost: 1.2, // updated: 2026-12-01 from openuncensored-api
+      },
+    ],
+    utilities: [
+      ModelUtility.UNCENSORED,
+      ModelUtility.CHAT,
+      ModelUtility.CREATIVE,
+      ModelUtility.CODING,
+      ModelUtility.VISION,
+    ],
+    supportsTools: true,
+    intelligence: IntelligenceLevel.SMART,
+    content: ContentLevel.UNCENSORED,
+    uncensoredMethod: "fineTuned",
     features: { ...defaultFeatures, toolCalling: true },
   },
 };
@@ -7265,4 +7404,6 @@ export const chatModelSuccessors: Partial<Record<ChatModelId, ChatModelId>> = {
   [ChatModelId.MISTRAL_MEDIUM_3_5]: ChatModelId.MISTRAL_LARGE_4,
   [ChatModelId.GPT_5_4_NANO]: ChatModelId.GPT_6_LUNA,
   [ChatModelId.GPT_5_3_CODEX]: ChatModelId.GPT_6_2_SOL,
+  // Retired upstream 2026-12-01; NanoGPT itself suggests GLM 5.3 Flash Uncensored.
+  [ChatModelId.SUPERGEMMA_4_26B]: ChatModelId.GLM_5_3_FLASH_UNCENSORED,
 };

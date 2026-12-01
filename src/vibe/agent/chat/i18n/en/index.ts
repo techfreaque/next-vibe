@@ -914,6 +914,12 @@ export const translations = {
       hy4: "Hy4 - Tencent's flagship. Reasons by default, codes, reads images, calls tools. Low price for its tier. 1M-token context.",
       hy4Flash:
         "Hy4 Flash - Tencent's small, fast Hy4. Text and images in, code and tool calls out, for almost nothing. 1M-token context.",
+      step5:
+        "Step 5 - StepFun's flagship. A 600B MoE built for agents: reasons, codes, reads images and video, calls tools. 1M-token context.",
+      hemmingway15:
+        "Hemmingway 1.5 - A writing specialist tuned to sound like a person. Emails, articles, dialogue and fiction. Calls tools. 262K-token context.",
+      qwen3827bUncensored:
+        "Qwen 3.8 27B Uncensored - Alibaba's mid-size Qwen with the refusals tuned out. Reads images, calls tools, no lectures. 1M-token context.",
       deepseekV41Flash:
         "DeepSeek V4.1 Flash - DeepSeek's fast open model, now with vision. Serious coding for almost nothing. 1M-token context.",
       qwen38Flash:

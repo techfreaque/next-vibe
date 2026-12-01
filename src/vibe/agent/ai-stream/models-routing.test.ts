@@ -175,14 +175,20 @@ describe("cheapest route per model", () => {
 
   it("has Refuseless routes and picks them automatically when configured and cheapest", () => {
     expect(modelsWithRefuseless.length).toBeGreaterThan(0);
+    let refuselessPicks = 0;
     for (const id of modelsWithRefuseless) {
       const expected = expectedRoute(id, withRefuseless);
       const picked = getChatModelForUser(id, publicUser, withRefuseless);
       expect(`${id} ${picked.apiProvider} ${picked.providerModel}`).toBe(
         `${id} ${expected?.apiProvider ?? ""} ${expected?.providerModel ?? ""}`,
       );
-      expect(picked.apiProvider).toBe(ApiProvider.REFUSELESS);
+      if (picked.apiProvider === ApiProvider.REFUSELESS) {
+        refuselessPicks += 1;
+      }
     }
+    // A cheaper public route (e.g. NanoGPT GLM 5.3 Uncensored since
+    // 2026-12-01) may beat Refuseless; it still wins wherever it is cheapest.
+    expect(refuselessPicks).toBeGreaterThan(0);
   });
 
   it("never routes to Refuseless without its key", () => {
@@ -195,16 +201,17 @@ describe("cheapest route per model", () => {
     }
   });
 
-  it("with both OpenUncensored and Refuseless: cheaper wins GLM 5.3, direct Refuseless wins ties", () => {
-    expect(
-      getChatModelForUser(
-        ChatModelId.GLM_5_3_UNCENSORED,
-        publicUser,
-        withOpenUncensoredAndRefuseless,
-      ).apiProvider,
-    ).toBe(ApiProvider.OPENUNCENSORED);
+  it("with both OpenUncensored and Refuseless: cheaper wins GLM 5.3 + Flash, direct Refuseless wins ties", () => {
     for (const id of [
+      ChatModelId.GLM_5_3_UNCENSORED,
       ChatModelId.GLM_5_3_FLASH_UNCENSORED,
+    ]) {
+      expect(
+        getChatModelForUser(id, publicUser, withOpenUncensoredAndRefuseless)
+          .apiProvider,
+      ).toBe(ApiProvider.OPENUNCENSORED);
+    }
+    for (const id of [
       ChatModelId.VENICE_DEEPSEEK_V4_1_FLASH_UNCENSORED,
       ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
     ]) {

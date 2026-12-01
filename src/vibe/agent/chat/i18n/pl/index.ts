@@ -912,6 +912,12 @@ export const translations: typeof enTranslations = {
       hy4: "Hy4 - Flagowiec Tencenta. Domyślnie rozumuje, programuje, czyta obrazy, wywołuje narzędzia. Niska cena jak na tę klasę. Kontekst 1M tokenów.",
       hy4Flash:
         "Hy4 Flash - Mały, szybki Hy4 od Tencenta. Tekst i obrazy na wejściu, kod i wywołania narzędzi prawie za darmo. Kontekst 1M tokenów.",
+      step5:
+        "Step 5 - Flagowy model StepFun. MoE 600B stworzony dla agentów: rozumuje, programuje, czyta obrazy i wideo, wywołuje narzędzia. Kontekst 1M tokenów.",
+      hemmingway15:
+        "Hemmingway 1.5 - Specjalista od pisania, który brzmi jak człowiek. Maile, artykuły, dialogi i fikcja. Wywołuje narzędzia. Kontekst 262K tokenów.",
+      qwen3827bUncensored:
+        "Qwen 3.8 27B Uncensored - Średni Qwen od Alibaby bez odmów. Czyta obrazy, wywołuje narzędzia, zero pouczania. Kontekst 1M tokenów.",
       deepseekV41Flash:
         "DeepSeek V4.1 Flash - Szybki otwarty model DeepSeek, teraz z obsługą obrazów. Poważny kod prawie za darmo. Kontekst 1M tokenów.",
       qwen38Flash:

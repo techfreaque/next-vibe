@@ -340,7 +340,6 @@ describe("model browser", () => {
       ChatModelId.CLAUDE_OPUS_5_5,
       ChatModelId.GPT_6_2_SOL,
       ChatModelId.GPT_6_2_ASTRA,
-      ChatModelId.SUPERGEMMA_4_26B,
       ChatModelId.DEEPSEEK_V4_1_FLASH_CSF,
       ChatModelId.GEMINI_4_ARGON,
       ChatModelId.GEMINI_4_CARBON,
@@ -352,6 +351,9 @@ describe("model browser", () => {
       ChatModelId.GLM_5_3_UNCENSORED,
       ChatModelId.QWEN_4_MAX,
       ChatModelId.KIMI_K3_1_PRO_UNCENSORED,
+      ChatModelId.STEP_5,
+      ChatModelId.HEMMINGWAY_1_5,
+      ChatModelId.QWEN_3_8_27B_UNCENSORED,
     ]) {
       expect(names.has(chatModelDefinitions[id].name), id).toBe(true);
     }
@@ -364,6 +366,7 @@ describe("model browser", () => {
       ChatModelId.GROK_4_FAST,
       ChatModelId.MINIMAX_M3,
       ChatModelId.QWEN_3_8_MAX,
+      ChatModelId.SUPERGEMMA_4_26B,
     ]) {
       expect(names.has(chatModelDefinitions[id].name), id).toBe(false);
     }

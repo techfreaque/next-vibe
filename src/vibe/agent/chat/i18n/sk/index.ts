@@ -910,6 +910,12 @@ export const translations: typeof enTranslations = {
       hy4: "Hy4 - Vlajková loď Tencentu. Predvolene uvažuje, programuje, číta obrázky, volá nástroje. Nízka cena na svoju triedu. Kontext 1M tokenov.",
       hy4Flash:
         "Hy4 Flash - Malý a rýchly Hy4 od Tencentu. Text a obrázky na vstupe, kód a volania nástrojov takmer zadarmo. Kontext 1M tokenov.",
+      step5:
+        "Step 5 - Vlajkový model od StepFun. 600B MoE pre agentov: uvažuje, programuje, číta obrázky a videá, volá nástroje. Kontext 1M tokenov.",
+      hemmingway15:
+        "Hemmingway 1.5 - Špecialista na písanie, ktorý znie ako človek. E-maily, články, dialógy a beletria. Volá nástroje. Kontext 262K tokenov.",
+      qwen3827bUncensored:
+        "Qwen 3.8 27B Uncensored - Stredne veľký Qwen od Alibaby bez odmietania. Číta obrázky, volá nástroje, žiadne poučky. Kontext 1M tokenov.",
       deepseekV41Flash:
         "DeepSeek V4.1 Flash. Rýchly otvorený model od DeepSeek teraz pracuje aj s obrázkami. Zvláda náročné programovanie za veľmi nízku cenu. Kontext: 1 milión tokenov.",
       qwen38Flash:

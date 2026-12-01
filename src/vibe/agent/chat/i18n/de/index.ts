@@ -922,6 +922,12 @@ export const translations: typeof enTranslations = {
       hy4: "Hy4 - Tencents Flaggschiff. Denkt standardmäßig mit, programmiert, liest Bilder, ruft Tools auf. Günstig für seine Klasse. 1M-Token-Kontext.",
       hy4Flash:
         "Hy4 Flash - Tencents kleines, schnelles Hy4. Text und Bilder rein, Code und Tool-Aufrufe raus, für fast nichts. 1M-Token-Kontext.",
+      step5:
+        "Step 5 - StepFuns Flaggschiff. 600B-MoE für Agenten: denkt mit, programmiert, liest Bilder und Videos, ruft Tools auf. 1M-Token-Kontext.",
+      hemmingway15:
+        "Hemmingway 1.5 - Schreibspezialist, der wie ein Mensch klingt. E-Mails, Artikel, Dialoge und Fiktion. Ruft Tools auf. 262K-Token-Kontext.",
+      qwen3827bUncensored:
+        "Qwen 3.8 27B Uncensored - Alibabas mittelgroßes Qwen ohne Verweigerungen. Liest Bilder, ruft Tools auf, keine Belehrungen. 1M-Token-Kontext.",
       deepseekV41Flash:
         "DeepSeek V4.1 Flash - DeepSeeks schnelles offenes Modell, jetzt mit Bildverständnis. Ernsthafter Code fast umsonst. 1M-Token-Kontext.",
       qwen38Flash:

@@ -922,6 +922,12 @@ export const translations: typeof enTranslations = {
       hy4: "Hy4 - Il modello di punta di Tencent. Ragiona di default, programma, legge immagini, usa strumenti. Prezzo basso per la sua fascia. Contesto da 1M token.",
       hy4Flash:
         "Hy4 Flash - L'Hy4 piccolo e veloce di Tencent. Testo e immagini in ingresso, codice e chiamate a strumenti quasi gratis. Contesto da 1M token.",
+      step5:
+        "Step 5 - Il modello di punta di StepFun. Un MoE da 600B pensato per gli agenti: ragiona, programma, legge immagini e video, usa strumenti. Contesto da 1M token.",
+      hemmingway15:
+        "Hemmingway 1.5 - Uno specialista della scrittura che suona come una persona. Email, articoli, dialoghi e narrativa. Usa strumenti. Contesto da 262K token.",
+      qwen3827bUncensored:
+        "Qwen 3.8 27B Uncensored - Il Qwen di taglia media di Alibaba senza rifiuti. Legge immagini, usa strumenti, niente prediche. Contesto da 1M token.",
       deepseekV41Flash:
         "DeepSeek V4.1 Flash - modello aperto rapido di DeepSeek, ora con visione. Codifica seria per quasi nulla. contesto 1M-token.",
       qwen38Flash:

@@ -925,6 +925,12 @@ export const translations: typeof enTranslations = {
       hy4: "Hy4 - El buque insignia de Tencent. Razona por defecto, programa, lee imágenes y usa herramientas. Precio bajo para su nivel. Contexto de 1M tokens.",
       hy4Flash:
         "Hy4 Flash - El Hy4 pequeño y rápido de Tencent. Texto e imágenes de entrada, código y llamadas a herramientas casi gratis. Contexto de 1M tokens.",
+      step5:
+        "Step 5 - El modelo insignia de StepFun. Un MoE de 600B pensado para agentes: razona, programa, lee imágenes y vídeo, usa herramientas. Contexto de 1M tokens.",
+      hemmingway15:
+        "Hemmingway 1.5 - Un especialista en escritura que suena como una persona. Correos, artículos, diálogos y ficción. Usa herramientas. Contexto de 262K tokens.",
+      qwen3827bUncensored:
+        "Qwen 3.8 27B Uncensored - El Qwen mediano de Alibaba sin rechazos. Lee imágenes, usa herramientas, sin sermones. Contexto de 1M tokens.",
       deepseekV41Flash:
         "DeepSeek V4.1 Flash - DeepSeek 's modelo abierto rápido, ahora con visión. Codificación seria para casi nada. Contexto de 1M-token.",
       qwen38Flash:

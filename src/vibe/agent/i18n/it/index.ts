@@ -1894,10 +1894,16 @@ export const translations: typeof enTranslations = {
         qwen4Max:
           "La nuova ammiraglia di Alibaba e la prima Qwen 4. Il ragionamento anteriore-tier, il codice e l'analisi, legge immagini e video, chiama strumenti, contesto 1M. Filtri più leggeri dei laboratori US. Pensa prima di ogni risposta, quindi le risposte ci vogliono un momento. Un quarto più economico di Qwen 3.8 Max, che sostituisce.",
         kimiK31ProUncensored:
-          "Il Kimi più potente di Moonshot AI, con i rifiuti rimossi tramite abliteration, su Lyber. Di punta tra i modelli senza censura per ragionamento, codice e testi lunghi. Usa strumenti e ha 1M di contesto. Conserva la prospettiva politica del Kimi originale. Per posizioni politiche controcorrente scegli UncensoredLM. Solo testo. Costa diverse volte GLM 5.3 Uncensored, l’alternativa potente a prezzo più basso.",
+          "Il Kimi più potente di Moonshot AI, con i rifiuti rimossi tramite abliteration. Di punta tra i modelli senza censura per ragionamento, codice e testi lunghi. Usa strumenti e ha 1M di contesto. Conserva la prospettiva politica del Kimi originale. Per posizioni politiche controcorrente scegli UncensoredLM. Solo testo. Costa diverse volte GLM 5.3 Uncensored, l’alternativa potente a prezzo più basso.",
         hy4: "Hy4, il modello di punta di Tencent. Ragiona di default, programma, legge immagini, usa strumenti, contesto da 1M. Filtri mainstream a un prezzo basso per la sua fascia. È un nome nuovo: provalo con i tuoi prompt. Hy4 Flash è il fratello economico e veloce.",
         hy4Flash:
           "L'Hy4 piccolo di Tencent. Legge testo e immagini, programma, usa strumenti, contesto da 1M. Uno dei modelli più economici del catalogo, pensato per i grandi volumi. Velocità al posto della profondità: i problemi difficili li prende Hy4.",
+        step5:
+          "Step 5, il modello di punta di StepFun: un mixture-of-experts da 600B con 27B attivi, pensato per lunghe sessioni da agente. Ragiona, programma, legge immagini e video, usa strumenti, contesto da 1M. Filtri tradizionali. È un nome nuovo, quindi provalo con i tuoi prompt.",
+        hemmingway15:
+          "Il modello di scrittura di Hemmingway AI, addestrato a scrivere come una persona e non come un chatbot. Email, articoli, dialoghi e narrativa. Ragiona prima di rispondere e usa strumenti. Solo testo, contesto da 262K. Filtri tradizionali: per narrativa senza rifiuti, scegli un modello senza censura.",
+        qwen3827bUncensored:
+          "Qwen 3.8 27B con i rifiuti rimossi tramite addestramento. Taglia media e veloce: chat, scrittura creativa e codice, legge immagini, usa strumenti, contesto da 1M. Niente rifiuti, visione del mondo intatta. Per posizioni politiche controcorrente, scegli UncensoredLM.",
         deepseekV41Flash:
           "Il modello veloce di DeepSeek ora legge le immagini. Offre buoni risultati in codice e analisi ed è il più economico del catalogo. Usa strumenti, ha 1M di contesto e filtri più leggeri. Per problemi che richiedono più ragionamento, scegli DeepSeek V4 Pro. Per risposte senza rifiuti, scegli DeepSeek V4.1 Flash Uncensored.",
         qwen38Flash:

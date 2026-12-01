@@ -1232,7 +1232,7 @@ export const videoGenModelDefinitions: Record<
         id: VideoGenModelId.GROK_T2V,
         apiProvider: ApiProvider.MODELSLAB,
         providerModel: "grok-t2v",
-        creditCostPerSecond: 6, // updated: 2026-03-31 from modelslab.com
+        creditCostPerSecond: 8.4, // updated: 2026-12-01 from modelslab.com (720p tariff; 480p is 6)
         supportedResolutions: ["720p"], // updated: 2026-07-10 from modelslab.com
         minDurationSeconds: 1, // updated: 2026-04-04 from modelslab.com
         maxDurationSeconds: 15, // updated: 2026-04-04 from modelslab.com
@@ -1324,7 +1324,7 @@ export const videoGenModelDefinitions: Record<
         apiProvider: ApiProvider.MODELSLAB,
         providerModel: "grok-i2v",
         requiresFrameImage: true, // ModelsLab image-to-video route
-        creditCostPerSecond: 6, // updated: 2026-03-31 from modelslab.com
+        creditCostPerSecond: 8.4, // updated: 2026-12-01 from modelslab.com (720p tariff; 480p is 6)
         supportedFrameImages: ["first_frame"], // updated: 2026-11-13 from modelslab.com
         minDurationSeconds: 1, // updated: 2026-04-04 from modelslab.com
         maxDurationSeconds: 15, // updated: 2026-04-04 from modelslab.com

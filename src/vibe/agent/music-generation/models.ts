@@ -153,7 +153,7 @@ export const musicGenModelDefinitions: Record<
         id: MusicGenModelId.CASSETTE_MUSIC,
         apiProvider: ApiProvider.FAL_AI,
         providerModel: "cassetteai/music-generator",
-        creditCostPerClip: 12, // estimate — verify via model-prices sync
+        creditCostPerClip: 1, // updated: 2026-12-01 from fal.ai ($0.02 per output minute, 30 s max clip)
         defaultDurationSeconds: 30,
         supportedDurations: ALL_DURATIONS,
       },

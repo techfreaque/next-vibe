@@ -1867,10 +1867,16 @@ export const translations: typeof enTranslations = {
         qwen4Max:
           "Alibabas neues Flaggschiff und das erste Qwen 4. Reasoning, Code und Analyse auf Spitzenniveau, liest Bilder und Videos, ruft Tools auf, 1M Kontext. Lockerere Filter als die US-Anbieter. Denkt vor jeder Antwort nach, das kostet einen Moment. Ein Viertel günstiger als Qwen 3.8 Max, das es ablöst.",
         kimiK31ProUncensored:
-          "Das stärkste Kimi von Moonshot AI, Verweigerungen entfernt (abliterated), bereitgestellt von Lyber. Die neue Spitze unter den unzensierten Modellen: Reasoning, Code, lange Texte und Tools, 1M Kontext. Verweigerungen entfernt, Weltbild unangetastet: Bei Politik antwortet es mit der Einordnung des Basis-Kimi. Für politische Positionen gegen den Mainstream: UncensoredLM. Nur Text. Premium-Preis, ein Mehrfaches von GLM 5.3 Uncensored, dem günstigeren Schwergewicht.",
+          "Das stärkste Kimi von Moonshot AI, Verweigerungen entfernt (abliterated). Die neue Spitze unter den unzensierten Modellen: Reasoning, Code, lange Texte und Tools, 1M Kontext. Verweigerungen entfernt, Weltbild unangetastet: Bei Politik antwortet es mit der Einordnung des Basis-Kimi. Für politische Positionen gegen den Mainstream: UncensoredLM. Nur Text. Premium-Preis, ein Mehrfaches von GLM 5.3 Uncensored, dem günstigeren Schwergewicht.",
         hy4: "Tencents Flaggschiff Hy4. Denkt standardmäßig mit, programmiert, liest Bilder, ruft Tools auf, 1M Kontext. Mainstream-Filter zu einem niedrigen Preis für seine Klasse. Ein junger Name, also mit eigenen Prompts testen. Hy4 Flash ist der günstige, schnelle Bruder.",
         hy4Flash:
           "Tencents kleines Hy4. Liest Text und Bilder, programmiert, ruft Tools auf, 1M Kontext. Eines der günstigsten Modelle im Katalog, gebaut für Massenarbeit. Tempo statt Tiefe: Die schweren Fälle übernimmt Hy4.",
+        step5:
+          "StepFuns Flaggschiff Step 5: ein Mixture-of-Experts-Modell mit 600B Parametern, 27B aktiv, gebaut für lange Agentenläufe. Denkt mit, programmiert, liest Bilder und Videos, ruft Tools auf, 1M Kontext. Mainstream-Filter. Ein junger Name, also mit eigenen Prompts testen.",
+        hemmingway15:
+          "Das Schreibmodell von Hemmingway AI, trainiert auf menschlichen Ton statt Chatbot-Sprache. E-Mails, Artikel, Dialoge und Fiktion. Denkt vor der Antwort nach und ruft Tools auf. Nur Text, 262K Kontext. Mainstream-Filter: Für Fiktion ohne Verweigerungen ein unzensiertes Modell wählen.",
+        qwen3827bUncensored:
+          "Qwen 3.8 27B mit wegtrainierten Verweigerungen. Mittelgroß und flott: Chat, kreatives Schreiben und Code, liest Bilder, ruft Tools auf, 1M Kontext. Verweigerungen entfernt, Weltbild unangetastet. Für politische Positionen gegen den Mainstream: UncensoredLM.",
         deepseekV41Flash:
           "Das schnelle Modell von DeepSeek, jetzt mit Bildverständnis. Ernsthaftes Programmieren und Analysieren für fast nichts: das günstigste Modell im Katalog. Ruft Tools auf, 1M Kontext, lockerere Filter. Kein tiefer Denker. Für harte Probleme DeepSeek V4 Pro, ohne Verweigerungen DeepSeek V4.1 Flash Uncensored.",
         qwen38Flash:
