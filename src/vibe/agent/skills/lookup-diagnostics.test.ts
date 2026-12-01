@@ -13,6 +13,20 @@ const from = (): { where: typeof where } => ({ where });
 const select = mock(() => ({ from }));
 void mock.module("next-vibe/database", () => ({ db: { select } }));
 
+const edgeRequestId = "e591ed87-f9b3-4f4f-b16f-992ad06ec725";
+const landingHeaders = new Headers({
+  referer: "https://unbottled.ai/en-US/skill/private-referrer-landing",
+  "sec-fetch-site": "same-origin",
+  "user-agent": "Chrome/146 private-user-agent-detail",
+  "x-request-id": edgeRequestId,
+});
+const readCookies = mock(() => new Map<string, { value: string }>());
+void mock.module("next-vibe/ui/lib/headers", () => ({
+  headers: async (): Promise<Headers> => landingHeaders,
+  getPathname: async (): Promise<string> => "/en-US/skill/missing-skill",
+  cookies: readCookies,
+}));
+
 it.each([
   {
     id: "missing-skill",
@@ -22,7 +36,7 @@ it.each([
     variant: null,
     reason: "missing",
     referer: null,
-    refererPage: null,
+    refererPage: "skill",
   },
   {
     id: "private-skill__sample",
@@ -138,12 +152,16 @@ it.each([
           source,
           reason,
           refererPage,
+          edgeRequestId: source === "skill-landing-page" ? edgeRequestId : null,
+          userAgentFamily: source === "skill-landing-page" ? "chrome" : "none",
+          fetchSite: source === "skill-landing-page" ? "same-origin" : null,
           containsWhitespace: id.includes(" "),
           containsPathSeparator: id.includes("/"),
         }),
       }),
     );
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private-referrer-");
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("private-user-agent-");
     if (loggedId === null) {
       expect(JSON.stringify(warn.mock.calls)).not.toContain(id);
     }

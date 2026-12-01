@@ -31,6 +31,7 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
+import { userAgentFamily } from "next-vibe/logger/client-context";
 import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
@@ -39,10 +40,13 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { isAgentPlatform } from "next-vibe/platforms/platforms";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
+import { readEdgeRequestId } from "next-vibe/realtime/core/proxy-timing";
 import type { EmitChannelDecision } from "next-vibe/realtime/core/structured-events";
+import { headers } from "next-vibe/ui/lib/headers";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 import type { z } from "zod";
 
+import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 import { leadMagnetConfigs } from "@/lead-magnet/db";
 import { referralCodes } from "@/referral/db";
 import { notifyIndexNowPaths } from "@/seo/indexnow/notify";
@@ -1123,11 +1127,20 @@ export class SkillsRepository {
         );
         const containsWhitespace = /\s/.test(skillId);
         const containsPathSeparator = /[/\\]/.test(skillId);
-        const referer = request?.headers.get("referer");
+        let requestHeaders: Pick<Headers, "get"> | undefined = request?.headers;
+        if (!requestHeaders && source === "skill-landing-page") {
+          try {
+            requestHeaders = await headers();
+          } catch {
+            // The same lookup can run outside a request during prerendering.
+          }
+        }
+        const referer = requestHeaders?.get("referer");
         const refererPath = referer ? URL.parse(referer)?.pathname : undefined;
         const refererPage = refererPath?.match(
           /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|skill|tools)(?:\/|$)/,
         )?.[1];
+        const fetchSite = requestHeaders?.get("sec-fetch-site");
         let reason = idShape === "other" ? "invalid-id-shape" : "missing";
         if (hidden) {
           reason =
@@ -1147,11 +1160,21 @@ export class SkillsRepository {
           refusalDetail: {
             source: source ?? null,
             refererPage: refererPage ?? (refererPath ? "other" : null),
+            edgeRequestId: readEdgeRequestId(
+              requestHeaders?.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+            ),
+            userAgentFamily: userAgentFamily(
+              requestHeaders?.get("user-agent") ?? null,
+            ),
+            fetchSite:
+              ["same-origin", "same-site", "cross-site", "none"].find(
+                (value) => value === fetchSite,
+              ) ?? null,
             reason,
             containsWhitespace,
             containsPathSeparator,
             reportedPageBuildId: readPageBuildId(
-              request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
+              requestHeaders?.get(PAGE_BUILD_HEADER_NAME) ?? null,
             ),
             matchesNoSkillPlaceholder: false,
           },
