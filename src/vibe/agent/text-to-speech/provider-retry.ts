@@ -21,6 +21,7 @@ import { z } from "zod";
 
 import { summarizeUpstreamError } from "../ai-stream/providers/shared/upstream-error";
 import { pollDelay } from "../shared/poll-delay";
+import { extractHeaderRequestId } from "../shared/provider-job-id";
 import type { TextToSpeechT } from "./i18n";
 
 const DEFAULT_MAX_ATTEMPTS = 3;
@@ -32,6 +33,8 @@ const MAX_RETRY_AFTER_MS = 5000;
  */
 const DEFAULT_MAX_RETRY_WINDOW_MS = 25_000;
 const MAX_USER_ERROR_CHARS = 300;
+const MAX_DIAGNOSTIC_BODY_CHARS = 8192;
+const PROVIDER_DIAGNOSTIC_TOKEN = /^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/;
 
 const RETRYABLE_NETWORK_PATTERNS: readonly RegExp[] = [
   /connect timeout|timed? ?out|timeout/i,
@@ -57,6 +60,14 @@ const providerErrorBodySchema = z.object({
       }),
     ])
     .optional(),
+});
+
+const providerRejectionSchema = z.object({
+  error: z.object({
+    code: z.string().nullish().catch(null),
+    type: z.string().nullish().catch(null),
+    param: z.string().nullish().catch(null),
+  }),
 });
 
 export function isRetryableTtsStatus(status: number): boolean {
@@ -89,6 +100,34 @@ export function parseRetryAfterMs(headers: Headers): number | null {
     );
   }
   return null;
+}
+
+function diagnosticToken(value: string | null | undefined): string | null {
+  return value && PROVIDER_DIAGNOSTIC_TOKEN.test(value) ? value : null;
+}
+
+export async function describeTtsProviderRejection(
+  headers: Headers,
+  rawBody: string,
+): Promise<{
+  providerErrorCode: string | null;
+  providerErrorType: string | null;
+  providerErrorField: string | null;
+  providerRequestId: string | null;
+  providerEdgeRay: string | null;
+}> {
+  const parsed =
+    rawBody.length > 0 && rawBody.length <= MAX_DIAGNOSTIC_BODY_CHARS
+      ? await safeParseJSON({ text: rawBody, schema: providerRejectionSchema })
+      : null;
+  const error = parsed?.success ? parsed.value.error : undefined;
+  return {
+    providerErrorCode: diagnosticToken(error?.code),
+    providerErrorType: diagnosticToken(error?.type),
+    providerErrorField: diagnosticToken(error?.param),
+    providerRequestId: diagnosticToken(extractHeaderRequestId(headers)),
+    providerEdgeRay: diagnosticToken(headers.get("cf-ray")),
+  };
 }
 
 export async function extractTtsProviderErrorMessage(

@@ -185,6 +185,7 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "dispatchedArgsShape",
   "balanceEvidence",
   "providerStepEvidence",
+  "ttsRequestEvidence",
   "nanoGptCostEvidence",
   "maxSchedulerSampleMs",
   "windowCpuThrottle",

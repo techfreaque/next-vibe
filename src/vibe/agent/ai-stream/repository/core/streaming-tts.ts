@@ -47,6 +47,7 @@ import {
   type TtsModelOption,
   type VoiceModelSelection,
 } from "../../../text-to-speech/models";
+import { describeTtsProviderRejection } from "../../../text-to-speech/provider-retry";
 import { createFixtureFetch } from "../../testing/fetch-cache";
 import { serializeError } from "../errors/error-utils";
 import { findTtsChunkBoundary } from "./streaming-tts-boundary";
@@ -359,12 +360,16 @@ export class StreamingTTSHandler {
           }
         }
       } else {
+        const modelOption = this.resolvedTtsModel || null;
         this.logger.warn("[Streaming TTS] TTS conversion returned null", {
-          text: cleanText.slice(0, 100),
-          textLength: cleanText.length,
-          chunkIndex: chunkIdx,
+          modelId: modelOption?.id ?? null,
+          apiProvider: modelOption?.apiProvider ?? null,
           locale: this.locale,
           selectionType: this.voiceModelSelection.selectionType,
+          ttsRequestEvidence: {
+            chunkIndex: chunkIdx,
+            inputChars: cleanText.length,
+          },
         });
       }
     } catch (error) {
@@ -695,11 +700,18 @@ export class StreamingTTSHandler {
 
     if (!response.ok) {
       const errorText = await response.text();
+      const { providerRequestId, providerEdgeRay, ...rejection } =
+        await describeTtsProviderRejection(response.headers, errorText);
       this.logger.error("[Streaming TTS] NanoGPT TTS API error", {
         status: response.status,
-        error: errorText,
+        ...rejection,
         model,
         voice,
+        ttsRequestEvidence: {
+          providerRequestId,
+          providerEdgeRay,
+          inputChars: text.length,
+        },
       });
       return null;
     }

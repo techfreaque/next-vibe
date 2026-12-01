@@ -16,6 +16,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation } from "./i18n";
 import {
+  describeTtsProviderRejection,
   extractTtsProviderErrorMessage,
   fetchTtsWithRetry,
   formatTtsProviderFailure,
@@ -57,6 +58,49 @@ const NANOGPT_SERVER_500 = JSON.stringify({
 function createSilentLogger(): ReturnType<typeof createEndpointLogger> {
   return createEndpointLogger(false, defaultLocale);
 }
+
+describe("TTS provider rejection diagnostics", () => {
+  it("keeps the gateway code and correlation headers without retaining the body", async () => {
+    const body = JSON.stringify({
+      error: {
+        message: "The audio provider could not process this request. Please revise it and try again.",
+        type: "invalid_request_error",
+        param: null,
+        code: "TTS_PROVIDER_REJECTED",
+      },
+    });
+    const headers = new Headers({
+      "request-id": "tts_fixture_1",
+      "cf-ray": "fixture-FRA",
+    });
+
+    expect(await describeTtsProviderRejection(headers, body)).toEqual({
+      providerErrorCode: "TTS_PROVIDER_REJECTED",
+      providerErrorType: "invalid_request_error",
+      providerErrorField: null,
+      providerRequestId: "tts_fixture_1",
+      providerEdgeRay: "fixture-FRA",
+    });
+  });
+
+  it("retains a valid code when a sibling field is malformed", async () => {
+    const result = await describeTtsProviderRejection(
+      new Headers({ "x-request-id": "not a request token" }),
+      JSON.stringify({
+        error: {
+          code: "TTS_PROVIDER_REJECTED",
+          type: 400,
+          param: "echoed input",
+        },
+      }),
+    );
+
+    expect(result.providerErrorCode).toBe("TTS_PROVIDER_REJECTED");
+    expect(result.providerErrorType).toBeNull();
+    expect(result.providerErrorField).toBeNull();
+    expect(result.providerRequestId).toBeNull();
+  });
+});
 
 describe("TTS provider transient retry", () => {
   it("retries NanoGPT 503 billing reservation and 500 errors and recovers on success", async () => {

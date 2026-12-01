@@ -64,6 +64,7 @@ import {
   getBestTtsModel,
 } from "./models";
 import {
+  describeTtsProviderRejection,
   fetchTtsWithRetry,
   formatTtsProviderFailure,
   isRetryableTtsNetworkError,
@@ -337,17 +338,22 @@ export class TextToSpeechRepository {
     const { response } = fetchResult;
     if (!response.ok) {
       const errorText = await response.text();
+      const { providerRequestId, providerEdgeRay, ...rejection } =
+        await describeTtsProviderRejection(response.headers, errorText);
       logger.error("[TTS] Gateway speech API error", {
         target,
         status: response.status,
-        error: errorText,
+        ...rejection,
         model,
         voice,
         format: output.format ?? "default",
         speed: output.speed ?? null,
-        inputChars: text.length,
         attempts: fetchResult.attempts,
-        providerRequestId: response.headers.get("x-request-id"),
+        ttsRequestEvidence: {
+          providerRequestId,
+          providerEdgeRay,
+          inputChars: text.length,
+        },
       });
       return formatTtsProviderFailure({
         providerLabel: label,
