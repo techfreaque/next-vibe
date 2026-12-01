@@ -383,6 +383,7 @@ ${treeStr}
 
 **Tools:** \`${CORTEX_WRITE_ALIAS}\` (create/overwrite) · \`cortex-edit\` (targeted edits — prefer over write) · \`${CORTEX_READ_ALIAS}\` · \`${CORTEX_SEARCH_ALIAS}\` · \`${CORTEX_LIST_ALIAS}\` (+ move/delete/mkdir/tree - \`tool-help query="cortex"\`)
 **Write proactively:** After learning something new about the user, write it. After completing a task, document it. After spotting a stale memory, update it. Use \`cortex-edit\` to update existing files, \`${CORTEX_WRITE_ALIAS}\` only for new files or full rewrites.
+**Edit arguments:** For text replacement send \`path\`, \`find\`, and \`replace\` together. For line replacement send \`path\`, \`startLine\`, \`endLine\`, and \`newContent\` together. Choose one set.
 **Rules:** One idea per file. <200 words. Names: \`specific-kebab-case.md\`. Consolidate duplicates. Archive (\`archived: true\` frontmatter) over deleting. Pin critical files (\`pinned: true\`) - always shown.
 **Writable:** ${memoriesPath}/ (knowledge) · ${documentsPath}/ (working files) · /skills/ (custom skills)
 **Read-only:** /threads/ · /uploads/ · /searches/ · /gens/ · /favorites/ · /tasks/${data.machineAccess ? " · /ssh/" : ""} - use \`${CORTEX_READ_ALIAS}\` or \`${CORTEX_LIST_ALIAS}\` only${data.machineAccess ? machineAccessLine : ""}`;

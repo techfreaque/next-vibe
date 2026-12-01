@@ -476,6 +476,14 @@ describe("cortexFragment.build - structure and content", () => {
     expect(out).toContain("cortex-list");
   });
 
+  it("shows the two valid edit argument sets", () => {
+    const out = buildFragment();
+    expect(out).toContain("`path`, `find`, and `replace` together");
+    expect(out).toContain(
+      "`path`, `startLine`, `endLine`, and `newContent` together",
+    );
+  });
+
   it("embeds the rendered tree from renderCortexTree", () => {
     const dir = makeDir({
       path: "/memories",
