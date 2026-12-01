@@ -1457,13 +1457,19 @@ async function prepareAiStream(
     model: data.model,
   });
 
-  // Supersede any PRIOR stream on this thread: deliver a cancel BEFORE we
-  // subscribe, so the old stream (in whatever process runs it) aborts while this
-  // new one — not yet subscribed — is unaffected. Replaces the old registry's
-  // abort-on-register. The normal path shouldn't hit this (a `send` while
-  // streaming is queued, not restarted), but this keeps the safety net.
-  if (!isIncognito) {
-    StreamControl.deliver(threadResult.data.threadId, "cancel", user, logger);
+  // Supersede an earlier stream when reopening an existing persisted thread.
+  // The publish crosses the hub asynchronously, so this run also filters its
+  // own replacement signal if it arrives after the new subscription opens.
+  const controlRunId = toolExecutionContext.streamRunId ?? crypto.randomUUID();
+  if (!isIncognito && !threadResult.data.isNew) {
+    StreamControl.deliver(
+      threadResult.data.threadId,
+      "cancel",
+      user,
+      logger,
+      undefined,
+      { source: "replacement", replacingRunId: controlRunId },
+    );
   }
 
   // Subscribe to this thread's control channel so a `cancel` delivered on the
@@ -1473,12 +1479,13 @@ async function prepareAiStream(
   // returned in the setup result so the caller tears it down on cleanup.
   const streamControlSub = StreamControl.subscribe(
     threadResult.data.threadId,
+    controlRunId,
     user,
     logger,
   );
-  void streamControlSub.signal.then(() => {
+  void streamControlSub.signal.then(({ source }) => {
     streamAbortController.abort(
-      new StreamAbortError(AbortReason.USER_CANCELLED),
+      new StreamAbortError(AbortReason.USER_CANCELLED, undefined, source),
     );
     return undefined;
   });

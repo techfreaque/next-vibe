@@ -1400,7 +1400,11 @@ export class AiStreamRepository {
         ctx.dbWriter.onThreadGone = (): void => {
           if (!streamAbortController.signal.aborted) {
             streamAbortController.abort(
-              new StreamAbortError(AbortReason.USER_CANCELLED),
+              new StreamAbortError(
+                AbortReason.USER_CANCELLED,
+                undefined,
+                "thread-gone",
+              ),
             );
           }
         };
@@ -1988,10 +1992,11 @@ export class AiStreamRepository {
               capturedLastAiMessageId = lastCommitted.id;
             }
             const reason = streamAbortController.signal.reason;
-            const abortReason =
+            const streamAbort =
               reason instanceof Error && isStreamAbort(reason)
-                ? reason.reason
+                ? reason
                 : null;
+            const abortReason = streamAbort?.reason ?? null;
             logger.warn(
               "[AI Stream] Headless stream completed with no assistant message written",
               {
@@ -2022,6 +2027,7 @@ export class AiStreamRepository {
                   aborted: streamAbortController.signal.aborted,
                   abortHandled: ctx.abortHandled,
                   abortReason,
+                  cancelSource: streamAbort?.cancelSource,
                   providerRequestIds: [
                     ...new Set([
                       ...ctx.providerJobIds,

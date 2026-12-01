@@ -101,7 +101,9 @@ export class TaskWatchdogRepository {
       const { StreamControl } =
         await import("../../agent/ai-stream/repository/core/stream-control");
       for (const threadId of threadIds) {
-        StreamControl.deliver(threadId, "cancel", user, logger);
+        StreamControl.deliver(threadId, "cancel", user, logger, undefined, {
+          source: "watchdog",
+        });
       }
     }
 

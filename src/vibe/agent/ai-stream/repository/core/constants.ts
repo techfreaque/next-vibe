@@ -98,7 +98,17 @@ export class StreamAbortError extends Error {
   readonly [streamAbortMarker] = true;
   readonly reason: AbortReason;
   readonly detail?: StreamTimeoutDetail;
-  constructor(reason: AbortReason, detail?: StreamTimeoutDetail) {
+  constructor(
+    reason: AbortReason,
+    detail?: StreamTimeoutDetail,
+    readonly cancelSource?:
+      | "replacement"
+      | "cancel-request"
+      | "watchdog"
+      | "legacy-control"
+      | "local-request"
+      | "thread-gone",
+  ) {
     super(reason);
     this.name = "AbortError";
     this.reason = reason;

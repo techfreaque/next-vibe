@@ -29,26 +29,41 @@ import streamDefinition from "../../stream/definition";
 /** Extensible; only `cancel` today (add e.g. `pause` later if needed). */
 export type StreamControlAction = "cancel";
 
+interface StreamControlSignal {
+  source: "replacement" | "watchdog" | "cancel-request" | "legacy-control";
+}
+
+type StreamControlDelivery =
+  | { source: "replacement"; replacingRunId: string }
+  | { source: "watchdog" | "cancel-request" };
+
 const STREAM_CONTROL_EVENT = "stream-control" as const;
 
-/** Narrow a wire payload to a stream-control action for the given threadId. */
-function parseFor(
+/** A delayed replacement signal can reach the subscription it just created. */
+export function parseStreamControl(
+  payload: WsWireMessage["data"]["payload"],
   threadId: string,
-): (payload: WsWireMessage["data"]["payload"]) => StreamControlAction | null {
-  return (payload) => {
-    if (
-      payload === null ||
-      typeof payload !== "object" ||
-      Array.isArray(payload)
-    ) {
-      return null;
-    }
-    const p = payload as { threadId?: string; action?: StreamControlAction };
-    if (p.threadId === threadId && p.action === "cancel") {
-      return "cancel";
-    }
+  streamRunId: string,
+): StreamControlSignal | null {
+  if (
+    payload === null ||
+    typeof payload !== "object" ||
+    Array.isArray(payload) ||
+    payload instanceof Date ||
+    payload.threadId !== threadId ||
+    payload.action !== "cancel"
+  ) {
     return null;
-  };
+  }
+  if (payload.source === "replacement") {
+    return payload.replacingRunId === streamRunId
+      ? null
+      : { source: "replacement" };
+  }
+  if (payload.source === "watchdog" || payload.source === "cancel-request") {
+    return { source: payload.source };
+  }
+  return { source: "legacy-control" };
 }
 
 export class StreamControl {
@@ -60,9 +75,10 @@ export class StreamControl {
    */
   static subscribe(
     threadId: string,
+    streamRunId: string,
     user: JwtPayloadType,
     logger: EndpointLogger,
-  ): KeyedSignalSubscription<StreamControlAction> {
+  ): KeyedSignalSubscription<StreamControlSignal> {
     return KeyedRemoteSignal.subscribe({
       ref: {
         endpoint: streamDefinition.POST,
@@ -70,7 +86,7 @@ export class StreamControl {
         key: threadId,
       },
       user,
-      parse: parseFor(threadId),
+      parse: (payload) => parseStreamControl(payload, threadId, streamRunId),
       logger,
     });
   }
@@ -86,6 +102,7 @@ export class StreamControl {
     user: JwtPayloadType,
     logger: EndpointLogger,
     targetInstanceId?: string,
+    delivery: StreamControlDelivery = { source: "cancel-request" },
   ): void {
     KeyedRemoteSignal.deliver({
       ref: {
@@ -93,7 +110,7 @@ export class StreamControl {
         eventName: STREAM_CONTROL_EVENT,
         key: threadId,
       },
-      payload: { threadId, action },
+      payload: { threadId, action, ...delivery },
       user,
       ...(targetInstanceId ? { targetInstanceId } : {}),
       logger,
