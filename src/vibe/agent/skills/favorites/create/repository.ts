@@ -246,6 +246,7 @@ export class FavoritesCreateRepository {
           user,
           logger,
           locale,
+          "favorite-create",
         );
         if (!characterResult.success) {
           return fail({
@@ -300,6 +301,7 @@ export class FavoritesCreateRepository {
           user,
           logger,
           locale,
+          "favorite-create",
         );
         if (skillResult.success) {
           const variant = skillResult.data.variants.find(

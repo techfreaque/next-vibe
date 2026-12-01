@@ -61,15 +61,9 @@ afterEach(() => {
 it("attributes leadless telemetry separately from direct API callers", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();
-  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
-    ...logger,
-    warn,
-  });
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({ ...logger, warn });
 
-  const telemetry = request(
-    `/api/${defaultLocale}/analytics/web-vitals`,
-    "POST",
-  );
+  const telemetry = request(`/api/${defaultLocale}/analytics/web-vitals`, "POST");
   telemetry.headers.set("sec-fetch-site", "same-origin");
   const probe = request(`/api/${defaultLocale}/status`);
   expect((await middleware(telemetry, options)).status).toBe(401);
@@ -122,6 +116,7 @@ it("reports missing and malformed API lead cookies without logging credentials",
   malformedRequest.headers.set("sec-fetch-dest", "private-unrecognized-value");
   malformedRequest.headers.set("accept", "application/json, */*;q=0.1");
   malformedRequest.headers.set("authorization", "Basic private-credential");
+  malformedRequest.headers.set("x-vibe-page-build", "saved-app-build");
   malformedRequest.headers.set(
     "referer",
     new URL(
@@ -157,6 +152,11 @@ it("reports missing and malformed API lead cookies without logging credentials",
           client: "bot",
           fetchDestination: "document",
           acceptsJson: false,
+          acceptsHtml: true,
+          requestIdPresent: true,
+          reportedPageBuildId: null,
+          originHeaderPresent: true,
+          refererHeaderPresent: false,
           authorizationPresent: false,
           leadCookiePresent: false,
           refererPage: null,
@@ -184,6 +184,11 @@ it("reports missing and malformed API lead cookies without logging credentials",
           client: "none",
           fetchDestination: "other",
           acceptsJson: true,
+          acceptsHtml: false,
+          requestIdPresent: true,
+          reportedPageBuildId: "saved-app-build",
+          originHeaderPresent: false,
+          refererHeaderPresent: true,
           authorizationPresent: true,
           leadCookiePresent: true,
           refererPage: "threads",
@@ -471,20 +476,13 @@ it("preserves the guest cookie when optional geo work exceeds its budget", async
   expect(lookup).toHaveBeenCalledWith(ipAddress, leadLogger, {
     allowStale: true,
   });
-  expect(create).toHaveBeenCalledWith(
-    expect.objectContaining({ geoCountry: null }),
-    defaultLocale,
-    expect.objectContaining({ warn: expect.any(Function) }),
-    expect.any(Number),
-  );
-  create.mock.calls[0]?.[2].warn("Guest link fixture warning", {
-    stage: "link-guest-pool",
-  });
-  expect(warn).toHaveBeenCalledWith(
-    "Guest link fixture warning",
-    { stage: "link-guest-pool" },
-    { requestId },
-  );
+  expect(create).toHaveBeenCalledTimes(1);
+  const [provisionCall] = create.mock.calls;
+  expect(provisionCall?.[0]).toMatchObject({ geoCountry: null });
+  expect(provisionCall?.[1]).toBe(defaultLocale);
+  expect(provisionCall?.[3]).toBeGreaterThan(0);
+  provisionCall?.[2].warn("Fixture provisioning warning");
+  expect(warn).toHaveBeenCalledWith("Fixture provisioning warning", { requestId });
   expect(warn).toHaveBeenCalledWith(
     "Guest geo lookup did not finish before lead provisioning",
     expect.objectContaining({

@@ -22,6 +22,7 @@ export const skillFragment: SystemPromptFragment = {
         user,
         logger,
         locale,
+        "system-prompt",
       );
 
       if (!result.success) {

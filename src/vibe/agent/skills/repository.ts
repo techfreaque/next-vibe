@@ -943,7 +943,17 @@ export class SkillsRepository {
     user: JwtPayloadType,
     logger: EndpointLogger,
     locale: CountryLanguage,
-    source?: "single-skill-endpoint" | "chat-selected-skill" | "chat-default-skill",
+    source?:
+      | "single-skill-endpoint"
+      | "chat-selected-skill"
+      | "chat-default-skill"
+      | "skill-export"
+      | "system-prompt"
+      | "favorite-list"
+      | "favorite-read"
+      | "favorite-create"
+      | "favorite-update"
+      | "headless-test",
     request?: Pick<Request, "headers">,
   ): Promise<ResponseType<SkillGetResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);

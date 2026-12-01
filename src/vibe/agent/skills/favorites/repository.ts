@@ -296,6 +296,7 @@ export class ChatFavoritesRepository {
         user,
         logger,
         locale,
+        "favorite-list",
       );
       if (skillResult.success) {
         characterIcon = skillResult.data.icon;

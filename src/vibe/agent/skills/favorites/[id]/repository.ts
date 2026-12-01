@@ -185,6 +185,7 @@ export class SingleFavoriteRepository {
         user,
         logger,
         locale,
+        "favorite-read",
       );
 
       if (!characterResult.success) {
@@ -326,6 +327,7 @@ export class SingleFavoriteRepository {
           user,
           logger,
           locale,
+          "favorite-update",
         );
         if (characterResult.success) {
           character = characterResult.data;
@@ -482,6 +484,7 @@ export class SingleFavoriteRepository {
         user,
         logger,
         locale,
+        "favorite-update",
       );
 
       const updatedSkill = updatedSkillResult.success
@@ -514,6 +517,7 @@ export class SingleFavoriteRepository {
           user,
           logger,
           locale,
+          "favorite-update",
         );
         if (
           prevSkillResult.success &&

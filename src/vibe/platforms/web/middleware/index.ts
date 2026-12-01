@@ -42,6 +42,10 @@ import {
   sanitizeRoutePath,
   userAgentFamily,
 } from "../../../logger/client-context";
+import {
+  PAGE_BUILD_HEADER_NAME,
+  readPageBuildId,
+} from "../../../logger/page-build-header";
 import { createEndpointLogger } from "../../../logger/server";
 import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 import { VIBE_FRAME_MOUNT_API_PATH } from "../../vibe-frame/mount/constants";
@@ -520,6 +524,15 @@ export async function middleware(
             acceptsJson: /(?:^|,)\s*application\/json\s*(?:[,;]|$)/i.test(
               request.headers.get("accept") ?? "",
             ),
+            acceptsHtml: /(?:^|,)\s*text\/html\s*(?:[,;]|$)/i.test(
+              request.headers.get("accept") ?? "",
+            ),
+            requestIdPresent: requestId !== null,
+            reportedPageBuildId: readPageBuildId(
+              request.headers.get(PAGE_BUILD_HEADER_NAME),
+            ),
+            originHeaderPresent: request.headers.has("origin"),
+            refererHeaderPresent: referer !== null,
             authorizationPresent: authHeader !== null,
             leadCookiePresent: request.cookies.has(LEAD_ID_COOKIE_NAME),
             refererPage,

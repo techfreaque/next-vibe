@@ -630,6 +630,7 @@ export async function fetchFavoriteConfigAndModel(
       user,
       logger,
       defaultLocale,
+      "headless-test",
     );
     if (skillResult.success) {
       const variants = skillResult.data.variants;

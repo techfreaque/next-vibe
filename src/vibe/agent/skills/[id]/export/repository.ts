@@ -82,6 +82,7 @@ export class SkillExportRepository {
       user,
       logger,
       locale,
+      "skill-export",
     );
     if (!loaded.success) {
       return fail({
