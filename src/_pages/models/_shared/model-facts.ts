@@ -454,6 +454,25 @@ export function listModelFacts(
   return result;
 }
 
+/** Populate a cold catalog without holding the task runner for the full scan. */
+export async function warmModelFacts(
+  availability: AgentEnvAvailability,
+): Promise<void> {
+  const cached = factsForFlags(availability);
+  if (cached.size === PUBLIC_CHAT_MODEL_IDS.length) {
+    return;
+  }
+  const sliceSize = 12;
+  for (const [index, id] of PUBLIC_CHAT_MODEL_IDS.entries()) {
+    getCachedModelFacts(id, availability, cached);
+    if ((index + 1) % sliceSize === 0) {
+      await new Promise<void>((resolve) => {
+        setImmediate(resolve);
+      });
+    }
+  }
+}
+
 /**
  * The uncensored model with its own worldview (UncensoredLM: trained on books and
  * documents banned from the mainstream internet, contrary political takes), as opposed to the refusal-stripped

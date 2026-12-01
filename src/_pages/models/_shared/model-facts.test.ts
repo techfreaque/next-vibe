@@ -3,21 +3,19 @@ import {
   ChatModelId,
   chatModelOptionsPool,
 } from "next-vibe/agent/ai-stream/models";
+import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import {
   calculateCreditCost,
   CHAT_MESSAGE_PRICE_REFERENCE,
   estimateTurnCredits,
 } from "next-vibe/agent/models/models";
-import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
 import { ContentLevel } from "next-vibe/agent/skills/enum";
 
 import { collectSitemapEntries } from "../../_root/sitemap.xml/build-sitemap";
 import { listCatalogEntries } from "./model-catalog-entries";
-import { findMediaFacts, listMediaFacts } from "./model-media-facts";
 import {
   buildComparePickers,
   buildPickerModels,
-  OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
   FEATURED_COMPARISON_PAIRS,
   findModelPageAlias,
   findPublicModelId,
@@ -26,10 +24,13 @@ import {
   isModelPageAlias,
   listModelFacts,
   orderPickerModels,
+  OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
   PUBLIC_CHAT_MODEL_IDS,
   suggestComparisons,
   toModelSlug,
+  warmModelFacts,
 } from "./model-facts";
+import { findMediaFacts, listMediaFacts } from "./model-media-facts";
 
 /** Every provider key configured: the registry-level public set. */
 const ALL: AgentEnvAvailability = {
@@ -38,6 +39,8 @@ const ALL: AgentEnvAvailability = {
   voice: true,
   braveSearch: true,
   kagiSearch: true,
+  mojeekSearch: true,
+  yepSearch: true,
   anySearch: true,
   uncensoredAI: true,
   freedomGPT: true,
@@ -80,6 +83,17 @@ const CLAUDE_CODE_ALIASES: readonly (readonly [ChatModelId, ChatModelId])[] = [
 ];
 
 describe("one public page per model", () => {
+  test("warms a cold catalog across event loop turns", async () => {
+    const availability = { ...ALL, kagiSearch: false };
+    let yielded = false;
+    setImmediate(() => {
+      yielded = true;
+    });
+    await warmModelFacts(availability);
+    expect(yielded).toBe(true);
+    expect(listModelFacts(availability).length).toBeGreaterThan(0);
+  });
+
   test("public model names are unique", () => {
     const names = listModelFacts(ALL).map((f) => f.name);
     expect(new Set(names).size).toBe(names.length);
@@ -259,6 +273,8 @@ describe("models without a configured provider key are hidden", () => {
       voice: false,
       braveSearch: false,
       kagiSearch: false,
+      mojeekSearch: false,
+      yepSearch: false,
       anySearch: false,
       uncensoredAI: false,
       freedomGPT: false,
@@ -279,7 +295,10 @@ describe("models without a configured provider key are hidden", () => {
       unbottledSystem: false,
       unbottledForce: false,
     };
-    const available = getModelFacts(OWN_WORLDVIEW_UNCENSORED_MODEL_ID, PROD_LIKE);
+    const available = getModelFacts(
+      OWN_WORLDVIEW_UNCENSORED_MODEL_ID,
+      PROD_LIKE,
+    );
     expect(available).not.toBeNull();
     expect(listModelFacts(none)).toEqual([]);
     expect(getModelFacts(OWN_WORLDVIEW_UNCENSORED_MODEL_ID, none)).toBeNull();

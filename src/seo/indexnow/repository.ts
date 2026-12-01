@@ -17,6 +17,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { listSitemapUrls } from "@/_pages/_root/sitemap.xml/build-sitemap";
 import { loadSitemapInputs } from "@/_pages/_root/sitemap.xml/sitemap-source";
+import { warmModelFacts } from "@/_pages/models/_shared/model-facts";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
@@ -66,6 +67,7 @@ export class IndexNowRepository {
       const host = new URL(baseUrl).host;
 
       const { availability, skillPages } = await loadSitemapInputs(logger);
+      await warmModelFacts(availability);
       const urls = withContentRevisions(
         listSitemapUrls(availability, skillPages, baseUrl),
       );
