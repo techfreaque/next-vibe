@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
       imported: "Importované z {{source}}: {{count}}. Sú už tvoje.",
       nothingNew: "Nič nové. Všetko z tohto súboru {{source}} už tu je.",
       stats:
-        "Importované správy: {{messages}}. Už existovalo: {{duplicates}}. Preskočené: {{failed}}.",
+        "Importované správy: {{messages}}. Konverzácie, ktoré už existovali: {{duplicates}}. Preskočené konverzácie: {{failed}}.",
       remaining:
         "Zostáva konverzácií: {{remaining}}. Nahraj ten istý súbor znova a importuj zvyšok.",
       openFolder: "Otvoriť importované chaty",

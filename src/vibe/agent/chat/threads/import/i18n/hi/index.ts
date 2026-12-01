@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
       imported: "{{source}} से इम्पोर्ट हुईं: {{count}}। अब ये आपकी हैं।",
       nothingNew: "कुछ नया नहीं। इस {{source}} फ़ाइल का सब कुछ पहले से यहाँ है।",
       stats:
-        "इम्पोर्ट हुए मैसेज: {{messages}}। पहले से मौजूद: {{duplicates}}। छोड़े गए: {{failed}}।",
+        "इम्पोर्ट हुए मैसेज: {{messages}}। पहले से मौजूद बातचीत: {{duplicates}}। छोड़ी गई बातचीत: {{failed}}।",
       remaining:
         "बाकी बातचीत: {{remaining}}। बाकी इम्पोर्ट करने के लिए वही फ़ाइल फिर से अपलोड करें।",
       openFolder: "इम्पोर्ट की गई चैट खोलें",

@@ -65,7 +65,7 @@ export const translations = {
       nothingNew:
         "Nothing new. Everything from this {{source}} file is already here.",
       stats:
-        "Messages imported: {{messages}}. Already here: {{duplicates}}. Skipped: {{failed}}.",
+        "Messages imported: {{messages}}. Conversations already here: {{duplicates}}. Conversations skipped: {{failed}}.",
       remaining:
         "Conversations left: {{remaining}}. Upload the same file again to import the rest.",
       openFolder: "Open imported chats",

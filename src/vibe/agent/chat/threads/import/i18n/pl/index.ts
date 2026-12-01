@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
       imported: "Zaimportowano z {{source}}: {{count}}. Są już u Ciebie.",
       nothingNew: "Nic nowego. Wszystko z tego pliku {{source}} już tu jest.",
       stats:
-        "Zaimportowane wiadomości: {{messages}}. Już były: {{duplicates}}. Pominięte: {{failed}}.",
+        "Zaimportowane wiadomości: {{messages}}. Rozmowy, które już były: {{duplicates}}. Pominięte rozmowy: {{failed}}.",
       remaining:
         "Do zaimportowania zostało rozmów: {{remaining}}. Wgraj ten sam plik jeszcze raz, żeby zaimportować resztę.",
       openFolder: "Otwórz zaimportowane czaty",

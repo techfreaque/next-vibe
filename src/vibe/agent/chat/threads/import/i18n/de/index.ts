@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
       nothingNew:
         "Nichts Neues. Alles aus dieser {{source}}-Datei ist schon da.",
       stats:
-        "Importierte Nachrichten: {{messages}}. Schon vorhanden: {{duplicates}}. Übersprungen: {{failed}}.",
+        "Importierte Nachrichten: {{messages}}. Konversationen schon vorhanden: {{duplicates}}. Konversationen übersprungen: {{failed}}.",
       remaining:
         "Noch offen: {{remaining}}. Lade dieselbe Datei erneut hoch, um den Rest zu importieren.",
       openFolder: "Importierte Chats öffnen",
