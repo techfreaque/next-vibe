@@ -33,6 +33,7 @@ import {
   TooltipTrigger,
 } from "next-vibe/ui/components/tooltip";
 import { P } from "next-vibe/ui/components/typography";
+import { toast } from "next-vibe/ui/hooks/use-toast";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetLocale,
@@ -101,6 +102,7 @@ import {
 } from "../hooks/input-store";
 import { RecordingInputArea } from "../hooks/recording-input-area";
 import { useAIStreamStore } from "../hooks/store";
+import { getStreamBodyLimitFailure } from "../hooks/upload-limit";
 import { useAIStream } from "../hooks/use-ai-stream";
 import {
   getDraftKey,
@@ -245,11 +247,25 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
           typeof newAttachments === "function"
             ? newAttachments(prev)
             : newAttachments;
+        if (updated.length > prev.length) {
+          const failure = getStreamBodyLimitFailure(
+            { attachments: updated },
+            locale,
+          );
+          if (failure) {
+            logger.warn("Draft attachment addition blocked: upload too large", {
+              rootFolderId: currentRootFolderId,
+              attachmentBytes: failure.uploadBytes,
+            });
+            toast({ title: failure.message, variant: "destructive" });
+            return prev;
+          }
+        }
         void saveDraftAttachments(draftKey, updated, logger);
         return updated;
       });
     },
-    [rawSetAttachments, draftKey, logger],
+    [rawSetAttachments, draftKey, logger, locale, currentRootFolderId],
   );
 
   // AI stream - destructure callbacks directly so they are stable useCallback refs
