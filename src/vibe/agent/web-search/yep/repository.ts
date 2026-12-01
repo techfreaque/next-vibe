@@ -14,6 +14,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { createFixtureFetch } from "../../ai-stream/testing/fetch-cache";
 import { agentEnv } from "../../env";
@@ -57,6 +58,34 @@ export class YepSearchRepository {
   private static readonly MAX_QUERY_LENGTH = 400;
   private static readonly DEFAULT_MAX_RESULTS = 5;
   private static readonly API_URL = "https://platform.yep.com/api/v1/search";
+  private static readonly FAILURE_SCHEMA = z.object({
+    reason: z
+      .enum([
+        "malformed_request",
+        "authentication_required",
+        "permission_denied",
+        "api_key_name_invalid",
+        "spend_policy_invalid",
+        "rate_policy_invalid",
+        "resource_not_found",
+        "state_conflict",
+        "insufficient_funds",
+        "spend_limit_exceeded",
+        "rate_limit_exceeded",
+        "dependency_unavailable",
+        "internal_failure",
+      ])
+      .nullish()
+      .catch(null),
+    request_id: z.uuid().nullish().catch(null),
+    validation: z
+      .object({
+        issues: z.array(z.object({ path: z.string() })).max(8),
+        truncated: z.boolean(),
+      })
+      .nullish()
+      .catch(null),
+  });
 
   /**
    * Search the web with Yep Search API
@@ -219,13 +248,36 @@ export class YepSearchRepository {
         signal: controller.signal,
       });
 
-      clearTimeout(timeoutId);
-
       if (!response.ok) {
+        const reported = await this.readFailure(response);
+        const requestId = z
+          .uuid()
+          .safeParse(response.headers.get("x-request-id"));
+        const retryAfter = response.headers.get("retry-after");
         logger.error("Yep Search API error", {
           status: response.status,
-          statusText: response.statusText,
-          query,
+          phases: {
+            upstreamRequestId: requestId.data ?? reported?.request_id ?? null,
+            reason: reported?.reason ?? null,
+            validationFields:
+              reported?.validation?.issues.map(({ path }) =>
+                /^\/(?:query|limit|filter|lang|ranking|max_results_per_domain|select)(?:\/\d{1,2})?$/.test(
+                  path,
+                )
+                  ? path
+                  : path === ""
+                    ? "body"
+                    : "other",
+              ) ?? [],
+            validationTruncated: reported?.validation?.truncated ?? null,
+            retryAfterSeconds:
+              retryAfter && /^\d{1,9}$/.test(retryAfter)
+                ? Number(retryAfter)
+                : null,
+            queryLength: query.length,
+            maxResults: config.maxResults ?? this.DEFAULT_MAX_RESULTS,
+            freshness: config.freshness ?? null,
+          },
         });
         return fail({
           message: t("get.errors.searchFailed.title"),
@@ -236,7 +288,6 @@ export class YepSearchRepository {
       const data = (await response.json()) as YepApiResponse;
       return success({ results: this.parseResults(data, logger) });
     } catch (error) {
-      clearTimeout(timeoutId);
       const isTimeout = error instanceof Error && error.name === "AbortError";
       const errorMessage =
         error instanceof Error ? error.message : "Unknown error";
@@ -251,6 +302,40 @@ export class YepSearchRepository {
         message: t("get.errors.searchFailed.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  private static async readFailure(
+    response: Response,
+  ): Promise<z.output<typeof YepSearchRepository.FAILURE_SCHEMA> | undefined> {
+    const reader = response.body?.getReader();
+    if (!reader) {
+      return undefined;
+    }
+    const decoder = new TextDecoder();
+    let bytes = 0;
+    let body = "";
+    try {
+      for (;;) {
+        const next = await reader.read();
+        if (next.done) {
+          return this.FAILURE_SCHEMA.safeParse(
+            JSON.parse(body + decoder.decode()),
+          ).data;
+        }
+        bytes += next.value.byteLength;
+        if (bytes > 16_384) {
+          return undefined;
+        }
+        body += decoder.decode(next.value, { stream: true });
+      }
+    } catch {
+      return undefined;
+    } finally {
+      void reader.cancel().catch(() => undefined);
+      reader.releaseLock();
     }
   }
 

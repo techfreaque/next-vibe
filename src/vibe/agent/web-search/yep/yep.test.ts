@@ -5,9 +5,10 @@
 
 import "server-only";
 
+import { describe, expect, it, spyOn } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type { WidgetData } from "next-vibe/core/utils/json";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { describe, expect, it } from "vitest";
 
 import { scopedTranslation } from "./i18n";
 import { YepSearchRepository } from "./repository";
@@ -16,21 +17,24 @@ const logger = createEndpointLogger(false, defaultLocale);
 const { t } = scopedTranslation.scopedT(defaultLocale);
 
 function fakeFetch(
-  body: object,
-  init: { ok?: boolean; status?: number } = {},
+  body: WidgetData,
+  init: ResponseInit = {},
 ): {
   impl: typeof globalThis.fetch;
   calls: { url: string; init: RequestInit | undefined }[];
 } {
   const calls: { url: string; init: RequestInit | undefined }[] = [];
-  const impl = ((url: string | URL | Request, reqInit?: RequestInit) => {
-    calls.push({ url: String(url), init: reqInit });
-    return Promise.resolve(
-      new Response(JSON.stringify(body), {
-        status: init.status ?? 200,
-      }),
-    );
-  }) as typeof globalThis.fetch;
+  const impl: typeof globalThis.fetch = Object.assign(
+    (url: string | URL | Request, reqInit?: RequestInit) => {
+      calls.push({ url: String(url), init: reqInit });
+      return Promise.resolve(
+        new Response(JSON.stringify(body), {
+          ...init,
+        }),
+      );
+    },
+    { preconnect: (): void => undefined },
+  );
   return { impl, calls };
 }
 
@@ -105,7 +109,9 @@ describe("Yep response parsing", () => {
       impl,
     );
     expect(result.success).toBe(true);
-    if (!result.success) return;
+    if (!result.success) {
+      return;
+    }
     expect(result.data.results).toEqual([
       {
         title: "A",
@@ -135,5 +141,50 @@ describe("Yep response parsing", () => {
       impl,
     );
     expect(result.success).toBe(false);
+  });
+
+  it("reports the rejected field and upstream reference without logging the query", async () => {
+    const upstreamRequestId = "104db78d-5ab1-48cb-9767-bf05c6f7e600";
+    const query = "private query fixture";
+    const { impl } = fakeFetch(
+      {
+        reason: "malformed_request",
+        validation: {
+          issues: [
+            { path: "/filter", suggestion: query },
+            { path: `/${query}` },
+          ],
+          truncated: false,
+        },
+      },
+      { status: 400, headers: { "x-request-id": upstreamRequestId } },
+    );
+    const errors = spyOn(logger, "error").mockImplementation(() => undefined);
+    try {
+      const result = await YepSearchRepository.fetchResults(
+        query,
+        { freshness: "past_day" },
+        "unused-test-key",
+        logger,
+        t,
+        impl,
+      );
+      expect(result.success).toBe(false);
+      expect(errors).toHaveBeenCalledWith(
+        "Yep Search API error",
+        expect.objectContaining({
+          status: 400,
+          phases: expect.objectContaining({
+            upstreamRequestId,
+            reason: "malformed_request",
+            validationFields: ["/filter", "other"],
+            freshness: "past_day",
+          }),
+        }),
+      );
+      expect(JSON.stringify(errors.mock.calls)).not.toContain(query);
+    } finally {
+      errors.mockRestore();
+    }
   });
 });
