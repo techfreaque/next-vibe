@@ -35,6 +35,7 @@ import { creditPolicyReason } from "@/credits/anti-farming/reason";
 
 import { DefaultFolderId } from "../../../../core/execution-context";
 import { nearbyBrowserTransportFailure } from "../../../../logger/browser-transport-evidence";
+import { resourceTiming } from "../../../../logger/resource-diagnostics";
 import messagesDefinitions from "../../../chat/threads/[threadId]/messages/definition";
 import {
   addErrorMessageToChat,
@@ -491,6 +492,28 @@ export function useAIStream(): UseAIStreamReturn {
         timedOut: false,
         resend: null,
       };
+      const readCancelTiming = (): Record<string, string | number | null> => {
+        if (attempt.requestStartedAt === null) {
+          return {};
+        }
+        const cancelPath = cancelEndpoints.POST.path.join("/");
+        const timing = resourceTiming(
+          `/api/${locale}/${cancelPath}`,
+          attempt.requestStartedAt,
+        );
+        return {
+          resourceTimingCandidateCount: timing.resourceTimingCandidateCount,
+          resourceTimingPhase: timing.resourceTimingPhase,
+          responseStatus: timing.responseStatus,
+          durationMs: timing.durationMs,
+          responseWaitMs: timing.responseWaitMs,
+          responseReadMs: timing.responseReadMs,
+          resourceTimingAgeMs: timing.resourceTimingAgeMs,
+          edgeRequestId: timing.edgeRequestId,
+          edgeTimingNode: timing.edgeTimingNode,
+          proxyTimingStage: timing.proxyTimingStage,
+        };
+      };
       const onSafetyTimeout = (): void => {
         const streamState = useAIStreamStore.getState();
         if (!streamState.isAborting(threadId)) {
@@ -502,9 +525,11 @@ export function useAIStream(): UseAIStreamReturn {
             ? attempt.requestStartedAt === null
               ? "request-not-dispatched"
               : "awaiting-http-ack"
-            : attempt.resend?.outcome === "pending"
-              ? "awaiting-resend-ack"
-              : "awaiting-stream-finished";
+            : postAtCancel !== null && attempt.resend === null
+              ? "awaiting-stream-post"
+              : attempt.resend?.outcome === "pending"
+                ? "awaiting-resend-ack"
+                : "awaiting-stream-finished";
         logger.warn(
           "Cancel safety timeout fired - force-clearing aborting state",
           {
@@ -518,6 +543,11 @@ export function useAIStream(): UseAIStreamReturn {
                 : attempt.requestStartedAt - cancelStartedAt,
             elapsedMs: Date.now() - cancelStartedAt,
             isPending: streamState.isPending(threadId),
+            postInFlightAtCancel: postAtCancel !== null,
+            cancelDeliveryStage: deliveryStage,
+            ...(deliveryStage === "awaiting-http-ack"
+              ? readCancelTiming()
+              : {}),
             // The acknowledgement that never arrived: the cancel endpoint's
             // HTTP answer, or the stream-finished WS event that must follow a
             // "cancelled" answer (sent by the run's finalizer or the server's
@@ -525,7 +555,9 @@ export function useAIStream(): UseAIStreamReturn {
             missingAck:
               deliveryStage === "awaiting-stream-finished"
                 ? "stream-finished-ws-event"
-                : "cancel-http-response",
+                : deliveryStage === "awaiting-stream-post"
+                  ? "stream-post-response"
+                  : "cancel-http-response",
             cancelStreamContext: {
               pendingAtStart,
               incognitoAtStart,
@@ -591,10 +623,10 @@ export function useAIStream(): UseAIStreamReturn {
           postInFlightAtCancel: postAtCancel !== null,
         };
         if (attempt.timedOut) {
-          logger.warn(
-            "Cancel endpoint acknowledged after the safety timeout",
-            context,
-          );
+          logger.warn("Cancel endpoint acknowledged after the safety timeout", {
+            ...context,
+            ...readCancelTiming(),
+          });
         } else {
           logger.info("Cancel endpoint called successfully", context);
         }
@@ -693,7 +725,7 @@ export function useAIStream(): UseAIStreamReturn {
       // Server will send stream-finished which triggers final cleanup
       // via useMessagesSubscription + onEvent handler.
     },
-    [logger, storeSetAborting, storeClearThread, cancelMutation],
+    [logger, locale, storeSetAborting, storeClearThread, cancelMutation],
   );
 
   return {
