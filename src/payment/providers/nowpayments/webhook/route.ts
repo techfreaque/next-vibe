@@ -10,6 +10,8 @@ import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { Environment } from "next-vibe/env/env-util";
+import { describeHttpCaller } from "next-vibe/logger/http-refusal";
+import { setHttpSecurityContext } from "next-vibe/logger/security-event";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { readEdgeRequestId } from "next-vibe/realtime/core/proxy-timing";
 import { headers } from "next-vibe/ui/lib/headers";
@@ -44,6 +46,9 @@ export async function POST(
     locale,
     requestId ? { requestId } : undefined,
   );
+  setHttpSecurityContext(logger, request.headers, undefined, request);
+  const { ip, ipSource } = describeHttpCaller(request);
+  const httpCaller = { ip: ipSource === "ha-edge" ? ip : null, ipSource };
 
   try {
     logger.debug("payment.webhook.nowpayments.received");
@@ -56,7 +61,7 @@ export async function POST(
     const signature = headersList.get("x-nowpayments-sig");
 
     if (!signature) {
-      logger.error("payment.webhook.nowpayments.signature.missing");
+      logger.error("payment.webhook.nowpayments.signature.missing", { httpCaller });
       return NextResponse.json(
         { error: ERROR_MISSING_SIGNATURE },
         { status: 400 },
@@ -75,6 +80,7 @@ export async function POST(
     if (!result.success) {
       logger.error("payment.webhook.nowpayments.processing.failed", {
         errorKey: result.errorType.errorKey,
+        httpCaller,
       });
       return NextResponse.json(
         { error: ERROR_WEBHOOK_PROCESSING_FAILED },

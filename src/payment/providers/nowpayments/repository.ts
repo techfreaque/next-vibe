@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { createHmac } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 import { eq } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
@@ -20,7 +20,9 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
+import { httpCallerForLogger } from "next-vibe/logger/security-event";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { type Product, productsRepository } from "@/products/repository-client";
 
@@ -121,37 +123,20 @@ interface NOWPaymentsPaymentStatus {
   outcome_currency?: string;
 }
 
-interface NOWPaymentsIPNPayload {
-  payment_id: string | number;
-  invoice_id?: string | number;
-  subscription_id?: number;
-  subscription_plan_id?: number;
-  payment_status:
-    | "waiting"
-    | "confirming"
-    | "confirmed"
-    | "sending"
-    | "partially_paid"
-    | "finished"
-    | "failed"
-    | "refunded"
-    | "expired";
-  pay_address: string;
-  price_amount: number;
-  price_currency: string;
-  pay_amount: number;
-  actually_paid: number;
-  pay_currency: string;
-  order_id: string;
-  order_description: string;
-  purchase_id: string;
-  outcome_amount: number;
-  outcome_currency: string;
-  created_at: string;
-  updated_at: string;
-}
-
 export class NOWPaymentsProvider implements PaymentProvider {
+  private static readonly webhookJson = z.json();
+
+  private static readonly webhookPayload = z.object({
+    payment_id: z.union([z.string().min(1), z.number()]),
+    invoice_id: z.union([z.string(), z.number()]).nullish(),
+    subscription_id: z.number().nullish(),
+    subscription_plan_id: z.number().nullish(),
+    payment_status: z.string().min(1),
+    order_id: z.string(),
+    price_currency: z.string(),
+    price_amount: z.number(),
+  });
+
   name = PaymentProviderEnum.NOWPAYMENTS;
   private apiUrl: string;
 
@@ -479,25 +464,34 @@ export class NOWPaymentsProvider implements PaymentProvider {
     try {
       logger.debug("Verifying NOWPayments webhook signature");
 
-      // Calculate HMAC-SHA512 signature
-      const hmac = createHmac(
-        "sha512",
-        paymentEnv.NOWPAYMENTS_IPN_SECRET ?? "",
-      );
-      hmac.update(body);
-      const calculatedSignature = hmac.digest("hex");
-
-      // Compare signatures (constant-time comparison to prevent timing attacks)
+      const signatureBytes = /^[a-f0-9]{128}$/i.test(signature)
+        ? Buffer.from(signature, "hex")
+        : null;
+      const parsed = signatureBytes
+        ? NOWPaymentsProvider.readWebhookJson(body)
+        : undefined;
+      const calculatedSignature =
+        parsed === undefined
+          ? null
+          : createHmac("sha512", paymentEnv.NOWPAYMENTS_IPN_SECRET ?? "")
+              .update(JSON.stringify(NOWPaymentsProvider.sortWebhookJson(parsed)))
+              .digest();
       if (
-        !this.constantTimeCompare(
-          signature.toLowerCase(),
-          calculatedSignature.toLowerCase(),
-        )
+        !signatureBytes ||
+        !calculatedSignature ||
+        !timingSafeEqual(signatureBytes, calculatedSignature)
       ) {
+        const caller = httpCallerForLogger(logger);
         logger.error("NOWPayments webhook signature verification failed", {
-          signatureShape: /^[a-f0-9]{128}$/i.test(signature)
-            ? "sha512-hex"
-            : "malformed",
+          signatureShape: signatureBytes ? "sha512-hex" : "malformed",
+          verificationFailure: !signatureBytes
+            ? "malformed-signature"
+            : parsed === undefined
+              ? "invalid-json"
+              : "signature-mismatch",
+          ...(caller?.ipSource === "ha-edge" && {
+            httpCaller: { ip: caller.ip, ipSource: caller.ipSource },
+          }),
         });
         return fail({
           message: t("errors.webhookVerificationFailed.invalidSignature"),
@@ -505,8 +499,22 @@ export class NOWPaymentsProvider implements PaymentProvider {
         });
       }
 
-      // Parse the webhook payload
-      const payload: NOWPaymentsIPNPayload = JSON.parse(body);
+      const validated = NOWPaymentsProvider.webhookPayload.safeParse(parsed);
+      if (!validated.success) {
+        logger.error("NOWPayments verified webhook payload invalid", {
+          fields: validated.error.issues.map((issue) => ({
+            path: issue.path.join("."),
+            code: issue.code,
+          })),
+        });
+        return fail({
+          message: t("errors.webhookVerificationFailed.detail", {
+            error: "Unexpected NOWPayments IPN fields",
+          }),
+          errorType: ErrorResponseTypes.BAD_REQUEST,
+        });
+      }
+      const payload = validated.data;
       const paymentId = payload.payment_id.toString();
       const invoiceId = payload.invoice_id
         ? payload.invoice_id.toString()
@@ -776,27 +784,40 @@ export class NOWPaymentsProvider implements PaymentProvider {
     }
   }
 
-  /**
-   * Constant-time string comparison to prevent timing attacks
-   */
-  private constantTimeCompare(a: string, b: string): boolean {
-    if (a.length !== b.length) {
-      return false;
+  private static readWebhookJson(
+    body: string,
+  ): z.output<typeof NOWPaymentsProvider.webhookJson> | undefined {
+    try {
+      const parsed = NOWPaymentsProvider.webhookJson.safeParse(JSON.parse(body));
+      return parsed.success ? parsed.data : undefined;
+    } catch {
+      return undefined;
     }
+  }
 
-    let result = 0;
-    for (let i = 0; i < a.length; i++) {
-      result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  /** NOWPayments signs compact JSON with alphabetically ordered keys. */
+  private static sortWebhookJson(
+    value: z.output<typeof NOWPaymentsProvider.webhookJson>,
+  ): z.output<typeof NOWPaymentsProvider.webhookJson> {
+    if (Array.isArray(value)) {
+      return value.map(NOWPaymentsProvider.sortWebhookJson);
     }
-
-    return result === 0;
+    if (value === null || typeof value !== "object") {
+      return value;
+    }
+    return Object.fromEntries(
+      Object.keys(value).toSorted().map((key) => [
+        key,
+        NOWPaymentsProvider.sortWebhookJson(value[key] ?? null),
+      ]),
+    );
   }
 
   /**
    * Maps NOWPayments payment status to generic event types
    */
   private mapPaymentStatusToEventType(
-    status: NOWPaymentsIPNPayload["payment_status"],
+    status: string,
     isSubscription: boolean,
   ): string {
     const statusMap: Record<string, string> = {

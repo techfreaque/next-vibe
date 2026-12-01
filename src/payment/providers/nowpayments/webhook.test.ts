@@ -39,7 +39,7 @@ it("reports the rejected signature shape without recording the signature or payl
   expect(error.mock.calls).toEqual([
     [
       "NOWPayments webhook signature verification failed",
-      { signatureShape: "sha512-hex" },
+      { signatureShape: "sha512-hex", verificationFailure: "signature-mismatch" },
     ],
   ]);
 });
@@ -59,8 +59,18 @@ it.each([
     order_id: "fixture_order",
     price_currency: "usd",
     price_amount: 5,
+    fee: { payoutFee: 0.1, depositFee: 0.2 },
+  }, null, 2);
+  const canonical = JSON.stringify({
+    fee: { depositFee: 0.2, payoutFee: 0.1 },
+    invoice_id: invoiceId,
+    order_id: "fixture_order",
+    payment_id: 1234567,
+    payment_status: "finished",
+    price_amount: 5,
+    price_currency: "usd",
   });
-  const signature = createHmac("sha512", ipnSecret).update(body).digest("hex");
+  const signature = createHmac("sha512", ipnSecret).update(canonical).digest("hex");
 
   const result = await new NOWPaymentsProvider().verifyWebhook(
     body,
@@ -76,4 +86,9 @@ it.each([
       data: { id: sessionId, metadata: { paymentId: "1234567" } },
     },
   });
+
+  const rawBodySignature = createHmac("sha512", ipnSecret).update(body).digest("hex");
+  expect(
+    (await new NOWPaymentsProvider().verifyWebhook(body, rawBodySignature, logger, locale)).success,
+  ).toBe(false);
 });
