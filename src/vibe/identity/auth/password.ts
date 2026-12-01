@@ -6,9 +6,10 @@
 
 import "server-only";
 
-import { hash, verify } from "@node-rs/argon2";
-
 export async function hashPassword(password: string): Promise<string> {
+  // JWT verification also imports the user repository. Load the native
+  // password implementation only when a request uses a password.
+  const { hash } = await import("@node-rs/argon2");
   return hash(password, {
     algorithm: 2, // Argon2id
     memoryCost: 65_536,
@@ -21,6 +22,7 @@ export async function verifyPassword(
   password: string,
   hashedPassword: string,
 ): Promise<boolean> {
+  const { verify } = await import("@node-rs/argon2");
   try {
     return await verify(hashedPassword, password);
   } catch {
