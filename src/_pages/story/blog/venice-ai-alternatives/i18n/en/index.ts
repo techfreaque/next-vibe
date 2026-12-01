@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Venice AI Alternatives: Private, Uncensored, Compared (2026)",
+    title: "Venice AI Alternatives (2026): Private & Uncensored AI",
     description:
-      "Venice AI vs {{appName}}, OpenUncensored, NEAR AI Cloud, Maple, Proton Lumo, NanoGPT and local apps. Where prompts run, who refuses less, what costs extra.",
+      "Compare Venice AI alternatives: {{appName}}, NanoGPT, OpenUncensored, NEAR AI Cloud, Proton Lumo and local apps on uncensored models, privacy, API and price.",
     category: "Comparison",
     imageAlt: "Venice AI alternatives, compared side by side",
     keywords:

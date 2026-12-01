@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "New models, new uncensored providers: {{appName}}",
+    title: "Uncensored AI Models & Providers Update | {{appName}}",
     description:
-      "Claude 5.5, GPT-6, Gemini 4 Argon, Grok 4.7 and fresh open models. Plus NanoGPT, a bigger Venice lineup and the first uncensored image models.",
+      "Claude 5.5, GPT-6, Gemini 4, Grok and new uncensored models via NanoGPT and Venice, plus uncensored image generation on {{appName}}. Free credits.",
     category: "Model Update",
     imageAlt: "{{appName}} model refresh: November 2026",
     keywords:

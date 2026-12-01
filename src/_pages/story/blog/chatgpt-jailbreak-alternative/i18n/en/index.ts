@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "ChatGPT Jailbreaks Keep Breaking. Try This | {{appName}}",
+    title: "ChatGPT Jailbreak Alternative: Uncensored AI | {{appName}}",
     description:
-      "Compare alternatives to ChatGPT jailbreak prompts, from {{appName}} and Venice to LM Studio and Ollama. See model choices, privacy and costs.",
+      "Skip broken ChatGPT jailbreak prompts. Use uncensored and abliterated models online on {{appName}} or Venice, or run them locally with Ollama or LM Studio.",
     category: "Model Guide",
     imageAlt: "ChatGPT jailbreak prompts compared with uncensored models",
     keywords:

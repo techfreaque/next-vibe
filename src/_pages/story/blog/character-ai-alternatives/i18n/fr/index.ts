@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatives à Character.AI pour le jeu de rôle (2026)",
+    title: "Alternatives sans censure à Character.AI pour roleplay",
     category: "Jeu de rôle avec l’IA",
     description:
-      "Alternatives à Character.AI pour le jeu de rôle, la fiction et les compagnons IA : Janitor AI, SpicyChat, DreamGen, SillyTavern et {{appName}} comparés.",
+      "Comparez les alternatives sans censure à Character.AI pour le roleplay et la fiction : {{appName}}, Janitor AI, SpicyChat, DreamGen et SillyTavern. Prix.",
     imageAlt:
       "Alternatives à Character.AI pour le jeu de rôle et les compagnons IA",
     keywords:

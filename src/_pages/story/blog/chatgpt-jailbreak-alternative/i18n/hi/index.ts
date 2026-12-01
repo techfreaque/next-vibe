@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "ChatGPT जेलब्रेक टूटते रहते हैं? यह आज़माएँ | {{appName}}",
+    title: "ChatGPT जेलब्रेक विकल्प: अनसेंसर्ड AI चैट | {{appName}}",
     description:
-      "ChatGPT जेलब्रेक प्रॉम्प्ट के विकल्पों की तुलना करें, {{appName}} और Venice से लेकर LM Studio और Ollama तक। मॉडल, प्राइवेसी और लागत एक जगह देखें।",
+      "टूटने वाले ChatGPT जेलब्रेक प्रॉम्प्ट छोड़ें। अनसेंसर्ड और एब्लिटरेटेड मॉडल {{appName}} या Venice पर ऑनलाइन चलाएँ, या Ollama और LM Studio में लोकल।",
     category: "मॉडल गाइड",
     imageAlt: "ChatGPT जेलब्रेक प्रॉम्प्ट बनाम अनसेंसर्ड मॉडल",
     keywords:

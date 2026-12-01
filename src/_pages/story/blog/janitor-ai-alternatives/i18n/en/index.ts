@@ -1,7 +1,7 @@
 export const translations = {
-  title: "Janitor AI alternatives for roleplay: memory and prices",
+  title: "Uncensored Janitor AI Alternatives: Memory & Price (2026)",
   description:
-    "Eleven ways to keep writing when Janitor AI goes down, loses the plot or speaks for your character. Compare free chat, lorebooks, models and companion plans.",
+    "Compare 11 uncensored Janitor AI alternatives for long roleplay: memory, lorebooks and prices across SillyTavern, Chub, SpicyChat, Venice and more.",
   keywords:
     "Janitor AI alternatives, sites like Janitor AI, free AI roleplay, character cards, AI companions",
   category: "Comparison",

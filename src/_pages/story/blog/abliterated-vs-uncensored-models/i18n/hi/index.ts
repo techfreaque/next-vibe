@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Abliterated vs अनसेंसर्ड मॉडल: असली फ़र्क",
+    title: "एब्लिटरेटेड बनाम अनसेंसर्ड AI मॉडल: अंतर और ऑनलाइन टेस्ट",
     description:
-      "Abliteration किसी AI मॉडल में क्या बदलता है, यह अनसेंसर्ड फ़ाइन-ट्यूनिंग से कैसे अलग है, और किसी वेरिएंट को उसके बेस मॉडल से कैसे परखें। आसान गाइड।",
+      "एब्लिटरेशन मॉडल वेट्स से क्या हटाता है, यह अनसेंसर्ड फाइन-ट्यूनिंग और UncensoredLM से कैसे अलग है, और दोनों को फ़्री क्रेडिट के साथ ऑनलाइन कैसे आज़माएँ।",
     category: "मॉडल गाइड",
     imageAlt: "तीन तरह के अनसेंसर्ड AI मॉडल, आसान भाषा में",
     keywords:

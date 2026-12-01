@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Chub AI के विकल्प: कैरेक्टर चैट, लोरबुक, कीमतें (2026)",
+    title: "अनसेंसर्ड Chub AI विकल्प: कैरेक्टर कार्ड और कीमतें (2026)",
     description:
-      "Chub AI सिर्फ़ क्रिप्टो लेता है, फ़्री चैट सीमित है। {{appName}}, Janitor AI, SillyTavern, RisuAI, SpicyChat, CrushOn की तुलना: कीमत, फ़िल्टर, मोबाइल, मेमोरी।",
+      "Chub AI अब सिर्फ़ क्रिप्टो लेता है और फ़्री चैट सीमित है। अनसेंसर्ड विकल्पों की तुलना करें: {{appName}}, Janitor AI, SillyTavern, RisuAI, SpicyChat और CrushOn।",
     category: "तुलना",
     imageAlt: "कैरेक्टर रोलप्ले के लिए Chub AI के विकल्पों की तुलना",
     keywords:

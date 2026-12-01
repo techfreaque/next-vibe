@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Grok Alternatives: Less Filter, Same Chat | {{appName}}",
+    title: "Grok Alternatives: Uncensored Chat & Search | {{appName}}",
     description:
-      "Compare Grok alternatives for web research, media and chat with fewer refusals. See how {{appName}}, Perplexity, Gemini, Venice and local apps fit.",
+      "Grok alternatives for search, media and chat with fewer refusals: uncensored models on {{appName}} and Venice, plus Perplexity, Gemini and local apps.",
     category: "Comparison",
     imageAlt: "Grok next to uncensored Grok alternatives",
     keywords:

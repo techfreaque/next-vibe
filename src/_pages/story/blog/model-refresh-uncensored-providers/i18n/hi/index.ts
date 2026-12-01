@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "नए मॉडल, नए अनसेंसर्ड प्रोवाइडर: {{appName}}",
+    title: "नए अनसेंसर्ड AI मॉडल और प्रोवाइडर अपडेट | {{appName}}",
     description:
-      "Claude 5.5, GPT-6, Gemini 4 Argon, Grok 4.7 और नए ओपन मॉडल। साथ में NanoGPT, Venice की बड़ी लाइनअप और पहले अनसेंसर्ड इमेज मॉडल।",
+      "{{appName}} पर Claude 5.5, GPT-6, Gemini 4, Grok और NanoGPT व Venice के नए अनसेंसर्ड चैट व इमेज मॉडल। फ़्री क्रेडिट के साथ तुरंत आज़माएँ।",
     category: "मॉडल अपडेट",
     imageAlt: "{{appName}} मॉडल रिफ़्रेश: नवंबर 2026",
     keywords:

@@ -176,9 +176,9 @@ export const translations: typeof enTranslations = {
   },
   posts: {
     poe: {
-      metaTitle: "Poe के 8 विकल्प: कीमत और फ़ीचर की तुलना (2026)",
+      metaTitle: "Poe के 8 विकल्प (2026): मल्टी-मॉडल और अनसेंसर्ड AI चैट",
       description:
-        "Poe जैसे AI चैट ऐप की तुलना: एक होस्टेड बैलेंस, इस्तेमाल के हिसाब से बिल या अपनी API key। ताज़ा कीमतें, कमियाँ और {{appName}} कहाँ फ़िट होता है।",
+        "मेनस्ट्रीम और अनसेंसर्ड AI चैट के लिए Poe के 8 विकल्पों की तुलना: {{appName}}, OpenRouter, NanoGPT, Venice, TypingMind और LibreChat। असली कीमतें और अंतर।",
       keywords:
         "Poe alternatives, Poe के विकल्प, Poe जैसे AI ऐप, Poe compute points, Poe vs TypingMind, OpenRouter Chat, मल्टी मॉडल AI चैट, {{appName}}",
       title: "Poe के 8 विकल्प, हर बजट के लिए",
@@ -225,9 +225,9 @@ export const translations: typeof enTranslations = {
       },
     },
     typingMind: {
-      metaTitle: "TypingMind के 8 विकल्प: अपनी API key वाले AI ऐप",
+      metaTitle: "TypingMind के 8 विकल्प (2026): होस्टेड और अनसेंसर्ड AI",
       description:
-        "TypingMind जैसे AI चैट ऐप की तुलना: अपनी API key, लोकल मॉडल या होस्टेड चैट। लाइसेंस का खर्च, मॉडल बिलिंग और {{appName}} कहाँ फ़िट होता है।",
+        "अपनी API key या एक ही होस्टेड बैलेंस के साथ अनसेंसर्ड व टॉप मॉडल के लिए 8 TypingMind विकल्पों की तुलना: {{appName}}, LibreChat, Open WebUI और Venice।",
       keywords:
         "TypingMind alternatives, TypingMind के विकल्प, TypingMind vs LibreChat, TypingMind vs Open WebUI, अपनी API key से AI चैट, bring your own API key, {{appName}}",
       title: "TypingMind के 8 विकल्प, आपके AI चैट सेटअप के लिए",

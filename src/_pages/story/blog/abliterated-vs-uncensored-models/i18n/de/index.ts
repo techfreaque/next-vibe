@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Abliterierte vs. unzensierte Modelle: der Unterschied",
+    title: "Abliterierte vs. unzensierte KI-Modelle: der Unterschied",
     description:
-      "Was verändert Abliteration an einem Sprachmodell? Der Unterschied zum Fine-Tuning und wie du eine Variante mit ihrem Basismodell vergleichst.",
+      "Was Abliteration aus Modellgewichten entfernt, wie es sich von unzensiertem Fine-Tuning und UncensoredLM unterscheidet, plus gratis Online-Test im Browser.",
     category: "Modell-Ratgeber",
     imageAlt: "Drei Arten unzensierter KI-Modelle, erklärt",
     keywords:

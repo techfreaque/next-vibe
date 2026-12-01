@@ -464,7 +464,7 @@ export const translations: typeof enTranslations = {
   },
   hub: {
     meta: {
-      title: "सबसे अच्छे अनसेंसर्ड AI प्लेटफ़ॉर्म 2026: ईमानदार तुलना",
+      title: "बेस्ट अनसेंसर्ड AI 2026: {{count}} प्लेटफ़ॉर्म और API की तुलना",
       category: "तुलना",
       description:
         "{{count}} अनसेंसर्ड AI प्लेटफ़ॉर्म की तुलना: Venice, NanoGPT, Janitor AI, FreedomGPT, Kindroid, लोकल मॉडल और भी। कीमत, फ़िल्टर, प्राइवेसी, API। हर दावे का सोर्स।",

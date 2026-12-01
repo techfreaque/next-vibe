@@ -474,7 +474,7 @@ export const translations: typeof enTranslations = {
   },
   hub: {
     meta: {
-      title: "Unzensierte KI 2026: Die besten Plattformen im Vergleich",
+      title: "Beste unzensierte KI 2026: {{count}} Plattformen und APIs",
       category: "Vergleich",
       description:
         "{{count}} unzensierte KI-Plattformen im Vergleich: Venice, NanoGPT, Janitor AI, FreedomGPT, Kindroid, lokale Modelle. Preise, Filter, Datenschutz, API. Mit Quellen.",

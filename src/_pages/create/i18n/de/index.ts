@@ -8,9 +8,9 @@ export const translations: typeof enTranslations = {
   studio: "Medienstudio",
   navName: "Studio",
   hub: {
-    metaTitle: "KI-Medienstudio: Bilder, Video, Musik und Stimme",
+    metaTitle: "Unzensiertes KI-Medienstudio: Bild, Video, Stimme, Musik",
     metaDescription:
-      "Bilder, Videoclips, Musik und Sprachausgabe erzeugen oder Audio transkribieren. Etablierte und unzensierte Modelle nebeneinander. Bezahlt wird pro Ergebnis.",
+      "Erstelle KI-Bilder, Videos, Musik, Sprache und Transkripte in einem Studio. Unzensierte und Mainstream-Modelle direkt vergleichen, Abrechnung pro Ergebnis.",
     keywords:
       "KI-Medienstudio, unzensierter KI-Bildgenerator, KI-Videogenerator, KI-Musikgenerator, Text zu Sprache, Sprache zu Text",
     title: "Medienstudio",
@@ -139,9 +139,9 @@ export const translations: typeof enTranslations = {
       pitch:
         "Aufnahme hochladen, sauberen Text zurückbekommen. Als Datei herunterladen.",
       title: "Aufnahme transkribieren",
-      metaTitle: "KI-Transkription: {{appName}}",
+      metaTitle: "KI-Transkription online: Audio zu Text | {{appName}}",
       metaDescription:
-        "Aufnahme hochladen, sauberen Text als Datei zurückbekommen. Präzise Spracherkennung in vielen Sprachen. Bezahlt wird pro Ergebnis.",
+        "Audio hochladen und Sprache in sauberen, herunterladbaren Text in vielen Sprachen transkribieren. Whisper und Deepgram online vergleichen, pro Ergebnis.",
       description:
         "Verwandle eine Aufnahme in ein Transkript zum Herunterladen.",
       keywords: "Sprache zu Text, KI-Transkription, Audio zu Text",

@@ -477,7 +477,7 @@ export const translations: typeof enTranslations = {
   },
   hub: {
     meta: {
-      title: "Najlepšie platformy AI bez cenzúry 2026 | Porovnanie",
+      title: "Najlepšie AI bez cenzúry 2026: {{count}} platforiem a API",
       category: "Porovnanie",
       description:
         "Porovnanie {{count}} platforiem AI bez cenzúry. Venice, NanoGPT, Janitor AI, FreedomGPT, Kindroid, lokálne modely a ďalšie. Ceny, filtre, súkromie, API a zdroje.",

@@ -178,9 +178,9 @@ export const translations: typeof enTranslations = {
   },
   posts: {
     poe: {
-      metaTitle: "8 alternatives à Poe comparées (2026)",
+      metaTitle: "8 alternatives à Poe (2026) : multimodèle et sans censure",
       description:
-        "Comparez les alternatives à Poe avec solde commun, paiement à l’usage ou clés API personnelles. Tarifs, limites et place de {{appName}}.",
+        "Comparez 8 alternatives à Poe pour le chat IA classique et sans censure : {{appName}}, OpenRouter, NanoGPT, Venice, TypingMind et LibreChat. Prix réels.",
       keywords:
         "alternatives à Poe, alternative à Poe AI, points Poe, Poe ou TypingMind, OpenRouter Chat, {{appName}}",
       title: "8 alternatives à Poe pour différents budgets",
@@ -227,9 +227,9 @@ export const translations: typeof enTranslations = {
       },
     },
     typingMind: {
-      metaTitle: "8 alternatives à TypingMind comparées (2026)",
+      metaTitle: "8 alternatives à TypingMind (2026) : cloud et sans censure",
       description:
-        "Comparez des alternatives à TypingMind pour vos clés API, des modèles locaux ou un chat hébergé. Coût des licences, facturation des modèles et {{appName}}.",
+        "Comparez 8 alternatives à TypingMind avec vos clés API ou un solde unique pour modèles sans censure et majeurs : {{appName}}, LibreChat, Open WebUI et Venice.",
       keywords:
         "alternatives à TypingMind, TypingMind ou LibreChat, TypingMind ou Open WebUI, clés API personnelles, {{appName}}",
       title: "8 alternatives à TypingMind pour discuter avec l’IA",

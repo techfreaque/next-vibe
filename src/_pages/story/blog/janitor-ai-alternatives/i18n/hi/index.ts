@@ -1,9 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Janitor AI के विकल्प: रोलप्ले, मेमोरी और कीमतें",
+  title: "अनसेंसर्ड Janitor AI विकल्प: मेमोरी और कीमतें (2026)",
   description:
-    "Janitor AI डाउन हो, कहानी भूल जाए या आपके किरदार की जगह बोले, तो ये 11 विकल्प आज़माएँ। फ़्री चैट, लोरबुक, मॉडल और कंपैनियन प्लान की तुलना।",
+    "लंबे रोलप्ले के लिए 11 अनसेंसर्ड Janitor AI विकल्पों की तुलना: SillyTavern, Chub, SpicyChat, Venice और दूसरों में मेमोरी, लोरबुक और कीमतें।",
   keywords:
     "Janitor AI alternatives, Janitor AI जैसी साइट, sites like Janitor AI, फ़्री AI रोलप्ले, बिना फ़िल्टर AI रोलप्ले, कैरेक्टर कार्ड, AI कंपैनियन",
   category: "तुलना",

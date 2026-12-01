@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "सबसे अच्छा अनसेंसर्ड LLM 2026: काम के हिसाब | {{appName}}",
+    title: "बेस्ट अनसेंसर्ड LLM 2026: एब्लिटरेटेड और NSFW मॉडल",
     description:
-      "रीज़निंग, चैट, कोडिंग, NSFW फ़िक्शन और उलटी राय के लिए सबसे अच्छा अनसेंसर्ड LLM। GLM 5.3 Uncensored बनाम DeepSeek V4.1 Flash Uncensored, लाइव कीमतें।",
+      "कोडिंग, रीज़निंग, NSFW लेखन और बहस के लिए बेस्ट अनसेंसर्ड LLM की तुलना: GLM 5.3, DeepSeek V4.1 Flash और UncensoredLM ऑनलाइन फ़्री आज़माएँ।",
     category: "मॉडल गाइड",
     imageAlt: "सबसे अच्छे अनसेंसर्ड LLM, काम के हिसाब से रैंक किए गए",
     keywords:

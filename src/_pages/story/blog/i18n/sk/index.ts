@@ -6,9 +6,9 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Ako sme vybudovali {{appName}} a next-vibe. Rozhodnutia o architektúre, slepé uličky a to, čo sa nakoniec ukázalo ako dôležité.",
     meta: {
-      title: "Ako vzniká next-vibe a {{appName}}",
+      title: "Návody pre AI bez cenzúry, testy a blog | {{appName}}",
       description:
-        "Technický blog o next-vibe a {{appName}}. Jednotná architektúra, prísna kontrola TypeScriptu, Vibe Sense a vývoj oboch projektov.",
+        "Návody k AI chatu bez cenzúry, abliterovaným modelom, alternatívam k platformám, API kompatibilnému s OpenAI a open-source vývoju v {{appName}}.",
       category: "Blog",
       imageAlt: "Blog o vývoji next-vibe a {{appName}}",
       keywords:

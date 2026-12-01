@@ -261,9 +261,9 @@ export const translations: typeof enTranslations = {
     keywords:
       "KI-Chat Preise, unzensierte KI Preise, KI pro Nachricht bezahlen, KI-Credits, {{appName}}",
     overview: {
-      title: "Preise: pro Nachricht zahlen, ohne Abo-Zwang | {{appName}}",
+      title: "Unzensierte KI Preise: Gratis-Credits & Pläne | {{appName}}",
       description:
-        "Bis zu {{freeCredits}} Gratis-Credits pro Monat. Pläne ab {{subPrice}} für {{subCredits}} Credits im Monat, bis zu {{maxCredits}}. Ein Guthaben für {{modelCount}} Modelle, vom Mainstream bis unzensiert.",
+        "Bis zu {{freeCredits}} Gratis-Credits im Monat, ohne Karte. Pläne ab {{subPrice}} ({{subCredits}} bis {{maxCredits}} Credits) für {{modelCount}} unzensierte & Top-KI-Modelle.",
     },
     buyCredits: {
       title: "Pläne und Credit-Pakete | {{appName}}",

@@ -2,10 +2,10 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Character AI जैसे ऐप: रोलप्ले के बेहतर विकल्प (2026)",
+    title: "रोलप्ले के लिए अनसेंसर्ड Character.AI विकल्प (2026)",
     category: "AI रोलप्ले",
     description:
-      "रोलप्ले, कहानी और कंपैनियन के लिए Character AI जैसे ऐप की तुलना: Janitor AI, SpicyChat, DreamGen, SillyTavern और {{appName}}। कीमत और फ़िल्टर समझें।",
+      "रोलप्ले और फ़िक्शन के लिए अनसेंसर्ड Character.AI विकल्पों की तुलना: {{appName}}, Janitor AI, SpicyChat, DreamGen और SillyTavern। मेमोरी, नियम और कीमतें।",
     imageAlt: "रोलप्ले और AI कंपैनियन के लिए Character.AI के विकल्प",
     keywords:
       "Character AI alternatives, Character AI जैसे ऐप, Character AI without filter, बिना फ़िल्टर AI रोलप्ले, AI रोलप्ले, हिंदी में AI चैटबॉट, Janitor AI, SillyTavern",

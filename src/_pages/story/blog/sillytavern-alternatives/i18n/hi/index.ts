@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "SillyTavern के विकल्प: बिना सेटअप के रोलप्ले (2026)",
+    title: "बिना सेटअप अनसेंसर्ड SillyTavern विकल्प (2026)",
     description:
-      "SillyTavern फ़्री है, पर Node.js, बैकएंड चाहिए और iPhone पर इंस्टॉल नहीं होता। {{appName}}, RisuAI, Agnaistic, KoboldCpp, Janitor AI, LM Studio की तुलना।",
+      "SillyTavern को Node.js और API बैकएंड चाहिए और iPhone ऐप नहीं है। अनसेंसर्ड विकल्पों की तुलना करें: {{appName}}, RisuAI, Agnaistic, KoboldCpp और Janitor AI।",
     category: "तुलना",
     imageAlt: "SillyTavern के विकल्प, होस्टेड और लोकल, तुलना",
     keywords:

@@ -6,9 +6,9 @@ export const translations = {
   studio: "Media Studio",
   navName: "Studio",
   hub: {
-    metaTitle: "AI Media Studio: images, video, music and voice",
+    metaTitle: "Uncensored AI Media Studio: Image, Video, Voice & Music",
     metaDescription:
-      "Generate images, video clips, music and speech, or transcribe audio. Mainstream and uncensored models side by side. Pay per result.",
+      "Create AI images, video clips, music, speech and transcripts in one studio. Compare uncensored and mainstream models with pay-per-result credits, no lock-in.",
     keywords:
       "AI media studio, uncensored AI image generator, AI video generator, AI music generator, text to speech, speech to text",
     title: "Media Studio",
@@ -133,9 +133,9 @@ export const translations = {
       tab: "Transcribe",
       pitch: "Upload a recording, get clean text back. Download it as a file.",
       title: "Transcribe audio",
-      metaTitle: "AI speech to text: {{appName}}",
+      metaTitle: "AI Audio Transcription Online: Speech to Text | {{appName}}",
       metaDescription:
-        "Upload a recording and get clean text back as a downloadable file. Accurate speech to text models in many languages. Pay per result.",
+        "Upload audio and transcribe speech to clean, downloadable text in dozens of languages. Compare Whisper, Deepgram and other models online. Pay per result.",
       description: "Turn a recording into a transcript you can download.",
       keywords: "speech to text, AI transcription, audio to text",
     },

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Modele abliterowane a bez cenzury: na czym polega różnica",
+    title: "Modele abliterowane a AI bez cenzury: różnice i test",
     description:
-      "Dowiedz się, co abliteracja zmienia w modelu językowym, czym różni się od dostrajania i jak porównać zmodyfikowany model z wersją bazową.",
+      "Co abliteracja usuwa z wag modelu, czym różni się od fine-tuningu bez cenzury i UncensoredLM, oraz gdzie przetestować oba podejścia online za darmo.",
     category: "Przewodnik po modelach",
     imageAlt: "Trzy rodzaje modeli AI bez cenzury, wyjaśnione",
     keywords:

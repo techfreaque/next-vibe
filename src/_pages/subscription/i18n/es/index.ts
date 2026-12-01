@@ -261,9 +261,9 @@ export const translations: typeof enTranslations = {
     keywords:
       "precios de chat con IA, precios de IA sin censura, IA con pago por mensaje, créditos de IA, {{appName}}",
     overview: {
-      title: "Precios: paga por mensaje, sin ataduras | {{appName}}",
+      title: "Precios IA sin censura: créditos gratis | {{appName}}",
       description:
-        "Hasta {{freeCredits}} créditos gratis/mes. Planes desde {{subPrice}} ({{subCredits}} a {{maxCredits}} créditos). Un saldo para {{modelCount}} modelos, de convencionales a sin censura.",
+        "Hasta {{freeCredits}} créditos gratis al mes, sin tarjeta. Planes desde {{subPrice}} ({{subCredits}} a {{maxCredits}} créditos) para {{modelCount}} modelos sin censura y top.",
     },
     buyCredits: {
       title: "Planes y paquetes de créditos | {{appName}}",

@@ -1,9 +1,9 @@
 export const translations = {
   meta: {
-    title: "Character.AI Alternatives for Roleplay (2026)",
+    title: "Uncensored Character.AI Alternatives for Roleplay (2026)",
     category: "AI roleplay",
     description:
-      "Compare Character.AI alternatives for roleplay, fiction and companions, including Janitor AI, SpicyChat, DreamGen, SillyTavern and {{appName}}.",
+      "Compare uncensored Character.AI alternatives for roleplay and fiction: {{appName}}, Janitor AI, SpicyChat, DreamGen and SillyTavern. Memory, rules and prices.",
     imageAlt: "Character.AI alternatives for roleplay and AI companions",
     keywords:
       "Character AI alternatives, Character AI without filter, AI roleplay, Janitor AI, SillyTavern",

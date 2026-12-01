@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatywy dla SillyTavern: roleplay bez setupu (2026)",
+    title: "Alternatywy bez cenzury dla SillyTavern bez instalacji",
     description:
-      "SillyTavern jest darmowy, ale wymaga Node.js i backendu, a na iPhone'a go nie zainstalujesz. Porównaj {{appName}}, RisuAI, Agnaistic, KoboldCpp, Janitor AI.",
+      "SillyTavern wymaga Node.js, backendu API i nie ma aplikacji na iPhone. Porównaj alternatywy bez cenzury: {{appName}}, RisuAI, Agnaistic, KoboldCpp, Janitor.",
     category: "Porównanie",
     imageAlt: "Alternatywy dla SillyTavern, hostowane i lokalne, w porównaniu",
     keywords:

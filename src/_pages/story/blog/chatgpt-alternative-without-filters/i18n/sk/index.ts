@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "ChatGPT bez obmedzení: čo naozaj funguje | {{appName}}",
+    title: "Alternatíva k ChatGPT bez cenzúry online | {{appName}}",
     description:
-      "Existuje ChatGPT bez obmedzení? Nie, ale modely bez cenzúry odpovedia aj tam, kde GPT odmietne. Porovnaj {{appName}}, Venice, NanoGPT a lokálne aplikácie.",
+      "Hľadáš alternatívu k ChatGPT bez cenzúry? Porovnaj abliterované modely a UncensoredLM na {{appName}} s Venice, NanoGPT a lokálnymi appkami. Kredity zadarmo.",
     category: "Príručka",
     imageAlt: "{{appName}}: alternatívy k ChatGPT bez obmedzení",
     keywords:

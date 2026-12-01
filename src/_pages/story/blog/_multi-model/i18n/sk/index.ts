@@ -180,9 +180,9 @@ export const translations: typeof enTranslations = {
   },
   posts: {
     poe: {
-      metaTitle: "Porovnanie 8 alternatív k Poe (2026)",
+      metaTitle: "8 alternatív k Poe (2026): viac modelov a AI bez cenzúry",
       description:
-        "Porovnaj alternatívy k Poe s jedným zostatkom, platbou podľa spotreby alebo vlastnými kľúčmi. Aktuálne ceny, obmedzenia aj možnosti {{appName}}.",
+        "Porovnaj 8 alternatív k Poe pre mainstreamový aj necenzurovaný AI chat: {{appName}}, OpenRouter, NanoGPT, Venice, TypingMind a LibreChat. Ceny a rozdiely.",
       keywords:
         "alternatívy k Poe, náhrada za Poe AI, body Poe, Poe vs. TypingMind, OpenRouter Chat, {{appName}}",
       title: "8 alternatív k Poe pre rôzne rozpočty",
@@ -229,9 +229,9 @@ export const translations: typeof enTranslations = {
       },
     },
     typingMind: {
-      metaTitle: "Porovnanie 8 alternatív k TypingMind (2026)",
+      metaTitle: "8 alternatív k TypingMind (2026): v cloude aj bez cenzúry",
       description:
-        "Porovnaj alternatívy k TypingMind pre vlastné kľúče API, lokálne modely či online čet. Ceny licencií, účtovanie modelov aj možnosti {{appName}}.",
+        "Porovnaj 8 alternatív k TypingMind s vlastnými API kľúčmi alebo jedným účtom pre modely bez cenzúry aj top modely: {{appName}}, LibreChat, Open WebUI, Venice.",
       keywords:
         "alternatívy k TypingMind, TypingMind vs. LibreChat, TypingMind vs. Open WebUI, vlastný kľúč API, {{appName}}",
       title: "8 alternatív k TypingMind pre tvoj AI chat",

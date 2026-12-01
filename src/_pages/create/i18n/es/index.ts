@@ -8,9 +8,9 @@ export const translations: typeof enTranslations = {
   studio: "Media Studio",
   navName: "Studio",
   hub: {
-    metaTitle: "Estudio multimedia IA: imágenes, vídeo, música y voz",
+    metaTitle: "Estudio IA sin censura: imagen, vídeo, voz y música",
     metaDescription:
-      "Genera imágenes, clips de vídeo, música y voz, o transcribe audio. Modelos populares y sin censura, uno al lado del otro. Pagas por resultado.",
+      "Crea imágenes IA, vídeos, música, voz y transcripciones en un solo estudio. Compara modelos sin censura y principales, pagando solo por cada resultado.",
     keywords:
       "estudio multimedia IA, generador de imágenes IA sin censura, generador de vídeo IA, generador de música IA, texto a voz, voz a texto",
     title: "Estudio multimedia",
@@ -138,9 +138,9 @@ export const translations: typeof enTranslations = {
       pitch:
         "Sube una grabación y recibe texto limpio. Descárgalo como archivo.",
       title: "Transcribir audio",
-      metaTitle: "Voz a texto con IA: {{appName}}",
+      metaTitle: "Transcribir audio a texto con IA online | {{appName}}",
       metaDescription:
-        "Sube una grabación y recibe un texto limpio listo para descargar. Modelos de transcripción precisos en muchos idiomas. Pagas por resultado.",
+        "Sube tu audio y transcribe voz a texto limpio y descargable en decenas de idiomas. Compara modelos rápidos como Whisper y Deepgram online, pago por uso.",
       description:
         "Convierte una grabación en una transcripción que puedes descargar.",
       keywords: "voz a texto, transcripción IA, audio a texto",

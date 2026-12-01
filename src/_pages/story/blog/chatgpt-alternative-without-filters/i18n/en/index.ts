@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "ChatGPT Without Restrictions: What Works | {{appName}}",
+    title: "Uncensored ChatGPT Alternatives That Work | {{appName}}",
     description:
-      "Is there a ChatGPT without restrictions? No, but uncensored models answer what GPT refuses. Compare {{appName}}, Venice, NanoGPT and local apps.",
+      "Need an uncensored ChatGPT alternative? Compare abliterated models and UncensoredLM on {{appName}} with Venice, NanoGPT and local apps. Free credits.",
     category: "Guide",
     imageAlt: "{{appName}}: ChatGPT alternatives without restrictions",
     keywords:

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Mit next-vibe bauen: {{appName}}",
+    title: "Open-Source-KI-Apps bauen mit next-vibe | {{appName}}",
     category: "Entwickler",
     description:
       "next-vibe macht aus jedem Endpoint zugleich Webformular, CLI-Befehl, MCP-Tool, nativen Screen und KI-Skill. Automatisiere alles, was ein Mensch am Computer tut.",

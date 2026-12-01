@@ -471,7 +471,7 @@ export const translations = {
   },
   hub: {
     meta: {
-      title: "Best Uncensored AI Platforms 2026: Honest Comparison",
+      title: "Best Uncensored AI 2026: {{count}} Platforms & APIs Compared",
       category: "Comparison",
       description:
         "{{count}} uncensored AI platforms compared: Venice, NanoGPT, Janitor AI, FreedomGPT, Kindroid, local models and more. Prices, filters, privacy, API. Sources cited.",

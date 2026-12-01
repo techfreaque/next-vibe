@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Gab AI के विकल्प: अनसेंसर्ड AI चैट की तुलना (2026)",
+    title: "Gab AI विकल्प (2026): अनसेंसर्ड AI चैट और Arya तुलना",
     description:
-      "Gab AI और Arya की तुलना {{appName}}, Grok, Perplexity, Venice और लोकल AI से करें। राजनीतिक रिसर्च, प्राइवेट चैट या क्रिएटिव काम के लिए सही विकल्प चुनें।",
+      "Gab AI और Arya की तुलना {{appName}}, Venice, Grok, Perplexity और लोकल AI से करें। एडल्ट नियम, प्राइवेसी, API, कीमतें और फ़्री टियर की जाँच करें।",
     category: "तुलना",
     imageAlt: "Gab AI के विकल्प, आमने-सामने तुलना",
     keywords:

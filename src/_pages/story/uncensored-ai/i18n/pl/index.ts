@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "AI bez cenzury: modele, które odpowiadają, w przeglądarce",
-  metaTitle: "AI bez cenzury: czat, który odpowiada, gratis | {{appName}}",
+  metaTitle: "Czat AI bez cenzury online: za darmo | {{appName}}",
   description:
-    "Czat AI bez cenzury i bez rejestracji. Modele abliterowane i niecenzurowane w przeglądarce, darmowe kredyty dla gości. Porównaj koszty i pisz od razu.",
+    "Czat AI bez cenzury w przeglądarce bez rejestracji i z darmowymi kredytami. Wybierz modele abliterowane lub UncensoredLM, sprawdź ceny i zacznij od razu.",
   keywords:
     "AI bez cenzury, czat AI bez cenzury, ChatGPT bez cenzury, AI bez ograniczeń, AI bez filtrów, nieocenzurowana AI, sztuczna inteligencja bez cenzury, abliterowana AI",
   intro:

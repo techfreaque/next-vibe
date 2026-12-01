@@ -1,9 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Janitor AI Alternativen fürs Rollenspiel: Gedächtnis, Preise",
+  title: "Unzensierte Janitor-AI-Alternativen: Gedächtnis & Preise",
   description:
-    "Elf Alternativen für alle, deren Bot den Faden verliert oder ungefragt ihre Rolle übernimmt. Mit Preisen für Charakterchats, Lorebücher und KI-Begleiter.",
+    "11 unzensierte Janitor-AI-Alternativen für lange Rollenspiele: Gedächtnis, Lorebooks und Preise bei SillyTavern, Chub, SpicyChat, Venice und mehr.",
   keywords:
     "Janitor AI Alternativen, KI-Rollenspiel kostenlos, Charakterkarten, KI-Begleiter",
   category: "Vergleich",

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Costruisci con next-vibe: {{appName}}",
+    title: "Crea app IA open source con next-vibe | {{appName}}",
     category: "Sviluppatori",
     description:
       "next-vibe trasforma ogni endpoint in modulo web, comando CLI, strumento MCP, schermata nativa e skill per l'IA. Automatizza tutto il lavoro al computer.",

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "FreedomGPT के विकल्प: अनसेंसर्ड AI ऐप्स की तुलना (2026)",
+    title: "FreedomGPT विकल्प (2026): अनसेंसर्ड AI ऐप्स की तुलना",
     description:
-      "होस्टेड चैट के लिए FreedomGPT की तुलना {{appName}}, Venice और Poe से करें, ऑफ़लाइन के लिए LM Studio, Ollama और Jan से। दाम, फ़िल्टर, प्राइवेसी देखें।",
+      "बेहतर FreedomGPT विकल्पों की तुलना: {{appName}}, Venice, NanoGPT और ऑफ़लाइन ऐप Ollama व LM Studio। असली कीमतें, एब्लिटरेटेड मॉडल, API और प्राइवेसी।",
     category: "तुलना",
     imageAlt: "FreedomGPT के विकल्प, आमने-सामने तुलना",
     keywords:

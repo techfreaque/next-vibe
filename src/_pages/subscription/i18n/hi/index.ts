@@ -256,9 +256,9 @@ export const translations: typeof enTranslations = {
     keywords:
       "AI चैट प्राइसिंग, अनसेंसर्ड AI कीमत, प्रति मैसेज AI, AI क्रेडिट, सस्ता AI चैट, {{appName}}",
     overview: {
-      title: "AI चैट प्राइसिंग: प्रति मैसेज पेमेंट | {{appName}}",
+      title: "अनसेंसर्ड AI प्राइसिंग: फ़्री क्रेडिट | {{appName}}",
       description:
-        "हर महीने {{freeCredits}} तक फ़्री क्रेडिट। {{subPrice}} से प्लान, हर महीने {{subCredits}} से {{maxCredits}} क्रेडिट। {{modelCount}} मॉडल, मेनस्ट्रीम से अनसेंसर्ड तक, बिना लॉक-इन।",
+        "बिना कार्ड हर महीने {{freeCredits}} तक फ़्री क्रेडिट। {{subPrice}} से प्लान ({{subCredits}} से {{maxCredits}} क्रेडिट) {{modelCount}} अनसेंसर्ड और टॉप AI मॉडल के लिए एक ही बैलेंस।",
     },
     buyCredits: {
       title: "AI प्लान और क्रेडिट पैक | {{appName}}",

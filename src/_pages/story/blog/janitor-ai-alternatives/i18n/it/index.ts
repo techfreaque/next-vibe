@@ -1,9 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Alternative a Janitor AI: gioco di ruolo, memoria, prezzi",
+  title: "Alternative senza censura a Janitor AI: memoria e prezzi",
   description:
-    "Undici modi per continuare a scrivere quando Janitor AI non va, perde il filo o parla al posto tuo. Confronta chat gratis, schede personaggio e abbonamenti.",
+    "Confronta 11 alternative senza censura a Janitor AI per roleplay lunghi: memoria, lorebook e prezzi su SillyTavern, Chub, SpicyChat, Venice e altri.",
   keywords:
     "alternative a Janitor AI, gioco di ruolo con IA gratis, schede personaggio, compagni virtuali",
   category: "Confronto",

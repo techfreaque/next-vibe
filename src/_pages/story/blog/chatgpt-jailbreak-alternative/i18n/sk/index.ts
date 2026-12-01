@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "ChatGPT jailbreak nefunguje? Skús toto | {{appName}}",
+    title: "Alternatíva k jailbreaku ChatGPT: AI bez cenzúry",
     description:
-      "Porovnaj alternatívy k jailbreakom v ChatGPT, od {{appName}} a Venice po LM Studio a Ollama. Pozri si výber modelov, súkromie a ceny.",
+      "Zabudni na nefunkčné jailbreaky ChatGPT. Používaj modely bez cenzúry a abliterované online na {{appName}} či Venice, alebo lokálne v Ollama či LM Studio.",
     category: "Sprievodca modelmi",
     imageAlt: "Porovnanie jailbreakov v ChatGPT s modelmi bez cenzúry",
     keywords:

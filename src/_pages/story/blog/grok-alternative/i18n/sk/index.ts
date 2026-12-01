@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatívy ku Groku s miernejšími filtrami | {{appName}}",
+    title: "Alternatívy ku Groku: chat bez cenzúry a web | {{appName}}",
     description:
-      "Porovnaj Grok s {{appName}}, Perplexity, Gemini, Venice a lokálnymi aplikáciami na vyhľadávanie, tvorbu médií a čet s menším počtom odmietnutí.",
+      "Alternatívy ku Groku na vyhľadávanie, médiá a chat s menej odmietnutiami: modely bez cenzúry na {{appName}} a Venice, plus Perplexity, Gemini a lokálne appky.",
     category: "Porovnanie",
     imageAlt: "Grok v porovnaní s modelmi bez cenzúry",
     keywords:

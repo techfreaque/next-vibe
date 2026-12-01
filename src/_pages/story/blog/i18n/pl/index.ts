@@ -6,9 +6,9 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Dogłębne analizy architektury, decyzji i pomysłów stojących za next-vibe i {{appName}}.",
     meta: {
-      title: "Dziennik prac: next-vibe i {{appName}}",
+      title: "Poradniki AI bez cenzury, testy i blog | {{appName}}",
       description:
-        "Analizy techniczne, porównania niecenzurowanych modeli AI oraz decyzje architektoniczne stojące za next-vibe i {{appName}}.",
+        "Poradniki o czacie AI bez cenzury, modelach abliterowanych, alternatywach dla platform, API zgodnym z OpenAI i inżynierii open source {{appName}}.",
       category: "Blog",
       imageAlt: "next-vibe & {{appName}} Blog",
       keywords:

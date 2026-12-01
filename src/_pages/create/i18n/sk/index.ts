@@ -8,9 +8,9 @@ export const translations: typeof enTranslations = {
   studio: "Media Studio",
   navName: "Štúdio",
   hub: {
-    metaTitle: "AI Media Studio: obrázky, video, hudba a hlas",
+    metaTitle: "AI Media Studio bez cenzúry: obraz, video, hlas a hudba",
     metaDescription:
-      "Vytváraj obrázky, videá, hudbu aj hovorené slovo alebo prepíš zvuk na text. Vyber si bežný či necenzurovaný model. Platíš za výsledok.",
+      "Vytváraj AI obrázky, videá, hudbu, hlas aj prepisy zvuku v jednom štúdiu. Porovnaj modely bez cenzúry a mainstreamové modely s platbou iba za výsledok.",
     keywords:
       "multimediálne štúdio AI, necenzurovaný generátor obrázkov, generovanie videa pomocou AI, tvorba hudby s AI, prevod textu na reč, prepis reči",
     title: "Media Studio",
@@ -139,9 +139,9 @@ export const translations: typeof enTranslations = {
       pitch:
         "Nahraj zvuk a získaj prehľadný prepis. Môžeš si ho stiahnuť ako súbor.",
       title: "Prepísať nahrávku",
-      metaTitle: "Prepis reči pomocou AI | {{appName}}",
+      metaTitle: "AI prepis audia na text online | {{appName}}",
       metaDescription:
-        "Nahraj zvukový súbor a stiahni si hotový prepis. K dispozícii máš presné modely na rozpoznávanie reči v mnohých jazykoch. Platíš za výsledok.",
+        "Nahraj zvuk a prepíš reč na čistý text na stiahnutie v desiatkach jazykov. Porovnaj modely Whisper a Deepgram online a plať iba za hotový výsledok.",
       description: "Premeň nahrávku na prepis a stiahni si ho.",
       keywords:
         "prepis reči, automatický prepis pomocou AI, prevod zvuku na text",

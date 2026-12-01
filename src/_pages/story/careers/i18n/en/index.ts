@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "Build with next-vibe: {{appName}}",
+    title: "Build Open-Source AI Apps with next-vibe | {{appName}}",
     category: "Developers",
     description:
       "next-vibe turns any endpoint into a web form, CLI command, MCP tool, native screen and AI-callable skill at once. Automate anything a human does on a computer.",

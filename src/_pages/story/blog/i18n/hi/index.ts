@@ -6,9 +6,9 @@ export const translations: typeof enTranslations = {
     subtitle:
       "{{appName}} और next-vibe कैसे बने। आर्किटेक्चर के फ़ैसले, बंद गलियाँ, और वो बातें जो आख़िर में सबसे ज़रूरी निकलीं।",
     meta: {
-      title: "AI ब्लॉग: अनसेंसर्ड AI गाइड | next-vibe और {{appName}}",
+      title: "अनसेंसर्ड AI गाइड, मॉडल तुलना और ब्लॉग | {{appName}}",
       description:
-        "अनसेंसर्ड AI चैट, मॉडल तुलना और next-vibe व {{appName}} की इंजीनियरिंग। यूनिफ़ाइड आर्किटेक्चर, TypeScript, Vibe Sense और दोनों को बनाने की कहानी।",
+        "{{appName}} से अनसेंसर्ड AI चैट, एब्लिटरेटेड मॉडल, प्लेटफॉर्म विकल्प, OpenAI-संगत API और ओपन-सोर्स इंजीनियरिंग पर सीधे गाइड और तुलनाएँ।",
       category: "ब्लॉग",
       imageAlt: "next-vibe और {{appName}} बिल्ड लॉग",
       keywords:

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Grok के विकल्प: कम फ़िल्टर, वही चैट | {{appName}}",
+    title: "Grok के विकल्प: अनसेंसर्ड चैट और वेब सर्च | {{appName}}",
     description:
-      "वेब रिसर्च, मीडिया और कम इनकार वाली चैट के लिए Grok जैसे AI की तुलना। देखें {{appName}}, Perplexity, Gemini, Venice और लोकल ऐप कहाँ फ़िट होते हैं।",
+      "वेब सर्च, मीडिया और कम इनकार वाली चैट के लिए Grok के विकल्प: {{appName}} और Venice पर अनसेंसर्ड मॉडल, साथ में Perplexity, Gemini और लोकल ऐप।",
     category: "तुलना",
     imageAlt: "Grok के साथ अनसेंसर्ड Grok विकल्प",
     keywords:

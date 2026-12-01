@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "बिना पाबंदी वाला ChatGPT: क्या काम करता है | {{appName}}",
+    title: "अनसेंसर्ड ChatGPT विकल्प: असली मॉडल ऑनलाइन | {{appName}}",
     description:
-      "क्या कोई बिना पाबंदी वाला ChatGPT है? नहीं, पर अनसेंसर्ड मॉडल वो जवाब देते हैं जो GPT मना करता है। {{appName}}, Venice, NanoGPT और लोकल ऐप की तुलना।",
+      "अनसेंसर्ड ChatGPT विकल्प खोज रहे हैं? {{appName}} के एब्लिटरेटेड मॉडल और UncensoredLM की तुलना Venice, NanoGPT और लोकल ऐप से करें। फ़्री क्रेडिट से शुरू करें।",
     category: "गाइड",
     imageAlt: "{{appName}}: बिना पाबंदी वाले ChatGPT विकल्प",
     keywords:

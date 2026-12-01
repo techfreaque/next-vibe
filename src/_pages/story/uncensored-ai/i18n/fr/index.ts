@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   title: "IA sans censure : des modèles qui répondent, dans votre navigateur",
-  metaTitle: "Chat IA sans censure en ligne, gratuit | {{appName}}",
+  metaTitle: "Chat IA sans censure en ligne : gratuit | {{appName}}",
   description:
-    "IA non censurée, sans inscription. Modèles abliterated et vraiment non censurés dans le navigateur, crédits offerts aux invités. Comparez les coûts.",
+    "Chat IA sans censure dans votre navigateur, sans inscription et avec crédits gratuits. Choisissez un modèle ablitéré ou UncensoredLM et commencez aussitôt.",
   keywords:
     "IA sans censure, IA non censurée, chat IA sans filtre, ChatGPT sans filtre, IA sans filtre gratuit, chatbot sans censure, IA sans limite, IA abliterated",
   intro:

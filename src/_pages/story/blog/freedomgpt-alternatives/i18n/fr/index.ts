@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatives à FreedomGPT : IA sans censure comparées (2026)",
+    title: "Alternatives à FreedomGPT (2026) : IA sans censure",
     description:
-      "Comparez FreedomGPT à {{appName}}, Venice et Poe en ligne, ou à LM Studio, Ollama et Jan hors ligne. Tarifs, filtres et confidentialité.",
+      "Les meilleures alternatives à FreedomGPT comparées : {{appName}}, Venice, NanoGPT et apps locales Ollama et LM Studio. Prix réels, modèles ablitérés et API.",
     category: "Comparatif",
     imageAlt: "Alternatives à FreedomGPT comparées côte à côte",
     keywords:

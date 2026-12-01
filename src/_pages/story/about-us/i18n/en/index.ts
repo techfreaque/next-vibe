@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "About Us: {{appName}}",
+    title: "About {{appName}}: Uncensored AI Chat & Open Source",
     category: "About",
     description:
       "Meet the team behind {{appName}}. Open-source, privacy-first uncensored AI chat with mainstream and abliterated models where you pick the filter.",

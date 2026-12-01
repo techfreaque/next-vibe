@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Bestes unzensiertes LLM 2026 nach Aufgabe | {{appName}}",
+    title: "Bestes unzensiertes LLM 2026: abliteriert & NSFW",
     description:
-      "Das beste unzensierte LLM für Analyse, Coding, NSFW-Fiktion und Gegenpositionen. GLM 5.3 Uncensored gegen DeepSeek V4.1 Flash Uncensored, Live-Preise.",
+      "Die besten unzensierten LLMs online für Analyse, Code, NSFW-Fiktion und kontroverse Fragen: GLM 5.3, DeepSeek V4.1 Flash und UncensoredLM. Gratis testen.",
     category: "Modell-Guide",
     imageAlt: "Die besten unzensierten LLMs, sortiert nach Aufgabe",
     keywords:

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Neue Modelle, neue unzensierte Anbieter: {{appName}}",
+    title: "Neue unzensierte KI-Modelle & Anbieter | {{appName}}",
     description:
-      "Claude 5.5, GPT-6, Gemini 4 Argon, Grok 4.7 und frische offene Modelle. Dazu NanoGPT, ein größeres Venice-Angebot und die ersten unzensierten Bildmodelle.",
+      "Claude 5.5, GPT-6, Gemini 4, Grok und neue unzensierte Modelle über NanoGPT und Venice plus unzensierte Bildgenerierung auf {{appName}}. Gratis testen.",
     category: "Modell-Update",
     imageAlt: "{{appName}} Modell-Update: November 2026",
     keywords:

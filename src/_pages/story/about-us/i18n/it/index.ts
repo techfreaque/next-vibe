@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Informazioni su di noi: {{appName}}",
+    title: "Chi siamo: {{appName}}, chat IA senza censura",
     category: "Chi siamo",
     description:
       "Scopri il team di {{appName}}: piattaforma open source per chat IA senza censura con modelli tradizionali e abliterated. Scegli tu il filtro.",

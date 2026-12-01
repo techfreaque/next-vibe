@@ -1,9 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Alternatívy k Janitor AI: hranie rolí, pamäť a ceny",
+  title: "Alternatívy bez cenzúry k Janitor AI: pamäť a ceny (2026)",
   description:
-    "Jedenásť možností, ako pokračovať, keď Janitor AI vypadne, zabudne dej alebo hovorí za tvoju postavu. Bezplatný čet, lorebooky, modely a plány.",
+    "Porovnaj 11 alternatív bez cenzúry k Janitor AI na dlhý roleplay: pamäť, lorebooky a ceny v SillyTavern, Chub, SpicyChat, Venice a ďalších.",
   keywords:
     "alternatívy k Janitor AI, služby podobné Janitor AI, bezplatné hranie rolí s AI, karty postáv, virtuálni spoločníci",
   category: "Porovnanie",

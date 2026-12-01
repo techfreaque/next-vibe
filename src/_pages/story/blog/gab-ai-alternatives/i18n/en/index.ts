@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Gab AI Alternatives: Uncensored AI Chats Compared (2026)",
+    title: "Gab AI Alternatives (2026): Uncensored AI Chat & Arya",
     description:
-      "Compare Gab AI and Arya with {{appName}}, Grok, Perplexity, Venice and local AI. Check which options suit political research, private chat or creative work.",
+      "Compare Gab AI and Arya with {{appName}}, Venice, Grok, Perplexity and local AI: adult content rules, political bias, privacy, API and free tiers.",
     category: "Comparison",
     imageAlt: "Gab AI alternatives, compared side by side",
     keywords:

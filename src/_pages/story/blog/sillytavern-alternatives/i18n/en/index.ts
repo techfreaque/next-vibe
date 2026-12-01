@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "SillyTavern Alternatives: Roleplay Without the Setup (2026)",
+    title: "Uncensored SillyTavern Alternatives: No Setup (2026)",
     description:
-      "SillyTavern is free but needs Node.js, a backend and no iPhone install. Compare {{appName}}, RisuAI, Agnaistic, KoboldCpp, Janitor AI, LM Studio and more.",
+      "SillyTavern needs Node.js, an API backend and has no iPhone app. Compare uncensored alternatives: {{appName}}, RisuAI, Agnaistic, KoboldCpp and Janitor AI.",
     category: "Comparison",
     imageAlt: "SillyTavern alternatives, hosted and local, compared",
     keywords:

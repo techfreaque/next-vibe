@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "Best Uncensored LLM 2026: Picked by Job | {{appName}}",
+    title: "Best Uncensored LLM 2026: Abliterated & NSFW Models",
     description:
-      "The best uncensored LLM for reasoning, chat, coding, NSFW fiction and contrary views. GLM 5.3 Uncensored vs DeepSeek V4.1 Flash Uncensored, live prices.",
+      "Compare the best uncensored LLMs online for reasoning, coding, NSFW fiction and contrary views: GLM 5.3, DeepSeek V4.1 Flash and UncensoredLM. Try free.",
     category: "Model Guide",
     imageAlt: "The best uncensored LLMs, ranked by job",
     keywords:

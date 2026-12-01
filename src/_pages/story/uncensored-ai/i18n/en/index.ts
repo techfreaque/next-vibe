@@ -1,8 +1,8 @@
 export const translations = {
   title: "Uncensored AI: models that answer, in your browser",
-  metaTitle: "Uncensored AI: models that answer, no sign-up | {{appName}}",
+  metaTitle: "Uncensored AI Chat Online: Free, No Sign-Up | {{appName}}",
   description:
-    "Try an uncensored AI chatbot in your browser with free guest credits. Compare models by context window and estimated cost, or start chatting right away.",
+    "Uncensored AI chat in your browser with free guest credits and no sign-up. Pick abliterated models or UncensoredLM, compare per-message costs and start now.",
   keywords:
     "uncensored AI, uncensored AI chat, unfiltered AI chat, AI without filters, ChatGPT without filters, uncensored chatbot, abliterated AI, AI without restrictions",
   intro:

@@ -1,9 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Alternatywy dla Janitor AI do roleplayu: pamięć i ceny",
+  title: "Alternatywy bez cenzury dla Janitor AI: pamięć i ceny",
   description:
-    "Jedenaście miejsc do pisania, gdy Janitor AI nie działa, gubi wątek albo dopisuje kwestie twojej postaci. Porównaj darmowe czaty, pamięć świata i ceny.",
+    "Porównaj 11 alternatyw bez cenzury dla Janitor AI do długiego roleplayu: pamięć, lorebooki i ceny w SillyTavern, Chub, SpicyChat, Venice i innych.",
   keywords:
     "alternatywy dla Janitor AI, darmowy roleplay AI, karty postaci, towarzysz AI",
   category: "Porównanie",

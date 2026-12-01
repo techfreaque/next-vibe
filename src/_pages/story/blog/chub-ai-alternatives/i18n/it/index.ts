@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternative a Chub AI: personaggi, lorebook e prezzi (2026)",
+    title: "Alternative senza censura a Chub AI: carte e prezzi",
     description:
-      "Chub AI accetta solo crypto e limita la chat gratis. Confronta {{appName}}, Janitor AI, SillyTavern, RisuAI, SpicyChat, CrushOn: prezzo, filtri, memoria.",
+      "Chub AI accetta solo crypto e limita la chat gratis. Confronta le alternative senza censura per personaggi: {{appName}}, Janitor AI, SillyTavern e SpicyChat.",
     category: "Confronto",
     imageAlt:
       "Le alternative a Chub AI per il gioco di ruolo con personaggi, a confronto",

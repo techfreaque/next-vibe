@@ -8,9 +8,9 @@ export const translations: typeof enTranslations = {
   studio: "Studio multimediów",
   navName: "Studio",
   hub: {
-    metaTitle: "Studio mediów AI: obrazy, wideo, muzyka i głos",
+    metaTitle: "Studio AI bez cenzury: obrazy, wideo, głos i muzyka",
     metaDescription:
-      "Generuj obrazy, klipy wideo, muzykę i mowę albo transkrybuj nagrania. Popularne i nieocenzurowane modele obok siebie. Płacisz za wynik.",
+      "Twórz obrazy AI, wideo, muzykę, lektora i transkrypcje w jednym studiu. Porównuj modele bez cenzury i mainstreamowe, płacąc tylko za gotowy wynik.",
     keywords:
       "studio mediów AI, nieocenzurowany generator obrazów AI, generator wideo AI, generator muzyki AI, tekst na mowę, mowa na tekst",
     title: "Studio mediów",
@@ -136,9 +136,9 @@ export const translations: typeof enTranslations = {
       tab: "Tekst",
       pitch: "Wgraj nagranie, odbierz czysty tekst. Pobierz go jako plik.",
       title: "Przepisz nagranie",
-      metaTitle: "Transkrypcja AI: {{appName}}",
+      metaTitle: "Transkrypcja audio AI online: mowa na tekst | {{appName}}",
       metaDescription:
-        "Wgraj nagranie i odbierz czysty tekst gotowy do pobrania. Dokładne modele zamiany mowy na tekst w wielu językach. Płacisz za wynik.",
+        "Wgraj nagranie i zamień mowę na czysty tekst do pobrania w kilkudziesięciu językach. Porównaj modele Whisper i Deepgram online, płać tylko za wynik.",
       description: "Zamień nagranie w tekst gotowy do pobrania.",
       keywords: "mowa na tekst, transkrypcja AI, audio na tekst",
     },

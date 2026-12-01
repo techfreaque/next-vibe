@@ -475,7 +475,8 @@ export const translations: typeof enTranslations = {
   },
   hub: {
     meta: {
-      title: "Najlepsze AI bez cenzury 2026: uczciwe porównanie",
+      title:
+        "Najlepsze AI bez cenzury 2026: {{count}} platform i API porównane",
       category: "Porównanie",
       description:
         "{{count}} platform AI bez cenzury w porównaniu: Venice, NanoGPT, Janitor AI, FreedomGPT, Kindroid, modele lokalne. Ceny, filtry, prywatność, API. Ze źródłami.",

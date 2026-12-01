@@ -262,9 +262,9 @@ export const translations: typeof enTranslations = {
     keywords:
       "tarifs chat IA, tarifs IA non censurée, IA payée au message, crédits IA, {{appName}}",
     overview: {
-      title: "Tarifs : payez au message, sans engagement | {{appName}}",
+      title: "Tarifs IA sans censure : crédits gratuits | {{appName}}",
       description:
-        "Jusqu'à {{freeCredits}} crédits gratuits/mois. Formules dès {{subPrice}} ({{subCredits}} à {{maxCredits}} crédits). Un solde pour {{modelCount}} modèles, des classiques aux non censurés.",
+        "Jusqu'à {{freeCredits}} crédits gratuits par mois, sans carte. Forfaits dès {{subPrice}} ({{subCredits}} à {{maxCredits}} crédits) pour {{modelCount}} modèles IA, classiques et sans censure.",
     },
     buyCredits: {
       title: "Formules et packs de crédits | {{appName}}",
