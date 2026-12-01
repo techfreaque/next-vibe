@@ -1729,10 +1729,12 @@ export class ServerStartRepository {
     // start). The pulse, watchdog and alert runners must still run then, since
     // they are what detects and reports exactly that.
     if (runTasks && runNext) {
-      const fallbackTimer = setTimeout(() => {
+      void waitForTimer(TASK_RUNNER_FALLBACK_START_MS, undefined, {
+        ref: false,
+      }).then(() => {
         startTasksAndWarmup(0);
-      }, TASK_RUNNER_FALLBACK_START_MS);
-      fallbackTimer.unref();
+        return undefined;
+      });
     }
 
     // Start Next.js / TanStack and wait forever
