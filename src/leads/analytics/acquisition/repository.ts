@@ -15,6 +15,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type {
   BreakdownRow,
@@ -567,17 +568,25 @@ export class AcquisitionReportRepository {
     logger: EndpointLogger,
   ): Promise<ResponseType<AcquisitionReportResponseOutput>> {
     const dimension = data.dimension ?? LeadDimension.CHANNEL;
-    let failedPhase: string | undefined;
+    const reportStartedAt = performance.now();
+    let failedQuery: { phase: string; elapsedMs: number } | undefined;
     const reportQuery = <T>(
       phase: "window" | "core" | "breakdown" | "agents" | "coverage",
       query: Promise<T>,
-    ): Promise<T> =>
-      query.catch((error) => {
-        failedPhase ??= phase;
+    ): Promise<T> => {
+      const queryStartedAt = performance.now();
+      return query.catch((error) => {
+        failedQuery ??= {
+          phase,
+          elapsedMs: Math.round(performance.now() - queryStartedAt),
+        };
         return Promise.reject(error);
       });
+    };
+    let reportWindow: AnalyticsWindow | undefined;
     try {
       const win = await reportQuery("window", resolveLeadWindow(data));
+      reportWindow = win;
       const coreQuery = reportQuery("core", computeAcquisitionCore(win, data));
       const breakdownQuery = reportQuery(
         "breakdown",
@@ -609,9 +618,17 @@ export class AcquisitionReportRepository {
         coverage: dataCoverage,
       });
     } catch (error) {
-      logger.error("Acquisition report failed", parseError(error), {
-        queryPhase: failedPhase ?? "window",
+      logger.error("Acquisition report failed", {
+        ...databaseFailureDiagnostics(parseError(error)),
+        queryPhase: failedQuery?.phase ?? "window",
+        queryElapsedMs: failedQuery?.elapsedMs,
+        reportElapsedMs: Math.round(performance.now() - reportStartedAt),
         dimension,
+        queryDimension:
+          failedQuery?.phase === "agents" ? LeadDimension.BOT_FAMILY : dimension,
+        range: reportWindow?.range ?? data.range,
+        bucketCount: reportWindow?.buckets.length,
+        hasSegmentFilters: hasSegmentFilters(data),
       });
       return fail({
         message: t("get.errors.server.title"),
