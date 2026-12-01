@@ -7,6 +7,8 @@
 
 /* eslint-disable prettier/prettier */
 
+import { setImmediate as waitForImmediate } from "node:timers/promises";
+
 import {
   lazyResolveChannel,
   userChannelResolver,
@@ -16,7 +18,7 @@ import {
 /**
  * Returns every endpoint that exposes a client-subscribable WebSocket channel.
  *
- * Definition modules are imported eagerly (lightweight, side-effect-free) to
+ * Definition modules load in batches separated by an event-loop turn to
  * read the endpoint object (path + allowedRoles). Route modules are imported
  * lazily via lazyResolveChannel — only when a channel match needs resource-level
  * authorization — to avoid circular init errors in the production bundle.
@@ -27,47 +29,72 @@ export async function getGeneratedWsEndpoints(): Promise<WsChannelEntry[]> {
     vibe_agent_ai_stream_run_POSTDef,
     vibe_agent_chat_folder_contents_rootFolderId_GETDef,
     vibe_agent_chat_threads_GETDef,
-    vibe_agent_chat_threads_POSTDef,
-    vibe_agent_chat_threads_threadId_DELETEDef,
-    vibe_agent_chat_threads_threadId_messages_GETDef,
-    vibe_agent_chat_threads_threadId_PATCHDef,
-    vibe_agent_skills_create_POSTDef,
-    vibe_agent_skills_favorites_create_POSTDef,
-    vibe_agent_skills_favorites_delete_batch_POSTDef,
-    vibe_agent_skills_favorites_GETDef,
-    vibe_agent_skills_favorites_id_DELETEDef,
-    vibe_agent_skills_favorites_id_PATCHDef,
-    vibe_agent_skills_favorites_reorder_POSTDef,
-    vibe_agent_skills_id_DELETEDef,
-    vibe_agent_skills_id_PATCHDef,
-    vibe_agent_skills_id_publish_PATCHDef,
-    vibe_agent_skills_id_vote_POSTDef,
-    vibe_core_generators_POSTDef,
-    vibe_realtime_remote_event_bridge_POSTDef,
-    vibe_tasks_cron_queue_GETDef,
-    vibe_tasks_cron_tasks_GETDef,
-    vibe_tooling_check_POSTDef,
   ] = await Promise.all([
     import("@/credits/definition"),
     import("@/vibe/agent/ai-stream/run/definition"),
     import("@/vibe/agent/chat/folder-contents/[rootFolderId]/definition"),
     import("@/vibe/agent/chat/threads/definition"),
+  ]);
+  await waitForImmediate();
+
+  const [
+    vibe_agent_chat_threads_POSTDef,
+    vibe_agent_chat_threads_threadId_DELETEDef,
+    vibe_agent_chat_threads_threadId_messages_GETDef,
+    vibe_agent_chat_threads_threadId_PATCHDef,
+  ] = await Promise.all([
     import("@/vibe/agent/chat/threads/definition"),
     import("@/vibe/agent/chat/threads/[threadId]/definition"),
     import("@/vibe/agent/chat/threads/[threadId]/messages/definition"),
     import("@/vibe/agent/chat/threads/[threadId]/definition"),
+  ]);
+  await waitForImmediate();
+
+  const [
+    vibe_agent_skills_create_POSTDef,
+    vibe_agent_skills_favorites_create_POSTDef,
+    vibe_agent_skills_favorites_delete_batch_POSTDef,
+    vibe_agent_skills_favorites_GETDef,
+  ] = await Promise.all([
     import("@/vibe/agent/skills/create/definition"),
     import("@/vibe/agent/skills/favorites/create/definition"),
     import("@/vibe/agent/skills/favorites/delete-batch/definition"),
     import("@/vibe/agent/skills/favorites/definition"),
+  ]);
+  await waitForImmediate();
+
+  const [
+    vibe_agent_skills_favorites_id_DELETEDef,
+    vibe_agent_skills_favorites_id_PATCHDef,
+    vibe_agent_skills_favorites_reorder_POSTDef,
+    vibe_agent_skills_id_DELETEDef,
+  ] = await Promise.all([
     import("@/vibe/agent/skills/favorites/[id]/definition"),
     import("@/vibe/agent/skills/favorites/[id]/definition"),
     import("@/vibe/agent/skills/favorites/reorder/definition"),
     import("@/vibe/agent/skills/[id]/definition"),
+  ]);
+  await waitForImmediate();
+
+  const [
+    vibe_agent_skills_id_PATCHDef,
+    vibe_agent_skills_id_publish_PATCHDef,
+    vibe_agent_skills_id_vote_POSTDef,
+    vibe_core_generators_POSTDef,
+  ] = await Promise.all([
     import("@/vibe/agent/skills/[id]/definition"),
     import("@/vibe/agent/skills/[id]/publish/definition"),
     import("@/vibe/agent/skills/[id]/vote/definition"),
     import("@/vibe/core/generators/definition"),
+  ]);
+  await waitForImmediate();
+
+  const [
+    vibe_realtime_remote_event_bridge_POSTDef,
+    vibe_tasks_cron_queue_GETDef,
+    vibe_tasks_cron_tasks_GETDef,
+    vibe_tooling_check_POSTDef,
+  ] = await Promise.all([
     import("@/vibe/realtime/remote-event-bridge/definition"),
     import("@/vibe/tasks/cron/queue/definition"),
     import("@/vibe/tasks/cron/tasks/definition"),

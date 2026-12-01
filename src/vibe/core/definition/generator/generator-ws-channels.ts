@@ -39,6 +39,7 @@ import { parseError } from "../../utils/parse-error";
  */
 const ENDPOINT_BASE_MODULE = `${VIBE_DIR}/core/definition/endpoint-base.ts`;
 const WS_CHANNEL_REGISTRY_MODULE = `${VIBE_DIR}/realtime/server/ws-channel-registry.ts`;
+const WS_DEFINITION_IMPORT_BATCH_SIZE = 4;
 
 /**
  * Outcome of the realtime generation pass. `failed` carries the aggregated
@@ -507,13 +508,33 @@ ${entries}
       "Channels found": channelCount,
     });
 
-    // Eager definition imports — collected into the Promise.all destructure.
-    const eagerImports = targets
-      .map((target) => `    import("${target.defImport}"),`)
-      .join("\n");
-    const eagerDestructure = targets
-      .map((target) => `    ${target.defAlias},`)
-      .join("\n");
+    // Load cold definitions in batches so registry initialization leaves
+    // event-loop turns for sockets that are already connecting.
+    const importBatches: string[] = [];
+    for (
+      let offset = 0;
+      offset < targets.length;
+      offset += WS_DEFINITION_IMPORT_BATCH_SIZE
+    ) {
+      const batch = targets.slice(
+        offset,
+        offset + WS_DEFINITION_IMPORT_BATCH_SIZE,
+      );
+      const imports = batch
+        .map((target) => `    import("${target.defImport}"),`)
+        .join("\n");
+      const names = batch.map((target) => `    ${target.defAlias},`).join("\n");
+      importBatches.push(
+        `  const [\n${names}\n  ] = await Promise.all([\n${imports}\n  ]);`,
+      );
+    }
+    const timerImport =
+      importBatches.length > 1
+        ? 'import { setImmediate as waitForImmediate } from "node:timers/promises";\n\n'
+        : "";
+    const loadDefinitions = importBatches.join(
+      "\n  await waitForImmediate();\n\n",
+    );
 
     // Entries: endpoint from the eager def + its resolveChannel. A `user`-scope
     // channel rides the caller's own user/{id} channel — the framework's static
@@ -549,7 +570,7 @@ ${importArg}
 
 /* eslint-disable prettier/prettier */
 
-import {
+${timerImport}import {
   lazyResolveChannel,
   userChannelResolver,
   type WsChannelEntry,
@@ -558,17 +579,13 @@ import {
 /**
  * Returns every endpoint that exposes a client-subscribable WebSocket channel.
  *
- * Definition modules are imported eagerly (lightweight, side-effect-free) to
+ * Definition modules load in batches separated by an event-loop turn to
  * read the endpoint object (path + allowedRoles). Route modules are imported
  * lazily via lazyResolveChannel — only when a channel match needs resource-level
  * authorization — to avoid circular init errors in the production bundle.
  */
 export async function getGeneratedWsEndpoints(): Promise<WsChannelEntry[]> {
-  const [
-${eagerDestructure}
-  ] = await Promise.all([
-${eagerImports}
-  ]);
+${loadDefinitions}
 
   return [
 ${entries}
