@@ -87,6 +87,8 @@ export const translations: typeof enTranslations = {
     csrfReasonUnknown: "CSRF-Token-Prüfung fehlgeschlagen",
     uploadTooLargeDetail:
       "Upload zu groß: {{size}} MB. Pro Nachricht sind bis zu {{limit}} MB an Dateien möglich. Datei entfernen oder verkleinern und erneut senden.",
+    streamBodyTooLargeDetail:
+      "Diese Chat-Anfrage ist {{size}} MB groß. Das Limit liegt bei {{limit}} MB. Kürze deine Nachricht, entferne einen Anhang oder starte einen neuen Chat.",
     internalDetail: "Interner Fehler: {{error}}",
     authenticationFailed: "Benutzer-Authentifizierung fehlgeschlagen",
   },

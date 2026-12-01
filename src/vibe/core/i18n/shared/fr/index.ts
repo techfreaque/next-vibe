@@ -87,6 +87,8 @@ export const translations: typeof enTranslations = {
     csrfReasonUnknown: "La validation du jeton CSRF a échoué",
     uploadTooLargeDetail:
       "Envoi trop lourd : {{size}} Mo. Un message accepte jusqu'à {{limit}} Mo de fichiers. Retirez ou réduisez un fichier, puis renvoyez.",
+    streamBodyTooLargeDetail:
+      "Cette requête pèse {{size}} Mo. La limite est de {{limit}} Mo. Raccourcissez votre message, retirez une pièce jointe ou démarrez une nouvelle conversation.",
     internalDetail: "Erreur interne : {{error}}",
     authenticationFailed: "L'authentification de l'utilisateur a échoué",
   },

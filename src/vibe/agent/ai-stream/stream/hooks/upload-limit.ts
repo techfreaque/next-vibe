@@ -1,5 +1,5 @@
 /**
- * Client-side upload size guard for the stream POST.
+ * Client-side body size guard for the stream POST.
  *
  * Bodies above MAX_REQUEST_BODY_BYTES are truncated by the Next.js proxy, so
  * the server parses nothing and reports every field as missing (prod
@@ -12,29 +12,76 @@ import { scopedTranslation as sharedScopedTranslation } from "next-vibe/core/i18
 import {
   bytesToMegabytes,
   getOversizedUploadBytes,
+  MAX_UPLOAD_BYTES,
   MAX_UPLOAD_MEGABYTES,
 } from "next-vibe/core/route/body-limit";
+
+import type { ChatMessage } from "../../../chat/db";
 
 interface UploadSizeInput {
   attachments?: ReadonlyArray<{ size: number }> | null;
   audioInput?: { file?: { size: number } | null } | null;
+  messageHistory?: readonly ChatMessage[] | null;
+  content?: string | null;
 }
 
-/** Translated error when the files exceed the body limit, else null. */
-export function getUploadTooLargeMessage(
+/** Report oversized new files or serialized incognito history before sending. */
+export function getStreamBodyLimitFailure(
   data: UploadSizeInput,
   locale: CountryLanguage,
-): string | null {
-  const totalBytes = getOversizedUploadBytes([
+): {
+  message: string;
+  uploadBytes: number;
+  historyBytes: number;
+  contentBytes: number;
+} | null {
+  const files = [
     ...(data.attachments ?? []),
     data.audioInput?.file,
-  ]);
-  if (totalBytes === null) {
-    return null;
+  ];
+  const oversizedUpload = getOversizedUploadBytes(files);
+  if (oversizedUpload !== null) {
+    const { t } = sharedScopedTranslation.scopedT(locale);
+    return {
+      message: t("errors.uploadTooLargeDetail", {
+        size: bytesToMegabytes(oversizedUpload),
+        limit: MAX_UPLOAD_MEGABYTES,
+      }),
+      uploadBytes: oversizedUpload,
+      historyBytes: 0,
+      contentBytes: 0,
+    };
   }
-  const { t } = sharedScopedTranslation.scopedT(locale);
-  return t("errors.uploadTooLargeDetail", {
-    size: bytesToMegabytes(totalBytes),
-    limit: MAX_UPLOAD_MEGABYTES,
-  });
+  // The wire's JSON includes old inline attachments as well as today's
+  // separate multipart File objects. Size one entry at a time to avoid
+  // materializing a second copy of the complete request in the browser.
+  const uploadBytes = files.reduce((total, file) => total + (file?.size ?? 0), 0);
+  const contentBytes = data.content ? jsonBytes(data.content) : 0;
+  const history = data.messageHistory ?? [];
+  let historyBytes = history.length > 0 ? history.length + 1 : 0;
+  for (const message of history) {
+    historyBytes += jsonBytes(message);
+  }
+  const totalBytes = uploadBytes + contentBytes + historyBytes;
+  if (totalBytes > MAX_UPLOAD_BYTES) {
+    const { t } = sharedScopedTranslation.scopedT(locale);
+    return {
+      message: t("errors.streamBodyTooLargeDetail", {
+        size: bytesToMegabytes(totalBytes),
+        limit: MAX_UPLOAD_MEGABYTES,
+      }),
+      uploadBytes,
+      historyBytes,
+      contentBytes,
+    };
+  }
+  return null;
+}
+
+function jsonBytes(value: ChatMessage | string): number {
+  const serialized = JSON.stringify(value);
+  if (!/[^\u0020-\u007e]/.test(serialized)) {
+    return serialized.length;
+  }
+  return new TextEncoder().encode(serialized).length;
 }

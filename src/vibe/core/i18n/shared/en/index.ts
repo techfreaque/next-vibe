@@ -88,6 +88,8 @@ export const translations = {
     csrfReasonUnknown: "CSRF token validation failed",
     uploadTooLargeDetail:
       "Upload too big: {{size}} MB. One message can carry up to {{limit}} MB of files. Remove or shrink a file and send again.",
+    streamBodyTooLargeDetail:
+      "This chat request is {{size}} MB. The limit is {{limit}} MB. Shorten your message, remove an attachment, or start a new chat.",
     internalDetail: "Internal error: {{error}}",
     authenticationFailed: "User authentication failed",
   },

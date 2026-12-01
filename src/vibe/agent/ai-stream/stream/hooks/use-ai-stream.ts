@@ -54,7 +54,7 @@ import definitions from "../definition";
 import { scopedTranslation } from "../i18n";
 import { getAudioQueue } from "./audio-queue";
 import { useAIStreamStore } from "./store";
-import { getUploadTooLargeMessage } from "./upload-limit";
+import { getStreamBodyLimitFailure } from "./upload-limit";
 
 /**
  * Stream POSTs still in flight, per thread: resolves true when the server
@@ -168,16 +168,15 @@ export function useAIStream(): UseAIStreamReturn {
         return false;
       }
 
-      // Files above the proxy body limit arrive truncated and the server
-      // sees an empty body. Stop here with the real reason.
-      const uploadTooLargeMessage = getUploadTooLargeMessage(data, locale);
-      if (uploadTooLargeMessage) {
+      // The proxy limit includes incognito history and the current upload.
+      const bodyLimitFailure = getStreamBodyLimitFailure(data, locale);
+      if (bodyLimitFailure) {
         onFailure?.({ stage: "upload-limit" });
         const errorMessageId = data.threadId
           ? addErrorMessageToChat(
               data.threadId,
               data.rootFolderId,
-              uploadTooLargeMessage,
+              bodyLimitFailure.message,
               "HTTP_ERROR",
               null,
               null,
@@ -192,13 +191,14 @@ export function useAIStream(): UseAIStreamReturn {
           attachmentCount: data.attachments?.length ?? 0,
           uploadLimitBytes: MAX_UPLOAD_BYTES,
           audioUploadBytes: data.audioInput?.file?.size ?? 0,
-          uploadBytes:
-            (data.attachments?.reduce((sum, file) => sum + file.size, 0) ?? 0) +
-            (data.audioInput?.file?.size ?? 0),
+          uploadBytes: bodyLimitFailure.uploadBytes,
+          historyBytes: bodyLimitFailure.historyBytes,
+          historyMessageCount: data.messageHistory?.length ?? 0,
+          contentBytes: bodyLimitFailure.contentBytes,
         });
         toast({
           title: t("error.title"),
-          description: uploadTooLargeMessage,
+          description: bodyLimitFailure.message,
           variant: "destructive",
         });
         return false;

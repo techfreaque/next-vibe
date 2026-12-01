@@ -27,6 +27,10 @@ import {
 
 import { userAgentFamily } from "../../logger/client-context";
 import {
+  PAGE_BUILD_HEADER_NAME,
+  readPageBuildId,
+} from "../../logger/page-build-header";
+import {
   isAuthorityKey,
   logSecurityRejection,
   securityClientIp,
@@ -344,25 +348,35 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       ) {
         traceStage = "body-limit";
         const declaredBodyBytes = Number(contentLength);
+        const contentType = request.headers
+          .get("content-type")
+          ?.split(";", 1)[0]
+          ?.trim();
         logger.warn("Request body exceeds proxy limit", {
           endpoint: endpointPath,
           method: endpoint.method,
           contentLength,
           limit: MAX_REQUEST_BODY_BYTES,
           excessBodyBytes: declaredBodyBytes - MAX_REQUEST_BODY_BYTES,
-          contentType:
-            request.headers.get("content-type")?.split(";", 1)[0]?.trim() ??
-            "(none)",
+          contentType: contentType ?? "(none)",
+          reportedPageBuildId: readPageBuildId(
+            request.headers.get(PAGE_BUILD_HEADER_NAME),
+          ),
           fetchSite: request.headers.get("sec-fetch-site"),
           fetchMode: request.headers.get("sec-fetch-mode"),
         });
         const { t: sharedT } = sharedScopedTranslation.scopedT(locale);
         const response = wrapErrorResponse(
           fail({
-            message: sharedT("errors.uploadTooLargeDetail", {
-              size: bytesToMegabytes(declaredBodyBytes),
-              limit: MAX_UPLOAD_MEGABYTES,
-            }),
+            message: sharedT(
+              endpointPath === "vibe/agent/ai-stream/stream"
+                ? "errors.streamBodyTooLargeDetail"
+                : "errors.uploadTooLargeDetail",
+              {
+                size: bytesToMegabytes(declaredBodyBytes),
+                limit: MAX_UPLOAD_MEGABYTES,
+              },
+            ),
             errorType: ErrorResponseTypes.INVALID_PAYLOAD_ERROR,
           }),
           logger,

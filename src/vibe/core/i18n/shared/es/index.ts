@@ -90,6 +90,8 @@ export const translations: typeof enTranslations = {
     csrfReasonUnknown: "La validación de token CSRF falló",
     uploadTooLargeDetail:
       "Subir demasiado grande: {{size}} MB. Un mensaje puede llevar hasta {{limit}} MB de archivos. Quitar o encoger un archivo y enviar de nuevo.",
+    streamBodyTooLargeDetail:
+      "Esta solicitud ocupa {{size}} MB. El límite es de {{limit}} MB. Acorta el mensaje, elimina un archivo adjunto o inicia un chat nuevo.",
     internalDetail: "Error interno: {{error}}",
     authenticationFailed: "Falló la autenticación del usuario",
   },

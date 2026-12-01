@@ -5,23 +5,25 @@ import {
   MAX_UPLOAD_BYTES,
 } from "next-vibe/core/route/body-limit";
 
-import { getUploadTooLargeMessage } from "./upload-limit";
+import type { ChatMessage } from "../../../chat/db";
+import { ChatMessageRole } from "../../../chat/enum";
+import { getStreamBodyLimitFailure } from "./upload-limit";
 
 const MB = 1024 * 1024;
 
 describe("stream upload size guard", () => {
   it("lets normal attachments through", () => {
     expect(
-      getUploadTooLargeMessage(
+      getStreamBodyLimitFailure(
         { attachments: [{ size: 5 * MB }, { size: 10 * MB }] },
         "en-GLOBAL",
       ),
     ).toBeNull();
     expect(
-      getUploadTooLargeMessage({ attachments: null }, "en-GLOBAL"),
+      getStreamBodyLimitFailure({ attachments: null }, "en-GLOBAL"),
     ).toBeNull();
     expect(
-      getUploadTooLargeMessage(
+      getStreamBodyLimitFailure(
         { attachments: [{ size: MAX_UPLOAD_BYTES }] },
         "en-GLOBAL",
       ),
@@ -31,18 +33,18 @@ describe("stream upload size guard", () => {
   // Prod 2026-11-18: a 47 MB multipart body was truncated by the proxy and
   // surfaced as "rootFolderId: Invalid option ..." validation noise.
   it("blocks a 47 MB upload with a clear message", () => {
-    const message = getUploadTooLargeMessage(
+    const failure = getStreamBodyLimitFailure(
       { attachments: [{ size: 47_489_432 }] },
       "en-GLOBAL",
     );
-    expect(message).toContain("45.3 MB");
-    expect(message).toContain("30 MB");
-    expect(message).not.toContain("rootFolderId");
+    expect(failure?.message).toContain("45.3 MB");
+    expect(failure?.message).toContain("30 MB");
+    expect(failure?.message).not.toContain("rootFolderId");
   });
 
   it("sums attachments and the audio input", () => {
     expect(
-      getUploadTooLargeMessage(
+      getStreamBodyLimitFailure(
         {
           attachments: [{ size: 20 * MB }],
           audioInput: { file: { size: 15 * MB } },
@@ -51,8 +53,52 @@ describe("stream upload size guard", () => {
       ),
     ).not.toBeNull();
     expect(
-      getUploadTooLargeMessage({ audioInput: { file: null } }, "en-GLOBAL"),
+      getStreamBodyLimitFailure({ audioInput: { file: null } }, "en-GLOBAL"),
     ).toBeNull();
+  });
+
+  const historyMessage: ChatMessage = {
+    id: "history-fixture",
+    threadId: "incognito-fixture",
+    role: ChatMessageRole.USER,
+    content: "",
+    parentId: null,
+    sequenceId: null,
+    authorId: null,
+    authorName: null,
+    isAI: false,
+    model: null,
+    skill: null,
+    errorType: null,
+    errorMessage: null,
+    errorCode: null,
+    metadata: {},
+    upvotes: 0,
+    downvotes: 0,
+    createdAt: new Date(0),
+    updatedAt: new Date(0),
+  };
+
+  it("blocks a JSON-only incognito send with a large saved transcript", () => {
+    const failure = getStreamBodyLimitFailure(
+      { messageHistory: [{ ...historyMessage, content: "a".repeat(38 * MB) }] },
+      "en-GLOBAL",
+    );
+    expect(failure?.historyBytes).toBeGreaterThan(38 * MB);
+    expect(failure?.uploadBytes).toBe(0);
+    expect(failure?.message).toContain("start a new chat");
+  });
+
+  it("counts UTF-8 history alongside a new multipart attachment", () => {
+    const failure = getStreamBodyLimitFailure(
+      {
+        attachments: [{ size: MAX_UPLOAD_BYTES - 2_000 }],
+        messageHistory: [{ ...historyMessage, content: "é".repeat(1_000) }],
+      },
+      "en-GLOBAL",
+    );
+    expect(failure?.historyBytes).toBeGreaterThan(2_000);
+    expect(failure?.message).toContain("remove an attachment");
   });
 
   it("detects oversized Content-Length on the server side", () => {

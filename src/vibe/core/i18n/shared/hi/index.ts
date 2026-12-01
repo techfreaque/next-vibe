@@ -87,6 +87,8 @@ export const translations: typeof enTranslations = {
     csrfReasonUnknown: "CSRF टोकन वैलिडेशन विफल रहा",
     uploadTooLargeDetail:
       "अपलोड बहुत बड़ा है: {{size}} MB। एक मैसेज में फ़ाइलें {{limit}} MB तक जा सकती हैं। कोई फ़ाइल हटाएँ या छोटी करें और दोबारा भेजें।",
+    streamBodyTooLargeDetail:
+      "इस चैट अनुरोध का आकार {{size}} MB है। सीमा {{limit}} MB है। संदेश छोटा करें, कोई अटैचमेंट हटाएँ या नई चैट शुरू करें।",
     internalDetail: "आंतरिक एरर: {{error}}",
     authenticationFailed: "यूज़र ऑथेंटिकेशन विफल रहा",
   },

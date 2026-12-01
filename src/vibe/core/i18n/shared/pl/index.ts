@@ -87,6 +87,8 @@ export const translations: typeof enTranslations = {
     csrfReasonUnknown: "Weryfikacja tokenu CSRF nie powiodła się",
     uploadTooLargeDetail:
       "Za duży plik: {{size}} MB. Jedna wiadomość mieści do {{limit}} MB plików. Usuń lub zmniejsz plik i wyślij ponownie.",
+    streamBodyTooLargeDetail:
+      "Dane tego czatu zajmują {{size}} MB. Limit to {{limit}} MB. Skróć wiadomość, usuń załącznik lub rozpocznij nowy czat.",
     internalDetail: "Błąd wewnętrzny: {{error}}",
     authenticationFailed: "Uwierzytelnianie użytkownika nie powiodło się",
   },

@@ -87,6 +87,8 @@ export const translations: typeof enTranslations = {
     csrfReasonUnknown: "Overenie tokenu CSRF zlyhalo",
     uploadTooLargeDetail:
       "Súbory majú spolu {{size}} MB. Limit na jednu správu je {{limit}} MB. Odstráň alebo zmenši prílohu a odošli správu znova.",
+    streamBodyTooLargeDetail:
+      "Táto požiadavka má {{size}} MB. Limit je {{limit}} MB. Skráť správu, odstráň prílohu alebo začni nový chat.",
     internalDetail: "Interná chyba: {{error}}",
     authenticationFailed: "Overenie totožnosti používateľa zlyhalo",
   },
