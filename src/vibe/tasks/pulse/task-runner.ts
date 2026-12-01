@@ -16,6 +16,7 @@ import { tasksEnv } from "../env";
 import type { TasksTranslationKey } from "../i18n";
 import type { TaskRunner } from "../unified-runner/types";
 import { TASK_WATCHDOG_SWEEP_ALIAS } from "../watchdog/constants";
+import { RunningTaskRegistry } from "../watchdog/registry";
 
 function yieldToEventLoop(): Promise<void> {
   return new Promise<void>((resolve) => {
@@ -32,41 +33,46 @@ function yieldToEventLoop(): Promise<void> {
  * incoming proxy/WS traffic and timers run in between.
  */
 export async function warmPulseRepositoryModules(): Promise<void> {
-  const steps: ReadonlyArray<() => Promise<void>> = [
-    async () => {
+  const steps = {
+    "auth-repository": async (): Promise<void> => {
       await import("../../identity/auth/repository");
     },
-    async () => {
+    "watchdog-guard": async (): Promise<void> => {
       await import("../watchdog/guard");
     },
-    async () => {
+    "cron-emitter": async (): Promise<void> => {
       await import("../cron/emitter");
     },
-    async () => {
+    "cron-repository": async (): Promise<void> => {
       await import("../cron/repository");
     },
-    async () => {
+    "notifications-repository": async (): Promise<void> => {
       await import("@/notifications/repository");
     },
     // The first due task on S1 stalled while evaluating the watchdog route,
     // even after PulseHealthRepository itself was warm. Give its definition,
     // repository, and shared route wiring independent turns as well.
-    async () => {
+    "watchdog-definition": async (): Promise<void> => {
       await import("../watchdog/sweep/definition");
     },
-    async () => {
+    "watchdog-repository": async (): Promise<void> => {
       await import("../watchdog/repository");
     },
-    async () => {
+    "route-wiring": async (): Promise<void> => {
       await import("../../core/route/multi");
     },
-    async () => {
+    "watchdog-handler": async (): Promise<void> => {
       const { getRouteHandler } = await import("@/generated/routes/handlers");
       await getRouteHandler(TASK_WATCHDOG_SWEEP_ALIAS);
     },
-  ];
-  for (const step of steps) {
-    await step();
+  };
+  for (const [label, step] of Object.entries(steps)) {
+    const finish = RunningTaskRegistry.beginPhase(`pulse-warmup:${label}`);
+    try {
+      await step();
+    } finally {
+      finish();
+    }
     await yieldToEventLoop();
   }
 }
@@ -106,7 +112,12 @@ const pulseTaskRunner: TaskRunner<TasksTranslationKey> = {
       logger.info("Pulse task runner stopped");
       return;
     }
-    const { PulseHealthRepository } = await import("./repository");
+    const finishRepositoryImport = RunningTaskRegistry.beginPhase(
+      "pulse-warmup:pulse-repository",
+    );
+    const { PulseHealthRepository } = await import("./repository").finally(
+      finishRepositoryImport,
+    );
     await yieldToEventLoop();
 
     let pulseCount = 0;

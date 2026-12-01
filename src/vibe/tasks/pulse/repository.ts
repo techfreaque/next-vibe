@@ -587,6 +587,11 @@ export class PulseHealthRepository {
           }
 
           // Resolve routeId → endpoint path → handler
+          endTaskPhase();
+          endTaskPhase = beginProfiledTaskPhase(
+            `cron-route-import:${dbTask.routeId}`,
+            logger,
+          );
           const path = getFullPath(dbTask.routeId);
           const handler = path
             ? await import("@/generated/routes/handlers").then((m) =>
@@ -645,6 +650,11 @@ export class PulseHealthRepository {
               await new Promise<void>((resolve) => {
                 setImmediate(resolve);
               });
+              endTaskPhase();
+              endTaskPhase = beginProfiledTaskPhase(
+                `cron-args:${dbTask.routeId}`,
+                logger,
+              );
               const taskInput = dbTask.taskInput ?? {};
               const { urlPathParams, data } = await splitTaskArgs(
                 path,

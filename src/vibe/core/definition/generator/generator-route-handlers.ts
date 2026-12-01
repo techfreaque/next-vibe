@@ -39,6 +39,7 @@ import { WsChannelsGenerator } from "./generator-ws-channels";
 
 const OUTPUT_FILE = `${GENERATED_DIR}/routes/handlers.ts`;
 const DEV_OUTPUT_FILE = `${GENERATED_DIR}/routes/handlers-dev.ts`;
+const ROUTES_PER_IMPORT_SWITCH = 96;
 
 /**
  * Where GenericHandlerBase actually lives. The emitted import resolves from the
@@ -654,6 +655,31 @@ class RouteHandlersGenerator {
       }
     }
 
+    // The first watchdog lookup stalled in the generated dispatcher after
+    // its dependencies were warm. Keep the first lookup in a small switch
+    // so the runtime only has to enter the range it needs.
+    const importSwitches: string[] = [];
+    const importRanges: string[] = [];
+    for (
+      let start = 0;
+      start < cases.length;
+      start += ROUTES_PER_IMPORT_SWITCH
+    ) {
+      const end = Math.min(start + ROUTES_PER_IMPORT_SWITCH, cases.length);
+      const name = `importRouteRange${importSwitches.length}`;
+      const lastPath = allPaths[end - 1];
+      importRanges.push(`  if (path <= ${JSON.stringify(lastPath)}) {
+    return ${name}(path);
+  }`);
+      importSwitches.push(`async function ${name}(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
+${cases.slice(start, end).join("\n")}
+    default:
+      return null;
+  }
+}`);
+    }
+
     // eslint-disable-next-line i18next/no-literal-string
     const autoGenTitle = "AUTO-GENERATED FILE - DO NOT EDIT";
     const generatorName = "generators/route-handlers";
@@ -744,23 +770,32 @@ export async function getRouteHandler(
 async function importRouteHandler(
   path: string,
 ): Promise<GenericHandlerBase | null> {
-  switch (path) {
-${cases.join("\n")}
-    default:
-      ${
-        isDev
-          ? "return null;"
-          : `try {
-        // PRODUCTION_OFF routes live only in handlers-dev.ts; try it as a fallback
-        // so execute-tool and MCP can reach them in dev. In prod the import throws
-        // (file absent) — caught and returns null safely.
-        return (await import("./handlers-dev")).getRouteHandler(path);
-      } catch {
-        return null;
-      }`
-      }
+  const handler = await importKnownRouteHandler(path);
+  if (handler !== null) {
+    return handler;
   }
+${
+  isDev
+    ? "  return null;"
+    : `  try {
+    // PRODUCTION_OFF routes live only in handlers-dev.ts; try it as a fallback
+    // so execute-tool and MCP can reach them in dev. In prod the import throws
+    // (file absent) — caught and returns null safely.
+    return (await import("./handlers-dev")).getRouteHandler(path);
+  } catch {
+    return null;
+  }`
 }
+}
+
+function importKnownRouteHandler(
+  path: string,
+): Promise<GenericHandlerBase | null> | null {
+${importRanges.join("\n")}
+  return null;
+}
+
+${importSwitches.join("\n\n")}
 
 /**
  * DEV prewarm: sequentially warm every route module in the background when

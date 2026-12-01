@@ -111,6 +111,68 @@ export async function getRouteHandler(
 async function importRouteHandler(
   path: string,
 ): Promise<GenericHandlerBase | null> {
+  const handler = await importKnownRouteHandler(path);
+  if (handler !== null) {
+    return handler;
+  }
+  return null;
+}
+
+function importKnownRouteHandler(
+  path: string,
+): Promise<GenericHandlerBase | null> | null {
+  if (path <= "browser_drag_POST") {
+    return importRouteRange0(path);
+  }
+  if (path <= "coa-exchange-rates") {
+    return importRouteRange1(path);
+  }
+  if (path <= "credits_data-sources_credits-active-spenders_POST") {
+    return importRouteRange2(path);
+  }
+  if (path <= "favorite-delete") {
+    return importRouteRange3(path);
+  }
+  if (path <= "init") {
+    return importRouteRange4(path);
+  }
+  if (path <= "leads_campaigns_emails_test-mail_POST") {
+    return importRouteRange5(path);
+  }
+  if (path <= "messenger_data-sources_messenger-total_POST") {
+    return importRouteRange6(path);
+  }
+  if (path <= "payment_data-sources_payments-methods-added_POST") {
+    return importRouteRange7(path);
+  }
+  if (path <= "processor-revenue-recognition") {
+    return importRouteRange8(path);
+  }
+  if (path <= "report-client-error") {
+    return importRouteRange9(path);
+  }
+  if (path <= "subscription_update_PUT") {
+    return importRouteRange10(path);
+  }
+  if (path <= "user_private_me_two-factor_POST") {
+    return importRouteRange11(path);
+  }
+  if (path <= "vibe-sense-transformer-json-path") {
+    return importRouteRange12(path);
+  }
+  if (path <= "vibe_agent_media-studio_history_GET") {
+    return importRouteRange13(path);
+  }
+  if (path <= "vibe_platforms_cli_interactive_send-keys_POST") {
+    return importRouteRange14(path);
+  }
+  if (path <= "yep-search") {
+    return importRouteRange15(path);
+  }
+  return null;
+}
+
+async function importRouteRange0(path: string): Promise<GenericHandlerBase | null> {
   switch (path) {
     case "2fa":
       return (await import("@/user/private/me/two-factor/route")).tools
@@ -398,6 +460,13 @@ async function importRouteHandler(
     case "browser_drag_POST":
       return (await import("@/browser/drag/route")).tools
         .POST as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange1(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "browser_emulate_POST":
       return (await import("@/browser/emulate/route")).tools
         .POST as GenericHandlerBase;
@@ -718,6 +787,13 @@ async function importRouteHandler(
     case "coa-exchange-rates":
       return (await import("@/chart-of-accounts/exchange-rates/list/route"))
         .tools.GET as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange2(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "coa-exchange-rates-sync":
       return (await import("@/chart-of-accounts/exchange-rates/sync-ecb/route"))
         .tools.POST as GenericHandlerBase;
@@ -1033,6 +1109,13 @@ async function importRouteHandler(
       return (
         await import("@/credits/data-sources/credits-active-spenders/route")
       ).tools.POST as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange3(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "credits_data-sources_credits-avg-transaction_POST":
       return (
         await import("@/credits/data-sources/credits-avg-transaction/route")
@@ -1340,6 +1423,13 @@ async function importRouteHandler(
     case "favorite-delete":
       return (await import("@/vibe/agent/skills/favorites/[id]/route")).tools
         .DELETE as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange4(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "favorite-get":
       return (await import("@/vibe/agent/skills/favorites/[id]/route")).tools
         .GET as GenericHandlerBase;
@@ -1679,6 +1769,13 @@ async function importRouteHandler(
     case "init":
       return (await import("@/vibe/env/settings/route")).tools
         .PATCH as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange5(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "init-cluster":
       return (await import("@/vibe/tooling/infra/cluster/init/route")).tools
         .POST as GenericHandlerBase;
@@ -1970,6 +2067,13 @@ async function importRouteHandler(
     case "leads_campaigns_emails_test-mail_POST":
       return (await import("@/leads/campaigns/emails/test-mail/route")).tools
         .POST as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange6(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "leads_campaigns_halt-all_POST":
       return (await import("@/leads/campaigns/halt-all/route")).tools
         .POST as GenericHandlerBase;
@@ -2262,6 +2366,13 @@ async function importRouteHandler(
     case "messenger_data-sources_messenger-total_POST":
       return (await import("@/messenger/data-sources/messenger-total/route"))
         .tools.POST as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange7(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "messenger_inbox_folders_GET":
       return (await import("@/messenger/inbox/folders/route")).tools
         .GET as GenericHandlerBase;
@@ -2561,6 +2672,13 @@ async function importRouteHandler(
       return (
         await import("@/payment/data-sources/payments-methods-added/route")
       ).tools.POST as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange8(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "payment_data-sources_payments-new-customers_POST":
       return (
         await import("@/payment/data-sources/payments-new-customers/route")
@@ -2862,6 +2980,13 @@ async function importRouteHandler(
     case "processor-revenue-recognition":
       return (await import("@/payment/accounting/recognition/route")).tools
         .POST as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange9(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "products-catalog-list":
       return (await import("@/products/catalog/list/route")).tools
         .GET as GenericHandlerBase;
@@ -3159,6 +3284,13 @@ async function importRouteHandler(
     case "report-client-error":
       return (await import("@/vibe/logger/error-monitor/client-log/route"))
         .tools.POST as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange10(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "report-web-vitals":
       return (await import("@/analytics/web-vitals/route")).tools
         .POST as GenericHandlerBase;
@@ -3455,6 +3587,13 @@ async function importRouteHandler(
     case "subscription_update_PUT":
       return (await import("@/subscription/update/route")).tools
         .PUT as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange11(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "subscription_yearly-credits_POST":
       return (await import("@/subscription/yearly-credits/route")).tools
         .POST as GenericHandlerBase;
@@ -3756,6 +3895,13 @@ async function importRouteHandler(
     case "user_private_me_two-factor_POST":
       return (await import("@/user/private/me/two-factor/route")).tools
         .POST as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange12(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "user_private_sessions_GET":
       return (await import("@/user/private/sessions/route")).tools
         .GET as GenericHandlerBase;
@@ -4046,6 +4192,13 @@ async function importRouteHandler(
     case "vibe-sense-transformer-json-path":
       return (await import("@/analytics/transformers/json-path/route")).tools
         .POST as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange13(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "vibe-sense-transformer-merge":
       return (await import("@/analytics/transformers/merge/route")).tools
         .POST as GenericHandlerBase;
@@ -4377,6 +4530,13 @@ async function importRouteHandler(
     case "vibe_agent_media-studio_history_GET":
       return (await import("@/vibe/agent/media-studio/history/route")).tools
         .GET as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange14(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "vibe_agent_models_list_GET":
       return (await import("@/vibe/agent/models/list/route")).tools
         .GET as GenericHandlerBase;
@@ -4670,6 +4830,13 @@ async function importRouteHandler(
     case "vibe_platforms_cli_interactive_send-keys_POST":
       return (await import("@/vibe/platforms/cli/interactive/send-keys/route"))
         .tools.POST as GenericHandlerBase;
+    default:
+      return null;
+  }
+}
+
+async function importRouteRange15(path: string): Promise<GenericHandlerBase | null> {
+  switch (path) {
     case "vibe_platforms_electron_build_POST":
       return (await import("@/vibe/platforms/electron/build/route")).tools
         .POST as GenericHandlerBase;
