@@ -7,9 +7,9 @@ export const translations = {
   meta: {
     category: "AI Models",
     index: {
-      title: "{{count}} AI chat models: prices, context, filters | {{appName}}",
+      title: "{{count}} Uncensored & Top AI Models: Prices | {{appName}}",
       description:
-        "Every AI model on {{appName}}: Claude, GPT, Gemini, Grok, DeepSeek, uncensored and abliterated chat, plus image, voice and video. Free credits.",
+        "Compare mainstream, open and uncensored AI chat models plus image, video and voice on {{appName}}. Live per-message prices, context windows and free credits.",
       imageAlt: "AI model directory on {{appName}}",
       keywords:
         "AI models, LLM comparison, uncensored AI, open source AI, AI pricing, {{appName}}",
@@ -66,8 +66,8 @@ export const translations = {
         "{{model}}, {{model}} price, {{model}} API, {{model}} context window, {{lab}} AI, {{appName}}",
     },
     media: {
-      title: "{{model}} online: {{credits}} credits per {{unit}} | {{appName}}",
-      titleShort: "{{model}} online: {{credits}} credits per {{unit}}",
+      title: "{{model}} online: {{money}} per {{unit}} | {{appName}}",
+      titleShort: "{{model}} online: {{money}} per {{unit}}",
       titleMin: "{{model}} online",
       titleNoPrice: "{{model}}: {{type}} AI price & how to use | {{appName}}",
       titleNoPriceShort: "{{model}}: {{type}} AI price & how to use",
@@ -81,6 +81,16 @@ export const translations = {
         "{{model}} online: {{credits}} credits per {{unit}}. Use it in the browser or from chat. {{hook}}",
       descriptionNoPriceShort:
         "{{model}} by {{lab}} ({{type}}). Real price per use in credits, in the browser or from chat.",
+      titleUncensored:
+        "{{model}} uncensored online: {{money}}/{{unit}} | {{appName}}",
+      titleUncensoredShort: "{{model}} uncensored online: {{money}}/{{unit}}",
+      titleUncensoredMin: "{{model}} uncensored online",
+      titleUncensoredNamed: "{{model}} online: {{money}}/{{unit}}, free to try",
+      descriptionUncensored:
+        "Uncensored {{model}} ({{type}}) by {{lab}} online: {{money}} ({{credits}} credits) per {{unit}}. Input: {{inputs}}. Browser or chat. {{hook}}",
+      descriptionUncensoredShort:
+        "Uncensored {{model}} ({{type}}) online: {{money}} ({{credits}} credits) per {{unit}}. Use in the browser or chat. {{hook}}",
+      hookPaid: "Pay per use in credits.",
       imageAlt: "{{model}} on {{appName}}",
       keywords:
         "{{model}}, {{model}} price, {{lab}} AI, {{type}} AI model, {{appName}}",

@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modele AI",
     index: {
-      title: "{{count}} modeli czatu AI: ceny, kontekst, filtry | {{appName}}",
+      title: "{{count}} modeli AI bez cenzury i top: ceny | {{appName}}",
       description:
-        "Wszystkie modele AI na {{appName}}: Claude, GPT, Gemini, Grok, DeepSeek, czat bez cenzury i abliterowany, obraz, głos, wideo. Jawne ceny, darmowe kredyty.",
+        "Porównaj popularne, otwarte i niecenzurowane modele czatu AI oraz obrazy, wideo i głos na {{appName}}. Realne ceny za wiadomość, kontekst i darmowe kredyty.",
       imageAlt: "Katalog modeli AI na {{appName}}",
       keywords:
         "modele AI, porównanie LLM, AI bez cenzury, open source AI, ceny AI, {{appName}}",
@@ -69,8 +69,8 @@ export const translations: typeof enTranslations = {
         "{{model}}, {{model}} cena, {{model}} API, {{model}} okno kontekstu, {{lab}} AI, {{appName}}",
     },
     media: {
-      title: "{{model}} online: {{credits}} kredytów za {{unit}} | {{appName}}",
-      titleShort: "{{model}} online: {{credits}} kredytów za {{unit}}",
+      title: "{{model}} online: {{money}} za {{unit}} | {{appName}}",
+      titleShort: "{{model}} online: {{money}} za {{unit}}",
       titleMin: "{{model}} w przeglądarce",
       titleNoPrice: "{{model}}: cena i użycie, {{type}} | {{appName}}",
       titleNoPriceShort: "{{model}}: cena i użycie, {{type}}",
@@ -84,6 +84,15 @@ export const translations: typeof enTranslations = {
         "{{model}} online: {{credits}} kredytów za {{unit}}. W przeglądarce lub w czacie. {{hook}}",
       descriptionNoPriceShort:
         "{{model}} od {{lab}} ({{type}}). Realna cena za użycie w kredytach, w przeglądarce lub w czacie.",
+      titleUncensored: "{{model}} bez cenzury online: {{money}}/{{unit}}",
+      titleUncensoredShort: "{{model}} bez cenzury online | {{appName}}",
+      titleUncensoredMin: "{{model}} bez cenzury online",
+      titleUncensoredNamed: "{{model}} online: {{money}}/{{unit}}, wypróbuj",
+      descriptionUncensored:
+        "AI bez cenzury ({{type}}) {{model}} od {{lab}} online: {{money}} ({{credits}} kredytów) za {{unit}}. Wejście: {{inputs}}. W przeglądarce lub czacie. {{hook}}",
+      descriptionUncensoredShort:
+        "AI bez cenzury ({{type}}) {{model}} online: {{money}} ({{credits}} kredytów) za {{unit}}. W przeglądarce lub czacie. {{hook}}",
+      hookPaid: "Płatność w kredytach za użycie.",
       imageAlt: "{{model}} na {{appName}}",
       keywords:
         "{{model}}, cena {{model}}, {{lab}} AI, model AI {{type}}, {{appName}}",

@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modely AI",
     index: {
-      title: "Modely AI ({{count}}): ceny, kontext, filtre | {{appName}}",
+      title: "{{count}} AI modelov bez cenzúry a top: ceny | {{appName}}",
       description:
-        "Claude, GPT, Gemini, Grok, DeepSeek, otvorené aj necenzurované modely na {{appName}}. Čet, obrázky, hlas, hudba a video. Ceny, kontext a typy vstupov.",
+        "Porovnaj bežné, otvorené aj necenzurované AI chat modely plus obrázky, video a hlas na {{appName}}. Skutočné ceny za správu, kontext a kredity zadarmo.",
       imageAlt: "Katalóg modelov AI na {{appName}}",
       keywords:
         "modely AI, porovnanie LLM, AI bez cenzúry, AI s otvoreným zdrojovým kódom, ceny AI, {{appName}}",
@@ -69,8 +69,8 @@ export const translations: typeof enTranslations = {
         "{{model}}, cena {{model}}, API {{model}}, kontextové okno {{model}}, AI {{lab}}, {{appName}}",
     },
     media: {
-      title: "{{model}} online: {{credits}} kreditov za {{unit}} | {{appName}}",
-      titleShort: "{{model}} online: {{credits}} kreditov za {{unit}}",
+      title: "{{model}} online: {{money}} za {{unit}} | {{appName}}",
+      titleShort: "{{model}} online: {{money}} za {{unit}}",
       titleMin: "{{model}} cez prehliadač",
       titleNoPrice: "{{model}}: {{type}} s AI, cena a použitie | {{appName}}",
       titleNoPriceShort: "{{model}}: {{type}} s AI, cena a použitie",
@@ -84,6 +84,15 @@ export const translations: typeof enTranslations = {
         "{{model}} online: {{credits}} kreditov za {{unit}}. V prehliadači alebo v čete. {{hook}}",
       descriptionNoPriceShort:
         "{{model}} od {{lab}} ({{type}}). Skutočná cena za použitie v kreditoch, v prehliadači alebo v čete.",
+      titleUncensored: "{{model}} bez cenzúry online: {{money}}/{{unit}}",
+      titleUncensoredShort: "{{model}} bez cenzúry online | {{appName}}",
+      titleUncensoredMin: "{{model}} bez cenzúry online",
+      titleUncensoredNamed: "{{model}} online: {{money}}/{{unit}}, vyskúšaj",
+      descriptionUncensored:
+        "AI bez cenzúry ({{type}}) {{model}} od {{lab}} online: {{money}} ({{credits}} kreditov) za {{unit}}. Vstup: {{inputs}}. V prehliadači alebo chate. {{hook}}",
+      descriptionUncensoredShort:
+        "AI bez cenzúry ({{type}}) {{model}} online: {{money}} ({{credits}} kreditov) za {{unit}}. V prehliadači alebo chate. {{hook}}",
+      hookPaid: "Platba kreditmi za použitie.",
       imageAlt: "{{model}} na {{appName}}",
       keywords:
         "{{model}}, cena {{model}}, AI {{lab}}, {{type}} model AI, {{appName}}",

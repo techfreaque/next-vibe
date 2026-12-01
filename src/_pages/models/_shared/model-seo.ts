@@ -314,25 +314,57 @@ export function mediaModelMeta(
       ),
     };
   }
+  const uncensored = facts.content === ContentLevel.UNCENSORED;
+  const named = uncensored && nameSaysUncensored(facts.name);
+  const hookKey = startHook(facts.price.credits);
+  const plainHook =
+    hookKey === "hookPaid"
+      ? t("meta.media.hookPaid")
+      : t(`meta.model.${hookKey}`);
   const vars = {
     ...base,
     credits: formatNumber(facts.price.credits, locale),
     money: formatMoney(facts.price.credits, locale),
     unit: mediaUnitText(facts.price, t),
-    hook: t(`meta.model.${startHook(facts.price.credits)}`),
+    hook: plainHook,
   };
-  return {
-    title: fitTitle(
-      t("meta.media.title", vars),
-      t("meta.media.titleShort", vars),
-      t("meta.media.titleMin", vars),
-    ),
-    description: fitDescription(
-      t("meta.media.description", vars),
-      t("meta.media.descriptionShort", vars),
-      t("meta.media.descriptionMin", vars),
-    ),
-  };
+  const title = !uncensored
+    ? fitTitle(
+        t("meta.media.title", vars),
+        t("meta.media.titleShort", vars),
+        t("meta.media.titleMin", vars),
+      )
+    : named
+      ? fitTitle(
+          t("meta.media.titleUncensoredNamed", vars),
+          t("meta.media.title", vars),
+          t("meta.media.titleShort", vars),
+          t("meta.media.titleMin", vars),
+        )
+      : fitTitle(
+          t("meta.media.titleUncensored", vars),
+          t("meta.media.titleUncensoredShort", vars),
+          t("meta.media.titleUncensoredMin", vars),
+          t("meta.media.titleMin", vars),
+        );
+  const description = !uncensored
+    ? fitDescription(
+        t("meta.media.description", vars),
+        t("meta.media.descriptionShort", vars),
+        t("meta.media.descriptionMin", vars),
+      )
+    : named
+      ? fitDescription(
+          t("meta.media.description", vars),
+          t("meta.media.descriptionShort", vars),
+          t("meta.media.descriptionMin", vars),
+        )
+      : fitDescription(
+          t("meta.media.descriptionUncensored", vars),
+          t("meta.media.descriptionUncensoredShort", vars),
+          t("meta.media.descriptionMin", vars),
+        );
+  return { title, description };
 }
 
 /** Shorten verbose variant suffixes only when a full "A vs B" title exceeds 60 chars. */

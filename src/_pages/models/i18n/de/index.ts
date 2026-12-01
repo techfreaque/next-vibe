@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "KI-Modelle",
     index: {
-      title: "{{count}} KI-Chatmodelle: Preise, Kontext, Filter | {{appName}}",
+      title: "{{count}} Unzensierte & Top-KI-Modelle: Preise | {{appName}}",
       description:
-        "Alle KI-Modelle auf {{appName}}: Claude, GPT, Gemini, Grok, DeepSeek, unzensierte und abliterierte Chats, plus Bild, Ton, Video. Gratis-Credits.",
+        "Vergleiche Mainstream-, Open- und unzensierte KI-Chatmodelle sowie Bild, Video und Stimme auf {{appName}}. Echte Preise pro Nachricht, Kontext, Gratis-Credits.",
       imageAlt: "KI-Modellverzeichnis auf {{appName}}",
       keywords:
         "KI-Modelle, LLM-Vergleich, unzensierte KI, Open-Source-KI, KI-Preise, {{appName}}",
@@ -70,8 +70,8 @@ export const translations: typeof enTranslations = {
         "{{model}}, {{model}} Preis, {{model}} API, {{model}} Kontextfenster, {{lab}} KI, {{appName}}",
     },
     media: {
-      title: "{{model}} online: {{credits}} Credits pro {{unit}} | {{appName}}",
-      titleShort: "{{model}} online: {{credits}} Credits pro {{unit}}",
+      title: "{{model}} online: {{money}} pro {{unit}} | {{appName}}",
+      titleShort: "{{model}} online: {{money}} pro {{unit}}",
       titleMin: "{{model}} online nutzen",
       titleNoPrice: "{{model}}: Preis & Nutzung, {{type}} | {{appName}}",
       titleNoPriceShort: "{{model}}: Preis & Nutzung, {{type}}",
@@ -85,6 +85,17 @@ export const translations: typeof enTranslations = {
         "{{model}} online: {{credits}} Credits pro {{unit}}. Im Browser oder per Chat. {{hook}}",
       descriptionNoPriceShort:
         "{{model}} von {{lab}} ({{type}}). Echter Preis pro Nutzung in Credits, im Browser oder per Chat.",
+      titleUncensored:
+        "{{model}} unzensiert online: {{money}}/{{unit}} | {{appName}}",
+      titleUncensoredShort: "{{model}} unzensiert online: {{money}}/{{unit}}",
+      titleUncensoredMin: "{{model}} unzensiert online",
+      titleUncensoredNamed:
+        "{{model}} online: {{money}}/{{unit}}, gratis testen",
+      descriptionUncensored:
+        "Unzensierte {{type}}-KI {{model}} von {{lab}} online: {{money}} ({{credits}} Credits) pro {{unit}}. Eingabe: {{inputs}}. Browser oder Chat. {{hook}}",
+      descriptionUncensoredShort:
+        "Unzensierte {{type}}-KI {{model}} online: {{money}} ({{credits}} Credits) pro {{unit}}. Direkt im Browser oder Chat. {{hook}}",
+      hookPaid: "Abrechnung pro Nutzung in Credits.",
       imageAlt: "{{model}} auf {{appName}}",
       keywords:
         "{{model}}, {{model}} Preis, {{lab}} KI, {{type}} KI-Modell, {{appName}}",

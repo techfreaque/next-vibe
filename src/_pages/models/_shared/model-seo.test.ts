@@ -669,3 +669,38 @@ describe("nearest models table", () => {
     }
   });
 });
+
+describe("media and compare CTR metadata", () => {
+  test("uncensored media models surface uncensored wording and paid media uses per-use copy", () => {
+    const media = listMediaFacts(ALL);
+    const lustify = media.find((m) => m.slug === "lustify-v8");
+    const wan = media.find((m) => m.slug === "wan-3-0");
+    expect(lustify).toBeDefined();
+    expect(wan).toBeDefined();
+    if (lustify !== undefined) {
+      const en = mediaModelMeta(lustify, "en-US");
+      const de = mediaModelMeta(lustify, "de-DE");
+      expect(en.title).toMatch(/uncensored/i);
+      expect(en.description).toMatch(/uncensored/i);
+      expect(de.title).toMatch(/unzensiert/i);
+      expect(de.description).toMatch(/unzensiert/i);
+    }
+    if (wan !== undefined) {
+      const en = mediaModelMeta(wan, "en-US");
+      expect(en.title).toContain("$");
+      expect(en.description).not.toMatch(/per message/i);
+    }
+  });
+
+  test("es and it model-compare titles use query-matched vs separator", () => {
+    const models = listModelFacts(ALL);
+    const left = models.find((m) => m.slug === "deepseek-r1");
+    const right = models.find((m) => m.slug === "deepseek-v4-pro");
+    expect(left).toBeDefined();
+    expect(right).toBeDefined();
+    if (left !== undefined && right !== undefined) {
+      expect(compareMeta(left, right, "es-ES").title).toContain(" vs ");
+      expect(compareMeta(left, right, "it-IT").title).toContain(" vs ");
+    }
+  });
+});

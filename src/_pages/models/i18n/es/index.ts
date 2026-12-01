@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modelos de IA",
     index: {
-      title: "{{count}} modelos IA: precios, contexto y filtros | {{appName}}",
+      title: "{{count}} modelos IA sin censura y top: precios | {{appName}}",
       description:
-        "Todos los modelos de {{appName}}: Claude, GPT, Gemini, Grok, DeepSeek, chat sin censura y abliterado, más imagen, voz y video. Créditos gratis.",
+        "Compara modelos de chat IA principales, abiertos y sin censura, más imagen, vídeo y voz en {{appName}}. Precios reales por mensaje, contexto y créditos gratis.",
       imageAlt: "Catálogo de modelos de IA en {{appName}}",
       keywords:
         "modelos de IA, comparación de LLM, IA sin censura, IA de código abierto, precios de IA, {{appName}}",
@@ -69,8 +69,8 @@ export const translations: typeof enTranslations = {
         "{{model}}, precio de {{model}}, API de {{model}}, ventana de contexto de {{model}}, IA de {{lab}}, {{appName}}",
     },
     media: {
-      title: "{{model}}: {{credits}} créditos/{{unit}} | {{appName}}",
-      titleShort: "{{model}} online: {{credits}} créditos por {{unit}}",
+      title: "{{model}} online: {{money}} por {{unit}} | {{appName}}",
+      titleShort: "{{model}} online: {{money}} por {{unit}}",
       titleMin: "Usa {{model}} online",
       titleNoPrice:
         "{{model}}: precio y uso de la IA para {{type}} | {{appName}}",
@@ -85,13 +85,22 @@ export const translations: typeof enTranslations = {
         "{{model}} online: {{credits}} créditos por {{unit}}. En el navegador o desde el chat. {{hook}}",
       descriptionNoPriceShort:
         "{{model}} de {{lab}} ({{type}}). Precio real por uso en créditos, en el navegador o desde el chat.",
+      titleUncensored: "{{model}} sin censura online: {{money}}/{{unit}}",
+      titleUncensoredShort: "{{model}} sin censura online | {{appName}}",
+      titleUncensoredMin: "{{model}} sin censura online",
+      titleUncensoredNamed: "{{model}} online: {{money}}/{{unit}}, pruébalo",
+      descriptionUncensored:
+        "IA sin censura ({{type}}) {{model}} de {{lab}} online: {{money}} ({{credits}} créditos) por {{unit}}. Entrada: {{inputs}}. En navegador o chat. {{hook}}",
+      descriptionUncensoredShort:
+        "IA sin censura ({{type}}) {{model}} online: {{money}} ({{credits}} créditos) por {{unit}}. Úsalo en navegador o chat. {{hook}}",
+      hookPaid: "Pago por uso en créditos.",
       imageAlt: "{{model}} en {{appName}}",
       keywords:
         "{{model}}, precio de {{model}}, IA de {{lab}}, modelo de IA para {{type}}, {{appName}}",
     },
     compare: {
-      title: "{{a}} frente a {{b}}: precio y contexto | {{appName}}",
-      titleShort: "{{a}} frente a {{b}}: precio y contexto",
+      title: "{{a}} vs {{b}}: precio y contexto | {{appName}}",
+      titleShort: "{{a}} vs {{b}}: precio y contexto",
       titleMin: "{{a}} vs {{b}}",
       description:
         "{{a}} ({{tierA}}) frente a {{b}} ({{tierB}}): unos {{moneyA}} frente a {{moneyB}} por mensaje, contexto de {{contextA}} frente a {{contextB}}. Cuándo elegir cada uno, datos lado a lado.",

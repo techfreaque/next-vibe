@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "AI मॉडल",
     index: {
-      title: "{{count}} AI चैट मॉडल: कीमत, कॉन्टेक्स्ट, फ़िल्टर | {{appName}}",
+      title: "{{count}} अनसेंसर्ड और टॉप AI मॉडल: कीमतें | {{appName}}",
       description:
-        "{{appName}} के सारे AI मॉडल: Claude, GPT, Gemini, Grok, DeepSeek, अनसेंसर्ड और abliterated चैट, साथ में इमेज, वॉइस और वीडियो। असली कीमत, फ़्री क्रेडिट।",
+        "{{appName}} पर मेनस्ट्रीम, ओपन और अनसेंसर्ड AI चैट मॉडल के साथ इमेज, वीडियो और वॉइस की तुलना करें। प्रति मैसेज असली कीमत, कॉन्टेक्स्ट और फ़्री क्रेडिट।",
       imageAlt: "{{appName}} पर AI मॉडल डायरेक्टरी",
       keywords:
         "AI मॉडल, LLM तुलना, अनसेंसर्ड AI, ओपन सोर्स AI, AI कीमत, हिंदी में AI, {{appName}}",
@@ -65,8 +65,8 @@ export const translations: typeof enTranslations = {
         "{{model}}, {{model}} कीमत, {{model}} API, {{model}} कॉन्टेक्स्ट विंडो, {{lab}} AI, {{appName}}",
     },
     media: {
-      title: "{{model}} ऑनलाइन: हर {{unit}} {{credits}} क्रेडिट | {{appName}}",
-      titleShort: "{{model}} ऑनलाइन: हर {{unit}} {{credits}} क्रेडिट",
+      title: "{{model}} ऑनलाइन: {{money}}/{{unit}} | {{appName}}",
+      titleShort: "{{model}} ऑनलाइन: {{money}}/{{unit}}",
       titleMin: "{{model}} ऑनलाइन",
       titleNoPrice:
         "{{model}}: {{type}} AI कीमत और इस्तेमाल का तरीका | {{appName}}",
@@ -81,6 +81,15 @@ export const translations: typeof enTranslations = {
         "{{model}} ऑनलाइन: हर {{unit}} {{credits}} क्रेडिट। ब्राउज़र में या चैट से चलाएँ। {{hook}}",
       descriptionNoPriceShort:
         "{{lab}} का {{model}} ({{type}})। हर इस्तेमाल की असली कीमत क्रेडिट में, ब्राउज़र में या चैट से।",
+      titleUncensored: "{{model}} अनसेंसर्ड ऑनलाइन: {{money}}/{{unit}}",
+      titleUncensoredShort: "{{model}} अनसेंसर्ड ऑनलाइन | {{appName}}",
+      titleUncensoredMin: "{{model}} अनसेंसर्ड ऑनलाइन",
+      titleUncensoredNamed: "{{model}} ऑनलाइन: {{money}}/{{unit}}, फ़्री आज़माएँ",
+      descriptionUncensored:
+        "{{lab}} का अनसेंसर्ड {{type}} AI {{model}} ऑनलाइन: प्रति {{unit}} {{money}} ({{credits}} क्रेडिट)। इनपुट: {{inputs}}। ब्राउज़र या चैट में। {{hook}}",
+      descriptionUncensoredShort:
+        "अनसेंसर्ड {{type}} AI {{model}} ऑनलाइन: प्रति {{unit}} {{money}} ({{credits}} क्रेडिट)। ब्राउज़र या चैट में इस्तेमाल करें। {{hook}}",
+      hookPaid: "हर उपयोग का भुगतान क्रेडिट में।",
       imageAlt: "{{appName}} पर {{model}}",
       keywords:
         "{{model}}, {{model}} कीमत, {{lab}} AI, {{type}} AI मॉडल, {{appName}}",

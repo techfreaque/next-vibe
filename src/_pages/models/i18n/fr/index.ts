@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
   meta: {
     category: "Modèles d'IA",
     index: {
-      title: "{{count}} modèles IA : prix, contexte, filtres | {{appName}}",
+      title: "{{count}} modèles IA sans censure et top : prix | {{appName}}",
       description:
-        "Tous les modèles sur {{appName}} : Claude, GPT, Gemini, Grok, DeepSeek, chat non censuré ou abliterated, image, voix, vidéo. Prix réels, crédits offerts.",
+        "Comparez modèles de chat IA majeurs, ouverts et sans censure, plus image, vidéo et voix sur {{appName}}. Prix réels par message, contexte et crédits offerts.",
       imageAlt: "Catalogue des modèles d'IA sur {{appName}}",
       keywords:
         "modèles d'IA, comparatif LLM, IA non censurée, IA open source, prix IA, {{appName}}",
@@ -70,8 +70,8 @@ export const translations: typeof enTranslations = {
         "{{model}}, prix {{model}}, API {{model}}, fenêtre de contexte {{model}}, IA {{lab}}, {{appName}}",
     },
     media: {
-      title: "{{model}} : {{credits}} crédits/{{unit}} | {{appName}}",
-      titleShort: "{{model}} en ligne : {{credits}} crédits par {{unit}}",
+      title: "{{model}} en ligne : {{money}} par {{unit}} | {{appName}}",
+      titleShort: "{{model}} en ligne : {{money}} par {{unit}}",
       titleMin: "{{model}} en ligne",
       titleNoPrice: "{{model}} : prix et mode d'emploi, {{type}} | {{appName}}",
       titleNoPriceShort: "{{model}} : prix et mode d'emploi, {{type}}",
@@ -85,6 +85,16 @@ export const translations: typeof enTranslations = {
         "{{model}} en ligne : {{credits}} crédits par {{unit}}. Dans le navigateur ou le chat. {{hook}}",
       descriptionNoPriceShort:
         "{{model}} par {{lab}} ({{type}}). Prix réel par usage, en crédits, dans le navigateur ou le chat.",
+      titleUncensored: "{{model}} sans censure en ligne : {{money}}/{{unit}}",
+      titleUncensoredShort: "{{model}} sans censure en ligne | {{appName}}",
+      titleUncensoredMin: "{{model}} sans censure en ligne",
+      titleUncensoredNamed:
+        "{{model}} en ligne : {{money}}/{{unit}}, essai gratuit",
+      descriptionUncensored:
+        "IA sans censure ({{type}}) {{model}} de {{lab}} en ligne : {{money}} ({{credits}} crédits) par {{unit}}. Entrée : {{inputs}}. Navigateur ou chat. {{hook}}",
+      descriptionUncensoredShort:
+        "IA sans censure ({{type}}) {{model}} en ligne : {{money}} ({{credits}} crédits) par {{unit}}. Navigateur ou chat. {{hook}}",
+      hookPaid: "Paiement à l'usage en crédits.",
       imageAlt: "{{model}} sur {{appName}}",
       keywords:
         "{{model}}, prix {{model}}, IA {{lab}}, modèle d'IA {{type}}, {{appName}}",
