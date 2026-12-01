@@ -8,7 +8,7 @@ import { AnalyticsRange } from "../../../unified-ui/analytics/enum";
 import { createEndpointLogger } from "../../server";
 import type { recordErrorLogDaily as RecordErrorLogDaily } from "../daily";
 import { errorLogs } from "../db";
-import { type ErrorLogsPatchRequestOutput, GET } from "./definition";
+import { type ErrorLogsPatchRequestOutput, GET, PATCH } from "./definition";
 import {
   ErrorLogSourceFilter,
   ErrorLogStatusFilter,
@@ -248,8 +248,12 @@ it("records daily occurrences with distinct users and charts them", async () => 
 });
 
 it("resolves several fingerprints at once and reopens them", async () => {
+  const fingerprints = ["6f7c1b82d9e1", "aaaaaaaaaaaa"];
   const resolved = await ErrorLogsRepository.updateStatus(
-    { fingerprints: ["6f7c1b82d9e1", "aaaaaaaaaaaa"], resolved: true },
+    PATCH.requestSchema.parse({
+      fingerprints: JSON.stringify(fingerprints),
+      resolved: true,
+    }),
     t,
     logger,
   );
@@ -261,11 +265,22 @@ it("resolves several fingerprints at once and reopens them", async () => {
   );
   expect(after.success && after.data.kpis.unresolved).toBe(0);
   const reopened = await ErrorLogsRepository.updateStatus(
-    { fingerprints: ["6f7c1b82d9e1", "aaaaaaaaaaaa"], resolved: false },
+    PATCH.requestSchema.parse({
+      fingerprints: fingerprints.join(", "),
+      resolved: false,
+    }),
     t,
     logger,
   );
   expect(reopened.success && reopened.data.affectedRows).toBe(2);
+});
+
+it("rejects malformed or mixed-type JSON fingerprint lists before lookup", () => {
+  for (const fingerprints of ['["abc123"', '["abc123", 42]']) {
+    expect(
+      PATCH.requestSchema.safeParse({ fingerprints, resolved: true }).success,
+    ).toBe(false);
+  }
 });
 
 it.each([

@@ -495,14 +495,35 @@ export const { PATCH } = createEndpoint({
         fieldType: FieldDataType.TAGS,
         label: "patch.fields.fingerprints.label",
         description: "patch.fields.fingerprints.description",
-        // CLI passes "a,b" as one string; split it into the array.
+        // CLI flags can arrive as either a CSV string or a JSON array string.
         schema: z
           .union([z.array(z.string()), z.string()])
-          .transform((v) =>
-            (typeof v === "string" ? v.split(",") : v)
-              .map((f) => f.trim())
-              .filter((f) => f.length > 0),
-          )
+          .transform((value, ctx) => {
+            let values: string[] | null;
+            if (typeof value !== "string") {
+              values = value;
+            } else if (!value.trimStart().startsWith("[")) {
+              values = value.split(",");
+            } else {
+              try {
+                const parsed = z.array(z.string()).safeParse(JSON.parse(value));
+                values = parsed.success ? parsed.data : null;
+              } catch {
+                values = null;
+              }
+            }
+            if (values === null) {
+              ctx.issues.push({
+                code: "invalid_type",
+                expected: "array",
+                input: values,
+              });
+              return z.NEVER;
+            }
+            return values
+              .map((fingerprint) => fingerprint.trim())
+              .filter((fingerprint) => fingerprint.length > 0);
+          })
           .pipe(z.array(z.string()).max(200))
           .optional(),
       }),
