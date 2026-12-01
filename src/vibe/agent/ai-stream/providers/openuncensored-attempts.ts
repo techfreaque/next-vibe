@@ -144,6 +144,8 @@ export interface OpenUncensoredAttempt {
   estimatedInputTokens: number;
   pinnedHost: string | undefined;
   endedBy: UsageProviderRequest["endedBy"];
+  bodyKind?: "empty" | "non-sse" | "sse";
+  sawSseDone?: boolean;
   startedAt: number;
   endedAt?: number;
   signal: AbortSignal | null | undefined;
@@ -257,6 +259,7 @@ export class OpenUncensoredAttempts {
               response.headers.get("x-request-id"),
             );
             if (!response.body) {
+              attempt.bodyKind = "empty";
               finishAttempt(attempt, "body");
               return response;
             }
@@ -265,6 +268,7 @@ export class OpenUncensoredAttempts {
                 .get("content-type")
                 ?.includes("text/event-stream")
             ) {
+              attempt.bodyKind = "non-sse";
               try {
                 const bytes = await response.arrayBuffer();
                 read(decodeJson(new TextDecoder().decode(bytes)));
@@ -283,6 +287,8 @@ export class OpenUncensoredAttempts {
                 return Promise.reject(error);
               }
             }
+            attempt.bodyKind = "sse";
+            attempt.sawSseDone = false;
             const reader = response.body.getReader();
             const decoder = new TextDecoder();
             let buffer = "";
@@ -297,6 +303,7 @@ export class OpenUncensoredAttempts {
                 if (line.startsWith("data:")) {
                   const data = line.slice(5).trim();
                   if (data === "[DONE]") {
+                    attempt.sawSseDone = true;
                     if (attempt.endedBy === "settlement") {
                       finishAttempt(attempt, "body");
                     }

@@ -93,6 +93,8 @@ describe("OpenUncensored attempt settlement", () => {
         outputBytes: 5,
         usage: { prompt_tokens: 12, completion_tokens: 3 },
         endedBy: "body",
+        bodyKind: "sse",
+        sawSseDone: true,
         startedAt: expect.any(Number),
         endedAt: expect.any(Number),
       },
@@ -101,6 +103,35 @@ describe("OpenUncensored attempt settlement", () => {
       prompt_tokens: 12,
       completion_tokens: 3,
     });
+  });
+
+  it("distinguishes a stream that ends without a DONE marker from a non-stream response", async () => {
+    const body = '{"choices":[{"delta":{"content":"hi"}}]}';
+    const responses = [
+      sse("req_eof", [`data: ${body}`]),
+      Response.json({ choices: [{ message: { content: "hi" } }] }),
+      new Response(null, { status: 204 }),
+    ];
+    let responseIndex = 0;
+    const attempts = new OpenUncensoredAttempts();
+    const fetchImpl = attempts.wrap(
+      fakeFetch(() => responses[responseIndex++] ?? new Response(null)),
+    );
+    for (let index = 0; index < responses.length; index++) {
+      const response = await fetchImpl("https://example.test/stream", {
+        method: "POST",
+      });
+      await response.text();
+    }
+
+    const receipts = attempts.take();
+    expect(receipts).toMatchObject([
+      { bodyKind: "sse", sawSseDone: false, endedBy: "body", usage: {} },
+      { bodyKind: "non-sse", endedBy: "body" },
+      { bodyKind: "empty", endedBy: "body" },
+    ]);
+    expect(receipts[1]?.sawSseDone).toBeUndefined();
+    expect(receipts[2]?.sawSseDone).toBeUndefined();
   });
 
   const prompt = "Saved fixture for request accounting";
@@ -429,6 +460,7 @@ describe("OpenUncensored attempt settlement", () => {
     abort.abort(new StreamAbortError(AbortReason.USER_CANCELLED));
     const [receipt] = attempts.take();
     expect(receipt?.endedBy).toBe("body-error");
+    expect(receipt?.sawSseDone).toBe(false);
     expect(receipt?.abortReason).toBeUndefined();
   });
 });

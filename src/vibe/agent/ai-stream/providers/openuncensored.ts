@@ -407,6 +407,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       status,
       endedBy,
       abortReason,
+      bodyKind: attempt.bodyKind,
+      sawSseDone: attempt.sawSseDone,
       upstreamModel: receiptBase.upstreamModel,
       readErrorName: receiptBase.readErrorName,
       startedAt: attempt.startedAt,
@@ -549,6 +551,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         settlementMultiplier,
         hostPriceStatus: rates ? "found" : (lookup?.status ?? null),
         usageEstimated,
+        providerMarkedUsageEstimated: attempt.usageEstimated,
       },
     );
     return {
