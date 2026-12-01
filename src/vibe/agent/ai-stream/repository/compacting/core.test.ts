@@ -16,11 +16,12 @@ import { ToolExecutionContextImpl } from "../core/stream";
 import { runCompactingLLM } from "./core";
 
 it.each([
-  { deadlineFires: true, interruption: "compacting-deadline" },
-  { deadlineFires: false, interruption: "outer-stream" },
+  { outcome: "compacting-deadline" },
+  { outcome: "outer-stream" },
+  { outcome: "length-finish" },
 ])(
-  "attributes a missing finish part to $interruption",
-  async ({ deadlineFires, interruption }) => {
+  "attributes an empty compaction stream with $outcome",
+  async ({ outcome }) => {
     const outer = new AbortController();
     const deadline = new AbortController();
     const originalTimeout = AbortSignal.timeout.bind(AbortSignal);
@@ -52,9 +53,33 @@ it.each([
         stream: new ReadableStream<LanguageModelV4StreamPart>({
           start(controller): void {
             controller.enqueue({ type: "stream-start", warnings: [] });
+            if (outcome !== "length-finish") {
+              return;
+            }
+            controller.enqueue({ type: "reasoning-start", id: "fixture" });
+            controller.enqueue({
+              type: "reasoning-delta",
+              id: "fixture",
+              delta: "Fixture reasoning",
+            });
+            controller.enqueue({ type: "reasoning-end", id: "fixture" });
+            controller.enqueue({
+              type: "finish",
+              finishReason: { unified: "length", raw: "length" },
+              usage: {
+                inputTokens: {
+                  total: 15,
+                  noCache: 15,
+                  cacheRead: undefined,
+                  cacheWrite: undefined,
+                },
+                outputTokens: { total: 5, text: undefined, reasoning: undefined },
+              },
+            });
+            controller.close();
           },
           pull(controller): void {
-            if (deadlineFires) {
+            if (outcome === "compacting-deadline") {
               deadline.abort(
                 new DOMException("Fixture deadline", "TimeoutError"),
               );
@@ -85,21 +110,32 @@ it.each([
         logger,
       });
 
-      expect(result).toMatchObject({
-        status: "no-finish",
-        interruption,
-        compactedSummary: "",
-        diagnostics: {
-          model: ChatModelId.GLM_5_3_UNCENSORED,
-          streamFailureEvidence: {
-            timeoutMs: 600_000,
-            summaryChars: 0,
+      if (outcome === "length-finish") {
+        expect(result).toMatchObject({
+          status: "empty",
+          finishReason: "length",
+          outputTokens: 5,
+          reasoningTokens: null,
+          reasoningChars: "Fixture reasoning".length,
+        });
+      } else {
+        expect(result).toMatchObject({
+          status: "no-finish",
+          interruption: outcome,
+          compactedSummary: "",
+          diagnostics: {
+            model: ChatModelId.GLM_5_3_UNCENSORED,
+            streamFailureEvidence: {
+              timeoutMs: 600_000,
+              summaryChars: 0,
+              reasoningChars: 0,
+            },
           },
-        },
-      });
+        });
+      }
       expect(providerModel.doStreamCalls).toHaveLength(1);
       expect(emitDone).not.toHaveBeenCalled();
-      expect(outer.signal.aborted).toBe(!deadlineFires);
+      expect(outer.signal.aborted).toBe(outcome === "outer-stream");
     } finally {
       emitDone.mockRestore();
       timeout.mockRestore();

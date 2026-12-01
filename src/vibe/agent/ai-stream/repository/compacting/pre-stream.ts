@@ -220,6 +220,7 @@ export class CompactingHandler {
             reasoningTokens: outcome.reasoningTokens,
             finishReason: outcome.finishReason,
             model,
+            streamFailureEvidence: { reasoningChars: outcome.reasoningChars },
           },
         );
         await ctx.dbWriter.emitCompactingFailed({

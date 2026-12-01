@@ -99,6 +99,7 @@ export type CompactingLLMOutcome =
           sdkProvider: string | null;
           sdkModelId: string;
           reasoningDeltaCount: number;
+          reasoningChars: number;
           summaryChars: number;
         };
       };
@@ -108,6 +109,7 @@ export type CompactingLLMOutcome =
       inputTokens: number;
       outputTokens: number;
       reasoningTokens: number | null;
+      reasoningChars: number;
       finishReason: FinishReason;
     }
   | { status: "stream-error"; error: Error }
@@ -156,6 +158,7 @@ export async function runCompactingLLM(params: {
   let finishHandled = false;
   let lastPartType: TextStreamPart<ToolSet>["type"] | null = null;
   let reasoningDeltaCount = 0;
+  let reasoningChars = 0;
   const requestStartedAt = Date.now();
   const monotonicStartedAt = performance.now();
   const timeoutSignal = AbortSignal.timeout(COMPACTING_LLM_TIMEOUT_MS);
@@ -191,6 +194,7 @@ export async function runCompactingLLM(params: {
               ? providerModel
               : providerModel.modelId,
           reasoningDeltaCount,
+          reasoningChars,
           summaryChars: compactedSummary.length,
         },
       },
@@ -219,6 +223,8 @@ export async function runCompactingLLM(params: {
         if (event.type === "text") {
           compactedSummary += event.text;
           ctx.dbWriter.emitCompactingDelta(compactingMessageId, event.text);
+        } else if (event.type === "reasoning-delta") {
+          reasoningChars += event.text.length;
         }
       }
     };
@@ -229,6 +235,7 @@ export async function runCompactingLLM(params: {
       }
       if (part.type === "reasoning-delta") {
         reasoningDeltaCount++;
+        reasoningChars += part.text.length;
       }
       if (part.type === "text-delta") {
         appendSummary(inlineThink.push(part.text));
@@ -266,6 +273,7 @@ export async function runCompactingLLM(params: {
             outputTokens,
             reasoningTokens:
               usageData.outputTokenDetails?.reasoningTokens ?? null,
+            reasoningChars,
             finishReason: part.finishReason,
           };
         }

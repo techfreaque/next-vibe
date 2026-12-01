@@ -214,8 +214,13 @@ export class MidStreamCompactingHandler {
 
     // Empty summary is worse than no compacting — it would erase context.
     if (outcome.status === "empty") {
-      const { inputTokens, outputTokens, reasoningTokens, finishReason } =
-        outcome;
+      const {
+        inputTokens,
+        outputTokens,
+        reasoningTokens,
+        reasoningChars,
+        finishReason,
+      } = outcome;
       const diagnostics = {
         inputTokens,
         outputTokens,
@@ -226,18 +231,20 @@ export class MidStreamCompactingHandler {
           compactionInputMessages: compactingMessages.length,
           attemptedCompactedTurns: middleTurns.length,
           originalContextRetained: true,
+          reasoningChars,
         },
       };
       if (outputTokens > 0) {
-        // Model produced tokens but no text (reasoning-only response, e.g. kimi-k2.6).
+        // The token totals can be estimates. Preserve the observed reasoning
+        // count separately from usage and continue with the original context.
         // Skip compacting and continue stream with original messages — safer than aborting.
         logger.warn(
-          "[MidStreamCompacting] LLM produced reasoning tokens but no text — skipping compacting, stream continues",
+          "[MidStreamCompacting] No summary text after model output - skipping compacting",
           diagnostics,
         );
         await ctx.dbWriter.emitCompactingFailed({
           messageId: compactingMessageId,
-          errorMessage: "Reasoning-only response, no text produced",
+          errorMessage: "Compacting model returned no summary text",
         });
         return null;
       }
