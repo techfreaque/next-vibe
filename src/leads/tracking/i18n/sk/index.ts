@@ -278,6 +278,7 @@ export const translations: typeof enTranslations = {
       creditWall: "Kredity sa minuli",
       consentDeclined: "Vek 18+ nepotvrdený",
       checkoutOpened: "Checkout otvorený",
+      formBlocked: "Odoslanie formulára zablokované",
     },
     emailCampaignStage: {
       notStarted: "Nespustené",

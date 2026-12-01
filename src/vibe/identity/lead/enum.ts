@@ -23,6 +23,8 @@ export const {
   CONSENT_DECLINED: "enums.engagementTypes.consentDeclined",
   /** checkout.opened: a payment provider checkout was opened (payment/checkout/opened-event.ts) */
   CHECKOUT_OPENED: "enums.engagementTypes.checkoutOpened",
+  /** A form submit was refused by client validation (leads/tracking/form-block-beacon.ts) */
+  FORM_BLOCKED: "enums.engagementTypes.formBlocked",
 });
 
 /**
@@ -568,6 +570,7 @@ export const EngagementTypesDB = [
   EngagementTypes.CREDIT_WALL,
   EngagementTypes.CONSENT_DECLINED,
   EngagementTypes.CHECKOUT_OPENED,
+  EngagementTypes.FORM_BLOCKED,
 ] as const;
 
 export const LeadStatusDB = [

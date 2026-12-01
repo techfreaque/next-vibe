@@ -275,6 +275,7 @@ export const translations: typeof enTranslations = {
       creditWall: "क्रेडिट ख़त्म",
       consentDeclined: "18+ सहमति अस्वीकार",
       checkoutOpened: "चेकआउट खोला",
+      formBlocked: "फ़ॉर्म सबमिट रुका",
     },
     emailCampaignStage: {
       notStarted: "शुरू नहीं हुआ",

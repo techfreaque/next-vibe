@@ -129306,7 +129306,8 @@
                               "LEAD_ATTRIBUTION": "enums.engagementTypes.leadAttribution",
                               "CREDIT_WALL": "enums.engagementTypes.creditWall",
                               "CONSENT_DECLINED": "enums.engagementTypes.consentDeclined",
-                              "CHECKOUT_OPENED": "enums.engagementTypes.checkoutOpened"
+                              "CHECKOUT_OPENED": "enums.engagementTypes.checkoutOpened",
+                              "FORM_BLOCKED": "enums.engagementTypes.formBlocked"
                             }
                           },
                           "type": "enum",
@@ -129318,7 +129319,8 @@
                             "LEAD_ATTRIBUTION": "enums.engagementTypes.leadAttribution",
                             "CREDIT_WALL": "enums.engagementTypes.creditWall",
                             "CONSENT_DECLINED": "enums.engagementTypes.consentDeclined",
-                            "CHECKOUT_OPENED": "enums.engagementTypes.checkoutOpened"
+                            "CHECKOUT_OPENED": "enums.engagementTypes.checkoutOpened",
+                            "FORM_BLOCKED": "enums.engagementTypes.formBlocked"
                           },
                           "options": [
                             "enums.engagementTypes.emailOpen",
@@ -129328,7 +129330,8 @@
                             "enums.engagementTypes.leadAttribution",
                             "enums.engagementTypes.creditWall",
                             "enums.engagementTypes.consentDeclined",
-                            "enums.engagementTypes.checkoutOpened"
+                            "enums.engagementTypes.checkoutOpened",
+                            "enums.engagementTypes.formBlocked"
                           ]
                         }
                       },

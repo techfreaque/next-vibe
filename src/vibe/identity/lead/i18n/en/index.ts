@@ -5047,6 +5047,7 @@ export const translations = {
       creditWall: "Out of credits",
       consentDeclined: "18+ consent declined",
       checkoutOpened: "Checkout opened",
+      formBlocked: "Form submit blocked",
     },
     leadStatus: {
       new: "New",

@@ -5144,6 +5144,7 @@ export const translations: typeof enTranslations = {
       creditWall: "Credits aufgebraucht",
       consentDeclined: "18+-Bestätigung abgelehnt",
       checkoutOpened: "Checkout geöffnet",
+      formBlocked: "Formular-Absenden blockiert",
     },
     leadStatus: {
       new: "Neu",

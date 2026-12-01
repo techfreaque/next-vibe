@@ -68,6 +68,11 @@ import {
 import { INVALID_HIDDEN_FIELD_ERROR } from "../../widgets/interactive/form-alert/root-error";
 import { AdminSilentRead } from "./AdminSilentRead";
 import { ContentBlocksRenderer } from "./ContentBlocksRenderer";
+import {
+  FORM_BLOCK_MESSAGE,
+  formBlockErrorLogMessage,
+  type ValidationFeedback,
+} from "./form-block-report";
 import { LazyWidgetRenderer } from "./LazyWidgetRenderer";
 
 /**
@@ -268,8 +273,6 @@ export function listUntouchedInvalidFields<TTouched, TDirty>(
     .join(", ")
     .slice(0, 400);
 }
-
-const STUCK_SUBMIT_THRESHOLD = 3;
 
 /** Skeleton that matches what the endpoint will render once loaded. */
 function getLoadingSkeleton(
@@ -577,25 +580,34 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
                   : firstInvalidValue.trim().length === 0
                     ? "whitespace"
                     : "non-empty";
+          const firstInvalidRule = errorEntries[0]?.type ?? null;
+          // Class = endpoint + first invalid field + its rule (+ how the page
+          // answered): one UX issue is one error-log group. The full rule set,
+          // the counter, the translated messages (one per locale) and the
+          // control that triggered it are per occurrence and stay under
+          // refusalDetail, out of the fingerprint (2026-11-30: 22 rows, one
+          // per field combination, for a handful of signup rules).
           const context = {
             endpoint: endpointKey,
             alias: endpoint.aliases?.[0] ?? null,
             firstInvalidField: firstInvalidField ?? null,
+            firstInvalidRule,
             firstInvalidFieldHasFocusTarget:
               typeof fieldRef === "object" &&
               fieldRef !== null &&
               "focus" in fieldRef &&
               typeof fieldRef.focus === "function",
-            fieldRules: signature.slice(0, 400),
-            consecutiveBlockedSubmits: blocked,
-            // The form refused the submit: endpoint + failing rules are the
-            // class; the translated messages (one per locale) and the control
-            // that triggered it are per occurrence and stay out of the
-            // fingerprint (2026-11-27: 40 rows for a handful of rules).
             refusalDetail: {
               activationControl,
               untouchedFields,
               firstInvalidValueState,
+              // form-alert diagnostics (prod 0ESYrzD2X_-FGP-Q: iOS, Enter in a
+              // text input, no focus target): which control fired the submit
+              // and whether it sat inside a <form> that scopes the lookup.
+              activationControlName: focused?.getAttribute("name") ?? null,
+              activationInsideForm: activeForm !== null,
+              consecutiveBlockedSubmits: blocked,
+              fieldRules: signature.slice(0, 400),
               fields: fields
                 .map(({ rule, message }) => `${rule} - ${message}`)
                 .join("; ")
@@ -605,7 +617,8 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
           // Never block silently: bring the first visible invalid field into
           // view, or explain the problem when the invalid field is not shown.
           // Runs after React painted the field errors (aria-invalid).
-          const revealInvalidField = (): string => {
+          let inlineMessageVisible = false;
+          const revealInvalidField = (): ValidationFeedback => {
             if (activeForm && !activeForm.isConnected) {
               return "form-unmounted";
             }
@@ -631,6 +644,18 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
             if (target && target instanceof HTMLElement) {
               target.scrollIntoView({ block: "center" });
               target.focus({ preventScroll: true });
+              const describedBy = target.getAttribute("aria-describedby");
+              inlineMessageVisible =
+                target.getAttribute("aria-invalid") === "true" &&
+                (describedBy?.split(/\s+/).some((id) => {
+                  const message = target.ownerDocument.getElementById(id);
+                  return Boolean(
+                    message?.hasAttribute("data-field-error") &&
+                    message.getClientRects().length > 0 &&
+                    message.textContent?.trim(),
+                  );
+                }) ??
+                  false);
               return target === target.ownerDocument.activeElement
                 ? isFirstField
                   ? "first-field-focused"
@@ -661,20 +686,50 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
           };
           globalThis.setTimeout(() => {
             const validationFeedback = revealInvalidField();
-            logger.warn(
-              blocked < STUCK_SUBMIT_THRESHOLD
-                ? "Form validation blocked submit"
-                : "Form validation blocked submit repeatedly",
-              {
-                ...context,
-                refusalDetail: { ...context.refusalDetail, validationFeedback },
-              },
+            // Funnel record of every block (lazy: framework -> app module)
+            void import("@/leads/tracking/form-block-beacon").then(
+              ({ sendFormBlockBeacon }) =>
+                sendFormBlockBeacon({
+                  event: {
+                    endpoint: endpointKey,
+                    field: firstInvalidField ?? null,
+                    rule: firstInvalidRule,
+                    rules: signature,
+                    feedback: validationFeedback,
+                    consecutive: blocked,
+                    activation: activationControl,
+                  },
+                  user,
+                  locale,
+                  logger,
+                }),
+              (error: Error) =>
+                logger.warn("Form block beacon module failed to load", {
+                  endpoint: endpointKey,
+                  error: error.message,
+                }),
             );
+            const report = {
+              ...context,
+              validationFeedback,
+              inlineMessageVisible,
+            };
+            const errorLogMessage = formBlockErrorLogMessage({
+              validationFeedback,
+              consecutiveBlockedSubmits: blocked,
+              inlineMessageVisible,
+            });
+            if (errorLogMessage) {
+              // The page failed to show the problem, or the person is stuck
+              logger.warn(errorLogMessage, report);
+            } else {
+              logger.debug(FORM_BLOCK_MESSAGE, report);
+            }
           }, 50);
         },
       )();
     }
-  }, [form, onSubmit, logger, endpoint, locale]);
+  }, [form, onSubmit, logger, endpoint, locale, user]);
 
   const handleWidgetSubmitOrUndefined = onSubmit
     ? handleWidgetSubmit
