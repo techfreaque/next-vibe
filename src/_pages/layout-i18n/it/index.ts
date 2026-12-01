@@ -20,11 +20,24 @@ export const translations: typeof enTranslations = {
       yearlyName: "Abbonamento annuale",
       yearlyDescription:
         "Crediti {{subCredits}} al mese, fatturati annualmente",
+      features: {
+        models:
+          "Modelli AI mainstream, abliterati e senza censura in un solo account",
+        filter:
+          "Livello di filtro scelto dall'utente a ogni chat; modelli senza censura dopo una conferma una tantum di maggiore età (18+)",
+        media:
+          "Modelli di immagini, video, musica, voce e trascrizione con gli stessi crediti",
+        api: "API compatibile con OpenAI e Anthropic",
+        openSource:
+          "Open source (MIT per l'app, GPL-3.0 per il core del framework) e self-hostable",
+        privacy:
+          "Dati sui nostri server in Germania; le chat in incognito restano nel browser",
+      },
     },
     pricing: {
       name: "Piani e crediti {{appName}}",
       description:
-        "Crediti gratuiti ogni mese, quattro piani mensili e pacchetti per ricaricare. Un solo saldo per {{modelCount}} modelli di chat e per i modelli di immagini, video, musica e voce.",
+        "Crediti gratuiti ogni mese, {{planCount}} piani mensili e pacchetti per ricaricare. Un solo saldo per {{modelCount}} modelli di chat e per i modelli di immagini, video, musica e voce.",
     },
     organization: {
       types: {

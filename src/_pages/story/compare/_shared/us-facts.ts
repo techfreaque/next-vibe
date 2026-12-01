@@ -2,8 +2,8 @@
  * Our side of every comparison, read at render time from the same sources
  * the rest of the site uses: model registry + env availability (counts,
  * which upstream providers serve what), the products catalog (plans, pack,
- * free credits) and the API access rule. Nothing about us is hardcoded in
- * copy.
+ * free credits), the API access rule and the checkout providers. Nothing
+ * about us is hardcoded in copy.
  */
 
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
@@ -41,6 +41,7 @@ import {
   toModelSlug,
 } from "../../../models/_shared/model-facts";
 import { listMediaFacts } from "../../../models/_shared/model-media-facts";
+import { paymentMethodsLabel } from "../../_shared/key-facts/payment-methods";
 
 /** Upstream providers we route to that are also platforms on these pages. */
 export const UPSTREAM_PROVIDERS = [
@@ -92,6 +93,8 @@ export interface UsFacts {
   packCredits: number;
   apiSubPrice: string;
   markup: number;
+  /** "card via Whop or crypto via NOWPayments": providers taking checkouts now. */
+  payment: string;
   upstream: Record<UpstreamProvider, UpstreamUsage>;
 }
 
@@ -167,6 +170,7 @@ export async function loadUsFacts(locale: CountryLanguage): Promise<UsFacts> {
     packCredits: pack.credits,
     apiSubPrice: getApiAccessPrices(locale).subPrice,
     markup: Math.round(STANDARD_MARKUP_PERCENTAGE * 100),
+    payment: paymentMethodsLabel(locale),
     upstream,
   };
 }
@@ -199,6 +203,7 @@ export function usParams(facts: UsFacts): UsParams {
     packCredits: facts.packCredits,
     apiSubPrice: facts.apiSubPrice,
     markup: facts.markup,
+    payment: facts.payment,
   };
   for (const provider of UPSTREAM_PROVIDERS) {
     const usage = facts.upstream[provider];

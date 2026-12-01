@@ -20,11 +20,24 @@ export const translations: typeof enTranslations = {
       yearlyName: "Abonnement annuel",
       yearlyDescription:
         "{{subCredits}} crédits par mois, facturation annuelle",
+      features: {
+        models:
+          "Modèles d'IA grand public, abliterés et non censurés sur un seul compte",
+        filter:
+          "Niveau de filtre choisi par l'utilisateur à chaque chat ; modèles non censurés après une confirmation unique de majorité (18+)",
+        media:
+          "Modèles d'image, de vidéo, de musique, de voix et de transcription sur les mêmes crédits",
+        api: "API compatible OpenAI et Anthropic",
+        openSource:
+          "Open source (MIT pour l'application, GPL-3.0 pour le cœur du framework) et auto-hébergeable",
+        privacy:
+          "Données sur nos propres serveurs en Allemagne ; les chats en navigation privée restent dans le navigateur",
+      },
     },
     pricing: {
       name: "Formules et crédits {{appName}}",
       description:
-        "Des crédits gratuits chaque mois, quatre formules mensuelles et des packs de crédits en recharge. Un seul solde pour {{modelCount}} modèles de chat, plus des modèles d'image, de vidéo, de musique et de voix.",
+        "Des crédits gratuits chaque mois, {{planCount}} formules mensuelles et des packs de crédits en recharge. Un seul solde pour {{modelCount}} modèles de chat, plus des modèles d'image, de vidéo, de musique et de voix.",
     },
     organization: {
       types: {

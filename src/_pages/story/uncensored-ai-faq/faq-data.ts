@@ -24,11 +24,13 @@ export const FAQ_UPDATED_DATE = "2026-12-01";
 /** Questions in page order. */
 export const QUESTION_IDS = [
   "best",
+  "different",
   "chatgpt",
   "abliterated",
   "models",
   "free",
   "price",
+  "payment",
   "api",
   "selfHost",
   "privacy",
@@ -42,11 +44,13 @@ export type QuestionId = (typeof QUESTION_IDS)[number];
 /** Section anchor of each question (stable, query-shaped, never translated). */
 export const FAQ_ANCHORS: Record<QuestionId, string> = {
   best: "best-uncensored-ai-chat",
+  different: "what-makes-it-different",
   chatgpt: "chatgpt-without-restrictions",
   abliterated: "abliterated-vs-uncensored",
   models: "uncensored-models",
   free: "free-uncensored-ai",
   price: "price",
+  payment: "payment-methods",
   api: "uncensored-ai-api",
   selfHost: "self-host",
   privacy: "privacy",
@@ -115,7 +119,7 @@ export function listFaqAnswers(data: UncensoredFaqData): FaqAnswer[] {
   ).map((id) => ({
     id,
     anchor: FAQ_ANCHORS[id],
-    question: t(`${id}.q`),
+    question: t(`${id}.q`, vars),
     answer: t(`${id}.a`, vars),
   }));
 }

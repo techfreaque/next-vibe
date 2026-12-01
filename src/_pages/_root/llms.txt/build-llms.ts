@@ -43,6 +43,8 @@ import {
 } from "../../models/_shared/model-facts";
 import { formatNumber, tierName } from "../../models/_shared/model-format";
 import { listMediaFacts } from "../../models/_shared/model-media-facts";
+import { scopedTranslation as keyFactsTranslation } from "../../story/_shared/key-facts/i18n";
+import { loadKeyFacts } from "../../story/_shared/key-facts/key-facts-loader";
 import { scopedTranslation as abliteratedChatTranslation } from "../../story/abliterated-ai-chat/i18n";
 import { listBlogPostCards } from "../../story/blog/posts-cards";
 import { UNCENSORED_AI_FAQ_PATH } from "../../story/blog/topics";
@@ -138,7 +140,12 @@ export async function buildLlmsTxt(
   );
   const price = (amount: number, currency: typeof pack.currency): string =>
     wholePrice(formatCurrency(amount, currency, locale));
-  const faqData = await loadUncensoredFaqData(locale);
+  const [faqData, keyFacts] = await Promise.all([
+    loadUncensoredFaqData(locale),
+    loadKeyFacts(locale),
+  ]);
+  const { t: keyFactsT } = keyFactsTranslation.scopedT(locale);
+  const planTiers = getSubscriptionTiers(locale);
 
   const facts = [
     t("facts.models", {
@@ -157,7 +164,7 @@ export async function buildLlmsTxt(
       max: FREE_CREDIT_MAX_TOTAL,
     }),
     t("facts.paid", {
-      plans: getSubscriptionTiers(locale)
+      plans: planTiers
         .map((tier) =>
           t("facts.planItem", {
             name: productT(tier.name),
@@ -167,6 +174,7 @@ export async function buildLlmsTxt(
         )
         .join(", "),
       subYearPrice: price(yearly.price, yearly.currency),
+      yearMonths: Math.round(yearly.price / subscription.price),
       packPrice: price(pack.price, pack.currency),
       packCredits: pack.credits,
     }),
@@ -253,7 +261,7 @@ export async function buildLlmsTxt(
     link(
       t("pages.pricing"),
       page("/subscription/overview"),
-      t("pages.pricingDesc"),
+      t("pages.pricingDesc", { planCount: planTiers.length }),
     ),
     link(t("pages.api"), page("/docs/api"), t("pages.apiDesc")),
     link(studioT("studio"), page("/create"), studioT("hub.metaDescription")),
@@ -331,6 +339,8 @@ export async function buildLlmsTxt(
     `# ${appName}`,
     `> ${t("summary", { appName, modelCount, providerCount })}`,
     t("intro"),
+    `## ${keyFactsT("heading", { appName, count: keyFacts.length })}`,
+    keyFacts.map((fact, index) => `${index + 1}. ${fact.text}`).join("\n"),
     `## ${t("facts.heading")}`,
     facts.map((fact) => `- ${fact}`).join("\n"),
     `## ${t("answers.heading")}`,

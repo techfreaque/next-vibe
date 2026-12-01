@@ -6,11 +6,11 @@ export const translations: typeof enTranslations = {
   intro:
     "Modèles de chat, d'image, de vidéo, de musique, de voix et de transcription sur un seul solde de crédits. Utilisez-les dans le navigateur, en ligne de commande, comme serveur MCP ou via une API compatible OpenAI et Anthropic. Construit sur next-vibe, un framework TypeScript open source où une seule définition d'endpoint devient l'interface web, la commande CLI, l'outil IA et l'outil MCP.",
   facts: {
-    heading: "L'essentiel",
+    heading: "Détails",
     models:
       "Modèles : {{modelCount}} modèles de chat ({{currentCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés ; {{legacyCount}} anciens) issus de {{providerCount}} laboratoires, plus {{mediaCount}} modèles d'image, de vidéo, de musique, de synthèse vocale et de transcription.",
     free: "Crédits gratuits chaque mois : {{guest}} sans compte, {{signedIn}} avec un compte gratuit, {{max}} avec un compte gratuit et un abonnement confirmé à la newsletter. Aucune carte requise.",
-    paid: "Formules payantes : {{plans}}. Chaque formule existe aussi à l'année au prix de 11 mois (Starter : {{subYearPrice}} par an). Les abonnés rechargent avec un pack de crédits unique à {{packPrice}} pour {{packCredits}} crédits. Les crédits des packs n'expirent jamais.",
+    paid: "Formules payantes : {{plans}}. Chaque formule existe aussi à l'année au prix de {{yearMonths}} mois (Starter : {{subYearPrice}} par an). Les abonnés rechargent avec un pack de crédits unique à {{packPrice}} pour {{packCredits}} crédits. Les crédits des packs n'expirent jamais.",
     planItem: "{{name}} à {{price}} par mois pour {{credits}} crédits",
     credit:
       "1 crédit = {{creditValue}}. Chaque page de modèle indique son prix par message.",
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       "journal daté des nouveaux modèles, retraits, ajustements de prix et de niveau",
     pricing: "Tarifs",
     pricingDesc:
-      "crédits gratuits, les quatre formules et le pack de crédits en recharge",
+      "crédits gratuits, les {{planCount}} formules et le pack de crédits en recharge",
     api: "Documentation de l'API",
     apiDesc:
       "URL de base, authentification, endpoints chat et média, exemples de code",

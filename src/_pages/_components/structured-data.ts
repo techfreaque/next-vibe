@@ -51,6 +51,15 @@ export const VERIFIED_PROFILE_URLS: readonly string[] = [
   "https://agentlocker.ai/agent/unbottled-ai",
 ];
 const SITE_LANGUAGES = [...LanguagesArr];
+/** SoftwareApplication featureList, in the order the key facts use. */
+const APP_FEATURE_KEYS = [
+  "models",
+  "filter",
+  "media",
+  "api",
+  "openSource",
+  "privacy",
+] as const;
 
 function siteSameAs(locale: CountryLanguage): string[] {
   const { t: configT } = configScopedTranslation.scopedT(locale);
@@ -297,6 +306,9 @@ export function buildSiteStructuredData({
         publisher: { "@id": organizationId(locale) },
         sameAs: siteSameAs(locale),
         license: LICENSE_URLS,
+        featureList: APP_FEATURE_KEYS.map((key) =>
+          t(`structuredData.app.features.${key}`),
+        ),
         offers: buildPlanOffers(locale, modelCount),
       },
       {
@@ -364,7 +376,10 @@ export function buildPricingStructuredData({
     "@type": "Service",
     "@id": `${url}#service`,
     name: t("structuredData.pricing.name", { appName }),
-    description: t("structuredData.pricing.description", { modelCount }),
+    description: t("structuredData.pricing.description", {
+      modelCount,
+      planCount: SUBSCRIPTION_TIER_PRODUCT_IDS.length,
+    }),
     url,
     image: defaultImage(locale),
     provider: { "@id": organizationId(locale) },

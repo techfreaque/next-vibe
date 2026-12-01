@@ -6,11 +6,11 @@ export const translations: typeof enTranslations = {
   intro:
     "Na čet, obrázky, video, hudbu, hlas aj prepis reči používaš tie isté kredity. K modelom sa dostaneš cez prehliadač, príkazový riadok, server MCP alebo API kompatibilné s OpenAI aj Anthropic. Platforma beží na otvorenom frameworku next-vibe v jazyku TypeScript. Z jednej definície koncového bodu vznikne webové rozhranie, príkaz CLI aj nástroj pre AI a MCP.",
   facts: {
-    heading: "Základné údaje",
+    heading: "Podrobnosti",
     models:
       "Modely: {{modelCount}} četových modelov od {{providerCount}} tímov (aktuálnych: {{currentCount}}, z toho bežné: {{mainstream}}, otvorené: {{open}}, necenzurované: {{uncensored}}; starších: {{legacyCount}}). Ďalších {{mediaCount}} modelov slúži na obrázky, video, hudbu, hlas a prepis reči.",
     free: "Kredity zadarmo každý mesiac: {{guest}} bez účtu, {{signedIn}} s bezplatným účtom a {{max}} po potvrdení odberu noviniek s bezplatným účtom. Platobnú kartu nepotrebuješ.",
-    paid: "Platené programy: {{plans}}. Pri ročnej platbe zaplatíš v každom programe len za 11 mesiacov (Starter stojí {{subYearPrice}} ročne). Predplatitelia si môžu dokúpiť balík kreditov za {{packPrice}}. Počet kreditov v balíku: {{packCredits}}. Kredity z balíka neprepadnú.",
+    paid: "Platené programy: {{plans}}. Pri ročnej platbe zaplatíš v každom programe len za {{yearMonths}} mesiacov (Starter stojí {{subYearPrice}} ročne). Predplatitelia si môžu dokúpiť balík kreditov za {{packPrice}}. Počet kreditov v balíku: {{packCredits}}. Kredity z balíka neprepadnú.",
     planItem: "{{name}} za {{price}} mesačne zahŕňa {{credits}} kreditov",
     credit:
       "1 kredit = {{creditValue}}. Cenu za správu nájdeš na stránke každého modelu.",
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       "datovaný prehľad nových, vyradených a precenených modelov",
     pricing: "Cenník",
     pricingDesc:
-      "bezplatné kredity, štyri programy predplatného a jednorazové doplnenie kreditov",
+      "bezplatné kredity, programy predplatného ({{planCount}}) a jednorazové doplnenie kreditov",
     api: "Dokumentácia API",
     apiDesc:
       "základná adresa URL, autentifikácia, koncové body pre čet a médiá aj ukážky kódu",

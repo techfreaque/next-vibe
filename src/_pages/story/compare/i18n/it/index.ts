@@ -129,6 +129,16 @@ export const translations: typeof enTranslations = {
         "{{guestCredits}} crediti gratis al mese. Senza account né carta. Cambia modello a ogni messaggio: mainstream, aperto o senza censura.",
       ctaTry: "Apri una chat in incognito",
       ctaModels: "Sfoglia tutti i modelli",
+      differTitle: "Cosa distingue {{appName}}",
+      differ: {
+        models:
+          "Modelli mainstream, abliterati e davvero senza censura in un solo account: {{modelCount}} modelli di chat ({{mainstream}} mainstream, {{open}} open, {{uncensored}} senza censura), da cambiare a ogni messaggio.",
+        filter:
+          "Il livello di filtro lo decidi tu, non noi. I modelli senza censura si sbloccano dopo una conferma una tantum di maggiore età (18+), senza nessun livello di rifiuti nostro in aggiunta.",
+        api: "Gli stessi modelli tramite un'API compatibile con OpenAI e Anthropic, sbloccata da qualsiasi piano da {{apiSubPrice}} al mese.",
+        selfHost:
+          "Open source (MIT per l'app, GPL-3.0 per il core del framework): puoi ospitare l'intera piattaforma sul tuo hardware.",
+      },
     },
   },
   us: {
@@ -143,7 +153,7 @@ export const translations: typeof enTranslations = {
     mediaShort: "Immagini, video, musica e voce",
     openShort: "Open source, installabile sul tuo computer",
     price:
-      "Piani mensili: {{planList}}. Con un piano attivo puoi aggiungere {{packCredits}} crediti per {{packPrice}}. I crediti acquistati non scadono. Puoi pagare con carta, PayPal o criptovalute.",
+      "Piani mensili: {{planList}}. Con un piano attivo puoi aggiungere {{packCredits}} crediti per {{packPrice}}. I crediti acquistati non scadono. Pagamento: {{payment}}.",
     models:
       "{{modelCount}} modelli di chat da {{labCount}} laboratori ({{currentCount}} attuali: {{mainstream}} mainstream, {{open}} aperti e {{uncensored}} senza censura). In {{refusalsRemoved}} modelli mainstream o aperti sono stati rimossi i meccanismi di rifiuto. {{ownModel}} ha un punto di vista proprio: è stato addestrato su libri e documenti banditi dai principali siti del web.",
     filter:
@@ -583,7 +593,7 @@ export const translations: typeof enTranslations = {
       privacy:
         "Le chat in incognito si salvano nel browser e funzionano senza account. Quelle private si sincronizzano con il tuo account. Inviamo ogni messaggio al fornitore che risponde.",
       pricing:
-        "{{guestCredits}} crediti gratis al mese senza account e {{freeCredits}} con un account, {{maxCredits}} con la newsletter. Piani mensili: {{planList}}. Puoi ricaricare un piano attivo con crediti che non scadono. Paghi con carta, PayPal o criptovalute.",
+        "{{guestCredits}} crediti gratis al mese senza account e {{freeCredits}} con un account, {{maxCredits}} con la newsletter. Piani mensili: {{planList}}. Puoi ricaricare un piano attivo con crediti che non scadono. Pagamento: {{payment}}.",
       api: "API compatibile con OpenAI e Anthropic per chat, immagini, video e voce. Si attiva con un piano (da {{apiSubPrice}}) o con l’acquisto di crediti.",
       media:
         "{{imageModels}} modelli per immagini, {{videoModels}} per video, {{musicModels}} per musica e {{voiceModels}} per voce con un unico saldo.",

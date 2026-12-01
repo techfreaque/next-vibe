@@ -33,6 +33,11 @@ export const translations = {
       "The platforms people compare most, with prices and filters from their own pages. The full comparison covers {{platformCount}}.",
     link: "Full comparison: {{platformCount}} uncensored AI platforms, with sources",
   },
+  different: {
+    q: "What makes {{appName}} different?",
+    a: "Mainstream, abliterated and truly uncensored models in one account, and you choose the filter level per chat. {{modelCount}} chat models from {{labCount}} labs, the same models over an OpenAI and Anthropic compatible API, and the whole platform is open source and self-hostable.",
+    link: "How {{appName}} compares with {{platformCount}} other platforms",
+  },
   chatgpt: {
     q: "Is there a ChatGPT without restrictions?",
     a: "No. OpenAI keeps the same safety training in every GPT model, in ChatGPT, over the API and on {{appName}}. Jailbreak prompts stop working after the next update. What works is a different model: an abliterated model, which is a mainstream model with the refusals cut out, or a truly uncensored model such as UncensoredLM.",
@@ -116,6 +121,11 @@ export const translations = {
     colCredits: "Credits",
     link: "Pricing and plans",
   },
+  payment: {
+    q: "How can I pay?",
+    a: "Accepted right now: {{payment}}. Plans bill monthly or yearly. Credit packs top up an active plan and never expire.",
+    link: "Plans and checkout",
+  },
   api: {
     q: "Is there an uncensored AI API?",
     a: "Yes. The same uncensored models answer over OpenAI and Anthropic compatible endpoints at {{apiBaseUrl}}. API keys unlock with any purchase, from {{apiSubPrice}}. Free credits do not unlock the API.",
@@ -130,7 +140,7 @@ export const translations = {
   },
   privacy: {
     q: "Are uncensored AI chats private?",
-    a: "Incognito chats stay in your browser, not on our servers. The AI provider receives each prompt to answer it. No third-party trackers, no ad pixels. With an account you can export your data or delete the account from settings.",
+    a: "Accounts, chats and files are stored on our own servers in Germany. Incognito chats stay in your browser, not on our servers. The AI provider receives each prompt to answer it. No third-party trackers, no ad pixels. With an account you can export your data or delete the account from settings.",
     link: "Privacy policy",
   },
   legal: {

@@ -6,11 +6,11 @@ export const translations: typeof enTranslations = {
   intro:
     "Modelos de chat, imagen, vídeo, música, voz y transcripción con un solo saldo de créditos. Úsalos en el navegador, desde la línea de comandos, como servidor MCP o mediante una API compatible con OpenAI y Anthropic. Construido sobre next-vibe, un framework TypeScript de código abierto en el que una sola definición de endpoint se convierte en la interfaz web, el comando CLI, la herramienta de IA y la herramienta MCP.",
   facts: {
-    heading: "Datos clave",
+    heading: "Detalles",
     models:
       "Modelos: {{modelCount}} modelos de chat ({{currentCount}} actuales: {{mainstream}} convencionales, {{open}} abiertos, {{uncensored}} sin censura; {{legacyCount}} anteriores) de {{providerCount}} laboratorios, además de {{mediaCount}} modelos de imagen, vídeo, música, voz y transcripción.",
     free: "Créditos gratis cada mes: {{guest}} sin cuenta, {{signedIn}} con una cuenta gratuita, {{max}} con una cuenta gratuita y la suscripción al boletín confirmada. Sin tarjeta.",
-    paid: "Planes de pago: {{plans}}. Todos los planes se pueden pagar al año por el precio de 11 meses (Starter: {{subYearPrice}} al año). Los suscriptores pueden recargar con un paquete de {{packCredits}} créditos por un pago único de {{packPrice}}. Los créditos de los paquetes no caducan nunca.",
+    paid: "Planes de pago: {{plans}}. Todos los planes se pueden pagar al año por el precio de {{yearMonths}} meses (Starter: {{subYearPrice}} al año). Los suscriptores pueden recargar con un paquete de {{packCredits}} créditos por un pago único de {{packPrice}}. Los créditos de los paquetes no caducan nunca.",
     planItem: "{{name}}: {{price}} al mes por {{credits}} créditos",
     credit:
       "1 crédito = {{creditValue}}. Cada página de modelo muestra su precio por mensaje.",
@@ -46,7 +46,8 @@ export const translations: typeof enTranslations = {
     modelsChangelogDesc:
       "registro con fecha de modelos nuevos, retirados, cambios de precio y nivel",
     pricing: "Precios",
-    pricingDesc: "créditos gratis, los cuatro planes y el paquete de recarga",
+    pricingDesc:
+      "créditos gratis, los {{planCount}} planes y el paquete de recarga",
     api: "Documentación de la API",
     apiDesc:
       "URL base, autenticación, endpoints de chat y multimedia, ejemplos de código",

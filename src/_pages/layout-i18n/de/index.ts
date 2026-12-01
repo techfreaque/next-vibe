@@ -20,11 +20,24 @@ export const translations: typeof enTranslations = {
       yearlyName: "Jahresabo",
       yearlyDescription:
         "{{subCredits}} Credits pro Monat, jährliche Abrechnung",
+      features: {
+        models:
+          "Mainstream-, abliterierte und unzensierte KI-Modelle in einem Konto",
+        filter:
+          "Filterstufe wählt der Nutzer pro Chat; unzensierte Modelle nach einmaliger 18+-Bestätigung",
+        media:
+          "Bild-, Video-, Musik-, Sprach- und Transkriptionsmodelle auf denselben Credits",
+        api: "OpenAI- und Anthropic-kompatible API",
+        openSource:
+          "Open Source (MIT für die App, GPL-3.0 für den Framework-Kern) und selbst hostbar",
+        privacy:
+          "Daten auf eigenen Servern in Deutschland; Inkognito-Chats bleiben im Browser",
+      },
     },
     pricing: {
       name: "{{appName}} Tarife und Credits",
       description:
-        "Gratis-Credits jeden Monat, vier Monatstarife und Credit-Pakete zum Aufstocken. Ein Guthaben für {{modelCount}} Chat-Modelle plus Bild-, Video-, Musik- und Stimmmodelle.",
+        "Gratis-Credits jeden Monat, {{planCount}} Monatstarife und Credit-Pakete zum Aufstocken. Ein Guthaben für {{modelCount}} Chat-Modelle plus Bild-, Video-, Musik- und Stimmmodelle.",
     },
     organization: {
       types: {

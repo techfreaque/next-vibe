@@ -158,6 +158,19 @@ export async function getCheckoutProviders(
   });
 }
 
+/**
+ * Providers that take new checkouts, from config alone (no network): for
+ * public copy such as /llms.txt and the comparison pages. A Stripe
+ * account-level pause counts once a checkout or account check has seen it.
+ */
+export function getConfiguredCheckoutProviders(): (typeof PaymentProviderValue)[] {
+  return resolveCheckoutProviders({
+    stripePaused: paymentEnv.STRIPE_CHECKOUT_PAUSED === "true",
+    stripeChargesEnabled: stripeAccountState?.chargesEnabled ?? null,
+    whopAvailable: isWhopCheckoutAvailable(),
+  });
+}
+
 /** True once NOWPayments card payments (fiat operations) are switched on. */
 export function nowPaymentsAcceptsCards(): boolean {
   return paymentEnv.NOWPAYMENTS_FIAT_ENABLED === "true";

@@ -35,6 +35,11 @@ export const translations: typeof enTranslations = {
       "Platformy porównywane najczęściej, z cenami i filtrami z ich własnych stron. Pełne porównanie obejmuje {{platformCount}}.",
     link: "Pełne porównanie: {{platformCount}} platform AI bez cenzury, ze źródłami",
   },
+  different: {
+    q: "Czym wyróżnia się {{appName}}?",
+    a: "Modele mainstreamowe, abliterowane i naprawdę bez cenzury na jednym koncie, a poziom filtra wybierasz przy każdym czacie. {{modelCount}} modeli czatu od {{labCount}} laboratoriów, te same modele przez API zgodne z OpenAI i Anthropic, a cała platforma jest open source i do postawienia u siebie.",
+    link: "{{appName}} na tle {{platformCount}} innych platform",
+  },
   chatgpt: {
     q: "Czy istnieje ChatGPT bez ograniczeń?",
     a: "Nie. OpenAI zostawia ten sam trening bezpieczeństwa w każdym modelu GPT: w ChatGPT, w API i w {{appName}}. Prompty jailbreak przestają działać po kolejnej aktualizacji. Działa za to inny model: model abliterowany, czyli mainstreamowy model z wyciętymi odmowami, albo model naprawdę bez cenzury, taki jak UncensoredLM.",
@@ -118,6 +123,11 @@ export const translations: typeof enTranslations = {
     colCredits: "Kredyty",
     link: "Cennik i plany",
   },
+  payment: {
+    q: "Jak mogę zapłacić?",
+    a: "Obecnie płacisz {{payment}}. Plany są rozliczane miesięcznie albo rocznie. Pakiety kredytów doładowują aktywny plan i nigdy nie wygasają.",
+    link: "Plany i płatność",
+  },
   api: {
     q: "Czy jest API AI bez cenzury?",
     a: "Tak. Te same modele bez cenzury odpowiadają przez endpointy zgodne z OpenAI i Anthropic pod adresem {{apiBaseUrl}}. Klucze API odblokowuje każdy zakup, od {{apiSubPrice}}. Darmowe kredyty nie odblokowują API.",
@@ -132,7 +142,7 @@ export const translations: typeof enTranslations = {
   },
   privacy: {
     q: "Czy czaty z AI bez cenzury są prywatne?",
-    a: "Czaty incognito zostają w Twojej przeglądarce, nie na naszych serwerach. Dostawca AI otrzymuje każdy prompt, żeby na niego odpowiedzieć. Żadnych trackerów firm trzecich, żadnych pikseli reklamowych. Z kontem wyeksportujesz dane albo usuniesz konto w ustawieniach.",
+    a: "Konta, czaty i pliki są przechowywane na naszych własnych serwerach w Niemczech. Czaty incognito zostają w Twojej przeglądarce, nie na naszych serwerach. Dostawca AI otrzymuje każdy prompt, żeby na niego odpowiedzieć. Żadnych trackerów firm trzecich, żadnych pikseli reklamowych. Z kontem wyeksportujesz dane albo usuniesz konto w ustawieniach.",
     link: "Polityka prywatności",
   },
   legal: {

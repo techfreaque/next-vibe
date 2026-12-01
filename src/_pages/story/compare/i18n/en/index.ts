@@ -127,6 +127,16 @@ export const translations = {
         "{{guestCredits}} free credits a month. No account, no card. Mainstream, open or uncensored: you switch per message.",
       ctaTry: "Start an incognito chat",
       ctaModels: "Browse all models",
+      differTitle: "How {{appName}} differs",
+      differ: {
+        models:
+          "Mainstream, abliterated and truly uncensored models in one account: {{modelCount}} chat models ({{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored), switchable per message.",
+        filter:
+          "You set the filter level, not us. Uncensored models unlock after a one-time 18+ confirmation, with no refusal layer of ours on top.",
+        api: "The same models over an OpenAI and Anthropic compatible API, unlocked by any plan from {{apiSubPrice}} a month.",
+        selfHost:
+          "Open source (MIT for the app, GPL-3.0 for the framework core): self-host the whole platform on your own hardware.",
+      },
     },
   },
   us: {
@@ -141,7 +151,7 @@ export const translations = {
     mediaShort: "Images, video, music, voice",
     openShort: "Open source, self-host",
     price:
-      "Plans: {{planList}} a month. Credit packs ({{packCredits}} credits for {{packPrice}}) top up an active plan and never expire. Card, PayPal or crypto.",
+      "Plans: {{planList}} a month. Credit packs ({{packCredits}} credits for {{packPrice}}) top up an active plan and never expire. Payment: {{payment}}.",
     models:
       "{{modelCount}} chat models from {{labCount}} labs ({{currentCount}} current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored). {{refusalsRemoved}} uncensored ones are mainstream or open models with the refusals cut out. {{ownModel}} has its own worldview: trained on books and documents banned from the mainstream internet.",
     filter:
@@ -573,7 +583,7 @@ export const translations = {
       privacy:
         "Incognito chats live in your browser, not on our servers, and need no account. Private chats sync to your account. Every message still passes through us to the provider that answers it.",
       pricing:
-        "{{guestCredits}} free credits a month without an account, {{freeCredits}} with one, {{maxCredits}} with the newsletter. Plans: {{planList}} a month. Credit packs top up an active plan and never expire. Card, PayPal or crypto.",
+        "{{guestCredits}} free credits a month without an account, {{freeCredits}} with one, {{maxCredits}} with the newsletter. Plans: {{planList}} a month. Credit packs top up an active plan and never expire. Payment: {{payment}}.",
       api: "OpenAI and Anthropic compatible API for chat, images, video and speech, after any plan (from {{apiSubPrice}}) or a credit purchase.",
       media:
         "{{imageModels}} image, {{videoModels}} video, {{musicModels}} music and {{voiceModels}} voice models on the same balance.",

@@ -17,11 +17,24 @@ export const translations = {
         "{{guest}} free credits a month without an account, {{signedIn}} with a free account, {{max}} with a free account and the newsletter. No card needed.",
       yearlyName: "Yearly subscription",
       yearlyDescription: "{{subCredits}} credits per month, billed yearly",
+      features: {
+        models:
+          "Mainstream, abliterated and uncensored AI models in one account",
+        filter:
+          "Filter level chosen by the user per chat; uncensored models after a one-time 18+ confirmation",
+        media:
+          "Image, video, music, speech and transcription models on the same credits",
+        api: "OpenAI and Anthropic compatible API",
+        openSource:
+          "Open source (MIT app, GPL-3.0 framework core) and self-hostable",
+        privacy:
+          "Data stored on our own servers in Germany; incognito chats stay in the browser",
+      },
     },
     pricing: {
       name: "{{appName}} plans and credits",
       description:
-        "Free monthly credits, four monthly plans and credit packs to top up. One balance for {{modelCount}} chat models plus image, video, music and voice models.",
+        "Free monthly credits, {{planCount}} monthly plans and credit packs to top up. One balance for {{modelCount}} chat models plus image, video, music and voice models.",
     },
     organization: {
       types: {

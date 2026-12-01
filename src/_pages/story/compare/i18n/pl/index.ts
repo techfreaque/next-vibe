@@ -129,6 +129,16 @@ export const translations: typeof enTranslations = {
         "{{guestCredits}} darmowych kredytów miesięcznie. Bez konta, bez karty. Mainstream, open czy bez cenzury: zmieniasz przy każdej wiadomości.",
       ctaTry: "Zacznij czat incognito",
       ctaModels: "Przeglądaj wszystkie modele",
+      differTitle: "Czym {{appName}} się wyróżnia",
+      differ: {
+        models:
+          "Modele mainstreamowe, abliterowane i naprawdę bez cenzury na jednym koncie: {{modelCount}} modeli czatu ({{mainstream}} mainstreamowych, {{open}} otwartych, {{uncensored}} bez cenzury), do zmiany przy każdej wiadomości.",
+        filter:
+          "Poziom filtra ustawiasz Ty, nie my. Modele bez cenzury odblokowuje jednorazowe potwierdzenie 18+, bez naszej warstwy odmów na wierzchu.",
+        api: "Te same modele przez API zgodne z OpenAI i Anthropic, odblokowane każdym planem od {{apiSubPrice}} miesięcznie.",
+        selfHost:
+          "Open source (MIT dla aplikacji, GPL-3.0 dla rdzenia frameworka): całą platformę postawisz na własnym sprzęcie.",
+      },
     },
   },
   us: {
@@ -143,7 +153,7 @@ export const translations: typeof enTranslations = {
     mediaShort: "Obrazy, wideo, muzyka, głos",
     openShort: "Open source, self-hosting",
     price:
-      "Plany: {{planList}} miesięcznie. Pakiety kredytów ({{packCredits}} kredytów za {{packPrice}}) doładowują aktywny plan i nigdy nie wygasają. Karta, PayPal albo krypto.",
+      "Plany: {{planList}} miesięcznie. Pakiety kredytów ({{packCredits}} kredytów za {{packPrice}}) doładowują aktywny plan i nigdy nie wygasają. Płatność: {{payment}}.",
     models:
       "{{modelCount}} modeli czatu od {{labCount}} laboratoriów ({{currentCount}} aktualnych: {{mainstream}} mainstream, {{open}} open, {{uncensored}} bez cenzury). {{refusalsRemoved}} modeli bez cenzury to modele mainstream lub open z wyciętymi odmowami. {{ownModel}} ma własny światopogląd: trenowano go na książkach i dokumentach usuniętych z mainstreamowego internetu.",
     filter:
@@ -579,7 +589,7 @@ export const translations: typeof enTranslations = {
       privacy:
         "Czaty incognito są w Twojej przeglądarce, nie na naszych serwerach, i nie wymagają konta. Prywatne czaty synchronizują się z Twoim kontem. Każda wiadomość i tak przechodzi przez nas do dostawcy, który odpowiada.",
       pricing:
-        "{{guestCredits}} darmowych kredytów miesięcznie bez konta, {{freeCredits}} z kontem, {{maxCredits}} z newsletterem. Plany: {{planList}} miesięcznie. Pakiety kredytów doładowują aktywny plan i nigdy nie wygasają. Karta, PayPal albo krypto.",
+        "{{guestCredits}} darmowych kredytów miesięcznie bez konta, {{freeCredits}} z kontem, {{maxCredits}} z newsletterem. Plany: {{planList}} miesięcznie. Pakiety kredytów doładowują aktywny plan i nigdy nie wygasają. Płatność: {{payment}}.",
       api: "API zgodne z OpenAI i Anthropic: czat, obrazy, wideo i mowa, po dowolnym planie (od {{apiSubPrice}}) albo zakupie kredytów.",
       media:
         "{{imageModels}} modeli obrazu, {{videoModels}} wideo, {{musicModels}} muzyki i {{voiceModels}} głosu na tym samym saldzie.",

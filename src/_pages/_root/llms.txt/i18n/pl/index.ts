@@ -6,11 +6,11 @@ export const translations: typeof enTranslations = {
   intro:
     "Modele czatu, obrazu, wideo, muzyki, głosu i transkrypcji na jednym saldzie kredytów. Działają w przeglądarce, w wierszu poleceń, jako serwer MCP i przez API zgodne z OpenAI i Anthropic. Zbudowane na next-vibe, otwartym frameworku TypeScript: jedna definicja endpointu staje się interfejsem webowym, komendą CLI, narzędziem AI i narzędziem MCP.",
   facts: {
-    heading: "Najważniejsze fakty",
+    heading: "Szczegóły",
     models:
       "Modele: {{modelCount}} modeli czatu ({{currentCount}} aktualnych: {{mainstream}} mainstreamowych, {{open}} otwartych, {{uncensored}} bez cenzury; {{legacyCount}} starszych) od {{providerCount}} laboratoriów, plus {{mediaCount}} modeli do obrazu, wideo, muzyki, mowy i transkrypcji.",
     free: "Darmowe kredyty co miesiąc: {{guest}} bez konta, {{signedIn}} z darmowym kontem, {{max}} z darmowym kontem i potwierdzoną subskrypcją newslettera. Karta niepotrzebna.",
-    paid: "Płatne plany: {{plans}}. Każdy plan także rocznie w cenie 11 miesięcy (Starter: {{subYearPrice}} za rok). Subskrybenci mogą dokupić jednorazowy pakiet za {{packPrice}} z {{packCredits}} kredytami. Kredyty z pakietu nigdy nie wygasają.",
+    paid: "Płatne plany: {{plans}}. Każdy plan także rocznie w cenie {{yearMonths}} miesięcy (Starter: {{subYearPrice}} za rok). Subskrybenci mogą dokupić jednorazowy pakiet za {{packPrice}} z {{packCredits}} kredytami. Kredyty z pakietu nigdy nie wygasają.",
     planItem: "{{name}} {{price}} miesięcznie za {{credits}} kredytów",
     credit:
       "1 kredyt = {{creditValue}}. Każda strona modelu podaje cenę za wiadomość.",
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       "datowany wykaz nowych, wycofanych i zmienionych cenowo modeli AI",
     pricing: "Cennik",
     pricingDesc:
-      "darmowe kredyty, cztery plany i pakiet kredytów do doładowania",
+      "darmowe kredyty, plany ({{planCount}}) i pakiet kredytów do doładowania",
     api: "Dokumentacja API",
     apiDesc:
       "adres bazowy, uwierzytelnianie, endpointy czatu i multimediów, przykłady kodu",

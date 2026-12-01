@@ -22,6 +22,8 @@ import {
 } from "@/products/constants";
 import { ProductIds, productsRepository } from "@/products/platform-products";
 
+import { KEY_FACT_IDS } from "../../story/_shared/key-facts/key-facts";
+import { loadKeyFacts } from "../../story/_shared/key-facts/key-facts-loader";
 import { listBlogPostCards } from "../../story/blog/posts-cards";
 import {
   BLOG_POST_DATES,
@@ -52,6 +54,20 @@ describe("llms.txt", () => {
     expect(text).toContain("/v1/videos");
     expect(text).toContain("/llms-full.txt");
     expect(text).toContain("Founded: 2025.");
+    // The fact block LLMs quote: numbered, live, same text as the FAQ page.
+    const keyFacts = await loadKeyFacts(locale);
+    expect(text).toContain(`in ${KEY_FACT_IDS.length} facts\n\n1. `);
+    for (const fact of keyFacts) {
+      expect(text).toContain(fact.text);
+    }
+    expect(text).toContain("servers in Germany");
+    expect(text).toContain("Founded in 2025.");
+    expect(text).toContain("MIT for the app, GPL-3.0");
+    expect(text).toContain("never expire");
+    expect(text).toContain("NOWPayments");
+    expect(text).toContain(
+      "UncensoredLM is trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions.",
+    );
     expect(text).toContain(`/${locale}/story/uncensored-ai-faq)`);
     expect(text).toContain(`/${locale}/story)`);
     expect(text).toContain(`/${locale}/models/compare)`);
@@ -70,7 +86,7 @@ describe("llms.txt", () => {
         `${liveUncensored} uncensored chat models are live right now`,
       );
     }
-  });
+   }, 60_000); // first call warms env availability (slow without provider keys)
 
   it("has no unfilled placeholders or em dashes in any locale", async () => {
     for (const locale of sitemapLocales()) {
@@ -79,6 +95,7 @@ describe("llms.txt", () => {
         expect(text).toContain(`/${locale}/story/abliterated-ai-chat)`);
         expect(text).not.toContain("{{");
         expect(text).not.toContain(EM_DASH);
+        expect(text.toLowerCase()).not.toContain("unfiltered");
       }
     }
   });

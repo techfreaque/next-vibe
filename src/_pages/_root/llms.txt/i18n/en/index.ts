@@ -4,11 +4,11 @@ export const translations = {
   intro:
     "Chat, image, video, music, voice and transcription models on one credit balance. Use them in the browser, from the command line, as an MCP server or through an OpenAI and Anthropic compatible API. Built on next-vibe, an open source TypeScript framework where one endpoint definition becomes the web UI, the CLI command, the AI tool and the MCP tool.",
   facts: {
-    heading: "Key facts",
+    heading: "Details",
     models:
       "Models: {{modelCount}} chat models ({{currentCount}} current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored; {{legacyCount}} legacy) from {{providerCount}} labs, plus {{mediaCount}} image, video, music, speech and transcription models.",
     free: "Free credits every month: {{guest}} without an account, {{signedIn}} with a free account, {{max}} with a free account and a confirmed newsletter subscription. No card needed.",
-    paid: "Paid plans: {{plans}}. Every plan also bills yearly at 11 months' price (Starter: {{subYearPrice}} a year). Subscribers can top up with a one-time credit pack at {{packPrice}} for {{packCredits}} credits. Pack credits never expire.",
+    paid: "Paid plans: {{plans}}. Every plan also bills yearly at {{yearMonths}} months' price (Starter: {{subYearPrice}} a year). Subscribers can top up with a one-time credit pack at {{packPrice}} for {{packCredits}} credits. Pack credits never expire.",
     planItem: "{{name}} {{price}} a month for {{credits}} credits",
     credit:
       "1 credit = {{creditValue}}. Every model page lists its price per message.",
@@ -44,7 +44,8 @@ export const translations = {
     modelsChangelogDesc:
       "dated log of new models, retired models, price updates and tier changes",
     pricing: "Pricing",
-    pricingDesc: "free credits, the four plans and the credit pack top-up",
+    pricingDesc:
+      "free credits, the {{planCount}} plans and the credit pack top-up",
     api: "API docs",
     apiDesc: "base URL, authentication, chat and media endpoints, code samples",
     blog: "Blog",

@@ -129,6 +129,16 @@ export const translations: typeof enTranslations = {
         "{{guestCredits}} crédits gratuits par mois. Sans compte, sans carte. Grand public, open source ou non censuré : vous changez à chaque message.",
       ctaTry: "Lancer un chat incognito",
       ctaModels: "Voir tous les modèles",
+      differTitle: "Ce qui distingue {{appName}}",
+      differ: {
+        models:
+          "Modèles grand public, abliterés et vraiment non censurés sur un seul compte : {{modelCount}} modèles de chat ({{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés), à changer à chaque message.",
+        filter:
+          "Le niveau de filtre, c'est vous qui le fixez, pas nous. Les modèles non censurés se débloquent après une confirmation unique de majorité (18+), sans aucune couche de refus de notre part.",
+        api: "Les mêmes modèles via une API compatible OpenAI et Anthropic, débloquée par toute formule dès {{apiSubPrice}} par mois.",
+        selfHost:
+          "Open source (MIT pour l'application, GPL-3.0 pour le cœur du framework) : hébergez toute la plateforme sur votre propre matériel.",
+      },
     },
   },
   us: {
@@ -143,7 +153,7 @@ export const translations: typeof enTranslations = {
     mediaShort: "Images, vidéo, musique, voix",
     openShort: "Open source, auto-hébergeable",
     price:
-      "Offres : {{planList}} par mois. Les packs de crédits ({{packCredits}} crédits pour {{packPrice}}) rechargent une offre active et n'expirent jamais. Carte, PayPal ou crypto.",
+      "Offres : {{planList}} par mois. Les packs de crédits ({{packCredits}} crédits pour {{packPrice}}) rechargent une offre active et n'expirent jamais. Paiement : {{payment}}.",
     models:
       "{{modelCount}} modèles de chat issus de {{labCount}} labos ({{currentCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés). {{refusalsRemoved}} des modèles non censurés sont des modèles grand public ou open source dont on a retiré les refus. {{ownModel}} a sa propre vision du monde : il est entraîné sur des livres et des documents bannis de l'internet grand public.",
     filter:
@@ -583,7 +593,7 @@ export const translations: typeof enTranslations = {
       privacy:
         "Les chats incognito vivent dans votre navigateur, pas sur nos serveurs, et ne demandent aucun compte. Les chats privés se synchronisent avec votre compte. Chaque message passe quand même par nous jusqu'au fournisseur qui répond.",
       pricing:
-        "{{guestCredits}} crédits gratuits par mois sans compte, {{freeCredits}} avec un compte, {{maxCredits}} avec la newsletter. Offres : {{planList}} par mois. Les packs de crédits rechargent une offre active et n'expirent jamais. Carte, PayPal ou crypto.",
+        "{{guestCredits}} crédits gratuits par mois sans compte, {{freeCredits}} avec un compte, {{maxCredits}} avec la newsletter. Offres : {{planList}} par mois. Les packs de crédits rechargent une offre active et n'expirent jamais. Paiement : {{payment}}.",
       api: "API compatible OpenAI et Anthropic pour le chat, les images, la vidéo et la voix, après n'importe quelle offre (dès {{apiSubPrice}}) ou un achat de crédits.",
       media:
         "{{imageModels}} modèles d'image, {{videoModels}} de vidéo, {{musicModels}} de musique et {{voiceModels}} de voix sur le même solde.",

@@ -129,6 +129,16 @@ export const translations: typeof enTranslations = {
         "Mesačne {{guestCredits}} kr. zdarma. Bez účtu a bez karty. Bežný, otvorený alebo necenzurovaný model si vyberáš pri každej správe.",
       ctaTry: "Začať čet v režime inkognito",
       ctaModels: "Prehliadať všetky modely",
+      differTitle: "Čím sa {{appName}} líši",
+      differ: {
+        models:
+          "Bežné, abliterované aj skutočne necenzurované modely v jednom účte: {{modelCount}} četových modelov (bežné: {{mainstream}}, otvorené: {{open}}, bez cenzúry: {{uncensored}}), prepínateľné pri každej správe.",
+        filter:
+          "Úroveň filtra určuješ ty, nie my. Modely bez cenzúry odomkne jednorazové potvrdenie veku 18+, bez akejkoľvek našej vrstvy odmietania navrchu.",
+        api: "Tie isté modely cez API kompatibilné s OpenAI a Anthropic, ktoré odomkne akýkoľvek program od {{apiSubPrice}} mesačne.",
+        selfHost:
+          "Otvorený kód (MIT pre aplikáciu, GPL-3.0 pre jadro frameworku): celú platformu si spustíš na vlastnom hardvéri.",
+      },
     },
   },
   us: {
@@ -143,7 +153,7 @@ export const translations: typeof enTranslations = {
     mediaShort: "Obrázky, video, hudba, hlas",
     openShort: "Otvorený kód, vlastný server",
     price:
-      "Predplatné mesačne: {{planList}}. Balíkom {{packCredits}} kr. za {{packPrice}} doplníš kredity pri aktívnom predplatnom. Kredity z balíka neprepadnú. Platba kartou, cez PayPal alebo v kryptomene.",
+      "Predplatné mesačne: {{planList}}. Balíkom {{packCredits}} kr. za {{packPrice}} doplníš kredity pri aktívnom predplatnom. Kredity z balíka neprepadnú. Platba: {{payment}}.",
     models:
       "{{modelCount}} četovacích modelov z {{labCount}} laboratórií ({{currentCount}} aktuálnych: {{mainstream}} bežných, {{open}} otvorených, {{uncensored}} bez cenzúry). Z modelov bez cenzúry je {{refusalsRemoved}} odvodených z bežných alebo otvorených modelov s odstráneným odmietaním. Model {{ownModel}} má vlastný pohľad na svet. Trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu.",
     filter:
@@ -581,7 +591,7 @@ export const translations: typeof enTranslations = {
       privacy:
         "Čety inkognito zostávajú v prehliadači bez uloženia na serveroch a fungujú bez účtu. Súkromné čety sa synchronizujú s účtom. Každá správa stále prejde cez nás k poskytovateľovi, ktorý na ňu odpovie.",
       pricing:
-        "Mesačne zdarma {{guestCredits}} kr. bez účtu alebo {{freeCredits}} kr. s účtom, {{maxCredits}} pri odbere noviniek. Cena predplatného mesačne: {{planList}}. Balíky dopĺňajú kredity pri aktívnom predplatnom a ich platnosť nekončí. Platba kartou, cez PayPal alebo v kryptomene.",
+        "Mesačne zdarma {{guestCredits}} kr. bez účtu alebo {{freeCredits}} kr. s účtom, {{maxCredits}} pri odbere noviniek. Cena predplatného mesačne: {{planList}}. Balíky dopĺňajú kredity pri aktívnom predplatnom a ich platnosť nekončí. Platba: {{payment}}.",
       api: "API kompatibilné s OpenAI a Anthropic na čet, obrázky, video a reč sprístupní ktorékoľvek predplatné (od {{apiSubPrice}}) alebo nákup kreditov.",
       media:
         "Spoločný zostatok pre všetky modely podľa typu: obrázky {{imageModels}}, video {{videoModels}}, hudba {{musicModels}} a hlas {{voiceModels}}.",

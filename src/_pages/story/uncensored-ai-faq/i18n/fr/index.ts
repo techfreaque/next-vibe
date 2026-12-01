@@ -35,6 +35,11 @@ export const translations: typeof enTranslations = {
       "Les plateformes les plus comparées, avec prix et filtres tirés de leurs propres pages. Le comparatif complet en couvre {{platformCount}}.",
     link: "Comparatif complet : {{platformCount}} plateformes d'IA sans censure, sources à l'appui",
   },
+  different: {
+    q: "Qu'est-ce qui distingue {{appName}} ?",
+    a: "Des modèles grand public, abliterés et vraiment non censurés sur un seul compte, et c'est vous qui choisissez le niveau de filtre à chaque chat. {{modelCount}} modèles de chat issus de {{labCount}} laboratoires, les mêmes modèles via une API compatible OpenAI et Anthropic, et toute la plateforme est open source et auto-hébergeable.",
+    link: "{{appName}} face à {{platformCount}} autres plateformes",
+  },
   chatgpt: {
     q: "Existe-t-il un ChatGPT sans restrictions ?",
     a: "Non. OpenAI garde le même entraînement de sécurité dans chaque modèle GPT, dans ChatGPT, via l'API et sur {{appName}}. Les prompts de jailbreak cessent de marcher à la mise à jour suivante. Ce qui marche, c'est un autre modèle : un modèle abliterated, c'est-à-dire un modèle grand public dont on a retiré les refus, ou un modèle vraiment sans censure comme UncensoredLM.",
@@ -120,6 +125,11 @@ export const translations: typeof enTranslations = {
     colCredits: "Crédits",
     link: "Tarifs et formules",
   },
+  payment: {
+    q: "Comment payer ?",
+    a: "Actuellement : {{payment}}. Les formules se paient au mois ou à l'année. Les packs de crédits rechargent une formule active et n'expirent jamais.",
+    link: "Formules et paiement",
+  },
   api: {
     q: "Existe-t-il une API d'IA sans censure ?",
     a: "Oui. Les mêmes modèles sans censure répondent via des endpoints compatibles OpenAI et Anthropic sur {{apiBaseUrl}}. Les clés API se débloquent avec n'importe quel achat, dès {{apiSubPrice}}. Les crédits gratuits ne débloquent pas l'API.",
@@ -134,7 +144,7 @@ export const translations: typeof enTranslations = {
   },
   privacy: {
     q: "Les chats IA sans censure sont-ils privés ?",
-    a: "Les chats en navigation privée restent dans votre navigateur, pas sur nos serveurs. Le fournisseur d'IA reçoit chaque prompt pour y répondre. Aucun traceur tiers, aucun pixel publicitaire. Avec un compte, vous pouvez exporter vos données ou supprimer le compte depuis les paramètres.",
+    a: "Les comptes, les chats et les fichiers sont stockés sur nos propres serveurs en Allemagne. Les chats en navigation privée restent dans votre navigateur, pas sur nos serveurs. Le fournisseur d'IA reçoit chaque prompt pour y répondre. Aucun traceur tiers, aucun pixel publicitaire. Avec un compte, vous pouvez exporter vos données ou supprimer le compte depuis les paramètres.",
     link: "Politique de confidentialité",
   },
   legal: {

@@ -129,6 +129,16 @@ export const translations: typeof enTranslations = {
         "{{guestCredits}} créditos gratis al mes. Sin cuenta ni tarjeta. Cambia de modelo en cada mensaje: convencional, abierto o sin censura.",
       ctaTry: "Abrir un chat en incógnito",
       ctaModels: "Ver todos los modelos",
+      differTitle: "En qué se diferencia {{appName}}",
+      differ: {
+        models:
+          "Modelos convencionales, abliterados y realmente sin censura en una sola cuenta: {{modelCount}} modelos de chat ({{mainstream}} convencionales, {{open}} abiertos, {{uncensored}} sin censura), y cambias de modelo en cada mensaje.",
+        filter:
+          "El nivel de filtro lo decides tú, no nosotros. Los modelos sin censura se desbloquean tras confirmar una sola vez que eres mayor de 18 años, sin ninguna capa de negativas nuestra encima.",
+        api: "Los mismos modelos por una API compatible con OpenAI y Anthropic, desbloqueada con cualquier plan desde {{apiSubPrice}} al mes.",
+        selfHost:
+          "Código abierto (MIT para la app, GPL-3.0 para el núcleo del framework): puedes alojar toda la plataforma en tu propio hardware.",
+      },
     },
   },
   us: {
@@ -143,7 +153,7 @@ export const translations: typeof enTranslations = {
     mediaShort: "Imágenes, video, música y voz",
     openShort: "Código abierto, con alojamiento propio",
     price:
-      "Planes mensuales: {{planList}}. Con un plan activo puedes recargar {{packCredits}} créditos por {{packPrice}}. Los créditos comprados no caducan. Paga con tarjeta, PayPal o criptomonedas.",
+      "Planes mensuales: {{planList}}. Con un plan activo puedes recargar {{packCredits}} créditos por {{packPrice}}. Los créditos comprados no caducan. Pago: {{payment}}.",
     models:
       "{{modelCount}} modelos de chat de {{labCount}} laboratorios ({{currentCount}} actuales: {{mainstream}} convencionales, {{open}} abiertos y {{uncensored}} sin censura). A {{refusalsRemoved}} modelos convencionales o abiertos se les quitaron los rechazos. {{ownModel}} tiene una visión propia: se entrenó con libros y documentos vetados en los grandes sitios de internet.",
     filter:
@@ -584,7 +594,7 @@ export const translations: typeof enTranslations = {
       privacy:
         "Los chats en incógnito se guardan en el navegador y funcionan sin cuenta. Los privados se sincronizan con tu cuenta. Enviamos cada mensaje al proveedor que lo responde.",
       pricing:
-        "{{guestCredits}} créditos gratis al mes sin cuenta y {{freeCredits}} con cuenta, {{maxCredits}} con el boletín. Planes mensuales: {{planList}}. Puedes recargar un plan activo con créditos que no caducan. Paga con tarjeta, PayPal o criptomonedas.",
+        "{{guestCredits}} créditos gratis al mes sin cuenta y {{freeCredits}} con cuenta, {{maxCredits}} con el boletín. Planes mensuales: {{planList}}. Puedes recargar un plan activo con créditos que no caducan. Pago: {{payment}}.",
       api: "API compatible con OpenAI y Anthropic para chat, imágenes, video y voz. Se activa al contratar un plan (desde {{apiSubPrice}}) o comprar créditos.",
       media:
         "{{imageModels}} modelos de imagen, {{videoModels}} de video, {{musicModels}} de música y {{voiceModels}} de voz con el mismo saldo.",

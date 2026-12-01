@@ -62,6 +62,9 @@ import {
 } from "./platforms";
 import type { UsParams } from "./us-facts";
 
+/** What sets us apart on every versus page, from the same live facts. */
+const DIFFER_KEYS = ["models", "filter", "api", "selfHost"] as const;
+
 /** The platform's own model as served on our side (see versus-loader.ts). */
 export interface VersusFeaturedModel {
   name: string;
@@ -197,6 +200,17 @@ export function VersusPage(data: VersusPageData): JSX.Element {
 
         <ArticleSection id="short-answer" title={t("common.versus.shortTitle")}>
           <ArticleP>{t(`versus.${versus}.verdict`, stats)}</ArticleP>
+        </ArticleSection>
+
+        <ArticleSection
+          id="how-we-differ"
+          title={t("common.versus.differTitle", stats)}
+        >
+          <ArticleList
+            items={DIFFER_KEYS.map((key) =>
+              t(`common.versus.differ.${key}`, stats),
+            )}
+          />
         </ArticleSection>
 
         <ArticleSection

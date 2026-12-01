@@ -6,11 +6,11 @@ export const translations: typeof enTranslations = {
   intro:
     "चैट, इमेज, वीडियो, म्यूज़िक, वॉइस और ट्रांसक्रिप्शन मॉडल, सब एक ही क्रेडिट बैलेंस पर। ब्राउज़र में, कमांड लाइन से, MCP सर्वर के तौर पर या OpenAI और Anthropic कम्पैटिबल API से इस्तेमाल करें। next-vibe पर बना है, एक ओपन सोर्स TypeScript फ़्रेमवर्क जिसमें एक एंडपॉइंट डेफ़िनिशन से वेब UI, CLI कमांड, AI टूल और MCP टूल सब बन जाते हैं।",
   facts: {
-    heading: "मुख्य तथ्य",
+    heading: "विवरण",
     models:
       "मॉडल: {{providerCount}} लैब्स के {{modelCount}} चैट मॉडल ({{currentCount}} मौजूदा: {{mainstream}} मेनस्ट्रीम, {{open}} ओपन, {{uncensored}} अनसेंसर्ड; {{legacyCount}} पुराने), साथ में {{mediaCount}} इमेज, वीडियो, म्यूज़िक, स्पीच और ट्रांसक्रिप्शन मॉडल।",
     free: "हर महीने फ़्री क्रेडिट: बिना अकाउंट {{guest}}, फ़्री अकाउंट के साथ {{signedIn}}, फ़्री अकाउंट और कन्फ़र्म न्यूज़लेटर सब्सक्रिप्शन के साथ {{max}}। कार्ड की ज़रूरत नहीं।",
-    paid: "पेड प्लान: {{plans}}। हर प्लान सालाना भी मिलता है, 11 महीने की कीमत पर (Starter: {{subYearPrice}} प्रति वर्ष)। सब्सक्राइबर एक बार वाले क्रेडिट पैक से टॉप अप कर सकते हैं: {{packPrice}} में {{packCredits}} क्रेडिट। पैक क्रेडिट कभी एक्सपायर नहीं होते।",
+    paid: "पेड प्लान: {{plans}}। हर प्लान सालाना भी मिलता है, {{yearMonths}} महीने की कीमत पर (Starter: {{subYearPrice}} प्रति वर्ष)। सब्सक्राइबर एक बार वाले क्रेडिट पैक से टॉप अप कर सकते हैं: {{packPrice}} में {{packCredits}} क्रेडिट। पैक क्रेडिट कभी एक्सपायर नहीं होते।",
     planItem: "{{name}} {{price}} प्रति माह, {{credits}} क्रेडिट",
     credit: "1 क्रेडिट = {{creditValue}}। हर मॉडल पेज पर हर मैसेज की कीमत दी गई है।",
     api: "API: OpenAI chat completions, OpenAI Responses और Anthropic Messages फ़ॉर्मेट, एक ही बेस URL ({{apiBaseUrl}}) पर। वही key OpenAI-फ़ॉर्मेट एंडपॉइंट से {{mediaCount}} मीडिया मॉडल भी कॉल करती है: /v1/images/generations, /v1/images/edits, /v1/audio/speech, /v1/audio/transcriptions, /v1/audio/translations, /v1/videos, /v1/music (वीडियो और म्यूज़िक async जॉब के तौर पर चलते हैं)। सर्च और RAG के लिए टेक्स्ट एम्बेडिंग: /v1/embeddings। इसके लिए पेड अकाउंट चाहिए: कोई भी प्लान, {{subPrice}} प्रति माह से। फ़्री अकाउंट को HTTP 402 मिलता है। कोई तय रेट लिमिट नहीं: हर रिक्वेस्ट आपके क्रेडिट से बिल होती है, साथ में दुरुपयोग से अच्छी सुरक्षा।",
@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
     modelsChangelogDesc:
       "नए मॉडल, पुराने हटाए गए मॉडल, कीमत और टियर बदलावों की तारीख़वार सूची",
     pricing: "कीमत",
-    pricingDesc: "फ़्री क्रेडिट, चारों प्लान और क्रेडिट पैक टॉप अप",
+    pricingDesc: "फ़्री क्रेडिट, सभी {{planCount}} प्लान और क्रेडिट पैक टॉप अप",
     api: "API डॉक्स",
     apiDesc: "बेस URL, ऑथेंटिकेशन, चैट और मीडिया एंडपॉइंट, कोड सैंपल",
     blog: "ब्लॉग",

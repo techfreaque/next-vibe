@@ -42,10 +42,14 @@ import {
   ArticleEnd,
   ArticleHeader,
   ArticleLead,
+  ArticleList,
   ArticleP,
   ArticleScroll,
   ArticleSection,
 } from "../_shared/article";
+import { scopedTranslation as keyFactsTranslation } from "../_shared/key-facts/i18n";
+import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
+import { loadKeyFacts } from "../_shared/key-facts/key-facts-loader";
 import { Callout, CardLink, Cta } from "../_shared/marketing";
 import { getBlogPostCard } from "../blog/posts-cards";
 import type { BlogPostSlug } from "../blog/posts-meta";
@@ -98,13 +102,20 @@ interface Props {
   params: Promise<{ locale: CountryLanguage }>;
 }
 
-export type UncensoredFaqPageData = UncensoredFaqData;
+export interface UncensoredFaqPageData extends UncensoredFaqData {
+  /** The shared "{{appName}} in N facts" block, same text as /llms.txt. */
+  keyFacts: KeyFact[];
+}
 
 export async function tanstackLoader({
   params,
 }: Props): Promise<UncensoredFaqPageData> {
   const { locale } = await params;
-  return loadUncensoredFaqData(locale);
+  const [data, keyFacts] = await Promise.all([
+    loadUncensoredFaqData(locale),
+    loadKeyFacts(locale),
+  ]);
+  return { ...data, keyFacts };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -194,8 +205,9 @@ function ReadMore({
 }
 
 export function TanstackPage(data: UncensoredFaqPageData): JSX.Element {
-  const { locale, params, models, plans } = data;
+  const { locale, params, models, plans, keyFacts } = data;
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: keyFactsT } = keyFactsTranslation.scopedT(locale);
   const { t: compareT } = compareScopedTranslation.scopedT(locale);
   const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
   const { t: chatT } = uncensoredChatTranslation.scopedT(locale);
@@ -264,6 +276,21 @@ export function TanstackPage(data: UncensoredFaqPageData): JSX.Element {
               ]}
             />
           </>
+        );
+      case "different":
+        return (
+          <ReadMore
+            links={[
+              {
+                href: `/${locale}${COMPARE_HUB_PATH}`,
+                label: t("different.link", vars),
+              },
+              {
+                href: `/${locale}/story/self-host`,
+                label: t("selfHost.link"),
+              },
+            ]}
+          />
         );
       case "chatgpt":
         return (
@@ -422,6 +449,17 @@ export function TanstackPage(data: UncensoredFaqPageData): JSX.Element {
             />
           </>
         );
+      case "payment":
+        return (
+          <ReadMore
+            links={[
+              {
+                href: `/${locale}/subscription/overview`,
+                label: t("payment.link"),
+              },
+            ]}
+          />
+        );
       case "api":
         return (
           <ReadMore
@@ -519,6 +557,14 @@ export function TanstackPage(data: UncensoredFaqPageData): JSX.Element {
             </Div>
           </Div>
         </Div>
+
+        <ArticleSection
+          id={KEY_FACTS_ANCHOR}
+          title={keyFactsT("heading", { appName, count: keyFacts.length })}
+          intro={keyFactsT("intro")}
+        >
+          <ArticleList ordered items={keyFacts.map((fact) => fact.text)} />
+        </ArticleSection>
 
         {answers.map(({ id, anchor, question, answer }) => (
           <ArticleSection key={id} id={anchor} title={question}>

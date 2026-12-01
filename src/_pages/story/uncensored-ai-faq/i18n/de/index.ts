@@ -35,6 +35,11 @@ export const translations: typeof enTranslations = {
       "Die meistverglichenen Plattformen, mit Preisen und Filtern von ihren eigenen Seiten. Der vollständige Vergleich umfasst {{platformCount}}.",
     link: "Vollständiger Vergleich: {{platformCount}} Plattformen für unzensierte KI, mit Quellen",
   },
+  different: {
+    q: "Was macht {{appName}} anders?",
+    a: "Mainstream-, abliterierte und echt unzensierte Modelle in einem Konto, und du bestimmst den Filter pro Chat. {{modelCount}} Chat-Modelle von {{labCount}} Laboren, dieselben Modelle über eine OpenAI- und Anthropic-kompatible API, und die ganze Plattform ist Open Source und selbst hostbar.",
+    link: "So schlägt sich {{appName}} gegen {{platformCount}} andere Plattformen",
+  },
   chatgpt: {
     q: "Gibt es ein ChatGPT ohne Einschränkungen?",
     a: "Nein. OpenAI behält dasselbe Sicherheitstraining in jedem GPT-Modell, in ChatGPT, über die API und auf {{appName}}. Jailbreak-Prompts funktionieren nach dem nächsten Update nicht mehr. Was funktioniert, ist ein anderes Modell: ein abliteriertes Modell, also ein Mainstream-Modell ohne Verweigerungen, oder ein echt unzensiertes Modell wie UncensoredLM.",
@@ -118,6 +123,11 @@ export const translations: typeof enTranslations = {
     colCredits: "Credits",
     link: "Preise und Tarife",
   },
+  payment: {
+    q: "Wie kann ich bezahlen?",
+    a: "Aktuell möglich: {{payment}}. Tarife laufen monatlich oder jährlich. Credit-Pakete stocken einen aktiven Tarif auf und verfallen nie.",
+    link: "Tarife und Bezahlung",
+  },
   api: {
     q: "Gibt es eine unzensierte KI-API?",
     a: "Ja. Dieselben unzensierten Modelle antworten über OpenAI- und Anthropic-kompatible Endpunkte unter {{apiBaseUrl}}. API-Schlüssel werden mit jedem Kauf freigeschaltet, ab {{apiSubPrice}}. Gratis-Credits schalten die API nicht frei.",
@@ -132,7 +142,7 @@ export const translations: typeof enTranslations = {
   },
   privacy: {
     q: "Sind unzensierte KI-Chats privat?",
-    a: "Inkognito-Chats bleiben in deinem Browser, nicht auf unseren Servern. Der KI-Anbieter erhält jeden Prompt, um ihn zu beantworten. Keine Tracker von Dritten, keine Werbepixel. Mit Konto exportierst du deine Daten oder löschst das Konto in den Einstellungen.",
+    a: "Konten, Chats und Dateien liegen auf unseren eigenen Servern in Deutschland. Inkognito-Chats bleiben in deinem Browser, nicht auf unseren Servern. Der KI-Anbieter erhält jeden Prompt, um ihn zu beantworten. Keine Tracker von Dritten, keine Werbepixel. Mit Konto exportierst du deine Daten oder löschst das Konto in den Einstellungen.",
     link: "Datenschutzerklärung",
   },
   legal: {

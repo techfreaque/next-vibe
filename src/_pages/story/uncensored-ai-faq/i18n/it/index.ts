@@ -35,6 +35,11 @@ export const translations: typeof enTranslations = {
       "Le piattaforme più confrontate, con prezzi e filtri presi dalle loro pagine. Il confronto completo ne copre {{platformCount}}.",
     link: "Confronto completo: {{platformCount}} piattaforme AI senza censura, con fonti",
   },
+  different: {
+    q: "Cosa rende diverso {{appName}}?",
+    a: "Modelli mainstream, abliterati e davvero senza censura in un solo account, e il livello di filtro lo scegli tu a ogni chat. {{modelCount}} modelli di chat da {{labCount}} laboratori, gli stessi modelli tramite un'API compatibile con OpenAI e Anthropic, e tutta la piattaforma è open source e self-hostable.",
+    link: "{{appName}} a confronto con altre {{platformCount}} piattaforme",
+  },
   chatgpt: {
     q: "Esiste un ChatGPT senza restrizioni?",
     a: "No. OpenAI mantiene lo stesso addestramento di sicurezza in ogni modello GPT, in ChatGPT, via API e su {{appName}}. I prompt di jailbreak smettono di funzionare al prossimo aggiornamento. Quello che funziona è un altro modello: un modello abliterato, cioè un modello mainstream a cui sono stati tolti i rifiuti, oppure un modello davvero senza censura come UncensoredLM.",
@@ -120,6 +125,11 @@ export const translations: typeof enTranslations = {
     colCredits: "Crediti",
     link: "Prezzi e piani",
   },
+  payment: {
+    q: "Come posso pagare?",
+    a: "Al momento: {{payment}}. I piani si pagano al mese o all'anno. I pacchetti di crediti ricaricano un piano attivo e non scadono mai.",
+    link: "Piani e pagamento",
+  },
   api: {
     q: "Esiste un'API di AI senza censura?",
     a: "Sì. Gli stessi modelli senza censura rispondono tramite endpoint compatibili con OpenAI e Anthropic su {{apiBaseUrl}}. Le chiavi API si sbloccano con qualsiasi acquisto, da {{apiSubPrice}}. I crediti gratuiti non sbloccano l'API.",
@@ -134,7 +144,7 @@ export const translations: typeof enTranslations = {
   },
   privacy: {
     q: "Le chat AI senza censura sono private?",
-    a: "Le chat in incognito restano nel tuo browser, non sui nostri server. Il fornitore AI riceve ogni prompt per rispondere. Nessun tracker di terze parti, nessun pixel pubblicitario. Con un account puoi esportare i tuoi dati o eliminare l'account dalle impostazioni.",
+    a: "Account, chat e file sono salvati sui nostri server in Germania. Le chat in incognito restano nel tuo browser, non sui nostri server. Il fornitore AI riceve ogni prompt per rispondere. Nessun tracker di terze parti, nessun pixel pubblicitario. Con un account puoi esportare i tuoi dati o eliminare l'account dalle impostazioni.",
     link: "Informativa sulla privacy",
   },
   legal: {

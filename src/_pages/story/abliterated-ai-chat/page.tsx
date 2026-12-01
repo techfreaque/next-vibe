@@ -51,8 +51,11 @@ import {
   productsRepository,
 } from "@/products/platform-products";
 
-import { ArticleScroll } from "../_shared/article";
+import { ArticleList, ArticleScroll } from "../_shared/article";
 import { buildBreadcrumbTrail } from "../_shared/breadcrumbs";
+import { scopedTranslation as keyFactsTranslation } from "../_shared/key-facts/i18n";
+import { KEY_FACTS_ANCHOR, type KeyFact } from "../_shared/key-facts/key-facts";
+import { loadKeyFacts } from "../_shared/key-facts/key-facts-loader";
 import { CardLink, Cta, PageHero, PageSection } from "../_shared/marketing";
 import { GuideCardGrid } from "../blog/guide-links";
 import {
@@ -96,11 +99,17 @@ interface PageData {
   subPrice: string;
   packPrice: string;
   packCredits: number;
+  /** The shared "{{appName}} in N facts" block, same text as /llms.txt. */
+  keyFacts: KeyFact[];
 }
 
 export async function tanstackLoader({ params }: Props): Promise<PageData> {
   const { locale } = await params;
-  const available = listModelFacts(await getEnvAvailability()).filter(
+  const [availability, keyFacts] = await Promise.all([
+    getEnvAvailability(),
+    loadKeyFacts(locale),
+  ]);
+  const available = listModelFacts(availability).filter(
     (model) => !model.isLegacy,
   );
   const models: ChatChoice[] = available
@@ -159,6 +168,7 @@ export async function tanstackLoader({ params }: Props): Promise<PageData> {
     subPrice: getApiAccessPrices(locale).subPrice,
     packPrice: formatCurrency(pack.price, pack.currency, locale),
     packCredits: pack.credits,
+    keyFacts,
   };
 }
 
@@ -189,12 +199,14 @@ export function TanstackPage({
   subPrice,
   packPrice,
   packCredits,
+  keyFacts,
 }: PageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
   const { t: faqT } = faqScopedTranslation.scopedT(locale);
   const { t: modelsT } = modelsScopedTranslation.scopedT(locale);
   const { t: uncensoredT } = uncensoredScopedTranslation.scopedT(locale);
+  const { t: keyFactsT } = keyFactsTranslation.scopedT(locale);
   const appName = configT("appName");
   const crumbs = [
     { name: uncensoredT("breadcrumb"), path: TOPIC_HUB_PATHS.uncensored },
@@ -514,6 +526,17 @@ export function TanstackPage({
             </Div>
           ))}
         </Div>
+      </PageSection>
+      <PageSection
+        id={KEY_FACTS_ANCHOR}
+        title={keyFactsT("heading", {
+          appName: appName,
+          count: keyFacts.length,
+        })}
+        intro={keyFactsT("intro")}
+        narrow
+      >
+        <ArticleList ordered items={keyFacts.map((fact) => fact.text)} />
       </PageSection>
       <PageSection
         id="guides"

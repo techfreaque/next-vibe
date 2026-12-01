@@ -6,11 +6,11 @@ export const translations: typeof enTranslations = {
   intro:
     "Chat-, Bild-, Video-, Musik-, Stimm- und Transkriptionsmodelle auf einem Credit-Guthaben. Nutzbar im Browser, über die Kommandozeile, als MCP-Server oder über eine OpenAI- und Anthropic-kompatible API. Gebaut auf next-vibe, einem Open-Source-TypeScript-Framework: Eine Endpoint-Definition wird zur Web-Oberfläche, zum CLI-Befehl, zum KI-Tool und zum MCP-Tool.",
   facts: {
-    heading: "Die wichtigsten Fakten",
+    heading: "Details",
     models:
       "Modelle: {{modelCount}} Chat-Modelle ({{currentCount}} aktuell: {{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert; {{legacyCount}} ältere) von {{providerCount}} Laboren, dazu {{mediaCount}} Modelle für Bild, Video, Musik, Sprachausgabe und Transkription.",
     free: "Gratis-Credits jeden Monat: {{guest}} ohne Konto, {{signedIn}} mit kostenlosem Konto, {{max}} mit kostenlosem Konto und bestätigtem Newsletter-Abo. Keine Karte nötig.",
-    paid: "Bezahlte Tarife: {{plans}}. Jeder Plan geht auch jährlich zum Preis von 11 Monaten (Starter: {{subYearPrice}} im Jahr). Abonnenten stocken mit einem einmaligen Credit-Paket für {{packPrice}} um {{packCredits}} Credits auf. Paket-Credits verfallen nie.",
+    paid: "Bezahlte Tarife: {{plans}}. Jeder Plan geht auch jährlich zum Preis von {{yearMonths}} Monaten (Starter: {{subYearPrice}} im Jahr). Abonnenten stocken mit einem einmaligen Credit-Paket für {{packPrice}} um {{packCredits}} Credits auf. Paket-Credits verfallen nie.",
     planItem: "{{name}} {{price}} im Monat für {{credits}} Credits",
     credit:
       "1 Credit = {{creditValue}}. Jede Modellseite nennt den Preis pro Nachricht.",
@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
       "datierte Liste neuer, abgelöster und neu bepreister Modelle sowie Stufenwechsel",
     pricing: "Preise",
     pricingDesc:
-      "Gratis-Credits, die vier Tarife und das Credit-Paket zum Aufstocken",
+      "Gratis-Credits, die {{planCount}} Tarife und das Credit-Paket zum Aufstocken",
     api: "API-Dokumentation",
     apiDesc:
       "Basis-URL, Authentifizierung, Chat- und Medienendpunkte, Codebeispiele",

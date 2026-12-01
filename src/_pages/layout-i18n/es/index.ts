@@ -20,11 +20,24 @@ export const translations: typeof enTranslations = {
       yearlyName: "Suscripción anual",
       yearlyDescription:
         "Créditos {{subCredits}} por mes, facturado anualmente",
+      features: {
+        models:
+          "Modelos de IA convencionales, abliterados y sin censura en una sola cuenta",
+        filter:
+          "Nivel de filtro elegido por el usuario en cada chat; modelos sin censura tras confirmar una vez la mayoría de edad",
+        media:
+          "Modelos de imagen, vídeo, música, voz y transcripción con los mismos créditos",
+        api: "API compatible con OpenAI y Anthropic",
+        openSource:
+          "Código abierto (MIT para la app, GPL-3.0 para el núcleo del framework) y autoalojable",
+        privacy:
+          "Datos en nuestros propios servidores en Alemania; los chats de incógnito se quedan en el navegador",
+      },
     },
     pricing: {
       name: "Planes y créditos {{appName}}",
       description:
-        "Créditos gratis cada mes, cuatro planes mensuales y paquetes para recargar. Un solo saldo para {{modelCount}} modelos de chat y para los modelos de imágenes, video, música y voz.",
+        "Créditos gratis cada mes, {{planCount}} planes mensuales y paquetes para recargar. Un solo saldo para {{modelCount}} modelos de chat y para los modelos de imágenes, video, música y voz.",
     },
     organization: {
       types: {

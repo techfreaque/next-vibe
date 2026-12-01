@@ -35,6 +35,11 @@ export const translations: typeof enTranslations = {
       "Las plataformas que más se comparan, con precios y filtros sacados de sus propias páginas. La comparativa completa cubre {{platformCount}}.",
     link: "Comparativa completa: {{platformCount}} plataformas de IA sin censura, con fuentes",
   },
+  different: {
+    q: "¿Qué hace diferente a {{appName}}?",
+    a: "Modelos convencionales, abliterados y realmente sin censura en una sola cuenta, y tú eliges el nivel de filtro en cada chat. {{modelCount}} modelos de chat de {{labCount}} laboratorios, los mismos modelos por una API compatible con OpenAI y Anthropic, y toda la plataforma es de código abierto y autoalojable.",
+    link: "{{appName}} frente a otras {{platformCount}} plataformas",
+  },
   chatgpt: {
     q: "¿Existe un ChatGPT sin restricciones?",
     a: "No. OpenAI mantiene el mismo entrenamiento de seguridad en todos los modelos GPT, en ChatGPT, en la API y en {{appName}}. Los prompts de jailbreak dejan de funcionar con la siguiente actualización. Lo que funciona es otro modelo: un modelo abliterado, que es un modelo convencional al que se le han quitado las negativas, o un modelo realmente sin censura como UncensoredLM.",
@@ -119,6 +124,11 @@ export const translations: typeof enTranslations = {
     colCredits: "Créditos",
     link: "Precios y planes",
   },
+  payment: {
+    q: "¿Cómo puedo pagar?",
+    a: "Ahora mismo: {{payment}}. Los planes se cobran al mes o al año. Los paquetes de créditos recargan un plan activo y no caducan nunca.",
+    link: "Planes y pago",
+  },
   api: {
     q: "¿Existe una API de IA sin censura?",
     a: "Sí. Los mismos modelos sin censura responden en endpoints compatibles con OpenAI y Anthropic en {{apiBaseUrl}}. Las claves de API se desbloquean con cualquier compra, desde {{apiSubPrice}}. Los créditos gratis no desbloquean la API.",
@@ -133,7 +143,7 @@ export const translations: typeof enTranslations = {
   },
   privacy: {
     q: "¿Son privados los chats de IA sin censura?",
-    a: "Los chats de incógnito se quedan en tu navegador, no en nuestros servidores. El proveedor de IA recibe cada prompt para responderlo. Sin rastreadores de terceros ni píxeles publicitarios. Con una cuenta puedes exportar tus datos o borrar la cuenta desde los ajustes.",
+    a: "Las cuentas, los chats y los archivos se guardan en nuestros propios servidores en Alemania. Los chats de incógnito se quedan en tu navegador, no en nuestros servidores. El proveedor de IA recibe cada prompt para responderlo. Sin rastreadores de terceros ni píxeles publicitarios. Con una cuenta puedes exportar tus datos o borrar la cuenta desde los ajustes.",
     link: "Política de privacidad",
   },
   legal: {

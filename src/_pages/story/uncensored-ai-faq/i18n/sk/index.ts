@@ -35,6 +35,11 @@ export const translations: typeof enTranslations = {
       "Najčastejšie porovnávané platformy s cenami a filtrami z ich vlastných stránok. Úplné porovnanie zahŕňa {{platformCount}} platforiem.",
     link: "Úplné porovnanie {{platformCount}} platforiem AI bez cenzúry so zdrojmi",
   },
+  different: {
+    q: "Čím je {{appName}} iný?",
+    a: "Bežné, abliterované aj skutočne necenzurované modely v jednom účte a úroveň filtra si vyberáš pri každom čete. {{modelCount}} četových modelov od {{labCount}} tímov, tie isté modely cez API kompatibilné s OpenAI a Anthropic a celá platforma má otvorený kód, takže si ju spustíš aj sám.",
+    link: "{{appName}} v porovnaní s {{platformCount}} ďalšími platformami",
+  },
   chatgpt: {
     q: "Existuje ChatGPT bez obmedzení?",
     a: "Nie. OpenAI ponecháva rovnaký bezpečnostný tréning v každom modeli GPT, v ChatGPT, cez API aj na {{appName}}. Jailbreakové prompty po ďalšej aktualizácii prestanú fungovať. Funguje iný model: abliterovaný model, teda bežný model s odstráneným odmietaním, alebo skutočne necenzurovaný model ako UncensoredLM.",
@@ -119,6 +124,11 @@ export const translations: typeof enTranslations = {
     colCredits: "Kredity",
     link: "Cenník a programy",
   },
+  payment: {
+    q: "Ako môžem zaplatiť?",
+    a: "Momentálne platíš {{payment}}. Programy sa platia mesačne alebo ročne. Balíky kreditov dopĺňajú aktívne predplatné a nikdy neprepadnú.",
+    link: "Programy a platba",
+  },
   api: {
     q: "Existuje API pre AI bez cenzúry?",
     a: "Áno. Rovnaké modely bez cenzúry odpovedajú cez koncové body kompatibilné s OpenAI a Anthropic na adrese {{apiBaseUrl}}. Kľúče API odomkne akýkoľvek nákup, od {{apiSubPrice}}. Kredity zadarmo API neodomknú.",
@@ -133,7 +143,7 @@ export const translations: typeof enTranslations = {
   },
   privacy: {
     q: "Sú čety s AI bez cenzúry súkromné?",
-    a: "Čety v režime inkognito zostávajú v tvojom prehliadači, nie na našich serveroch. Poskytovateľ AI dostane každý prompt, aby naň mohol odpovedať. Žiadne sledovače tretích strán, žiadne reklamné pixely. S účtom si môžeš v nastaveniach exportovať údaje alebo účet zmazať.",
+    a: "Účty, čety a súbory sú uložené na našich vlastných serveroch v Nemecku. Čety v režime inkognito zostávajú v tvojom prehliadači, nie na našich serveroch. Poskytovateľ AI dostane každý prompt, aby naň mohol odpovedať. Žiadne sledovače tretích strán, žiadne reklamné pixely. S účtom si môžeš v nastaveniach exportovať údaje alebo účet zmazať.",
     link: "Ochrana osobných údajov",
   },
   legal: {
