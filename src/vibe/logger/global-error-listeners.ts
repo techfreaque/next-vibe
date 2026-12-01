@@ -16,7 +16,10 @@ import { getDomEnvironmentHints } from "next-vibe/ui/lib/dom-mutation-guard";
 import { getCurrentOrigin, getCurrentUrl } from "next-vibe/ui/lib/location";
 import { getMaxTouchPoints, getUserAgent } from "next-vibe/ui/lib/media";
 
-import { nearbyBrowserTransportFailure } from "./browser-transport-evidence";
+import {
+  nearbyBrowserTransportFailure,
+  recordApplicationScriptFailure,
+} from "./browser-transport-evidence";
 import {
   currentBuildId,
   handleChunkLoadFailure,
@@ -529,6 +532,17 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         foreignElement: !applicationBundle && !isReactRendered(target),
         ancestors: ancestorChain(target),
       };
+      if (script && applicationBundle) {
+        recordApplicationScriptFailure(
+          {
+            resource,
+            edgeRequestId: details.edgeRequestId,
+            responseStatus: details.responseStatus,
+            timingPhase: details.resourceTimingPhase,
+          },
+          resourceFailedAt,
+        );
+      }
       // A load the browser never sent, or an image whose body arrived, is
       // often cancelled (navigation, lazy swap, memory pressure) and loads
       // fine right after. Re-check once and say so, so a cancelled load is

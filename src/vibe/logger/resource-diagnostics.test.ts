@@ -5,6 +5,11 @@ import {
   readEdgeTimingHeader,
   readProxyTimingHeader,
 } from "../realtime/core/proxy-timing";
+import {
+  recordApplicationScriptFailure,
+  recordBrowserTransportFailure,
+  routeRenderTransportEvidence,
+} from "./browser-transport-evidence";
 import { identifyBrowserAutomation } from "./client-context";
 import {
   classifyResourceFailure,
@@ -19,6 +24,33 @@ import {
 } from "./resource-diagnostics";
 
 describe("browser failure attribution", () => {
+  it("correlates a route render failure with a nearby script and connection failure", () => {
+    const script = {
+      resource: "/_next/static/chunks/renderer.js",
+      edgeRequestId: null,
+      responseStatus: 0,
+      timingPhase: "response",
+    };
+    recordApplicationScriptFailure(script, 1_000);
+    recordBrowserTransportFailure("http", "fixture-http", 1_040);
+    recordBrowserTransportFailure("websocket", "fixture-ws", 1_020);
+
+    expect(routeRenderTransportEvidence(1_100)).toEqual({
+      script: { ...script, offsetMs: -100 },
+      http: { transport: "http", requestId: "fixture-http", offsetMs: -60 },
+      websocket: {
+        transport: "websocket",
+        requestId: "fixture-ws",
+        offsetMs: -80,
+      },
+    });
+    expect(routeRenderTransportEvidence(12_000)).toEqual({
+      script: null,
+      http: null,
+      websocket: null,
+    });
+  });
+
   it("identifies cached script MIME mismatches without retaining arbitrary header text", () => {
     expect(responseMediaType("text/html; charset=utf-8")).toBe("html");
     expect(responseMediaType("application/javascript")).toBe("javascript");

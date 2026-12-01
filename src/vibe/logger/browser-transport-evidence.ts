@@ -12,6 +12,25 @@ interface Failure {
 }
 const latest: Partial<Record<Transport, Failure>> = {};
 
+interface ApplicationScriptFailure {
+  [key: string]: string | number | null;
+  resource: string | null;
+  edgeRequestId: string | null;
+  responseStatus: number | null;
+  timingPhase: string | null;
+}
+
+let latestApplicationScriptFailure:
+  | { at: number; evidence: ApplicationScriptFailure }
+  | undefined;
+
+export function recordApplicationScriptFailure(
+  evidence: ApplicationScriptFailure,
+  at: number,
+): void {
+  latestApplicationScriptFailure = { at, evidence };
+}
+
 export function recordBrowserTransportFailure(
   transport: Transport,
   requestId: string,
@@ -33,4 +52,21 @@ export function nearbyBrowserTransportFailure(
     return undefined;
   }
   return { transport, requestId: failure.requestId, offsetMs };
+}
+
+export function routeRenderTransportEvidence(at: number): {
+  script: (ApplicationScriptFailure & { offsetMs: number }) | null;
+  http: NonNullable<ReturnType<typeof nearbyBrowserTransportFailure>> | null;
+  websocket: NonNullable<ReturnType<typeof nearbyBrowserTransportFailure>> | null;
+} {
+  const failure = latestApplicationScriptFailure;
+  const offsetMs = failure ? failure.at - at : 0;
+  return {
+    script:
+      failure && Math.abs(offsetMs) <= NEARBY_FAILURE_MS
+        ? { ...failure.evidence, offsetMs }
+        : null,
+    http: nearbyBrowserTransportFailure("http", at) ?? null,
+    websocket: nearbyBrowserTransportFailure("websocket", at) ?? null,
+  };
 }

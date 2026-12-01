@@ -5,10 +5,12 @@ import { useEffect } from "react";
 
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { sanitizeTelemetryUrl } from "../../../core/utils/telemetry-url";
+import { routeRenderTransportEvidence } from "../../../logger/browser-transport-evidence";
 import {
   handleChunkLoadFailure,
   isChunkLoadError,
 } from "../../../logger/chunk-reload";
+import { navigationTimingEvidence } from "../../../logger/resource-diagnostics";
 import { useLogger } from "./use-logger";
 
 type ErrorWithDigest = Error & { digest?: string };
@@ -57,6 +59,10 @@ export default function useErrorHandler(
       fontWrapperCount: domHints.fontWrapperCount,
       extensionMarkers: domHints.extensionMarkers,
       referrer: domHints.referrer,
+      browserTransportDetail: {
+        ...navigationTimingEvidence(),
+        ...routeRenderTransportEvidence(Date.now()),
+      },
     };
     if (isChunkLoadError(error)) {
       handleChunkLoadFailure(logger, { source: "route-error", error, context });
