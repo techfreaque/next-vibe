@@ -8,12 +8,15 @@
 import {
   addDocumentListener,
   addWindowListener,
+  getReadyState,
+  getVisibilityState,
   querySelector,
 } from "next-vibe/ui/lib/dom";
 import { getDomEnvironmentHints } from "next-vibe/ui/lib/dom-mutation-guard";
 import { getCurrentOrigin, getCurrentUrl } from "next-vibe/ui/lib/location";
 import { getMaxTouchPoints, getUserAgent } from "next-vibe/ui/lib/media";
 
+import { nearbyBrowserTransportFailure } from "./browser-transport-evidence";
 import {
   currentBuildId,
   handleChunkLoadFailure,
@@ -463,6 +466,8 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const resource = describeUrl(src);
       const applicationBundle = isApplicationBundlePath(resource);
       const image = target instanceof HTMLImageElement ? target : null;
+      const script = target instanceof HTMLScriptElement ? target : null;
+      const resourceFailedAt = Date.now();
       const media =
         target instanceof HTMLSourceElement ? target.parentElement : target;
       const mediaDiagnostics =
@@ -551,6 +556,26 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 imageHasLayoutBoxAtRecheck: image.getClientRects().length > 0,
                 imageSourceChanged: (image.currentSrc || image.src) !== src,
                 imageDecodedAtRecheck: image.complete && image.naturalWidth > 0,
+              }
+            : {}),
+          ...(script && applicationBundle
+            ? {
+                resourceLoadContext: {
+                  scriptAsync: script.async,
+                  scriptDefer: script.defer,
+                  scriptIsModule: script.type === "module",
+                  scriptStaysConnected: script.isConnected,
+                  documentReadyState: getReadyState(),
+                  visibilityAtRecheck: getVisibilityState(),
+                  nearbyHttpFailure:
+                    nearbyBrowserTransportFailure("http", resourceFailedAt) ??
+                    null,
+                  nearbyWebSocketFailure:
+                    nearbyBrowserTransportFailure(
+                      "websocket",
+                      resourceFailedAt,
+                    ) ?? null,
+                },
               }
             : {}),
           ...(completed

@@ -269,6 +269,12 @@ let lastFailedHandshakeContext:
       socketErrorPhase: DropInfo["socketErrorPhase"];
     })
   | null = null;
+let slowestFailedHandshake: {
+  requestId: string;
+  durationMs: number;
+  closeCode: number;
+  timedOut: boolean;
+} | null = null;
 let maxReconnectTimerOverrunMs = 0;
 let noticeableDownMs = 0;
 let noticeableSince: number | null = null;
@@ -410,6 +416,7 @@ function reportDrop(
       lastFailedHandshakeMs,
       lastFailedHandshakeCode,
       lastFailedHandshakeContext,
+      slowestFailedHandshake,
       maxReconnectTimerOverrunMs,
       reconnectPaused,
       reconnectHeldForVisibility,
@@ -506,6 +513,7 @@ function handleOpen(
           lastFailedHandshakeMs,
           lastFailedHandshakeCode,
           lastFailedHandshakeContext,
+          slowestFailedHandshake,
           maxReconnectTimerOverrunMs,
           offlineMs: Date.now() - disconnectedAt,
           noticeableDownMs: currentNoticeableDownMs(),
@@ -527,6 +535,7 @@ function handleOpen(
   lastFailedHandshakeMs = null;
   lastFailedHandshakeCode = null;
   lastFailedHandshakeContext = null;
+  slowestFailedHandshake = null;
   maxReconnectTimerOverrunMs = 0;
   noticeableDownMs = 0;
   noticeableSince = null;
@@ -854,6 +863,17 @@ function connect(logger: EndpointLogger): void {
         timedOut,
         socketErrorPhase,
       };
+      if (
+        slowestFailedHandshake === null ||
+        lastFailedHandshakeMs > slowestFailedHandshake.durationMs
+      ) {
+        slowestFailedHandshake = {
+          requestId,
+          durationMs: lastFailedHandshakeMs,
+          closeCode: event.code,
+          timedOut,
+        };
+      }
     }
     const plannedRestart =
       event.code === WS_SERVICE_RESTART_CODE || serverRestartNotice !== null;

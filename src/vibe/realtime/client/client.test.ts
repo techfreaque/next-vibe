@@ -346,13 +346,20 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     stalled?.drop(1006, "");
     jest.advanceTimersByTime(2_000);
     expect(TestSocket.sockets.at(-1)).not.toBe(stalled);
+    TestSocket.sockets.at(-1)?.drop(1006, "");
+    jest.advanceTimersByTime(4_000);
     TestSocket.sockets.at(-1)?.open();
     expect(errors.at(-1)).toMatchObject({
       message: "[WS Client] Connection lost",
       context: {
         plannedRestart: true,
-        failedHandshakesDuringDrop: 1,
-        lastFailedHandshakeContext: { timedOut: true },
+        failedHandshakesDuringDrop: 2,
+        lastFailedHandshakeContext: { timedOut: false },
+        slowestFailedHandshake: {
+          durationMs: expect.any(Number),
+          closeCode: 1006,
+          timedOut: true,
+        },
         recovered: true,
       },
     });
