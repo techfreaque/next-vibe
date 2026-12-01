@@ -9,9 +9,11 @@ import { serializeJsonLd } from "next-vibe/ui/components/json-ld";
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import {
   buildBlogPostStructuredData,
+  buildBusinessStructuredData,
   buildPlanOffers,
   buildPricingStructuredData,
   buildSiteStructuredData,
+  VERIFIED_PROFILE_URLS,
 } from "@/_pages/_components/structured-data";
 import {
   FREE_CREDIT_ALLOWANCE,
@@ -149,21 +151,37 @@ describe("JSON-LD", () => {
     }
   });
 
-  it("never claims ratings or reviews", () => {
+  it("emits consistent Organization, WebSite, SoftwareApplication and licenses without fake ratings or X profiles", () => {
+    const site = buildSiteStructuredData({
+      locale: "en-US",
+      modelCount: 1,
+      providerCount: 1,
+    });
+    const business = buildBusinessStructuredData({
+      locale: "en-US",
+      description: "Self-hosted business suite.",
+    });
     const json = JSON.stringify([
-      buildSiteStructuredData({
-        locale: "en-US",
-        modelCount: 1,
-        providerCount: 1,
-      }),
+      site,
+      business,
       buildPricingStructuredData({ locale: "en-US", modelCount: 1 }),
     ]);
+    expect(json).toContain('"@type":"Organization"');
+    expect(json).toContain('"@type":"WebSite"');
+    expect(json).toContain('"@type":"SoftwareApplication"');
+    expect(json).toContain('"@type":"SoftwareSourceCode"');
+    expect(json).toContain('"foundingDate":"2025"');
+    expect(json).toContain("https://opensource.org/licenses/MIT");
+    expect(json).toContain("https://www.gnu.org/licenses/gpl-3.0.html");
+    expect(json).toContain("/en-GLOBAL/story");
+    expect(json).toContain("/en-GLOBAL/story/business");
+    for (const profileUrl of VERIFIED_PROFILE_URLS) {
+      expect(json).toContain(profileUrl);
+    }
+    expect(json).not.toMatch(/https?:\/\/(?:www\.)?(?:x\.com|twitter\.com)/i);
     expect(json).not.toContain("aggregateRating");
     expect(json).not.toContain("review");
     expect(json).not.toContain('"@type":"Product"');
-    // Software App rich results require ratings, which we do not claim.
-    expect(json).not.toContain('"@type":"WebApplication"');
-    expect(json).not.toContain('"@type":"SoftwareApplication"');
     expect(json).not.toContain("shippingDetails");
     expect(json).not.toContain("hasMerchantReturnPolicy");
     expect(json).not.toContain("{{");

@@ -3,9 +3,6 @@
  * next-vibe-ui. Every price, count and date comes from its source of truth
  * (products, free-credit constants, model registry, blog registry), never from
  * copy. No ratings or reviews: we have none to show, so none are claimed.
- * That is also why the product is a Service, not a SoftwareApplication /
- * WebApplication: Google's Software App rich result requires aggregateRating
- * or review, so an app node without them is reported as an invalid item.
  */
 
 import {
@@ -13,9 +10,10 @@ import {
   LanguagesArr,
 } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import { canonicalSeoLocale } from "next-vibe/core/i18n/core/seo-locales";
 import type { JsonLdNode } from "next-vibe/ui/components/json-ld";
 
-import { GITHUB_REPO_URL } from "@/env/constants";
+import { FOUNDED_YEAR, GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 import {
   FREE_CREDIT_ALLOWANCE,
@@ -38,11 +36,26 @@ import { type BreadcrumbEntry, withHomeBreadcrumb } from "./breadcrumbs";
 
 const SCHEMA_CONTEXT = "https://schema.org";
 const IN_STOCK = "https://schema.org/InStock";
+/** MIT for the app layer, GPL-3.0 for the next-vibe framework core. */
 const LICENSE_URLS = [
   "https://opensource.org/licenses/MIT",
   "https://www.gnu.org/licenses/gpl-3.0.html",
 ];
+/** Verified live external profiles and directory listings (no X/Twitter account exists). */
+export const VERIFIED_PROFILE_URLS: readonly string[] = [
+  GITHUB_REPO_URL,
+  "https://alternativeto.net/software/unbottled-ai/",
+  "https://startup-list.org/startup/unbottledai",
+  "https://launched.tools/tools/unbottled-ai",
+  "https://aiagentsdirectory.com/agent/unbottledai",
+  "https://agentlocker.ai/agent/unbottled-ai",
+];
 const SITE_LANGUAGES = [...LanguagesArr];
+
+function siteSameAs(locale: CountryLanguage): string[] {
+  const { t: configT } = configScopedTranslation.scopedT(locale);
+  return [configT("social.discordInvite"), ...VERIFIED_PROFILE_URLS];
+}
 
 /** Canonical origin, same source as every page's canonical/hreflang tags. */
 function siteBase(locale: CountryLanguage): string {
@@ -106,6 +119,7 @@ function buildOrganization(locale: CountryLanguage): JsonLdNode {
     "@id": organizationId(locale),
     name: configT("group.name"),
     url: base,
+    foundingDate: String(FOUNDED_YEAR),
     logo: {
       "@type": "ImageObject",
       url: `${base}/logo.png`,
@@ -113,7 +127,7 @@ function buildOrganization(locale: CountryLanguage): JsonLdNode {
       height: 512,
     },
     email: configT("emails.support"),
-    sameAs: [configT("social.discordInvite"), GITHUB_REPO_URL],
+    sameAs: siteSameAs(locale),
     contactPoint: {
       "@type": "ContactPoint",
       email: configT("emails.support"),
@@ -235,8 +249,8 @@ export function buildPlanOffers(
 
 /**
  * Site-wide graph for the root layout: who runs the site (Organization), the
- * site itself (WebSite), the product (Service with real offers) and the open
- * source code it runs on (SoftwareSourceCode).
+ * site itself (WebSite), the application (SoftwareApplication with real offers
+ * and licenses) and the open source code it runs on (SoftwareSourceCode).
  */
 export function buildSiteStructuredData({
   locale,
@@ -269,15 +283,20 @@ export function buildSiteStructuredData({
         publisher: { "@id": organizationId(locale) },
       },
       {
-        "@type": "Service",
+        "@type": "SoftwareApplication",
         "@id": `${base}/#app`,
         name: appName,
-        url: pageUrl(locale, "/story"),
+        url: pageUrl(canonicalSeoLocale(locale), "/story"),
         description,
-        serviceType: t("meta.category"),
+        applicationCategory: "CommunicationApplication",
+        operatingSystem: "Web, Linux, macOS, Windows",
+        isAccessibleForFree: true,
         availableLanguage: SITE_LANGUAGES,
         image: defaultImage(locale),
-        provider: { "@id": organizationId(locale) },
+        author: { "@id": organizationId(locale) },
+        publisher: { "@id": organizationId(locale) },
+        sameAs: siteSameAs(locale),
+        license: LICENSE_URLS,
         offers: buildPlanOffers(locale, modelCount),
       },
       {
@@ -290,6 +309,41 @@ export function buildSiteStructuredData({
         author: { "@id": organizationId(locale) },
       },
     ],
+  };
+}
+
+/** Self-hosted business suite page: consistent SoftwareApplication node. */
+export function buildBusinessStructuredData({
+  locale,
+  description,
+}: {
+  locale: CountryLanguage;
+  description: string;
+}): JsonLdNode {
+  const { t: configT } = configScopedTranslation.scopedT(locale);
+  const url = pageUrl(canonicalSeoLocale(locale), "/story/business");
+  return {
+    "@context": SCHEMA_CONTEXT,
+    "@type": "SoftwareApplication",
+    "@id": `${url}#software`,
+    name: configT("appName"),
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Linux, macOS, Windows",
+    isAccessibleForFree: true,
+    description,
+    url,
+    author: { "@id": organizationId(locale) },
+    publisher: { "@id": organizationId(locale) },
+    sameAs: siteSameAs(locale),
+    license: LICENSE_URLS,
+    offers: {
+      "@type": "Offer",
+      price: 0,
+      priceCurrency: "USD",
+      availability: IN_STOCK,
+      url,
+      seller: { "@id": organizationId(locale) },
+    },
   };
 }
 

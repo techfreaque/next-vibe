@@ -62,6 +62,7 @@ import type { IconComponent } from "next-vibe/ui/lib/helper";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import type { JSX, ReactNode } from "react";
 
+import { buildBusinessStructuredData } from "@/_pages/_components/structured-data";
 import { GITHUB_REPO_URL } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 
@@ -144,7 +145,6 @@ export async function tanstackLoader({
   const { locale } = await params;
   const { endpointsMeta } = await import("@/generated/endpoints/meta/en");
   const { t } = scopedTranslation.scopedT(locale);
-  const { t: configT } = configScopedTranslation.scopedT(locale);
   const count = (area: ToolArea): number =>
     endpointsMeta.filter((meta) => matchesArea(meta.path, TOOL_AREAS[area]))
       .length;
@@ -160,16 +160,10 @@ export async function tanstackLoader({
       team: count("team"),
     },
     platform: Platform.NEXT_PAGE,
-    structuredData: {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      name: configT("appName"),
-      applicationCategory: "BusinessApplication",
-      operatingSystem: "Linux, macOS, Windows",
+    structuredData: buildBusinessStructuredData({
+      locale,
       description: t("meta.description"),
-      url: `${envClient.NEXT_PUBLIC_APP_URL}/${locale}/story/business`,
-      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    },
+    }),
   };
 }
 

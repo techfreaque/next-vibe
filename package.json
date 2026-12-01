@@ -15,7 +15,7 @@
   "bugs": {
     "url": "https://github.com/techfreaque/next-vibe/issues"
   },
-  "license": "GPL-3.0-only",
+  "license": "(MIT AND GPL-3.0-only)",
   "author": "Max Brandstätter",
   "contributors": [
     {
