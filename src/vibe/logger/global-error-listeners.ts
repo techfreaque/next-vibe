@@ -458,6 +458,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
               : null;
       const resource = describeUrl(src);
       const applicationBundle = isApplicationBundlePath(resource);
+      const image = target instanceof HTMLImageElement ? target : null;
       const media =
         target instanceof HTMLSourceElement ? target.parentElement : target;
       const mediaDiagnostics =
@@ -484,13 +485,15 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             target instanceof HTMLLinkElement ? "href" : "src",
           ),
         ),
-        imageUsesSrcset:
-          target instanceof HTMLImageElement
-            ? Boolean(
-                target.getAttribute("srcset") ||
-                target.parentElement?.tagName === "PICTURE",
-              )
-            : null,
+        imageUsesSrcset: image
+          ? Boolean(
+              image.getAttribute("srcset") ||
+              image.parentElement?.tagName === "PICTURE",
+            )
+          : null,
+        ...(image
+          ? { imageHadLayoutBox: image.getClientRects().length > 0 }
+          : {}),
         // ids are redacted from `resource`; a missing extension on a file URL
         // means the src was cut short (e.g. a markdown image mid-stream)
         resourceExt: urlExtension(src),
@@ -538,6 +541,14 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             : logger.warn.bind(logger);
         log(`Resource failed to load: <${tag}>`, {
           ...details,
+          ...(image && completed
+            ? {
+                imageStaysConnected: image.isConnected,
+                imageHasLayoutBoxAtRecheck: image.getClientRects().length > 0,
+                imageSourceChanged: (image.currentSrc || image.src) !== src,
+                imageDecodedAtRecheck: image.complete && image.naturalWidth > 0,
+              }
+            : {}),
           ...(completed
             ? {
                 recoveredLater: resourceRecovered(target, src, failedAt),
