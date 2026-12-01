@@ -158,6 +158,9 @@ let installed = false;
 let occurrences = 0;
 let summaryArmed = false;
 let summaryPath: string | undefined;
+let firstSummaryMutation:
+  | Pick<DomGuardEvent, "operation" | "resolution">
+  | undefined;
 const laterOperations = new Map<string, number>();
 const laterSamples: string[] = [];
 const laterMutationSamples: string[] = [];
@@ -217,6 +220,7 @@ function record(
   if (occurrences > 1) {
     const path = sanitizeTelemetryUrl(window.location.pathname) ?? "/";
     summaryPath ??= path;
+    firstSummaryMutation ??= { operation, resolution };
     if (appendAnchorEvidence) {
       laterAppendEvidence.add(appendAnchorEvidence);
     }
@@ -274,12 +278,11 @@ function armSummary(): void {
   summaryArmed = true;
   setTimeout(() => {
     summaryArmed = false;
-    if (laterOperations.size === 0) {
+    if (!firstSummaryMutation) {
       return;
     }
     const event: DomGuardEvent = {
-      operation: "insertBefore",
-      resolution: "appended",
+      ...firstSummaryMutation,
       parentNode: "summary",
       targetNode: laterSamples.join(" | ").slice(0, 300),
       targetActualParent: null,
@@ -296,6 +299,7 @@ function armSummary(): void {
     };
     laterOperations.clear();
     summaryPath = undefined;
+    firstSummaryMutation = undefined;
     laterSamples.length = 0;
     laterMutationSamples.length = 0;
     laterTargetMarkers.clear();
