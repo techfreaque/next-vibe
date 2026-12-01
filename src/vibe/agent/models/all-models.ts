@@ -40,6 +40,7 @@ import { ModelUtility } from "./enum";
 import {
   type AnyModelId,
   type AnyModelOption,
+  ApiProvider,
   apiProviderDisplayNames,
   calculateCreditCost,
   isApiProviderAvailable,
@@ -288,13 +289,70 @@ function isChatModelOffered(
   );
 }
 
+/** Enabled and served by at least one non-admin-only provider. */
+export function isPublicChatDefinition(def: ModelDefinition): boolean {
+  if (def.enabled === false && def.enabledWithoutPrice !== true) {
+    return false;
+  }
+  return def.providers.some((provider) => provider.adminOnly !== true);
+}
+
+/** Served by a public provider other than the UNBOTTLED cloud mirror. */
+function hasDirectPublicProvider(def: ModelDefinition): boolean {
+  return def.providers.some(
+    (provider) =>
+      provider.adminOnly !== true &&
+      provider.apiProvider !== ApiProvider.UNBOTTLED,
+  );
+}
+
+/**
+ * Definitions that are a provider route of another model, not a model of
+ * their own - e.g. the Claude Code entries (claude-code-haiku) duplicate
+ * Claude Haiku 5.5, which already carries the Claude Code route.
+ * Rule: same lab + name as a definition with a direct public provider, and no
+ * direct public provider itself. Alias id -> canonical id. Aliases get no
+ * model page, catalog row, sitemap entry or place in any public model count.
+ */
+export const CHAT_MODEL_PAGE_ALIASES: ReadonlyMap<string, string> = (() => {
+  const groups = new Map<string, [string, ModelDefinition][]>();
+  for (const [id, def] of Object.entries(chatModelDefinitions)) {
+    if (!isPublicChatDefinition(def)) {
+      continue;
+    }
+    const key = `${def.by}\u0000${def.name}`;
+    groups.set(key, [...(groups.get(key) ?? []), [id, def]]);
+  }
+  const aliases = new Map<string, string>();
+  for (const entries of groups.values()) {
+    const canonical = entries.find(([, def]) => hasDirectPublicProvider(def));
+    if (canonical === undefined) {
+      continue;
+    }
+    for (const [id, def] of entries) {
+      if (!hasDirectPublicProvider(def)) {
+        aliases.set(id, canonical[0]);
+      }
+    }
+  }
+  return aliases;
+})();
+
+/**
+ * Distinct offered chat models: route aliases are not counted, so every
+ * public count equals the number of model pages in the /models directory.
+ */
 function offeredChatModelDefinitions(
   isAdmin: boolean,
   availability: AgentEnvAvailability,
 ): ModelDefinition[] {
-  return Object.values(chatModelDefinitions).filter((def) =>
-    isChatModelOffered(def, isAdmin, availability),
-  );
+  return Object.entries(chatModelDefinitions)
+    .filter(
+      ([id, def]) =>
+        !CHAT_MODEL_PAGE_ALIASES.has(id) &&
+        isChatModelOffered(def, isAdmin, availability),
+    )
+    .map(([, def]) => def);
 }
 
 /**

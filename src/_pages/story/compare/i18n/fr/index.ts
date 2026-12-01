@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Offres : {{planList}} par mois. Les packs de crédits ({{packCredits}} crédits pour {{packPrice}}) rechargent une offre active et n'expirent jamais. Paiement : {{payment}}.",
     models:
-      "{{modelCount}} modèles de chat issus de {{labCount}} labos ({{currentCount}} actuels : {{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés). {{refusalsRemoved}} des modèles non censurés sont des modèles grand public ou open source dont on a retiré les refus. {{ownModel}} a sa propre vision du monde : il est entraîné sur des livres et des documents bannis de l'internet grand public.",
+      "{{modelCount}} modèles de chat issus de {{labCount}} labos ({{mainstream}} grand public, {{open}} open source, {{uncensored}} non censurés). {{refusalsRemoved}} des modèles non censurés sont des modèles grand public ou open source dont on a retiré les refus. {{ownModel}} a sa propre vision du monde : il est entraîné sur des livres et des documents bannis de l'internet grand public.",
     filter:
       "Trois niveaux : grand public, open source, non censuré. Vous choisissez le modèle à chaque message. Les modèles non censurés se débloquent après une confirmation unique de majorité (18+). Aucune couche de refus par-dessus. Les modèles grand public gardent les filtres de leur éditeur.",
     privacy:

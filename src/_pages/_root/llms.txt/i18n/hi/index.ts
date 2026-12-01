@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
   facts: {
     heading: "विवरण",
     models:
-      "मॉडल: {{providerCount}} लैब्स के {{modelCount}} चैट मॉडल ({{currentCount}} मौजूदा: {{mainstream}} मेनस्ट्रीम, {{open}} ओपन, {{uncensored}} अनसेंसर्ड; {{legacyCount}} पुराने), साथ में {{mediaCount}} इमेज, वीडियो, म्यूज़िक, स्पीच और ट्रांसक्रिप्शन मॉडल।",
+      "मॉडल: {{providerCount}} लैब्स के {{modelCount}} चैट मॉडल ({{mainstream}} मेनस्ट्रीम, {{open}} ओपन, {{uncensored}} अनसेंसर्ड; {{legacyCount}} पुराने), साथ में {{mediaCount}} इमेज, वीडियो, म्यूज़िक, स्पीच और ट्रांसक्रिप्शन मॉडल।",
     free: "हर महीने फ़्री क्रेडिट: बिना अकाउंट {{guest}}, फ़्री अकाउंट के साथ {{signedIn}}, फ़्री अकाउंट और कन्फ़र्म न्यूज़लेटर सब्सक्रिप्शन के साथ {{max}}। कार्ड की ज़रूरत नहीं।",
     paid: "पेड प्लान: {{plans}}। हर प्लान सालाना भी मिलता है, {{yearMonths}} महीने की कीमत पर (Starter: {{subYearPrice}} प्रति वर्ष)। सब्सक्राइबर एक बार वाले क्रेडिट पैक से टॉप अप कर सकते हैं: {{packPrice}} में {{packCredits}} क्रेडिट। पैक क्रेडिट कभी एक्सपायर नहीं होते।",
     planItem: "{{name}} {{price}} प्रति माह, {{credits}} क्रेडिट",

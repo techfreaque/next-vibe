@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
   facts: {
     heading: "Podrobnosti",
     models:
-      "Modely: {{modelCount}} četových modelov od {{providerCount}} tímov (aktuálnych: {{currentCount}}, z toho bežné: {{mainstream}}, otvorené: {{open}}, necenzurované: {{uncensored}}; starších: {{legacyCount}}). Ďalších {{mediaCount}} modelov slúži na obrázky, video, hudbu, hlas a prepis reči.",
+      "Modely: {{modelCount}} četových modelov od {{providerCount}} tímov (bežné: {{mainstream}}, otvorené: {{open}}, necenzurované: {{uncensored}}; z toho starších: {{legacyCount}}). Ďalších {{mediaCount}} modelov slúži na obrázky, video, hudbu, hlas a prepis reči.",
     free: "Kredity zadarmo každý mesiac: {{guest}} bez účtu, {{signedIn}} s bezplatným účtom a {{max}} po potvrdení odberu noviniek s bezplatným účtom. Platobnú kartu nepotrebuješ.",
     paid: "Platené programy: {{plans}}. Pri ročnej platbe zaplatíš v každom programe len za {{yearMonths}} mesiacov (Starter stojí {{subYearPrice}} ročne). Predplatitelia si môžu dokúpiť balík kreditov za {{packPrice}}. Počet kreditov v balíku: {{packCredits}}. Kredity z balíka neprepadnú.",
     planItem: "{{name}} za {{price}} mesačne zahŕňa {{credits}} kreditov",

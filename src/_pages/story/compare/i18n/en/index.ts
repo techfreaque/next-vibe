@@ -153,7 +153,7 @@ export const translations = {
     price:
       "Plans: {{planList}} a month. Credit packs ({{packCredits}} credits for {{packPrice}}) top up an active plan and never expire. Payment: {{payment}}.",
     models:
-      "{{modelCount}} chat models from {{labCount}} labs ({{currentCount}} current: {{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored). {{refusalsRemoved}} uncensored ones are mainstream or open models with the refusals cut out. {{ownModel}} has its own worldview: trained on books and documents banned from the mainstream internet.",
+      "{{modelCount}} chat models from {{labCount}} labs ({{mainstream}} mainstream, {{open}} open, {{uncensored}} uncensored). {{refusalsRemoved}} uncensored ones are mainstream or open models with the refusals cut out. {{ownModel}} has its own worldview: trained on books and documents banned from the mainstream internet.",
     filter:
       "Three levels: mainstream, open, uncensored. You pick the model per message. Uncensored models unlock after a one-time 18+ confirmation. No refusal layer on top. Mainstream models keep their vendor's own filters.",
     privacy:

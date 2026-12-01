@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Planes mensuales: {{planList}}. Con un plan activo puedes recargar {{packCredits}} créditos por {{packPrice}}. Los créditos comprados no caducan. Pago: {{payment}}.",
     models:
-      "{{modelCount}} modelos de chat de {{labCount}} laboratorios ({{currentCount}} actuales: {{mainstream}} convencionales, {{open}} abiertos y {{uncensored}} sin censura). A {{refusalsRemoved}} modelos convencionales o abiertos se les quitaron los rechazos. {{ownModel}} tiene una visión propia: se entrenó con libros y documentos vetados en los grandes sitios de internet.",
+      "{{modelCount}} modelos de chat de {{labCount}} laboratorios ({{mainstream}} convencionales, {{open}} abiertos y {{uncensored}} sin censura). A {{refusalsRemoved}} modelos convencionales o abiertos se les quitaron los rechazos. {{ownModel}} tiene una visión propia: se entrenó con libros y documentos vetados en los grandes sitios de internet.",
     filter:
       "Elige un modelo convencional, abierto o sin censura en cada mensaje. Para desbloquear los modelos sin censura, confirma una sola vez que tienes 18 años o más. No añadimos filtros. Los modelos convencionales conservan los de sus proveedores.",
     privacy:

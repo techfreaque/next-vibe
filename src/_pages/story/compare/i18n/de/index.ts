@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Tarife: {{planList}} pro Monat. Credit-Pakete ({{packCredits}} Credits für {{packPrice}}) laden einen aktiven Tarif auf und verfallen nie. Bezahlung: {{payment}}.",
     models:
-      "{{modelCount}} Chatmodelle von {{labCount}} Laboren ({{currentCount}} aktuelle: {{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert). {{refusalsRemoved}} der unzensierten sind Mainstream- oder offene Modelle, denen die Verweigerungen herausgeschnitten wurden. {{ownModel}} hat ein eigenes Weltbild: trainiert auf Büchern und Dokumenten, die aus dem Mainstream-Internet verbannt wurden.",
+      "{{modelCount}} Chatmodelle von {{labCount}} Laboren ({{mainstream}} Mainstream, {{open}} offen, {{uncensored}} unzensiert). {{refusalsRemoved}} der unzensierten sind Mainstream- oder offene Modelle, denen die Verweigerungen herausgeschnitten wurden. {{ownModel}} hat ein eigenes Weltbild: trainiert auf Büchern und Dokumenten, die aus dem Mainstream-Internet verbannt wurden.",
     filter:
       "Drei Stufen: Mainstream, offen, unzensiert. Du wählst das Modell pro Nachricht. Unzensierte Modelle schaltest du mit einer einmaligen 18+-Bestätigung frei. Keine zusätzliche Verweigerungsschicht. Mainstream-Modelle behalten die Filter ihres Herstellers.",
     privacy:

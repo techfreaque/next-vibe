@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Plany: {{planList}} miesięcznie. Pakiety kredytów ({{packCredits}} kredytów za {{packPrice}}) doładowują aktywny plan i nigdy nie wygasają. Płatność: {{payment}}.",
     models:
-      "{{modelCount}} modeli czatu od {{labCount}} laboratoriów ({{currentCount}} aktualnych: {{mainstream}} mainstream, {{open}} open, {{uncensored}} bez cenzury). {{refusalsRemoved}} modeli bez cenzury to modele mainstream lub open z wyciętymi odmowami. {{ownModel}} ma własny światopogląd: trenowano go na książkach i dokumentach usuniętych z mainstreamowego internetu.",
+      "{{modelCount}} modeli czatu od {{labCount}} laboratoriów ({{mainstream}} mainstream, {{open}} open, {{uncensored}} bez cenzury). {{refusalsRemoved}} modeli bez cenzury to modele mainstream lub open z wyciętymi odmowami. {{ownModel}} ma własny światopogląd: trenowano go na książkach i dokumentach usuniętych z mainstreamowego internetu.",
     filter:
       "Trzy poziomy: mainstream, open, bez cenzury. Model wybierasz przy każdej wiadomości. Modele bez cenzury odblokowujesz jednorazowym potwierdzeniem 18+. Żadnej dodatkowej warstwy odmów. Modele mainstream zachowują filtry swoich producentów.",
     privacy:

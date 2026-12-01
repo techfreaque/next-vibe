@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     price:
       "Predplatné mesačne: {{planList}}. Balíkom {{packCredits}} kr. za {{packPrice}} doplníš kredity pri aktívnom predplatnom. Kredity z balíka neprepadnú. Platba: {{payment}}.",
     models:
-      "{{modelCount}} četovacích modelov z {{labCount}} laboratórií ({{currentCount}} aktuálnych: {{mainstream}} bežných, {{open}} otvorených, {{uncensored}} bez cenzúry). Z modelov bez cenzúry je {{refusalsRemoved}} odvodených z bežných alebo otvorených modelov s odstráneným odmietaním. Model {{ownModel}} má vlastný pohľad na svet. Trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu.",
+      "{{modelCount}} četovacích modelov z {{labCount}} laboratórií ({{mainstream}} bežných, {{open}} otvorených, {{uncensored}} bez cenzúry). Z modelov bez cenzúry je {{refusalsRemoved}} odvodených z bežných alebo otvorených modelov s odstráneným odmietaním. Model {{ownModel}} má vlastný pohľad na svet. Trénoval na knihách a dokumentoch vylúčených z hlavného prúdu internetu.",
     filter:
       "Tri úrovne: bežné, otvorené a necenzurované modely. Model si vyberáš pri každej správe. Modely bez cenzúry sprístupní jednorazové potvrdenie veku aspoň 18 rokov. Nepridávame vlastnú vrstvu odmietania. Bežné modely si zachovávajú filtre poskytovateľov.",
     privacy:

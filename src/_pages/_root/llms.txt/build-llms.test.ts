@@ -4,8 +4,14 @@
  */
 
 import { describe, expect, it } from "bun:test";
+import { getEnvAvailability } from "next-vibe/agent/env-availability";
+import {
+  getAvailableChatModelCount,
+  getAvailableChatModelCountsByContentLevel,
+} from "next-vibe/agent/models/all-models";
 import { serializeJsonLd } from "next-vibe/ui/components/json-ld";
 
+import { listModelFacts } from "@/_pages/models/_shared/model-facts";
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import {
   buildBlogPostStructuredData,
@@ -40,6 +46,37 @@ function isBlogPostSlug(value: string): value is BlogPostSlug {
 const slugs = Object.keys(BLOG_POST_DATES).filter(isBlogPostSlug);
 
 describe("llms.txt", () => {
+  it("uses one model count: tiers sum to the total, key facts and llms.txt agree", async () => {
+    const locale = resolveLlmsLocale(null);
+    const availability = await getEnvAvailability();
+    const total = getAvailableChatModelCount(false, availability);
+    const tiers = getAvailableChatModelCountsByContentLevel(
+      false,
+      availability,
+    );
+    expect(tiers.mainstream + tiers.open + tiers.uncensored).toBe(total);
+    // Same figure as the number of model pages in the /models directory.
+    expect(listModelFacts(availability).length).toBe(total);
+    const keyFacts = await loadKeyFacts(locale);
+    const what = keyFacts.find((fact) => fact.id === "what")?.text ?? "";
+    expect(what).toContain(
+      `${total} chat models from`,
+    );
+    expect(what).toContain(
+      `(${tiers.mainstream} mainstream, ${tiers.open} open, ${tiers.uncensored} uncensored)`,
+    );
+    const kinds = keyFacts.find((fact) => fact.id === "kinds")?.text ?? "";
+    // Abliterated count = uncensored tier minus the own-worldview model.
+    // Without UncensoredLM live the fact uses the refusals-only wording.
+    if (kinds.includes(" models are ")) {
+      expect(kinds).toContain(`${tiers.uncensored - 1} models are`);
+    }
+    const text = await buildLlmsTxt(locale, "short");
+    expect(text).toContain(
+      `${total} chat models (${tiers.mainstream} mainstream, ${tiers.open} open, ${tiers.uncensored} uncensored;`,
+    );
+  }, 120_000);
+
   it("states the configured free credits and lists every blog post", async () => {
     const locale = resolveLlmsLocale(null);
     const text = await buildLlmsTxt(locale, "short");
@@ -77,7 +114,13 @@ describe("llms.txt", () => {
     }
     const faqData = await loadUncensoredFaqData(locale);
     const liveUncensored = faqData.models.length;
-    expect(text).toContain(`${liveUncensored} uncensored;`);
+    // The Models line counts the whole catalog (legacy included); the list
+    // below it names only the models live right now.
+    const catalogTiers = getAvailableChatModelCountsByContentLevel(
+      false,
+      await getEnvAvailability(),
+    );
+    expect(text).toContain(`${catalogTiers.uncensored} uncensored;`);
     if (liveUncensored > 0) {
       expect(text).toContain(
         `Uncensored models live right now (${liveUncensored},`,
