@@ -78,17 +78,24 @@ export interface WebProxyHandle {
  * evaluates all of them in a single synchronous require chain: 94-142 ms of
  * main-thread CPU at 15-41 s uptime on prod (2026-11-25..27, hot frames
  * ioredis/built/{utils/lodash,DataHandler,Redis}.js under bound require).
- * Importing the pieces one by one with a yield in between caps each slice
- * (~15 ms locally instead of 40-67 ms for the whole chain). Paths that a
- * future ioredis release moves are skipped; the final import then pays for
- * whatever is left.
+ * The command table, error modules and RESP decoder also need their own
+ * turns. Otherwise loading Command or DataHandler still evaluates several
+ * cold dependencies in one slice. Paths moved by an ioredis update are
+ * skipped and the final import loads whatever remains.
  */
 export const IOREDIS_WARM_STEPS = [
+  "@ioredis/commands/built/commands.json",
+  "@ioredis/commands",
+  "cluster-key-slot",
+  "standard-as-callback",
+  "redis-errors",
   "ioredis/built/utils/lodash.js",
   "ioredis/built/utils/debug.js",
   "ioredis/built/utils/index.js",
   "ioredis/built/Command.js",
   "ioredis/built/errors/index.js",
+  "ioredis/built/SubscriptionSet.js",
+  "ioredis/built/resp/decoder.js",
   "ioredis/built/DataHandler.js",
   "ioredis/built/redis/event_handler.js",
   "ioredis/built/connectors/index.js",
@@ -103,6 +110,7 @@ let realtimeWarmup: Promise<void> | undefined;
 const requireDependency = process
   .getBuiltinModule("node:module")
   .createRequire(join(process.cwd(), "package.json"));
+const SLOW_WARM_STEP_MS = 50;
 
 function yieldToLoop(): Promise<void> {
   return new Promise((resolve) => {
@@ -119,12 +127,31 @@ function yieldToLoop(): Promise<void> {
 export function warmRealtimeModules(logger: EndpointLogger): Promise<void> {
   realtimeWarmup ??= (async (): Promise<void> => {
     if (realtimeEnv.WS_PUBSUB_TYPE === "redis" && realtimeEnv.REDIS_URL) {
+      // Resolve transitive dependencies from ioredis so this also works with
+      // an isolated package install or a second version in the app.
+      let requireRedisDependency = requireDependency;
+      try {
+        requireRedisDependency = process
+          .getBuiltinModule("node:module")
+          .createRequire(requireDependency.resolve("ioredis"));
+      } catch {
+        // The per-step diagnostics below also report a missing installation.
+      }
       const skipped: string[] = [];
       for (const step of IOREDIS_WARM_STEPS) {
+        const startedAt = performance.now();
         try {
-          requireDependency(step);
+          requireRedisDependency(step);
         } catch {
           skipped.push(step);
+        }
+        const elapsedMs = Math.round(performance.now() - startedAt);
+        if (elapsedMs >= SLOW_WARM_STEP_MS) {
+          logger.warn("[Proxy] Redis warm-up step held the event loop", {
+            step,
+            elapsedMs,
+            uptimeSec: Math.round(process.uptime()),
+          });
         }
         await yieldToLoop();
       }
