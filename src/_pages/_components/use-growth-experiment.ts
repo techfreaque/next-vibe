@@ -28,7 +28,10 @@ const PUBLIC_USER: JWTPublicPayloadType = {
   roles: [UserPermissionRole.PUBLIC],
 };
 
-export function pickGrowthVariant(saved: string | null, draw: number): GrowthVariant {
+export function pickGrowthVariant(
+  saved: string | null,
+  draw: number,
+): GrowthVariant {
   if (saved === "control" || saved === "treatment") {
     return saved;
   }
@@ -153,7 +156,9 @@ export function trackGrowthExperimentClick({
 }
 
 /** The model page keeps its cacheable baseline until the browser picks an arm. */
-export function useModelStarterVariant(eligible: boolean): GrowthVariant | null {
+export function useModelStarterVariant(
+  eligible: boolean,
+): GrowthVariant | null {
   const logger = useLogger();
   const [variant, setVariant] = useState<GrowthVariant | null>(null);
 

@@ -142872,6 +142872,2423 @@
     "credits": 0
   },
   {
+    "toolName": "experiments-report",
+    "title": "Eksperymenty wzrostu",
+    "titleShort": "Eksperymenty",
+    "description": "Dzienne i łączne wyniki aktywnych eksperymentów: ekspozycje ludzi, kliknięcia CTA, dojrzałe konwersje, test SRM i 95% przedziały ufności.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "experiment": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "Eksperyment",
+          "description": "Filtruj jeden eksperyment lub sprawdź oba razem.",
+          "options": [
+            {
+              "value": "enums.experiment.all",
+              "label": "enums.experiment.all"
+            },
+            {
+              "value": "enums.experiment.modelStarterV1",
+              "label": "enums.experiment.modelStarterV1"
+            },
+            {
+              "value": "enums.experiment.pricingGuestSignupV1",
+              "label": "enums.experiment.pricingGuestSignupV1"
+            }
+          ],
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "ALL": "enums.experiment.all",
+                    "MODEL_STARTER_V1": "enums.experiment.modelStarterV1",
+                    "PRICING_GUEST_SIGNUP_V1": "enums.experiment.pricingGuestSignupV1"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "ALL": "enums.experiment.all",
+                  "MODEL_STARTER_V1": "enums.experiment.modelStarterV1",
+                  "PRICING_GUEST_SIGNUP_V1": "enums.experiment.pricingGuestSignupV1"
+                },
+                "options": [
+                  "enums.experiment.all",
+                  "enums.experiment.modelStarterV1",
+                  "enums.experiment.pricingGuestSignupV1"
+                ]
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "startedAt": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Czas startu (UTC)",
+          "description": "Znacznik czasu ISO-8601 UTC. Domyślnie wdrożenie z 2026-11-28 01:19 UTC.",
+          "columns": 6,
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "startedAtUsed": {
+          "type": "text",
+          "label": "Czas startu (UTC)",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "queriedAt": {
+          "type": "text",
+          "label": "Czas zapytania (UTC)",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "experiments": {
+          "type": "text",
+          "label": "Podsumowanie eksperymentów",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "experiment": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "model-starter-v1": "model-starter-v1",
+                          "pricing-guest-signup-v1": "pricing-guest-signup-v1"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "model-starter-v1": "model-starter-v1",
+                        "pricing-guest-signup-v1": "pricing-guest-signup-v1"
+                      },
+                      "options": ["model-starter-v1", "pricing-guest-signup-v1"]
+                    },
+                    "control": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "rawExposed": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "humanExposed": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "humanCrossovers": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "preExistingAccounts": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "clickedCta24h": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "clickedCtaObs": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "humanMature24h": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "usedModel24h": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "usedAnyModel24h": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "stampedChat24h": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "usedModelObs": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "signedUp24hObs": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "signedUpObs": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "humanMature7d": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "signedUp7d": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "humanMature30d": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "firstPaid30d": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "paidObs": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "treatment": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "rawExposed": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "humanExposed": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "humanCrossovers": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "preExistingAccounts": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "clickedCta24h": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "clickedCtaObs": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "humanMature24h": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "usedModel24h": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "usedAnyModel24h": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "stampedChat24h": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "usedModelObs": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "signedUp24hObs": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "signedUpObs": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "humanMature7d": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "signedUp7d": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "humanMature30d": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "firstPaid30d": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "paidObs": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "comparison": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "rawSrmPValue": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "humanSrmPValue": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "srmAlert": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          },
+                          "crossoverRate": {
+                            "def": {
+                              "type": "number",
+                              "checks": []
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "crossoverAlert": {
+                            "def": {
+                              "type": "boolean"
+                            },
+                            "type": "boolean"
+                          },
+                          "primaryMetric": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "usedModel24h": "usedModel24h",
+                                "signedUp7d": "signedUp7d"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "usedModel24h": "usedModel24h",
+                              "signedUp7d": "signedUp7d"
+                            },
+                            "options": ["usedModel24h", "signedUp7d"]
+                          },
+                          "controlDenominator": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "treatmentDenominator": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "controlEvents": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "treatmentEvents": {
+                            "def": {
+                              "type": "number",
+                              "checks": [
+                                {
+                                  "def": {
+                                    "type": "number",
+                                    "check": "number_format",
+                                    "abort": false,
+                                    "format": "safeint"
+                                  },
+                                  "type": "number",
+                                  "isFinite": true
+                                }
+                              ]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "controlRate": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "treatmentRate": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "absoluteLift": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "relativeLift": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "ci95Low": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "ci95High": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": []
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "gateStatus": {
+                            "def": {
+                              "type": "enum",
+                              "entries": {
+                                "UNDERPOWERED": "enums.gateStatus.underpowered",
+                                "INSTRUMENTATION_ALERT": "enums.gateStatus.instrumentationAlert",
+                                "WINNER": "enums.gateStatus.winner",
+                                "RETIRE": "enums.gateStatus.retire",
+                                "KEEP_RUNNING": "enums.gateStatus.keepRunning"
+                              }
+                            },
+                            "type": "enum",
+                            "enum": {
+                              "UNDERPOWERED": "enums.gateStatus.underpowered",
+                              "INSTRUMENTATION_ALERT": "enums.gateStatus.instrumentationAlert",
+                              "WINNER": "enums.gateStatus.winner",
+                              "RETIRE": "enums.gateStatus.retire",
+                              "KEEP_RUNNING": "enums.gateStatus.keepRunning"
+                            },
+                            "options": [
+                              "enums.gateStatus.underpowered",
+                              "enums.gateStatus.instrumentationAlert",
+                              "enums.gateStatus.winner",
+                              "enums.gateStatus.retire",
+                              "enums.gateStatus.keepRunning"
+                            ]
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "experiment": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "model-starter-v1": "model-starter-v1",
+                        "pricing-guest-signup-v1": "pricing-guest-signup-v1"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "model-starter-v1": "model-starter-v1",
+                      "pricing-guest-signup-v1": "pricing-guest-signup-v1"
+                    },
+                    "options": ["model-starter-v1", "pricing-guest-signup-v1"]
+                  },
+                  "control": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "rawExposed": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "humanExposed": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "humanCrossovers": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "preExistingAccounts": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "clickedCta24h": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "clickedCtaObs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "humanMature24h": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "usedModel24h": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "usedAnyModel24h": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "stampedChat24h": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "usedModelObs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "signedUp24hObs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "signedUpObs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "humanMature7d": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "signedUp7d": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "humanMature30d": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "firstPaid30d": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "paidObs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "treatment": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "rawExposed": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "humanExposed": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "humanCrossovers": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "preExistingAccounts": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "clickedCta24h": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "clickedCtaObs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "humanMature24h": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "usedModel24h": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "usedAnyModel24h": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "stampedChat24h": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "usedModelObs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "signedUp24hObs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "signedUpObs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "humanMature7d": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "signedUp7d": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "humanMature30d": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "firstPaid30d": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "paidObs": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "comparison": {
+                    "def": {
+                      "type": "object",
+                      "shape": {
+                        "rawSrmPValue": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "humanSrmPValue": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "srmAlert": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
+                        },
+                        "crossoverRate": {
+                          "def": {
+                            "type": "number",
+                            "checks": []
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "crossoverAlert": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
+                        },
+                        "primaryMetric": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "usedModel24h": "usedModel24h",
+                              "signedUp7d": "signedUp7d"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "usedModel24h": "usedModel24h",
+                            "signedUp7d": "signedUp7d"
+                          },
+                          "options": ["usedModel24h", "signedUp7d"]
+                        },
+                        "controlDenominator": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "treatmentDenominator": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "controlEvents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "treatmentEvents": {
+                          "def": {
+                            "type": "number",
+                            "checks": [
+                              {
+                                "def": {
+                                  "type": "number",
+                                  "check": "number_format",
+                                  "abort": false,
+                                  "format": "safeint"
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            ]
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        "controlRate": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "treatmentRate": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "absoluteLift": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "relativeLift": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "ci95Low": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "ci95High": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "number",
+                                "checks": []
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            }
+                          },
+                          "type": "nullable"
+                        },
+                        "gateStatus": {
+                          "def": {
+                            "type": "enum",
+                            "entries": {
+                              "UNDERPOWERED": "enums.gateStatus.underpowered",
+                              "INSTRUMENTATION_ALERT": "enums.gateStatus.instrumentationAlert",
+                              "WINNER": "enums.gateStatus.winner",
+                              "RETIRE": "enums.gateStatus.retire",
+                              "KEEP_RUNNING": "enums.gateStatus.keepRunning"
+                            }
+                          },
+                          "type": "enum",
+                          "enum": {
+                            "UNDERPOWERED": "enums.gateStatus.underpowered",
+                            "INSTRUMENTATION_ALERT": "enums.gateStatus.instrumentationAlert",
+                            "WINNER": "enums.gateStatus.winner",
+                            "RETIRE": "enums.gateStatus.retire",
+                            "KEEP_RUNNING": "enums.gateStatus.keepRunning"
+                          },
+                          "options": [
+                            "enums.gateStatus.underpowered",
+                            "enums.gateStatus.instrumentationAlert",
+                            "enums.gateStatus.winner",
+                            "enums.gateStatus.retire",
+                            "enums.gateStatus.keepRunning"
+                          ]
+                        }
+                      }
+                    },
+                    "type": "object"
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "daily": {
+          "type": "text",
+          "label": "Zestawienie dzienne (UTC)",
+          "schema": {
+            "def": {
+              "type": "array",
+              "element": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "day": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    },
+                    "experiment": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "model-starter-v1": "model-starter-v1",
+                          "pricing-guest-signup-v1": "pricing-guest-signup-v1"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "model-starter-v1": "model-starter-v1",
+                        "pricing-guest-signup-v1": "pricing-guest-signup-v1"
+                      },
+                      "options": ["model-starter-v1", "pricing-guest-signup-v1"]
+                    },
+                    "variant": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "control": "control",
+                          "treatment": "treatment"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "control": "control",
+                        "treatment": "treatment"
+                      },
+                      "options": ["control", "treatment"]
+                    },
+                    "rawExposed": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "humanExposed": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "ctaClicks": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "usedModel24h": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "stampedChat24h": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    "signedUp": {
+                      "def": {
+                        "type": "number",
+                        "checks": [
+                          {
+                            "def": {
+                              "type": "number",
+                              "check": "number_format",
+                              "abort": false,
+                              "format": "safeint"
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          }
+                        ]
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "array",
+            "element": {
+              "def": {
+                "type": "object",
+                "shape": {
+                  "day": {
+                    "def": {
+                      "type": "string"
+                    },
+                    "type": "string"
+                  },
+                  "experiment": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "model-starter-v1": "model-starter-v1",
+                        "pricing-guest-signup-v1": "pricing-guest-signup-v1"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "model-starter-v1": "model-starter-v1",
+                      "pricing-guest-signup-v1": "pricing-guest-signup-v1"
+                    },
+                    "options": ["model-starter-v1", "pricing-guest-signup-v1"]
+                  },
+                  "variant": {
+                    "def": {
+                      "type": "enum",
+                      "entries": {
+                        "control": "control",
+                        "treatment": "treatment"
+                      }
+                    },
+                    "type": "enum",
+                    "enum": {
+                      "control": "control",
+                      "treatment": "treatment"
+                    },
+                    "options": ["control", "treatment"]
+                  },
+                  "rawExposed": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "humanExposed": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "ctaClicks": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "usedModel24h": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "stampedChat24h": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  },
+                  "signedUp": {
+                    "def": {
+                      "type": "number",
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        }
+                      ]
+                    },
+                    "type": "number",
+                    "isFinite": true
+                  }
+                }
+              },
+              "type": "object"
+            }
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "leads",
+    "tags": ["leads", "analytics", "experiments"],
+    "aliases": ["experiments-report"],
+    "credits": 0
+  },
+  {
     "toolName": "funnel-report",
     "title": "Lejek",
     "titleShort": "Lejek",

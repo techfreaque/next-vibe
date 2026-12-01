@@ -19,7 +19,5 @@ export function ModelPlanChatCta({
   label: string;
 }): JSX.Element {
   const { href: experimentHref, onClick } = useContext(ModelPlanChatContext);
-  return (
-    <Cta href={experimentHref ?? href} label={label} onClick={onClick} />
-  );
+  return <Cta href={experimentHref ?? href} label={label} onClick={onClick} />;
 }
