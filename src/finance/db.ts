@@ -43,7 +43,7 @@ export const financeRevenueEvents = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     source: text("source", { enum: FinanceSourceDB }).notNull(),
     kind: text("kind", { enum: RevenueEventKindDB }).notNull(),
-    /** Stripe balance transaction / subscription event / NOWPayments payment id */
+    /** Processor object id or stable payment ledger row id. */
     externalId: text("external_id").notNull(),
     /** Positive magnitude in USD; the kind carries the direction. */
     amountUsd: doublePrecision("amount_usd").notNull().default(0),

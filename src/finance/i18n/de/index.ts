@@ -207,6 +207,7 @@ export const translations: typeof enTranslations = {
     source: {
       stripe: "Stripe",
       nowpayments: "NOWPayments",
+      whop: "Whop",
       openrouter: "OpenRouter",
       nanoGpt: "NanoGPT",
       venice: "Venice",
@@ -328,14 +329,14 @@ export const translations: typeof enTranslations = {
     title: "Finanz-Abruf",
     titleShort: "Abruf",
     description:
-      "Lesender Abruf echter Umsätze (Stripe, NOWPayments) und echter Anbieter-Guthaben. Berechnet die Tagesmarge und schlägt Alarm. Bewegt kein Geld.",
+      "Lesender Abruf echter Umsätze (Stripe, Whop, NOWPayments) und echter Anbieter-Guthaben. Berechnet die Tagesmarge und schlägt Alarm. Bewegt kein Geld.",
     task: {
       balancesName: "Abgleich der Anbieter-Guthaben",
       revenueName: "Umsatzabgleich",
       balances:
         "Stündlich: Guthaben aller Anbieter lesen, Ausgaben messen, Abflüsse und Spitzen melden.",
       revenue:
-        "Täglich: Stripe- und NOWPayments-Umsatz holen, Marge berechnen, Erstattungen, Rückbuchungen und dünne Marge melden.",
+        "Täglich: Umsatz von Stripe, Whop und NOWPayments holen, Marge berechnen, Erstattungen, Rückbuchungen und dünne Marge melden.",
     },
     fields: {
       scope: {
@@ -353,7 +354,7 @@ export const translations: typeof enTranslations = {
       backfillFrom: {
         label: "Nachfüllen ab (JJJJ-MM-TT)",
         description:
-          "Tagesauswertungen ab diesem UTC-Tag bis zum Nachfüllen-bis-Tag (Standard heute) neu berechnen. Baut den Umsatz aus unserer gesamten Zahlungshistorie neu auf; schreibt immer (ignoriert den Probelauf). Leer lassen für einen normalen Abruf.",
+          "Umsatz und Tagesauswertungen ab diesem UTC-Tag bis zum Enddatum neu berechnen. Der Probelauf zeigt eine Vorschau. Für den normalen Abruf leer lassen.",
       },
       backfillTo: {
         label: "Nachfüllen bis (JJJJ-MM-TT)",

@@ -202,6 +202,7 @@ export const translations: typeof enTranslations = {
     source: {
       stripe: "Stripe",
       nowpayments: "NOWPayments",
+      whop: "Whop",
       openrouter: "OpenRouter",
       nanoGpt: "NanoGPT",
       venice: "Venice",
@@ -323,14 +324,14 @@ export const translations: typeof enTranslations = {
     title: "Pobranie danych finansowych",
     titleShort: "Pobranie",
     description:
-      "Tylko do odczytu: prawdziwy przychód (Stripe, NOWPayments) i prawdziwe salda dostawców. Liczy dzienną marżę i wywołuje alerty. Nie rusza pieniędzy.",
+      "Tylko do odczytu: prawdziwy przychód (Stripe, Whop, NOWPayments) i prawdziwe salda dostawców. Liczy dzienną marżę i wywołuje alerty. Nie rusza pieniędzy.",
     task: {
       balancesName: "Synchronizacja sald dostawców",
       revenueName: "Synchronizacja przychodów",
       balances:
         "Co godzinę: odczyt sald dostawców, pomiar wydatków, wykrywanie wycieków i skoków.",
       revenue:
-        "Codziennie: przychód ze Stripe i NOWPayments, marża, zwroty, spory i niska marża.",
+        "Codziennie: przychód ze Stripe, Whop i NOWPayments, marża, zwroty, spory i niska marża.",
     },
     fields: {
       scope: {
@@ -348,7 +349,7 @@ export const translations: typeof enTranslations = {
       backfillFrom: {
         label: "Uzupełnij od (RRRR-MM-DD)",
         description:
-          "Przelicz dzienne podsumowania od tego dnia UTC do dnia uzupełnij-do (domyślnie dziś). Odbudowuje przychód z całej naszej historii płatności; zawsze zapisuje (ignoruje próbę). Zostaw puste dla zwykłego pobrania.",
+          "Przelicz przychody i dzienne podsumowania od tej daty UTC do daty końcowej. Tryb próbny pokazuje podgląd. Zostaw puste dla zwykłego pobrania.",
       },
       backfillTo: {
         label: "Uzupełnij do (RRRR-MM-DD)",

@@ -3,7 +3,7 @@
  * Read-only ingestion; costs no credits. Alerts are gated by the editable
  * thresholds (finance_thresholds), not by the schedule.
  *  - balances hourly: provider balance / spend snapshot (stolen-key detector)
- *  - revenue daily:   Stripe + NOWPayments pull, margin rollup, margin alerts
+ *  - revenue daily:   Stripe, Whop and NOWPayments, margin rollup and alerts
  *
  * Enabled by default on the production instance only: Atlas dev and Hermes use
  * Stripe test keys, so their alerts would describe test data. `enabled` is

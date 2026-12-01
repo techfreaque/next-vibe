@@ -34,11 +34,13 @@ const FALLBACK_KEYS: Readonly<Record<string, string>> = {
 const REVENUE_KEY: Readonly<Record<string, string>> = {
   [FinanceSource.STRIPE]: "STRIPE_SECRET_KEY",
   [FinanceSource.NOWPAYMENTS]: "NOWPAYMENTS_API_KEY",
+  [FinanceSource.WHOP]: "Whop payment ledger",
 };
 
 const LABELS: Readonly<Record<string, string>> = {
   [FinanceSource.STRIPE]: "Stripe",
   [FinanceSource.NOWPAYMENTS]: "NOWPayments",
+  [FinanceSource.WHOP]: "Whop",
   [FinanceSource.OPENROUTER]: "OpenRouter",
   [FinanceSource.NANO_GPT]: "NanoGPT",
   [FinanceSource.VENICE]: "Venice",

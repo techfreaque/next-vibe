@@ -208,6 +208,7 @@ export const translations: typeof enTranslations = {
     source: {
       stripe: "Stripe",
       nowpayments: "NOWPayments",
+      whop: "Whop",
       openrouter: "OpenRouter",
       nanoGpt: "NanoGPT",
       venice: "Venice",
@@ -336,14 +337,14 @@ export const translations: typeof enTranslations = {
     title: "Import finančných údajov",
     titleShort: "Importovať",
     description:
-      "Načíta skutočné tržby zo Stripe a NOWPayments aj zostatky u poskytovateľov bez zmien v zdrojových účtoch. Vypočíta dennú maržu a vytvorí upozornenia. Žiadne peniaze sa neprevedú.",
+      "Načíta skutočné tržby zo Stripe, Whop a NOWPayments aj zostatky u poskytovateľov bez zmien v zdrojových účtoch. Vypočíta dennú maržu a vytvorí upozornenia. Žiadne peniaze sa neprevedú.",
     task: {
       balancesName: "Synchronizácia zostatkov poskytovateľov",
       revenueName: "Synchronizácia tržieb",
       balances:
         "Každú hodinu načíta zostatky poskytovateľov, spočíta výdavky a upozorní na rýchle čerpanie alebo náhle nárasty.",
       revenue:
-        "Denne načíta tržby zo Stripe a NOWPayments, zhrnie maržu a upozorní na vrátené platby, platobné spory a nízku maržu.",
+        "Denne načíta tržby zo Stripe, Whop a NOWPayments, zhrnie maržu a upozorní na vrátené platby, platobné spory a nízku maržu.",
     },
     fields: {
       scope: {
@@ -362,7 +363,7 @@ export const translations: typeof enTranslations = {
       backfillFrom: {
         label: "Doplniť údaje od dátumu (YYYY-MM-DD)",
         description:
-          "Prepočíta denné súhrny od tohto dňa v UTC po backfill-to vrátane (predvolene do dneška). Obnoví tržby z celej histórie platieb a vždy uloží výsledky, aj v skúšobnom režime. Pri bežnom importe nechajte pole prázdne.",
+          "Prepočíta tržby a denné súhrny od tohto dátumu UTC po koncový dátum. Skúšobný režim zobrazí náhľad. Pri bežnom importe nechajte pole prázdne.",
       },
       backfillTo: {
         label: "Doplniť údaje do dátumu (YYYY-MM-DD)",

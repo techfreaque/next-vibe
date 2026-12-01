@@ -1,6 +1,6 @@
 /**
  * Finance Repository
- * Server-only. Read-only ingest of real revenue (Stripe, NOWPayments) and
+ * Server-only. Read-only ingest of real revenue (Stripe, Whop, NOWPayments) and
  * real upstream balances / spend (inference providers), daily margin rollup,
  * anomaly alerts (mail + error log, deduplicated), status and thresholds.
  *
@@ -122,11 +122,12 @@ import {
 import {
   createNowPaymentsPort,
   createStripePort,
-  NOWPAYMENTS_API_ENV_KEYS,
+  loadLocalLedger,
   type NowPaymentsPort,
   pullLocalPaymentLedger,
   pullNowPayments,
   pullStripe,
+  pullWhop,
   reconcileWithLocalSales,
   type RevenuePull,
   type StripeLedgerPort,
@@ -212,6 +213,8 @@ export const defaultFinanceDeps: FinanceDeps = {
         return nonEmpty(paymentEnv.STRIPE_SECRET_KEY);
       case FinanceSource.NOWPAYMENTS:
         return nonEmpty(paymentEnv.NOWPAYMENTS_API_KEY);
+      case FinanceSource.WHOP:
+        return undefined;
       case FinanceSource.MODELSLAB:
         return nonEmpty(agentEnv.MODELSLAB_API_KEY);
       case FinanceSource.EDEN_AI:
@@ -533,7 +536,7 @@ export class FinanceRepository {
       // Backfill mode: recompute the daily rollups over a historical range from
       // the complete source ledgers (payments + credits + whatever cost
       // snapshots exist). Reuses the same rollup logic as the live path; raises
-      // no alerts (historical) and always writes (dry-run does not apply).
+      // no alerts (historical). Dry runs preview the reconstructed figures.
       if (data.backfillFrom !== undefined && data.backfillFrom.trim() !== "") {
         return FinanceRepository.runBackfill(data, now, t, logger);
       }
@@ -1018,25 +1021,23 @@ export class FinanceRepository {
             since,
           );
     }
+    if (source === FinanceSource.WHOP) {
+      return pullWhop(since);
+    }
     const port = deps.nowPaymentsPort(deps.http);
     if (!port) {
-      const local = await pullLocalPaymentLedger(
-        PaymentProvider.NOWPAYMENTS,
-        FinanceSource.NOWPAYMENTS,
-        since,
+      return pullNowPayments(
+        await loadLocalLedger(since, "NOWPAYMENTS_API_KEY not set"),
       );
-      return {
-        ...local,
-        note: `${local.note ?? ""} NOWPayments API path needs ${NOWPAYMENTS_API_ENV_KEYS.join(" + ")} (NOWPAYMENTS_API_KEY not set).`,
-      };
     }
-    // Same reconciliation for crypto against the local IPN ledger.
-    return reconcileWithLocalSales(
-      pullNowPayments(await port.load(since)),
-      PaymentProvider.NOWPAYMENTS,
-      FinanceSource.NOWPAYMENTS,
-      since,
-    );
+    try {
+      return pullNowPayments(await port.load(since));
+    } catch {
+      // The local IPN ledger remains usable if the optional provider API fails.
+      return pullNowPayments(
+        await loadLocalLedger(since, "NOWPayments API request failed"),
+      );
+    }
   }
 
   private static async ingestRevenue(
@@ -1045,6 +1046,7 @@ export class FinanceRepository {
     dryRun: boolean,
     pulled: RevenueEventInput[],
     logger: EndpointLogger,
+    until?: Date,
   ): Promise<SourceReport> {
     const base: SourceReport = {
       source,
@@ -1058,11 +1060,15 @@ export class FinanceRepository {
     };
     try {
       const pull = await FinanceRepository.pullSource(source, since);
-      pulled.push(...pull.events);
+      const events = pull.events.filter(
+        (event) =>
+          event.occurredAt >= since && (!until || event.occurredAt < until),
+      );
+      pulled.push(...events);
       if (!dryRun) {
-        await FinanceRepository.persistEvents(source, pull.events, since);
+        await FinanceRepository.persistEvents(source, events, since, until);
       }
-      return FinanceRepository.revenueReport(base, pull);
+      return FinanceRepository.revenueReport(base, { ...pull, events });
     } catch (error) {
       logger.warn("[Finance] Revenue pull failed", {
         source,
@@ -1106,17 +1112,16 @@ export class FinanceRepository {
     source: (typeof RevenueSources)[number],
     events: RevenueEventInput[],
     since: Date,
+    until: Date | undefined,
   ): Promise<void> {
     const windowStart = startOfUtcDay(since);
+    const eventWindow = and(
+      eq(financeRevenueEvents.source, source),
+      gte(financeRevenueEvents.occurredAt, windowStart),
+      until ? lt(financeRevenueEvents.occurredAt, until) : undefined,
+    );
     await db.transaction(async (tx) => {
-      await tx
-        .delete(financeRevenueEvents)
-        .where(
-          and(
-            eq(financeRevenueEvents.source, source),
-            gte(financeRevenueEvents.occurredAt, windowStart),
-          ),
-        );
+      await tx.delete(financeRevenueEvents).where(eventWindow);
       for (let i = 0; i < events.length; i += 500) {
         const chunk = events.slice(i, i + 500);
         await tx
@@ -1151,17 +1156,13 @@ export class FinanceRepository {
           and(
             eq(financeRevenueSnapshots.source, source),
             gte(financeRevenueSnapshots.day, windowStart),
+            until ? lt(financeRevenueSnapshots.day, until) : undefined,
           ),
         );
       const stored = await tx
         .select()
         .from(financeRevenueEvents)
-        .where(
-          and(
-            eq(financeRevenueEvents.source, source),
-            gte(financeRevenueEvents.occurredAt, windowStart),
-          ),
-        )
+        .where(eventWindow)
         .orderBy(asc(financeRevenueEvents.occurredAt));
       const days = aggregateEvents(
         stored.map((s) => ({
@@ -1598,8 +1599,22 @@ export class FinanceRepository {
     //    (local ledger only as a flagged fallback). Idempotent: the range is
     //    replaced, never appended to.
     const sources: SourceReport[] = [];
+    const pulled: RevenueEventInput[] = [];
+    const refreshedRevenueSources = new Set<typeof FinanceSourceValue>();
+    const until = new Date(toDay.getTime() + DAY_MS);
     for (const source of RevenueSources) {
-      sources.push(await FinanceRepository.backfillRevenue(source, fromDay));
+      const report = await FinanceRepository.ingestRevenue(
+        source,
+        fromDay,
+        data.dryRun,
+        pulled,
+        logger,
+        until,
+      );
+      sources.push(report);
+      if (report.status === SourceRunStatus.OK) {
+        refreshedRevenueSources.add(source);
+      }
     }
     if (!data.dryRun) {
       for (const report of sources) {
@@ -1612,14 +1627,20 @@ export class FinanceRepository {
       await FinanceRepository.firstProviderSnapshotHour();
     const days: DayReport[] = [];
     for (let ms = fromDay.getTime(); ms <= toDay.getTime(); ms += DAY_MS) {
-      const comp = await FinanceRepository.rollupDay(
-        new Date(ms),
-        now,
-        firstSnapshotHour,
-        {
-          persist: !data.dryRun,
-        },
-      );
+      const day = new Date(ms);
+      const comp = data.dryRun
+        ? await FinanceRepository.computeDayDryRun(
+            day,
+            now,
+            firstSnapshotHour,
+            pulled,
+            refreshedRevenueSources,
+            new Map(),
+            false,
+          )
+        : await FinanceRepository.rollupDay(day, now, firstSnapshotHour, {
+            persist: true,
+          });
       days.push(comp.report);
     }
     logger.info("[Finance] Backfill complete", {
@@ -1638,29 +1659,6 @@ export class FinanceRepository {
       alertsSuppressed: 0,
       alerts: [],
     });
-  }
-
-  /** Rebuild one revenue source's events + daily snapshots over the backfill range. */
-  private static async backfillRevenue(
-    source: (typeof RevenueSources)[number],
-    since: Date,
-  ): Promise<SourceReport> {
-    const base: SourceReport = {
-      source,
-      kind: "revenue",
-      status: SourceRunStatus.SKIPPED,
-      reason: null,
-      fallback: false,
-      balanceUsd: null,
-      spendUsd: null,
-      events: 0,
-    };
-    // Same source of truth as the live ingest: the processor API when
-    // configured (our ledger misses Stripe renewals + fees), else the flagged
-    // local-ledger fallback.
-    const pull = await FinanceRepository.pullSource(source, since);
-    await FinanceRepository.persistEvents(source, pull.events, since);
-    return FinanceRepository.revenueReport(base, pull);
   }
 
   /** Flat-rate provider plans in use (a plan counts only while its key is set). */

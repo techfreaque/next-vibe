@@ -7,10 +7,10 @@
  *    capped, idempotent by object id. Balance transactions carry fees (and
  *    renewals recorded before 2026-11); our payment_transactions do not, so
  *    the API is the source of truth.
- *  - NOWPayments: GET /payment needs a JWT (email + password login), an API
- *    key alone is rejected. With NOWPAYMENTS_EMAIL / NOWPAYMENTS_PASSWORD we
- *    pull the list; without them we fall back to the local IPN ledger
- *    (payment_transactions / payment_refunds). Payouts need the same JWT.
+ *  - Whop: settled sales from payment_transactions and refunds from the
+ *    payment ledger and verified webhooks.
+ *  - NOWPayments: the local IPN sales/refund ledger, supplemented with
+ *    finished payments from the list API when read-only access is configured.
  * Ports are interfaces so tests inject fixtures and never touch a live API.
  */
 
@@ -18,11 +18,15 @@
 
 import "server-only";
 
-import { and, eq, gte } from "drizzle-orm";
+import { and, eq, gte, inArray, like, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { z } from "zod";
 
-import { paymentRefunds, paymentTransactions } from "@/payment/db";
+import {
+  paymentRefunds,
+  paymentTransactions,
+  paymentWebhooks,
+} from "@/payment/db";
 import {
   PaymentProvider,
   type PaymentProviderValue,
@@ -31,6 +35,12 @@ import {
 } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
 import { StripeProvider } from "@/payment/providers/stripe/repository";
+import {
+  whopMoneyToMinor,
+  whopPaymentSchema,
+  whopRefundSchema,
+} from "@/payment/providers/whop/api";
+import { whopEnvelopeSchema } from "@/payment/providers/whop/events";
 
 import { FINANCE_CONFIG } from "../config";
 import {
@@ -240,23 +250,173 @@ const npListSchema = z.object({
   ),
 });
 
-/** Local IPN ledger: what the webhook recorded. */
+type LedgerProvider =
+  | typeof PaymentProvider.WHOP
+  | typeof PaymentProvider.NOWPAYMENTS;
+
+const nowPaymentsRefundSchema = z.object({
+  payment_id: z.union([z.string(), z.number()]).transform(String),
+  invoice_id: z.union([z.string(), z.number()]).transform(String).nullish(),
+  payment_status: z.literal("refunded"),
+});
+const paidStatuses = [PaymentStatus.SUCCEEDED, PaymentStatus.REFUNDED];
+
+/** Refunds from processed, signature-verified webhooks, joined to our sale rows. */
+async function loadWebhookRefunds(
+  since: Date,
+  provider: LedgerProvider,
+): Promise<NowPaymentsRefund[]> {
+  const isWhop = provider === PaymentProvider.WHOP;
+  const rows = await db
+    .select({
+      body: sql<string>`${paymentWebhooks.data} #>> '{}'`,
+      receivedAt: paymentWebhooks.createdAt,
+    })
+    .from(paymentWebhooks)
+    .where(
+      and(
+        eq(paymentWebhooks.eventType, "charge.refunded"),
+        eq(paymentWebhooks.processed, true),
+        like(
+          paymentWebhooks.providerEventId,
+          isWhop ? "whop_refund_%" : "%\\_refunded",
+        ),
+        gte(paymentWebhooks.createdAt, since),
+      ),
+    );
+  const refunds = new Map<
+    string,
+    {
+      paymentId: string;
+      sessionId: string | null;
+      receivedAt: Date;
+      amountMinor: number | null;
+      grossMinor: number | null;
+    }
+  >();
+  for (const row of rows) {
+    try {
+      if (isWhop) {
+        const event = whopEnvelopeSchema.safeParse(JSON.parse(row.body));
+        if (!event.success) {
+          continue;
+        }
+        const parsed = whopRefundSchema.safeParse(event.data.data);
+        if (!parsed.success) {
+          continue;
+        }
+        const refund = parsed.data;
+        const paymentId = refund.payment_id ?? refund.payment?.id;
+        const amountMinor = whopMoneyToMinor(refund.amount);
+        if (
+          !paymentId ||
+          amountMinor === null ||
+          amountMinor <= 0 ||
+          (refund.status && refund.status !== "succeeded")
+        ) {
+          continue;
+        }
+        const payment = whopPaymentSchema.safeParse(event.data.data.payment);
+        refunds.set(refund.id, {
+          paymentId,
+          sessionId: null,
+          receivedAt: row.receivedAt,
+          amountMinor,
+          grossMinor: payment.success
+            ? whopMoneyToMinor(payment.data.total)
+            : null,
+        });
+      } else {
+        const parsed = nowPaymentsRefundSchema.safeParse(JSON.parse(row.body));
+        if (parsed.success) {
+          refunds.set(parsed.data.payment_id, {
+            paymentId: parsed.data.payment_id,
+            sessionId: parsed.data.invoice_id ?? null,
+            receivedAt: row.receivedAt,
+            amountMinor: null,
+            grossMinor: null,
+          });
+        }
+      }
+    } catch {
+      // Old audit rows may lack the raw provider payload.
+    }
+  }
+  if (refunds.size === 0) {
+    return [];
+  }
+  const ids = [...refunds.values()];
+  const sales = await db
+    .select({
+      paymentId: paymentTransactions.providerPaymentIntentId,
+      sessionId: paymentTransactions.providerSessionId,
+      amount: paymentTransactions.amount,
+      currency: paymentTransactions.currency,
+    })
+    .from(paymentTransactions)
+    .where(
+      and(
+        eq(paymentTransactions.provider, provider),
+        inArray(paymentTransactions.status, paidStatuses),
+        or(
+          inArray(
+            paymentTransactions.providerPaymentIntentId,
+            ids.map((refund) => refund.paymentId),
+          ),
+          inArray(
+            paymentTransactions.providerSessionId,
+            ids.flatMap((refund) => refund.sessionId ?? []),
+          ),
+        ),
+      ),
+    );
+  const salesByPayment = new Map(sales.map((sale) => [sale.paymentId, sale]));
+  const salesBySession = new Map(sales.map((sale) => [sale.sessionId, sale]));
+  return [...refunds].flatMap(([id, refund]) => {
+    const sale =
+      salesByPayment.get(refund.paymentId) ??
+      (refund.sessionId ? salesBySession.get(refund.sessionId) : undefined);
+    if (!sale) {
+      return [];
+    }
+    const saleMinor = Math.round(Number(sale.amount) * 100);
+    // Whop charges are recorded before tax. Apply the same fraction to the
+    // pre-tax sale so a full refund never exceeds the reported gross revenue.
+    const reversedMinor =
+      refund.amountMinor === null
+        ? saleMinor
+        : refund.grossMinor && refund.grossMinor > 0
+          ? Math.round((saleMinor * refund.amountMinor) / refund.grossMinor)
+          : refund.amountMinor;
+    return [
+      {
+        id,
+        amount: Math.min(saleMinor, reversedMinor) / 100,
+        currency: sale.currency,
+        createdAt: refund.receivedAt,
+      },
+    ];
+  });
+}
+
+/** Local checkout ledger and its refunds. A refunded sale still had a charge. */
 export async function loadLocalLedger(
   since: Date,
   fallbackReason: string,
+  provider: LedgerProvider = PaymentProvider.NOWPAYMENTS,
 ): Promise<NowPaymentsLedger> {
   const tx = await db
     .select()
     .from(paymentTransactions)
     .where(
       and(
-        eq(paymentTransactions.provider, PaymentProvider.NOWPAYMENTS),
-        eq(paymentTransactions.status, PaymentStatus.SUCCEEDED),
+        eq(paymentTransactions.provider, provider),
+        inArray(paymentTransactions.status, paidStatuses),
         gte(paymentTransactions.createdAt, since),
       ),
     );
   const refunds = await db
-    .select({ r: paymentRefunds, provider: paymentTransactions.provider })
+    .select({ r: paymentRefunds })
     .from(paymentRefunds)
     .innerJoin(
       paymentTransactions,
@@ -264,11 +424,25 @@ export async function loadLocalLedger(
     )
     .where(
       and(
-        eq(paymentTransactions.provider, PaymentProvider.NOWPAYMENTS),
+        eq(paymentTransactions.provider, provider),
         eq(paymentRefunds.status, RefundStatus.SUCCEEDED),
         gte(paymentRefunds.createdAt, since),
       ),
     );
+  const refundEvents = new Map(
+    (await loadWebhookRefunds(since, provider)).map((refund) => [
+      refund.id,
+      refund,
+    ]),
+  );
+  for (const { r } of refunds) {
+    refundEvents.set(r.providerRefundId, {
+      id: r.providerRefundId,
+      amount: Number(r.amount),
+      currency: r.currency,
+      createdAt: r.createdAt,
+    });
+  }
   return {
     origin: "local",
     fallbackReason,
@@ -279,12 +453,7 @@ export async function loadLocalLedger(
       status: "finished",
       createdAt: row.createdAt,
     })),
-    refunds: refunds.map(({ r }) => ({
-      id: r.providerRefundId,
-      amount: Number(r.amount),
-      currency: r.currency,
-      createdAt: r.createdAt,
-    })),
+    refunds: [...refundEvents.values()],
   };
 }
 
@@ -354,25 +523,47 @@ export function createNowPaymentsPort(
           break;
         }
       }
-      // The list API has no refund object; refunds come from our ledger.
-      const local = await loadLocalLedger(since, "refunds only");
+      // The API can omit a refunded charge or still show a partial payment.
+      // Keep every settled local sale, keyed by the same processor payment id.
+      const local = await loadLocalLedger(since, "local ledger");
+      const apiSales = payments.filter(
+        (payment) => payment.status === "finished",
+      );
+      const byId = new Map(apiSales.map((payment) => [payment.id, payment]));
+      for (const payment of local.payments) {
+        byId.set(payment.id, payment);
+      }
       return {
         origin: "api",
         fallbackReason: null,
-        payments,
+        payments: [...byId.values()],
         refunds: local.refunds,
       };
     },
   };
 }
 
-const NP_PAID = new Set(["finished", "partially_paid"]);
+export async function pullWhop(since: Date): Promise<RevenuePull> {
+  const ledger = await loadLocalLedger(
+    since,
+    "Whop payment ledger",
+    PaymentProvider.WHOP,
+  );
+  return {
+    ...paymentLedgerEvents(ledger, FinanceSource.WHOP),
+    note: "Whop checkout ledger and verified refunds. Processor fees and payouts are unavailable.",
+    fallback: false,
+  };
+}
 
-export function pullNowPayments(ledger: NowPaymentsLedger): RevenuePull {
+function paymentLedgerEvents(
+  ledger: NowPaymentsLedger,
+  source: typeof FinanceSource.NOWPAYMENTS | typeof FinanceSource.WHOP,
+): Pick<RevenuePull, "events" | "unconvertible"> {
   const events: RevenueEventInput[] = [];
   let unconvertible = 0;
   for (const p of ledger.payments) {
-    if (!NP_PAID.has(p.status)) {
+    if (p.status !== "finished") {
       continue;
     }
     const amountUsd = minorToUsd(
@@ -384,7 +575,7 @@ export function pullNowPayments(ledger: NowPaymentsLedger): RevenuePull {
       continue;
     }
     events.push({
-      source: FinanceSource.NOWPAYMENTS,
+      source,
       kind: RevenueEventKind.CHARGE,
       externalId: p.id,
       amountUsd,
@@ -400,7 +591,7 @@ export function pullNowPayments(ledger: NowPaymentsLedger): RevenuePull {
       continue;
     }
     events.push({
-      source: FinanceSource.NOWPAYMENTS,
+      source,
       kind: RevenueEventKind.REFUND,
       externalId: r.id,
       amountUsd,
@@ -409,9 +600,12 @@ export function pullNowPayments(ledger: NowPaymentsLedger): RevenuePull {
       occurredAt: r.createdAt,
     });
   }
+  return { events, unconvertible };
+}
+
+export function pullNowPayments(ledger: NowPaymentsLedger): RevenuePull {
   return {
-    events,
-    unconvertible,
+    ...paymentLedgerEvents(ledger, FinanceSource.NOWPAYMENTS),
     note:
       ledger.origin === "local"
         ? `FALLBACK: local IPN ledger (payment_transactions), not the NOWPayments API (${ledger.fallbackReason ?? "API unavailable"}). Payments whose IPN never arrived stay "pending" and are NOT counted; payouts unavailable. Enable the API path with ${NOWPAYMENTS_API_ENV_KEYS.join(" + ")}.`

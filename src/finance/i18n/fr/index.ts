@@ -205,6 +205,7 @@ export const translations: typeof enTranslations = {
     source: {
       stripe: "Stripe",
       nowpayments: "NOWPayments",
+      whop: "Whop",
       openrouter: "OpenRouter",
       nanoGpt: "NanoGPT",
       venice: "Venice",
@@ -327,14 +328,14 @@ export const translations: typeof enTranslations = {
     title: "Collecte financière",
     titleShort: "Collecte",
     description:
-      "Lecture seule du chiffre d'affaires réel (Stripe, NOWPayments) et des soldes réels des fournisseurs. Calcule la marge journalière et déclenche des alertes. Ne déplace aucun argent.",
+      "Lecture seule du chiffre d'affaires réel (Stripe, Whop, NOWPayments) et des soldes réels des fournisseurs. Calcule la marge journalière et déclenche des alertes. Ne déplace aucun argent.",
     task: {
       balancesName: "Synchronisation des soldes fournisseurs",
       revenueName: "Synchronisation des revenus",
       balances:
         "Toutes les heures : lit chaque solde fournisseur, mesure les dépenses, signale les baisses anormales et les pics.",
       revenue:
-        "Chaque jour : récupère le chiffre d'affaires Stripe et NOWPayments, consolide la marge, signale remboursements, litiges et marges faibles.",
+        "Chaque jour : récupère le chiffre d'affaires Stripe, Whop et NOWPayments, consolide la marge, signale remboursements, litiges et marges faibles.",
     },
     fields: {
       scope: {
@@ -353,7 +354,7 @@ export const translations: typeof enTranslations = {
       backfillFrom: {
         label: "Recalcul à partir du (YYYY-MM-DD)",
         description:
-          "Recalcule les consolidations journalières de ce jour UTC jusqu'à backfill-to (aujourd'hui par défaut). Reconstruit le chiffre d'affaires depuis tout notre historique de paiements ; écrit toujours (ignore la simulation). Laissez vide pour une collecte normale.",
+          "Recalcule le chiffre d’affaires et les totaux journaliers de ce jour UTC à la date de fin. La simulation affiche un aperçu. Laissez vide pour une collecte normale.",
       },
       backfillTo: {
         label: "Recalcul jusqu'au (YYYY-MM-DD)",

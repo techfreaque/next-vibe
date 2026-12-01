@@ -200,6 +200,7 @@ export const translations = {
     source: {
       stripe: "Stripe",
       nowpayments: "NOWPayments",
+      whop: "Whop",
       openrouter: "OpenRouter",
       nanoGpt: "NanoGPT",
       venice: "Venice",
@@ -316,14 +317,14 @@ export const translations = {
     title: "Finance Ingest",
     titleShort: "Ingest",
     description:
-      "Read-only pull of real revenue (Stripe, NOWPayments) and real provider balances. Computes daily margin and raises alerts. Moves no money.",
+      "Read-only pull of real revenue (Stripe, Whop, NOWPayments) and real provider balances. Computes daily margin and raises alerts. Moves no money.",
     task: {
       balancesName: "Provider Balance Sync",
       revenueName: "Revenue Sync",
       balances:
         "Hourly: read every provider balance, measure spend, flag drains and spikes.",
       revenue:
-        "Daily: pull Stripe and NOWPayments revenue, roll up margin, flag refunds, disputes and thin margin.",
+        "Daily: pull Stripe, Whop and NOWPayments revenue, roll up margin, flag refunds, disputes and thin margin.",
     },
     fields: {
       scope: {
@@ -341,7 +342,7 @@ export const translations = {
       backfillFrom: {
         label: "Backfill from (YYYY-MM-DD)",
         description:
-          "Recompute daily rollups from this UTC day through backfill-to (default today). Rebuilds revenue from our full payment history; always writes (ignores dry-run). Leave empty for a normal ingest.",
+          "Rebuild revenue and daily rollups from this UTC date through the end date. A dry run previews the figures. Leave blank for a regular ingest.",
       },
       backfillTo: {
         label: "Backfill to (YYYY-MM-DD)",

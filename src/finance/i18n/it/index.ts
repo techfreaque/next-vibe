@@ -208,6 +208,7 @@ export const translations: typeof enTranslations = {
     source: {
       stripe: "Stripe",
       nowpayments: "NOWPayments",
+      whop: "Whop",
       openrouter: "OpenRouter",
       nanoGpt: "NanoGPT",
       venice: "Venice",
@@ -328,14 +329,14 @@ export const translations: typeof enTranslations = {
     title: "Ingestione finanziaria",
     titleShort: "Ingest",
     description:
-      "Sollevamento di ricavi reali (Stripe, NOWPayments) e bilancia dei fornitori reali. Computa il margine giornaliero e solleva gli avvisi. Non ci sono soldi.",
+      "Sollevamento di ricavi reali (Stripe, Whop, NOWPayments) e bilancia dei fornitori reali. Computa il margine giornaliero e solleva gli avvisi. Non ci sono soldi.",
     task: {
       balancesName: "Sincronizzazione dei saldi dei fornitori",
       revenueName: "Sincronizzazione dei ricavi",
       balances:
         "Ogni ora rileva i saldi dei fornitori e le spese, segnalando cali anomali e picchi di consumo.",
       revenue:
-        "Ogni giorno acquisisce i ricavi da Stripe e NOWPayments, calcola il margine e segnala rimborsi, contestazioni e margini bassi.",
+        "Ogni giorno acquisisce i ricavi da Stripe, Whop e NOWPayments, calcola il margine e segnala rimborsi, contestazioni e margini bassi.",
     },
     fields: {
       scope: {
@@ -354,7 +355,7 @@ export const translations: typeof enTranslations = {
       backfillFrom: {
         label: "Backfill da (YYYY - MM - DD)",
         description:
-          "Ricomputare i rollup giornalieri da questo giorno UTC attraverso il backfill-to (default oggi). Ricostruisce le entrate dalla nostra storia di pagamento completo; scrive sempre (ignores a secco). Lasciare vuoto per un normale ingerimento.",
+          "Ricalcola i ricavi e i riepiloghi giornalieri da questa data UTC alla data finale. La simulazione mostra un’anteprima. Lascia vuoto per un’importazione normale.",
       },
       backfillTo: {
         label: "Backfill a (YYYY - MM - DD)",

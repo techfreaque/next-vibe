@@ -20,6 +20,7 @@ import {
 } from "bun:test";
 import { and, eq, gte, inArray, like } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { users } from "next-vibe/identity/user/db";
@@ -27,7 +28,11 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
-import { paymentRefunds, paymentTransactions } from "@/payment/db";
+import {
+  paymentRefunds,
+  paymentTransactions,
+  paymentWebhooks,
+} from "@/payment/db";
 import {
   PaymentProvider,
   PaymentStatus,
@@ -54,6 +59,7 @@ import {
   FinanceSource,
   IngestScope,
   type IngestScopeValue,
+  RevenueEventKind,
   SourceRunStatus,
   ThresholdKey,
 } from "./enum";
@@ -320,47 +326,52 @@ describe("detectProviderAnomalies", () => {
   it.each([
     { estimate: 2.46, underRecorded: true },
     { estimate: 0.01, underRecorded: false },
-  ])("distinguishes the OpenUncensored drain when $$estimate is estimated", ({
-    estimate,
-    underRecorded,
-  }) => {
-    const alerts = detectProviderAnomalies({
-      ...base,
-      provider: FinanceSource.OPEN_UNCENSORED,
-      providerLabel: "OpenUncensored",
-      spendUsd: 3.58,
-      elapsedHours: 1.02,
-      trailing: baselineAt(0.1),
-      ledgerUsage: {
-        upstreamCostUsd: 2.486761983,
-        estimatedUpstreamCostUsd: estimate,
-        billedCredits: 321.3,
-        calls: 30,
-        packCredits: 321.3,
-        freeCredits: 0,
-        walletCount: 1,
-        topWallets: [],
-      },
-    });
-    const alert = alerts.find((a) => a.type === FinanceAlertType.BALANCE_DRAIN);
-    expect(alert).toMatchObject({
-      severity: AlertSeverity.CRITICAL,
-      metadata: { ledgerUnderRecorded: underRecorded, ledgerShortfallUsd: 1.09 },
-    });
-    expect(alert?.message).toContain(
-      underRecorded
-        ? "Ledger under-records provider cost: OpenUncensored."
-        : "Possible key compromise: OpenUncensored.",
-    );
-    expect(alert?.dedupKey.endsWith(":ledger-under-recorded")).toBe(
-      underRecorded,
-    );
-    if (alert) {
-      expect(formatProviderSpendAlert(alert.type, alert.metadata, t)).toBe(
-        alert.message,
+  ])(
+    "distinguishes the OpenUncensored drain when $$estimate is estimated",
+    ({ estimate, underRecorded }) => {
+      const alerts = detectProviderAnomalies({
+        ...base,
+        provider: FinanceSource.OPEN_UNCENSORED,
+        providerLabel: "OpenUncensored",
+        spendUsd: 3.58,
+        elapsedHours: 1.02,
+        trailing: baselineAt(0.1),
+        ledgerUsage: {
+          upstreamCostUsd: 2.486761983,
+          estimatedUpstreamCostUsd: estimate,
+          billedCredits: 321.3,
+          calls: 30,
+          packCredits: 321.3,
+          freeCredits: 0,
+          walletCount: 1,
+          topWallets: [],
+        },
+      });
+      const alert = alerts.find(
+        (a) => a.type === FinanceAlertType.BALANCE_DRAIN,
       );
-    }
-  });
+      expect(alert).toMatchObject({
+        severity: AlertSeverity.CRITICAL,
+        metadata: {
+          ledgerUnderRecorded: underRecorded,
+          ledgerShortfallUsd: 1.09,
+        },
+      });
+      expect(alert?.message).toContain(
+        underRecorded
+          ? "Ledger under-records provider cost: OpenUncensored."
+          : "Possible key compromise: OpenUncensored.",
+      );
+      expect(alert?.dedupKey.endsWith(":ledger-under-recorded")).toBe(
+        underRecorded,
+      );
+      if (alert) {
+        expect(formatProviderSpendAlert(alert.type, alert.metadata, t)).toBe(
+          alert.message,
+        );
+      }
+    },
+  );
 
   it.each([
     { ledgerCost: 8, severity: AlertSeverity.WARNING },
@@ -1634,6 +1645,156 @@ describe("finance ingest (mocked externals)", () => {
     }
   });
 
+  it("backfills settled Whop and NOWPayments charges and refunds once", async () => {
+    const when = new Date(Date.UTC(2031, 2, 2, 15));
+    const whopId = "pay_finance_full_refund";
+    const cryptoId = "9876543210";
+    const webhookIds = ["whop_refund_rf_finance", `${cryptoId}_refunded`];
+    try {
+      await db.insert(paymentTransactions).values([
+        {
+          provider: PaymentProvider.WHOP,
+          providerPaymentIntentId: whopId,
+          currency: "EUR",
+          amount: "20.00",
+          status: PaymentStatus.REFUNDED,
+          createdAt: when,
+        },
+        {
+          provider: PaymentProvider.NOWPAYMENTS,
+          providerPaymentIntentId: cryptoId,
+          currency: "USD",
+          amount: "5.00",
+          status: PaymentStatus.REFUNDED,
+          createdAt: when,
+        },
+        {
+          provider: PaymentProvider.WHOP,
+          providerPaymentIntentId: "pay_finance_pending",
+          currency: "USD",
+          amount: "50.00",
+          status: PaymentStatus.PENDING,
+          createdAt: when,
+        },
+      ]);
+      const refundFields = {
+        eventType: "charge.refunded",
+        processed: true,
+        createdAt: when,
+      };
+      await db.insert(paymentWebhooks).values([
+        {
+          ...refundFields,
+          providerEventId: webhookIds[0],
+          data: JSON.stringify({
+            id: "evt_finance",
+            type: "refund.updated",
+            data: {
+              id: "rf_finance",
+              status: "succeeded",
+              amount: 24,
+              payment: { id: whopId, total: 24, subtotal: 20 },
+            },
+          }),
+        },
+        {
+          ...refundFields,
+          providerEventId: webhookIds[1],
+          data: JSON.stringify({
+            payment_id: cryptoId,
+            payment_status: "refunded",
+          }),
+        },
+      ]);
+      const backfill = (
+        dryRun: boolean,
+      ): Promise<ResponseType<FinanceIngestResponseOutput>> =>
+        FinanceRepository.ingest(
+          {
+            scope: IngestScope.ALL,
+            backfillFrom: "2031-03-02",
+            backfillTo: "2031-03-02",
+            dryRun,
+          },
+          undefined,
+          logger,
+          t,
+          defaultLocale,
+        );
+      const events = (): Promise<
+        (typeof financeRevenueEvents.$inferSelect)[]
+      > =>
+        db
+          .select()
+          .from(financeRevenueEvents)
+          .where(
+            and(
+              gte(financeRevenueEvents.occurredAt, when),
+              inArray(financeRevenueEvents.source, [
+                FinanceSource.WHOP,
+                FinanceSource.NOWPAYMENTS,
+              ]),
+            ),
+          );
+      const before = (await events()).length;
+      const preview = await backfill(true);
+      if (!preview.success) {
+        return expect.unreachable(preview.message);
+      }
+      expect(preview.data.days[0]).toMatchObject({
+        grossRevenueUsd: 26.6,
+        refundsUsd: 26.6,
+        netRevenueUsd: 0,
+      });
+      expect(await events()).toHaveLength(before);
+      expect((await backfill(false)).success).toBe(true);
+      expect((await backfill(false)).success).toBe(true);
+      const stored = await events();
+      expect(stored).toHaveLength(4);
+      expect(stored).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            source: FinanceSource.WHOP,
+            kind: RevenueEventKind.CHARGE,
+            externalId: whopId,
+            amountUsd: 21.6,
+          }),
+          expect.objectContaining({
+            source: FinanceSource.WHOP,
+            kind: RevenueEventKind.REFUND,
+            externalId: "rf_finance",
+            amountUsd: 21.6,
+          }),
+          expect.objectContaining({
+            source: FinanceSource.NOWPAYMENTS,
+            kind: RevenueEventKind.CHARGE,
+            externalId: cryptoId,
+            amountUsd: 5,
+          }),
+          expect.objectContaining({
+            source: FinanceSource.NOWPAYMENTS,
+            kind: RevenueEventKind.REFUND,
+            externalId: cryptoId,
+            amountUsd: 5,
+          }),
+        ]),
+      );
+    } finally {
+      await db
+        .delete(paymentWebhooks)
+        .where(inArray(paymentWebhooks.providerEventId, webhookIds));
+      await db
+        .delete(paymentTransactions)
+        .where(
+          inArray(paymentTransactions.providerPaymentIntentId, [
+            whopId,
+            cryptoId,
+            "pay_finance_pending",
+          ]),
+        );
+    }
+  });
+
   it("never double counts one sale seen by the local ledger and the Stripe API", async () => {
     // Prod regression: a backfill stored the sale under its payment_transactions
     // id, the live Stripe pull stored it again under the balance-transaction id,
@@ -2205,7 +2366,9 @@ describe("detectStaleReading", () => {
       lastOkAt: new Date(now.getTime() - 3 * 3_600_000),
     });
     expect(alert?.severity).toBe(AlertSeverity.CRITICAL);
-    expect(alert?.dedupKey).toBe(`stale-reading:${FinanceSource.UNCENSORED_AI}`);
+    expect(alert?.dedupKey).toBe(
+      `stale-reading:${FinanceSource.UNCENSORED_AI}`,
+    );
     expect(alert?.message).toContain("HTTP 400");
   });
 

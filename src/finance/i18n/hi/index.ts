@@ -192,6 +192,7 @@ export const translations: typeof enTranslations = {
     source: {
       stripe: "Stripe",
       nowpayments: "NOWPayments",
+      whop: "Whop",
       openrouter: "OpenRouter",
       nanoGpt: "NanoGPT",
       venice: "Venice",
@@ -307,13 +308,13 @@ export const translations: typeof enTranslations = {
     title: "फ़ाइनेंस इन्जेस्ट",
     titleShort: "इन्जेस्ट",
     description:
-      "असली रेवेन्यू (Stripe, NOWPayments) और असली प्रोवाइडर बैलेंस का रीड-ओनली पुल। दैनिक मार्जिन निकालता है और अलर्ट उठाता है। पैसे नहीं हिलाता।",
+      "असली रेवेन्यू (Stripe, Whop, NOWPayments) और असली प्रोवाइडर बैलेंस का रीड-ओनली पुल। दैनिक मार्जिन निकालता है और अलर्ट उठाता है। पैसे नहीं हिलाता।",
     task: {
       balancesName: "प्रोवाइडर बैलेंस सिंक",
       revenueName: "रेवेन्यू सिंक",
       balances: "हर घंटे: हर प्रोवाइडर का बैलेंस पढ़ें, खर्च नापें, ड्रेन और उछाल चिह्नित करें।",
       revenue:
-        "रोज़ाना: Stripe और NOWPayments का रेवेन्यू खींचें, मार्जिन जोड़ें, रिफ़ंड, डिस्प्यूट और पतला मार्जिन चिह्नित करें।",
+        "रोज़ाना: Stripe, Whop और NOWPayments का रेवेन्यू खींचें, मार्जिन जोड़ें, रिफ़ंड, डिस्प्यूट और पतला मार्जिन चिह्नित करें।",
     },
     fields: {
       scope: {
@@ -331,7 +332,7 @@ export const translations: typeof enTranslations = {
       backfillFrom: {
         label: "बैकफ़िल की शुरुआत (YYYY-MM-DD)",
         description:
-          "इस UTC दिन से backfill-to तक (डिफ़ॉल्ट आज) दैनिक रोलअप दोबारा निकालें। हमारे पूरे पेमेंट इतिहास से रेवेन्यू दोबारा बनता है। हमेशा लिखता है (ड्राई-रन अनदेखा)। सामान्य इन्जेस्ट के लिए खाली छोड़ें।",
+          "इस UTC तारीख से आखिरी तारीख तक की आय और रोज़ का हिसाब दोबारा निकालें। ड्राई रन सिर्फ़ नतीजों की झलक दिखाता है। सामान्य आयात के लिए खाली छोड़ें।",
       },
       backfillTo: {
         label: "बैकफ़िल का अंत (YYYY-MM-DD)",

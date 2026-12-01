@@ -14,6 +14,7 @@ export const {
 } = createEnumOptions(scopedTranslation, {
   STRIPE: "enums.source.stripe",
   NOWPAYMENTS: "enums.source.nowpayments",
+  WHOP: "enums.source.whop",
   OPENROUTER: "enums.source.openrouter",
   NANO_GPT: "enums.source.nanoGpt",
   VENICE: "enums.source.venice",
@@ -32,6 +33,7 @@ export const {
 export const FinanceSourceDB = [
   FinanceSource.STRIPE,
   FinanceSource.NOWPAYMENTS,
+  FinanceSource.WHOP,
   FinanceSource.OPENROUTER,
   FinanceSource.NANO_GPT,
   FinanceSource.VENICE,
@@ -50,6 +52,7 @@ export const FinanceSourceDB = [
 export const RevenueSources = [
   FinanceSource.STRIPE,
   FinanceSource.NOWPAYMENTS,
+  FinanceSource.WHOP,
 ] as const;
 
 export const ProviderSources = [
