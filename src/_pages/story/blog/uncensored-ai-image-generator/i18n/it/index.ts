@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
       "I crediti vengono scalati solo quando l'immagine è consegnata. Lavoro fallito o rifiuto del provider: non paghi nulla.",
     free: "Gratis: {{guestCredits}} crediti al mese senza account, {{freeCredits}} con un account gratuito, {{maxCredits}} con la newsletter. Con {{uncensoredName}} sono {{freeUncensoredImages}} immagini al mese senza spendere nulla.",
     sub: "Piani mensili: quattro taglie, a partire da {{subCredits}} crediti per {{subPrice}}.",
-    pack: "Pacchetti di crediti: una ricarica per gli abbonati, {{packCredits}} crediti a {{packPrice}}. Non scadono mai. Carta, PayPal o crypto.",
+    pack: "Pacchetti di crediti: una ricarica per gli abbonati, {{packCredits}} crediti a {{packPrice}}. Non scadono mai. Al momento: {{payment}}.",
     link: "Vedi piani e pacchetti di crediti",
   },
   limits: {

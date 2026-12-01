@@ -201,7 +201,7 @@ export const translations: typeof enTranslations = {
       "I crediti vengono fuori solo una volta che hai il risultato. Lavoro fallito, timeout, respinta richiesta: non si paga nulla.",
     free: "Gratis: {{guestCredits}} accredita un mese senza un account, {{freeCredits}} con un account gratuito, {{maxCredits}} con la newsletter. I crediti {{freeCredits}} acquistano clip {{freeClips}} su {{cheapMusicName}}, o sui minuti {{freeVoiceMinutes}} di {{cheapVoiceName}}.",
     sub: "Piani mensili: quattro dimensioni, a partire dai crediti {{subCredits}} per {{subPrice}}.",
-    pack: "Pacchetti per ricaricare i crediti dell’abbonamento. {{packCredits}} crediti per {{packPrice}}. Non scadono mai. Paga con carta, PayPal o criptovalute.",
+    pack: "Pacchetti per ricaricare i crediti dell’abbonamento. {{packCredits}} crediti per {{packPrice}}. Non scadono mai. Al momento: {{payment}}.",
     link: "Vedi piani e pacchetti di credito",
   },
   limits: {

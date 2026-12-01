@@ -202,7 +202,7 @@ export const translations: typeof enTranslations = {
       "Kredyty schodzą dopiero wtedy, gdy masz wynik. Nieudane zadanie, przekroczony czas, odrzucony prompt: nie płacisz nic.",
     free: "Za darmo: {{guestCredits}} kredytów miesięcznie bez konta, {{freeCredits}} z darmowym kontem, {{maxCredits}} z newsletterem. {{freeCredits}} kredytów to {{freeClips}} klipów w {{cheapMusicName}} albo około {{freeVoiceMinutes}} minut głosu {{cheapVoiceName}}.",
     sub: "Plany miesięczne: cztery rozmiary, od {{subCredits}} kredytów za {{subPrice}}.",
-    pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Karta, PayPal albo krypto.",
+    pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Obecnie płacisz {{payment}}.",
     link: "Zobacz plany i pakiety kredytów",
   },
   limits: {

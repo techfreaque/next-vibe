@@ -145,7 +145,7 @@ export const translations: typeof enTranslations = {
       "Najtańsza odpowiedź: {{cheapestName}} za {{cheapestPrice}}, odpowiedzi za {{unit}}: ok. {{cheapestPerUnit}}. Najtańszy bez cenzury: {{uncensoredName}} za {{uncensoredPrice}}, odpowiedzi za {{unit}}: ok. {{uncensoredPerUnit}}.",
     free: "Za darmo co miesiąc: kredyty bez konta: {{guestCredits}}, z darmowym kontem: {{freeCredits}}, {{maxCredits}} z newsletterem. Starczy na długą pierwszą kampanię na tanim modelu.",
     sub: "Plany miesięczne: cztery rozmiary, od {{subCredits}} kredytów za {{subPrice}}.",
-    pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Karta, PayPal albo krypto.",
+    pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Obecnie płacisz {{payment}}.",
     link: "Zobacz plany i pakiety kredytów",
   },
   characterAi: {

@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
     reported:
       "Les routes servies via OpenRouter facturent le coût réel déclaré par le fournisseur plus la marge : le montant final peut donc légèrement s'écarter du tableau.",
     sub: "Formules mensuelles : quatre tailles, dès {{subCredits}} crédits pour {{subPrice}}.",
-    pack: "Packs de crédits : une recharge pour les abonnés, {{packCredits}} crédits pour {{packPrice}}. Ils n'expirent jamais. Carte, PayPal ou crypto.",
+    pack: "Packs de crédits : une recharge pour les abonnés, {{packCredits}} crédits pour {{packPrice}}. Ils n'expirent jamais. Actuellement : {{payment}}.",
     link: "Voir les formules et les packs de crédits",
   },
   watermark: {

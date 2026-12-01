@@ -201,7 +201,7 @@ export const translations: typeof enTranslations = {
       "Credits werden erst abgebucht, wenn das Ergebnis da ist. Fehlgeschlagener Job, Timeout, abgelehnter Prompt: Du zahlst nichts.",
     free: "Gratis: {{guestCredits}} Credits im Monat ohne Konto, {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. {{freeCredits}} Credits reichen für {{freeClips}} Clips mit {{cheapMusicName}} oder etwa {{freeVoiceMinutes}} Minuten {{cheapVoiceName}}.",
     sub: "Monatstarife: vier Größen, ab {{subCredits}} Credits für {{subPrice}}.",
-    pack: "Credit-Pakete: Aufstockung für Abonnenten, {{packCredits}} Credits für {{packPrice}}. Sie verfallen nie. Karte, PayPal oder Krypto.",
+    pack: "Credit-Pakete: Aufstockung für Abonnenten, {{packCredits}} Credits für {{packPrice}}. Sie verfallen nie. Aktuell möglich: {{payment}}.",
     link: "Tarife und Credit-Pakete ansehen",
   },
   limits: {

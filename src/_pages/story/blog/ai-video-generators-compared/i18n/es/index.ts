@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     reported:
       "Las rutas servidas a través de OpenRouter cobran el coste real que informa el proveedor más el margen, así que el cargo final puede variar un poco respecto a la tabla.",
     sub: "Planes mensuales: cuatro tamaños, desde {{subCredits}} créditos por {{subPrice}}.",
-    pack: "Paquetes de créditos: una recarga para suscriptores, {{packCredits}} créditos por {{packPrice}}. No caducan nunca. Tarjeta, PayPal o cripto.",
+    pack: "Paquetes de créditos: una recarga para suscriptores, {{packCredits}} créditos por {{packPrice}}. No caducan nunca. Ahora mismo: {{payment}}.",
     link: "Ver planes y paquetes de créditos",
   },
   watermark: {

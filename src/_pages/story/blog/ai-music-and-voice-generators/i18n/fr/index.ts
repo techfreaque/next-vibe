@@ -201,7 +201,7 @@ export const translations: typeof enTranslations = {
       "Les crédits ne sont débités qu'une fois le résultat obtenu. Tâche échouée, délai dépassé, prompt refusé : vous ne payez rien.",
     free: "Gratuit : {{guestCredits}} crédits par mois sans compte, {{freeCredits}} avec un compte gratuit, {{maxCredits}} avec la newsletter. {{freeCredits}} crédits paient {{freeClips}} clips sur {{cheapMusicName}}, ou environ {{freeVoiceMinutes}} minutes de {{cheapVoiceName}}.",
     sub: "Formules mensuelles : quatre tailles, dès {{subCredits}} crédits pour {{subPrice}}.",
-    pack: "Packs de crédits : une recharge pour les abonnés, {{packCredits}} crédits pour {{packPrice}}. Ils n'expirent jamais. Carte, PayPal ou crypto.",
+    pack: "Packs de crédits : une recharge pour les abonnés, {{packCredits}} crédits pour {{packPrice}}. Ils n'expirent jamais. Actuellement : {{payment}}.",
     link: "Voir les formules et les packs de crédits",
   },
   limits: {

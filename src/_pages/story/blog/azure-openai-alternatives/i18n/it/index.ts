@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     consent:
       "Regole: i modelli senza censura si sbloccano dopo un consenso 18+ una tantum sul tuo account. Nessuna richiesta, nessun account team.",
     billing:
-      "Fatturazione: un unico saldo di crediti, con il nostro ricarico del {{markup}}% su quanto paghiamo a monte. Qualsiasi piano da {{apiSubPrice}} al mese sblocca le chiavi API. Carta, PayPal o crypto.",
+      "Fatturazione: un unico saldo di crediti, con il nostro ricarico del {{markup}}% su quanto paghiamo a monte. Qualsiasi piano da {{apiSubPrice}} al mese sblocca le chiavi API. Al momento: {{payment}}.",
     limits:
       "Limiti: {{burst}} richieste al minuto e {{streams}} stream simultanei per chiave come tetto anti-abuso. I limiti di frequenza a monte passano così come sono.",
     weak: "Dove Azure ci batte: non abbiamo report SOC 2, BAA, SLA né scelta della regione. Ogni prompt passa da noi al provider che serve il modello. Il nostro ricarico del {{markup}}% ci rende più cari per token dei router abliterated qui sotto. E niente endpoint per embeddings.",

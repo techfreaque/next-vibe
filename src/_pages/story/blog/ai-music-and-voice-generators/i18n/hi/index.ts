@@ -199,7 +199,7 @@ export const translations: typeof enTranslations = {
       "क्रेडिट तभी कटते हैं जब आपके हाथ में नतीजा आ जाए। जॉब फ़ेल हो, टाइमआउट हो, प्रॉम्प्ट रिजेक्ट हो: आप कुछ नहीं चुकाते।",
     free: "फ़्री: बिना अकाउंट के महीने के {{guestCredits}} क्रेडिट, फ़्री अकाउंट के साथ {{freeCredits}}, न्यूज़लेटर के साथ {{maxCredits}}। {{freeCredits}} क्रेडिट से {{cheapMusicName}} पर {{freeClips}} क्लिप आती हैं, या {{cheapVoiceName}} की लगभग {{freeVoiceMinutes}} मिनट।",
     sub: "मंथली प्लान: चार साइज़, {{subPrice}} में {{subCredits}} क्रेडिट से शुरू।",
-    pack: "क्रेडिट पैक: सब्सक्राइबर्स के लिए टॉप-अप, {{packPrice}} में {{packCredits}} क्रेडिट। कभी एक्सपायर नहीं होते। कार्ड, PayPal या क्रिप्टो।",
+    pack: "क्रेडिट पैक: सब्सक्राइबर्स के लिए टॉप-अप, {{packPrice}} में {{packCredits}} क्रेडिट। कभी एक्सपायर नहीं होते। अभी उपलब्ध: {{payment}}।",
     link: "प्लान और क्रेडिट पैक देखें",
   },
   limits: {

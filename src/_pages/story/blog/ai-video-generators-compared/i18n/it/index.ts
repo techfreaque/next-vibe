@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     reported:
       "Le varianti servite tramite OpenRouter addebitano il costo effettivo comunicato dal provider più il ricarico, quindi l'addebito finale può discostarsi leggermente dalla tabella.",
     sub: "Piani mensili: quattro taglie, a partire da {{subCredits}} crediti per {{subPrice}}.",
-    pack: "Pacchetti di crediti: una ricarica per gli abbonati, {{packCredits}} crediti a {{packPrice}}. Non scadono mai. Carta, PayPal o crypto.",
+    pack: "Pacchetti di crediti: una ricarica per gli abbonati, {{packCredits}} crediti a {{packPrice}}. Non scadono mai. Al momento: {{payment}}.",
     link: "Vedi piani e pacchetti di crediti",
   },
   watermark: {

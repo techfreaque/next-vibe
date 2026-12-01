@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       "Les médias se facturent de la même façon : le coût réel du fournisseur plus notre marge quand il le communique, sinon le prix listé du modèle. Images à l'unité, voix au caractère, transcription à la seconde d'audio, vidéo et musique une fois le fichier prêt.",
     paid: "Le même solde de crédits que l'application de chat. L'API elle-même demande un compte payant : n'importe quelle formule. Les crédits gratuits ne la débloquent pas.",
     sub: "Formules mensuelles : quatre tailles, dès {{subCredits}} crédits pour {{subPrice}}.",
-    pack: "Packs de crédits : une recharge pour les abonnés, {{packCredits}} crédits pour {{packPrice}}. Ils n'expirent jamais. Carte, PayPal ou crypto.",
+    pack: "Packs de crédits : une recharge pour les abonnés, {{packCredits}} crédits pour {{packPrice}}. Ils n'expirent jamais. Actuellement : {{payment}}.",
     link: "Voir les formules et les prix",
   },
   versus: {

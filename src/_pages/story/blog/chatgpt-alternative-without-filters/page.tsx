@@ -166,6 +166,7 @@ export interface ChatgptAlternativePostPageData {
   subPrice: string;
   subCredits: number;
   packPrice: string;
+  payment: string;
   packCredits: number;
   picks: { key: PickGroup; models: ModelRef[] }[];
   comparisons: { path: string; a: string; b: string }[];
@@ -191,6 +192,9 @@ export async function tanstackLoader({
     subPrice: formatCurrency(subscription.price, subscription.currency, locale),
     subCredits: subscription.credits,
     packPrice: formatCurrency(pack.price, pack.currency, locale),
+    payment: (
+      await import("../../_shared/key-facts/payment-methods")
+    ).paymentMethodsLabel(locale),
     packCredits: pack.credits,
     picks: PICKS.map(({ key, models }) => ({
       key,
@@ -241,6 +245,7 @@ export function TanstackPage({
   subPrice,
   subCredits,
   packPrice,
+  payment,
   packCredits,
   picks,
   comparisons,
@@ -256,6 +261,7 @@ export function TanstackPage({
     subPrice,
     subCredits,
     packPrice,
+    payment,
     packCredits,
   };
   const uncensoredChatHref = `/${locale}${UNCENSORED_CHAT_PATH}`;

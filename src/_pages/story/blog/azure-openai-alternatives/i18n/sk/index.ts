@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     consent:
       "Pravidlá: modely bez cenzúry sa odomknú po jednorazovom súhlase 18+ na tvojom účte. Žiadna žiadosť, žiadny tím účtu.",
     billing:
-      "Účtovanie: jeden zostatok kreditov, naša marža {{markup}}% z toho, čo platíme poskytovateľovi. Každý plán od {{apiSubPrice}} mesačne odomkne kľúče API. Karta, PayPal alebo krypto.",
+      "Účtovanie: jeden zostatok kreditov, naša marža {{markup}}% z toho, čo platíme poskytovateľovi. Každý plán od {{apiSubPrice}} mesačne odomkne kľúče API. Momentálne platíš {{payment}}.",
     limits:
       "Limity: {{burst}} požiadaviek za minútu a {{streams}} súbežných streamov na kľúč ako strop proti zneužitiu. Limity poskytovateľov sa posielajú ďalej.",
     weak: "Kde nás Azure poráža: nemáme správu SOC 2, BAA, SLA ani výber regiónu. Každé zadanie prechádza cez nás k poskytovateľovi, ktorý model prevádzkuje. Naša marža {{markup}}% nás robí za token drahšími než abliterované smerovače nižšie. Nemáme ani koncový bod embeddings.",

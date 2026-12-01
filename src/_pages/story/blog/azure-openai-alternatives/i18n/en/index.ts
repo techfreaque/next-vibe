@@ -54,7 +54,7 @@ export const translations = {
     consent:
       "Rules: uncensored models unlock after a one-time 18+ consent on your account. No application, no account team.",
     billing:
-      "Billing: one credit balance, our {{markup}}% markup on what we pay upstream. Any plan from {{apiSubPrice}} a month unlocks API keys. Card, PayPal or crypto.",
+      "Billing: one credit balance, our {{markup}}% markup on what we pay upstream. Any plan from {{apiSubPrice}} a month unlocks API keys. Accepted right now: {{payment}}.",
     limits:
       "Limits: {{burst}} requests a minute and {{streams}} concurrent streams per key as an abuse ceiling. Upstream rate limits pass through.",
     weak: "Where Azure beats us: we have no SOC 2 report, no BAA, no SLA and no region choice. Every prompt passes through us to the provider that serves the model. Our {{markup}}% markup makes us pricier per token than the abliterated routers below. No embeddings endpoint either.",

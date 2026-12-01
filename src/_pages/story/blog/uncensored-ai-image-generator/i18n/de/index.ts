@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
       "Abgebucht wird erst, wenn das Bild da ist. Fehlgeschlagener Auftrag oder Ablehnung beim Anbieter: Du zahlst nichts.",
     free: "Kostenlos: {{guestCredits}} Credits im Monat ohne Konto, {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Mit {{uncensoredName}} sind das {{freeUncensoredImages}} Bilder im Monat, gratis.",
     sub: "Monatstarife: vier Größen, ab {{subCredits}} Credits für {{subPrice}}.",
-    pack: "Credit-Pakete: Aufstockung für Abonnenten, {{packCredits}} Credits für {{packPrice}}. Sie verfallen nie. Karte, PayPal oder Krypto.",
+    pack: "Credit-Pakete: Aufstockung für Abonnenten, {{packCredits}} Credits für {{packPrice}}. Sie verfallen nie. Aktuell möglich: {{payment}}.",
     link: "Abos und Credit-Pakete ansehen",
   },
   limits: {

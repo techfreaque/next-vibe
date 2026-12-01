@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
     intro: "Kredyty. Jedno saldo dla wszystkich modeli.",
     free: "Za darmo: {{guestCredits}} kredytów miesięcznie bez konta, {{freeCredits}} z darmowym kontem, {{maxCredits}} z kontem i newsletterem. Wystarczy, żeby sprawdzić kilka modeli na własnych promptach.",
     sub: "Plany miesięczne: cztery rozmiary, od {{subCredits}} kredytów za {{subPrice}}.",
-    pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Karta, PayPal albo krypto.",
+    pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Obecnie płacisz {{payment}}.",
     oneBalance:
       "To samo saldo pokrywa generowanie obrazów, wideo i muzyki, mowę na wejściu i wyjściu oraz wyszukiwanie w sieci.",
     metered:

@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
     intro: "Des crédits. Un seul solde pour tous les modèles.",
     free: "Gratuit : {{guestCredits}} crédits par mois sans compte, {{freeCredits}} avec un compte gratuit, {{maxCredits}} avec un compte et la newsletter. Assez pour essayer plusieurs modèles sur vos propres prompts.",
     sub: "Formules mensuelles : quatre tailles, dès {{subCredits}} crédits pour {{subPrice}}.",
-    pack: "Packs de crédits : une recharge pour les abonnés, {{packCredits}} crédits pour {{packPrice}}. Ils n'expirent jamais. Carte, PayPal ou crypto.",
+    pack: "Packs de crédits : une recharge pour les abonnés, {{packCredits}} crédits pour {{packPrice}}. Ils n'expirent jamais. Actuellement : {{payment}}.",
     oneBalance:
       "Le même solde couvre la génération d'images, de vidéos et de musique, la saisie et la lecture vocales, et la recherche web.",
     metered:

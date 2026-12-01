@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
       "Respuesta más barata: {{cheapestName}} at {{cheapestPrice}}, about {{cheapestPerUnit}} replies per {{unit}}. Los más baratos sin censura: {{uncensoredName}} en {{uncensoredPrice}}, acerca de {{uncensoredPerUnit}} respuestas por {{unit}}.",
     free: "Gratis: {{guestCredits}} créditos al mes sin cuenta, {{freeCredits}} con una cuenta gratuita, {{maxCredits}} con el boletín. Suficiente para una larga primera campaña en un modelo barato.",
     sub: "Planes mensuales: cuatro tamaños, comenzando en créditos {{subCredits}} para {{subPrice}}.",
-    pack: "Paquetes para recargar los créditos de tu suscripción. {{packCredits}} créditos por {{packPrice}}. Nunca vencen. Paga con tarjeta, PayPal o criptomonedas.",
+    pack: "Paquetes para recargar los créditos de tu suscripción. {{packCredits}} créditos por {{packPrice}}. Nunca vencen. Ahora mismo: {{payment}}.",
     link: "Ver planes y paquetes de crédito",
   },
   characterAi: {

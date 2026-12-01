@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
     reported:
       "Routen über OpenRouter rechnen die tatsächlich gemeldeten Anbieterkosten plus Marge ab. Die finale Abbuchung kann deshalb leicht von der Tabelle abweichen.",
     sub: "Monatstarife: vier Größen, ab {{subCredits}} Credits für {{subPrice}}.",
-    pack: "Credit-Pakete: Aufstockung für Abonnenten, {{packCredits}} Credits für {{packPrice}}. Sie verfallen nie. Karte, PayPal oder Krypto.",
+    pack: "Credit-Pakete: Aufstockung für Abonnenten, {{packCredits}} Credits für {{packPrice}}. Sie verfallen nie. Aktuell möglich: {{payment}}.",
     link: "Tarife und Credit-Pakete ansehen",
   },
   watermark: {

@@ -161,7 +161,7 @@ export const translations = {
       "Media bills the same way: the provider's real cost plus our markup where the provider reports it, the listed per-model price otherwise. Images per image, voice per character, transcription per second of audio, video and music once the file is ready.",
     paid: "Same credit balance as the chat app. The API itself needs a paid account: any plan. Free credits do not unlock it.",
     sub: "Monthly plans: four sizes, starting at {{subCredits}} credits for {{subPrice}}.",
-    pack: "Credit packs: a top-up for subscribers, {{packCredits}} credits for {{packPrice}}. They never expire. Card, PayPal or crypto.",
+    pack: "Credit packs: a top-up for subscribers, {{packCredits}} credits for {{packPrice}}. They never expire. Accepted right now: {{payment}}.",
     link: "See plans and pricing",
   },
   versus: {

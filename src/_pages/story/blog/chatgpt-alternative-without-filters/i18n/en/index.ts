@@ -98,7 +98,7 @@ export const translations = {
     intro: "Credits. One balance for every model.",
     free: "Free: {{guestCredits}} credits a month without an account, {{freeCredits}} with a free account, {{maxCredits}} with an account and the newsletter. Enough to try several models on your own prompts.",
     sub: "Monthly plans: four sizes, starting at {{subCredits}} credits for {{subPrice}}.",
-    pack: "Credit packs: a top-up for subscribers, {{packCredits}} credits for {{packPrice}}. They never expire. Card, PayPal or crypto.",
+    pack: "Credit packs: a top-up for subscribers, {{packCredits}} credits for {{packPrice}}. They never expire. Accepted right now: {{payment}}.",
     oneBalance:
       "The same balance covers image, video and music generation, voice input and output, and web search.",
     metered:

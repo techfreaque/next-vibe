@@ -173,6 +173,7 @@ export interface CompatibleApiPostPageData {
   subPrice: string;
   subCredits: number;
   packPrice: string;
+  payment: string;
   packCredits: number;
   comparisons: typeof COMPATIBLE_API_PAIRS;
 }
@@ -192,6 +193,9 @@ export async function tanstackLoader({
     mediaModelCount: countMediaModels(availability),
     providerCount: getAvailableChatProviderCount(false, availability),
     ...getApiAccessPrices(locale),
+    payment: (
+      await import("../../_shared/key-facts/payment-methods")
+    ).paymentMethodsLabel(locale),
     subCredits: subscription.credits,
     packCredits: pack.credits,
     comparisons: COMPATIBLE_API_PAIRS.filter((pair) =>
@@ -278,6 +282,7 @@ export function TanstackPage({
   subPrice,
   subCredits,
   packPrice,
+  payment,
   packCredits,
   comparisons,
 }: CompatibleApiPostPageData): JSX.Element {
@@ -290,7 +295,13 @@ export function TanstackPage({
   const limits = {
     maxTokens: V1_MAX_OUTPUT_TOKENS,
   };
-  const prices = { subPrice, subCredits, packPrice, packCredits };
+  const prices = {
+    subPrice,
+    subCredits,
+    packPrice,
+    packCredits,
+    payment,
+  };
   const faq = FAQ_KEYS.map((key) => ({
     key,
     question: t(`faq.${key}.q`, { appName }),

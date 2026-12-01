@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     intro: "Credits. Ein Guthaben für alle Modelle.",
     free: "Kostenlos: {{guestCredits}} Credits im Monat ohne Konto, {{freeCredits}} mit Gratis-Konto, {{maxCredits}} mit Konto und Newsletter. Genug, um mehrere Modelle mit deinen eigenen Prompts zu testen.",
     sub: "Monatstarife: vier Größen, ab {{subCredits}} Credits für {{subPrice}}.",
-    pack: "Credit-Pakete: Aufstockung für Abonnenten, {{packCredits}} Credits für {{packPrice}}. Sie verfallen nie. Karte, PayPal oder Krypto.",
+    pack: "Credit-Pakete: Aufstockung für Abonnenten, {{packCredits}} Credits für {{packPrice}}. Sie verfallen nie. Aktuell möglich: {{payment}}.",
     oneBalance:
       "Dasselbe Guthaben deckt Bild-, Video- und Musikgenerierung, Spracheingabe und Sprachausgabe sowie die Websuche ab.",
     metered:

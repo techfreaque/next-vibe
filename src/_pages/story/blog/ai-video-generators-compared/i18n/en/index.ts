@@ -144,7 +144,7 @@ export const translations = {
     reported:
       "Routes served through OpenRouter bill the provider's actual reported cost plus the markup, so the final charge can land slightly off the table.",
     sub: "Monthly plans: four sizes, starting at {{subCredits}} credits for {{subPrice}}.",
-    pack: "Credit packs: a top-up for subscribers, {{packCredits}} credits for {{packPrice}}. They never expire. Card, PayPal or crypto.",
+    pack: "Credit packs: a top-up for subscribers, {{packCredits}} credits for {{packPrice}}. They never expire. Accepted right now: {{payment}}.",
     link: "See plans and credit packs",
   },
   watermark: {

@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
       "Pri médiách tiež účtujeme skutočnú cenu poskytovateľa s prirážkou, pokiaľ ju poskytovateľ nahlási. Inak použijeme zverejnenú cenu modelu. Obrázky sa účtujú za kus, hlas za znak, prepis za sekundu zvuku. Video a hudba až po dokončení súboru.",
     paid: "Čet aj API čerpajú z rovnakých kreditov. Samotné API vyžaduje platený prístup. Stačí ľubovoľné predplatné, samotné bezplatné kredity ho nesprístupnia.",
     sub: "Mesačné predplatné má štyri úrovne. Najnižšia zahŕňa {{subCredits}} kred. za {{subPrice}}.",
-    pack: "Balíky pre predplatiteľov: {{packCredits}} kred. za {{packPrice}}. Kredity nevypršia. Zaplatíš kartou, cez PayPal alebo kryptomenou.",
+    pack: "Balíky pre predplatiteľov: {{packCredits}} kred. za {{packPrice}}. Kredity nevypršia. Momentálne platíš {{payment}}.",
     link: "Pozrieť si plány a ceny",
   },
   versus: {

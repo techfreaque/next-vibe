@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       "Multimedia rozliczają się tak samo: realny koszt dostawcy plus nasza marża, gdy dostawca go podaje, w innym wypadku cena z listy. Obrazy za sztukę, głos za znaki, transkrypcja za sekundę nagrania, wideo i muzyka dopiero, gdy plik jest gotowy.",
     paid: "To samo saldo kredytów co w aplikacji czatu. Samo API wymaga płatnego konta: dowolnego planu. Darmowe kredyty go nie odblokowują.",
     sub: "Plany miesięczne: cztery rozmiary, od {{subCredits}} kredytów za {{subPrice}}.",
-    pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Karta, PayPal albo krypto.",
+    pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Obecnie płacisz {{payment}}.",
     link: "Zobacz plany i ceny",
   },
   versus: {

@@ -198,7 +198,7 @@ export const translations = {
       "Credits come off only once you have the result. Failed job, timeout, refused prompt: you pay nothing.",
     free: "Free: {{guestCredits}} credits a month without an account, {{freeCredits}} with a free account, {{maxCredits}} with the newsletter. {{freeCredits}} credits buy {{freeClips}} clips on {{cheapMusicName}}, or about {{freeVoiceMinutes}} minutes of {{cheapVoiceName}}.",
     sub: "Monthly plans: four sizes, starting at {{subCredits}} credits for {{subPrice}}.",
-    pack: "Credit packs: a top-up for subscribers, {{packCredits}} credits for {{packPrice}}. They never expire. Card, PayPal or crypto.",
+    pack: "Credit packs: a top-up for subscribers, {{packCredits}} credits for {{packPrice}}. They never expire. Accepted right now: {{payment}}.",
     link: "See plans and credit packs",
   },
   limits: {

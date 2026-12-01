@@ -123,6 +123,7 @@ export interface ImagePostPageData {
   subPrice: string;
   subCredits: number;
   packPrice: string;
+  payment: string;
   packCredits: number;
 }
 
@@ -303,6 +304,9 @@ export async function tanstackLoader({
     subPrice: formatCurrency(subscription.price, subscription.currency, locale),
     subCredits: subscription.credits,
     packPrice: formatCurrency(pack.price, pack.currency, locale),
+    payment: (
+      await import("../../_shared/key-facts/payment-methods")
+    ).paymentMethodsLabel(locale),
     packCredits: pack.credits,
   };
 }
@@ -359,6 +363,7 @@ export function TanstackPage({
   subPrice,
   subCredits,
   packPrice,
+  payment,
   packCredits,
 }: ImagePostPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
@@ -414,6 +419,7 @@ export function TanstackPage({
     subPrice,
     subCredits,
     packPrice,
+    payment,
     packCredits,
   };
 

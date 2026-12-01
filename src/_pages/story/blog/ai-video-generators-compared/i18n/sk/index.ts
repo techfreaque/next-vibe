@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
     reported:
       "Pri modeloch dostupných cez OpenRouter sa účtuje cena, ktorú nahlási poskytovateľ, spolu s prirážkou. Výsledná suma sa preto môže trochu líšiť od tabuľky.",
     sub: "Mesačné predplatné má štyri úrovne. Najnižšia zahŕňa {{subCredits}} kred. za {{subPrice}}.",
-    pack: "Balíky pre predplatiteľov: {{packCredits}} kred. za {{packPrice}}. Kredity nevypršia. Zaplatíš kartou, cez PayPal alebo kryptomenou.",
+    pack: "Balíky pre predplatiteľov: {{packCredits}} kred. za {{packPrice}}. Kredity nevypršia. Momentálne platíš {{payment}}.",
     link: "Pozrieť si plány a balíky kreditov",
   },
   watermark: {

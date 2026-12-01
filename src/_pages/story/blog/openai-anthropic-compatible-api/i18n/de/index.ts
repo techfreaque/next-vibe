@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       "Medien rechnen genauso ab: echte Anbieterkosten plus unser Aufschlag, wo der Anbieter sie meldet, sonst der gelistete Modellpreis. Bilder pro Bild, Sprachausgabe pro Zeichen, Transkription pro Audiosekunde, Video und Musik erst, wenn die Datei fertig ist.",
     paid: "Dasselbe Credit-Guthaben wie in der Chat-App. Die API selbst braucht ein bezahltes Konto: einen beliebigen Tarif. Gratis-Credits schalten sie nicht frei.",
     sub: "Monatstarife: vier Größen, ab {{subCredits}} Credits für {{subPrice}}.",
-    pack: "Credit-Pakete: Aufstockung für Abonnenten, {{packCredits}} Credits für {{packPrice}}. Sie verfallen nie. Karte, PayPal oder Krypto.",
+    pack: "Credit-Pakete: Aufstockung für Abonnenten, {{packCredits}} Credits für {{packPrice}}. Sie verfallen nie. Aktuell möglich: {{payment}}.",
     link: "Tarife und Preise ansehen",
   },
   versus: {

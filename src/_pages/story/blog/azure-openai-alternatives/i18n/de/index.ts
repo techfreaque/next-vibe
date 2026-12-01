@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     consent:
       "Regeln: Unzensierte Modelle werden nach einer einmaligen 18+-Bestätigung für Ihr Konto freigeschaltet. Kein Antrag, kein Account-Team.",
     billing:
-      "Abrechnung: ein Guthaben, unsere {{markup}}% Marge auf das, was wir dem Anbieter zahlen. Jedes Abo ab {{apiSubPrice}} im Monat schaltet API-Schlüssel frei. Karte, PayPal oder Krypto.",
+      "Abrechnung: ein Guthaben, unsere {{markup}}% Marge auf das, was wir dem Anbieter zahlen. Jedes Abo ab {{apiSubPrice}} im Monat schaltet API-Schlüssel frei. Aktuell möglich: {{payment}}.",
     limits:
       "Limits: {{burst}} Requests pro Minute und {{streams}} gleichzeitige Streams pro Schlüssel als Missbrauchsgrenze. Ratenlimits der Anbieter werden durchgereicht.",
     weak: "Wo Azure uns schlägt: Wir haben keinen SOC-2-Bericht, keinen BAA, kein SLA und keine Regionswahl. Jeder Prompt läuft über uns zum Anbieter, der das Modell betreibt. Unsere {{markup}}% Marge machen uns pro Token teurer als die abliterierten Router unten. Einen Embeddings-Endpunkt gibt es auch nicht.",

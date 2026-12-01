@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
     reported:
       "Trasy obsługiwane przez OpenRouter rozliczają realny koszt zgłoszony przez dostawcę plus marżę, więc końcowa kwota może się lekko różnić od tabeli.",
     sub: "Plany miesięczne: cztery rozmiary, od {{subCredits}} kredytów za {{subPrice}}.",
-    pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Karta, PayPal albo krypto.",
+    pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Obecnie płacisz {{payment}}.",
     link: "Zobacz plany i pakiety kredytów",
   },
   watermark: {

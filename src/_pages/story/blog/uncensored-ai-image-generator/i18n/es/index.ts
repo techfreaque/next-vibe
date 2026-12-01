@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
       "Los créditos se descuentan solo cuando la imagen se entrega. Si el trabajo falla o el proveedor lo rechaza, no pagas nada.",
     free: "Gratis: {{guestCredits}} créditos al mes sin cuenta, {{freeCredits}} con una cuenta gratis y {{maxCredits}} con el boletín. Con {{uncensoredName}} eso son {{freeUncensoredImages}} imágenes al mes sin pagar nada.",
     sub: "Planes mensuales: cuatro tamaños, desde {{subCredits}} créditos por {{subPrice}}.",
-    pack: "Paquetes de créditos: una recarga para suscriptores, {{packCredits}} créditos por {{packPrice}}. No caducan nunca. Tarjeta, PayPal o cripto.",
+    pack: "Paquetes de créditos: una recarga para suscriptores, {{packCredits}} créditos por {{packPrice}}. No caducan nunca. Ahora mismo: {{payment}}.",
     link: "Ver planes y paquetes de créditos",
   },
   limits: {

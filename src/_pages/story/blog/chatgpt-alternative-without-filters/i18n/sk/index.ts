@@ -101,7 +101,7 @@ export const translations: typeof enTranslations = {
     intro: "Za modely platíš kreditmi z jedného zostatku.",
     free: "Mesačne zdarma: {{guestCredits}} kr. bez účtu, {{freeCredits}} kr. s bezplatným účtom alebo {{maxCredits}} kr. s účtom a odberom noviniek. Stačí na vyskúšanie viacerých modelov s vlastnými zadaniami.",
     sub: "Štyri mesačné plány. Najnižší ponúka {{subCredits}} kr. za {{subPrice}}.",
-    pack: "Balíky pre predplatiteľov: {{packCredits}} kr. za {{packPrice}}. Platnosť balíkov nekončí. Platba kartou, cez PayPal alebo v kryptomene.",
+    pack: "Balíky pre predplatiteľov: {{packCredits}} kr. za {{packPrice}}. Platnosť balíkov nekončí. Momentálne platíš {{payment}}.",
     oneBalance:
       "Rovnaký zostatok pokrýva tvorbu obrázkov, videa a hudby, hlasový vstup a výstup aj vyhľadávanie na webe.",
     metered:

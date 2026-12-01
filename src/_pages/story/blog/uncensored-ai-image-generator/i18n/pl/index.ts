@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
       "Kredyty schodzą dopiero po dostarczeniu obrazu. Nieudane zadanie albo odmowa dostawcy: nie płacisz nic.",
     free: "Za darmo co miesiąc: kredyty bez konta: {{guestCredits}}, z darmowym kontem: {{freeCredits}}, {{maxCredits}} z newsletterem. Na {{uncensoredName}} wystarczy to na tyle obrazów miesięcznie: {{freeUncensoredImages}}, bez płacenia.",
     sub: "Plany miesięczne: cztery rozmiary, od {{subCredits}} kredytów za {{subPrice}}.",
-    pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Karta, PayPal albo krypto.",
+    pack: "Pakiety kredytów: doładowanie dla subskrybentów, {{packCredits}} kredytów za {{packPrice}}. Nigdy nie wygasają. Obecnie płacisz {{payment}}.",
     link: "Zobacz plany i pakiety kredytów",
   },
   limits: {

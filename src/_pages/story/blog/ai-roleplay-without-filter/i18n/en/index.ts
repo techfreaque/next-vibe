@@ -142,7 +142,7 @@ export const translations = {
       "Cheapest reply: {{cheapestName}} at {{cheapestPrice}}, about {{cheapestPerUnit}} replies per {{unit}}. Cheapest uncensored: {{uncensoredName}} at {{uncensoredPrice}}, about {{uncensoredPerUnit}} replies per {{unit}}.",
     free: "Free: {{guestCredits}} credits a month without an account, {{freeCredits}} with a free account, {{maxCredits}} with the newsletter. Enough for a long first campaign on a cheap model.",
     sub: "Monthly plans: four sizes, starting at {{subCredits}} credits for {{subPrice}}.",
-    pack: "Credit packs: a top-up for subscribers, {{packCredits}} credits for {{packPrice}}. They never expire. Card, PayPal or crypto.",
+    pack: "Credit packs: a top-up for subscribers, {{packCredits}} credits for {{packPrice}}. They never expire. Accepted right now: {{payment}}.",
     link: "See plans and credit packs",
   },
   characterAi: {

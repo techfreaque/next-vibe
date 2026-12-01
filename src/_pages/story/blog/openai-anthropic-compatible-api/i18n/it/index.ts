@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       "Media fattura allo stesso modo: il costo reale del fornitore più il nostro markup dove il fornitore lo riferisce, il prezzo per modello indicato altrimenti. Immagini per immagine, voce per carattere, trascrizione al secondo di audio, video e musica una volta che il file è pronto.",
     paid: "Stesso saldo di credito dell'app chat. Lo API ha bisogno di un conto a pagamento: qualsiasi piano. I crediti gratuiti non lo sbloccano.",
     sub: "Piani mensili: quattro dimensioni, a partire dai crediti {{subCredits}} per {{subPrice}}.",
-    pack: "Pacchetti per ricaricare i crediti dell’abbonamento. {{packCredits}} crediti per {{packPrice}}. Non scadono mai. Paga con carta, PayPal o criptovalute.",
+    pack: "Pacchetti per ricaricare i crediti dell’abbonamento. {{packCredits}} crediti per {{packPrice}}. Non scadono mai. Al momento: {{payment}}.",
     link: "Vedi piani e prezzi",
   },
   versus: {

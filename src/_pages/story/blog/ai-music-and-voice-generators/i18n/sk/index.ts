@@ -201,7 +201,7 @@ export const translations: typeof enTranslations = {
       "Kredity odpočítame až po doručení výsledku. Za chybu, vypršanie času ani odmietnuté zadanie neplatíš.",
     free: "Mesačne máš zdarma {{guestCredits}} kred. bez účtu, {{freeCredits}} s bezplatným účtom a {{maxCredits}} pri odbere noviniek. Pri {{cheapMusicName}} vystačí {{freeCredits}} kred. na {{freeClips}} nahrávok alebo pri hlase {{cheapVoiceName}} približne na {{freeVoiceMinutes}} minút reči.",
     sub: "Mesačné predplatné má štyri úrovne. Najnižšia zahŕňa {{subCredits}} kred. za {{subPrice}}.",
-    pack: "Balíky pre predplatiteľov: {{packCredits}} kred. za {{packPrice}}. Kredity nevypršia. Zaplatíš kartou, cez PayPal alebo kryptomenou.",
+    pack: "Balíky pre predplatiteľov: {{packCredits}} kred. za {{packPrice}}. Kredity nevypršia. Momentálne platíš {{payment}}.",
     link: "Pozrieť si plány a balíky kreditov",
   },
   limits: {

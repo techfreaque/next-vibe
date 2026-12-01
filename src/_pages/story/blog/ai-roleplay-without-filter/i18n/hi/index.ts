@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
       "सबसे सस्ता जवाब: {{cheapestName}}, {{cheapestPrice}} में, लगभग {{cheapestPerUnit}} जवाब प्रति {{unit}}। सबसे सस्ता अनसेंसर्ड: {{uncensoredName}}, {{uncensoredPrice}} में, लगभग {{uncensoredPerUnit}} जवाब प्रति {{unit}}।",
     free: "फ़्री: बिना अकाउंट हर महीने {{guestCredits}} क्रेडिट, फ़्री अकाउंट के साथ {{freeCredits}}, न्यूज़लेटर के साथ {{maxCredits}}। किसी सस्ते मॉडल पर एक लंबे पहले कैंपेन के लिए काफ़ी।",
     sub: "मंथली प्लान: चार साइज़, {{subPrice}} में {{subCredits}} क्रेडिट से शुरू।",
-    pack: "क्रेडिट पैक: सब्सक्राइबर के लिए टॉप-अप, {{packPrice}} में {{packCredits}} क्रेडिट। कभी एक्सपायर नहीं होते। कार्ड, PayPal या क्रिप्टो से पेमेंट।",
+    pack: "क्रेडिट पैक: सब्सक्राइबर के लिए टॉप-अप, {{packPrice}} में {{packCredits}} क्रेडिट। कभी एक्सपायर नहीं होते। अभी उपलब्ध: {{payment}}।",
     link: "प्लान और क्रेडिट पैक देखें",
   },
   characterAi: {

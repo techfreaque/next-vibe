@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
       "Kredity odpočítame až po doručení obrázka. Pri chybe či odmietnutí zadania poskytovateľom neplatíš.",
     free: "Zdarma máš mesačne {{guestCredits}} kred. bez účtu alebo {{freeCredits}} s bezplatným účtom, {{maxCredits}} pri odbere noviniek. Pri {{uncensoredName}} to stačí na {{freeUncensoredImages}} bezplatných obrázkov za mesiac.",
     sub: "Mesačné predplatné má štyri úrovne. Najnižšia zahŕňa {{subCredits}} kred. za {{subPrice}}.",
-    pack: "Balíky pre predplatiteľov: {{packCredits}} kred. za {{packPrice}}. Kredity nevypršia. Zaplatíš kartou, cez PayPal alebo kryptomenou.",
+    pack: "Balíky pre predplatiteľov: {{packCredits}} kred. za {{packPrice}}. Kredity nevypršia. Momentálne platíš {{payment}}.",
     link: "Pozrieť si plány a balíky kreditov",
   },
   limits: {

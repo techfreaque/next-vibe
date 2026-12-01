@@ -201,7 +201,7 @@ export const translations: typeof enTranslations = {
       "Los créditos salen solo una vez que tengas el resultado. Trabajo fallido, tiempo libre, no se le dio el aviso: no pagas nada.",
     free: "Gratis: {{guestCredits}} credits a month without an account, {{freeCredits}} with a free account, {{maxCredits}} with the newsletter. {{freeCredits}} credits buy {{freeClips}} clips on {{cheapMusicName}}, or about {{freeVoiceMinutes}} minutes of {{cheapVoiceName}}.",
     sub: "Planes mensuales: cuatro tamaños, comenzando en créditos {{subCredits}} para {{subPrice}}.",
-    pack: "Paquetes para recargar los créditos de tu suscripción. {{packCredits}} créditos por {{packPrice}}. Nunca vencen. Paga con tarjeta, PayPal o criptomonedas.",
+    pack: "Paquetes para recargar los créditos de tu suscripción. {{packCredits}} créditos por {{packPrice}}. Nunca vencen. Ahora mismo: {{payment}}.",
     link: "Ver planes y paquetes de crédito",
   },
   limits: {

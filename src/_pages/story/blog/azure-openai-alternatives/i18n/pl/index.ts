@@ -56,7 +56,7 @@ export const translations: typeof enTranslations = {
     consent:
       "Zasady: modele bez cenzury odblokowuje jednorazowa zgoda 18+ na twoim koncie. Bez wniosku, bez zespołu konta.",
     billing:
-      "Rozliczenie: jedno saldo kredytów, nasza marża {{markup}}% od tego, co płacimy dostawcy. Każdy plan od {{apiSubPrice}} miesięcznie odblokowuje klucze API. Karta, PayPal albo krypto.",
+      "Rozliczenie: jedno saldo kredytów, nasza marża {{markup}}% od tego, co płacimy dostawcy. Każdy plan od {{apiSubPrice}} miesięcznie odblokowuje klucze API. Obecnie płacisz {{payment}}.",
     limits:
       "Limity: {{burst}} zapytań na minutę i {{streams}} równoległych strumieni na klucz jako pułap przeciw nadużyciom. Limity dostawców są przekazywane dalej.",
     weak: "Gdzie Azure nas bije: nie mamy raportu SOC 2, BAA, SLA ani wyboru regionu. Każdy prompt przechodzi przez nas do dostawcy, który obsługuje model. Nasza marża {{markup}}% sprawia, że za token jesteśmy droższi niż abliterowane routery poniżej. Brak też endpointu embeddings.",
