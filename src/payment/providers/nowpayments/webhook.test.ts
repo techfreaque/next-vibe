@@ -1,6 +1,6 @@
-import { expect, it, mock } from "bun:test";
 import { createHmac } from "node:crypto";
 
+import { expect, it, mock } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 const ipnSecret = "test-ipn-secret";
@@ -13,14 +13,36 @@ void mock.module("../../env", () => ({
 }));
 void mock.module("next-vibe/database", () => ({
   db: {
-    select: () => ({
-      from: () => ({ where: () => ({ limit: () => Promise.resolve([]) }) }),
+    select: mock().mockReturnValue({
+      from: mock().mockReturnValue({
+        where: mock().mockReturnValue({ limit: mock().mockResolvedValue([]) }),
+      }),
     }),
   },
 }));
 
 const locale = "en-GLOBAL";
 const logger = createEndpointLogger(false, locale);
+
+it("reports the rejected signature shape without recording the signature or payload", async () => {
+  const { NOWPaymentsProvider } = await import("./repository");
+  const error = mock(logger.error).mockImplementation(() => undefined);
+  const body = '{"private":"fixture-payload"}';
+  const signature = "a".repeat(128);
+  const result = await new NOWPaymentsProvider().verifyWebhook(
+    body,
+    signature,
+    { ...logger, error },
+    locale,
+  );
+  expect(result.success).toBe(false);
+  expect(error.mock.calls).toEqual([
+    [
+      "NOWPayments webhook signature verification failed",
+      { signatureShape: "sha512-hex" },
+    ],
+  ]);
+});
 
 it.each([
   { invoiceId: 7654321, sessionId: "7654321" },

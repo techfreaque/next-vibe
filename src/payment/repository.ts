@@ -409,7 +409,6 @@ export class PaymentRepository {
     const { t } = scopedTranslation.scopedT(locale);
     try {
       logger.debug("Processing webhook", {
-        signature: `${signature.slice(0, 20)}...`,
         provider,
       });
 
@@ -428,7 +427,7 @@ export class PaymentRepository {
       if (!verificationResult.success) {
         logger.error("Webhook verification failed", {
           provider,
-          error: verificationResult.message,
+          errorKey: verificationResult.errorType.errorKey,
         });
         return fail({
           message: t("errors.webhookVerificationFailed", {

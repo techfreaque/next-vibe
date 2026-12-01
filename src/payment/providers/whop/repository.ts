@@ -307,8 +307,7 @@ export class WhopProvider implements PaymentProvider {
       : { valid: false, reason: "signature" };
     if (!headers || !check.valid) {
       logger.error("Whop webhook signature verification failed", {
-        reason: check.valid ? "headers" : check.reason,
-        webhookId: headers?.id ?? null,
+        reason: !headers || check.valid ? "headers" : check.reason,
       });
       return fail({
         message: t("errors.webhookInvalidSignature"),

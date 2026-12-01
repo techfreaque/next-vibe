@@ -713,18 +713,15 @@ export class StripeProvider implements PaymentProvider {
       });
     } catch (error) {
       const parsed = parseError(error);
-      // Log the message and a payload preview, never the error object itself:
-      // Stripe's signature error carries the stripe-signature header, which
-      // differs on every request, so a forged-webhook flood (2026-11-17) wrote
-      // one error_logs row per hit instead of counting occurrences.
       logger.error("Failed to verify Stripe webhook", {
         errorName: parsed.name,
-        errorMessage: parsed.message,
-        payloadPreview: body.slice(0, 200),
+        signatureError: error instanceof Stripe.errors.StripeSignatureVerificationError,
+        hasSignatureTimestamp: /(?:^|,)t=\d+(?:,|$)/.test(signature),
+        hasSignatureV1: /(?:^|,)v1=[a-f0-9]{64}(?:,|$)/i.test(signature),
       });
       return fail({
         message: t("errors.webhookVerificationFailed.detail", {
-          error: parseError(error).message,
+          error: parsed.message,
         }),
         errorType: ErrorResponseTypes.BAD_REQUEST,
       });
