@@ -88,9 +88,9 @@ export const translations: typeof enTranslations = {
     compare: {
       title: "{{a}} vs {{b}}: कीमत और कॉन्टेक्स्ट | {{appName}}",
       titleShort: "{{a}} vs {{b}}: कीमत और कॉन्टेक्स्ट",
-      titleMin: "{{a}} बनाम {{b}}",
+      titleMin: "{{a}} vs {{b}}",
       description:
-        "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): हर मैसेज ~{{moneyA}} vs ~{{moneyB}}, कॉन्टेक्स्ट {{contextA}} vs {{contextB}}। कब कौन सा चुनें, तथ्य आमने-सामने।",
+        "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): हर मैसेज ~{{moneyA}} vs ~{{moneyB}}, कॉन्टेक्स्ट {{contextA}} vs {{contextB}}। कब कौन सा मॉडल चुनें, तथ्य आमने-सामने।",
       descriptionMedium:
         "{{a}} ({{tierA}}) बनाम {{b}} ({{tierB}}): ~{{moneyA}} vs ~{{moneyB}}/मैसेज, कॉन्टेक्स्ट {{contextA}} vs {{contextB}}। {{appName}} पर तुलना।",
       descriptionShort:

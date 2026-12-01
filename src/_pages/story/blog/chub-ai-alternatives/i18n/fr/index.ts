@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatives à Chub AI : personnages, lorebooks et prix (2026)",
+    title: "Alternatives à Chub AI : rôle, lorebooks et prix (2026)",
     description:
       "Chub AI ne prend plus que la crypto et plafonne le chat gratuit. Comparez {{appName}}, Janitor AI, SillyTavern, RisuAI, SpicyChat, CrushOn : prix, filtres.",
     category: "Comparatif",

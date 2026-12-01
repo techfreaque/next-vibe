@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "OpenRouter विकल्प | OpenAI और Anthropic API | {{appName}}",
     description:
-      "{{appName}} बनाम OpenRouter: एक OpenAI व Anthropic संगत API से {{modelCount}} चैट मॉडल, {{mediaModelCount}} मीडिया मॉडल और अनसेंसर्ड AI सीधे चलाएँ।",
+      "{{appName}} बनाम OpenRouter: अपने OpenAI या Anthropic SDK से एक ही API पर {{modelCount}} चैट मॉडल, {{mediaModelCount}} मीडिया मॉडल और अनसेंसर्ड AI चलाएँ।",
     category: "डेवलपर गाइड",
     imageAlt: "{{appName}}: हर मॉडल के लिए एक API एंडपॉइंट",
     keywords:

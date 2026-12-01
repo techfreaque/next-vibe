@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generatori di immagini IA senza censura e prezzi | {{appName}}",
+    title: "Immagini IA senza censura: modelli e prezzi | {{appName}}",
     description:
       "{{uncensoredCount}} generatori di immagini IA senza censura accanto a Flux, Seedream, GPT Image e Recraft: {{modelCount}} modelli, prezzo reale, niente sfocature.",
     category: "Comparazione del modello",

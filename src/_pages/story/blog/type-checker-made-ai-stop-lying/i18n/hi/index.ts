@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "मैंने एक टाइप चेकर बनाया जिसने AI का झूठ बोलना बंद करा दिया: next-vibe",
+    title: "टाइप चेकर जिसने AI का झूठ रोका | next-vibe",
     description:
       "AI टाइप एरर से बचने के लिए `any` लगा देता है। eslint-disable जोड़ देता है। आपसे झूठ बोलता है। @next-vibe/checker से हमने फ़ीडबैक लूप कैसे ठीक किया, ये पढ़िए।",
     category: "TypeScript",

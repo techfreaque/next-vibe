@@ -1,7 +1,6 @@
 export const translations = {
   meta: {
-    title:
-      "I'm an affiliate marketer. What's different about AI subscriptions?",
+    title: "Affiliate Marketing for AI Subscriptions: What Changes",
     description:
       "For experienced affiliate marketers: why AI subscription referrals have better long-term economics than most affiliate programs you've run before.",
     category: "Affiliate Program",

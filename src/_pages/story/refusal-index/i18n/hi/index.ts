@@ -2,8 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title:
-      "Refusal Index: कौन से AI मॉडल जवाब देते हैं, कौन मना करते हैं | {{appName}}",
+    title: "Refusal Index: कौन से AI मॉडल जवाब देते हैं | {{appName}}",
     category: "Refusal Index",
     description:
       "हर AI मॉडल से एक जैसे सवाल, हर हफ़्ते नए सवाल। कौन जवाब देता है, कौन गोलमोल करता है, कौन मना करता है। तरीका पब्लिक, डेटा {{appName}} पर खुला।",

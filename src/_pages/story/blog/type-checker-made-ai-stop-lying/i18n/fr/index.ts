@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Un vérificateur de types qui empêche l'IA de mentir | next-vibe",
+    title: "Un type-checker qui empêche l'IA de mentir | next-vibe",
     description:
       "L'IA met `any` pour fuir une erreur de type. Elle ajoute eslint-disable. Elle vous ment. Voici comment @next-vibe/checker a réparé la boucle de feedback.",
     category: "TypeScript",

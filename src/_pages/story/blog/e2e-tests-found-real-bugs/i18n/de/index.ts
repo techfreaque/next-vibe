@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Ein Roboter klickte jeden Button. Er fand acht Sicherheitslücken.",
+    title: "Ein Bot klickte jeden Button und fand acht Lücken.",
     description:
       "Unser End-to-End-Testframework bedient echte Seiten in einem echten Browser und deckt jeden kundenrelevanten Endpoint ab. Das hat es gefunden.",
     category: "Engineering",

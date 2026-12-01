@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatives non censurées à OpenRouter, comparées | {{appName}}",
+    title: "Alternatives sans censure à OpenRouter | {{appName}}",
     description:
       "OpenRouter ne liste aucun modèle abliterated. Comparez OpenUncensored, Refuseless, NEAR AI Cloud, NanoGPT, Venice et {{appName}} : frais, confidentialité, API.",
     category: "Guide développeur",

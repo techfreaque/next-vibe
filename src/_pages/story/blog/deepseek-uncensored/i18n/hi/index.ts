@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "DeepSeek अनसेंसर्ड: Abliterated DeepSeek ऑनलाइन | {{appName}}",
+    title: "DeepSeek अनसेंसर्ड: Abliterated ऑनलाइन | {{appName}}",
     description:
       "DeepSeek की सेंसरशिप असल में कहाँ है, दूसरा होस्ट सिर्फ़ आधा हल क्यों करता है, और अनसेंसर्ड DeepSeek बिल्ड जिनसे अभी चैट करें। न GPU, न अकाउंट।",
     category: "मॉडल गाइड",

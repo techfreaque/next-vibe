@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "Self-Host {{appName}}: AI, Accounting and CRM on Your Server",
+    title: "Self-Host {{appName}}: AI, Accounting & CRM on Your Server",
     description:
       "Self-host {{appName}}: git clone, bun i, vibe dev. All {{modelCount}} AI models via your account, plus accounting, CRM and newsletters. Data stays in your DB.",
     category: "Self-Host",

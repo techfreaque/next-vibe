@@ -91,7 +91,7 @@ export const translations: typeof enTranslations = {
     compare: {
       title: "{{a}} vs {{b}}: cena i kontekst | {{appName}}",
       titleShort: "{{a}} vs {{b}}: cena i kontekst",
-      titleMin: "{{a}} i {{b}} w porównaniu",
+      titleMin: "{{a}} vs {{b}}",
       description:
         "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs ~{{moneyB}} za wiadomość, kontekst {{contextA}} vs {{contextB}}. Kiedy wybrać który model, fakty obok siebie.",
       descriptionMedium:

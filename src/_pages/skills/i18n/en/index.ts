@@ -6,7 +6,7 @@ export const translations = {
     "Ready-made specialists and characters. Pick one and chat, or build your own.",
   createCta: "Create a skill",
   meta: {
-    title: "AI skills: ready-made specialists and characters | {{appName}}",
+    title: "AI Skills: Specialists and Characters | {{appName}}",
     description:
       "Coders, writers, researchers, companions and uncensored characters. Each skill brings its own prompt, model and tools. Chat with one, or build yours and earn.",
     category: "AI Skills",

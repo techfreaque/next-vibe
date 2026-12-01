@@ -2,8 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title:
-      "Documentation de l'API {{appName}} : compatible OpenAI et Anthropic",
+    title: "API {{appName}} : docs OpenAI et Anthropic",
     description:
       "Une URL de base, {{modelCount}} modèles de chat. API compatible OpenAI et Anthropic, streaming et outils. Images, voix, vidéo et musique. Paiement en crédits.",
     category: "API",

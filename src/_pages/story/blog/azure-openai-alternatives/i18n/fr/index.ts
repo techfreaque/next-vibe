@@ -2,8 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title:
-      "Alternative non censurée à Azure OpenAI : API comparées | {{appName}}",
+    title: "Azure OpenAI sans censure : alternatives | {{appName}}",
     description:
       "Azure filtre tout modèle par défaut et bannit les chatbots érotiques ou romantiques, même sans filtres. Alternatives : {{appName}}, Venice, API abliterated.",
     category: "Guide développeur",

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "अनसेंसर्ड LLM API: Abliterated मॉडल, OpenAI SDK | {{appName}}",
+    title: "अनसेंसर्ड LLM API: Abliterated मॉडल | {{appName}}",
     description:
       "अनसेंसर्ड और abliterated मॉडल, एक OpenAI और Anthropic संगत API पर। मॉडल id, दूसरे होस्ट से कीमतें, Vertex, Azure और Bedrock क्या इजाज़त देते हैं, कोड।",
     category: "डेवलपर गाइड",

@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "Uncensored LLM API: Abliterated Models, OpenAI SDK | {{appName}}",
+    title: "Uncensored LLM API: Abliterated Models | {{appName}}",
     description:
       "Uncensored and abliterated models on one OpenAI and Anthropic compatible API. Model ids, prices vs other hosts, what Vertex, Azure and Bedrock allow, code.",
     category: "Developer Guide",

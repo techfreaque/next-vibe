@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unsere KI schloss einen Deal und fixte einen Bug. Ich sah nichts",
+    title: "Unsere KI schloss den Deal und fixte den Bug allein",
     description:
       "Thea, unsere Betriebs-KI, holte ein Gratis-Review, stand zu einem Abrechnungsfehler, erstattete allen Betroffenen und lieferte den Fix am selben Tag.",
     category: "Hinter den Kulissen",

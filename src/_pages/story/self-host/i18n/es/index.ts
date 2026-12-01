@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "{{appName}} autoalojado: IA, contabilidad y CRM en tu servidor",
+    title: "Autoalojar {{appName}}: IA, contabilidad y CRM",
     description:
       "Aloja {{appName}} en tu máquina: git clone, bun i, vibe dev. {{modelCount}} modelos de IA con tu cuenta, contabilidad, CRM y newsletters. Tus datos en tu BD.",
     category: "Autoalojamiento",

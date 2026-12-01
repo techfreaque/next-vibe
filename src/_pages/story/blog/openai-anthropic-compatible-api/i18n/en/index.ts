@@ -1,8 +1,8 @@
 export const translations = {
   meta: {
-    title: "OpenRouter Alternative | OpenAI & Anthropic API | {{appName}}",
+    title: "OpenAI & Anthropic Compatible API | {{appName}}",
     description:
-      "Compare {{appName}} with OpenRouter. Switch your existing OpenAI SDK to an API for {{modelCount}} chat models and {{mediaModelCount}} media models.",
+      "Compare {{appName}} with OpenRouter. Point your existing OpenAI or Anthropic SDK at one API for {{modelCount}} chat models, {{mediaModelCount}} media models and uncensored AI.",
     category: "Developer Guide",
     imageAlt: "{{appName}}: one API endpoint for every model",
     keywords:

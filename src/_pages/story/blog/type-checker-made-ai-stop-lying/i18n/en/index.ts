@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "I built a type checker that made AI stop lying to me: next-vibe",
+    title: "A type checker that made AI stop lying: next-vibe",
     description:
       "AI will use `any` to escape a type error. It will add eslint-disable. It will lie to you. Here's how we fixed the feedback loop with @next-vibe/checker.",
     category: "TypeScript",

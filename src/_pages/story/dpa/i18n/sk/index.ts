@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Zmluva o spracúvaní osobných údajov: {{appName}}",
     category: "Právne informácie",
     description:
-      "Zmluva o spracúvaní osobných údajov podľa čl. 28 GDPR pre firemných zákazníkov služby {{appName}}: hosting v Nemecku, ďalší sprostredkovatelia, bezpečnostné opatrenia, vymazanie.",
+      "Zmluva DPA (čl. 28 GDPR) pre firemných zákazníkov {{appName}}: hosting v Nemecku, sprostredkovatelia, bezpečnostné opatrenia a vymazanie údajov.",
     imageAlt: "Zmluva o spracúvaní osobných údajov",
     keywords:
       "zmluva o spracúvaní osobných údajov, DPA, AVV, čl. 28 GDPR, ďalší sprostredkovatelia, {{appName}} GDPR",

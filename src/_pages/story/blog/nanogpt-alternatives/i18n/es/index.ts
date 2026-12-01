@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternativas a NanoGPT: IA de pago por uso y sin censura (2026)",
+    title: "Alternativas a NanoGPT: pago por uso sin censura (2026)",
     description:
       "NanoGPT limitó PRO, subió el precio y reveló fugas de datos en proveedores. Compara {{appName}}, OpenRouter, Venice, Featherless, Arli AI, Infermatic.",
     category: "Comparativa",

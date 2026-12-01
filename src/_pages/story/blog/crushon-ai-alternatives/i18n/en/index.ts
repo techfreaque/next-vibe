@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "CrushOn AI Alternatives: Adult Character Chat, Compared (2026)",
+    title: "CrushOn AI Alternatives: Uncensored Roleplay (2026)",
     description:
       "CrushOn.AI sells five credit tiers up to $199.99 a month and may train on your chats. Compare {{appName}}, Janitor AI, SpicyChat, Chub, Kindroid, Nomi.",
     category: "Comparison",

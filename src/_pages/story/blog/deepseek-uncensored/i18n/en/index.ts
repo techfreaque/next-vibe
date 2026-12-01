@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "DeepSeek Uncensored: Abliterated DeepSeek Online | {{appName}}",
+    title: "DeepSeek Uncensored: Abliterated Online | {{appName}}",
     description:
       "Where DeepSeek's censorship really sits, why another host fixes only half of it, and the uncensored DeepSeek builds you can chat with now. No GPU, no account.",
     category: "Model Guide",

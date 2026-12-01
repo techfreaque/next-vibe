@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "बेस्ट AI वीडियो जनरेटर: Kling vs Seedance, Veo | {{appName}}",
+    title: "AI वीडियो जनरेटर: Kling, Seedance, Veo | {{appName}}",
     description:
-      "{{modelCount}} AI वीडियो जनरेटर की तुलना: Kling vs Seedance, Veo 3.1 vs Sora 2, Wan 3.0, Hailuo। टेक्स्ट और इमेज से वीडियो, असली कीमतें, हमारी तरफ़ से कोई वॉटरमार्क नहीं।",
+      "{{modelCount}} AI वीडियो जनरेटर की तुलना: Kling, Seedance, Veo 3.1, Sora 2, Wan 3.0, Hailuo। टेक्स्ट व इमेज से वीडियो, असली कीमतें, बिना वॉटरमार्क।",
     category: "मॉडल तुलना",
     imageAlt: "{{appName}}: AI वीडियो जनरेटर की आमने-सामने तुलना",
     keywords:

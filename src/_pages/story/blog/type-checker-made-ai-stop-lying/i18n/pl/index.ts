@@ -2,8 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title:
-      "Zbudowałem sprawdzacz typów, który sprawił, że AI przestało mnie okłamywać: next-vibe",
+    title: "Type-checker, który oduczył AI kłamać | next-vibe",
     description:
       "AI używa `any`, żeby uciec przed błędem typów. Dodaje eslint-disable. Kłamie ci w oczy. Oto jak naprawiliśmy tę pętlę sprzężenia zwrotnego z @next-vibe/checker.",
     category: "TypeScript",

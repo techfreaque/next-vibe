@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
   breadcrumb: "Pomoc",
   meta: {
     contact: {
-      title: "Centrum pomoci: časté otázky, návody a podpora | {{appName}}",
+      title: "Pomoc: časté otázky, návody a podpora | {{appName}}",
       description:
         "Odpovede na otázky o kreditoch, platbách, súkromí, necenzurovaných modeloch a API. Návody k {{appName}} a priamy kontakt na podporu cez e-mail a Discord.",
       category: "Podpora",

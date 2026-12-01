@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Lavoro con le affiliazioni. Cosa cambia con gli abbonamenti IA?",
+    title: "Affiliazioni IA: cosa cambia con gli abbonamenti",
     description:
       "Per marketer di affiliazione esperti: perché i referral su abbonamenti AI rendono meglio nel lungo periodo rispetto alla maggior parte dei programmi.",
     category: "Programma di affiliazione",

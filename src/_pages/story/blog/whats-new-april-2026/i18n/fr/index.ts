@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "123 modèles. Des yeux, des oreilles, des mains. Un compagnon.",
+    title: "123 modèles. Yeux, oreilles, mains. Un seul compagnon.",
     description:
       "unbottled a reconstruit tout ce qui était bancal. 123 modèles qui voient, entendent, parlent et génèrent images, vidéos et musique, avec des compagnons francs.",
     category: "Mise à jour produit",

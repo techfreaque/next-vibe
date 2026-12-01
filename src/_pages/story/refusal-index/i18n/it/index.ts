@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Indice dei rifiuti: quali modelli IA rispondono | {{appName}}",
+    title: "Indice rifiuti IA: quali modelli rispondono | {{appName}}",
     category: "Indice dei rifiuti",
     description:
       "Le stesse domande a ogni modello IA, nuove ogni settimana. Chi risponde, chi svia, chi rifiuta. Metodo pubblico e dati aperti su {{appName}}.",

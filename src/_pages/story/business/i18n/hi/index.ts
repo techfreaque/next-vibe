@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "सेल्फ़-होस्टेड अकाउंटिंग, CRM और AI, एक ऐप में | {{appName}}",
+    title: "सेल्फ़-होस्टेड अकाउंटिंग, CRM और AI | {{appName}}",
     description:
       "अकाउंटिंग, इनवॉइसिंग, खरीदारी, इन्वेंटरी, POS, CRM और न्यूज़लेटर एक ओपन-सोर्स ऐप में, आपके सर्वर पर। हर फ़ीचर आपका AI सीधे चला सकता है।",
     category: "बिज़नेस",

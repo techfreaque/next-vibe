@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "FreedomGPT Alternativen: unzensierte KI-Apps im Vergleich (2026)",
+    title: "FreedomGPT Alternativen: unzensierte KI im Vergleich (2026)",
     description:
       "FreedomGPT im Vergleich mit {{appName}}, Venice und Poe in der Cloud sowie LM Studio, Ollama und Jan für den Offline-Einsatz. Preise, Filter und Datenschutz.",
     category: "Vergleich",

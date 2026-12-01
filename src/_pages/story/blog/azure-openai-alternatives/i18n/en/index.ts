@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "Uncensored Azure OpenAI Alternative: APIs Compared | {{appName}}",
+    title: "Uncensored Azure OpenAI Alternatives | {{appName}}",
     description:
       "Azure filters every model by default and bans erotic and romantic chatbots even with filters off. Compare {{appName}}, OpenRouter, Venice and abliterated APIs.",
     category: "Developer Guide",

@@ -2,8 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title:
-      "Auto-héberger {{appName}} : IA, comptabilité et CRM sur votre serveur",
+    title: "Auto-héberger {{appName}} : IA, compta et CRM",
     description:
       "Auto-hébergez {{appName}} : git clone, bun i, vibe dev. {{modelCount}} modèles IA via votre compte, plus compta, CRM et newsletters. Vos données dans votre base.",
     category: "Auto-hébergement",

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "KI-Musikgenerator, KI-Stimmen und Transkription | {{appName}}",
+    title: "KI-Musik, KI-Stimmen und Transkription | {{appName}}",
     description:
       "{{musicCount}} KI-Musikmodelle, {{voiceCount}} KI-Stimmen, {{sttCount}} Transkriptionsmodelle. Suno-Alternativen mit echten Preisen pro Clip und Minute. Gratis-Credits zum Start.",
     category: "Modellvergleich",

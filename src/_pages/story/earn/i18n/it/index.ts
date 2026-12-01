@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Guadagna con {{appName}}: commissioni ricorrenti sugli inviti",
+    title: "Guadagna con {{appName}}: commissioni ricorrenti",
     category: "Earn",
     description:
       "Condividi {{appName}} e guadagna il {{directPct}} di ogni pagamento dei tuoi invitati, finché pagano. Pubblica una skill e guadagna il {{skillBonusPct}} su chi portano altri.",

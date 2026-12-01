@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "Free AI Chat With No Sign-Up: No Email, No Account | {{appName}}",
+    title: "Free AI Chat No Sign-Up: No Account Needed | {{appName}}",
     description:
       "AI chat without an account on {{appName}}: free monthly credits, mainstream to uncensored models, incognito history in your browser. What anonymous means.",
     category: "Guide",

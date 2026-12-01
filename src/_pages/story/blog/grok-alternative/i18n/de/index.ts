@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Grok-Alternativen: weniger Filter, gleicher Chat | {{appName}}",
+    title: "Grok-Alternativen: unzensierte KI-Chats | {{appName}}",
     description:
       "Grok-Alternativen für Webrecherche, Medien und Chats mit weniger Ablehnungen. Mit {{appName}}, Perplexity, Gemini, Venice und lokalen Apps.",
     category: "Vergleich",

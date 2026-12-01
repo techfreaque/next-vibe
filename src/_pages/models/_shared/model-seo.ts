@@ -335,6 +335,14 @@ export function mediaModelMeta(
   };
 }
 
+/** Shorten verbose variant suffixes only when a full "A vs B" title exceeds 60 chars. */
+function compactCompareModelName(name: string): string {
+  return name
+    .replace(/\bRole Play\b/g, "RP")
+    .replace(/\bAbliterated CSF\b/g, "Ablit.")
+    .replace(/\bAbliterated\b/g, "Ablit.");
+}
+
 export function compareMeta(
   left: ModelFacts,
   right: ModelFacts,
@@ -358,6 +366,11 @@ export function compareMeta(
       t("meta.compare.title", vars),
       t("meta.compare.titleShort", vars),
       t("meta.compare.titleMin", vars),
+      t("meta.compare.titleMin", {
+        ...vars,
+        a: compactCompareModelName(left.name),
+        b: compactCompareModelName(right.name),
+      }),
     ),
     description: fitDescription(
       t("meta.compare.description", vars),

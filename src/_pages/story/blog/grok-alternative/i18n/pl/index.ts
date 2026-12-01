@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatywy dla Groka: mniej filtrów, ten sam czat | {{appName}}",
+    title: "Alternatywy dla Groka: czat bez cenzury | {{appName}}",
     description:
       "Alternatywy dla Groka do researchu w sieci, multimediów i rozmów z mniejszą liczbą odmów: {{appName}}, Perplexity, Gemini, Venice i aplikacje lokalne.",
     category: "Porównanie",

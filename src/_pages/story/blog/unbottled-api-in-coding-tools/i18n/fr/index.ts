@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Codex CLI et Claude Code avec tous les modèles | API {{appName}}",
+    title: "Codex CLI et Claude Code multi-modèles | {{appName}}",
     description:
       "Codex CLI, Claude Code, OpenCode, Continue, Aider et Cline sur une clé {{appName}}. Claude, GPT, DeepSeek, GLM et modèles non censurés. Une URL de base.",
     category: "Guide développeur",

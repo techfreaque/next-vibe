@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Verdienen mit {{appName}}: wiederkehrende Empfehlungsprovision",
+    title: "Verdienen mit {{appName}}: Empfehlungsprovision",
     category: "Verdienen",
     description:
       "Empfiehl {{appName}} und erhalte {{directPct}} jeder Zahlung, solange deine Empfehlungen zahlen. Veröffentliche einen Skill: {{skillBonusPct}} auf weitere Nutzer.",

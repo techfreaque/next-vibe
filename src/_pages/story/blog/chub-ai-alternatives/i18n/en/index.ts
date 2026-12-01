@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "Chub AI Alternatives: Character Chat, Lorebooks, Prices (2026)",
+    title: "Chub AI Alternatives: Characters, Lorebooks, Prices (2026)",
     description:
       "Chub AI went crypto-only and capped free chat. Compare {{appName}}, Janitor AI, SillyTavern, RisuAI, SpicyChat, CrushOn: price, filters, mobile, memory.",
     category: "Comparison",

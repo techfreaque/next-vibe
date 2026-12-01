@@ -91,9 +91,9 @@ export const translations: typeof enTranslations = {
     compare: {
       title: "{{a}} vs. {{b}}: cena a kontext | {{appName}}",
       titleShort: "{{a}} vs. {{b}}: cena a kontext",
-      titleMin: "{{a}} proti {{b}}",
+      titleMin: "{{a}} vs {{b}}",
       description:
-        "{{a}} ({{tierA}}) vs. {{b}} ({{tierB}}): cena za správu asi {{moneyA}} vs. {{moneyB}}, kontext {{contextA}} vs. {{contextB}}. Ktorý si vybrať?",
+        "{{a}} ({{tierA}}) vs. {{b}} ({{tierB}}): cena za správu asi {{moneyA}} vs. {{moneyB}}, kontext {{contextA}} vs. {{contextB}}. Kedy zvoliť ktorý model, fakty vedľa seba.",
       descriptionMedium:
         "{{a}} ({{tierA}}) vs. {{b}} ({{tierB}}): ~{{moneyA}} vs. {{moneyB}}/správa, kontext {{contextA}} vs. {{contextB}}. Porovnaj na {{appName}}.",
       descriptionShort:

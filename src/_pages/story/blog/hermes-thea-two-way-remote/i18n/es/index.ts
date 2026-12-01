@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Hermes y Thea: hilos remotos en ambos sentidos | {{appName}}",
+    title: "Hermes y Thea: hilos remotos bidireccionales | {{appName}}",
     description:
       "Tu IA local y tu IA en la nube ejecutan hilos la una para la otra. ¿Sin clave API en la instancia? Quien llama recupera el bucle y lo termina.",
     category: "Hermes & Thea",

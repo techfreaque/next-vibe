@@ -832,10 +832,9 @@ export const translations: typeof enTranslations = {
     },
     janitorAi: {
       meta: {
-        title:
-          "Janitor AI Alternative: {{appName}} vs. Janitor AI im Vergleich",
+        title: "Janitor AI Alternative: {{appName}} vs. Janitor AI",
         description:
-          "{{appName}} vs Janitor AI: JLLM gegen {{modelCount}} Modelle, Kontextgrenzen, NSFW-Regeln, Proxys, Datenschutz und Preis. Ehrliche Stärken und Schwächen fürs Rollenspiel.",
+          "{{appName}} vs. Janitor AI: JLLM gegen {{modelCount}} Modelle, Kontext, NSFW-Regeln, Proxys, Datenschutz und Preis. Ehrlicher Vergleich fürs Rollenspiel.",
         keywords:
           "Janitor AI Alternative, Janitor AI deutsch, Janitor AI Erfahrungen, Janitor AI Proxy, NSFW KI Rollenspiel, KI Rollenspiel ohne Filter, NSFW KI Chat, unzensierte KI, Janitor AI alternative, Janitor AI vs, JanitorAI, janitor+ price, JLLM, Janitor AI OpenRouter, Janitor AI context limit, NSFW AI roleplay, uncensored roleplay AI, {{appName}} vs Janitor AI",
       },
@@ -990,8 +989,7 @@ export const translations: typeof enTranslations = {
     },
     freedomGpt: {
       meta: {
-        title:
-          "FreedomGPT Alternative: {{appName}} vs. FreedomGPT im Vergleich",
+        title: "FreedomGPT Alternative: {{appName}} vs. FreedomGPT",
         description:
           "{{appName}} vs FreedomGPT: Liberty und unzensierte Optionen, Inhaltsregeln, Datenschutz, Credits, API und Open Source. Fakten mit Quellen, beide Seiten.",
         keywords:
@@ -1145,8 +1143,7 @@ export const translations: typeof enTranslations = {
     },
     uncensoredAi: {
       meta: {
-        title:
-          "uncensored.ai Alternative: {{appName}} vs. uncensored.ai im Vergleich",
+        title: "uncensored.ai Alternative: {{appName}} vs. uncensored.ai",
         description:
           "{{appName}} vs uncensored.ai: dasselbe UncensoredLM-Modell, eine andere App. Gratis-Limits, Pro-Preis, API, Datenschutz und Medien im Vergleich, mit Quellen.",
         keywords:

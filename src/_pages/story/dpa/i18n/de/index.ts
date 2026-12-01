@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Auftragsverarbeitungsvertrag: {{appName}}",
     category: "Rechtliches",
     description:
-      "Auftragsverarbeitungsvertrag nach Art. 28 DSGVO für Geschäftskunden von {{appName}}: Hosting in Deutschland, Unterauftragsverarbeiter, technische und organisatorische Maßnahmen, Löschung.",
+      "AVV nach Art. 28 DSGVO für Geschäftskunden von {{appName}}: Hosting in Deutschland, Unterauftragsverarbeiter, Sicherheitsmaßnahmen und Löschfristen.",
     imageAlt: "Auftragsverarbeitungsvertrag",
     keywords:
       "Auftragsverarbeitungsvertrag, AVV, Auftragsverarbeitung, Art. 28 DSGVO, Unterauftragsverarbeiter, {{appName}} DSGVO",

@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Nestranný četbot neexistuje. Porovnaj odpovede. | {{appName}}",
+    title: "Nestranná AI neexistuje. Porovnaj modely | {{appName}}",
     description:
       "Každý model má vlastné skreslenia. Porovnaj, ako bežné, abliterované a inak trénované modely odpovedajú na tú istú otázku.",
     category: "Návod",

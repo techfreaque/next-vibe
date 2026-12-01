@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternative a CrushOn AI: chat per adulti con personaggi (2026)",
+    title: "Alternative a CrushOn AI: roleplay senza censura (2026)",
     description:
       "CrushOn.AI vende cinque piani fino a 199,99 USD al mese e può addestrarsi sulle tue chat. Confronta {{appName}}, Janitor AI, SpicyChat, Chub, Kindroid, Nomi.",
     category: "Confronto",

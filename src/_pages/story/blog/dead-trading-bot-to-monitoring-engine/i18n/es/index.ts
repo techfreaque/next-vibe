@@ -2,8 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title:
-      "Mi bot de trading abandonado se convirtió en un sistema de monitoreo | next-vibe",
+    title: "De bot de trading a motor de monitoreo | next-vibe",
     description:
       "Abandoné un bot de trading, pero su arquitectura (DataSource, indicador, evaluador y acción) sirve para cualquier negocio. La reconstruí en next-vibe.",
     category: "Vibe Sense",

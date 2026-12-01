@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "Refusal Index: which AI models answer or refuse | {{appName}}",
+    title: "AI Refusal Index: Which Models Answer | {{appName}}",
     category: "Refusal Index",
     description:
       "The same questions to every AI model, new ones every week. Who answers, who hedges, who refuses. Method published, data open on {{appName}}.",

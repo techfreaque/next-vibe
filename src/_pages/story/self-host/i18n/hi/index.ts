@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "{{appName}} सेल्फ़-होस्ट करें: अपने सर्वर पर AI, अकाउंटिंग और CRM",
+    title: "{{appName}} सेल्फ़-होस्ट: AI, अकाउंटिंग और CRM",
     description:
       "{{appName}} खुद होस्ट करें: git clone, bun i, vibe dev। आपके अकाउंट से {{modelCount}} AI मॉडल, साथ में अकाउंटिंग, CRM और न्यूज़लेटर। डेटा आपके डेटाबेस में।",
     category: "सेल्फ़-होस्ट",

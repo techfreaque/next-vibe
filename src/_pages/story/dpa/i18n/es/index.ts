@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Contrato de encargo del tratamiento: {{appName}}",
     category: "Información legal",
     description:
-      "Contrato de encargo del tratamiento conforme al art. 28 RGPD para clientes empresariales de {{appName}}: alojamiento en Alemania, subencargados, medidas de seguridad, supresión.",
+      "Acuerdo DPA (art. 28 RGPD) para empresas en {{appName}}: servidores en Alemania, subencargados, medidas de seguridad y supresión de datos.",
     imageAlt: "Contrato de encargo del tratamiento",
     keywords:
       "contrato de encargo del tratamiento, DPA, AVV, art. 28 RGPD, subencargados, RGPD {{appName}}",

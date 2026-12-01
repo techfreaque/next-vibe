@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "My dead trading bot became a platform monitoring engine: next-vibe",
+    title: "From dead trading bot to monitoring engine: next-vibe",
     description:
       "I abandoned a trading bot years ago. Its DataSource, Indicator, Evaluator, Action pipeline fits any business, so I rebuilt it inside next-vibe.",
     category: "Vibe Sense",

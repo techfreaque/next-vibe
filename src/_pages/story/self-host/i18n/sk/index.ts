@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Spusti {{appName}} na vlastnom serveri | AI, účtovníctvo a CRM",
+    title: "Self-host {{appName}}: AI, účtovníctvo a CRM",
     description:
       "Spusti {{appName}} na vlastnom serveri: git clone, bun i, vibe dev. {{modelCount}} modelov AI cez tvoj účet, účtovníctvo, CRM a newslettery. Dáta v tvojej DB.",
     category: "Vlastný server",

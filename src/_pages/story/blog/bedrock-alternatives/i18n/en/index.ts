@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "Uncensored AWS Bedrock Alternative: APIs Compared | {{appName}}",
+    title: "Uncensored AWS Bedrock Alternatives | {{appName}}",
     description:
       "Bedrock Guardrails are optional, but model refusals and the AWS policy stay. Custom Model Import for abliterated weights vs {{appName}}, OpenRouter and Venice.",
     category: "Developer Guide",

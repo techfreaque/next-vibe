@@ -2,8 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title:
-      "Partnerský program {{appName}} | Opakovaná provízia {{directPct}} bez stropu",
+    title: "Partneri {{appName}} | Provízia {{directPct}} bez stropu",
     category: "Partneri",
     description:
       "Pre tvorcov, newslettery a katalógy: získaj {{directPct}} z každého nákupu cez tvoj odkaz na {{appName}}. Opakovane, bez stropu. V kreditoch alebo BTC/USDC.",

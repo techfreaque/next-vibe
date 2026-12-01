@@ -2,8 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title:
-      "Alternativa sin censura a AWS Bedrock: APIs comparadas | {{appName}}",
+    title: "AWS Bedrock sin censura: alternativas | {{appName}}",
     description:
       "Los Guardrails de Bedrock son opcionales; los rechazos y la política de AWS, no. Custom Model Import con pesos abliterados frente a {{appName}} y Venice.",
     category: "Guía para desarrolladores",

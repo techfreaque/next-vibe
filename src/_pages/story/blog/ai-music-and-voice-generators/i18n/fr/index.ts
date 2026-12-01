@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Générateur de musique IA, voix et transcription | {{appName}}",
+    title: "Musique IA, voix et transcription | {{appName}}",
     description:
       "{{musicCount}} modèles de musique IA, {{voiceCount}} voix de synthèse, {{sttCount}} modèles de transcription. Alternatives à Suno, vrais prix par clip et par minute. Crédits offerts.",
     category: "Comparatif de modèles",

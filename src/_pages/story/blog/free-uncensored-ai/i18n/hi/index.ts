@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "फ़्री अनसेंसर्ड AI: हर फ़्री प्लान में असल में क्या मिलता है (2026)",
+    title: "फ़्री अनसेंसर्ड AI: फ़्री प्लान में क्या मिलता है (2026)",
     description:
       "फ़्री अनसेंसर्ड AI, जाँचा हुआ: Venice, uncensored.ai, FreedomGPT, Gab AI, NanoGPT, OpenRouter, LM Studio, Ollama, {{appName}}। लिमिट, फ़िल्टर और असली शर्त।",
     category: "गाइड",

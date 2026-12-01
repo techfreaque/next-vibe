@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "निष्पक्ष AI चैटबॉट? कोई न्यूट्रल नहीं। कई से पूछें | {{appName}}",
+    title: "निष्पक्ष AI? कोई न्यूट्रल नहीं, कई से पूछें | {{appName}}",
     description:
       "हर AI चैटबॉट किसी तरफ़ झुकता है। कोई मॉडल राजनीतिक रूप से न्यूट्रल क्यों नहीं, अलग मॉडल एक सवाल को कैसे फ़्रेम करते हैं, और हर पक्ष कैसे सुनें।",
     category: "गाइड",

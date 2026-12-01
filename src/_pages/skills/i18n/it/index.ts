@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     "Specialisti e personaggi pronti all'uso. Scegline una e chatta, oppure creane una tua.",
   createCta: "Crea una skill",
   meta: {
-    title: "Skill AI: specialisti e personaggi pronti all'uso | {{appName}}",
+    title: "Skill IA: specialisti e personaggi pronti | {{appName}}",
     description:
       "Programmatori, scrittori, ricercatori, compagni e personaggi senza censura. Ogni skill ha prompt, modello e strumenti suoi. Chatta o crea la tua e guadagna.",
     category: "Skill AI",

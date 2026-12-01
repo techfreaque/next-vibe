@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Zbudowałeś/aś coś z AI. Teraz zarabiaj na tym, że to udostępniasz.",
+    title: "Zbudowałeś coś z AI? Zarabiaj na poleceniach.",
     description:
       "Dla programistów: Twoje README, posty i poradniki już mają potencjał poleceń. Oto wyliczenia i bonus za skill, gdy inni udostępniają Twój skill.",
     category: "Program polecający",

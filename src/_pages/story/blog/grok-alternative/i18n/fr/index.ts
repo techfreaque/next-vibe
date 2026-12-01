@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternatives à Grok : moins de filtres, même chat | {{appName}}",
+    title: "Alternatives à Grok : IA sans censure | {{appName}}",
     description:
       "Alternatives à Grok pour la recherche web, les médias et le chat avec moins de refus : {{appName}}, Perplexity, Gemini, Venice et des applis locales.",
     category: "Comparatif",

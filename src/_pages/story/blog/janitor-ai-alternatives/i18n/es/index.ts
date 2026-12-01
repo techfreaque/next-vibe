@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  title: "Alternativas a Janitor AI para rol: personajes, memoria y precios",
+  title: "Alternativas a Janitor AI: rol, memoria y precios (2026)",
   description:
     "Once opciones para seguir escribiendo si Janitor AI se cae, pierde el hilo o habla por tu personaje. Compara chats gratis, fichas de personaje y planes.",
   keywords:

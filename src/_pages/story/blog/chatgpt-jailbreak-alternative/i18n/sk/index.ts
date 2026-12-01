@@ -2,8 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title:
-      "Jailbreaky v ChatGPT prestávajú fungovať. Aké sú alternatívy? | {{appName}}",
+    title: "ChatGPT jailbreak nefunguje? Skús toto | {{appName}}",
     description:
       "Porovnaj alternatívy k jailbreakom v ChatGPT, od {{appName}} a Venice po LM Studio a Ollama. Pozri si výber modelov, súkromie a ceny.",
     category: "Sprievodca modelmi",

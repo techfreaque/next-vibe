@@ -3,7 +3,7 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   meta: {
     category: "Modele AI",
-    title: "Changelog modeli AI: nowe, wycofane i z nową ceną | {{appName}}",
+    title: "Changelog modeli AI: nowe, wycofane, ceny | {{appName}}",
     description:
       "Każda zmiana modeli na {{appName}} z datą: nowe modele, wycofane modele i ich następcy, zmiany cen i poziomów. Prosto z naszego rejestru modeli. Z kanałem RSS.",
     imageAlt: "Changelog modeli na {{appName}}",

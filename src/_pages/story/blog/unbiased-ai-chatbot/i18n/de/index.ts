@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Neutrale KI? Gibt es nicht. Fragen Sie mehrere | {{appName}}",
+    title: "Neutrale KI? Gibt es nicht. Frag mehrere | {{appName}}",
     description:
       "Unvoreingenommene KI gibt es nicht. Warum kein Chatbot neutral ist und wie Mainstream-, abliterierte und gegenläufige Modelle dieselbe Frage rahmen.",
     category: "Ratgeber",

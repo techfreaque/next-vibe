@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "मेरा बंद पड़ा ट्रेडिंग बॉट बना प्लेटफ़ॉर्म मॉनिटरिंग इंजन: next-vibe",
+    title: "बंद ट्रेडिंग बॉट से मॉनिटरिंग इंजन तक | next-vibe",
     description:
       "छोड़े हुए ट्रेडिंग बॉट का DataSource, Indicator, Evaluator, Action पैटर्न हर बिज़नेस में चलता है। इसे next-vibe में फिर बनाया, हर नोड एक एंडपॉइंट।",
     category: "Vibe Sense",

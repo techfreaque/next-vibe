@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Generadores de vídeo con IA: Kling, Seedance y más | {{appName}}",
+    title: "Generadores de vídeo IA: Kling y Seedance | {{appName}}",
     description:
-      "{{modelCount}} generadores de vídeo con IA comparados: Kling vs Seedance, Veo 3.1 vs Sora 2, Wan 3.0, Hailuo. Texto o imagen a vídeo, precios reales, sin marca de agua.",
+      "{{modelCount}} generadores de vídeo IA comparados: Kling, Seedance, Veo 3.1, Sora 2, Wan 3.0 y Hailuo. Texto o imagen a vídeo, precios reales, sin marca.",
     category: "Comparación de modelos",
     imageAlt: "{{appName}} : Generadores de vídeo AI comparados lado a lado",
     keywords:

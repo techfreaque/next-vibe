@@ -92,11 +92,11 @@ export const translations: typeof enTranslations = {
     compare: {
       title: "{{a}} frente a {{b}}: precio y contexto | {{appName}}",
       titleShort: "{{a}} frente a {{b}}: precio y contexto",
-      titleMin: "{{a}} frente a {{b}}",
+      titleMin: "{{a}} vs {{b}}",
       description:
         "{{a}} ({{tierA}}) frente a {{b}} ({{tierB}}): unos {{moneyA}} frente a {{moneyB}} por mensaje, contexto de {{contextA}} frente a {{contextB}}. Cuándo elegir cada uno, datos lado a lado.",
       descriptionMedium:
-        "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs {{moneyB}}/mensaje, contexto {{contextA}} vs {{contextB}}. Compara en {{appName}}.",
+        "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs {{moneyB}}/mensaje, contexto {{contextA}} vs {{contextB}}. Precios y datos en {{appName}}.",
       descriptionShort:
         "{{a}} ({{tierA}}) vs {{b}} ({{tierB}}): ~{{moneyA}} vs {{moneyB}}/mensaje, contexto {{contextA}} vs {{contextB}}.",
       imageAlt: "{{a}} frente a {{b}} en {{appName}}",

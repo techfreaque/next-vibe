@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Umowa powierzenia przetwarzania danych: {{appName}}",
     category: "Prawne",
     description:
-      "Umowa powierzenia przetwarzania danych zgodnie z art. 28 RODO dla klientów biznesowych {{appName}}: hosting w Niemczech, dalsze podmioty przetwarzające, środki bezpieczeństwa, usuwanie danych.",
+      "Umowa powierzenia danych (art. 28 RODO) dla firm na {{appName}}: hosting w Niemczech, podwykonawcy przetwarzania, zabezpieczenia i usuwanie danych.",
     imageAlt: "Umowa powierzenia przetwarzania danych",
     keywords:
       "umowa powierzenia przetwarzania danych, DPA, AVV, art. 28 RODO, dalsze podmioty przetwarzające, {{appName}} RODO",

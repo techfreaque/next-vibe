@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Accord de traitement des données : {{appName}}",
     category: "Juridique",
     description:
-      "Accord de traitement des données selon l'article 28 du RGPD pour les clients professionnels de {{appName}} : hébergement en Allemagne, sous-traitants ultérieurs, mesures de sécurité, suppression.",
+      "DPA conforme à l'art. 28 du RGPD pour les clients pros de {{appName}} : hébergement en Allemagne, sous-traitants, sécurité et suppression des données.",
     imageAlt: "Accord de traitement des données",
     keywords:
       "accord de traitement des données, DPA, contrat de sous-traitance, article 28 RGPD, sous-traitants ultérieurs, {{appName}} RGPD",

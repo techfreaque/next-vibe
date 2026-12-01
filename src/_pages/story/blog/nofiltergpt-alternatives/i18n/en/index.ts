@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "NoFilterGPT Alternatives: Uncensored AI Chats Compared (2026)",
+    title: "NoFilterGPT Alternatives: Uncensored AI Compared (2026)",
     description:
       "Compare NoFilterGPT with Venice, Unrestricted.chat, {{appName}} and local AI like Ollama. Check model choice, free limits, privacy and API access.",
     category: "Comparison",

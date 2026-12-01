@@ -19,6 +19,7 @@ import { buildFaqStructuredData } from "../../_components/faq-structured-data";
 import { buildBreadcrumbList } from "../../_components/structured-data";
 import {
   getModelFacts,
+  isIndexableComparison,
   listModelFacts,
   type ModelFacts,
   suggestComparisons,
@@ -37,6 +38,7 @@ import {
   chatModelLanding,
   chatModelMeta,
   chatPlanPricing,
+  compareMeta,
   findRelatedMediaModels,
   findRelatedModels,
   HAND_PICKED_MODEL_IDS,
@@ -132,6 +134,33 @@ describe("model page titles and descriptions", () => {
         expect(meta.description.length).toBeLessThanOrEqual(160);
         // A few long-named legacy pages land just under the 120 target.
         expect(meta.description.length).toBeGreaterThanOrEqual(110);
+      }
+    }
+  });
+
+  test("compare titles and descriptions fit search results and stay unique per locale", () => {
+    const active = listModelFacts(ALL).filter((facts) => !facts.isLegacy);
+    for (const locale of LOCALES) {
+      const titles = new Set<string>();
+      const descriptions = new Set<string>();
+      for (let i = 0; i < active.length; i++) {
+        for (let j = i + 1; j < active.length; j++) {
+          const left = active[i];
+          const right = active[j];
+          if (!left || !right || !isIndexableComparison(left, right)) {
+            continue;
+          }
+          const meta = compareMeta(left, right, locale);
+          expect(meta.title.length, `${locale} ${meta.title}`).toBeLessThanOrEqual(60);
+          expect(meta.description.length, `${locale} ${meta.description}`).toBeLessThanOrEqual(160);
+          expect(meta.description.length, `${locale} ${meta.description}`).toBeGreaterThanOrEqual(120);
+          expect(meta.title).not.toMatch(/\{\{|—|\bunfiltered\b/i);
+          expect(meta.description).not.toMatch(/\{\{|—|\bunfiltered\b/i);
+          expect(titles.has(meta.title), `${locale} dup title ${meta.title}`).toBe(false);
+          expect(descriptions.has(meta.description), `${locale} dup desc ${meta.description}`).toBe(false);
+          titles.add(meta.title);
+          descriptions.add(meta.description);
+        }
       }
     }
   });

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternativa a OpenRouter: API OpenAI y Anthropic | {{appName}}",
+    title: "API compatible con OpenAI y Anthropic | {{appName}}",
     description:
-      "Compara {{appName}} con OpenRouter: una API compatible con OpenAI y Anthropic para {{modelCount}} modelos de chat y {{mediaModelCount}} multimedia.",
+      "Compara {{appName}} con OpenRouter: una API compatible con OpenAI y Anthropic para {{modelCount}} modelos de chat, {{mediaModelCount}} multimedia e IA sin censura.",
     category: "Guía para Desarrolladores",
     imageAlt: "{{appName}} : un punto final API para cada modelo",
     keywords:

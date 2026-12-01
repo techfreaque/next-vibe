@@ -1,6 +1,6 @@
 export const translations = {
   meta: {
-    title: "Uncensored AI Image Generator, Price per Image | {{appName}}",
+    title: "Uncensored AI Image Generator & Pricing | {{appName}}",
     description:
       "{{uncensoredCount}} uncensored AI image generators next to Flux, Seedream, GPT Image and Recraft: {{modelCount}} models, real price per image, no blur. Edit your own photos too.",
     category: "Model Comparison",

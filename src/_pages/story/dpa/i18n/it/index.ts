@@ -5,7 +5,7 @@ export const translations: typeof enTranslations = {
     title: "Accordo sul trattamento dei dati: {{appName}}",
     category: "Note legali",
     description:
-      "Accordo sul trattamento dei dati ai sensi dell'art. 28 GDPR per i clienti business di {{appName}}: hosting in Germania, sub-responsabili, misure di sicurezza, cancellazione.",
+      "Accordo DPA (art. 28 GDPR) per clienti business di {{appName}}: hosting in Germania, sub-responsabili, sicurezza e cancellazione dei dati.",
     imageAlt: "Accordo sul trattamento dei dati",
     keywords:
       "accordo sul trattamento dei dati, DPA, nomina a responsabile del trattamento, art. 28 GDPR, sub-responsabili, {{appName}} GDPR",
