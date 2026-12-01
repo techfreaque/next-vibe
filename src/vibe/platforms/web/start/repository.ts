@@ -43,6 +43,7 @@ import {
 } from "../../../database/pg-result-diagnostics";
 import { scopedTranslation as dockerOperationsScopedTranslation } from "../../../database/utils/docker-operations/i18n";
 import { scopedTranslation as dbUtilsScopedTranslation } from "../../../database/utils/i18n";
+import { Environment } from "../../../env/env-util";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { formatLogPrefix } from "../../../logger/create-logger";
 import {
@@ -92,6 +93,7 @@ import type {
   ServerStartRequestOutput,
   ServerStartResponseOutput,
 } from "./definition";
+import { warmEmailRenderer } from "./email-renderer-warmup";
 import {
   cgroupCpuUsageMs,
   cpuPressureWindow,
@@ -1444,11 +1446,14 @@ export class ServerStartRepository {
         if (ServerStartRepository.nextServerShuttingDown) {
           return undefined;
         }
-        const [{ render }, { createElement }] = await Promise.all([
-          import("@react-email/render"),
-          import("react"),
-        ]);
-        return render(createElement("div"));
+        const { RunningTaskRegistry } =
+          await import("../../../tasks/watchdog/registry");
+        return warmEmailRenderer(
+          coreEnv.NODE_ENV === Environment.PRODUCTION
+            ? Environment.PRODUCTION
+            : Environment.DEVELOPMENT,
+          (label) => RunningTaskRegistry.beginPhase(label),
+        );
       })
       .catch((error) => {
         logger.warn("Email renderer warmup failed", {
