@@ -189,6 +189,9 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         backgroundParkScheduled: true,
         recovered: true,
         noticeableDownMs: 0,
+        visibleAtReport: false,
+        onlineAtReport: true,
+        deadlineClock: null,
       },
     });
     expect(errors).toHaveLength(1);

@@ -210,6 +210,9 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         online: false,
         recovered: true,
         dropReportTrigger: "reconnected",
+        visibleAtReport: true,
+        onlineAtReport: true,
+        deadlineClock: null,
       },
     });
 
@@ -232,7 +235,13 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     expect(errors).toHaveLength(3);
     expect(errors[1]).toMatchObject({
       message: "[WS Client] Connection lost",
-      context: { requestId: originalDropId, dropReportTrigger: "deadline" },
+      context: {
+        requestId: originalDropId,
+        dropReportTrigger: "deadline",
+        visibleAtReport: true,
+        onlineAtReport: true,
+        deadlineClock: "wall",
+      },
     });
     expect(errors[2]).toMatchObject({
       message: "[WS Client] Fast reconnect attempts exhausted",

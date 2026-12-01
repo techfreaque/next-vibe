@@ -431,6 +431,14 @@ function reportDrop(
       retryScheduled: reconnectTimer !== null,
       recovered: dropReportTrigger === "reconnected",
       dropReportTrigger,
+      visibleAtReport: isTabVisible(),
+      onlineAtReport: isOnline(),
+      deadlineClock:
+        dropReportTrigger === "deadline"
+          ? reconnectHeldForVisibility
+            ? "visible-online"
+            : "wall"
+          : null,
     },
   );
 }
