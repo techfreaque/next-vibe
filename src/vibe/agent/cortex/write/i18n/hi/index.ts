@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "पाथ",
         description:
-          "कहाँ सेव करना है। अपनी भाषा का रूट इस्तेमाल करें (जैसे DE के लिए /dokumente/, PL के लिए /dokumenty/)। उदाहरण: /documents/notes/ideas.md",
+          "कहाँ सेव करना है। अपनी भाषा का रूट इस्तेमाल करें (जैसे DE के लिए /dokumente/, PL के लिए /dokumenty/)। उदाहरण: /documents/notes/ideas.md % और _ की जगह हाइफ़न इस्तेमाल करें।",
       },
       content: {
         label: "कंटेंट",

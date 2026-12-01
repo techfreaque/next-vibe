@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Ścieżka",
         description:
-          "Gdzie zapisać. Polskie korzenie: /wspomnienia/, /dokumenty/. Przykład: /dokumenty/notatki/pomysly.md",
+          "Gdzie zapisać. Polskie korzenie: /wspomnienia/, /dokumenty/. Przykład: /dokumenty/notatki/pomysly.md. Zamiast % i _ używaj myślników.",
       },
       content: {
         label: "Treść",

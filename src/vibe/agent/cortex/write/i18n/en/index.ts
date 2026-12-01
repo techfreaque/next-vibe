@@ -15,7 +15,7 @@ export const translations = {
       path: {
         label: "Path",
         description:
-          "Where to save. Use your locale's root (e.g. /dokumente/ for DE, /dokumenty/ for PL). Example: /documents/notes/ideas.md",
+          "Where to save. Use your locale's root (e.g. /dokumente/ for DE, /dokumenty/ for PL). Example: /documents/notes/ideas.md. Use hyphens in place of % or _.",
       },
       content: {
         label: "Content",

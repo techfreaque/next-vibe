@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Camino",
         description:
-          "Donde salvar. Use la raíz de su local (por ejemplo /dokumente/ para DE, /dokumenty/ para PL). Ejemplo: /documentos/notas/ideas.md",
+          "Donde salvar. Use la raíz de su local (por ejemplo /dokumente/ para DE, /dokumenty/ para PL). Ejemplo: /documentos/notas/ideas.md. Usa guiones en lugar de % o _.",
       },
       content: {
         label: "Contenido",

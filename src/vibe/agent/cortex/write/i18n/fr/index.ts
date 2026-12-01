@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Chemin",
         description:
-          "Où enregistrer. Racines françaises : /memoires/, /documents/. Exemple : /documents/notes/idees.md",
+          "Où enregistrer. Racines françaises : /memoires/, /documents/. Exemple : /documents/notes/idees.md. Remplacez les caractères % et _ par des tirets.",
       },
       content: {
         label: "Contenu",

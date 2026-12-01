@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Pfad",
         description:
-          "Zielort. Deutsche Wurzel: /erinnerungen/, /dokumente/. Beispiel: /dokumente/notizen/ideen.md",
+          "Zielort. Deutsche Wurzel: /erinnerungen/, /dokumente/. Beispiel: /dokumente/notizen/ideen.md. Verwende Bindestriche anstelle von % oder _.",
       },
       content: {
         label: "Inhalt",

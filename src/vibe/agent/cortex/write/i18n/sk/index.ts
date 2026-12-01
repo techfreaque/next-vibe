@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
       path: {
         label: "Cesta",
         description:
-          "Cesta k súboru. Použi koreňový priečinok svojho jazyka. V slovenčine napríklad /dokumenty/notes/ideas.md.",
+          "Cesta k súboru. Použi koreňový priečinok svojho jazyka. V slovenčine napríklad /dokumenty/notes/ideas.md. Namiesto % a _ použi spojovníky.",
       },
       content: {
         label: "Obsah",
