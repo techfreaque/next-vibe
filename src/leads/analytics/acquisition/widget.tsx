@@ -28,6 +28,7 @@ import {
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
+import { toDayKey } from "next-vibe/unified-ui/analytics/window";
 import type { JSX } from "react";
 
 import { FunnelReach, LeadDimension, TrafficFilter } from "../enum";
@@ -466,29 +467,56 @@ export function AcquisitionReportWidget(): JSX.Element {
             }))}
           />
         </Div>
-        <BreakdownTable
-          title={t("widget.agentsTitle")}
-          subtitle={t("widget.agentsSubtitle")}
-          dimensionLabel={st("leadAnalytics.dimension.botFamily")}
-          columns={[
-            { key: "leads", label: metricLabel.leads },
-            { key: "signups", label: metricLabel.signups },
-          ]}
-          locale={locale}
-          emptyLabel={t("widget.empty")}
-          rows={value.agents.map((row) => ({
-            id: row.key ?? "(none)",
-            label: dimensionValueLabel(row.key, st),
-            sublabel: noneRowHint(row.key, st),
-            values: row.metrics,
-            onClick: () =>
-              drill({
-                ...filters,
-                ...dimensionFilter(LeadDimension.BOT_FAMILY, row.key),
-                ...inWindow,
-              }),
-          }))}
-        />
+        <Div className="grid min-w-0 grid-cols-1 gap-4 @3xl:grid-cols-2">
+          <BreakdownTable
+            title={t("widget.agentsTitle")}
+            subtitle={t("widget.agentsSubtitle")}
+            dimensionLabel={st("leadAnalytics.dimension.botFamily")}
+            columns={[
+              { key: "leads", label: metricLabel.leads },
+              { key: "signups", label: metricLabel.signups },
+            ]}
+            locale={locale}
+            emptyLabel={t("widget.empty")}
+            rows={value.agents.map((row) => ({
+              id: row.key ?? "(none)",
+              label: dimensionValueLabel(row.key, st),
+              sublabel: noneRowHint(row.key, st),
+              values: row.metrics,
+              onClick: () =>
+                drill({
+                  ...filters,
+                  ...dimensionFilter(LeadDimension.BOT_FAMILY, row.key),
+                  ...inWindow,
+                }),
+            }))}
+          />
+          <BreakdownTable
+            title={t("widget.browserLanguagesTitle")}
+            subtitle={t("widget.browserLanguagesSubtitle")}
+            dimensionLabel={st("leadAnalytics.dimension.browserLanguage")}
+            columns={[{ key: "leads", label: metricLabel.leads }]}
+            locale={locale}
+            emptyLabel={t("widget.empty")}
+            rows={value.browserLanguagesLast30Days.map((row) => ({
+              id: row.language,
+              label: row.language,
+              values: { leads: row.count },
+              onClick: () => {
+                const today = new Date();
+                const from = new Date(
+                  today.getTime() - 30 * 24 * 60 * 60 * 1000,
+                );
+                drill({
+                  traffic: TrafficFilter.NOT_BOTS,
+                  browserLanguage: row.language,
+                  createdFrom: toDayKey(from),
+                  createdTo: toDayKey(today),
+                });
+              },
+            }))}
+          />
+        </Div>
       </Div>
 
       {leadsTotal === 0 && kpis.visits.value === 0 ? (

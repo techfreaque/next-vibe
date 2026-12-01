@@ -205,6 +205,8 @@ export const translations: typeof enTranslations = {
         website: "Sito web",
         country: "Paese",
         language: "Lingua",
+        acceptLanguage: "Lingua del browser",
+        acceptLanguages: "Lingue del browser (top 3)",
         status: "Stato",
         source: "Fonte",
         notes: "Osservazioni",

@@ -37,7 +37,7 @@ beforeAll(async () => {
       id uuid PRIMARY KEY, created_at timestamp, country text, email text, business_name text,
       device_type text, browser text, os text, ip_address text, user_agent text,
       referral_code text, converted_user_id uuid, signed_up_at timestamp,
-      geo_country text, accept_language text, metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
+      geo_country text, accept_language text, accept_languages text, metadata jsonb NOT NULL DEFAULT '{}'::jsonb,
       is_bot boolean NOT NULL DEFAULT false
     );
     CREATE TABLE users (id uuid PRIMARY KEY, created_at timestamp, email_verified boolean, email text);
@@ -912,4 +912,90 @@ test("is_bot flagged crawler leads stay in SEO/crawl analytics and are excluded 
   );
   expect(abuseBots.flaggedClusters.value).toBe(1);
   expect(abuseBots.topKey).toBe("66.249.66.0/24");
+});
+
+test("primary browser languages last 30 days aggregate and regional tag filter", async () => {
+  const { computePrimaryLanguagesLast30Days, AcquisitionReportRepository } =
+    await import("./acquisition/repository");
+  const { default: acquisitionDef } = await import("./acquisition/definition");
+  const { matchingLeadIdsSql } = await import("./segment-sql");
+  const { db } = await import("next-vibe/database");
+
+  const anchor = new Date("2026-12-01T12:00:00Z");
+  const humanUa =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/142.0 Safari/537.36";
+
+  await pg.exec(`
+    INSERT INTO leads (
+      id, created_at, country, business_name, user_agent, is_bot,
+      accept_language, accept_languages
+    ) VALUES
+      ('${id(7701)}', '2026-11-28 10:00:00', 'US', '', '${humanUa}', false, 'hi', 'hi-IN,hi,en-US'),
+      ('${id(7702)}', '2026-11-20 10:00:00', 'IN', '', '${humanUa}', false, 'hi', 'hi-IN,en-IN,en'),
+      ('${id(7703)}', '2026-11-15 10:00:00', 'US', '', '${humanUa}', false, 'en', 'en-IN,en-US,hi-IN'),
+      ('${id(7704)}', '2026-11-10 10:00:00', 'DE', '', '${humanUa}', false, 'de', 'de-AT,de,en'),
+      -- Null accept_language: excluded from primary language counts
+      ('${id(7705)}', '2026-11-25 10:00:00', 'US', '', '${humanUa}', false, NULL, NULL),
+      -- Older than 30 days: excluded
+      ('${id(7706)}', '2026-10-15 10:00:00', 'US', '', '${humanUa}', false, 'hi', 'hi-IN,hi'),
+      -- Flagged bot: excluded
+      ('${id(7707)}', '2026-11-28 10:00:00', 'US', '', '${humanUa}', true, 'hi', 'hi-IN'),
+      -- Unflagged UA bot: excluded
+      ('${id(7708)}', '2026-11-28 10:00:00', 'US', '', 'python-requests/2.32.3', false, 'fr', 'fr-FR,fr');
+  `);
+
+  const counts = await computePrimaryLanguagesLast30Days(anchor);
+  expect(counts).toEqual([
+    { language: "hi", count: 2 },
+    { language: "de", count: 1 },
+    { language: "en", count: 1 },
+  ]);
+
+  // browserLanguage filter matches primary subtag OR regional tag in accept_languages
+  const runIds = async (
+    query: ReturnType<typeof matchingLeadIdsSql>,
+  ): Promise<string[]> =>
+    query
+      ? (await db.execute(query)).rows
+          .map((row) => String(row.id))
+          .toSorted()
+      : [];
+
+  expect(
+    await runIds(
+      matchingLeadIdsSql({
+        createdFrom: "2026-11-05",
+        createdTo: "2026-12-01",
+        browserLanguage: "HI",
+      }),
+    ),
+  ).toEqual([id(7701), id(7702), id(7707)]);
+
+  // Regional tag matches leads where hi-IN appears anywhere in q-ordered top 3 (including en-IN primary)
+  expect(
+    await runIds(
+      matchingLeadIdsSql({
+        createdFrom: "2026-11-05",
+        createdTo: "2026-12-01",
+        traffic: TrafficFilter.HUMANS,
+        browserLanguage: "hi_in",
+      }),
+    ),
+  ).toEqual([id(7701), id(7702), id(7703)]);
+
+  // Acquisition report response includes browserLanguagesLast30Days and satisfies schema
+  const logger = createEndpointLogger(false, defaultLocale);
+  const { t } = acquisitionDef.GET.scopedTranslation.scopedT(defaultLocale);
+  const report = await AcquisitionReportRepository.getReport(
+    acquisitionDef.GET.requestSchema.parse({
+      range: AnalyticsRange.LAST_30_DAYS,
+    }),
+    t,
+    logger,
+  );
+  expect(report.success).toBe(true);
+  if (report.success) {
+    const parsed = acquisitionDef.GET.responseSchema.parse(report.data);
+    expect(Array.isArray(parsed.browserLanguagesLast30Days)).toBe(true);
+  }
 });

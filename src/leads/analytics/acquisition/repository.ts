@@ -39,7 +39,7 @@ import type { QueryResultRow } from "pg";
 import { usdSql } from "@/payment/analytics/money-sql";
 import { PaymentStatus } from "@/payment/enum";
 
-import { isBotFamilySql } from "../bot-sql";
+import { isBotFamilySql, notBotFamilySql } from "../bot-sql";
 import {
   BotFamily,
   isBotFamily,
@@ -557,6 +557,40 @@ async function coverage(): Promise<{
   };
 }
 
+export interface PrimaryLanguageCount {
+  language: string;
+  count: number;
+}
+
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+
+/**
+ * Count non-bot leads per primary browser language (`leads.accept_language`)
+ * over the last 30 days, independent of URL locale.
+ */
+export async function computePrimaryLanguagesLast30Days(
+  now: Date = new Date(),
+  limit = 50,
+): Promise<PrimaryLanguageCount[]> {
+  const since = new Date(now.getTime() - THIRTY_DAYS_MS);
+  const { rows } = await db.execute<
+    QueryResultRow & { language: string; count: number }
+  >(sql`
+    SELECT f.browser_language AS language, count(*)::int AS count
+    FROM (${leadFactsSql(sql`
+      l.created_at >= ${utcSql(since)}
+      AND l.created_at <= ${utcSql(now)}
+      AND NOT l.is_bot
+      AND l.accept_language IS NOT NULL
+    `)}) f
+    WHERE ${notBotFamilySql(sql`f.bot_family`)}
+    GROUP BY f.browser_language
+    ORDER BY count DESC, f.browser_language ASC
+    LIMIT ${limit}
+  `);
+  return rows;
+}
+
 export async function resolveLeadWindow(
   data: Parameters<typeof resolveAnalyticsWindow>[0],
 ): Promise<AnalyticsWindow> {
@@ -573,7 +607,13 @@ export class AcquisitionReportRepository {
     const reportStartedAt = performance.now();
     let failedQuery: { phase: string; elapsedMs: number } | undefined;
     const reportQuery = <T>(
-      phase: "window" | "core" | "breakdown" | "agents" | "coverage",
+      phase:
+        | "window"
+        | "core"
+        | "breakdown"
+        | "agents"
+        | "browserLanguages"
+        | "coverage",
       query: Promise<T>,
     ): Promise<T> => {
       const queryStartedAt = performance.now();
@@ -594,7 +634,13 @@ export class AcquisitionReportRepository {
         "breakdown",
         computeAcquisitionBreakdown(win, data, dimension),
       );
-      const [core, breakdown, agents, dataCoverage] = await Promise.all([
+      const [
+        core,
+        breakdown,
+        agents,
+        browserLanguagesLast30Days,
+        dataCoverage,
+      ] = await Promise.all([
         coreQuery,
         breakdownQuery,
         dimension === LeadDimension.BOT_FAMILY
@@ -608,6 +654,7 @@ export class AcquisitionReportRepository {
                 20,
               ),
             ),
+        reportQuery("browserLanguages", computePrimaryLanguagesLast30Days()),
         reportQuery("coverage", coverage()),
       ]);
       return success({
@@ -617,6 +664,7 @@ export class AcquisitionReportRepository {
         trend: core.trend,
         breakdown,
         agents,
+        browserLanguagesLast30Days,
         coverage: dataCoverage,
       });
     } catch (error) {
@@ -627,7 +675,9 @@ export class AcquisitionReportRepository {
         reportElapsedMs: Math.round(performance.now() - reportStartedAt),
         dimension,
         queryDimension:
-          failedQuery?.phase === "agents" ? LeadDimension.BOT_FAMILY : dimension,
+          failedQuery?.phase === "agents"
+            ? LeadDimension.BOT_FAMILY
+            : dimension,
         range: reportWindow?.range ?? data.range,
         bucketCount: reportWindow?.buckets.length,
         hasSegmentFilters: hasSegmentFilters(data),

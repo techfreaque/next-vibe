@@ -229,6 +229,8 @@ export class LeadsListRepository {
             website: leads.website,
             country: leads.country,
             language: leads.language,
+            acceptLanguage: leads.acceptLanguage,
+            acceptLanguages: leads.acceptLanguages,
             status: leads.status,
             source: leads.source,
             notes: leads.notes,
@@ -288,6 +290,8 @@ export class LeadsListRepository {
         response: {
           leads: rows.map((row) => ({
             ...row,
+            acceptLanguage: row.acceptLanguage ?? null,
+            acceptLanguages: row.acceptLanguages ?? null,
             metadata: row.metadata ?? {},
             referralCode: row.referralCode ?? null,
             acquisition: acquisition.get(row.id),

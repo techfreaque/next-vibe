@@ -7818,6 +7818,10 @@ export const endpointsMeta: EndpointMeta[] = [
               metrics: { visits: 900, leads: 120, botShare: 0, signups: 20 },
             },
           ],
+          browserLanguagesLast30Days: [
+            { language: "en", count: 80 },
+            { language: "hi", count: 24 },
+          ],
           coverage: { visitsSince: "2026-11-07", journeysSince: "2026-08-29" },
         },
         bots: {
@@ -7860,6 +7864,10 @@ export const endpointsMeta: EndpointMeta[] = [
               key: "leadAnalytics.botFamily.human",
               metrics: { visits: 900, leads: 120, botShare: 0, signups: 20 },
             },
+          ],
+          browserLanguagesLast30Days: [
+            { language: "en", count: 80 },
+            { language: "hi", count: 24 },
           ],
           coverage: { visitsSince: "2026-11-07", journeysSince: "2026-08-29" },
         },

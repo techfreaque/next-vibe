@@ -382,6 +382,7 @@ function DrillRow({
   const client = triage
     ? [
         triage.geoCountry ? dimensionValueLabel(triage.geoCountry, st) : null,
+        lead.acceptLanguages ?? lead.acceptLanguage ?? null,
         dimensionValueLabel(triage.device, st),
         triage.browser,
         triage.ipPrefix,

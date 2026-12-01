@@ -203,6 +203,8 @@ export const translations = {
         website: "Website",
         country: "Country",
         language: "Language",
+        acceptLanguage: "Browser Language",
+        acceptLanguages: "Browser Languages (Top 3)",
         status: "Status",
         source: "Source",
         notes: "Notes",

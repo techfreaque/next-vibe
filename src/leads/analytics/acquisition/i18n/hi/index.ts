@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       trend: "ट्रेंड",
       breakdown: "ब्रेकडाउन",
       agents: "एजेंट",
+      browserLanguagesLast30Days: "ब्राउज़र भाषाएँ (पिछले 30 दिन)",
       coverage: "ट्रैकिंग कवरेज",
     },
     errors: {
@@ -91,6 +92,8 @@ export const translations: typeof enTranslations = {
     breakdownSubtitle: "पहला संपर्क। लीड देखने के लिए पंक्ति पर क्लिक करें।",
     agentsTitle: "कौन आता है",
     agentsSubtitle: "user agent से एजेंट परिवार।",
+    browserLanguagesTitle: "ब्राउज़र भाषाएँ (पिछले 30 दिन)",
+    browserLanguagesSubtitle: "गैर-बॉट लीड की मुख्य ब्राउज़र भाषा, URL लोकेल से अलग।",
     filtersTitle: "सेगमेंट",
     filtersSubtitle: "इस पेज का हर आँकड़ा सीमित करें।",
     apply: "लागू करें",

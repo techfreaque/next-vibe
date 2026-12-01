@@ -9,6 +9,7 @@ import "server-only";
  * grow after the period ends.
  */
 import { type SQL, sql } from "drizzle-orm";
+import { normalizeAcceptLanguageTag } from "next-vibe/identity/lead/accept-language";
 import { utcSql } from "next-vibe/unified-ui/analytics/window-sql";
 
 import {
@@ -132,6 +133,7 @@ export function leadFactsSql(
     ${agentCtes}
     SELECT l.id, l.created_at, l.geo_country AS country,
       l.country AS locale_country, l.accept_language AS browser_language,
+      l.accept_languages AS browser_languages,
       l.email, l.business_name, l.is_bot,
       ${leadDeviceSql(sql`l.device_type`, sql`ident.ua`, sql`fam.bot_family`)} AS device,
       ${leadBrowserSql(sql`l.browser`, sql`ident.ua`)} AS browser,
@@ -157,9 +159,11 @@ export function leadFactsSql(
     CROSS JOIN LATERAL (
       SELECT ${agent} AS ua, ${leadIpSql("l")} AS ip
     ) ident
-    ${classifyDistinctAgents
-      ? sql`LEFT JOIN agent_families ON agent_families.ua = ident.ua`
-      : sql``}
+    ${
+      classifyDistinctAgents
+        ? sql`LEFT JOIN agent_families ON agent_families.ua = ident.ua`
+        : sql``
+    }
     LEFT JOIN growth_journeys j ON j.lead_id = l.id
     LEFT JOIN users u ON u.id = coalesce(j.user_id, l.converted_user_id)
     LEFT JOIN (
@@ -265,18 +269,36 @@ export function segmentConditions(filters: LeadSegmentFilters): SQL[] {
   }
   for (const key of LEAD_SEGMENT_TEXT_KEYS) {
     const value = picked[key];
-    if (value) {
-      conditions.push(
-        matches(
-          TEXT_COLUMNS[key],
-          key === "country" || key === "localeCountry"
-            ? value.toUpperCase()
-            : key === "browserLanguage"
-              ? value.toLowerCase()
-              : value,
-        ),
-      );
+    if (!value) {
+      continue;
     }
+    if (key === "browserLanguage") {
+      if (value === NONE_FILTER_VALUE) {
+        conditions.push(sql`f.browser_language IS NULL`);
+      } else if (/[-_]/.test(value)) {
+        const normalized = normalizeAcceptLanguageTag(value);
+        if (normalized) {
+          conditions.push(
+            sql`${normalized.toLowerCase()} = ANY(string_to_array(lower(f.browser_languages), ','))`,
+          );
+        } else {
+          conditions.push(sql`f.browser_language = ${value.toLowerCase()}`);
+        }
+      } else {
+        conditions.push(sql`f.browser_language = ${value.toLowerCase()}`);
+      }
+      continue;
+    }
+    conditions.push(
+      matches(
+        TEXT_COLUMNS[key],
+        key === "country" || key === "localeCountry"
+          ? value === NONE_FILTER_VALUE
+            ? value
+            : value.toUpperCase()
+          : value,
+      ),
+    );
   }
   return conditions;
 }

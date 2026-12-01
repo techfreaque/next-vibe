@@ -35,6 +35,7 @@ beforeAll(async () => {
       ip_address text,
       geo_country text,
       accept_language text,
+      accept_languages text,
       user_agent text,
       device_type text,
       browser text,
@@ -322,6 +323,38 @@ test("leads list hides is_bot leads by default and shows them with includeBots o
       id(3),
       id(4),
     ]);
+  }
+
+  // Browser language filter in admin leads list (primary subtag + regional top-3 tag)
+  await pg.exec(`
+    UPDATE leads SET accept_language = 'hi', accept_languages = 'hi-IN,hi,en-US' WHERE id = '${id(1)}';
+    UPDATE leads SET accept_language = 'en', accept_languages = 'en-IN,en-US,hi-IN' WHERE id = '${id(2)}';
+  `);
+  const hindiPrimary = await LeadsListRepository.listLeads(
+    listDef.GET.requestSchema.parse({ browserLanguage: "hi" }),
+    t,
+    logger,
+    defaultLocale,
+  );
+  expect(hindiPrimary.success).toBe(true);
+  if (hindiPrimary.success) {
+    expect(hindiPrimary.data.response.leads.map((l) => l.id)).toEqual([id(1)]);
+    expect(hindiPrimary.data.response.leads[0]?.acceptLanguage).toBe("hi");
+    expect(hindiPrimary.data.response.leads[0]?.acceptLanguages).toBe(
+      "hi-IN,hi,en-US",
+    );
+  }
+  const hindiRegional = await LeadsListRepository.listLeads(
+    listDef.GET.requestSchema.parse({ browserLanguage: "hi-IN" }),
+    t,
+    logger,
+    defaultLocale,
+  );
+  expect(hindiRegional.success).toBe(true);
+  if (hindiRegional.success) {
+    expect(
+      hindiRegional.data.response.leads.map((l) => l.id).toSorted(),
+    ).toEqual([id(1), id(2)]);
   }
 });
 

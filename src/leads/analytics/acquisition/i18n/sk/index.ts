@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       trend: "Trend",
       breakdown: "Rozdelenie",
       agents: "Klienti",
+      browserLanguagesLast30Days: "Jazyky prehliadača (posledných 30 dní)",
       coverage: "Pokrytie sledovania",
     },
     errors: {
@@ -93,6 +94,9 @@ export const translations: typeof enTranslations = {
       "Podľa zdroja prvého kontaktu. Kliknutím na riadok zobrazíte príslušné kontakty.",
     agentsTitle: "Kto prichádza",
     agentsSubtitle: "Skupina podľa identifikátora klienta.",
+    browserLanguagesTitle: "Jazyky prehliadača (posledných 30 dní)",
+    browserLanguagesSubtitle:
+      "Hlavný jazyk prehliadača pri kontaktoch mimo robotov, nezávisle od jazyka v URL.",
     filtersTitle: "Segment",
     filtersSubtitle: "Filter zúži všetky ukazovatele na tejto stránke.",
     apply: "Použiť",

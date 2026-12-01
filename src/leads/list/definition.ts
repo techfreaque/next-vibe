@@ -207,6 +207,16 @@ const { GET } = createEndpoint({
                   enumOptions: LanguagesOptions,
                   schema: z.enum(Languages),
                 }),
+                acceptLanguage: responseField(scopedTranslation, {
+                  type: WidgetType.TEXT,
+                  label: "get.response.leads.acceptLanguage",
+                  schema: z.string().nullable().optional(),
+                }),
+                acceptLanguages: responseField(scopedTranslation, {
+                  type: WidgetType.TEXT,
+                  label: "get.response.leads.acceptLanguages",
+                  schema: z.string().nullable().optional(),
+                }),
                 status: responseField(scopedTranslation, {
                   type: WidgetType.BADGE,
                   label: "get.response.leads.status",

@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       trend: "Tendencia",
       breakdown: "Desglose",
       agents: "Agentes",
+      browserLanguagesLast30Days: "Idiomas del navegador (últimos 30 días)",
       coverage: "Cobertura del seguimiento",
     },
     errors: {
@@ -92,6 +93,9 @@ export const translations: typeof enTranslations = {
       "Primer contacto. Haz clic en una fila para ver sus prospectos.",
     agentsTitle: "Quién aparece",
     agentsSubtitle: "Familia de agente según el user agent.",
+    browserLanguagesTitle: "Idiomas del navegador (últimos 30 días)",
+    browserLanguagesSubtitle:
+      "Idioma principal del navegador en prospectos humanos, sin depender del idioma de la URL.",
     filtersTitle: "Segmento",
     filtersSubtitle: "Acota cada número de esta página.",
     apply: "Aplicar",

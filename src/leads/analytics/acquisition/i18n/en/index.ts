@@ -20,6 +20,7 @@ export const translations = {
       trend: "Trend",
       breakdown: "Breakdown",
       agents: "Agents",
+      browserLanguagesLast30Days: "Browser languages (last 30 days)",
       coverage: "Tracking coverage",
     },
     errors: {
@@ -71,6 +72,9 @@ export const translations = {
     breakdownSubtitle: "First touch. Click a row for its leads.",
     agentsTitle: "Who shows up",
     agentsSubtitle: "Agent family from the user agent.",
+    browserLanguagesTitle: "Browser languages (last 30 days)",
+    browserLanguagesSubtitle:
+      "Primary browser language of non-bot leads, independent of URL locale.",
     filtersTitle: "Segment",
     filtersSubtitle: "Narrow every number on this page.",
     apply: "Apply",

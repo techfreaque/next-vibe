@@ -22,6 +22,7 @@ export const translations: typeof enTranslations = {
       trend: "Andamento",
       breakdown: "Suddivisione",
       agents: "Agenti",
+      browserLanguagesLast30Days: "Lingue del browser (ultimi 30 giorni)",
       coverage: "Copertura del tracciamento",
     },
     errors: {
@@ -89,6 +90,9 @@ export const translations: typeof enTranslations = {
     breakdownSubtitle: "Primo contatto. Clicca una riga per i suoi lead.",
     agentsTitle: "Chi si presenta",
     agentsSubtitle: "Famiglia di agente ricavata dallo user agent.",
+    browserLanguagesTitle: "Lingue del browser (ultimi 30 giorni)",
+    browserLanguagesSubtitle:
+      "Lingua principale del browser dei lead non bot, indipendente dalla lingua nell'URL.",
     filtersTitle: "Segmento",
     filtersSubtitle: "Restringe ogni numero di questa pagina.",
     apply: "Applica",

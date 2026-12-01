@@ -97,6 +97,10 @@ const exampleResponse = {
       metrics: { visits: 900, leads: 120, botShare: 0, signups: 20 },
     },
   ],
+  browserLanguagesLast30Days: [
+    { language: "en", count: 80 },
+    { language: "hi", count: 24 },
+  ],
   coverage: { visitsSince: "2026-11-07", journeysSince: "2026-08-29" },
 };
 
@@ -166,6 +170,16 @@ const { GET } = createEndpoint({
         type: WidgetType.TEXT,
         label: "get.response.agents",
         schema: breakdownSchema,
+      }),
+      browserLanguagesLast30Days: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "get.response.browserLanguagesLast30Days",
+        schema: z.array(
+          z.object({
+            language: z.string(),
+            count: z.number(),
+          }),
+        ),
       }),
       coverage: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
