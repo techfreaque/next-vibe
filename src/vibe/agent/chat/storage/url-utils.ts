@@ -95,6 +95,12 @@ export function isStorageFileOwner(
   return !!meta.leadId && meta.leadId === user.leadId;
 }
 
+export type StorageFileReadFailure =
+  | { kind: "public-url-refused" }
+  | { kind: "upstream-http"; status: number }
+  | { kind: "upstream-fetch" | "upstream-body" | "empty-content" }
+  | { kind: "storage-metadata-missing" | "storage-access-denied" | "storage-read" };
+
 /**
  * Resolve a storage URL to base64 data using the storage adapter directly.
  *
@@ -110,20 +116,32 @@ export async function fetchStorageFileAsBase64(
   /** Fixture-aware fetch when called inside a stream; defaults to live fetch. */
   // oxlint-disable-next-line restricted/restricted-syntax -- live-fetch default for callers without a fixture chain
   fetchImpl: typeof globalThis.fetch = fetch,
+  onFailure?: (failure: StorageFileReadFailure) => void,
 ): Promise<string | null> {
   const parsed = parseStorageUrl(url);
   if (!parsed) {
     // External URL — user/AI supplied, so never let it reach internal hosts
     // (cloud metadata, local services). Lazy: ssrf-guard is server-only.
+    let stage: "upstream-fetch" | "upstream-body" = "upstream-fetch";
     try {
       const { fetchPublicUrl } = await import("../../../core/utils/ssrf-guard");
       const response = await fetchPublicUrl(url, fetchImpl);
-      if (!response?.ok) {
+      if (!response) {
+        onFailure?.({ kind: "public-url-refused" });
         return null;
       }
+      if (!response.ok) {
+        onFailure?.({ kind: "upstream-http", status: response.status });
+        return null;
+      }
+      stage = "upstream-body";
       const buffer = await response.arrayBuffer();
+      if (buffer.byteLength === 0) {
+        onFailure?.({ kind: "empty-content" });
+      }
       return Buffer.from(buffer).toString("base64");
     } catch {
+      onFailure?.({ kind: stage });
       return null;
     }
   }
@@ -143,17 +161,24 @@ export async function fetchStorageFileAsBase64(
         parsed.threadId,
       );
       if (!meta) {
+        onFailure?.({ kind: "storage-metadata-missing" });
         return null;
       }
       if (!isStorageFileOwner(meta, user)) {
+        onFailure?.({ kind: "storage-access-denied" });
         return null;
       }
     }
   }
 
   try {
-    return await storage.readFileAsBase64(parsed.fileId, parsed.threadId);
+    const data = await storage.readFileAsBase64(parsed.fileId, parsed.threadId);
+    if (!data) {
+      onFailure?.({ kind: "empty-content" });
+    }
+    return data;
   } catch {
+    onFailure?.({ kind: "storage-read" });
     return null;
   }
 }

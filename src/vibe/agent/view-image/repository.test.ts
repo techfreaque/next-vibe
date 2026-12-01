@@ -5,6 +5,7 @@ import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import * as fetchCache from "../ai-stream/testing/fetch-cache";
 import { buildStorageFilePath } from "../chat/storage/storage-url";
 import { ChatFileRepository } from "../chat/threads/files/[threadId]/[filename]/repository";
 import { scopedTranslation } from "./i18n";
@@ -47,4 +48,41 @@ it("reports failed storage resolution without logging the image URL", async () =
     },
   );
   expect(JSON.stringify(warn.mock.calls)).not.toContain("fixture-name");
+});
+
+it("reports an upstream HTTP refusal without keeping the URL or body", async () => {
+  const locale = "en-US";
+  const { t } = scopedTranslation.scopedT(locale);
+  const logger = createEndpointLogger(false, locale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  const user: JWTPublicPayloadType = {
+    isPublic: true,
+    leadId: crypto.randomUUID(),
+    roles: [UserPermissionRole.PUBLIC],
+  };
+  const fetchFixture = mock(async (): Promise<Response> =>
+    new Response("private response", { status: 403 }),
+  );
+  spyOn(fetchCache, "createFixtureFetch").mockReturnValue(
+    Object.assign(fetchFixture, { preconnect: (): void => undefined }),
+  );
+
+  const result = await ViewImageRepository.viewImage(
+    { url: "https://192.0.2.55/image.png?fixture=private-value" },
+    user,
+    t,
+    locale,
+    logger,
+    rootlessToolExecutionContext(),
+  );
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+  });
+  expect(fetchFixture).toHaveBeenCalledTimes(1);
+  expect(warn).toHaveBeenCalledWith(
+    "[ViewImage] Image not found or fetch failed",
+    expect.objectContaining({ fileReadFailure: { kind: "upstream-http", status: 403 } }),
+  );
+  expect(JSON.stringify(warn.mock.calls)).not.toMatch(/private value|private-value|private response|192\.0\.2/);
 });

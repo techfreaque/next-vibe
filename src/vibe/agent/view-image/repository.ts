@@ -17,6 +17,7 @@ import { parseStorageFileRef } from "../chat/storage/storage-url";
 import {
   fetchStorageFileAsBase64,
   mimeFromUrl,
+  type StorageFileReadFailure,
 } from "../chat/storage/url-utils";
 import {
   parseBase64DataUri,
@@ -40,6 +41,7 @@ export class ViewImageRepository {
     const source = url.startsWith("data:") ? "inline image" : url;
     const resolved = await resolveMediaReference(url, user, logger, locale);
     const inline = resolved ? parseBase64DataUri(resolved) : null;
+    const readEvidence: { failure?: StorageFileReadFailure } = {};
     const base64 = inline
       ? inline.mimeType.startsWith("image/") && inline.base64
       : resolved &&
@@ -47,6 +49,9 @@ export class ViewImageRepository {
           resolved,
           user,
           createFixtureFetch(toolExecutionContext, logger),
+          (failure) => {
+            readEvidence.failure = failure;
+          },
         ));
 
     if (!base64) {
@@ -75,6 +80,7 @@ export class ViewImageRepository {
             ? storageRef.threadId === toolExecutionContext.threadId
             : undefined,
         resolvedMediaType: inline?.mimeType,
+        ...(readEvidence.failure && { fileReadFailure: readEvidence.failure }),
         accessContext: {
           isPublic: user.isPublic,
           referenceWasAbsolute: URL.canParse(url),
