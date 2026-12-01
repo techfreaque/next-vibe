@@ -289,6 +289,7 @@ type TargetUrlEvidence = Readonly<{
     | "different-query"
     | "same-url";
   requestedPathDepth: number;
+  requestedPathTag: string;
   requestedHasQuery: boolean;
 }>;
 
@@ -320,6 +321,7 @@ function describeTargetUrl(
       requested.pathname.split("/").filter(Boolean).length,
       16,
     ),
+    requestedPathTag: cacheKey(requested.origin + requested.pathname),
     requestedHasQuery: requested.search.length > 0,
   };
 }

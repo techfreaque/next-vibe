@@ -563,6 +563,7 @@ describe("Scrappey proxy failures", () => {
                   ? {
                       reportedRelation: "different-path",
                       requestedPathDepth: 2,
+                      requestedPathTag: expect.stringMatching(/^[0-9a-f]{16}$/),
                       requestedHasQuery: true,
                     }
                   : undefined,
