@@ -58,12 +58,12 @@ export const translations: typeof enTranslations = {
       truncated: "[Message raccourci à l'import]",
     },
     result: {
-      imported: "{{count}} conversations {{source}} sont maintenant à vous.",
+      imported: "Importées depuis {{source}} : {{count}}. Elles sont à vous.",
       nothingNew: "Rien de nouveau. Tout ce fichier {{source}} est déjà là.",
       stats:
-        "{{messages}} messages importés. {{duplicates}} déjà présentes. {{failed}} ignorées.",
+        "Messages importés : {{messages}}. Déjà présents : {{duplicates}}. Ignorés : {{failed}}.",
       remaining:
-        "Il reste {{remaining}} conversations. Renvoyez le même fichier pour importer la suite.",
+        "Conversations restantes : {{remaining}}. Renvoyez le même fichier pour importer la suite.",
       openFolder: "Ouvrir les chats importés",
     },
     backButton: { label: "Retour" },

@@ -58,12 +58,12 @@ export const translations: typeof enTranslations = {
       truncated: "[Wiadomość skrócona przy imporcie]",
     },
     result: {
-      imported: "{{count}} rozmów z {{source}} jest już u Ciebie.",
+      imported: "Zaimportowano z {{source}}: {{count}}. Są już u Ciebie.",
       nothingNew: "Nic nowego. Wszystko z tego pliku {{source}} już tu jest.",
       stats:
-        "Zaimportowano {{messages}} wiadomości. {{duplicates}} już było. {{failed}} pominięto.",
+        "Zaimportowane wiadomości: {{messages}}. Już były: {{duplicates}}. Pominięte: {{failed}}.",
       remaining:
-        "Zostało {{remaining}} rozmów. Wgraj ten sam plik jeszcze raz, żeby zaimportować resztę.",
+        "Do zaimportowania zostało rozmów: {{remaining}}. Wgraj ten sam plik jeszcze raz, żeby zaimportować resztę.",
       openFolder: "Otwórz zaimportowane czaty",
     },
     backButton: { label: "Wróć" },

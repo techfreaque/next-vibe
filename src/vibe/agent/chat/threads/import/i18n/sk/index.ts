@@ -58,12 +58,12 @@ export const translations: typeof enTranslations = {
       truncated: "[Správa skrátená pri importe]",
     },
     result: {
-      imported: "{{count}} konverzácií z {{source}} je teraz tvojich.",
+      imported: "Importované z {{source}}: {{count}}. Sú už tvoje.",
       nothingNew: "Nič nové. Všetko z tohto súboru {{source}} už tu je.",
       stats:
-        "Importovaných správ: {{messages}}. Už existovalo: {{duplicates}}. Preskočené: {{failed}}.",
+        "Importované správy: {{messages}}. Už existovalo: {{duplicates}}. Preskočené: {{failed}}.",
       remaining:
-        "Zostáva {{remaining}} konverzácií. Nahraj ten istý súbor znova a importuj zvyšok.",
+        "Zostáva konverzácií: {{remaining}}. Nahraj ten istý súbor znova a importuj zvyšok.",
       openFolder: "Otvoriť importované chaty",
     },
     backButton: { label: "Späť" },

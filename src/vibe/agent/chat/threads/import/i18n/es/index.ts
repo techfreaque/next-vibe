@@ -58,13 +58,13 @@ export const translations: typeof enTranslations = {
       truncated: "[Mensaje recortado al importar]",
     },
     result: {
-      imported: "{{count}} conversaciones de {{source}} ya son tuyas.",
+      imported: "Importadas de {{source}}: {{count}}. Ya son tuyas.",
       nothingNew:
         "Nada nuevo. Todo lo de este archivo de {{source}} ya está aquí.",
       stats:
-        "{{messages}} mensajes importados. {{duplicates}} ya estaban. {{failed}} omitidas.",
+        "Mensajes importados: {{messages}}. Ya estaban: {{duplicates}}. Omitidos: {{failed}}.",
       remaining:
-        "Quedan {{remaining}} conversaciones. Sube el mismo archivo otra vez para importar el resto.",
+        "Conversaciones pendientes: {{remaining}}. Sube el mismo archivo otra vez para importar el resto.",
       openFolder: "Abrir chats importados",
     },
     backButton: { label: "Atrás" },

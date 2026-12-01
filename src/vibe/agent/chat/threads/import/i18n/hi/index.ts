@@ -58,12 +58,12 @@ export const translations: typeof enTranslations = {
       truncated: "[इम्पोर्ट के समय मैसेज छोटा किया गया]",
     },
     result: {
-      imported: "{{source}} की {{count}} बातचीत अब आपकी हैं।",
+      imported: "{{source}} से इम्पोर्ट हुईं: {{count}}। अब ये आपकी हैं।",
       nothingNew: "कुछ नया नहीं। इस {{source}} फ़ाइल का सब कुछ पहले से यहाँ है।",
       stats:
-        "{{messages}} मैसेज इम्पोर्ट हुए। {{duplicates}} पहले से थीं। {{failed}} छोड़ी गईं।",
+        "इम्पोर्ट हुए मैसेज: {{messages}}। पहले से मौजूद: {{duplicates}}। छोड़े गए: {{failed}}।",
       remaining:
-        "{{remaining}} बातचीत बाकी हैं। बाकी इम्पोर्ट करने के लिए वही फ़ाइल फिर से अपलोड करें।",
+        "बाकी बातचीत: {{remaining}}। बाकी इम्पोर्ट करने के लिए वही फ़ाइल फिर से अपलोड करें।",
       openFolder: "इम्पोर्ट की गई चैट खोलें",
     },
     backButton: { label: "वापस" },

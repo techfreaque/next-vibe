@@ -55,13 +55,13 @@ export const translations = {
       truncated: "[Message shortened on import]",
     },
     result: {
-      imported: "{{count}} conversations from {{source}} are yours now.",
+      imported: "Imported from {{source}}: {{count}}. They are yours now.",
       nothingNew:
         "Nothing new. Everything from this {{source}} file is already here.",
       stats:
-        "{{messages}} messages imported. {{duplicates}} already here. {{failed}} skipped.",
+        "Messages imported: {{messages}}. Already here: {{duplicates}}. Skipped: {{failed}}.",
       remaining:
-        "{{remaining}} conversations left. Upload the same file again to import the rest.",
+        "Conversations left: {{remaining}}. Upload the same file again to import the rest.",
       openFolder: "Open imported chats",
     },
     backButton: { label: "Back" },
