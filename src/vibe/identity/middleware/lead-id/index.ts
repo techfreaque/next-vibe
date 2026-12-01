@@ -60,7 +60,7 @@ import {
   leadFailureTimingHeader,
   readEdgeRequestId,
 } from "../../../realtime/core/proxy-timing";
-import { primaryAcceptLanguage } from "../../lead/accept-language";
+import { parseAcceptLanguage } from "../../lead/accept-language";
 import {
   GUEST_LEAD_DB_BUDGET_MS,
   GuestLeadDatabaseDeadlineError,
@@ -465,13 +465,15 @@ export async function createLeadId(
       });
       return null;
     });
+    const acceptLang = parseAcceptLanguage(
+      request.headers.get("accept-language"),
+    );
     const clientInfo = {
       userAgent: userAgent || undefined,
       referer: request.headers.get("referer") || undefined,
       ipAddress,
-      acceptLanguage: primaryAcceptLanguage(
-        request.headers.get("accept-language"),
-      ),
+      acceptLanguage: acceptLang.primary,
+      acceptLanguages: acceptLang.top,
       geoCountry,
     };
     // The insert itself uses a bounded transaction, so a timed-out checkout
@@ -604,9 +606,14 @@ export async function recordAttributionTouch(
     return geoCountryForIp(clientIpFromHeaders(request.headers), logger);
   };
   const client = parseLeadUserAgent(request.headers.get("user-agent") ?? "");
+  const acceptLang = parseAcceptLanguage(
+    request.headers.get("accept-language"),
+  );
   const clientInfo = {
     deviceType: client.deviceType,
     browser: client.browser,
+    acceptLanguage: acceptLang.primary,
+    acceptLanguages: acceptLang.top,
   };
   if (!acquisition) {
     setPhase?.("record-touch");

@@ -16,10 +16,10 @@ import { LeadTrackingRepository } from "./repository";
 export const { GET, POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.POST]: {
-    handler: ({ data, request, locale, user, logger }) =>
+    handler: ({ data, request, locale, user, logger, platform }) =>
       LeadTrackingRepository.handleEngagementWithRelationship(
         data,
-        LeadTrackingRepository.extractClientInfo(request),
+        LeadTrackingRepository.extractClientInfo(request, platform),
         locale,
         user,
         logger,

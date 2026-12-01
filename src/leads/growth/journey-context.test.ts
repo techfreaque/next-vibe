@@ -52,7 +52,7 @@ async function journeyOf(
 beforeAll(async () => {
   ({ GrowthJourneyRepository } = await import("./repository"));
   await pg.exec(`
-    CREATE TABLE leads (id uuid PRIMARY KEY, geo_country text);
+    CREATE TABLE leads (id uuid PRIMARY KEY, geo_country text, accept_language text, accept_languages text);
     CREATE TABLE growth_campaign_links (id uuid PRIMARY KEY, visits integer NOT NULL DEFAULT 0);
     CREATE TABLE growth_visits (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), lead_id uuid NOT NULL,
@@ -78,7 +78,7 @@ beforeAll(async () => {
     );
   `);
   await pg.query(
-    "INSERT INTO leads VALUES ($1, null), ($2, null), ($3, null), ($4, null), ($5, null)",
+    "INSERT INTO leads (id, geo_country) VALUES ($1, null), ($2, null), ($3, null), ($4, null), ($5, null)",
     [lead, apiLead, secondLead, placeholderLead, internalLead],
   );
 });
@@ -98,7 +98,12 @@ describe("first / last touch", () => {
       ),
       logger,
       "DE",
-      { deviceType: DeviceType.MOBILE, browser: "Firefox" },
+      {
+        deviceType: DeviceType.MOBILE,
+        browser: "Firefox",
+        acceptLanguage: "hi",
+        acceptLanguages: "hi-IN,hi,en-US",
+      },
     );
     const journey = await journeyOf(lead);
     expect(journey.firstChannel).toBe("google.com");
@@ -109,6 +114,16 @@ describe("first / last touch", () => {
     expect(journey.firstGeoCountry).toBe("DE");
     expect(journey.firstDeviceType).toBe(DeviceType.MOBILE);
     expect(journey.firstBrowser).toBe("Firefox");
+    const firstLang = await pg.query<{
+      accept_language: string | null;
+      accept_languages: string | null;
+    }>("SELECT accept_language, accept_languages FROM leads WHERE id = $1", [
+      lead,
+    ]);
+    expect(firstLang.rows[0]).toEqual({
+      accept_language: "hi",
+      accept_languages: "hi-IN,hi,en-US",
+    });
   });
 
   test("a later campaign visit moves only the last touch", async () => {
@@ -121,7 +136,12 @@ describe("first / last touch", () => {
       ),
       logger,
       "AT",
-      { deviceType: DeviceType.DESKTOP, browser: "Chrome" },
+      {
+        deviceType: DeviceType.DESKTOP,
+        browser: "Chrome",
+        acceptLanguage: "de",
+        acceptLanguages: "de-AT,de",
+      },
     );
     const journey = await journeyOf(lead);
     expect(journey.lastSource).toBe("youtube");
@@ -130,6 +150,17 @@ describe("first / last touch", () => {
     expect(journey.firstLocale).toBe("de-DE");
     expect(journey.firstGeoCountry).toBe("DE");
     expect(journey.firstDeviceType).toBe(DeviceType.MOBILE);
+    // First-touch Accept-Language stays immutable on subsequent visits
+    const secondLang = await pg.query<{
+      accept_language: string | null;
+      accept_languages: string | null;
+    }>("SELECT accept_language, accept_languages FROM leads WHERE id = $1", [
+      lead,
+    ]);
+    expect(secondLang.rows[0]).toEqual({
+      accept_language: "hi",
+      accept_languages: "hi-IN,hi,en-US",
+    });
   });
 });
 

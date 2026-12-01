@@ -622,6 +622,7 @@ export class LeadsRepository {
           >`coalesce(nullif(${leads.ipAddress}, ''), nullif(${leads.metadata}->>'ipAddress', ''))`,
           geoCountry: leads.geoCountry,
           acceptLanguage: leads.acceptLanguage,
+          acceptLanguages: leads.acceptLanguages,
           userAgent: sql<
             string | null
           >`coalesce(nullif(${leads.userAgent}, ''), nullif(${leads.metadata}->>'userAgent', ''))`,

@@ -24,7 +24,7 @@ import {
 } from "next-vibe/core/utils/telemetry-url";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
-import { primaryAcceptLanguage } from "next-vibe/identity/lead/accept-language";
+import { parseAcceptLanguage } from "next-vibe/identity/lead/accept-language";
 import { leads } from "next-vibe/identity/lead/db";
 import { LeadAuthRepository } from "next-vibe/identity/lead/device-auth";
 import {
@@ -40,6 +40,7 @@ import { LeadsRepository } from "next-vibe/identity/lead/repository";
 import { parseLeadUserAgent } from "next-vibe/identity/lead/user-agent";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { skipCrawlerLead } from "@/credits/anti-farming/crawler";
@@ -98,15 +99,30 @@ export class LeadTrackingRepository {
     return typeof value === "number" ? value : 0;
   }
 
+  private static isWebPlatform(platform: Platform | undefined): boolean {
+    return (
+      platform === undefined ||
+      platform === Platform.NEXT_API ||
+      platform === Platform.NEXT_PAGE ||
+      platform === Platform.FRAME
+    );
+  }
+
   /**
-   * Extract client information from request
+   * Extract client information from request.
+   * Parses `Accept-Language` (primary tag + q-ordered top 3, no other headers)
+   * for web requests only.
    */
-  static extractClientInfo(request: NextRequest | undefined): {
+  static extractClientInfo(
+    request: NextRequest | undefined,
+    platform?: Platform,
+  ): {
     userAgent: string;
     referer: string;
     ipAddress: string;
     timestamp: string;
     acceptLanguage?: string | null;
+    acceptLanguages?: string | null;
   } {
     if (!request) {
       return {
@@ -114,6 +130,8 @@ export class LeadTrackingRepository {
         referer: "",
         ipAddress: "cli",
         timestamp: new Date().toISOString(),
+        acceptLanguage: null,
+        acceptLanguages: null,
       };
     }
 
@@ -124,16 +142,60 @@ export class LeadTrackingRepository {
       request.headers.get("x-forwarded-for") ||
       request.headers.get("x-real-ip") ||
       "unknown";
+    const acceptLang = LeadTrackingRepository.isWebPlatform(platform)
+      ? parseAcceptLanguage(request.headers.get("accept-language"))
+      : { primary: null, top: null };
 
     return {
       userAgent,
       referer,
       ipAddress: ip.split(",")[0].trim(), // Take first IP if multiple
       timestamp: new Date().toISOString(),
-      acceptLanguage: primaryAcceptLanguage(
-        request.headers.get("accept-language"),
-      ),
+      acceptLanguage: acceptLang.primary,
+      acceptLanguages: acceptLang.top,
     };
+  }
+
+  /**
+   * Best-effort first-visit backfill of browser Accept-Language columns when
+   * still null (never overwrites a previously recorded value).
+   */
+  private static async backfillAcceptLanguage(
+    leadId: string,
+    acceptLanguage: string | null,
+    acceptLanguages: string | null,
+    logger: EndpointLogger,
+  ): Promise<void> {
+    if (!acceptLanguage && !acceptLanguages) {
+      return;
+    }
+    try {
+      await db
+        .update(leads)
+        .set({
+          ...(acceptLanguage
+            ? {
+                acceptLanguage: sql`COALESCE(${leads.acceptLanguage}, ${acceptLanguage})`,
+              }
+            : {}),
+          ...(acceptLanguages
+            ? {
+                acceptLanguages: sql`COALESCE(${leads.acceptLanguages}, ${acceptLanguages})`,
+              }
+            : {}),
+        })
+        .where(
+          and(
+            eq(leads.id, leadId),
+            or(isNull(leads.acceptLanguage), isNull(leads.acceptLanguages)),
+          ),
+        );
+    } catch (error) {
+      logger.debug("Best-effort accept-language backfill failed", {
+        leadId,
+        error: parseError(error).message,
+      });
+    }
   }
 
   /**
@@ -345,6 +407,7 @@ export class LeadTrackingRepository {
       ipAddress: string;
       timestamp: string;
       acceptLanguage?: string | null;
+      acceptLanguages?: string | null;
     },
     locale: CountryLanguage,
     logger: EndpointLogger,
@@ -411,6 +474,7 @@ export class LeadTrackingRepository {
         ipAddress: clientInfo.ipAddress,
         geoCountry: await geoCountryForIp(clientInfo.ipAddress, logger),
         acceptLanguage: clientInfo.acceptLanguage ?? null,
+        acceptLanguages: clientInfo.acceptLanguages ?? null,
         userAgent: clientInfo.userAgent,
         deviceType: parsedDevice.deviceType,
         browser: parsedDevice.browser,
@@ -677,6 +741,8 @@ export class LeadTrackingRepository {
       referer: string;
       ipAddress: string;
       timestamp: string;
+      acceptLanguage?: string | null;
+      acceptLanguages?: string | null;
     },
     locale: CountryLanguage,
     user: JwtPayloadType,
@@ -775,6 +841,20 @@ export class LeadTrackingRepository {
       // Check if relationship already exists before attempting conversion
       const isAdmin =
         !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
+      // Fill browser Accept-Language on first web visit when still null,
+      // without letting an admin stamp their own header onto another lead.
+      if (
+        !leadCreated &&
+        (!isAdmin || leadId === user.leadId) &&
+        (clientInfo.acceptLanguage || clientInfo.acceptLanguages)
+      ) {
+        await this.backfillAcceptLanguage(
+          leadId,
+          clientInfo.acceptLanguage ?? null,
+          clientInfo.acceptLanguages ?? null,
+          logger,
+        );
+      }
       const currentUserId = user.isPublic
         ? undefined
         : isAdmin
@@ -882,7 +962,13 @@ export class LeadTrackingRepository {
         }
       }
 
-      // Record engagement
+      // Record engagement (never leak acceptLanguage columns into engagement metadata)
+      const engagementClientInfo = {
+        userAgent: clientInfo.userAgent,
+        referer: clientInfo.referer,
+        ipAddress: clientInfo.ipAddress,
+        timestamp: clientInfo.timestamp,
+      };
       const result = await this.recordEngagement(
         {
           leadId,
@@ -890,7 +976,7 @@ export class LeadTrackingRepository {
           campaignId: data.campaignId,
           metadata: flatMetadata,
         },
-        clientInfo,
+        engagementClientInfo,
         t,
         logger,
       );
@@ -942,17 +1028,23 @@ export class LeadTrackingRepository {
 
       // Record email open engagement if campaign is present
       if (campaignId) {
+        const engagementClientInfo = {
+          userAgent: clientInfo.userAgent,
+          referer: clientInfo.referer,
+          ipAddress: clientInfo.ipAddress,
+          timestamp: clientInfo.timestamp,
+        };
         const engagementResult = await this.recordEngagement(
           {
             leadId,
             campaignId,
             engagementType: EngagementTypes.EMAIL_OPEN,
             metadata: {
-              ...clientInfo,
+              ...engagementClientInfo,
               trackingMethod: "pixel",
             },
           },
-          clientInfo,
+          engagementClientInfo,
           t,
           logger,
         );

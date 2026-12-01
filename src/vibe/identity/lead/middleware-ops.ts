@@ -39,6 +39,8 @@ interface ClientInfo {
   geoCountry?: string | null;
   /** Primary Accept-Language subtag ("hi"), null when absent */
   acceptLanguage?: string | null;
+  /** Normalized q-ordered top 3 Accept-Language tags ("hi-IN,hi,en-US"), null when absent */
+  acceptLanguages?: string | null;
 }
 
 /**
@@ -201,6 +203,7 @@ async function provisionAnonymousLead(
       language,
       geoCountry: clientInfo.geoCountry ?? null,
       acceptLanguage: clientInfo.acceptLanguage ?? null,
+      acceptLanguages: clientInfo.acceptLanguages ?? null,
       ipAddress: clientInfo.ipAddress ?? null,
       userAgent: clientInfo.userAgent ?? null,
       deviceType: parsed?.deviceType ?? null,

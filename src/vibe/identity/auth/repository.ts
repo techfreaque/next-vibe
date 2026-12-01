@@ -17,7 +17,7 @@ import { db } from "next-vibe/database";
 import { Environment, VibeMode } from "next-vibe/env/env-util";
 import { scopedTranslation } from "next-vibe/identity/auth/i18n";
 import { identityEnv } from "next-vibe/identity/env";
-import { primaryAcceptLanguage } from "next-vibe/identity/lead/accept-language";
+import { parseAcceptLanguage } from "next-vibe/identity/lead/accept-language";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { LeadAuthRepository } from "next-vibe/identity/lead/device-auth";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
@@ -617,6 +617,7 @@ export class AuthRepository {
     userAgent: string | undefined;
     referer: string | undefined;
     acceptLanguage: string | null;
+    acceptLanguages: string | null;
   } | null> {
     try {
       const requestHeaders = await headers();
@@ -625,13 +626,15 @@ export class AuthRepository {
       if (!ipAddress && !userAgent) {
         return null;
       }
+      const acceptLang = parseAcceptLanguage(
+        requestHeaders.get("accept-language"),
+      );
       return {
         ipAddress,
         userAgent,
         referer: requestHeaders.get("referer") || undefined,
-        acceptLanguage: primaryAcceptLanguage(
-          requestHeaders.get("accept-language"),
-        ),
+        acceptLanguage: acceptLang.primary,
+        acceptLanguages: acceptLang.top,
       };
     } catch {
       return null;

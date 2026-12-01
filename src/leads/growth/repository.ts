@@ -8,7 +8,7 @@
 
 import "server-only";
 
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull, or, sql } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { coreEnv } from "next-vibe/core/env";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -34,6 +34,10 @@ import { ChannelType, FunnelStep } from "./enum";
 export interface TouchClient {
   deviceType: (typeof DeviceType)[keyof typeof DeviceType] | null;
   browser: string | null;
+  /** Primary Accept-Language subtag ("hi"), web document requests only. */
+  acceptLanguage?: string | null;
+  /** Normalized q-ordered top 3 Accept-Language tags ("hi-IN,hi,en-US"), web only. */
+  acceptLanguages?: string | null;
 }
 
 /** First/last touch and signup page of a journey, for a sibling account on the same browser. */
@@ -148,6 +152,31 @@ export class GrowthJourneyRepository {
             .update(leads)
             .set({ geoCountry })
             .where(and(eq(leads.id, leadId), isNull(leads.geoCountry)));
+        }
+        const acceptLanguage = client?.acceptLanguage ?? null;
+        const acceptLanguages = client?.acceptLanguages ?? null;
+        if (acceptLanguage || acceptLanguages) {
+          // First-touch fill only: never overwrite already-recorded browser language.
+          await tx
+            .update(leads)
+            .set({
+              ...(acceptLanguage
+                ? {
+                    acceptLanguage: sql`COALESCE(${leads.acceptLanguage}, ${acceptLanguage})`,
+                  }
+                : {}),
+              ...(acceptLanguages
+                ? {
+                    acceptLanguages: sql`COALESCE(${leads.acceptLanguages}, ${acceptLanguages})`,
+                  }
+                : {}),
+            })
+            .where(
+              and(
+                eq(leads.id, leadId),
+                or(isNull(leads.acceptLanguage), isNull(leads.acceptLanguages)),
+              ),
+            );
         }
         const insert = tx.insert(growthJourneys).values({
           leadId,

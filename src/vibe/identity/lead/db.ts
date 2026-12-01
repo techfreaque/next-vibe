@@ -77,6 +77,10 @@ export const leads = pgTable(
     // serve yet; `language` above is the locale we actually rendered.
     acceptLanguage: text("accept_language"),
 
+    // Normalized q-ordered top 3 BCP-47 tags from the browser's Accept-Language
+    // at creation/first visit (e.g. "hi-IN,hi,en-US"). No other headers stored.
+    acceptLanguages: text("accept_languages"),
+
     // Device / browser identity (latest, from user agent parsing)
     userAgent: text("user_agent"),
     deviceType: text("device_type", { enum: DeviceTypeDB }),
