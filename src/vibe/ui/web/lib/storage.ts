@@ -586,6 +586,10 @@ interface LargeStoreFailure {
     requestSucceeded: boolean;
     elapsedMs: number;
     durability: IDBTransactionDurability;
+    connectionAgeMs: number;
+    connectionState: IndexedDbConnection["state"];
+    databaseVersion: number;
+    pageVisibility: DocumentVisibilityState | null;
   };
   error: Error | string;
   stage?:
@@ -611,6 +615,12 @@ export interface LargeStoreBackend {
 const IDB_NAME = "next-vibe-storage";
 const IDB_STORE = "kv";
 
+interface IndexedDbConnection {
+  database: IDBDatabase;
+  openedAt: number;
+  state: "open" | "version-change" | "closed";
+}
+
 function domError(
   error: DOMException | Error | null,
   fallback: string,
@@ -626,7 +636,7 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
   if (typeof indexedDB === "undefined") {
     return null;
   }
-  let dbPromise: Promise<LargeStoreResult<IDBDatabase>> | null = null;
+  let dbPromise: Promise<LargeStoreResult<IndexedDbConnection>> | null = null;
 
   /**
    * `version` undefined opens whatever exists (creating v1 + store when new).
@@ -636,8 +646,8 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
   const openAt = (
     version: number | undefined,
     healAttempts: number,
-  ): Promise<LargeStoreResult<IDBDatabase>> =>
-    new Promise<LargeStoreResult<IDBDatabase>>((resolve) => {
+  ): Promise<LargeStoreResult<IndexedDbConnection>> =>
+    new Promise<LargeStoreResult<IndexedDbConnection>>((resolve) => {
       let request: IDBOpenDBRequest;
       try {
         request =
@@ -673,15 +683,22 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
           void openAt(nextVersion, healAttempts - 1).then(resolve);
           return;
         }
+        const connection: IndexedDbConnection = {
+          database: db,
+          openedAt: performance.now(),
+          state: "open",
+        };
         // Another tab upgrading or the browser evicting: reopen next time
         db.addEventListener("versionchange", () => {
+          connection.state = "version-change";
           db.close();
           dbPromise = null;
         });
         db.addEventListener("close", () => {
+          connection.state = "closed";
           dbPromise = null;
         });
-        resolve({ ok: true, value: db });
+        resolve({ ok: true, value: connection });
       });
       request.addEventListener("error", () => {
         resolve({
@@ -699,7 +716,7 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
       });
     });
 
-  const open = (): Promise<LargeStoreResult<IDBDatabase>> => {
+  const open = (): Promise<LargeStoreResult<IndexedDbConnection>> => {
     dbPromise ??= openAt(undefined, 1).then(async (first) => {
       // UnknownError from the open request precedes the caller's transaction.
       // Pending operations can share one retry without replaying a write.
@@ -730,7 +747,8 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
     return new Promise<LargeStoreResult<true>>((resolve) => {
       try {
         const transactionStartedAt = performance.now();
-        const tx = db.value.transaction(IDB_STORE, "readwrite");
+        const { database, openedAt } = db.value;
+        const tx = database.transaction(IDB_STORE, "readwrite");
         const store = tx.objectStore(IDB_STORE);
         const request =
           mode === "put" ? store.put(value, key) : store.delete(key);
@@ -760,6 +778,11 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
               requestSucceeded,
               elapsedMs: Math.round(performance.now() - transactionStartedAt),
               durability: tx.durability,
+              connectionAgeMs: Math.round(transactionStartedAt - openedAt),
+              connectionState: db.value.state,
+              databaseVersion: database.version,
+              pageVisibility:
+                typeof document === "undefined" ? null : document.visibilityState,
             },
           }),
         );
@@ -789,6 +812,7 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
       return new Promise<LargeStoreResult<string | null>>((resolve) => {
         try {
           const request = db.value
+            .database
             .transaction(IDB_STORE, "readonly")
             .objectStore(IDB_STORE)
             .get(key);
@@ -862,6 +886,10 @@ async function reportIdb(
         indexedDbRequestSucceeded: failure.transaction.requestSucceeded,
         indexedDbTransactionElapsedMs: failure.transaction.elapsedMs,
         indexedDbDurability: failure.transaction.durability,
+        indexedDbConnectionAgeMs: failure.transaction.connectionAgeMs,
+        indexedDbConnectionState: failure.transaction.connectionState,
+        indexedDbVersion: failure.transaction.databaseVersion,
+        indexedDbPageVisibility: failure.transaction.pageVisibility,
       }),
     },
   });

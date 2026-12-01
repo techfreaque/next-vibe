@@ -242,6 +242,59 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     }
   });
 
+  it("reports a commit abort with the request and database lifecycle evidence", async () => {
+    const request = new EventTarget();
+    const transaction = Object.assign(new EventTarget(), {
+      error: new DOMException("Internal error committing transaction.", "UnknownError"),
+      durability: "default",
+      objectStore: () => ({
+        put: (): EventTarget => {
+          queueMicrotask(() => {
+            request.dispatchEvent(new Event("success"));
+            transaction.dispatchEvent(new Event("abort"));
+          });
+          return request;
+        },
+      }),
+    });
+    const open = Object.assign(new EventTarget(), {
+      result: Object.assign(new EventTarget(), {
+        version: 3,
+        objectStoreNames: { contains: () => true },
+        transaction: () => transaction,
+      }),
+    });
+    const original = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+    Object.defineProperty(globalThis, "indexedDB", {
+      configurable: true,
+      value: {
+        open: () => {
+          queueMicrotask(() => open.dispatchEvent(new Event("success")));
+          return open;
+        },
+      },
+    });
+    try {
+      const backend = createIndexedDbBackend();
+      const store = createLargeStorage(() => backend);
+      await store.setItem("incognito_messages", "fixture", logger);
+      expect(calls[0]?.context).toMatchObject({
+        indexedDbStage: "transaction-abort",
+        indexedDbRequestSucceeded: true,
+        indexedDbDurability: "default",
+        indexedDbConnectionAgeMs: expect.any(Number),
+        indexedDbConnectionState: "open",
+        indexedDbVersion: 3,
+      });
+    } finally {
+      if (original) {
+        Object.defineProperty(globalThis, "indexedDB", original);
+      } else {
+        Reflect.deleteProperty(globalThis, "indexedDB");
+      }
+    }
+  });
+
   it.each([true, false])(
     "shares one retry after IndexedDB's internal open error (recovers: %s)",
     async (recovered) => {
