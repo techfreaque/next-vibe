@@ -98,9 +98,27 @@ export const IOREDIS_WARM_STEPS = [
   "ioredis/built/resp/decoder.js",
   "ioredis/built/DataHandler.js",
   "ioredis/built/redis/event_handler.js",
-  "ioredis/built/connectors/index.js",
+  "node:tls",
+  "node:dns",
+  "denque",
+  "ioredis/built/connectors/AbstractConnector.js",
+  "ioredis/built/connectors/StandaloneConnector.js",
+  "ioredis/built/connectors/SentinelConnector/SentinelIterator.js",
+  "ioredis/built/connectors/SentinelConnector/FailoverDetector.js",
+  "ioredis/built/ScanStream.js",
+  "ioredis/built/redis/RedisOptions.js",
+  "ioredis/built/autoPipelining.js",
+  "ioredis/built/Script.js",
+  "ioredis/built/utils/Commander.js",
+  "ioredis/built/himport/HimportCoordinator.js",
   "ioredis/built/Pipeline.js",
   "ioredis/built/transaction.js",
+  "ioredis/built/cluster/ClusterOptions.js",
+  "ioredis/built/cluster/DelayQueue.js",
+  "ioredis/built/cluster/util.js",
+  // Sentinel and cluster import Redis in a cycle. Warm the independent
+  // modules above so the first entry into that cycle does less work.
+  "ioredis/built/connectors/index.js",
   "ioredis/built/cluster/index.js",
   "ioredis/built/Redis.js",
   "ioredis",
@@ -139,6 +157,7 @@ export function warmRealtimeModules(logger: EndpointLogger): Promise<void> {
       }
       const skipped: string[] = [];
       for (const step of IOREDIS_WARM_STEPS) {
+        const cpuStarted = process.cpuUsage();
         const startedAt = performance.now();
         try {
           requireRedisDependency(step);
@@ -147,9 +166,11 @@ export function warmRealtimeModules(logger: EndpointLogger): Promise<void> {
         }
         const elapsedMs = Math.round(performance.now() - startedAt);
         if (elapsedMs >= SLOW_WARM_STEP_MS) {
+          const cpu = process.cpuUsage(cpuStarted);
           logger.warn("[Proxy] Redis warm-up step held the event loop", {
             step,
             elapsedMs,
+            processCpuMs: Math.round((cpu.user + cpu.system) / 1000),
             uptimeSec: Math.round(process.uptime()),
           });
         }

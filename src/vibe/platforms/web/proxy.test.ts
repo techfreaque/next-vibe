@@ -29,4 +29,22 @@ describe("IOREDIS_WARM_STEPS", () => {
     expect(IOREDIS_WARM_STEPS.indexOf("ioredis/built/resp/decoder.js"))
       .toBeLessThan(IOREDIS_WARM_STEPS.indexOf("ioredis/built/DataHandler.js"));
   });
+
+  it("warms the independent Redis dependencies before entering the connector cycle", () => {
+    const connectorIndex = IOREDIS_WARM_STEPS.indexOf(
+      "ioredis/built/connectors/index.js",
+    );
+    for (const path of [
+      "node:tls",
+      "ioredis/built/connectors/StandaloneConnector.js",
+      "ioredis/built/connectors/SentinelConnector/FailoverDetector.js",
+      "ioredis/built/utils/Commander.js",
+      "ioredis/built/cluster/ClusterOptions.js",
+      "ioredis/built/transaction.js",
+    ]) {
+      const stepIndex = IOREDIS_WARM_STEPS.findIndex((step) => step === path);
+      expect(stepIndex).toBeGreaterThan(-1);
+      expect(stepIndex).toBeLessThan(connectorIndex);
+    }
+  });
 });
