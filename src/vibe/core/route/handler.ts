@@ -542,10 +542,17 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       // Ledger stores the endpoint's stable tool name; reports translate it
       // into the viewer's locale when shown (credits/feature-label.ts).
       const feature = getPreferredToolName(endpoint);
-      const { resolveToolChargeAttribution, toolChargeRequestSchema } =
-        await import("@/credits/tool-charge-attribution");
+      const {
+        resolveToolChargeAttribution,
+        resolveToolChargeCost,
+        toolChargeRequestSchema,
+      } = await import("@/credits/tool-charge-attribution");
       const chargeRequest = toolChargeRequestSchema.safeParse(
         validationResult.data.requestData,
+      );
+      const attribution = resolveToolChargeAttribution(
+        feature,
+        chargeRequest.data,
       );
       const deductResult = await CreditRepository.deductCreditsForFeature(
         user,
@@ -554,7 +561,8 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         logger,
         tCredits,
         locale,
-        resolveToolChargeAttribution(feature, chargeRequest.data),
+        attribution,
+        resolveToolChargeCost(attribution, endpointCredits),
       );
       if (!deductResult.success) {
         logger.error("Failed to deduct credits for endpoint", {

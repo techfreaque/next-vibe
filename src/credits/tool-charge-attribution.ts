@@ -19,7 +19,13 @@ import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { creditTransactions } from "./db";
+import {
+  CREDIT_VALUE_USD,
+  STANDARD_MARKUP_PERCENTAGE,
+} from "@/products/constants";
+import { FEATURE_COSTS } from "@/products/repository-client";
+
+import { creditTransactions, type UsageUpstreamCost } from "./db";
 import {
   TOOL_COST_PROVIDERS,
   type ToolChargeAttribution,
@@ -56,10 +62,55 @@ export function resolveSearchProviderAttribution(
 }
 
 /**
+ * Listed provider cost USD behind a billed external tool charge.
+ * Every billable tool price in FEATURE_COSTS is raw provider USD x (1 + markup).
+ */
+export function resolveToolChargeCost(
+  attribution: ToolChargeAttribution | undefined,
+  billedCredits: number,
+): UsageUpstreamCost | undefined {
+  if (!attribution || !(billedCredits > 0)) {
+    return undefined;
+  }
+  return {
+    upstreamCostUsd: 0,
+    fallbackCostUsd:
+      (billedCredits / (1 + STANDARD_MARKUP_PERCENTAGE)) * CREDIT_VALUE_USD,
+    upstreamProvider: null,
+    billingBasis: "token_price",
+  };
+}
+
+/**
+ * Provider USD cost for the pre-charged unified web-search row after knowing
+ * which search engine served it. Capped at the pre-charged credits so a pricier
+ * engine (Kagi) records its top-up delta separately in settleCharge without
+ * double-counting, while a cheaper failover engine (Mojeek/Yep) records its
+ * real lower tariff.
+ */
+export function resolveSearchReattributionCostUsd(
+  provider: SearchProviderValue,
+): number | undefined {
+  const config = SEARCH_PROVIDER_REGISTRY[provider];
+  if (!config) {
+    return undefined;
+  }
+  const coveredCredits = Math.min(
+    config.creditCost,
+    FEATURE_COSTS.BRAVE_SEARCH,
+  );
+  if (!(coveredCredits > 0)) {
+    return undefined;
+  }
+  return (coveredCredits / (1 + STANDARD_MARKUP_PERCENTAGE)) * CREDIT_VALUE_USD;
+}
+
+/**
  * The unified web search charges before it knows which provider answers (AUTO
  * fails over Brave, Mojeek, Yep, Kagi; a saved preference is not in the
  * request). After the handler succeeds, stamp the debit rows with the provider
- * that actually served the result so the ledger and finance spend follow it.
+ * that actually served the result and its listed provider cost (prorated across
+ * split packs) so the ledger and finance spend follow it.
  */
 export async function reattributeSearchCharge(input: {
   messageId: string;
@@ -69,11 +120,53 @@ export async function reattributeSearchCharge(input: {
   if (!served) {
     return;
   }
+  const fallbackCostUsd = resolveSearchReattributionCostUsd(input.usedProvider);
+  if (fallbackCostUsd === undefined) {
+    await db
+      .update(creditTransactions)
+      .set({
+        modelId: served.modelId,
+        metadata: sql`${creditTransactions.metadata} || ${JSON.stringify({ apiProvider: served.apiProvider })}::jsonb`,
+      })
+      .where(
+        and(
+          eq(creditTransactions.messageId, input.messageId),
+          eq(creditTransactions.feature, WEB_SEARCH_ALIAS),
+        ),
+      );
+    return;
+  }
+  const rows = await db
+    .select({
+      id: creditTransactions.id,
+      amount: creditTransactions.amount,
+    })
+    .from(creditTransactions)
+    .where(
+      and(
+        eq(creditTransactions.messageId, input.messageId),
+        eq(creditTransactions.feature, WEB_SEARCH_ALIAS),
+      ),
+    );
+  const totalCollected = rows.reduce(
+    (sum, row) => sum + Math.max(0, -Number(row.amount)),
+    0,
+  );
+  if (!(totalCollected > 0)) {
+    return;
+  }
+  const share = sql`(-${creditTransactions.amount} / ${totalCollected}::numeric)`;
   await db
     .update(creditTransactions)
     .set({
       modelId: served.modelId,
-      metadata: sql`${creditTransactions.metadata} || ${JSON.stringify({ apiProvider: served.apiProvider })}::jsonb`,
+      metadata: sql`${creditTransactions.metadata} || jsonb_build_object(
+        'apiProvider', ${served.apiProvider}::text,
+        'upstreamCostUsd', 0,
+        'fallbackCostUsd', ${fallbackCostUsd}::numeric * ${share},
+        'upstreamProvider', null,
+        'billingBasis', 'token_price'
+      )`,
     })
     .where(
       and(

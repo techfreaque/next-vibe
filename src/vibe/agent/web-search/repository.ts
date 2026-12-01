@@ -22,6 +22,7 @@ import { isAgentPlatform, type Platform } from "next-vibe/platforms/platforms";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
+import { resolveToolChargeCost } from "@/credits/tool-charge-attribution";
 import { FEATURE_COSTS } from "@/products/repository-client";
 
 import { chatSettings } from "../chat/settings/db";
@@ -210,7 +211,9 @@ export class WebSearchRepository {
       );
     }
 
-    const resultCount = lastResult?.success ? lastResult.data.results.length : 0;
+    const resultCount = lastResult?.success
+      ? lastResult.data.results.length
+      : 0;
     const hasAnswer =
       lastResult?.success === true && Boolean(lastResult.data.output?.trim());
     if (unsuccessfulAttempts.length > 0) {
@@ -348,14 +351,16 @@ export class WebSearchRepository {
       if (owed <= 0) {
         continue;
       }
+      const billedCredits = Math.round(owed * 100) / 100;
       const result = await CreditRepository.deductCreditsForFeature(
         user,
-        Math.round(owed * 100) / 100,
+        billedCredits,
         WEB_SEARCH_ALIAS,
         logger,
         tCredits,
         locale,
         config.creditAttribution,
+        resolveToolChargeCost(config.creditAttribution, billedCredits),
       );
       if (!result.success) {
         logger.warn("Web search settlement charge refused", {
