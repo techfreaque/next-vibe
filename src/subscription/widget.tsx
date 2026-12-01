@@ -148,6 +148,9 @@ export function SubscriptionOverviewContainer(_props: {
     if (provider === PaymentProvider.NOWPAYMENTS) {
       return t("enums.paymentProvider.nowpayments");
     }
+    if (provider === PaymentProvider.WHOP) {
+      return t("enums.paymentProvider.whop");
+    }
     return t("enums.paymentProvider.stripe");
   };
 
@@ -329,6 +332,7 @@ export function SubscriptionOverviewContainer(_props: {
               gracePeriodEndsAt={subscription.gracePeriodEndsAt}
               retryPaymentUrl={subscription.retryPaymentUrl}
               cardCountry={subscription.cardCountry}
+              switchAvailable={moveOfferLive}
               onUpdatePaymentMethod={handleManageSubscription}
             />
           )}

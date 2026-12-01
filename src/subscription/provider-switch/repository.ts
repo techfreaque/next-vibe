@@ -193,7 +193,7 @@ export class ProviderSwitchRepository {
         plan: subscription.planId,
         billingInterval: subscription.billingInterval,
         pastDue: subscription.status === SubscriptionStatus.PAST_DUE,
-        deadline: deadline ?? undefined,
+        deadline: deadline && deadline > now ? deadline : undefined,
         billingStartAt,
         firstPeriodEnd: period.periodEnd,
         carryOver: target.carryOver,

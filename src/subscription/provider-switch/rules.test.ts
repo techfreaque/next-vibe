@@ -5,6 +5,7 @@ import { OldPlanCancelMode, SwitchCarryOver } from "./enum";
 import {
   intervalMs,
   isDeferredPeriodGrant,
+  isSwitchReminderDue,
   resolveBillingStartAt,
   resolveOldPlanCancelMode,
   resolveSwitchDeadline,
@@ -19,10 +20,48 @@ const base = {
   gracePeriodEndsAt: null,
 };
 
+describe("isSwitchReminderDue", () => {
+  const active = {
+    ...base,
+    status: SubscriptionStatus.ACTIVE,
+    cancelAt: null,
+    cancelAtPeriodEnd: false,
+  };
+  const windowOpens = new Date("2026-12-12T00:00:00Z");
+
+  it("only sends during the final 72 hours before an actual renewal", () => {
+    expect(isSwitchReminderDue(active, now)).toBe(false);
+    expect(isSwitchReminderDue(active, windowOpens)).toBe(true);
+    expect(isSwitchReminderDue(active, periodEnd)).toBe(false);
+    expect(
+      isSwitchReminderDue({ ...active, cancelAt: periodEnd }, windowOpens),
+    ).toBe(false);
+    expect(
+      isSwitchReminderDue({ ...active, cancelAtPeriodEnd: true }, windowOpens),
+    ).toBe(false);
+  });
+
+  it("uses the failure variant only during a live grace period", () => {
+    const pastDue = {
+      ...active,
+      status: SubscriptionStatus.PAST_DUE,
+      gracePeriodEndsAt: windowOpens,
+    };
+    expect(isSwitchReminderDue(pastDue, now)).toBe(true);
+    expect(isSwitchReminderDue(pastDue, windowOpens)).toBe(false);
+    expect(
+      isSwitchReminderDue({ ...pastDue, gracePeriodEndsAt: null }, now),
+    ).toBe(false);
+  });
+});
+
 describe("resolveBillingStartAt", () => {
   it("starts new billing when the paid period ends", () => {
     expect(
-      resolveBillingStartAt({ ...base, status: SubscriptionStatus.ACTIVE }, now),
+      resolveBillingStartAt(
+        { ...base, status: SubscriptionStatus.ACTIVE },
+        now,
+      ),
     ).toEqual(periodEnd);
   });
 

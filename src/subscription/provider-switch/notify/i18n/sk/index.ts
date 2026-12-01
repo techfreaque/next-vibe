@@ -19,6 +19,11 @@ export const translations: typeof enTranslations = {
         label: "Skúšobný beh",
         description: "Vypíše príjemcov a vykreslí náhľad. Nič neodošle.",
       },
+      reminder: {
+        label: "Pripomienka obnovenia",
+        description:
+          "Pripomenie obnovenie v posledných 72 hodinách alebo počas ochrannej lehoty.",
+      },
       batchSize: {
         label: "Veľkosť dávky",
         description:
@@ -70,6 +75,8 @@ export const translations: typeof enTranslations = {
       noRecipients: "Už nie je komu písať.",
     },
     errors: {
+      reminderDisabled:
+        "Po kontrole testovacieho e-mailu zapni SUBSCRIPTION_SWITCH_REMINDER_EMAIL_ENABLED.",
       notLive: {
         title: "Nový poskytovateľ nebeží",
         description:

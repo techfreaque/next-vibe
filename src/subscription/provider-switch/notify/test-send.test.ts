@@ -4,13 +4,14 @@
  * provider-live gate and never writes a subscription_switch_notices row.
  */
 
-import { describe, expect, it } from "bun:test";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { describe, expect, it } from "bun:test";
 import { sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
+import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import {
@@ -62,6 +63,7 @@ describe("plan move notice subject + intro variants", () => {
 
 describe("plan move notice testRecipient", () => {
   it("sends the real mail to one address, ignores the gate, writes no notice row", async () => {
+    await pgliteReady;
     // The switch provider is not live in tests: a real run would be refused.
     expect(getActiveSwitchTarget()).toBeNull();
     const before = await noticeCount();

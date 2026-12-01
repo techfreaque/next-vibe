@@ -19,6 +19,11 @@ export const translations: typeof enTranslations = {
         label: "Próbny przebieg",
         description: "Wypisz odbiorców i wyrenderuj podgląd. Nic nie wysyła.",
       },
+      reminder: {
+        label: "Przypomnienie o odnowieniu",
+        description:
+          "Wysyła przypomnienie do 72 godzin przed odnowieniem lub w okresie karencji.",
+      },
       batchSize: {
         label: "Rozmiar partii",
         description:
@@ -70,6 +75,8 @@ export const translations: typeof enTranslations = {
       noRecipients: "Nie ma już do kogo wysłać.",
     },
     errors: {
+      reminderDisabled:
+        "Po sprawdzeniu wiadomości testowej włącz SUBSCRIPTION_SWITCH_REMINDER_EMAIL_ENABLED.",
       notLive: {
         title: "Nowy operator nie działa",
         description:

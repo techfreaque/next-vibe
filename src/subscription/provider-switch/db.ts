@@ -76,6 +76,10 @@ export const subscriptionSwitchNotices = pgTable(
       .default(SwitchNoticeStatus.SENDING),
     error: text("error"),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    reminderStatus: text("reminder_status", { enum: SwitchNoticeStatusDB }),
+    reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+    pastDueStatus: text("past_due_status", { enum: SwitchNoticeStatusDB }),
+    pastDueSentAt: timestamp("past_due_sent_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

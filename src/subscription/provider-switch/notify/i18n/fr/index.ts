@@ -20,6 +20,11 @@ export const translations: typeof enTranslations = {
         description:
           "Liste les destinataires et génère un aperçu. N'envoie rien.",
       },
+      reminder: {
+        label: "Rappel de renouvellement",
+        description:
+          "Relance dans les 72 heures avant le renouvellement ou pendant le délai de paiement.",
+      },
       batchSize: {
         label: "Taille du lot",
         description:
@@ -72,6 +77,8 @@ export const translations: typeof enTranslations = {
       noRecipients: "Plus personne à contacter.",
     },
     errors: {
+      reminderDisabled:
+        "Activez SUBSCRIPTION_SWITCH_REMINDER_EMAIL_ENABLED après avoir vérifié le mail de test.",
       notLive: {
         title: "Nouveau prestataire inactif",
         description:

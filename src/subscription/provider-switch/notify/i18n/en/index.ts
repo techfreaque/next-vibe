@@ -17,6 +17,11 @@ export const translations = {
         label: "Dry run",
         description: "List recipients and render a preview. Sends nothing.",
       },
+      reminder: {
+        label: "Renewal reminder",
+        description:
+          "Follow up within 72 hours of renewal or during payment grace.",
+      },
       batchSize: {
         label: "Batch size",
         description:
@@ -67,6 +72,8 @@ export const translations = {
       noRecipients: "Nobody left to mail.",
     },
     errors: {
+      reminderDisabled:
+        "Enable SUBSCRIPTION_SWITCH_REMINDER_EMAIL_ENABLED after reviewing the test email.",
       notLive: {
         title: "New provider not live",
         description:

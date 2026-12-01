@@ -30,4 +30,11 @@ export const {
       "Set to true once the switch provider takes live payments. Gates the switch card on the subscription page and the subscription-provider-switch-notify mail.",
     commented: true,
   },
+  SUBSCRIPTION_SWITCH_REMINDER_EMAIL_ENABLED: {
+    schema: z.enum(["true", "false"]).optional().default("false"),
+    example: "false",
+    comment:
+      "Allow the renewal reminder and paused-Stripe past-due switch mail after approving a test send.",
+    commented: true,
+  },
 });

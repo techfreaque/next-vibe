@@ -5,7 +5,7 @@
 
 import "server-only";
 
-import { and, desc, eq, isNull, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, lte, ne, or, sql } from "drizzle-orm";
 import {
   type CountryLanguage,
   defaultLocale,
@@ -43,6 +43,7 @@ import {
 } from "../payment/checkout/unpaid";
 import { paymentTransactions } from "../payment/db";
 import { PaymentProvider, type PaymentProviderValue } from "../payment/enum";
+import { paymentEnv } from "../payment/env";
 import { getPaymentProvider } from "../payment/providers";
 import {
   checkCheckoutProviderAvailable,
@@ -109,6 +110,19 @@ interface CardPaymentHint {
   cardCountry: string | null;
   /** A 3DS/OTP step failed and no payment succeeded after it. */
   recentCardAuthFailure: boolean;
+}
+
+function keepsPausedStripeGrace(
+  subscription: Subscription,
+  cancellationReason: string | null | undefined,
+): boolean {
+  return (
+    paymentEnv.STRIPE_CHECKOUT_PAUSED === "true" &&
+    subscription.provider === PaymentProvider.STRIPE &&
+    subscription.status === SubscriptionStatus.PAST_DUE &&
+    cancellationReason === "payment_failed" &&
+    (subscription.gracePeriodEndsAt?.getTime() ?? 0) > Date.now()
+  );
 }
 
 /**
@@ -577,7 +591,16 @@ export class SubscriptionRepository {
                 currentPeriodEnd * 1000 !==
                   subscription.currentPeriodEnd.getTime();
 
-              if (newStatus !== subscription.status || periodChanged) {
+              const keepsGrace =
+                newStatus === SubscriptionStatus.CANCELED &&
+                keepsPausedStripeGrace(
+                  subscription,
+                  stripeResponse.cancellation_details?.reason,
+                );
+              if (
+                !keepsGrace &&
+                (newStatus !== subscription.status || periodChanged)
+              ) {
                 logger.info("Auto-syncing subscription from Stripe", {
                   userId,
                   oldStatus: subscription.status,
@@ -2074,39 +2097,32 @@ export class SubscriptionRepository {
         return;
       }
 
-      // Set grace period only on first failure (don't reset on Stripe retries)
-      const GRACE_PERIOD_DAYS = 7;
+      // Use the row's first failure even when two webhook retries race.
       const now = new Date();
-      const isFirstFailure = !subscription.paymentFailedAt;
-
-      const gracePeriodEndsAt = isFirstFailure
-        ? new Date(now.getTime() + GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000)
-        : subscription.gracePeriodEndsAt;
-
-      await db
+      const [updated] = await db
         .update(subscriptions)
         .set({
           status: SubscriptionStatus.PAST_DUE,
-          paymentFailedAt: subscription.paymentFailedAt ?? now,
-          gracePeriodEndsAt,
+          paymentFailedAt: sql`coalesce(${subscriptions.paymentFailedAt}, ${now.toISOString()}::timestamptz)`,
+          gracePeriodEndsAt: sql`coalesce(${subscriptions.gracePeriodEndsAt}, coalesce(${subscriptions.paymentFailedAt}, ${now.toISOString()}::timestamptz) + INTERVAL '168 hours')`,
           updatedAt: now,
         })
         .where(
           and(
             eq(subscriptions.providerSubscriptionId, subscriptionId),
+            ne(subscriptions.status, SubscriptionStatus.CANCELED),
             sql`not exists(select 1 from ${paymentTransactions} where ${paymentTransactions.providerInvoiceId} = ${invoiceId})`,
           ),
-        );
+        )
+        .returning({ gracePeriodEndsAt: subscriptions.gracePeriodEndsAt });
 
-      logger.info("Set subscription to PAST_DUE with grace period", {
-        subscriptionId,
-        userId: subscription.userId,
-        gracePeriodEndsAt: gracePeriodEndsAt?.toISOString(),
-        isFirstFailure,
-        gracePeriodDays: GRACE_PERIOD_DAYS,
-      });
-
-      // Existing credits remain available under the grace-period rules.
+      if (updated) {
+        logger.info("Set subscription to PAST_DUE with grace period", {
+          subscriptionId,
+          userId: subscription.userId,
+          gracePeriodEndsAt: updated.gracePeriodEndsAt?.toISOString(),
+        });
+      }
     } catch (error) {
       logger.error("Failed to process invoice payment failure", {
         error: parseError(error),
@@ -2145,6 +2161,10 @@ export class SubscriptionRepository {
         logger.error("Subscription not found for cancellation", {
           subscriptionId,
         });
+        return;
+      }
+
+      if (keepsPausedStripeGrace(subscription, cancellation?.reason)) {
         return;
       }
 
@@ -2333,6 +2353,15 @@ export class SubscriptionRepository {
 
       const status =
         SubscriptionRepository.STRIPE_STATUS_MAP[fullSubscription.status];
+      if (
+        status === SubscriptionStatus.CANCELED &&
+        keepsPausedStripeGrace(
+          subscription,
+          fullSubscription.cancellation_details?.reason,
+        )
+      ) {
+        return;
+      }
 
       // Check if period changed (renewal detected)
       const { currentPeriodStart, currentPeriodEnd } =

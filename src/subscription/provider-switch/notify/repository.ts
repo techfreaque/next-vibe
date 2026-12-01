@@ -1,12 +1,11 @@
 /**
  * Plan Move Notice Repository
  *
- * One-time mail to every user whose plan still bills on the paused card
- * processor (active, trialing, past due, cancel at period end). Guarantees:
+ * Initial mail, one renewal reminder and one past-due notice per move.
  * - Refused (CONFLICT) unless the switch provider is configured, enabled and
  *   ready, so it cannot go out before the switch page works. Dry run always
  *   works and sends nothing.
- * - Exactly once per user: a subscription_switch_notices row (unique user_id)
+ * - At most once per user and round: a subscription_switch_notices row
  *   is claimed BEFORE the send. A crash mid-send leaves SENDING, which is
  *   never retried (at most once beats twice). Only FAILED rows retry.
  * - Paced: each run sends at most min(batchSize, hourlyCap minus all
@@ -18,7 +17,7 @@
 import "server-only";
 
 import { render } from "@react-email/render";
-import { and, eq, gte, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatSimpleDate } from "next-vibe/core/i18n/core/localization-utils";
@@ -55,8 +54,10 @@ import { scopedTranslation as subscriptionScopedTranslation } from "../../i18n";
 import { PROVIDER_SWITCH_ANCHOR } from "../anchor";
 import { subscriptionSwitchNotices } from "../db";
 import { SwitchNoticeStatus } from "../enum";
+import { providerSwitchEnv } from "../env";
 import {
   intervalMs,
+  isSwitchReminderDue,
   resolveSwitchDeadline,
   SWITCHABLE_STATUSES,
 } from "../rules";
@@ -85,6 +86,7 @@ interface NoticeRecipient {
   billingInterval: typeof BillingIntervalValue;
   subscriptionId: string;
   deadline: Date | null;
+  reminderDue: boolean;
 }
 
 /** Links and labels of one recipient's mail, in their own locale. */
@@ -125,7 +127,7 @@ export function buildNoticeProps(
 
 export class PlanMoveNoticeRepository {
   /** Card subscribers still billing on the paused processor. */
-  static async listRecipients(): Promise<NoticeRecipient[]> {
+  static async listRecipients(now = new Date()): Promise<NoticeRecipient[]> {
     const rows = await db
       .select({
         userId: subscriptions.userId,
@@ -139,6 +141,8 @@ export class PlanMoveNoticeRepository {
         currentPeriodEnd: subscriptions.currentPeriodEnd,
         trialEnd: subscriptions.trialEnd,
         gracePeriodEndsAt: subscriptions.gracePeriodEndsAt,
+        cancelAt: subscriptions.cancelAt,
+        cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
       })
       .from(subscriptions)
       .innerJoin(users, eq(users.id, subscriptions.userId))
@@ -168,6 +172,7 @@ export class PlanMoveNoticeRepository {
         billingInterval: row.billingInterval,
         subscriptionId: row.subscriptionId,
         deadline: resolveSwitchDeadline(row),
+        reminderDue: isSwitchReminderDue(row, now),
       });
     }
     return recipients;
@@ -180,6 +185,7 @@ export class PlanMoveNoticeRepository {
   ): Promise<ResponseType<PlanMoveNoticePostResponseOutput>> {
     try {
       const target = getActiveSwitchTarget();
+      const reminder = data.reminder === true;
       if (data.testRecipient) {
         return await PlanMoveNoticeRepository.sendTest(
           {
@@ -197,26 +203,65 @@ export class PlanMoveNoticeRepository {
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
+      if (
+        !data.dryRun &&
+        reminder &&
+        providerSwitchEnv.SUBSCRIPTION_SWITCH_REMINDER_EMAIL_ENABLED !== "true"
+      ) {
+        return fail({
+          message: t("post.errors.reminderDisabled"),
+          errorType: ErrorResponseTypes.CONFLICT,
+        });
+      }
 
-      const recipients = await PlanMoveNoticeRepository.listRecipients();
+      const all = await PlanMoveNoticeRepository.listRecipients();
       const notices =
-        recipients.length === 0
+        all.length === 0
           ? []
           : await db
               .select({
                 userId: subscriptionSwitchNotices.userId,
+                subscriptionId: subscriptionSwitchNotices.subscriptionId,
                 status: subscriptionSwitchNotices.status,
+                reminderStatus: subscriptionSwitchNotices.reminderStatus,
+                pastDueStatus: subscriptionSwitchNotices.pastDueStatus,
               })
               .from(subscriptionSwitchNotices)
               .where(
                 inArray(
                   subscriptionSwitchNotices.userId,
-                  recipients.map((r) => r.userId),
+                  all.map((r) => r.userId),
                 ),
               );
+      const initialSent = new Map(
+        notices
+          .filter((n) => n.status === SwitchNoticeStatus.SENT)
+          .map((n) => [n.userId, n.subscriptionId]),
+      );
+      const recipients = reminder
+        ? all.filter(
+            (r) =>
+              r.reminderDue && initialSent.get(r.userId) === r.subscriptionId,
+          )
+        : all;
+      const recipientsById = new Map(recipients.map((r) => [r.userId, r]));
       const done = new Set(
         notices
-          .filter((n) => n.status !== SwitchNoticeStatus.FAILED)
+          .filter((n) => {
+            const recipient = recipientsById.get(n.userId);
+            if (!recipient) {
+              return false;
+            }
+            const status = !reminder
+              ? n.status
+              : recipient.status === SubscriptionStatus.PAST_DUE
+                ? n.pastDueStatus
+                : n.reminderStatus;
+            return (
+              status === SwitchNoticeStatus.SENT ||
+              status === SwitchNoticeStatus.SENDING
+            );
+          })
           .map((n) => n.userId),
       );
       // Never promise a one-click move the switch page cannot deliver: plans
@@ -285,6 +330,7 @@ export class PlanMoveNoticeRepository {
             recipient,
             appUrl,
             logger,
+            reminder,
           );
           if (ok === "sent") {
             sent++;
@@ -393,6 +439,7 @@ export class PlanMoveNoticeRepository {
         locale: params.locale,
         leadId: params.leadId,
         accountOverride,
+        singleAttempt: { fromEmail: "hi@unbottled.ai" },
       },
       logger,
       params.locale,
@@ -495,28 +542,32 @@ export class PlanMoveNoticeRepository {
     recipient: NoticeRecipient,
     appUrl: string,
     logger: EndpointLogger,
+    reminder: boolean,
   ): Promise<"sent" | "failed" | "skipped"> {
     const now = new Date();
-    const [claimed] = await db
-      .insert(subscriptionSwitchNotices)
-      .values({
-        userId: recipient.userId,
-        subscriptionId: recipient.subscriptionId,
-        status: SwitchNoticeStatus.SENDING,
-      })
-      .onConflictDoUpdate({
-        target: subscriptionSwitchNotices.userId,
-        set: {
-          status: SwitchNoticeStatus.SENDING,
-          error: null,
-          updatedAt: now,
-        },
-        setWhere: eq(
-          subscriptionSwitchNotices.status,
-          SwitchNoticeStatus.FAILED,
-        ),
-      })
-      .returning({ id: subscriptionSwitchNotices.id });
+    const pastDue = recipient.status === SubscriptionStatus.PAST_DUE;
+    const [claimed] = reminder
+      ? await PlanMoveNoticeRepository.claimReminder(recipient, now)
+      : await db
+          .insert(subscriptionSwitchNotices)
+          .values({
+            userId: recipient.userId,
+            subscriptionId: recipient.subscriptionId,
+            status: SwitchNoticeStatus.SENDING,
+          })
+          .onConflictDoUpdate({
+            target: subscriptionSwitchNotices.userId,
+            set: {
+              status: SwitchNoticeStatus.SENDING,
+              error: null,
+              updatedAt: now,
+            },
+            setWhere: eq(
+              subscriptionSwitchNotices.status,
+              SwitchNoticeStatus.FAILED,
+            ),
+          })
+          .returning({ id: subscriptionSwitchNotices.id });
     if (!claimed) {
       return "skipped";
     }
@@ -550,13 +601,33 @@ export class PlanMoveNoticeRepository {
     await db
       .update(subscriptionSwitchNotices)
       .set(
-        error
-          ? { status: SwitchNoticeStatus.FAILED, error, updatedAt: new Date() }
-          : {
-              status: SwitchNoticeStatus.SENT,
-              sentAt: new Date(),
-              updatedAt: new Date(),
-            },
+        reminder
+          ? pastDue
+            ? {
+                pastDueStatus: error
+                  ? SwitchNoticeStatus.FAILED
+                  : SwitchNoticeStatus.SENT,
+                pastDueSentAt: error ? null : new Date(),
+                updatedAt: new Date(),
+              }
+            : {
+                reminderStatus: error
+                  ? SwitchNoticeStatus.FAILED
+                  : SwitchNoticeStatus.SENT,
+                reminderSentAt: error ? null : new Date(),
+                updatedAt: new Date(),
+              }
+          : error
+            ? {
+                status: SwitchNoticeStatus.FAILED,
+                error,
+                updatedAt: new Date(),
+              }
+            : {
+                status: SwitchNoticeStatus.SENT,
+                sentAt: new Date(),
+                updatedAt: new Date(),
+              },
       )
       .where(eq(subscriptionSwitchNotices.id, claimed.id));
 
@@ -568,5 +639,60 @@ export class PlanMoveNoticeRepository {
       return "failed";
     }
     return "sent";
+  }
+
+  /** Recheck plan status, cancellation and deadline against current state. */
+  private static async claimReminder(
+    recipient: NoticeRecipient,
+    now: Date,
+  ): Promise<{ id: string }[]> {
+    return db.transaction(async (tx) => {
+      const [current] = await tx
+        .select()
+        .from(subscriptions)
+        .where(
+          and(
+            eq(subscriptions.userId, recipient.userId),
+            eq(subscriptions.provider, PaymentProvider.STRIPE),
+            eq(subscriptions.providerSubscriptionId, recipient.subscriptionId),
+          ),
+        )
+        .for("update")
+        .limit(1);
+      if (
+        !current ||
+        current.status !== recipient.status ||
+        current.planId !== recipient.planId ||
+        current.billingInterval !== recipient.billingInterval ||
+        resolveSwitchDeadline(current)?.getTime() !==
+          recipient.deadline?.getTime() ||
+        !isSwitchReminderDue(current, now)
+      ) {
+        return [];
+      }
+      const pastDue = current.status === SubscriptionStatus.PAST_DUE;
+      const status = pastDue
+        ? subscriptionSwitchNotices.pastDueStatus
+        : subscriptionSwitchNotices.reminderStatus;
+      return tx
+        .update(subscriptionSwitchNotices)
+        .set(
+          pastDue
+            ? { pastDueStatus: SwitchNoticeStatus.SENDING, updatedAt: now }
+            : { reminderStatus: SwitchNoticeStatus.SENDING, updatedAt: now },
+        )
+        .where(
+          and(
+            eq(subscriptionSwitchNotices.userId, recipient.userId),
+            eq(
+              subscriptionSwitchNotices.subscriptionId,
+              recipient.subscriptionId,
+            ),
+            eq(subscriptionSwitchNotices.status, SwitchNoticeStatus.SENT),
+            or(isNull(status), eq(status, SwitchNoticeStatus.FAILED)),
+          ),
+        )
+        .returning({ id: subscriptionSwitchNotices.id });
+    });
   }
 }

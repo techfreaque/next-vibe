@@ -1,57 +1,86 @@
 import { expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import type { JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { PaymentProvider } from "@/payment/enum";
-import { BillingInterval, SubscriptionPlan, SubscriptionStatus } from "@/subscription/enum";
+import {
+  BillingInterval,
+  SubscriptionPlan,
+  SubscriptionStatus,
+} from "@/subscription/enum";
+import type { useProviderSwitchOfferLive } from "@/subscription/provider-switch/hooks";
+
+import type { SubscriptionStatusCard as StatusCard } from "./subscription-status-card";
 
 void mock.module("@/payment/portal/hooks", () => ({
-  useCustomerPortal: () => ({}),
+  useCustomerPortal: (): Record<string, never> => ({}),
 }));
 
 let switchOfferLive = false;
 const switchCalls: boolean[] = [];
 void mock.module("@/subscription/provider-switch/hooks", () => ({
-  useProviderSwitchOfferLive: (_logger: unknown, _user: unknown, enabled: boolean) => {
+  useProviderSwitchOfferLive: (
+    ...[, , enabled]: Parameters<typeof useProviderSwitchOfferLive>
+  ): boolean => {
     switchCalls.push(enabled);
     return enabled && switchOfferLive;
   },
 }));
 void mock.module("next-vibe/unified-ui/renderers/web/EndpointsPage", () => ({
-  EndpointsPage: () => <div data-testid="move-plan-card" />,
+  EndpointsPage: (): JSX.Element => <div data-testid="move-plan-card" />,
 }));
+
+function renderActivePlan(
+  SubscriptionStatusCard: typeof StatusCard,
+  provider: typeof PaymentProvider.STRIPE | typeof PaymentProvider.WHOP,
+): string {
+  return renderToStaticMarkup(
+    <SubscriptionStatusCard
+      locale={defaultLocale}
+      user={{
+        id: "fixture-user",
+        leadId: "fixture-lead",
+        roles: [],
+        isPublic: false,
+      }}
+      logger={createEndpointLogger(false, defaultLocale)}
+      initialSubscription={{
+        hasSubscription: true,
+        status: SubscriptionStatus.ACTIVE,
+        billingInterval: BillingInterval.MONTHLY,
+        plan: SubscriptionPlan.SUBSCRIPTION,
+        provider,
+      }}
+    />,
+  );
+}
 
 it("mounts the move-plan card for Stripe plans and puts it before the Stripe portal", async () => {
   const { SubscriptionStatusCard } = await import("./subscription-status-card");
-  const { scopedTranslation } = await import("@/subscription/provider-switch/i18n");
+  const { scopedTranslation } =
+    await import("@/subscription/provider-switch/i18n");
   const { t } = scopedTranslation.scopedT(defaultLocale);
-  const render = (provider: typeof PaymentProvider.STRIPE | typeof PaymentProvider.WHOP): string =>
-    renderToStaticMarkup(
-      <SubscriptionStatusCard
-        locale={defaultLocale}
-        user={{ id: "fixture-user", leadId: "fixture-lead", roles: [], isPublic: false }}
-        logger={createEndpointLogger(false, defaultLocale)}
-        initialSubscription={{
-          hasSubscription: true,
-          status: SubscriptionStatus.ACTIVE,
-          billingInterval: BillingInterval.MONTHLY,
-          plan: SubscriptionPlan.SUBSCRIPTION,
-          provider,
-        }}
-      />,
-    );
   switchOfferLive = true;
-  const stripe = render(PaymentProvider.STRIPE);
+  const stripe = renderActivePlan(
+    SubscriptionStatusCard,
+    PaymentProvider.STRIPE,
+  );
   expect(stripe).toContain('data-testid="move-plan-card"');
-  expect(stripe.indexOf("move-plan-card")).toBeLessThan(stripe.indexOf(t("manage.cancelOld")));
+  expect(stripe.indexOf("move-plan-card")).toBeLessThan(
+    stripe.indexOf(t("manage.cancelOld")),
+  );
   expect(stripe).toContain(t("manage.moveFirst"));
-  const whop = render(PaymentProvider.WHOP);
+  const whop = renderActivePlan(SubscriptionStatusCard, PaymentProvider.WHOP);
   expect(whop).not.toContain("move-plan-card");
   expect(whop).not.toContain(t("manage.cancelOld"));
   expect(switchCalls.at(-1)).toBe(false);
   switchOfferLive = false;
-  const noOffer = render(PaymentProvider.STRIPE);
+  const noOffer = renderActivePlan(
+    SubscriptionStatusCard,
+    PaymentProvider.STRIPE,
+  );
   expect(noOffer).not.toContain(t("manage.cancelOld"));
 });
 
@@ -61,7 +90,12 @@ it("renders plan management as a non-submit action inside the checkout form", as
     <form>
       <SubscriptionStatusCard
         locale={defaultLocale}
-        user={{ id: "fixture-user", leadId: "fixture-lead", roles: [], isPublic: false }}
+        user={{
+          id: "fixture-user",
+          leadId: "fixture-lead",
+          roles: [],
+          isPublic: false,
+        }}
         logger={createEndpointLogger(false, defaultLocale)}
         initialSubscription={{
           hasSubscription: true,
@@ -85,7 +119,12 @@ it("shows the past-due notice with retry, pack and crypto paths", async () => {
   const markup = renderToStaticMarkup(
     <SubscriptionStatusCard
       locale={defaultLocale}
-      user={{ id: "fixture-user", leadId: "fixture-lead", roles: [], isPublic: false }}
+      user={{
+        id: "fixture-user",
+        leadId: "fixture-lead",
+        roles: [],
+        isPublic: false,
+      }}
       logger={createEndpointLogger(false, defaultLocale)}
       initialSubscription={{
         hasSubscription: true,
@@ -111,14 +150,37 @@ it("shows the past-due notice with retry, pack and crypto paths", async () => {
   }
 });
 
+it("links a past-due Stripe subscriber to the live switch card", async () => {
+  const { SubscriptionPastDueNotice } =
+    await import("@/subscription/past-due-notice");
+  const { scopedTranslation } = await import("@/subscription/i18n");
+  const { t } = scopedTranslation.scopedT(defaultLocale);
+  const markup = renderToStaticMarkup(
+    <SubscriptionPastDueNotice
+      locale={defaultLocale}
+      gracePeriodEndsAt={undefined}
+      retryPaymentUrl="https://invoice.stripe.com/i/fixture"
+      cardCountry="IN"
+      switchAvailable
+      onUpdatePaymentMethod={() => undefined}
+    />,
+  );
+  expect(markup).toContain('href="#move-plan"');
+  expect(markup).not.toContain(t("pastDue.retry"));
+});
+
 it("shows the Indian e-mandate line only for Indian cards", async () => {
-  const { SubscriptionPastDueNotice } = await import("@/subscription/past-due-notice");
+  const { SubscriptionPastDueNotice } =
+    await import("@/subscription/past-due-notice");
   const { CheckoutCardTip } = await import("@/subscription/checkout-card-tip");
   const { scopedTranslation } = await import("@/subscription/i18n");
   const { t } = scopedTranslation.scopedT(defaultLocale);
-  const escape = (text: string): string => text.replaceAll("'", "&#x27;");
-  const notice = (cardCountry: string | undefined): string =>
-    renderToStaticMarkup(
+  const indiaMandate = t("pastDue.indiaMandate").replaceAll("'", "&#x27;");
+  const reason = t("pastDue.reason").replaceAll("'", "&#x27;");
+  const indiaTip = t("checkoutTip.india").replaceAll("'", "&#x27;");
+  const checkoutTip = t("checkoutTip.body").replaceAll("'", "&#x27;");
+  for (const cardCountry of ["SG", undefined]) {
+    const markup = renderToStaticMarkup(
       <SubscriptionPastDueNotice
         locale={defaultLocale}
         gracePeriodEndsAt={undefined}
@@ -127,23 +189,37 @@ it("shows the Indian e-mandate line only for Indian cards", async () => {
         onUpdatePaymentMethod={() => undefined}
       />,
     );
-  expect(notice("SG")).not.toContain(escape(t("pastDue.indiaMandate")));
-  expect(notice(undefined)).toContain(escape(t("pastDue.reason")));
-  const tip = (cardCountry: string | undefined): string =>
-    renderToStaticMarkup(
+    expect(markup).not.toContain(indiaMandate);
+    expect(markup).toContain(reason);
+  }
+  for (const cardCountry of ["IN", "DE"]) {
+    const markup = renderToStaticMarkup(
       <CheckoutCardTip locale={defaultLocale} cardCountry={cardCountry} />,
     );
-  expect(tip("IN")).toContain(escape(t("checkoutTip.india")));
-  expect(tip("DE")).not.toContain(escape(t("checkoutTip.india")));
-  expect(tip("DE")).toContain(escape(t("checkoutTip.body")));
+    if (cardCountry === "IN") {
+      expect(markup).toContain(indiaTip);
+    } else {
+      expect(markup).not.toContain(indiaTip);
+      expect(markup).toContain(checkoutTip);
+    }
+  }
 });
 
 it("renders the past-due notice and checkout tip in every locale without English fallback", async () => {
-  const { SubscriptionPastDueNotice } = await import("@/subscription/past-due-notice");
+  const { SubscriptionPastDueNotice } =
+    await import("@/subscription/past-due-notice");
   const { CheckoutCardTip } = await import("@/subscription/checkout-card-tip");
   const { scopedTranslation } = await import("@/subscription/i18n");
   const { t: enT } = scopedTranslation.scopedT(defaultLocale);
-  const locales = ["de-DE", "pl-PL", "fr-FR", "it-IT", "es-ES", "sk-SK", "hi-IN"] as const;
+  const locales = [
+    "de-DE",
+    "pl-PL",
+    "fr-FR",
+    "it-IT",
+    "es-ES",
+    "sk-SK",
+    "hi-IN",
+  ] as const;
   const keys = [
     "pastDue.title",
     "pastDue.reason",
@@ -171,7 +247,10 @@ it("renders the past-due notice and checkout tip in every locale without English
           cardCountry="IN"
           onUpdatePaymentMethod={() => undefined}
         />,
-      ) + renderToStaticMarkup(<CheckoutCardTip locale={locale} cardCountry="IN" />);
+      ) +
+      renderToStaticMarkup(
+        <CheckoutCardTip locale={locale} cardCountry="IN" />,
+      );
     expect(markup).not.toContain(enT("pastDue.retry"));
     expect(markup).not.toContain("{{date}}");
     // Western digits only (Hindi copy included).

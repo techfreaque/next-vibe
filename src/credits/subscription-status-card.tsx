@@ -108,6 +108,9 @@ export function SubscriptionStatusCard({
     if (provider === PaymentProvider.NOWPAYMENTS) {
       return paymentT(PaymentProvider.NOWPAYMENTS);
     }
+    if (provider === PaymentProvider.WHOP) {
+      return paymentT(PaymentProvider.WHOP);
+    }
     return paymentT(PaymentProvider.STRIPE);
   };
 
@@ -299,6 +302,7 @@ export function SubscriptionStatusCard({
               gracePeriodEndsAt={initialSubscription.gracePeriodEndsAt}
               retryPaymentUrl={initialSubscription.retryPaymentUrl}
               cardCountry={initialSubscription.cardCountry}
+              switchAvailable={moveOfferLive}
               onUpdatePaymentMethod={handleManageSubscription}
             />
           )}

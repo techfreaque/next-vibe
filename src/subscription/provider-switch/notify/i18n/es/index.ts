@@ -20,6 +20,11 @@ export const translations: typeof enTranslations = {
         description:
           "Lista destinatarios y genera una vista previa. No envía nada.",
       },
+      reminder: {
+        label: "Recordatorio de renovación",
+        description:
+          "Envía un recordatorio en las 72 horas previas a la renovación o durante el periodo de gracia.",
+      },
       batchSize: {
         label: "Tamaño del lote",
         description:
@@ -71,6 +76,8 @@ export const translations: typeof enTranslations = {
       noRecipients: "No queda nadie por avisar.",
     },
     errors: {
+      reminderDisabled:
+        "Activa SUBSCRIPTION_SWITCH_REMINDER_EMAIL_ENABLED tras revisar el correo de prueba.",
       notLive: {
         title: "Nuevo proveedor no activo",
         description:

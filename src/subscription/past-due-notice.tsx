@@ -13,6 +13,8 @@ import { assignUrl } from "next-vibe/ui/lib/location";
 import type { JSX } from "react";
 
 import { scopedTranslation } from "./i18n";
+import { PROVIDER_SWITCH_ANCHOR } from "./provider-switch/anchor";
+import { scopedTranslation as switchScopedTranslation } from "./provider-switch/i18n";
 
 interface SubscriptionPastDueNoticeProps {
   locale: CountryLanguage;
@@ -22,6 +24,7 @@ interface SubscriptionPastDueNoticeProps {
   retryPaymentUrl: string | undefined;
   /** ISO country of the card on file (from Stripe, not IP). */
   cardCountry: string | undefined;
+  switchAvailable?: boolean;
   /** Fallback when no open invoice page is known: the provider's billing portal. */
   onUpdatePaymentMethod: () => void | Promise<void>;
 }
@@ -37,9 +40,11 @@ export function SubscriptionPastDueNotice({
   gracePeriodEndsAt,
   retryPaymentUrl,
   cardCountry,
+  switchAvailable,
   onUpdatePaymentMethod,
 }: SubscriptionPastDueNoticeProps): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
+  const { t: switchT } = switchScopedTranslation.scopedT(locale);
   const buyPath = `/${locale}/subscription/buy`;
 
   const handleRetry = async (): Promise<void> => {
@@ -63,22 +68,36 @@ export function SubscriptionPastDueNotice({
               })}
             </Div>
           )}
-          <Div className="text-muted-foreground">{t("pastDue.reason")}</Div>
-          {cardCountry === "IN" && (
+          <Div className="text-muted-foreground">
+            {switchAvailable ? switchT("widget.pastDue") : t("pastDue.reason")}
+          </Div>
+          {!switchAvailable && cardCountry === "IN" && (
             <Div className="text-muted-foreground">
               {t("pastDue.indiaMandate")}
             </Div>
           )}
           <Div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <Button
-              type="button"
-              onClick={handleRetry}
-              size="sm"
-              className="h-auto min-h-9 whitespace-normal"
-            >
-              <RefreshCw className="h-4 w-4 mr-2" />
-              {t("pastDue.retry")}
-            </Button>
+            {switchAvailable ? (
+              <Button
+                asChild
+                size="sm"
+                className="h-auto min-h-9 whitespace-normal"
+              >
+                <Link href={`#${PROVIDER_SWITCH_ANCHOR}`}>
+                  {switchT("widget.cta")}
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                onClick={handleRetry}
+                size="sm"
+                className="h-auto min-h-9 whitespace-normal"
+              >
+                <RefreshCw className="h-4 w-4 mr-2" />
+                {t("pastDue.retry")}
+              </Button>
+            )}
             <Button
               asChild
               variant="outline"

@@ -14,7 +14,7 @@
 
 import "server-only";
 
-import { and, eq, gt, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -22,6 +22,8 @@ import { db } from "next-vibe/database";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { PaymentProvider } from "@/payment/enum";
+import { paymentEnv } from "@/payment/env";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
 
@@ -59,6 +61,11 @@ export async function sendPaymentFailedNotices(opts: {
     .where(
       and(
         eq(subscriptions.status, SubscriptionStatus.PAST_DUE),
+        // The switch notice owns paused Stripe dunning. This template tells
+        // customers to retry the old charge and would duplicate that notice.
+        paymentEnv.STRIPE_CHECKOUT_PAUSED === "true"
+          ? ne(subscriptions.provider, PaymentProvider.STRIPE)
+          : undefined,
         isNotNull(subscriptions.paymentFailedAt),
         gt(subscriptions.gracePeriodEndsAt, opts.now),
         onlyEmails

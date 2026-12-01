@@ -19,6 +19,11 @@ export const translations: typeof enTranslations = {
         label: "ड्राई रन",
         description: "रिसीवर की लिस्ट और प्रीव्यू दिखाएं। कुछ भी नहीं भेजता।",
       },
+      reminder: {
+        label: "नवीनीकरण की याद",
+        description:
+          "नवीनीकरण से 72 घंटे पहले या भुगतान की मोहलत के दौरान याद दिलाएँ।",
+      },
       batchSize: {
         label: "बैच साइज़",
         description: "इस रन में ज़्यादा से ज़्यादा कितने ईमेल जाएं (घंटे के बजट से भी सीमित)",
@@ -68,6 +73,8 @@ export const translations: typeof enTranslations = {
       noRecipients: "अब किसी को भेजना बाकी नहीं।",
     },
     errors: {
+      reminderDisabled:
+        "टेस्ट ईमेल देखने के बाद SUBSCRIPTION_SWITCH_REMINDER_EMAIL_ENABLED चालू करें।",
       notLive: {
         title: "नया प्रोवाइडर लाइव नहीं",
         description:

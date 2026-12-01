@@ -20,6 +20,11 @@ export const translations: typeof enTranslations = {
         description:
           "Empfänger auflisten und Vorschau rendern. Es wird nichts gesendet.",
       },
+      reminder: {
+        label: "Erinnerung zur Verlängerung",
+        description:
+          "Erinnert in den letzten 72 Stunden vor der Verlängerung oder während der Zahlungsfrist.",
+      },
       batchSize: {
         label: "Batchgröße",
         description:
@@ -72,6 +77,8 @@ export const translations: typeof enTranslations = {
       noRecipients: "Niemand mehr anzuschreiben.",
     },
     errors: {
+      reminderDisabled:
+        "Aktiviere SUBSCRIPTION_SWITCH_REMINDER_EMAIL_ENABLED nach Prüfung der Testmail.",
       notLive: {
         title: "Neuer Anbieter nicht live",
         description:

@@ -170,6 +170,10 @@ export function PlanMoveNoticeWidget({
         fieldName="dryRun"
         field={withValue(children.dryRun, undefined, null)}
       />
+      <BooleanFieldWidget
+        fieldName="reminder"
+        field={withValue(children.reminder, undefined, null)}
+      />
     </AdminForm>
   );
 }

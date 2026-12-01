@@ -1,10 +1,20 @@
 import "server-only";
 
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  mock,
+  spyOn,
+} from "bun:test";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { ChatModelId } from "next-vibe/agent/ai-stream/models";
-import { success } from "next-vibe/core/route/response.schema";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { success } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
+import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import {
   createTestUser,
@@ -12,7 +22,6 @@ import {
   type TestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import Stripe from "stripe";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { scopedTranslation as creditsTranslation } from "@/credits/i18n";
@@ -22,6 +31,7 @@ import { PaymentProvider } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
 import { StripeProvider } from "@/payment/providers/stripe/repository";
 import { PaymentRepository } from "@/payment/repository";
+
 import { subscriptions } from "./db";
 import { BillingInterval, SubscriptionPlan, SubscriptionStatus } from "./enum";
 import { subscriptionRenewalSessionKey } from "./renewal-key";
@@ -38,7 +48,7 @@ const buyers: TestUser[] = [];
 const events = new Set<string>();
 const customer = `cus_period_${stamp}`;
 
-function ids(tag: string) {
+function ids(tag: string): { sub: string; invoice: string; key: string } {
   const sub = `sub_period_${tag}_${stamp}`;
   return {
     sub,
@@ -111,7 +121,11 @@ async function deliver(
   return res.success;
 }
 
-async function grants(tag: string) {
+async function grants(
+  tag: string,
+): Promise<
+  Pick<typeof creditTransactions.$inferSelect, "amount" | "packId">[]
+> {
   return db
     .select({
       amount: creditTransactions.amount,
@@ -126,7 +140,9 @@ async function grants(tag: string) {
     );
 }
 
-async function subscriptionStatus(tag: string) {
+async function subscriptionStatus(
+  tag: string,
+): Promise<typeof subscriptions.$inferSelect.status | undefined> {
   const [row] = await db
     .select({ status: subscriptions.status })
     .from(subscriptions)
@@ -136,8 +152,9 @@ async function subscriptionStatus(tag: string) {
 
 describe("Stripe renewal credit settlement", () => {
   beforeAll(async () => {
+    await pgliteReady;
     paymentEnv.STRIPE_WEBHOOK_SECRET = secret;
-    vi.spyOn(CreditRepository, "expireCredits").mockResolvedValue(success(0));
+    spyOn(CreditRepository, "expireCredits").mockResolvedValue(success(0));
     const stripe = new Stripe("sk_test_period_fixture", {
       httpClient: Stripe.createFetchHttpClient(
         Object.assign(
@@ -187,11 +204,11 @@ describe("Stripe renewal credit settlement", () => {
               },
             });
           },
-          { preconnect: () => {} },
+          { preconnect: (): undefined => undefined },
         ),
       ),
     });
-    vi.spyOn(StripeProvider, "getStripe").mockReturnValue(stripe);
+    spyOn(StripeProvider, "getStripe").mockReturnValue(stripe);
     for (const tag of [
       "paid",
       "late",
@@ -201,10 +218,11 @@ describe("Stripe renewal credit settlement", () => {
       "legacy-spent",
       "grace",
       "paged",
+      "paused",
     ]) {
       const result = await createTestUser(`period-${tag}-${stamp}@example.com`);
       if (!result.success) {
-        return expect.fail("failed to create buyer");
+        return expect.unreachable("failed to create buyer");
       }
       buyers.push(result.data);
       await db.insert(subscriptions).values({
@@ -221,7 +239,7 @@ describe("Stripe renewal credit settlement", () => {
   }, 60000);
 
   afterAll(async () => {
-    vi.restoreAllMocks();
+    mock.restore();
     paymentEnv.STRIPE_WEBHOOK_SECRET = originalSecret;
     await db
       .delete(paymentWebhooks)
@@ -368,10 +386,75 @@ describe("Stripe renewal credit settlement", () => {
     expect(await deliver("grace", "invoice.paid")).toBe(true);
     expect(await deliver("grace", "invoice.payment_succeeded")).toBe(true);
     const entries = await grants("grace");
-    expect(entries.map((g) => g.amount).sort((a, b) => a - b)).toEqual([
+    expect(entries.map((g) => g.amount).toSorted((a, b) => a - b)).toEqual([
       pack.remaining,
       800,
     ]);
+  });
+
+  it("keeps issued credits through their original expiry when paused Stripe dunning ends", async () => {
+    const originalPause = paymentEnv.STRIPE_CHECKOUT_PAUSED;
+    paymentEnv.STRIPE_CHECKOUT_PAUSED = "true";
+    try {
+      const buyer = buyers[8];
+      const { sub, key } = ids("paused");
+      const expiry = new Date(end * 1000);
+      await CreditRepository.addUserCredits(
+        buyer.user.id,
+        100,
+        "subscription",
+        logger,
+        creditsT,
+        expiry,
+        key,
+      );
+      expect(await deliver("paused", "invoice.payment_failed")).toBe(true);
+      await SubscriptionRepository.handleSubscriptionCanceled(
+        sub,
+        logger,
+        defaultLocale,
+        { reason: "payment_failed" },
+      );
+      expect(await subscriptionStatus("paused")).toBe(
+        SubscriptionStatus.PAST_DUE,
+      );
+
+      await CreditRepository.addUserCredits(
+        buyer.user.id,
+        1,
+        "subscription",
+        logger,
+        creditsT,
+        new Date(stamp - 1000),
+        `paused_expired_${stamp}`,
+      );
+      await db
+        .update(subscriptions)
+        .set({
+          paymentFailedAt: new Date(stamp - 8 * 86400000),
+          gracePeriodEndsAt: new Date(stamp - 86400000),
+        })
+        .where(eq(subscriptions.providerSubscriptionId, sub));
+      await CreditRepository.deductCreditsForModelUsage(
+        buyer.user,
+        0.01,
+        ChatModelId.GPT_5_MINI,
+        logger,
+        creditsT,
+        defaultLocale,
+      );
+      expect(await subscriptionStatus("paused")).toBe(
+        SubscriptionStatus.CANCELED,
+      );
+      const [pack] = await db
+        .select()
+        .from(creditPacks)
+        .where(sql`${creditPacks.metadata}->>'sessionId'=${key}`);
+      expect(pack?.remaining).toBeGreaterThanOrEqual(99.99);
+      expect(pack?.expiresAt).toEqual(expiry);
+    } finally {
+      paymentEnv.STRIPE_CHECKOUT_PAUSED = originalPause;
+    }
   });
 
   it("leaves a first paid invoice to checkout and honors historical advance grants", async () => {

@@ -20,6 +20,11 @@ export const translations: typeof enTranslations = {
         description:
           "Elenca i destinatari e genera un'anteprima. Non invia nulla.",
       },
+      reminder: {
+        label: "Promemoria di rinnovo",
+        description:
+          "Invia un promemoria nelle 72 ore prima del rinnovo o durante il periodo di tolleranza.",
+      },
       batchSize: {
         label: "Dimensione del lotto",
         description:
@@ -71,6 +76,8 @@ export const translations: typeof enTranslations = {
       noRecipients: "Non resta nessuno da contattare.",
     },
     errors: {
+      reminderDisabled:
+        "Attiva SUBSCRIPTION_SWITCH_REMINDER_EMAIL_ENABLED dopo aver verificato l’email di prova.",
       notLive: {
         title: "Nuovo fornitore non attivo",
         description:

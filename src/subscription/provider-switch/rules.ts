@@ -52,6 +52,29 @@ export interface SwitchSubscriptionState {
   gracePeriodEndsAt: Date | null;
 }
 
+/** Send once during the 72 hours before renewal or during confirmed dunning. */
+export function isSwitchReminderDue(
+  subscription: SwitchSubscriptionState & {
+    cancelAt: Date | null;
+    cancelAtPeriodEnd: boolean;
+  },
+  now: Date,
+): boolean {
+  if (
+    !SWITCHABLE_STATUSES.some((status) => status === subscription.status) ||
+    subscription.cancelAtPeriodEnd ||
+    subscription.cancelAt
+  ) {
+    return false;
+  }
+  if (subscription.status === SubscriptionStatus.PAST_DUE) {
+    return (subscription.gracePeriodEndsAt?.getTime() ?? 0) > now.getTime();
+  }
+  const deadline = resolveSwitchDeadline(subscription);
+  const remaining = (deadline?.getTime() ?? 0) - now.getTime();
+  return remaining > 0 && remaining <= 3 * DAY_MS;
+}
+
 export function resolveBillingStartAt(
   subscription: SwitchSubscriptionState,
   now: Date,

@@ -77,6 +77,8 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { geoCountryForIp } from "@/leads/geo/lookup";
 import { paymentInvoices, paymentTransactions } from "@/payment/db";
+import { PaymentProvider } from "@/payment/enum";
+import { paymentEnv } from "@/payment/env";
 import type { CreditPackCheckoutSession } from "@/payment/providers/types";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
@@ -228,13 +230,13 @@ export interface CreditHoldGrant {
 }
 
 /** One live hold of a pool, for refusal diagnostics (no payer data). */
-export type CreditHoldHolder = {
+export interface CreditHoldHolder {
   holdId: string;
   amount: number;
   modelId: string | null;
   ageMs: number;
   expiresInMs: number;
-};
+}
 
 export interface CreditTransactionOutput {
   id: string;
@@ -817,33 +819,25 @@ export class CreditRepository {
         gracePeriodCutoff,
       });
 
-      // Find subscriptions with expired grace periods OR expired without grace period set (missed webhooks)
+      const graceEnded = or(
+        and(
+          eq(subscriptions.status, SubscriptionStatus.PAST_DUE),
+          lt(subscriptions.gracePeriodEndsAt, now),
+        ),
+        // A provider can miss the failure webhook entirely.
+        and(
+          inArray(subscriptions.status, [
+            SubscriptionStatus.ACTIVE,
+            SubscriptionStatus.PAST_DUE,
+          ]),
+          isNull(subscriptions.gracePeriodEndsAt),
+          lt(subscriptions.currentPeriodEnd, gracePeriodCutoff),
+        ),
+      );
       const expiredSubscriptions = await db
         .select()
         .from(subscriptions)
-        .where(
-          and(
-            inArray(subscriptions.userId, userIds),
-            or(
-              // Grace period explicitly set and expired
-              and(
-                eq(subscriptions.status, SubscriptionStatus.PAST_DUE),
-                not(isNull(subscriptions.gracePeriodEndsAt)),
-                lt(subscriptions.gracePeriodEndsAt, now),
-              ),
-              // OR: Period ended more than grace period ago without grace period set (missed webhook case)
-              and(
-                or(
-                  eq(subscriptions.status, SubscriptionStatus.ACTIVE),
-                  eq(subscriptions.status, SubscriptionStatus.PAST_DUE),
-                ),
-                not(isNull(subscriptions.currentPeriodEnd)),
-                isNull(subscriptions.gracePeriodEndsAt),
-                lt(subscriptions.currentPeriodEnd, gracePeriodCutoff),
-              ),
-            ),
-          ),
-        );
+        .where(and(inArray(subscriptions.userId, userIds), graceEnded));
 
       logger.info("Found expired subscriptions", {
         count: expiredSubscriptions.length,
@@ -859,17 +853,32 @@ export class CreditRepository {
       // Cancel expired subscriptions and revoke remaining subscription credits
       for (const sub of expiredSubscriptions) {
         try {
-          await db
+          const [ended] = await db
             .update(subscriptions)
             .set({
               status: SubscriptionStatus.CANCELED,
               updatedAt: new Date(),
             })
-            .where(eq(subscriptions.id, sub.id));
+            .where(
+              and(
+                eq(subscriptions.id, sub.id),
+                eq(subscriptions.status, sub.status),
+                eq(subscriptions.provider, sub.provider),
+                graceEnded,
+              ),
+            )
+            .returning({ id: subscriptions.id });
+          if (!ended) {
+            continue;
+          }
 
           // Revoke any remaining subscription credit packs for this user
-          // (pre-granted credits for the period that payment failed)
-          if (sub.userId) {
+          // (pre-granted credits for the period that payment failed). During
+          // the Stripe shutdown, already-issued packs keep their own expiry.
+          const keepIssuedCredits =
+            sub.provider === PaymentProvider.STRIPE &&
+            paymentEnv.STRIPE_CHECKOUT_PAUSED === "true";
+          if (sub.userId && !keepIssuedCredits) {
             const userWallet = userWallets.find((w) => w.userId === sub.userId);
             if (userWallet) {
               const subPacks = await db
