@@ -2,10 +2,7 @@
 
 import { platform } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
-import type {
-  JwtPayloadType,
-  JWTPublicPayloadType,
-} from "next-vibe/identity/auth/types";
+import type { JWTPublicPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { useLogger } from "next-vibe/ui/hooks/use-logger";
 import {
@@ -16,7 +13,8 @@ import {
 } from "next-vibe/ui/lib/storage";
 import { useEffect, useRef, useState } from "react";
 
-type Experiment = "model-starter-v1" | "pricing-guest-signup-v1";
+// pricing-guest-signup-v1 ended 2026-12-01 (treatment cut signups); its history stays in lead_engagements.
+type Experiment = "model-starter-v1";
 type Variant = "control" | "treatment";
 const MODEL_STARTER_KEY = "growth-experiment:model-starter-v1";
 
@@ -32,16 +30,6 @@ export function pickGrowthVariant(saved: string | null, draw: number): Variant {
     return saved;
   }
   return draw < 0.5 ? "control" : "treatment";
-}
-
-export function pricingGuestVariant(user: JwtPayloadType): Variant | null {
-  if (!user.isPublic || user.leadId === PUBLIC_USER.leadId) {
-    return null;
-  }
-  // Lead IDs are random UUIDs. Their last hexadecimal digit is uniformly distributed.
-  return Number.parseInt(user.leadId.slice(-1), 16) % 2 === 0
-    ? "control"
-    : "treatment";
 }
 
 /** The model page keeps its cacheable baseline until the browser picks an arm. */
