@@ -488,6 +488,9 @@ it("explains a missing wrapper target before the model retries", async () => {
     issueKind: "wrapper-target-missing",
     toolValidationTurnEvidence: {
       issues: expect.stringContaining(EXECUTE_TOOL_ENVELOPE_HINT),
+      wrapperInputShape: "record",
+      nestedExecuteToolTargetShape: "missing",
+      normalizedWrapperValidationStage: "wrapper-target",
     },
   });
 });

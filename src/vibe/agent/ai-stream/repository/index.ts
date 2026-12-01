@@ -1280,6 +1280,7 @@ export class AiStreamRepository {
     // Captured refs so headless path can read lastAiMessageId + content after runStream completes
     let capturedLastAiMessageId: string = aiMessageId;
     let capturedLastAiMessageContent: string | null = null;
+    let capturedAssistantMessageWritten = false;
     let capturedLastGeneratedMediaUrl: string | null = null;
     let capturedProviderErrorText: string | null = null;
     const preparedRequest: { refusal?: ErrorResponseType } = {};
@@ -1986,13 +1987,26 @@ export class AiStreamRepository {
             if (lastCommitted) {
               capturedLastAiMessageId = lastCommitted.id;
             }
-            const abortReason = streamAbortController.signal.reason;
+            const reason = streamAbortController.signal.reason;
+            const abortReason =
+              reason instanceof Error && isStreamAbort(reason)
+                ? reason.reason
+                : null;
             logger.warn(
               "[AI Stream] Headless stream completed with no assistant message written",
               {
                 aiMessageId,
                 resolvedLastAiMessageId: lastCommitted?.id ?? null,
                 threadId: threadResultThreadId,
+                missingAssistantCause:
+                  abortReason ??
+                  (ctx.lastProviderErrorText || ctx.providerFailureFinishReason
+                    ? "provider-failure"
+                    : ctx.dbWriter.threadGoneWrites > 0
+                      ? "thread-gone"
+                      : ctx.turnHasAnswerText
+                        ? "answer-streamed-without-write"
+                        : "no-answer"),
                 // Why nothing was written: the upstream error part (if any)
                 // plus which model/provider produced it, and the caller chain
                 // (parentThreadId = the thread whose tool spawned this run).
@@ -2007,10 +2021,7 @@ export class AiStreamRepository {
                   finishReason: ctx.providerFinishReason,
                   aborted: streamAbortController.signal.aborted,
                   abortHandled: ctx.abortHandled,
-                  abortReason:
-                    abortReason instanceof Error && isStreamAbort(abortReason)
-                      ? abortReason.reason
-                      : null,
+                  abortReason,
                   providerRequestIds: [
                     ...new Set([
                       ...ctx.providerJobIds,
@@ -2064,6 +2075,7 @@ export class AiStreamRepository {
             capturedProviderErrorText ??
             ctx.providerFailureFinishReason;
           if (ctx.dbWriter.lastAssistantMessageId) {
+            capturedAssistantMessageWritten = true;
             capturedLastAiMessageId = ctx.dbWriter.lastAssistantMessageId;
             capturedLastAiMessageContent =
               ctx.dbWriter.lastAssistantContent ??
@@ -2281,6 +2293,7 @@ export class AiStreamRepository {
             threadId: threadResultThreadId,
             lastAiMessageId: capturedLastAiMessageId,
             lastAiMessageContent: capturedLastAiMessageContent,
+            assistantMessageWritten: capturedAssistantMessageWritten,
             lastGeneratedMediaUrl: capturedLastGeneratedMediaUrl,
             providerErrorText: capturedProviderErrorText,
             totalCreditsDeducted: capturedTotalCreditsDeducted,

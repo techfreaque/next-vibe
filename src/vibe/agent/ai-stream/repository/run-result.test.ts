@@ -142,3 +142,17 @@ it("retains a zero-cost tool-only completion without returning the user's prompt
     data: { text: null, creditCost: 0 },
   });
 });
+
+it("keeps the continuation ID without returning an older assistant answer", async () => {
+  expect(
+    await result({ ...turn, assistantMessageWritten: false }, "append"),
+  ).toMatchObject({
+    success: true,
+    data: {
+      lastAiMessageId: "last",
+      text: null,
+      promptTokens: null,
+      completionTokens: null,
+    },
+  });
+});

@@ -64,7 +64,7 @@ export async function shapeRunResult(params: {
     });
   }
 
-  if (!isIncognito) {
+  if (!isIncognito && headlessResult.assistantMessageWritten !== false) {
     const [aiMessage] = await db
       .select({
         content: chatMessages.content,

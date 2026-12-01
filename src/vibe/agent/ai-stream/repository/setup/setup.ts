@@ -407,6 +407,8 @@ export interface HeadlessAiStreamResult {
   threadId?: string;
   /** Final text content - populated in memory even for incognito (no DB read needed) */
   lastAiMessageContent: string | null;
+  /** False when lastAiMessageId is only a continuation ID from prior writes. */
+  assistantMessageWritten?: boolean;
   /** URL of the last generated media (image/audio/video) - set when native file parts are emitted */
   lastGeneratedMediaUrl?: string | null;
   /**

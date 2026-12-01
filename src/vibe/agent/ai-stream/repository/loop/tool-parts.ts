@@ -193,6 +193,11 @@ function logValidationFailure(
     ? undefined
     : modelDispatchControls(call.toolName, raw).wrappedToolName;
   const input = isPlainRecord(raw) ? raw["input"] : undefined;
+  const isExecuteWrapper = call.toolName === EXECUTE_TOOL_ALIAS;
+  const normalized =
+    isExecuteWrapper && isPlainRecord(raw)
+      ? normalizeExecuteToolArgs(raw)
+      : undefined;
   state.p.logger.warn("[AI Stream] Invalid model tool arguments", {
     model: state.p.model,
     toolName: loggedToolName(call.toolName),
@@ -206,10 +211,19 @@ function logValidationFailure(
       responseErrorKey: evidence.response?.errorType.errorKey,
       causeErrorKey: evidence.response?.cause?.errorType.errorKey,
       issues: invalidJson ? detail : safeToolIssues(detail, raw),
-      wrapperInputEncoding:
-        call.toolName === EXECUTE_TOOL_ALIAS
-          ? describeExecuteToolInputEncoding(input)
-          : undefined,
+      wrapperInputEncoding: isExecuteWrapper
+        ? describeExecuteToolInputEncoding(input)
+        : undefined,
+      wrapperInputShape: isExecuteWrapper
+        ? describeToolArgShape(input)
+        : undefined,
+      ...(isExecuteWrapper ? describeNestedExecuteToolArgs(input) : {}),
+      normalizedWrapperValidationStage: normalized
+        ? describeExecuteToolValidationStage(normalized)
+        : undefined,
+      normalizedWrapperInputShape: normalized
+        ? describeToolArgShape(normalized["input"])
+        : undefined,
       apiProvider: state.p.modelConfig.apiProvider,
       providerModel: state.p.modelConfig.providerModel,
       offeredToolCount: Object.keys(state.p.tools ?? {}).length,
