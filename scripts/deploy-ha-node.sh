@@ -85,7 +85,12 @@ archive_logs() {
   mkdir -p "$LOG_ARCHIVE_DIR" 2>/dev/null || return 0
   if docker inspect "$APP" >/dev/null 2>&1; then
     local out; out="$LOG_ARCHIVE_DIR/app-$(date -u +%Y%m%d-%H%M%S).log"
-    docker logs "$APP" > "$out" 2>&1 || true
+    {
+      printf '# archived_at=%s container=%s\n' "$(date -u +%FT%TZ)" "$APP"
+      docker inspect --format '# started_at={{.State.StartedAt}} status={{.State.Status}} restart_count={{.RestartCount}} oom_killed={{.State.OOMKilled}} exit_code={{.State.ExitCode}} revision={{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP" \
+        || printf '# container state capture failed\n'
+      docker logs --timestamps "$APP" || printf '# container log capture failed\n'
+    } > "$out" 2>&1
     gzip -f "$out" 2>/dev/null || true
     ls -1t "$LOG_ARCHIVE_DIR"/app-*.log.gz 2>/dev/null | tail -n +$((LOG_ARCHIVE_KEEP + 1)) | xargs -r rm -f || true
   fi
