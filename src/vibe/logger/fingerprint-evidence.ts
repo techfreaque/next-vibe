@@ -19,6 +19,16 @@ const SCRAPER_RECOVERY = "Fetch URL recovered via scraper request mode";
 const CLIENT_UNCAUGHT_PREFIX = "[client] Uncaught error";
 const CLIENT_REJECTION_PREFIX = "[client] Unhandled promise rejection";
 const HUB_WS_ERROR = "[KeyedRemoteSignal] hub WS error";
+const INDEXED_DB_FAILURE =
+  /^\[client\] \[storage\] indexedDB\.(?:get|set|remove|migrate) failed$/;
+const OPENUNCENSORED_ATTEMPT_ESTIMATE =
+  "[OpenUncensored] Chat attempt billed from estimated usage or tariff";
+const OPENUNCENSORED_STEP_ESTIMATES = new Set([
+  "[AI Stream] OpenUncensored host tariff unavailable - billing listed route",
+  "[AI Stream] OpenUncensored token usage incomplete - billing estimated usage",
+]);
+const NOWPAYMENTS_SIGNATURE_FAILURE =
+  "NOWPayments webhook signature verification failed";
 const WS_DROPS = new Set([
   "[client] [WS Client] Connection lost",
   "[client] [WS Client] Reconnected after disconnect",
@@ -76,6 +86,48 @@ function getEvidence(
     metadata.filter(isEvidenceRecord).flatMap((entry) => Object.entries(entry)),
   );
   const field = (key: string): EvidenceValue => evidenceValue(fields.get(key));
+
+  if (message === OPENUNCENSORED_ATTEMPT_ESTIMATE) {
+    const model = field("model");
+    if (typeof model !== "string") {
+      return undefined;
+    }
+    return [
+      model,
+      field("hostPriceStatus"),
+      field("estimatedInput") === true,
+      field("estimatedOutput") === true,
+      field("endedBy"),
+      field("abortReason"),
+    ];
+  }
+
+  if (OPENUNCENSORED_STEP_ESTIMATES.has(message)) {
+    const model = field("model");
+    const reason = field("upstreamCostEvidence");
+    return typeof model === "string" && typeof reason === "string"
+      ? [model, reason]
+      : undefined;
+  }
+
+  if (INDEXED_DB_FAILURE.test(message)) {
+    const stage = field("indexedDbStage");
+    const errorName = field("errorName");
+    return typeof stage === "string" && typeof errorName === "string"
+      ? [
+          field("platform"),
+          stage,
+          errorName,
+          field("quotaExceeded") === true,
+          field("securityBlocked") === true,
+        ]
+      : undefined;
+  }
+
+  if (message === NOWPAYMENTS_SIGNATURE_FAILURE) {
+    const failure = field("verificationFailure");
+    return typeof failure === "string" ? [failure] : undefined;
+  }
 
   if (message === HUB_WS_ERROR) {
     const channel = field("channel");
@@ -472,6 +524,10 @@ export function fingerprintFromEvidence(
     message !== SCRAPER_FAILURE &&
     message !== SCRAPER_RECOVERY &&
     message !== HUB_WS_ERROR &&
+    message !== OPENUNCENSORED_ATTEMPT_ESTIMATE &&
+    !OPENUNCENSORED_STEP_ESTIMATES.has(message) &&
+    !INDEXED_DB_FAILURE.test(message) &&
+    message !== NOWPAYMENTS_SIGNATURE_FAILURE &&
     !message.startsWith(DOM_GUARD_PREFIX) &&
     message !== CHAT_ERROR_BUBBLE
   ) {

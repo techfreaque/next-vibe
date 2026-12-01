@@ -31,11 +31,12 @@ it("groups loopback hub errors by signal and failure without splitting on connec
 });
 
 it("groups the same extension failure across extension IDs and keeps different causes apart", () => {
+  const extensionMessage = "[client] Uncaught error [browser-extension: chrome-extension://";
   const fingerprint = (id: string, detail: string): string | undefined =>
     fingerprintFromEvidence(
       "error",
       null,
-      `[client] Uncaught error [browser-extension: chrome-extension://${id}]: ${detail}`,
+      `${extensionMessage}${id}]: ${detail}`,
       [{ errorSource: "browser-extension", extensionScheme: "chrome-extension" }],
     );
   const failure = "Cannot read properties of undefined (reading 'onMessage')";
@@ -62,4 +63,72 @@ it("keeps a later event-loop stall from replacing an early sample", () => {
   expect(fingerprintAt(21)).toBe(withoutUptime);
   expect(fingerprintAt(1288)).not.toBe(withoutUptime);
   expect(fingerprintAt(1288)).toBe(fingerprintAt(3362));
+});
+
+it("keeps token counts and request timing out of OpenUncensored attempt groups", () => {
+  const message = "[OpenUncensored] Chat attempt billed from estimated usage or tariff";
+  const evidence = {
+    model: "glm-5.3-uncensored",
+    hostPriceStatus: "router-name-unlisted",
+    estimatedInput: false,
+    estimatedOutput: false,
+    endedBy: "body",
+  };
+  const fingerprint = fingerprintFromEvidence("warn", null, message, [evidence]);
+  expect(fingerprint).toBeDefined();
+  expect(fingerprintFromEvidence("warn", null, message, [{
+    ...evidence,
+    reportedOutputTokens: 756,
+    upstreamCostUsd: 0.03914,
+    toolOutput: true,
+    startedAt: "2026-12-01T17:34:36Z",
+  }])).toBe(fingerprint);
+  expect(fingerprintFromEvidence("warn", null, message, [{
+    ...evidence,
+    hostPriceStatus: "found",
+    estimatedOutput: true,
+  }])).not.toBe(fingerprint);
+});
+
+it("groups OpenUncensored step estimates by model and the metering failure", () => {
+  const message = "[AI Stream] OpenUncensored host tariff unavailable - billing listed route";
+  const evidence = {
+    model: "glm-5.3-uncensored",
+    upstreamCostEvidence: "catalog-unavailable",
+  };
+  const fingerprint = fingerprintFromEvidence("warn", null, message, [evidence]);
+  expect(fingerprint).toBeDefined();
+  expect(fingerprintFromEvidence("warn", null, message, [{
+    ...evidence,
+    missingHost: "openuncensored",
+    completedStep: true,
+    reportedUsage: { finishReason: "tool-calls", inputTokens: 8377 },
+  }])).toBe(fingerprint);
+  expect(fingerprintFromEvidence("warn", null, message, [{
+    ...evidence,
+    upstreamCostEvidence: "router-name-unlisted",
+  }])).not.toBe(fingerprint);
+});
+
+it("groups an IndexedDB failure across keys while keeping the failing stage", () => {
+  const message = "[client] [storage] indexedDB.get failed";
+  const evidence = {
+    platform: "web",
+    indexedDbStage: "open-request",
+    errorName: "UnknownError",
+    errorMessage: "Internal error.",
+  };
+  const fingerprint = fingerprintFromEvidence("warn", null, message, [evidence]);
+  expect(fingerprint).toBeDefined();
+  expect(fingerprintFromEvidence("warn", null, message, [{
+    ...evidence,
+    route: "/en/threads",
+    key: "editable-draft",
+    fallbackValueFound: true,
+    indexedDbOpenRetried: true,
+  }])).toBe(fingerprint);
+  expect(fingerprintFromEvidence("warn", null, message, [{
+    ...evidence,
+    indexedDbStage: "read-request",
+  }])).not.toBe(fingerprint);
 });
