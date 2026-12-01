@@ -132,6 +132,14 @@ export const cortexFragment: SystemPromptFragment = {
     }
 
     const startedAt = Date.now();
+    const failedQueries = new WeakMap<Error, string>();
+    const trackQuery = <T>(stage: string, query: Promise<T>): Promise<T> =>
+      query.catch((error: Error) => {
+        if (error instanceof Error) {
+          failedQueries.set(error, stage);
+        }
+        return Promise.reject(error);
+      });
     try {
       const { getVirtualMountCounts } = await import("./mounts/resolver");
       const currentThreadId = params.threadId;
@@ -158,15 +166,18 @@ export const cortexFragment: SystemPromptFragment = {
       // here. It's a single SQL query; an empty thread (no vectors yet) yields
       // no relevant nodes, which is fine (cortex data is optional).
       const allRelevant = currentThreadId
-        ? await vectorSearch({
-            userId,
-            threadId: currentThreadId,
-            excludePrefixes: threadExcludePrefixes,
-            limit: 40,
-            threshold: 0.4,
-            excerptLen: 200,
-            logger,
-          })
+        ? await trackQuery(
+            "vector-search",
+            vectorSearch({
+              userId,
+              threadId: currentThreadId,
+              excludePrefixes: threadExcludePrefixes,
+              limit: 40,
+              threshold: 0.4,
+              excerptLen: 200,
+              logger,
+            }),
+          )
         : [];
 
       const memRelevant = allRelevant.filter((n) =>
@@ -198,17 +209,26 @@ export const cortexFragment: SystemPromptFragment = {
         tasks,
         favs,
       ] = await Promise.all([
-        getVirtualMountCounts(
-          userId,
-          !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
+        trackQuery(
+          "mount-counts",
+          getVirtualMountCounts(
+            userId,
+            !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
+          ),
         ),
-        loadMemoryContext(userId, localeRoots.memories, locale),
-        buildTrimmedDocTree(userId, localeRoots.documents, locale),
-        loadPinnedThreads(userId),
-        loadFavedSkills(userId),
-        loadCreatedSkills(userId),
-        loadTasksForCortex(userId, logger),
-        loadFavoritesForCortex(userId, logger),
+        trackQuery(
+          "memory-context",
+          loadMemoryContext(userId, localeRoots.memories, locale),
+        ),
+        trackQuery(
+          "document-tree",
+          buildTrimmedDocTree(userId, localeRoots.documents, locale),
+        ),
+        trackQuery("pinned-threads", loadPinnedThreads(userId)),
+        trackQuery("favorited-skills", loadFavedSkills(userId)),
+        trackQuery("created-skills", loadCreatedSkills(userId)),
+        trackQuery("tasks", loadTasksForCortex(userId, logger)),
+        trackQuery("favorites", loadFavoritesForCortex(userId, logger)),
       ]);
 
       const uploadCount = counts.uploads;
@@ -269,16 +289,16 @@ export const cortexFragment: SystemPromptFragment = {
       const { DrizzleQueryError } = await import("drizzle-orm");
       const failedQuery = error instanceof DrizzleQueryError;
       const parsed = error instanceof Error ? error : parseError(error);
+      const queryStage =
+        failedQuery && error.query.includes("/* cortex-upload-count */")
+          ? "upload-count"
+          : (failedQueries.get(parsed) ?? "other-query");
       logger.error("Failed to load Cortex data for system prompt", {
         userId,
         elapsedMs: Date.now() - startedAt,
+        queryStage,
         ...(failedQuery
-          ? {
-              queryStage: error.query.includes("/* cortex-upload-count */")
-                ? "upload-count"
-                : "other-query",
-              ...databaseFailureDiagnostics(error),
-            }
+          ? databaseFailureDiagnostics(error)
           : { error: parsed.message, errorType: parsed.name }),
       });
       return null;
