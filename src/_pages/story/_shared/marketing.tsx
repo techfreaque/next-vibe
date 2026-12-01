@@ -80,6 +80,7 @@ export interface CtaProps {
   arrow?: boolean;
   /** Open in a new tab - for GitHub, docs and other off-site links. */
   external?: boolean;
+  onClick?: () => void;
   className?: string;
 }
 
@@ -91,6 +92,7 @@ export function Cta({
   icon: Icon,
   arrow,
   external = false,
+  onClick,
   className,
 }: CtaProps): JSX.Element {
   const showArrow = arrow ?? variant === "primary";
@@ -119,11 +121,14 @@ export function Cta({
           href={href}
           target={external ? "_blank" : undefined}
           rel={external ? "noopener noreferrer" : undefined}
+          onClick={onClick}
         >
           {content}
         </ExternalLink>
       ) : (
-        <Link href={href}>{content}</Link>
+        <Link href={href} onClick={onClick}>
+          {content}
+        </Link>
       )}
     </Button>
   );

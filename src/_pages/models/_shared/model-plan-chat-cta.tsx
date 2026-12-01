@@ -4,7 +4,12 @@ import { createContext, type JSX, useContext } from "react";
 
 import { Cta } from "../../story/_shared/marketing";
 
-export const ModelPlanChatHref = createContext<string | undefined>(undefined);
+export interface ModelPlanChatOverride {
+  href?: string;
+  onClick?: () => void;
+}
+
+export const ModelPlanChatContext = createContext<ModelPlanChatOverride>({});
 
 export function ModelPlanChatCta({
   href,
@@ -13,6 +18,8 @@ export function ModelPlanChatCta({
   href: string;
   label: string;
 }): JSX.Element {
-  const experimentHref = useContext(ModelPlanChatHref);
-  return <Cta href={experimentHref ?? href} label={label} />;
+  const { href: experimentHref, onClick } = useContext(ModelPlanChatContext);
+  return (
+    <Cta href={experimentHref ?? href} label={label} onClick={onClick} />
+  );
 }

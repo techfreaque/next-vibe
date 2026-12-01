@@ -5,9 +5,11 @@ import { History } from "next-vibe/ui/components/icons/History";
 import { Scale } from "next-vibe/ui/components/icons/Scale";
 import { Span } from "next-vibe/ui/components/span";
 import { P } from "next-vibe/ui/components/typography";
-import type { JSX, ReactNode } from "react";
+import { useLogger } from "next-vibe/ui/hooks/use-logger";
+import { type JSX, type ReactNode, useMemo } from "react";
 
 import {
+  trackGrowthExperimentClick,
   useGrowthExposure,
   useModelStarterVariant,
 } from "@/_pages/_components/use-growth-experiment";
@@ -30,7 +32,7 @@ import {
   priceFootnote,
 } from "../_shared/model-format";
 import { ModelPicker } from "../_shared/model-picker";
-import { ModelPlanChatHref } from "../_shared/model-plan-chat-cta";
+import { ModelPlanChatContext } from "../_shared/model-plan-chat-cta";
 import { ModelIcon, SampleAnswersSlot, TierBadge } from "../_shared/model-ui";
 import { scopedTranslation } from "../i18n";
 import { MediaModelPageClient } from "./media-page-client";
@@ -77,6 +79,7 @@ function ChatModelPage({
   refusal,
   sections,
 }: ChatModelClientData & { sections: ReactNode }): JSX.Element {
+  const logger = useLogger();
   const { t } = scopedTranslation.scopedT(locale);
   const rows = buildFactRows(facts, locale).filter((row) => !row.missing);
   const statKeys = new Set(["price", "context", "inputs", "intelligence"]);
@@ -92,13 +95,43 @@ function ChatModelPage({
     variant === "treatment"
       ? chatHref(locale, facts, modelStarterPrompt(locale, facts.strengths))
       : undefined;
-  const tryInChat =
+  const trackCtaClick = (slot: "hero" | "plan" | "footer"): void => {
+    trackGrowthExperimentClick({
+      experiment: "model-starter-v1",
+      locale,
+      variant,
+      slot,
+      model: facts.id,
+      logger,
+    });
+  };
+  const renderTryInChat = (slot: "hero" | "footer"): JSX.Element | null =>
     chatModel === null ? null : (
       <Cta
         href={starterHref ?? chatHref(locale, chatModel)}
         label={t("model.chatCta", { model: chatModel.name })}
+        onClick={variant !== null ? (): void => trackCtaClick(slot) : undefined}
       />
     );
+  const planChatOverride = useMemo(
+    () => ({
+      href: starterHref,
+      onClick:
+        variant !== null
+          ? (): void => {
+              trackGrowthExperimentClick({
+                experiment: "model-starter-v1",
+                locale,
+                variant,
+                slot: "plan",
+                model: facts.id,
+                logger,
+              });
+            }
+          : undefined,
+    }),
+    [facts.id, locale, logger, starterHref, variant],
+  );
 
   return (
     <Div>
@@ -109,7 +142,7 @@ function ChatModelPage({
         subtitle={description}
         actions={
           <>
-            {tryInChat}
+            {renderTryInChat("hero")}
             <ModelPicker
               locale={locale}
               models={pickerModels}
@@ -186,15 +219,15 @@ function ChatModelPage({
 
       <SampleAnswersSlot modelId={facts.id} locale={locale} stats={refusal} />
 
-      <ModelPlanChatHref.Provider value={starterHref}>
+      <ModelPlanChatContext.Provider value={planChatOverride}>
         {sections}
-      </ModelPlanChatHref.Provider>
+      </ModelPlanChatContext.Provider>
 
       {chatModel !== null && (
         <CtaBand
           title={t("model.ctaTitle", { model: chatModel.name })}
           subtitle={t("model.ctaSubtitle", { model: chatModel.name })}
-          actions={tryInChat}
+          actions={renderTryInChat("footer")}
         />
       )}
     </Div>
