@@ -38,6 +38,8 @@ describe("IOREDIS_WARM_STEPS", () => {
       "node:tls",
       "ioredis/built/connectors/StandaloneConnector.js",
       "ioredis/built/connectors/SentinelConnector/FailoverDetector.js",
+      "ioredis/built/tracing.js",
+      "ioredis/built/utils/applyMixin.js",
       "ioredis/built/utils/Commander.js",
       "ioredis/built/cluster/ClusterOptions.js",
       "ioredis/built/transaction.js",
