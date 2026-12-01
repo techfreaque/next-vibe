@@ -68,6 +68,9 @@ import {
 
 /** Routing strategy header: cheapest host, matching the listed price. */
 const OPENUNCENSORED_STRATEGY = "cheapest";
+// Production credit movements on 2026-12-01 matched 1.20 times tariff-derived
+// charges for UncensuredAI and Refuseless, as did the mixed-route balance.
+const OPENUNCENSORED_SETTLEMENT_MULTIPLIER = 1.2;
 /** These models have returned the router's name with no matching tariff. */
 const MODELS_REQUIRING_PRICED_HOST = new Set([
   "glm-5.3-uncensored",
@@ -392,6 +395,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         ? { upstreamModel }
         : {}),
       startedAt: attempt.startedAt,
+      endedAt: attempt.endedAt,
       toolOutput: attempt.toolOutput,
       attempt: attempt.attempt,
     };
@@ -406,6 +410,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       upstreamModel: receiptBase.upstreamModel,
       readErrorName: receiptBase.readErrorName,
       startedAt: attempt.startedAt,
+      endedAt: attempt.endedAt,
       toolOutput: attempt.toolOutput,
       attempt: attempt.attempt,
     };
@@ -488,6 +493,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     const rates = pinnedRates ?? lookup?.rates;
     const resolvedHost = rates?.name ?? host;
     const estimated = costUsd === null && (usageEstimated || !rates);
+    const settlementMultiplier =
+      costUsd === null ? OPENUNCENSORED_SETTLEMENT_MULTIPLIER : 1;
     const usd =
       costUsd ??
       calculateTokenCostUsd(
@@ -506,7 +513,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         0,
         attempt.startedAt,
         !estimatedInput,
-      );
+      ) * settlementMultiplier;
     const cancelledByUser = abortReason === AbortReason.USER_CANCELLED;
     const log =
       estimated && !(cancelledByUser && rates)
@@ -539,6 +546,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         reportedTotalTokens: rawTotal,
         upstreamCostUsd: usd,
         billingBasis,
+        settlementMultiplier,
         hostPriceStatus: rates ? "found" : (lookup?.status ?? null),
         usageEstimated,
       },
@@ -549,6 +557,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         host: resolvedHost,
         usd,
         billingBasis,
+        settlementMultiplier,
         tokens: {
           input: inputTokens,
           output: outputTokens,
@@ -609,17 +618,18 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       return { cost: null, estimatedCost: null };
     }
     if (rates) {
-      const cost = calculateTokenCostUsd(
-        {
-          inputTokenCost: rates.input,
-          outputTokenCost: rates.output,
-          cacheReadTokenCost: rates.cacheRead,
-        },
-        usage.inputTokens,
-        usage.outputTokens,
-        usage.cachedInputTokens,
-        usage.cacheWriteTokens,
-      );
+      const cost =
+        calculateTokenCostUsd(
+          {
+            inputTokenCost: rates.input,
+            outputTokenCost: rates.output,
+            cacheReadTokenCost: rates.cacheRead,
+          },
+          usage.inputTokens,
+          usage.outputTokens,
+          usage.cachedInputTokens,
+          usage.cacheWriteTokens,
+        ) * OPENUNCENSORED_SETTLEMENT_MULTIPLIER;
       const usd = Number.isFinite(cost) ? cost : null;
       return usage.usageComplete
         ? { cost: usd, estimatedCost: null }
@@ -637,13 +647,14 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     // existing listed-price billing basis until we can identify the host.
     return {
       cost: null,
-      estimatedCost: calculateTokenCostUsd(
-        route,
-        usage.inputTokens,
-        usage.outputTokens,
-        usage.cachedInputTokens,
-        usage.cacheWriteTokens,
-      ),
+      estimatedCost:
+        calculateTokenCostUsd(
+          route,
+          usage.inputTokens,
+          usage.outputTokens,
+          usage.cachedInputTokens,
+          usage.cacheWriteTokens,
+        ) * OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
     };
   }
 
@@ -737,6 +748,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         inputTokenCost: rates?.input,
         outputTokenCost: rates?.output,
         cacheReadTokenCost: rates?.cacheRead ?? rates?.input,
+        settlementMultiplier: OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
+        providerRequestId: missingPriceEvidence(headers, lookup)
+          .providerRequestId,
         ...usage,
       });
     }
@@ -959,6 +973,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                 inputTokenCost: rates?.input,
                 outputTokenCost: rates?.output,
                 cacheReadTokenCost: rates?.cacheRead ?? rates?.input,
+                providerRequestId: requestId,
+                settlementMultiplier:
+                  typeof reportedCost === "number"
+                    ? 1
+                    : OPENUNCENSORED_SETTLEMENT_MULTIPLIER,
                 ...usage,
               });
             }

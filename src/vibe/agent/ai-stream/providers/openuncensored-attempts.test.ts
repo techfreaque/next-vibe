@@ -93,6 +93,8 @@ describe("OpenUncensored attempt settlement", () => {
         outputBytes: 5,
         usage: { prompt_tokens: 12, completion_tokens: 3 },
         endedBy: "body",
+        startedAt: expect.any(Number),
+        endedAt: expect.any(Number),
       },
     ]);
     expect(receipts[0]?.usage).toEqual({
@@ -136,7 +138,7 @@ describe("OpenUncensored attempt settlement", () => {
     });
     expect(await result.text).toBe("hi");
     const charge = await takeOpenUncensoredCharge(model, "chat-turn");
-    const measured = (8 * 0.39 + 4 * 0.15 + 3 * 1.32) / 1_000_000;
+    const measured = ((8 * 0.39 + 4 * 0.15 + 3 * 1.32) * 1.2) / 1_000_000;
     expect(charge?.requestCount).toBe(2);
     expect(charge?.providerJob.providerJobIds).toEqual([
       "req_busy",
@@ -156,7 +158,13 @@ describe("OpenUncensored attempt settlement", () => {
         estimatedInput: false,
         estimatedOutput: false,
       },
-      tariff: { input: 0.39, output: 1.32, cacheRead: 0.15, cacheWrite: 0.39 },
+      tariff: {
+        input: 0.39,
+        output: 1.32,
+        cacheRead: 0.15,
+        cacheWrite: 0.39,
+      },
+      settlementMultiplier: 1.2,
     });
     expect(charge?.credits).toBe(
       upstreamCostToCredits(
@@ -246,7 +254,7 @@ describe("OpenUncensored attempt settlement", () => {
     expect(await streamText({ model, prompt }).text).toBe("hi");
     const charge = await takeOpenUncensoredCharge(model, "chat-turn");
     expect(charge?.upstreamCost.fallbackCostUsd).toBeCloseTo(
-      (200_000 * 0.39 + 8_000 * 1.32) / 1_000_000,
+      ((200_000 * 0.39 + 8_000 * 1.32) * 1.2) / 1_000_000,
       12,
     );
     expect(charge?.upstreamCost.providerRequests?.[0]).toMatchObject({
@@ -370,6 +378,31 @@ describe("OpenUncensored attempt settlement", () => {
       "[OpenUncensored] Chat attempt has no charge evidence",
       expect.objectContaining({ status: null, readErrorName: "TypeError" }),
     );
+  });
+
+  it("uses the invoice as sent even on the route with a settlement multiplier", async () => {
+    const model = createOpenUncensored(
+      logger,
+      fakeFetch((url) =>
+        url.includes("/models/")
+          ? catalog()
+          : sse("req_invoiced", [
+              ...finished.slice(0, -1),
+              'data: {"choices":[],"ou":{"cost_usd":0.042}}',
+              "data: [DONE]",
+            ]),
+      ),
+      undefined,
+      BILLING_ROUTE,
+    ).chat("glm-5.3-uncensored");
+
+    expect(await streamText({ model, prompt }).text).toBe("hi");
+    const charge = await takeOpenUncensoredCharge(model, "chat-turn");
+    expect(charge?.upstreamCost.upstreamCostUsd).toBe(0.042);
+    expect(charge?.upstreamCost.providerRequests?.[0]).toMatchObject({
+      billingBasis: "reported-cost",
+      settlementMultiplier: 1,
+    });
   });
 
   it("keeps a failed attempt separate from a later cancellation on the same signal", async () => {

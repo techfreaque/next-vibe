@@ -161,6 +161,8 @@ export interface UsageProviderRequest {
   readErrorName?: string;
   upstreamModel?: string;
   startedAt?: number;
+  endedAt?: number;
+  settlementMultiplier?: number;
   /** Tokens and USD-per-million rates used to price this attempt. */
   tokens?: {
     input: number;

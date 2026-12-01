@@ -145,6 +145,7 @@ export interface OpenUncensoredAttempt {
   pinnedHost: string | undefined;
   endedBy: UsageProviderRequest["endedBy"];
   startedAt: number;
+  endedAt?: number;
   signal: AbortSignal | null | undefined;
   abortReason?: string;
   readErrorName?: string;
@@ -160,6 +161,18 @@ function readAbortReason(
   return reason instanceof DOMException && reason.name === "TimeoutError"
     ? "signal_timeout"
     : undefined;
+}
+
+function finishAttempt(
+  attempt: OpenUncensoredAttempt,
+  endedBy: Exclude<UsageProviderRequest["endedBy"], "settlement">,
+  readErrorName?: string,
+): void {
+  attempt.endedBy = endedBy;
+  attempt.endedAt = Date.now();
+  attempt.abortReason =
+    endedBy === "body" ? undefined : readAbortReason(attempt.signal);
+  attempt.readErrorName = readErrorName;
 }
 
 /** One model instance belongs to one inference scope. Drain snapshots once. */
@@ -244,7 +257,7 @@ export class OpenUncensoredAttempts {
               response.headers.get("x-request-id"),
             );
             if (!response.body) {
-              attempt.endedBy = "body";
+              finishAttempt(attempt, "body");
               return response;
             }
             if (
@@ -255,17 +268,18 @@ export class OpenUncensoredAttempts {
               try {
                 const bytes = await response.arrayBuffer();
                 read(decodeJson(new TextDecoder().decode(bytes)));
-                attempt.endedBy = "body";
+                finishAttempt(attempt, "body");
                 return new Response(bytes, {
                   status: response.status,
                   statusText: response.statusText,
                   headers: response.headers,
                 });
               } catch (error) {
-                attempt.endedBy = "body-error";
-                attempt.abortReason = readAbortReason(attempt.signal);
-                attempt.readErrorName =
-                  error instanceof Error ? error.name : undefined;
+                finishAttempt(
+                  attempt,
+                  "body-error",
+                  error instanceof Error ? error.name : undefined,
+                );
                 return Promise.reject(error);
               }
             }
@@ -283,7 +297,9 @@ export class OpenUncensoredAttempts {
                 if (line.startsWith("data:")) {
                   const data = line.slice(5).trim();
                   if (data === "[DONE]") {
-                    attempt.endedBy = "body";
+                    if (attempt.endedBy === "settlement") {
+                      finishAttempt(attempt, "body");
+                    }
                   } else {
                     read(decodeJson(data));
                   }
@@ -302,10 +318,10 @@ export class OpenUncensoredAttempts {
                   if (done) {
                     readLines(`${decoder.decode()}\n`);
                     if (attempt.endedBy === "settlement") {
-                      attempt.abortReason = readAbortReason(attempt.signal);
-                      attempt.endedBy = attempt.signal?.aborted
-                        ? "cancelled"
-                        : "body";
+                      finishAttempt(
+                        attempt,
+                        attempt.signal?.aborted ? "cancelled" : "body",
+                      );
                     }
                     controller.close();
                     return;
@@ -315,10 +331,11 @@ export class OpenUncensoredAttempts {
                 } catch (error) {
                   if (!cancelled) {
                     if (attempt.endedBy !== "body") {
-                      attempt.endedBy = "body-error";
-                      attempt.abortReason = readAbortReason(attempt.signal);
-                      attempt.readErrorName =
-                        error instanceof Error ? error.name : undefined;
+                      finishAttempt(
+                        attempt,
+                        "body-error",
+                        error instanceof Error ? error.name : undefined,
+                      );
                     }
                     controller.error(error);
                   }
@@ -327,8 +344,7 @@ export class OpenUncensoredAttempts {
               async cancel(reason): Promise<void> {
                 cancelled = true;
                 if (attempt.endedBy === "settlement") {
-                  attempt.endedBy = "cancelled";
-                  attempt.abortReason = readAbortReason(attempt.signal);
+                  finishAttempt(attempt, "cancelled");
                 }
                 await reader.cancel(reason);
               },
@@ -340,10 +356,11 @@ export class OpenUncensoredAttempts {
             });
           },
           (error) => {
-            attempt.endedBy = "transport-error";
-            attempt.abortReason = readAbortReason(attempt.signal);
-            attempt.readErrorName =
-              error instanceof Error ? error.name : undefined;
+            finishAttempt(
+              attempt,
+              "transport-error",
+              error instanceof Error ? error.name : undefined,
+            );
             return Promise.reject(error);
           },
         );
