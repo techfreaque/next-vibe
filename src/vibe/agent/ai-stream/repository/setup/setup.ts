@@ -31,6 +31,10 @@ import {
   makeHeadlessContext,
   type ToolExecutionContext,
 } from "../../../../core/execution-context";
+import {
+  PAGE_BUILD_HEADER_NAME,
+  readPageBuildId,
+} from "../../../../logger/page-build-header";
 import { chatMessages, chatThreads, type ToolCall } from "../../../chat/db";
 import type { ChatMessageRole } from "../../../chat/enum";
 import { ThreadStreamingState } from "../../../chat/enum";
@@ -541,6 +545,7 @@ async function withResolvableSkill(
   data: AiStreamPostRequestOutput,
   user: JwtPayloadType,
   logger: EndpointLogger,
+  request: NextRequest | undefined,
 ): Promise<AiStreamPostRequestOutput> {
   if (!data.skill || data.skill === NO_SKILL_ID) {
     return data;
@@ -559,6 +564,14 @@ async function withResolvableSkill(
     skillId: data.skill.slice(0, 120),
     isPublic: user.isPublic,
     threadId: data.threadId ?? null,
+    refusalDetail: {
+      fallbackSkillId: NO_SKILL_ID,
+      reportedPageBuildId: readPageBuildId(
+        request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
+      ),
+      matchesNoSkillPlaceholder:
+        skill === "none" || skill === "enums.skill.none",
+    },
   });
   return { ...data, skill: NO_SKILL_ID };
 }
@@ -653,7 +666,12 @@ async function prepareAiStream(
     mediaModelOverrides,
     resolvedRelayContext,
   } = params;
-  const data = await withResolvableSkill(requestData, user, logger);
+  const data = await withResolvableSkill(
+    requestData,
+    user,
+    logger,
+    params.request,
+  );
   const availability = await getEnvAvailability();
   const isIncognito = data.rootFolderId === "incognito";
 

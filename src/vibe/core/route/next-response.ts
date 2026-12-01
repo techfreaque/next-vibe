@@ -15,6 +15,10 @@ import {
 
 import { userAgentFamily } from "../../logger/client-context";
 import {
+  PAGE_BUILD_HEADER_NAME,
+  readPageBuildId,
+} from "../../logger/page-build-header";
+import {
   hasLoggedSecurityRejection,
   securityClientIp,
 } from "../../logger/security-event";
@@ -115,13 +119,29 @@ export function describeRequestForLog(request: NextRequest): {
   fetchMode: string | null;
   client: string;
   forwardedAddressFamily: "ipv4" | "ipv6" | null;
+  reportedPageBuildId: string | null;
+  refererThreadMatch: "same" | "different" | null;
 } {
   const forwardedIp = securityClientIp(request.headers);
+  const referer = request.headers.get("referer");
+  const requestedThread = /\/threads\/([0-9a-f-]{36})(?:\/|$)/i.exec(
+    request.nextUrl.pathname,
+  )?.[1];
+  const referringThread =
+    requestedThread && referer
+      ? /\/threads\/(?:[^/]+\/)*([0-9a-f-]{36})(?:\/|$)/i.exec(
+          URL.parse(referer)?.pathname ?? "",
+        )?.[1]
+      : undefined;
+  const safeReferer = sanitizeTelemetryUrl(referer);
   return {
     method: request.method,
     path: sanitizeTelemetryUrl(request.nextUrl.pathname) ?? "/",
     queryKeys: queryKeysForLog(request.nextUrl.searchParams),
-    referer: sanitizeTelemetryUrl(request.headers.get("referer")),
+    referer:
+      referringThread && safeReferer
+        ? safeReferer.replace(referringThread, ":token")
+        : safeReferer,
     auth: request.headers.get("authorization")
       ? "bearer"
       : request.cookies.get(AUTH_TOKEN_COOKIE_NAME)?.value
@@ -137,6 +157,14 @@ export function describeRequestForLog(request: NextRequest): {
     hasCsrfHeader: request.headers.has(CSRF_TOKEN_HEADER_NAME),
     fetchSite: request.headers.get("sec-fetch-site"),
     fetchMode: request.headers.get("sec-fetch-mode"),
+    reportedPageBuildId: readPageBuildId(
+      request.headers.get(PAGE_BUILD_HEADER_NAME),
+    ),
+    refererThreadMatch: referringThread
+      ? requestedThread?.toLowerCase() === referringThread.toLowerCase()
+        ? "same"
+        : "different"
+      : null,
   };
 }
 

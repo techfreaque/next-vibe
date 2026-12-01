@@ -63,6 +63,7 @@ let failedAfterReloadAt: number | null = null;
 let observedReloadAt: number | null = null;
 /** Deduplicate identical chunk errors seen by both route-error and unhandledrejection on one page. */
 const reportedPostReloadChunks = new Set<string>();
+let detectedBuildId: string | null | undefined;
 
 /** Test hook: forget the reload scheduled on this page. */
 export function resetChunkReloadForTests(): void {
@@ -70,6 +71,7 @@ export function resetChunkReloadForTests(): void {
   reloadRequestedAt = null;
   failedAfterReloadAt = null;
   observedReloadAt = null;
+  detectedBuildId = undefined;
   reportedPostReloadChunks.clear();
 }
 
@@ -184,6 +186,17 @@ export function currentBuildId(): string | null {
   if (typeof document === "undefined") {
     return null;
   }
+  if (detectedBuildId !== undefined) {
+    return detectedBuildId;
+  }
+  const buildId = detectBuildId();
+  if (buildId !== null || getReadyState() === "complete") {
+    detectedBuildId = buildId;
+  }
+  return buildId;
+}
+
+function detectBuildId(): string | null {
   try {
     const nextData = getElementById("__NEXT_DATA__")?.textContent;
     if (nextData) {

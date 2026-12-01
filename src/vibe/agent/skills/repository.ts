@@ -31,6 +31,10 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
+import {
+  PAGE_BUILD_HEADER_NAME,
+  readPageBuildId,
+} from "next-vibe/logger/page-build-header";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 import { isAgentPlatform } from "next-vibe/platforms/platforms";
@@ -1115,6 +1119,11 @@ export class SkillsRepository {
             reason,
             containsWhitespace,
             containsPathSeparator,
+            reportedPageBuildId: readPageBuildId(
+              request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
+            ),
+            matchesNoSkillPlaceholder:
+              rawSkillId === "none" || rawSkillId === "enums.skill.none",
           },
         });
         return fail({

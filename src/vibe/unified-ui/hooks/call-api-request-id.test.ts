@@ -38,6 +38,8 @@ import signupDefinition from "@/user/public/signup/definition";
 import type { CreateApiEndpointAny } from "../../core/definition/endpoint-base";
 import { coreClientEnv, platform } from "../../core/env-client";
 import { recordBrowserTransportFailure } from "../../logger/browser-transport-evidence";
+import * as chunkReload from "../../logger/chunk-reload";
+import { PAGE_BUILD_HEADER_NAME } from "../../logger/page-build-header";
 import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 
 interface LogRow {
@@ -328,6 +330,9 @@ describe("request id propagation", () => {
     const currentOrigin = spyOn(location, "getCurrentOrigin").mockReturnValue(
       new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
     );
+    const build = spyOn(chunkReload, "currentBuildId").mockReturnValue(
+      "33xwzN6MC7WA7joTPPxPw",
+    );
     const user = {
       isPublic: true,
       leadId: "00000000-0000-4000-8000-000000000003",
@@ -364,10 +369,14 @@ describe("request id propagation", () => {
         undefined,
       );
       expect(sentKeepalive.slice(before)).toEqual([true, true, undefined]);
+      expect(
+        sentHeaders.slice(before).map((headers) => headers[PAGE_BUILD_HEADER_NAME]),
+      ).toEqual(Array<string>(3).fill("33xwzN6MC7WA7joTPPxPw"));
     } finally {
       platform.isBrowser = originalIsBrowser;
       currentPath.mockRestore();
       currentOrigin.mockRestore();
+      build.mockRestore();
       queuedResponses.length = 0;
     }
   });

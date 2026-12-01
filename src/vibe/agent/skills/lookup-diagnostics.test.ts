@@ -132,13 +132,13 @@ it.each([
         existsHidden: hidden,
         variantId: variant,
         hasExplicitVariant: variant !== null,
-        refusalDetail: {
+        refusalDetail: expect.objectContaining({
           source: "single-skill-endpoint",
           reason,
           refererPage,
           containsWhitespace: id.includes(" "),
           containsPathSeparator: id.includes("/"),
-        },
+        }),
       }),
     );
     expect(JSON.stringify(warn.mock.calls)).not.toContain("private-referrer-");

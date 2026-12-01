@@ -48,7 +48,12 @@ import {
   nearbyBrowserTransportFailure,
   recordBrowserTransportFailure,
 } from "../../logger/browser-transport-evidence";
+import { currentBuildId } from "../../logger/chunk-reload";
 import { CLIENT_LOG_PATH } from "../../logger/error-monitor/client-log/constants";
+import {
+  PAGE_BUILD_HEADER_NAME,
+  readPageBuildId,
+} from "../../logger/page-build-header";
 import {
   navigationTimingEvidence,
   resourceTiming,
@@ -1055,11 +1060,17 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     // Use `new URL()` instead of `URL.parse()` — Safari < 18 / Chrome < 126
     // lack `URL.parse` and threw TypeError on every tracking request.
     let urlOrigin: string | null = null;
-    if (platform.isBrowser && isTrackingPost) {
+    if (platform.isBrowser) {
       try {
         urlOrigin = new URL(url, getCurrentOrigin()).origin;
       } catch {
         urlOrigin = null;
+      }
+    }
+    if (platform.isBrowser && urlOrigin === getCurrentOrigin()) {
+      const buildId = readPageBuildId(currentBuildId());
+      if (buildId) {
+        headers[PAGE_BUILD_HEADER_NAME] = buildId;
       }
     }
     const reportTrackingCookieRead =

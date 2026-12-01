@@ -17,6 +17,7 @@ import summaryDefinitions from "@/users/summary/definition";
 import { AuthRepository } from "../../identity/auth/repository";
 import { EngagementTypes } from "../../identity/lead/enum";
 import { UserPermissionRole } from "../../identity/roles/enum";
+import { PAGE_BUILD_HEADER_NAME } from "../../logger/page-build-header";
 import {
   SECURITY_REJECTION_MESSAGE,
   setHttpSecurityContext,
@@ -49,6 +50,34 @@ describe("queryKeysForLog", () => {
     expect(keys).toHaveLength(30);
     expect(keys.every((key) => key.length <= 80)).toBe(true);
   });
+});
+
+it("correlates a reported browser build and thread navigation without keeping either thread ID", () => {
+  const thread = "06355fea-eb2a-42fc-882d-f9001896ce37";
+  const otherThread = "26fbd1aa-2a88-4b0d-a4ba-8d0d3368dc1e";
+  const url = `https://example.test/api/en-US/vibe/agent/chat/threads/${thread}/messages`;
+  const matching = new NextRequest(url, {
+    headers: {
+      referer: `https://example.test/en-US/threads/public/${thread}`,
+      [PAGE_BUILD_HEADER_NAME]: "33xwzN6MC7WA7joTPPxPw",
+    },
+  });
+  const detail = describeRequestForLog(matching);
+  expect(detail).toMatchObject({
+    refererThreadMatch: "same",
+    reportedPageBuildId: "33xwzN6MC7WA7joTPPxPw",
+  });
+  expect(JSON.stringify(detail)).not.toContain(thread);
+  expect(
+    describeRequestForLog(
+      new NextRequest(url, {
+        headers: {
+          referer: `https://example.test/en-US/threads/public/${otherThread}`,
+          [PAGE_BUILD_HEADER_NAME]: "invalid build id",
+        },
+      }),
+    ),
+  ).toMatchObject({ refererThreadMatch: "different", reportedPageBuildId: null });
 });
 
 it("links a rejected request schema to the HTTP caller without recording values", () => {
