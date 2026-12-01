@@ -61,8 +61,10 @@ function isPrivateHost(hostname: string): boolean {
 export function fetchUrlRejection(
   value: string,
 ): "invalid-url" | "unsupported-protocol" | "private-target" | null {
-  const url = URL.parse(value);
-  if (!url) {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
     return "invalid-url";
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") {
