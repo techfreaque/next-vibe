@@ -58360,7 +58360,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Sentiero",
-          "description": "Dove salvare. Utilizzare la radice del locale (ad esempio /dokumente/ per DE, /dokumenty/ per PL). Esempio: /documents/notes/ideas.md",
+          "description": "Dove salvare. Utilizzare la radice del locale (ad esempio /dokumente/ per DE, /dokumenty/ per PL). Esempio: /documents/notes/ideas.md. Usa i trattini al posto di % e _.",
           "columns": 12,
           "schema": {
             "def": {

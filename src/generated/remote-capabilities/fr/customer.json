@@ -58360,7 +58360,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Chemin",
-          "description": "Où enregistrer. Racines françaises : /memoires/, /documents/. Exemple : /documents/notes/idees.md",
+          "description": "Où enregistrer. Racines françaises : /memoires/, /documents/. Exemple : /documents/notes/idees.md. Remplacez les caractères % et _ par des tirets.",
           "columns": 12,
           "schema": {
             "def": {

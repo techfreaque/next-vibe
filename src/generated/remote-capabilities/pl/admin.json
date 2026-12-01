@@ -428002,7 +428002,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Ścieżka",
-          "description": "Gdzie zapisać. Polskie korzenie: /wspomnienia/, /dokumenty/. Przykład: /dokumenty/notatki/pomysly.md",
+          "description": "Gdzie zapisać. Polskie korzenie: /wspomnienia/, /dokumenty/. Przykład: /dokumenty/notatki/pomysly.md. Zamiast % i _ używaj myślników.",
           "columns": 12,
           "schema": {
             "def": {

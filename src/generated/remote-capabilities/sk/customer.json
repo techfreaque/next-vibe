@@ -58360,7 +58360,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Cesta",
-          "description": "Cesta k súboru. Použi koreňový priečinok svojho jazyka. V slovenčine napríklad /dokumenty/notes/ideas.md.",
+          "description": "Cesta k súboru. Použi koreňový priečinok svojho jazyka. V slovenčine napríklad /dokumenty/notes/ideas.md. Namiesto % a _ použi spojovníky.",
           "columns": 12,
           "schema": {
             "def": {

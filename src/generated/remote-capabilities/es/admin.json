@@ -428002,7 +428002,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Camino",
-          "description": "Donde salvar. Use la raíz de su local (por ejemplo /dokumente/ para DE, /dokumenty/ para PL). Ejemplo: /documentos/notas/ideas.md",
+          "description": "Donde salvar. Use la raíz de su local (por ejemplo /dokumente/ para DE, /dokumenty/ para PL). Ejemplo: /documentos/notas/ideas.md. Usa guiones en lugar de % o _.",
           "columns": 12,
           "schema": {
             "def": {

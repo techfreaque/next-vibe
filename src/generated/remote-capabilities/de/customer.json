@@ -58360,7 +58360,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Pfad",
-          "description": "Zielort. Deutsche Wurzel: /erinnerungen/, /dokumente/. Beispiel: /dokumente/notizen/ideen.md",
+          "description": "Zielort. Deutsche Wurzel: /erinnerungen/, /dokumente/. Beispiel: /dokumente/notizen/ideen.md. Verwende Bindestriche anstelle von % oder _.",
           "columns": 12,
           "schema": {
             "def": {
