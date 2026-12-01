@@ -1,8 +1,10 @@
 import { describe, expect, it } from "bun:test";
 
+import { ApiProvider } from "../../../models/models";
 import { scopedTranslation } from "../../stream/i18n";
 import { AbortReason, StreamAbortError } from "../core/constants";
 import { abortInterruptionMessage } from "./abort-message";
+import { resolveCutOffUpstreamCost } from "./errors";
 
 const { t } = scopedTranslation.scopedT("en-US");
 
@@ -76,5 +78,67 @@ describe("abortInterruptionMessage", () => {
         t,
       ),
     ).toBe(t("errors.timeout"));
+  });
+});
+
+describe("resolveCutOffUpstreamCost", () => {
+  it("records reconciled upstream invoice cost when provider returned stats", () => {
+    expect(
+      resolveCutOffUpstreamCost({
+        modelConfig: {
+          apiProvider: ApiProvider.OPENROUTER,
+          creditCost: () => 0,
+        },
+        costResult: {
+          kind: "reconciled",
+          generationId: "gen-1",
+          costUsd: 0.042,
+          upstreamProvider: "DeepInfra",
+          nativePromptTokens: 1000,
+          nativeCompletionTokens: 500,
+          providerCancelled: true,
+          attempts: 1,
+          elapsedMs: 120,
+        },
+        stepEstimate: { estimatedUsd: 0.05 },
+        billsCutOffStep: true,
+      }),
+    ).toEqual({
+      upstreamCostUsd: 0.042,
+      fallbackCostUsd: 0,
+      upstreamProvider: "DeepInfra",
+      billingBasis: "upstream_cost",
+    });
+  });
+
+  it("records fallbackCostUsd when billing an estimated or flat cut-off step", () => {
+    expect(
+      resolveCutOffUpstreamCost({
+        modelConfig: {
+          apiProvider: ApiProvider.UNCENSORED_AI,
+          creditCost: 5,
+        },
+        costResult: null,
+        stepEstimate: { estimatedUsd: 0.05 },
+        billsCutOffStep: true,
+      }),
+    ).toEqual({
+      upstreamCostUsd: 0,
+      fallbackCostUsd: 0.05,
+      upstreamProvider: null,
+      billingBasis: "token_price",
+    });
+
+    expect(
+      resolveCutOffUpstreamCost({
+        modelConfig: {
+          apiProvider: ApiProvider.UNBOTTLED,
+          creditCost: () => 0,
+        },
+        costResult: null,
+        stepEstimate: { estimatedUsd: 0.02 },
+        billsCutOffStep: true,
+      }),
+    ).toBeUndefined();
   });
 });

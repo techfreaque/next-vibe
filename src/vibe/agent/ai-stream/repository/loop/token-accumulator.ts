@@ -207,6 +207,8 @@ export function producedImageFile(
 /** Estimated charge of a step cut off before the provider reported usage. */
 export interface CutOffStepEstimate {
   credits: number;
+  /** Raw USD cost behind `credits` (buffered fallback or flat tariff; 0 for flat-plan Gab). */
+  estimatedUsd: number;
   /** Text estimate + the estimated image tokens. */
   completionTokens: number;
   /** IMAGE part of completionTokens. */
@@ -302,6 +304,12 @@ export function estimateCutOffStepCost(
   };
   const listedUsd = tokenCostUsd(modelConfig, step);
   const fallbackPricing = openRouterFallbackPrice(modelConfig, step, listedUsd);
+  const estimatedUsd =
+    typeof modelConfig.creditCost === "number"
+      ? modelConfig.apiProvider === ApiProvider.GAB_AI
+        ? 0
+        : modelConfig.creditCost * CREDIT_VALUE_USD
+      : (fallbackPricing?.fallbackUsd ?? listedUsd);
   return {
     credits:
       typeof modelConfig.creditCost === "number"
@@ -309,6 +317,7 @@ export function estimateCutOffStepCost(
         : fallbackPricing
           ? upstreamCostToCredits(fallbackPricing.fallbackUsd)
           : listedCostToCredits(listedUsd),
+    estimatedUsd,
     completionTokens,
     imageOutputTokens,
     fallbackPricing,
@@ -583,22 +592,26 @@ export class TokenAccumulator {
       };
     }
     if (typeof modelConfig.creditCost === "number") {
+      // Standalone calls and streams without tools resolve one request
+      // without running the step accumulator.
+      const requestCount = Math.max(1, ctx.tokenStepCount);
+      const fallbackCostUsd =
+        modelConfig.apiProvider === ApiProvider.GAB_AI
+          ? 0
+          : ctx.upstreamCostMissingSteps > 0
+            ? ctx.upstreamFallbackCostUsd
+            : modelConfig.creditCost * CREDIT_VALUE_USD * requestCount;
       return {
-        // Standalone calls and streams without tools resolve one request
-        // without running the step accumulator.
-        credits:
-          calculateCreditCost(modelConfig, 0, 0) *
-          Math.max(1, ctx.tokenStepCount),
+        credits: calculateCreditCost(modelConfig, 0, 0) * requestCount,
         upstreamCost:
-          modelConfig.apiProvider === ApiProvider.UNCENSORED_AI &&
-          ctx.upstreamCostMissingSteps > 0
-            ? {
+          modelConfig.apiProvider === ApiProvider.UNBOTTLED
+            ? undefined
+            : {
                 upstreamCostUsd: 0,
-                fallbackCostUsd: ctx.upstreamFallbackCostUsd,
+                fallbackCostUsd,
                 upstreamProvider: null,
                 billingBasis: "token_price",
-              }
-            : undefined,
+              },
       };
     }
     if (ctx.upstreamCostMissingSteps > 0) {
@@ -609,15 +622,14 @@ export class TokenAccumulator {
             ? upstreamCostToCredits(ctx.upstreamFallbackCostUsd)
             : listedCostToCredits(ctx.upstreamFallbackCostUsd),
         upstreamCost:
-          modelConfig.apiProvider === ApiProvider.OPENUNCENSORED ||
-          modelConfig.apiProvider === ApiProvider.UNCENSORED_AI
-            ? {
+          modelConfig.apiProvider === ApiProvider.UNBOTTLED
+            ? undefined
+            : {
                 upstreamCostUsd: 0,
                 fallbackCostUsd: ctx.upstreamFallbackCostUsd,
                 upstreamProvider: null,
                 billingBasis: "token_price",
-              }
-            : undefined,
+              },
       };
     }
     return {

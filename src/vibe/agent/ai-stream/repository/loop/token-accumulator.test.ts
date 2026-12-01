@@ -481,7 +481,12 @@ describe("TokenAccumulator actual upstream cost billing", () => {
       cacheWriteTokens: 0,
     });
     expect(charge.credits).toBe(upstreamCostToCredits(STEPS_USD * 1.5));
-    expect(charge.upstreamCost).toBeUndefined();
+    expect(charge.upstreamCost).toEqual({
+      upstreamCostUsd: 0,
+      fallbackCostUsd: STEPS_USD * 1.5,
+      upstreamProvider: null,
+      billingBasis: "token_price",
+    });
   });
 
   it("uses the observed route ceiling when the price buffer is too small", () => {
@@ -669,7 +674,12 @@ describe("image output tokens", () => {
     }
     const charge = TokenAccumulator.resolveCharge(ctx, imageModel(), steps);
     expect(charge.credits).toBe(upstreamCostToCredits(IMAGE_STEP_USD * 1.5));
-    expect(charge.upstreamCost).toBeUndefined();
+    expect(charge.upstreamCost).toEqual({
+      upstreamCostUsd: 0,
+      fallbackCostUsd: IMAGE_STEP_USD * 1.5,
+      upstreamProvider: null,
+      billingBasis: "token_price",
+    });
   });
 
   it("mixed turn adds the image-rate fallback to the reported costs", () => {
@@ -926,7 +936,12 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
       );
       expect(warn).toHaveBeenCalledTimes(1);
       warn.mockRestore();
-      expect(charge.upstreamCost).toBeUndefined();
+      expect(charge.upstreamCost).toEqual({
+        upstreamCostUsd: 0,
+        fallbackCostUsd: 0.3,
+        upstreamProvider: null,
+        billingBasis: "token_price",
+      });
       expect(charge.credits).toBe(calculateCreditCost(model, 100_000, 10_000));
     });
   }
@@ -938,6 +953,49 @@ describe("real upstream cost of NanoGPT / Venice chat", () => {
         [ApiProvider.NANO_GPT]: { usage: { cost: 0.5 } },
       }).costUsd,
     ).toBe(0.02);
+  });
+
+  it("records fallbackCostUsd for flat-rate providers and $0 variable cost for Gab flat plan", () => {
+    const emptyTokens = {
+      inputTokens: 0,
+      outputTokens: 0,
+      cachedInputTokens: 0,
+      cacheWriteTokens: 0,
+    };
+    const freedomModel = getChatModelById(ChatModelId.FREEDOMGPT_LIBERTY);
+    const freedomCharge = TokenAccumulator.resolveCharge(
+      freshCounters(),
+      freedomModel,
+      emptyTokens,
+    );
+    expect(freedomCharge.credits).toBe(10.4);
+    expect(freedomCharge.upstreamCost).toEqual({
+      upstreamCostUsd: 0,
+      fallbackCostUsd: 0.08,
+      upstreamProvider: null,
+      billingBasis: "token_price",
+    });
+
+    const gabModel = getChatModelById(ChatModelId.GAB_AI_ARYA);
+    const gabCharge = TokenAccumulator.resolveCharge(
+      freshCounters(),
+      gabModel,
+      emptyTokens,
+    );
+    expect(gabCharge.credits).toBe(6.5);
+    expect(gabCharge.upstreamCost).toEqual({
+      upstreamCostUsd: 0,
+      fallbackCostUsd: 0,
+      upstreamProvider: null,
+      billingBasis: "token_price",
+    });
+
+    const cutOffFlat = estimateCutOffStepCost(freedomModel, 1_000, 200, 0);
+    expect(cutOffFlat.credits).toBe(10.4);
+    expect(cutOffFlat.estimatedUsd).toBe(0.08);
+    expect(estimateCutOffStepCost(gabModel, 1_000, 200, 0).estimatedUsd).toBe(
+      0,
+    );
   });
 });
 

@@ -16,11 +16,13 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
+import type { UsageUpstreamCost } from "@/credits/db";
+
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import { ChatMessageRole, ThreadStreamingState } from "../../../chat/enum";
 import { createMessagesEmitter } from "../../../chat/threads/[threadId]/messages/emitter";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
-import { upstreamCostToCredits } from "../../../models/models";
+import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
 import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT, AiStreamTranslationKey } from "../../stream/i18n";
@@ -39,10 +41,12 @@ import { clearStreamingState } from "../core/stream";
 import { estimateTokensFromContext } from "../core/token-estimator";
 import {
   billsUpstreamCost,
+  type CutOffStepEstimate,
   estimateCutOffStepCost,
 } from "../loop/token-accumulator";
 import { abortInterruptionMessage } from "./abort-message";
 import {
+  type CutOffCostResult,
   type CutOffCostUnavailableReason,
   reconcileCutOffStepCost,
 } from "./cut-off-cost";
@@ -355,6 +359,36 @@ const CUT_OFF_ESTIMATE_MESSAGES: Record<CutOffCostUnavailableReason, string> = {
   "lookup-failed":
     "[AI Stream] Upstream cost missing for cut-off step - generation stats lookup failed, billing estimate",
 };
+
+/** Cost metadata for a cut-off step so the ledger records invoice vs estimate. */
+export function resolveCutOffUpstreamCost(params: {
+  modelConfig: Pick<ChatModelOption, "apiProvider" | "creditCost">;
+  costResult: CutOffCostResult | null;
+  stepEstimate: Pick<CutOffStepEstimate, "estimatedUsd">;
+  billsCutOffStep: boolean;
+}): UsageUpstreamCost | undefined {
+  const { modelConfig, costResult, stepEstimate, billsCutOffStep } = params;
+  if (
+    costResult?.kind === "reconciled" &&
+    typeof modelConfig.creditCost !== "number"
+  ) {
+    return {
+      upstreamCostUsd: costResult.costUsd,
+      fallbackCostUsd: 0,
+      upstreamProvider: costResult.upstreamProvider,
+      billingBasis: "upstream_cost",
+    };
+  }
+  if (!billsCutOffStep || modelConfig.apiProvider === ApiProvider.UNBOTTLED) {
+    return undefined;
+  }
+  return {
+    upstreamCostUsd: 0,
+    fallbackCostUsd: stepEstimate.estimatedUsd,
+    upstreamProvider: null,
+    billingBasis: "token_price",
+  };
+}
 
 export class AbortErrorHandler {
   /**
@@ -674,6 +708,12 @@ export class AbortErrorHandler {
           // Deduct model credits and emit CREDITS_DEDUCTED (any payer: user,
           // guest lead, incognito - complete() bills all of them the same way).
           if (modelCreditCost > 0) {
+            const abortUpstreamCost = resolveCutOffUpstreamCost({
+              modelConfig,
+              costResult,
+              stepEstimate,
+              billsCutOffStep,
+            });
             await ctx.dbWriter.deductAndEmitCredits({
               user,
               amount: modelCreditCost,
@@ -681,6 +721,7 @@ export class AbortErrorHandler {
               type: "model",
               model,
               apiProvider: modelConfig.apiProvider,
+              upstreamCost: abortUpstreamCost,
               // The interrupted request's hold (if any) settles with it.
               settlesTurnHolds: true,
             });
