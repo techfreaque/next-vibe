@@ -263,6 +263,7 @@ interface CallDiagnostics {
   unexpectedHttpError?: boolean;
   /** Sent as x-request-id; the server stamps it on its rows for this call. */
   requestId: string;
+  reportedPageBuildId?: string;
   /** Sent with fetch keepalive (small body started while the tab was hidden). */
   keepalive?: boolean;
   retryOf?: string;
@@ -681,6 +682,9 @@ function reportApiFailure(
     isPublicUser: user.isPublic,
     // Match against the server's error_logs rows for the same request
     requestId: diag.requestId,
+    ...(diag.reportedPageBuildId
+      ? { reportedPageBuildId: diag.reportedPageBuildId }
+      : {}),
     responseRequestId: diag.responseRequestId ?? null,
     proxyTimingStage: readProxyTimingHeader(diag.responseServerTiming ?? null),
     edgeTimingNode: readEdgeTimingHeader(diag.responseServerTiming ?? null),
@@ -1071,6 +1075,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       const buildId = readPageBuildId(currentBuildId());
       if (buildId) {
         headers[PAGE_BUILD_HEADER_NAME] = buildId;
+        diag.reportedPageBuildId = buildId;
       }
     }
     const reportTrackingCookieRead =

@@ -21,6 +21,7 @@ import { EngagementTypes } from "next-vibe/identity/lead/enum";
 import * as cookies from "next-vibe/ui/lib/cookies";
 import * as location from "next-vibe/ui/lib/location";
 
+import webVitalsDefinition from "@/analytics/web-vitals/definition";
 import ledgerDefinition from "@/chart-of-accounts/ledger/[accountId]/definition";
 import creditsDefinition from "@/credits/definition";
 import {
@@ -31,7 +32,6 @@ import {
   CSRF_TOKEN_HEADER_NAME,
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
-import webVitalsDefinition from "@/analytics/web-vitals/definition";
 import trackingDefinition from "@/leads/tracking/definition";
 import signupDefinition from "@/user/public/signup/definition";
 
@@ -377,15 +377,34 @@ describe("request id propagation", () => {
       );
       expect(sentKeepalive.slice(before)).toEqual([true, true, undefined]);
       expect(
-        sentHeaders
-          .slice(before)
-          .map((headers) => headers[PAGE_BUILD_HEADER_NAME]),
+        sentHeaders.slice(before).map((headers) => headers[PAGE_BUILD_HEADER_NAME]),
       ).toEqual(Array<string>(3).fill("33xwzN6MC7WA7joTPPxPw"));
+
+      const failures: LogRow[] = [];
+      fetchFailures = 1;
+      await callApi<CreateApiEndpointAny>(
+        trackingDefinition.POST,
+        recordingLogger(failures),
+        user,
+        "en-US",
+        { engagementType: EngagementTypes.WEBSITE_VISIT },
+        undefined,
+      );
+      const failure = failures.find(
+        ({ message }) => message === "Endpoint transport failed: POST request",
+      );
+      expect(failure?.metadata).toContainEqual(
+        expect.objectContaining({
+          reportedPageBuildId: sentHeaders.at(-1)?.[PAGE_BUILD_HEADER_NAME],
+          responseReceived: false,
+        }),
+      );
     } finally {
       platform.isBrowser = originalIsBrowser;
       currentPath.mockRestore();
       currentOrigin.mockRestore();
       build.mockRestore();
+      fetchFailures = 0;
       queuedResponses.length = 0;
     }
   });
