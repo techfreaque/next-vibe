@@ -1,7 +1,10 @@
 import { expect, it, mock, spyOn } from "bun:test";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
-import { ErrorResponseTypes, success } from "next-vibe/core/route/response.schema";
+import {
+  ErrorResponseTypes,
+  success,
+} from "next-vibe/core/route/response.schema";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
@@ -102,7 +105,7 @@ it("reports missing threads for HTTP reads and writes without logging request va
 
   try {
     const read = await MessagesRepository.listMessages(
-      params,
+      { ...params, rootFolderId: DefaultFolderId.INCOGNITO },
       user,
       t,
       logger,
@@ -133,7 +136,11 @@ it("reports missing threads for HTTP reads and writes without logging request va
     expect(warn.mock.calls).toEqual([
       [
         "[Chat] Thread missing for message request",
-        { operation: "list-messages", actor: "authenticated" },
+        {
+          operation: "list-messages",
+          actor: "authenticated",
+          refusalDetail: { requestedRootFolder: DefaultFolderId.INCOGNITO },
+        },
       ],
       [
         "[Chat] Thread missing for message request",

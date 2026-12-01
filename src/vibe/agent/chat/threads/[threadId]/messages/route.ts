@@ -11,8 +11,14 @@ export const { GET, POST, tools } = endpointsHandler({
   endpoint: definitions,
   [Methods.GET]: {
     email: undefined,
-    handler: ({ urlPathParams, user, t, logger, locale }) =>
-      MessagesRepository.listMessages(urlPathParams, user, t, logger, locale),
+    handler: ({ data, urlPathParams, user, t, logger, locale }) =>
+      MessagesRepository.listMessages(
+        { ...urlPathParams, rootFolderId: data.rootFolderId },
+        user,
+        t,
+        logger,
+        locale,
+      ),
     resolveChannel: (ctx) => MessagesRepository.resolveSubscriptionChannel(ctx),
     onRemoteEvent: {
       "message-created": (props) =>

@@ -913,7 +913,7 @@ export class MessagesRepository {
    * List all messages in a thread
    */
   static async listMessages(
-    data: { threadId: string },
+    data: { threadId: string; rootFolderId?: DefaultFolderId },
     user: JwtPayloadType,
     t: MessagesT,
     logger: EndpointLogger,
@@ -937,6 +937,9 @@ export class MessagesRepository {
         logger.warn("[Chat] Thread missing for message request", {
           operation: "list-messages",
           actor: user.isPublic ? "guest" : "authenticated",
+          ...(data.rootFolderId !== undefined && {
+            refusalDetail: { requestedRootFolder: data.rootFolderId },
+          }),
         });
         return fail({
           message: t("get.errors.notFound.title"),
