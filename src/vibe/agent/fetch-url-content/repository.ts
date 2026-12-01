@@ -871,7 +871,13 @@ export class FetchUrlContentRepository {
       url,
       createFixtureFetch(toolExecutionContext, logger),
     );
-    const targetHost = URL.canParse(url) ? new URL(url).hostname : null;
+    const target = URL.parse(url);
+    const targetHost = target?.hostname ?? null;
+    // Available even when the scraper never sends response headers.
+    const requestedPathTag =
+      target && (target.protocol === "https:" || target.protocol === "http:")
+        ? cacheKey(target.origin + target.pathname)
+        : undefined;
     const phases =
       result.scraperAttempts?.map((attempt) => ({ ...attempt })) ?? [];
     const scrapeCallerContext = {
@@ -914,6 +920,7 @@ export class FetchUrlContentRepository {
           upstreamStatus: result.upstreamStatus,
           failureStage: result.failureStage,
           targetHost: result.urlRejection ? undefined : targetHost,
+          requestedPathTag: result.urlRejection ? undefined : requestedPathTag,
         },
       );
 
@@ -969,6 +976,7 @@ export class FetchUrlContentRepository {
       logger.warn("Fetch URL recovered via scraper request mode", {
         provider: "scrappey",
         targetHost,
+        requestedPathTag,
         browserFailureStage: recoveredFrom.failureStage ?? null,
         browserUpstreamStatus: recoveredFrom.upstreamStatus ?? null,
         browserTargetStatus: recoveredFrom.targetStatusCode ?? null,

@@ -7,6 +7,7 @@ import { agentEnv } from "../env";
 import { scopedTranslation } from "./i18n";
 import {
   FetchUrlContentRepository,
+  type ScrapeAttempt,
   shouldRetryInRequestMode,
 } from "./repository";
 
@@ -550,6 +551,7 @@ describe("Scrappey proxy failures", () => {
             upstreamStatus: 200,
             targetStatusCode: statusCode,
             solutionVerified: verified,
+            requestedPathTag: expect.stringMatching(/^[0-9a-f]{16}$/),
             scrapeCallerContext: {
               hasAssistantTurn: false,
               hasToolMessage: false,
@@ -584,6 +586,76 @@ describe("Scrappey proxy failures", () => {
       }
     },
   );
+
+  it("correlates a scraper header timeout and a later recovery by path", async () => {
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const failedAttempt = {
+      mode: "browser",
+      ok: false,
+      failureStage: "proxy-headers",
+      startedAt: "2026-12-01T22:12:00.000Z",
+      elapsedMs: 50_002,
+      deadlineMs: 50_000,
+      deadlineFired: true,
+    } satisfies ScrapeAttempt;
+    const scrape = spyOn(service, "fetchUrl")
+      .mockResolvedValueOnce({
+        ok: false,
+        error: "Scrappey request timed out",
+        isTimeout: true,
+        failureStage: "proxy-headers",
+        scraperAttempts: [failedAttempt],
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        data: {
+          url: "https://example.test/fixture-recovery",
+          content: "fixture body",
+          statusCode: 200,
+          timeElapsed: 50,
+          timestamp: 0,
+        },
+        scraperAttempts: [failedAttempt],
+      });
+    const logger = createEndpointLogger(false, "en-US");
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    const context = rootlessToolExecutionContext();
+    try {
+      await FetchUrlContentRepository.fetchUrl(
+        "https://example.test/fixture-recovery?value=first-fixture",
+        undefined,
+        logger,
+        t,
+        context,
+      );
+      await FetchUrlContentRepository.fetchUrl(
+        "https://example.test/fixture-recovery?value=second-fixture",
+        undefined,
+        logger,
+        t,
+        context,
+      );
+      const requestedPathTag = "c5f91a7eb82428c9";
+      expect(warn.mock.calls).toEqual([
+        ["Fetch URL error", expect.objectContaining({ requestedPathTag })],
+        [
+          "Fetch URL recovered via scraper request mode",
+          expect.objectContaining({ requestedPathTag }),
+        ],
+      ]);
+      const evidence = JSON.stringify(warn.mock.calls);
+      expect(evidence).not.toContain("fixture-recovery");
+      expect(evidence).not.toContain("first-fixture");
+      expect(evidence).not.toContain("second-fixture");
+    } finally {
+      warn.mockRestore();
+      scrape.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+    }
+  });
 
   it("retains HTTP error HTML for raw page classifiers", async () => {
     const result =
