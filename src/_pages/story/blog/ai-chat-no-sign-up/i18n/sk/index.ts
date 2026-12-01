@@ -2,25 +2,47 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Čet s AI zadarmo bez registrácie | {{appName}}",
+    title: "AI čet bez cenzúry a bez registrácie | {{appName}}",
     description:
-      "Čet s AI bez účtu na {{appName}}. Bezplatné mesačné kredity, bežné aj necenzurované modely a história inkognito iba v prehliadači.",
+      "AI čet bez cenzúry a bez registrácie na {{appName}}: mesačné kredity hostí zadarmo, abliterated modely, UncensoredLM a inkognito história v prehliadači.",
     category: "Návod",
-    imageAlt: "Čet s AI, ktorý spustíš bez registrácie",
+    imageAlt: "AI čet bez cenzúry, ktorý spustíš bez registrácie",
     keywords:
-      "čet s AI bez registrácie, AI bez účtu, anonymný čet s AI, AI bez prihlásenia, súkromný čet s AI, bezplatný čet, AI bez cenzúry a bez registrácie, anonymný režim, četbot bez e-mailu, {{appName}}",
+      "AI bez cenzúry a bez registrácie, čet s AI bez registrácie, AI bez účtu, anonymný čet s AI, AI bez prihlásenia, súkromný čet s AI, bezplatný čet, anonymný režim, četbot bez e-mailu, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
     category: "Návod",
     readTime: "6 min čítania",
-    title: "Čet s AI zadarmo. Bez registrácie, e-mailu či čísla.",
+    title: "AI čet bez cenzúry a bez registrácie",
     subtitle:
-      "Mesačné kredity zadarmo: {{guestCredits}}. Na výber máš {{modelCount}} modelov a história v režime inkognito zostáva v prehliadači. Pozri si, aké hranice má anonymita.",
+      "{{guestCredits}} kreditov zadarmo mesačne pre hostí, {{modelCount}} četových modelov, z toho {{uncensored}} bez cenzúry, a inkognito história v tvojom prehliadači.",
   },
   intro: {
-    lead: "Chceš sa niečo spýtať. Četbot chce najprv e-mail, heslo, telefónne číslo a súhlas s cookies. Kým sa dostaneš dovnútra, na otázku už ani nemyslíš.",
-    p2: "Na {{appName}} otvoríš čet a hneď píšeš. Tu zistíš, čo dostaneš bez účtu, čo u nás znamená anonymita a kedy sa oplatí bezplatný účet.",
+    lead: "Otvor {{appName}} a píš. Bez e-mailu, bez telefónneho čísla, bez karty. Hostia dostávajú {{guestCredits}} kreditov zadarmo mesačne na všetkých {{modelCount}} četových modelov, z toho {{uncensored}} bez cenzúry po jednorazovom potvrdení 18+. Inkognito história ostáva v tvojom prehliadači. Dva druhy AI bez cenzúry: bežné modely s vystrihnutým odmietaním a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
+    p2: "Nižšie: kredity hostí, bezplatný účet a platené plány naživo z našej konfigurácie, najlacnejšie modely na začiatok v každej úrovni obsahu, čo tu anonymita naozaj znamená a kedy sa účet oplatí.",
+  },
+  tiers: {
+    title: "Bez registrácie vs bezplatný účet vs platené plány",
+    intro:
+      "Kredity a plány sa načítavajú naživo z našej cenovej konfigurácie. Začni ako hosť. Účet si založ, keď chceš viac kreditov alebo synchronizovanú históriu, a plán si vyber, keď potrebuješ kľúče API.",
+    colTier: "Úroveň",
+    colPrice: "Cena",
+    colCredits: "Kredity / mes.",
+    colSignup: "Registrácia",
+    colHistory: "História četu",
+    colApi: "API prístup",
+    guestName: "Hosť",
+    freeAccountName: "Bezplatný účet",
+    free: "Zadarmo",
+    noSignup: "Bez registrácie",
+    emailOnly: "E-mail",
+    browserOnly: "Len v prehliadači",
+    syncedOrBrowser: "Synchronizácia alebo inkognito",
+    chatOnly: "Nedostupný",
+    apiIncluded: "V cene",
+    perMonth: "{{price}} / mes.",
+    freeAccountCredits: "{{freeCredits}} ({{maxCredits}} s newsletterom)",
   },
   guest: {
     title: "Čo získaš bez účtu",
@@ -141,6 +163,10 @@ export const translations: typeof enTranslations = {
       a: "Počkáš na prídel v ďalšom mesiaci alebo si vytvoríš bezplatný účet a overíš e-mail. Tak získaš až {{freeCredits}} kred. mesačne. Kredity, ktoré si už v danom mesiaci minul bez účtu, sa rátajú do tohto limitu.",
     },
     chatLink: "Modely AI bez cenzúry v prehliadači, s cenou za správu",
+    abliteratedLink: "Abliterated modely online: vyskúšaj ich v prehliadači",
+    apiLink: "AI API bez cenzúry: kompatibilné s OpenAI a Anthropic",
+    imageLink: "Generátor obrázkov AI bez cenzúry: modely a ceny",
+    faqLink: "FAQ o AI bez cenzúry: priame odpovede",
     chatgptLink: "Alternatíva k ChatGPT s modelmi bez cenzúry",
   },
   cta: {

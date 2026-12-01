@@ -2,25 +2,48 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "IA gratuite sans inscription : chat sans compte ni censure",
+    title: "Chat IA non censuré sans inscription, gratuit | {{appName}}",
     description:
-      "IA gratuite sans inscription sur {{appName}} : chat sans compte ni e-mail, crédits offerts chaque mois, modèles grand public et sans censure, mode incognito.",
+      "Chat IA non censuré sans inscription sur {{appName}} : crédits invités gratuits chaque mois, modèles abliterated et UncensoredLM, historique incognito local.",
     category: "Guide",
-    imageAlt: "Un chat IA qui démarre sans formulaire d'inscription",
+    imageAlt:
+      "Un chat IA non censuré qui démarre sans formulaire d'inscription",
     keywords:
-      "chat IA sans inscription, IA sans compte, chat IA anonyme, chat IA sans connexion, chat IA gratuit sans inscription, IA gratuite sans compte, chat IA privé, chat IA non censuré sans inscription, chat IA incognito, chatbot sans e-mail, {{appName}}",
+      "chat IA non censuré sans inscription, chat IA sans inscription, IA sans compte, chat IA anonyme, chat IA sans connexion, chat IA gratuit sans inscription, IA gratuite sans compte, chat IA privé, chat IA incognito, chatbot sans e-mail, {{appName}}",
   },
   hero: {
     backToBlog: "Retour au blog",
     category: "Guide",
     readTime: "6 min de lecture",
-    title: "IA gratuite sans inscription. Sans e-mail. Sans numéro.",
+    title: "Chat IA non censuré sans inscription",
     subtitle:
-      "{{guestCredits}} crédits gratuits par mois, {{modelCount}} modèles de chat, un historique incognito qui reste dans votre navigateur. Et la liste honnête de ce que l'anonymat ne couvre pas.",
+      "{{guestCredits}} crédits invités gratuits par mois, {{modelCount}} modèles de chat dont {{uncensored}} non censurés, un historique incognito qui reste dans votre navigateur.",
   },
   intro: {
-    lead: "Vous voulez poser une seule question. Le chatbot exige d'abord votre e-mail, un mot de passe, un numéro de téléphone et un clic sur la bannière cookies. Le temps d'entrer, la question s'est envolée.",
-    p2: "Sur {{appName}}, vous ouvrez un chat et vous tapez. Aucun formulaire. Ce guide montre ce que vous obtenez sans compte, ce qu'anonyme signifie vraiment ici, et quand un compte gratuit vaut le coup.",
+    lead: "Ouvrez {{appName}} et tapez. Pas d'e-mail, pas de numéro, pas de carte. Les invités ont {{guestCredits}} crédits gratuits par mois sur les {{modelCount}} modèles de chat, dont {{uncensored}} non censurés après une confirmation 18+ unique. L'historique incognito reste dans votre navigateur. Deux sortes d'IA non censurée : des modèles grand public dont on a retiré les refus, et UncensoredLM, entraîné sur des livres et des documents bannis de l'internet grand public.",
+    p2: "Ci-dessous : crédits invités, compte gratuit et forfaits payants, lus en direct dans notre configuration ; les modèles les moins chers pour démarrer, par niveau de contenu ; ce qu'anonyme veut vraiment dire ici ; et quand un compte vaut le coup.",
+  },
+  tiers: {
+    title: "Sans inscription, compte gratuit ou forfait payant",
+    intro:
+      "Crédits et forfaits lus en direct dans notre configuration tarifaire. Commencez en invité. Créez un compte quand vous voulez plus de crédits ou un historique synchronisé, et prenez un forfait quand vous voulez des clés API.",
+    colTier: "Formule",
+    colPrice: "Prix",
+    colCredits: "Crédits / mois",
+    colSignup: "Inscription",
+    colHistory: "Historique",
+    colApi: "Accès API",
+    guestName: "Invité",
+    freeAccountName: "Compte gratuit",
+    free: "Gratuit",
+    noSignup: "Sans inscription",
+    emailOnly: "E-mail",
+    browserOnly: "Navigateur uniquement",
+    syncedOrBrowser: "Synchronisé ou incognito",
+    chatOnly: "Non inclus",
+    apiIncluded: "Inclus",
+    perMonth: "{{price}} / mois",
+    freeAccountCredits: "{{freeCredits}} ({{maxCredits}} avec newsletter)",
   },
   guest: {
     title: "Ce que vous obtenez sans compte",
@@ -140,6 +163,11 @@ export const translations: typeof enTranslations = {
     },
     chatLink:
       "Modèles d'IA sans censure dans votre navigateur, avec prix par message",
+    abliteratedLink:
+      "Modèles abliterated en ligne : testez-les dans votre navigateur",
+    apiLink: "API IA non censurée : compatible OpenAI et Anthropic",
+    imageLink: "Générateur d'images IA non censuré : modèles et prix",
+    faqLink: "FAQ IA non censurée : réponses directes",
     chatgptLink: "Une alternative à ChatGPT avec des modèles non censurés",
   },
   cta: {

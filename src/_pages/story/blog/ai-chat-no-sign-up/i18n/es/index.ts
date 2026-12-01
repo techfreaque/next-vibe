@@ -2,25 +2,48 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "IA gratis sin registro: chat sin cuenta y sin censura",
+    title: "Chat IA sin censura, gratis y sin registro | {{appName}}",
     description:
-      "IA gratis sin registro en {{appName}}: chat sin cuenta ni email, créditos gratis cada mes, modelos convencionales y sin censura, historial de incógnito.",
+      "Chat de IA sin censura y sin registro en {{appName}}: créditos gratis de invitado cada mes, modelos abliterados y UncensoredLM, historial de incógnito local.",
     category: "Guía",
-    imageAlt: "Un chat de IA que empieza sin formulario de registro",
+    imageAlt:
+      "Un chat de IA sin censura que empieza sin formulario de registro",
     keywords:
-      "chat IA sin registro, IA sin cuenta, chat IA anónimo, chat IA sin iniciar sesión, chat IA gratis sin registro, IA gratis sin registrarse, chat IA privado, chat IA sin censura sin registro, chat IA de incógnito, chatbot sin email, {{appName}}",
+      "chat IA sin censura sin registro, chat IA sin registro, IA sin cuenta, chat IA anónimo, chat IA sin iniciar sesión, chat IA gratis sin registro, IA gratis sin registrarse, chat IA privado, chat IA de incógnito, chatbot sin email, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
     category: "Guía",
     readTime: "6 min de lectura",
-    title: "IA gratis sin registro. Sin email. Sin número de teléfono.",
+    title: "Chat de IA sin censura y sin registro",
     subtitle:
-      "{{guestCredits}} créditos gratis al mes, {{modelCount}} modelos de chat, un historial de incógnito que se queda en tu navegador. Y una lista honesta de lo que el anonimato no cubre.",
+      "{{guestCredits}} créditos gratis de invitado al mes, {{modelCount}} modelos de chat, {{uncensored}} de ellos sin censura, e historial de incógnito en tu navegador.",
   },
   intro: {
-    lead: "Quieres hacer una sola pregunta. El chatbot te pide primero tu email, una contraseña, un número de teléfono y un clic en el aviso de cookies. Cuando por fin entras, ya se te olvidó la pregunta.",
-    p2: "En {{appName}} abres un chat y escribes. Sin formulario. Esta guía muestra qué obtienes sin cuenta, qué significa de verdad anónimo aquí y cuándo vale la pena una cuenta gratuita.",
+    lead: "Abre {{appName}} y escribe. Sin email, sin teléfono, sin tarjeta. Los invitados reciben {{guestCredits}} créditos gratis al mes para los {{modelCount}} modelos de chat, {{uncensored}} de ellos sin censura tras confirmar una sola vez que son mayores de 18 años. El historial de incógnito se queda en tu navegador. Dos formas de IA sin censura: modelos convencionales a los que se les quitaron los rechazos, y UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional.",
+    p2: "Abajo: créditos de invitado frente a cuenta gratis y planes de pago, leídos en directo de nuestra configuración; los modelos más baratos para empezar en cada nivel de contenido; qué significa de verdad anónimo aquí; y cuándo merece la pena una cuenta.",
+  },
+  tiers: {
+    title: "Sin registro, cuenta gratis o plan de pago",
+    intro:
+      "Créditos y planes leídos en directo de nuestra configuración de precios. Empieza como invitado. Crea una cuenta cuando quieras más créditos o el historial sincronizado, y elige un plan cuando quieras claves API.",
+    colTier: "Nivel",
+    colPrice: "Precio",
+    colCredits: "Créditos / mes",
+    colSignup: "Registro",
+    colHistory: "Historial",
+    colApi: "Acceso API",
+    guestName: "Invitado",
+    freeAccountName: "Cuenta gratis",
+    free: "Gratis",
+    noSignup: "Sin registro",
+    emailOnly: "Email",
+    browserOnly: "Solo en el navegador",
+    syncedOrBrowser: "Sincronizado o de incógnito",
+    chatOnly: "No incluido",
+    apiIncluded: "Incluido",
+    perMonth: "{{price}} / mes",
+    freeAccountCredits: "{{freeCredits}} ({{maxCredits}} con boletín)",
   },
   guest: {
     title: "Qué obtienes sin cuenta",
@@ -140,6 +163,10 @@ export const translations: typeof enTranslations = {
     },
     chatLink:
       "Modelos de IA sin censura en tu navegador, con precio por mensaje",
+    abliteratedLink: "Modelos abliterados online: pruébalos en tu navegador",
+    apiLink: "API de IA sin censura: compatible con OpenAI y Anthropic",
+    imageLink: "Generador de imágenes IA sin censura: modelos y precios",
+    faqLink: "FAQ de IA sin censura: respuestas directas",
     chatgptLink: "Una alternativa a ChatGPT con modelos sin censura",
   },
   cta: {

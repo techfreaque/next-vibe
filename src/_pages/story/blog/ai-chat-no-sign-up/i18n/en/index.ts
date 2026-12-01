@@ -1,24 +1,46 @@
 export const translations = {
   meta: {
-    title: "Free AI Chat No Sign-Up: No Account Needed | {{appName}}",
+    title: "Uncensored AI Chat No Sign-Up: Free | {{appName}}",
     description:
-      "AI chat without an account on {{appName}}: free monthly credits, mainstream to uncensored models, incognito history in your browser. What anonymous means.",
+      "Uncensored AI chat with no sign-up on {{appName}}: free monthly guest credits, abliterated models and UncensoredLM, incognito history kept in your browser.",
     category: "Guide",
-    imageAlt: "An AI chat that starts without a sign-up form",
+    imageAlt: "Uncensored AI chat that starts without a sign-up form",
     keywords:
-      "AI chat no sign up, AI chat without account, anonymous AI chat, AI chat no login, private AI chat, free AI chat without registration, uncensored AI chat no sign up, incognito AI chat, AI chatbot no email, {{appName}}",
+      "uncensored AI chat no sign up, AI chat no sign up, AI chat without account, anonymous AI chat, AI chat no login, private AI chat, free AI chat without registration, incognito AI chat, AI chatbot no email, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
     category: "Guide",
     readTime: "6 min read",
-    title: "Free AI chat with no sign-up. No email. No phone number.",
+    title: "Uncensored AI chat with no sign-up",
     subtitle:
-      "{{guestCredits}} free credits a month, {{modelCount}} chat models, incognito history that stays in your browser. And an honest list of what anonymous does not cover.",
+      "{{guestCredits}} free guest credits a month, {{modelCount}} chat models including {{uncensored}} uncensored ones, incognito history kept in your browser.",
   },
   intro: {
-    lead: "You want to ask one question. The chatbot wants your email, a password, a phone number and a cookie banner first. By the time you are in, the question is gone.",
-    p2: "On {{appName}} you open a chat and type. No form. This guide shows what you get without an account, what anonymous honestly means here, and when a free account is worth it.",
+    lead: "Open {{appName}} and type. No email, no phone number, no card. Guests get {{guestCredits}} free credits a month across all {{modelCount}} chat models, {{uncensored}} of them uncensored after a one-time 18+ confirmation. Incognito history stays in your browser. Two kinds of uncensored: mainstream models with the refusals cut out, and UncensoredLM, trained on books and documents banned from the mainstream internet.",
+    p2: "Below: guest credits vs free account and paid plans read live from our config, the cheapest starter models per content tier, what anonymous honestly means here, and when an account is worth it.",
+  },
+  tiers: {
+    title: "No sign-up vs free account vs paid plans",
+    intro:
+      "Credits and plans read live from our pricing config. Start as a guest. Make an account when you want more credits or synced history, and pick a plan when you want API keys.",
+    colTier: "Tier",
+    colPrice: "Price",
+    colCredits: "Credits / month",
+    colSignup: "Sign-up",
+    colHistory: "Chat history",
+    colApi: "API access",
+    guestName: "Guest",
+    freeAccountName: "Free account",
+    free: "Free",
+    noSignup: "No sign-up",
+    emailOnly: "Email",
+    browserOnly: "Browser only",
+    syncedOrBrowser: "Synced or incognito",
+    chatOnly: "Not included",
+    apiIncluded: "Included",
+    perMonth: "{{price}} / mo",
+    freeAccountCredits: "{{freeCredits}} ({{maxCredits}} with newsletter)",
   },
   guest: {
     title: "What you get without an account",
@@ -136,6 +158,10 @@ export const translations = {
       a: "Wait for next month's allowance, or create a free account and verify your email for up to {{freeCredits}} credits a month. Credits you already spent as a guest that month count toward that total.",
     },
     chatLink: "Uncensored AI models in your browser, with price per message",
+    abliteratedLink: "Abliterated models online: try them in your browser",
+    apiLink: "Uncensored AI API: OpenAI and Anthropic compatible",
+    imageLink: "Uncensored AI image generator: live models and prices",
+    faqLink: "Uncensored AI FAQ: straight answers",
     chatgptLink: "A ChatGPT alternative with uncensored models",
   },
   cta: {

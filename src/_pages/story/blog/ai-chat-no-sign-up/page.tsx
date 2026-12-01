@@ -19,11 +19,21 @@ import { Scale } from "next-vibe/ui/components/icons/Scale";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
 import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { configScopedTranslation } from "@/env/i18n";
+import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
+import { getSubscriptionTiers } from "@/products/platform-products";
 
 import {
   ArticleBody,
@@ -33,6 +43,7 @@ import {
   ArticleLead,
   ArticleList,
   ArticleP,
+  ArticleScroll,
   ArticleSection,
 } from "../../_shared/article";
 import {
@@ -75,10 +86,18 @@ const FAQ_KEYS: readonly (
   | "runOut"
 )[] = ["exists", "anonymous", "free", "uncensored", "saved", "runOut"];
 
+export interface NoSignUpPlanRow {
+  id: string;
+  name: string;
+  price: string;
+  credits: string;
+}
+
 export interface NoSignUpPostPageData {
   locale: CountryLanguage;
   us: UsParams;
   rows: UncensoredRow[];
+  plans: NoSignUpPlanRow[];
 }
 
 export async function tanstackLoader({
@@ -91,7 +110,14 @@ export async function tanstackLoader({
     loadUsFacts(locale),
     loadCheapestRowsByTier(locale, PER_TIER),
   ]);
-  return { locale, us: usParams(facts), rows };
+  const { t: productT } = productsScopedTranslation.scopedT(locale);
+  const plans: NoSignUpPlanRow[] = getSubscriptionTiers(locale).map((tier) => ({
+    id: tier.productId,
+    name: productT(tier.name),
+    price: tier.priceLabel,
+    credits: tier.creditsLabel,
+  }));
+  return { locale, us: usParams(facts), rows, plans };
 }
 
 export const generateMetadata = async ({
@@ -115,6 +141,7 @@ export function TanstackPage({
   locale,
   us,
   rows,
+  plans,
 }: NoSignUpPostPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
@@ -153,9 +180,107 @@ export function TanstackPage({
 
       <ArticleBody>
         <Div className="flex flex-col gap-5">
-          <ArticleLead>{t("intro.lead")}</ArticleLead>
+          <ArticleLead>{t("intro.lead", stats)}</ArticleLead>
           <ArticleP>{t("intro.p2", stats)}</ArticleP>
         </Div>
+
+        <ArticleSection
+          id="tiers"
+          title={t("tiers.title")}
+          intro={t("tiers.intro", stats)}
+        >
+          <ArticleScroll>
+            <Div className="overflow-hidden rounded-xl border border-border bg-card">
+              <Table className="min-w-[42rem]">
+                <TableHeader>
+                  <TableRow className="bg-muted/50 hover:bg-muted/50">
+                    {(
+                      [
+                        "colTier",
+                        "colPrice",
+                        "colCredits",
+                        "colSignup",
+                        "colHistory",
+                        "colApi",
+                      ] as const
+                    ).map((col) => (
+                      <TableHead
+                        key={col}
+                        className="text-xs font-semibold uppercase tracking-wide"
+                      >
+                        {t(`tiers.${col}`)}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    <TableCell className="align-top font-semibold text-foreground">
+                      {t("tiers.guestName")}
+                    </TableCell>
+                    <TableCell className="align-top text-sm text-muted-foreground">
+                      {t("tiers.free")}
+                    </TableCell>
+                    <TableCell className="align-top text-sm tabular-nums text-foreground">
+                      {us.guestCredits}
+                    </TableCell>
+                    <TableCell className="align-top text-sm text-muted-foreground">
+                      {t("tiers.noSignup")}
+                    </TableCell>
+                    <TableCell className="align-top text-sm text-muted-foreground">
+                      {t("tiers.browserOnly")}
+                    </TableCell>
+                    <TableCell className="align-top text-sm text-muted-foreground">
+                      {t("tiers.chatOnly")}
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell className="align-top font-semibold text-foreground">
+                      {t("tiers.freeAccountName")}
+                    </TableCell>
+                    <TableCell className="align-top text-sm text-muted-foreground">
+                      {t("tiers.free")}
+                    </TableCell>
+                    <TableCell className="align-top text-sm tabular-nums text-foreground">
+                      {t("tiers.freeAccountCredits", stats)}
+                    </TableCell>
+                    <TableCell className="align-top text-sm text-muted-foreground">
+                      {t("tiers.emailOnly")}
+                    </TableCell>
+                    <TableCell className="align-top text-sm text-muted-foreground">
+                      {t("tiers.syncedOrBrowser")}
+                    </TableCell>
+                    <TableCell className="align-top text-sm text-muted-foreground">
+                      {t("tiers.chatOnly")}
+                    </TableCell>
+                  </TableRow>
+                  {plans.map((plan) => (
+                    <TableRow key={plan.id}>
+                      <TableCell className="align-top font-semibold text-foreground">
+                        {plan.name}
+                      </TableCell>
+                      <TableCell className="align-top text-sm tabular-nums text-foreground">
+                        {t("tiers.perMonth", { price: plan.price })}
+                      </TableCell>
+                      <TableCell className="align-top text-sm tabular-nums text-muted-foreground">
+                        {plan.credits}
+                      </TableCell>
+                      <TableCell className="align-top text-sm text-muted-foreground">
+                        {t("tiers.emailOnly")}
+                      </TableCell>
+                      <TableCell className="align-top text-sm text-muted-foreground">
+                        {t("tiers.syncedOrBrowser")}
+                      </TableCell>
+                      <TableCell className="align-top text-sm text-foreground">
+                        {t("tiers.apiIncluded")}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Div>
+          </ArticleScroll>
+        </ArticleSection>
 
         <ArticleSection
           id="without-account"
@@ -295,6 +420,22 @@ export function TanstackPage({
             <CardLink
               href={`/${locale}/story/uncensored-ai`}
               label={t("faq.chatLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/abliterated-ai-chat`}
+              label={t("faq.abliteratedLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/blog/uncensored-llm-api`}
+              label={t("faq.apiLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/blog/uncensored-ai-image-generator`}
+              label={t("faq.imageLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/uncensored-ai-faq`}
+              label={t("faq.faqLink")}
             />
             <CardLink
               href={`/${locale}/story/blog/chatgpt-alternative-without-filters`}

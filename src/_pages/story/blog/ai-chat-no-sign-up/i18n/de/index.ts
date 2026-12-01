@@ -2,25 +2,47 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "KI-Chat kostenlos ohne Anmeldung, ohne E-Mail | {{appName}}",
+    title: "Unzensierter KI-Chat ohne Anmeldung | {{appName}}",
     description:
-      "KI-Chat ohne Anmeldung auf {{appName}}: monatlich Gratis-Credits, Mainstream- bis unzensierte Modelle, Inkognito-Verlauf im Browser. Was anonym hier heißt.",
+      "Unzensierter KI-Chat ohne Anmeldung auf {{appName}}: kostenlose Gast-Credits pro Monat, abliterierte Modelle, UncensoredLM und Inkognito-Verlauf im Browser.",
     category: "Ratgeber",
-    imageAlt: "Ein KI-Chat, der ohne Anmeldeformular startet",
+    imageAlt: "Ein unzensierter KI-Chat, der ohne Anmeldeformular startet",
     keywords:
-      "KI Chat ohne Anmeldung, KI Chat kostenlos ohne Anmeldung, KI ohne Registrierung, anonymer KI Chat, KI Chat ohne Konto, KI Chat ohne Login, privater KI Chat, kostenloser KI Chat ohne Registrierung, unzensierter KI Chat ohne Anmeldung, Inkognito KI Chat, Chatbot ohne E-Mail, {{appName}}",
+      "unzensierter KI Chat ohne Anmeldung, KI Chat ohne Anmeldung, KI Chat kostenlos ohne Anmeldung, KI ohne Registrierung, anonymer KI Chat, KI Chat ohne Konto, KI Chat ohne Login, privater KI Chat, kostenloser KI Chat ohne Registrierung, Inkognito KI Chat, Chatbot ohne E-Mail, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
     category: "Ratgeber",
     readTime: "6 Min. Lesezeit",
-    title: "Kostenloser KI-Chat ohne Anmeldung. Ohne E-Mail. Ohne Handynummer.",
+    title: "Unzensierter KI-Chat ohne Anmeldung",
     subtitle:
-      "{{guestCredits}} Gratis-Credits im Monat, {{modelCount}} Chat-Modelle, ein Inkognito-Verlauf, der in Ihrem Browser bleibt. Und eine ehrliche Liste dessen, was anonym nicht abdeckt.",
+      "{{guestCredits}} Gratis-Credits im Monat für Gäste, {{modelCount}} Chat-Modelle, {{uncensored}} davon unzensiert, und ein Inkognito-Verlauf, der in Ihrem Browser bleibt.",
   },
   intro: {
-    lead: "Sie wollen eine einzige Frage stellen. Der Chatbot will zuerst Ihre E-Mail, ein Passwort, eine Handynummer und einen Klick auf den Cookie-Banner. Wenn Sie endlich drin sind, ist die Frage weg.",
-    p2: "Auf {{appName}} öffnen Sie einen Chat und tippen los. Kein Formular. Dieser Ratgeber zeigt, was Sie ohne Konto bekommen, was anonym hier ehrlich bedeutet und wann sich ein kostenloses Konto lohnt.",
+    lead: "Öffnen Sie {{appName}} und tippen Sie los. Keine E-Mail, keine Handynummer, keine Karte. Gäste bekommen {{guestCredits}} Gratis-Credits im Monat für alle {{modelCount}} Chat-Modelle, {{uncensored}} davon unzensiert nach einer einmaligen 18+-Bestätigung. Der Inkognito-Verlauf bleibt in Ihrem Browser. Unzensiert gibt es hier in zwei Formen: Mainstream-Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+    p2: "Weiter unten: Gast-Credits, kostenloses Konto und bezahlte Pläne live aus unserer Konfiguration, die günstigsten Einstiegsmodelle je Inhaltsstufe, was anonym hier ehrlich bedeutet und wann sich ein Konto lohnt.",
+  },
+  tiers: {
+    title: "Ohne Anmeldung vs. kostenloses Konto vs. Pläne",
+    intro:
+      "Credits und Pläne kommen live aus unserer Preiskonfiguration. Starten Sie als Gast. Ein Konto lohnt sich, wenn Sie mehr Credits oder einen synchronisierten Verlauf wollen, ein Plan, wenn Sie API-Schlüssel brauchen.",
+    colTier: "Tarif",
+    colPrice: "Preis",
+    colCredits: "Credits / Monat",
+    colSignup: "Anmeldung",
+    colHistory: "Chat-Verlauf",
+    colApi: "API-Zugang",
+    guestName: "Gast",
+    freeAccountName: "Kostenloses Konto",
+    free: "Kostenlos",
+    noSignup: "Ohne Anmeldung",
+    emailOnly: "E-Mail",
+    browserOnly: "Nur im Browser",
+    syncedOrBrowser: "Synchronisiert oder Inkognito",
+    chatOnly: "Nicht enthalten",
+    apiIncluded: "Enthalten",
+    perMonth: "{{price}} / Monat",
+    freeAccountCredits: "{{freeCredits}} ({{maxCredits}} mit Newsletter)",
   },
   guest: {
     title: "Was Sie ohne Konto bekommen",
@@ -139,6 +161,10 @@ export const translations: typeof enTranslations = {
       a: "Warten Sie auf das Kontingent des nächsten Monats, oder legen Sie ein kostenloses Konto an und bestätigen Ihre E-Mail für bis zu {{freeCredits}} Credits im Monat. Was Sie in diesem Monat als Gast schon verbraucht haben, wird darauf angerechnet.",
     },
     chatLink: "Unzensierte KI-Modelle im Browser, mit Preis pro Nachricht",
+    abliteratedLink: "Abliterierte Modelle online: direkt im Browser testen",
+    apiLink: "Unzensierte KI-API: OpenAI- und Anthropic-kompatibel",
+    imageLink: "Unzensierter KI-Bildgenerator: Live-Modelle und Preise",
+    faqLink: "Unzensierte KI: Fragen und klare Antworten",
     chatgptLink: "Eine ChatGPT-Alternative mit unzensierten Modellen",
   },
   cta: {

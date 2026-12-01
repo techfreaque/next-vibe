@@ -2,26 +2,47 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Czat AI za darmo bez rejestracji, bez maila | {{appName}}",
+    title: "Czat AI bez cenzury i bez rejestracji | {{appName}}",
     description:
-      "Czat AI bez rejestracji i logowania na {{appName}}: darmowe kredyty co miesiąc, modele od mainstreamu po nieocenzurowane, historia incognito w przeglądarce.",
+      "Czat AI bez cenzury i bez rejestracji na {{appName}}: darmowe kredyty gościa co miesiąc, modele abliterowane, UncensoredLM i historia incognito w przeglądarce.",
     category: "Poradnik",
-    imageAlt: "Czat AI, który startuje bez formularza rejestracji",
+    imageAlt: "Czat AI bez cenzury, który startuje bez formularza rejestracji",
     keywords:
-      "czat AI bez rejestracji, czat AI za darmo, AI za darmo bez rejestracji, AI bez logowania, czat AI bez konta, anonimowy czat AI, darmowy czat AI bez rejestracji, prywatny czat AI, chatbot bez rejestracji, nieocenzurowany czat AI bez rejestracji, czat AI incognito, AI bez maila, {{appName}}",
+      "nieocenzurowany czat AI bez rejestracji, czat AI bez cenzury bez rejestracji, czat AI bez rejestracji, czat AI za darmo, AI za darmo bez rejestracji, AI bez logowania, czat AI bez konta, anonimowy czat AI, darmowy czat AI bez rejestracji, prywatny czat AI, chatbot bez rejestracji, czat AI incognito, AI bez maila, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
     category: "Poradnik",
     readTime: "6 min czytania",
-    title:
-      "Czat AI za darmo i bez rejestracji. Bez maila. Bez numeru telefonu.",
+    title: "Czat AI bez cenzury i bez rejestracji",
     subtitle:
-      "{{guestCredits}} darmowych kredytów miesięcznie, {{modelCount}} modeli czatu, historia incognito, która zostaje w twojej przeglądarce. I uczciwa lista tego, czego anonimowość nie obejmuje.",
+      "{{guestCredits}} darmowych kredytów miesięcznie dla gości, {{modelCount}} modeli czatu, w tym {{uncensored}} bez cenzury, historia incognito w twojej przeglądarce.",
   },
   intro: {
-    lead: "Chcesz zadać jedno pytanie. Chatbot najpierw chce twojego maila, hasła, numeru telefonu i kliknięcia w baner cookies. Zanim wejdziesz, pytanie wyleciało ci z głowy.",
-    p2: "Na {{appName}} otwierasz czat i piszesz. Żadnego formularza. Ten poradnik pokazuje, co dostajesz bez konta, co anonimowość tu naprawdę znaczy i kiedy darmowe konto się opłaca.",
+    lead: "Otwierasz {{appName}} i piszesz. Bez maila, bez numeru telefonu, bez karty. Goście dostają {{guestCredits}} darmowych kredytów miesięcznie na wszystkie {{modelCount}} modeli czatu, w tym {{uncensored}} bez cenzury po jednorazowym potwierdzeniu 18+. Historia incognito zostaje w twojej przeglądarce. Bez cenzury na dwa sposoby: modele z głównego nurtu z wyciętymi odmowami oraz UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
+    p2: "Poniżej: gość, darmowe konto i płatne plany na żywo z naszej konfiguracji, najtańsze modele na start w każdym poziomie treści, co anonimowość tu naprawdę znaczy i kiedy konto się opłaca.",
+  },
+  tiers: {
+    title: "Bez rejestracji vs darmowe konto vs płatne plany",
+    intro:
+      "Kredyty i plany prosto z naszej konfiguracji cen, na żywo. Zacznij jako gość. Konto załóż, gdy chcesz więcej kredytów albo zsynchronizowanej historii, a plan wybierz, gdy potrzebujesz kluczy API.",
+    colTier: "Poziom",
+    colPrice: "Cena",
+    colCredits: "Kredyty / mies.",
+    colSignup: "Rejestracja",
+    colHistory: "Historia czatu",
+    colApi: "Dostęp API",
+    guestName: "Gość",
+    freeAccountName: "Darmowe konto",
+    free: "Darmowy",
+    noSignup: "Bez rejestracji",
+    emailOnly: "E-mail",
+    browserOnly: "Tylko w przeglądarce",
+    syncedOrBrowser: "Synchronizacja lub incognito",
+    chatOnly: "Brak",
+    apiIncluded: "W cenie",
+    perMonth: "{{price}} / mies.",
+    freeAccountCredits: "{{freeCredits}} ({{maxCredits}} z newsletterem)",
   },
   guest: {
     title: "Co dostajesz bez konta",
@@ -140,6 +161,10 @@ export const translations: typeof enTranslations = {
       a: "Poczekaj na pulę z kolejnego miesiąca albo załóż darmowe konto i potwierdź mail, a dostaniesz do {{freeCredits}} kredytów miesięcznie. Kredyty wydane w tym miesiącu jako gość wliczają się do tej sumy.",
     },
     chatLink: "Modele AI bez cenzury w przeglądarce, z ceną za wiadomość",
+    abliteratedLink: "Abliterowane modele online: przetestuj je w przeglądarce",
+    apiLink: "API AI bez cenzury: zgodne z OpenAI i Anthropic",
+    imageLink: "Generator obrazów AI bez cenzury: modele i ceny",
+    faqLink: "FAQ o AI bez cenzury: konkretne odpowiedzi",
     chatgptLink: "Alternatywa dla ChatGPT z nieocenzurowanymi modelami",
   },
   cta: {
