@@ -728,7 +728,7 @@ export function createUncensoredAI(
       // Native mode: pass tools directly, only convert developer→system messages
       const { messages, ...restBody } = parsedBody;
       let modifiedMessages = convertDeveloperToSystemMessages(messages);
-      modifiedMessages = flattenArrayContent(modifiedMessages);
+      modifiedMessages = normalizeMessageContent(modifiedMessages);
 
       bodyString = JSON.stringify(
         {
@@ -752,7 +752,7 @@ export function createUncensoredAI(
       if (allowTools && tools) {
         modifiedMessages = injectToolInstructions(modifiedMessages, tools);
       }
-      modifiedMessages = flattenArrayContent(modifiedMessages);
+      modifiedMessages = normalizeMessageContent(modifiedMessages);
 
       bodyString = JSON.stringify(
         {
@@ -897,22 +897,18 @@ type JSONValue =
   | { [key: string]: JSONValue };
 
 /**
- * Flatten array message content to a plain string.
- * Uncensored AI API only accepts string content - passing an array causes
- * "query.trim is not a function" errors server-side.
- * After gap-fill, image parts become text descriptions - but the content is still
- * an array of text parts. We concatenate them into a single string here.
+ * The provider requires strings, including for turns with no text parts.
+ * Concatenate the text descriptions produced by gap-fill along with text parts.
  */
-function flattenArrayContent(messages: OpenAIMessage[]): OpenAIMessage[] {
+function normalizeMessageContent(messages: OpenAIMessage[]): OpenAIMessage[] {
   return messages.map((msg) => {
-    if (!Array.isArray(msg.content)) {
+    if (typeof msg.content === "string") {
       return msg;
     }
-    const text = (msg.content as Array<{ type: string; text?: string }>)
-      .map((p) => (p.type === "text" && p.text ? p.text : ""))
-      .filter(Boolean)
+    const text = msg.content
+      ?.flatMap((part) => (part.type === "text" && part.text ? [part.text] : []))
       .join("\n");
-    return { ...msg, content: text || null };
+    return { ...msg, content: text ?? "" };
   });
 }
 

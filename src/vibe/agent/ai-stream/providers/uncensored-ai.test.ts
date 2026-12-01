@@ -145,6 +145,44 @@ describe("nextConcurrencyRetryDelayMs", () => {
   });
 });
 
+it("sends a blank user turn as a string when replaying prompt history", async () => {
+  const send = mock((...args: [RequestInfo | URL, RequestInit?]) => {
+    expect(JSON.parse(String(args[1]?.body))).toMatchObject({
+      messages: [
+        { role: "user", content: "" },
+        { role: "assistant", content: "Previous answer" },
+        { role: "user", content: "Continue" },
+      ],
+    });
+    return Promise.resolve(
+      Response.json({
+        id: "fixture",
+        model: "uncensored-lm",
+        choices: [
+          {
+            index: 0,
+            message: { role: "assistant", content: "Recovered" },
+            finish_reason: "stop",
+          },
+        ],
+      }),
+    );
+  });
+  const provider = createUncensoredAI(
+    createEndpointLogger(false, "en-US"),
+    Object.assign(send, { preconnect: fetch.preconnect }),
+  );
+  const result = await provider.chat("uncensored-lm").doGenerate({
+    prompt: [
+      { role: "user", content: [] },
+      { role: "assistant", content: [{ type: "text", text: "Previous answer" }] },
+      { role: "user", content: [{ type: "text", text: "Continue" }] },
+    ],
+  });
+  expect(result.content).toContainEqual({ type: "text", text: "Recovered" });
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
 it("preserves a validation rejection even when its body mentions concurrency", async () => {
   const { model, send, warn } = modelWith(
     rejected("400", "invalid_parameter", "Concurrent request limit reached"),
