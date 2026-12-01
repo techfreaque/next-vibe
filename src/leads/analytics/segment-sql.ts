@@ -97,8 +97,39 @@ export function requestsBotTraffic(filters: LeadSegmentFilters): boolean {
  * `SELECT` of one row per lead with every derived dimension and funnel stamp.
  * `leadCondition` filters on the `l` (leads) alias, e.g. the creation window.
  */
-export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
+export function leadFactsSql(
+  leadCondition: SQL = sql`TRUE`,
+  classifyDistinctAgents = false,
+): SQL {
+  // Large bot-family breakdowns can classify the same agent thousands of
+  // times. The per-lead automation and persisted flags are applied below.
+  const agentCtes = classifyDistinctAgents
+    ? sql`WITH lead_agents AS MATERIALIZED (
+      SELECT l.id, ${leadUserAgentSql()} AS ua FROM leads l WHERE ${leadCondition}
+    ), distinct_agents AS MATERIALIZED (
+      SELECT DISTINCT ua FROM lead_agents WHERE ua IS NOT NULL
+    ), agent_families AS MATERIALIZED (
+      SELECT ua, ${botFamilySql(sql`distinct_agents.ua`, sql`false`)} AS family
+      FROM distinct_agents
+    )`
+    : sql``;
+  const cohort = classifyDistinctAgents
+    ? sql`FROM lead_agents cohort JOIN leads l ON l.id = cohort.id`
+    : sql`FROM leads l`;
+  const agent = classifyDistinctAgents ? sql`cohort.ua` : leadUserAgentSql();
+  const noLeadChat = sql`lead_chat.first_at IS NULL`;
+  const automation = sql`(${chrome131Crawler(noLeadChat)} OR ${macChromeCrawler(noLeadChat)})`;
+  const family = classifyDistinctAgents
+    ? sql`(CASE
+        WHEN agent_families.family <> ${BotFamily.HUMAN} THEN agent_families.family
+        WHEN ${automation} THEN ${BotFamily.AUTOMATION}
+        WHEN l.is_bot THEN ${BotFamily.OTHER_BOT}
+        ELSE coalesce(agent_families.family, ${BotFamily.NO_UA})
+      END)`
+    : botFamilySql(sql`ident.ua`, automation, sql`l.is_bot`);
+
   return sql`
+    ${agentCtes}
     SELECT l.id, l.created_at, l.geo_country AS country,
       l.country AS locale_country, l.accept_language AS browser_language,
       l.email, l.business_name, l.is_bot,
@@ -122,10 +153,13 @@ export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
       coalesce(j.first_chat_at, lead_chat.first_at, user_chat.first_at) AS first_chat_at,
       coalesce(j.first_chat_at, lead_chat.first_at) AS lead_first_chat_at,
       coalesce(j.first_paid_at, pay.first_at) AS first_paid_at
-    FROM leads l
+    ${cohort}
     CROSS JOIN LATERAL (
-      SELECT ${leadUserAgentSql("l")} AS ua, ${leadIpSql("l")} AS ip
+      SELECT ${agent} AS ua, ${leadIpSql("l")} AS ip
     ) ident
+    ${classifyDistinctAgents
+      ? sql`LEFT JOIN agent_families ON agent_families.ua = ident.ua`
+      : sql``}
     LEFT JOIN growth_journeys j ON j.lead_id = l.id
     LEFT JOIN users u ON u.id = coalesce(j.user_id, l.converted_user_id)
     LEFT JOIN (
@@ -141,9 +175,9 @@ export function leadFactsSql(leadCondition: SQL = sql`TRUE`): SQL {
       WHERE status = ${PaymentStatus.SUCCEEDED} AND amount > 0 GROUP BY user_id
     ) pay ON pay.user_id = u.id
     CROSS JOIN LATERAL (
-      SELECT ${botFamilySql(sql`ident.ua`, sql`(${chrome131Crawler(sql`lead_chat.first_at IS NULL`)} OR ${macChromeCrawler(sql`lead_chat.first_at IS NULL`)})`, sql`l.is_bot`)} AS bot_family
+      SELECT ${family} AS bot_family
     ) fam
-    WHERE ${leadCondition}
+    ${classifyDistinctAgents ? sql`` : sql`WHERE ${leadCondition}`}
   `;
 }
 

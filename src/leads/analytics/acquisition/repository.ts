@@ -119,9 +119,10 @@ function segmentCte(
   win: AnalyticsWindow,
   filters: LeadSegmentFilters,
   columns: SQL,
+  classifyDistinctAgents = false,
 ): SQL {
   return sql`seg AS (
-    SELECT ${columns} FROM (${leadFactsSql(relevantLeadsCondition(win))}) f
+    SELECT ${columns} FROM (${leadFactsSql(relevantLeadsCondition(win), classifyDistinctAgents)}) f
     WHERE ${andAll(segmentConditions(filters))}
   ),
   seg_users AS (
@@ -420,6 +421,7 @@ export async function computeAcquisitionBreakdown(
     win,
     filters,
     sql`${key} AS key, f.id, f.user_id, f.created_at, f.signed_up_at, f.first_paid_at, f.bot_family`,
+    dimension === LeadDimension.BOT_FAMILY,
   );
   const { rows } = await db.execute<
     QueryResultRow & {
