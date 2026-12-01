@@ -29,6 +29,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { leads } from "next-vibe/identity/lead/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -742,11 +743,14 @@ export class ThreadsRepository {
         pageSize: limit,
       });
     } catch (error) {
-      logger.error("Error listing threads", parseError(error));
+      logger.error("Error listing threads", {
+        ...databaseFailureDiagnostics(parseError(error)),
+        page: data.page,
+        limit: data.limit,
+        rootFolderId: data.rootFolderId,
+      });
       return fail({
-        message: t("get.errors.server.detail", {
-          error: parseError(error).message,
-        }),
+        message: t("get.errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
