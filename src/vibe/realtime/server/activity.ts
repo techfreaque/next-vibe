@@ -21,6 +21,10 @@ interface WsActivityWindow {
   opens: number;
   subscribes: number;
   broadcastPosts: number;
+  redisFrames: number;
+  redisMaxFrameChars: number;
+  redisParseMs: number;
+  redisSlowestParseMs: number;
 }
 
 function emptyWindow(): WsActivityWindow {
@@ -34,6 +38,10 @@ function emptyWindow(): WsActivityWindow {
     opens: 0,
     subscribes: 0,
     broadcastPosts: 0,
+    redisFrames: 0,
+    redisMaxFrameChars: 0,
+    redisParseMs: 0,
+    redisSlowestParseMs: 0,
   };
 }
 
@@ -91,6 +99,15 @@ export function recordWsBroadcastPost(): void {
   current().broadcastPosts++;
 }
 
+/** Redis decoding in the subscriber callback, before socket serialization. */
+export function recordWsRedisFrame(chars: number, parseMs: number): void {
+  const w = current();
+  w.redisFrames++;
+  w.redisMaxFrameChars = Math.max(w.redisMaxFrameChars, chars);
+  w.redisParseMs += parseMs;
+  w.redisSlowestParseMs = Math.max(w.redisSlowestParseMs, parseMs);
+}
+
 /**
  * Compact summary of the window, then reset it. Undefined when the hub was
  * idle, so idle rows stay short.
@@ -102,7 +119,8 @@ export function takeWsActivitySummary(): string | undefined {
     w.broadcasts === 0 &&
     w.opens === 0 &&
     w.subscribes === 0 &&
-    w.broadcastPosts === 0
+    w.broadcastPosts === 0 &&
+    w.redisFrames === 0
   ) {
     return undefined;
   }
@@ -117,6 +135,9 @@ export function takeWsActivitySummary(): string | undefined {
     w.broadcastPosts > 0 ? `${String(w.broadcastPosts)} posts` : "",
     w.opens > 0 ? `${String(w.opens)} opens` : "",
     w.subscribes > 0 ? `${String(w.subscribes)} subscribes` : "",
+    w.redisFrames > 0
+      ? `${String(w.redisFrames)} Redis frames, max ${String(w.redisMaxFrameChars)} chars, ${String(Math.round(w.redisParseMs))}ms parsing, slowest ${String(Math.round(w.redisSlowestParseMs))}ms`
+      : "",
   ];
   return parts.filter(Boolean).join(", ");
 }

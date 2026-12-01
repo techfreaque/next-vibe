@@ -29,6 +29,7 @@ import type { Redis, RedisOptions } from "ioredis";
 import { z } from "zod";
 
 import type { AnyEndpointEventEnvelope } from "../../core/structured-events";
+import { recordWsRedisFrame } from "../activity";
 import {
   DEFAULT_REPLAY_LIMITS,
   type ReplayBufferLimits,
@@ -327,7 +328,9 @@ export class RedisPubSubAdapter implements PubSubAdapter {
           return;
         }
 
+        const parseStartedAt = performance.now();
         const parsed = parseRedisWireMessage(message);
+        recordWsRedisFrame(message.length, performance.now() - parseStartedAt);
         if (!parsed) {
           return; // Malformed message - skip
         }
