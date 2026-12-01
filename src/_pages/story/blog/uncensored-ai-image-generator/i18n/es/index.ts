@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
   exists: {
     title: "¿Existe un generador de imágenes IA sin censura?",
     intro:
-      "Sí. Aquí funcionan {{uncensoredCount}}, servidos por Venice.ai, sin desenfoque y sin rechazos. Dos crean imágenes a partir de texto y dos editan una imagen que tú les das.",
+      "Sí. Aquí funcionan {{uncensoredCount}} modelos de imagen sin censura, visibles en nuestra página de modelos en vivo y sin desenfoque añadido por nuestra parte. Dos crean imágenes a partir de texto y dos editan una imagen que tú les das. Tú eliges el nivel de filtro en cada imagen; los modelos convencionales mantienen los filtros de su proveedor.",
     models: {
       lustify:
         "Imágenes fotorrealistas para adultos. Hecho para cuerpos y piel. Flojo con el texto dentro de la imagen y con escenas complejas.",
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       "Convencionales ({{mainstreamCount}} modelos): OpenAI y Recraft. Filtros estrictos. Muy buenos con texto y diseño, inútiles para todo lo que marcaría un equipo de seguridad de marca.",
     open: "Abiertos ({{openCount}} modelos): FLUX, Seedream, Qwen, Grok Imagine, Wan y más. Filtros más suaves, válidos para arte oscuro y temas adultos, pero no para contenido explícito.",
     uncensored:
-      "Sin censura ({{uncensoredCount}} modelos): sin censura por nuestra parte y sin rechazos del proveedor. Contenido explícito en los modelos hechos para ello.",
+      "Sin censura ({{uncensoredCount}} modelos): ninguna capa de censura por nuestra parte. Modelos de imagen sin censura disponibles en nuestra página de modelos en vivo, creados para contenido explícito cuando eliges este nivel.",
     p1: "Elige el nivel para cada imagen, no para toda la cuenta. ¿Necesitas una foto de producto limpia? Usa un modelo abierto. ¿Necesitas la escena que tu historia pide de verdad? Usa uno sin censura. Mismo saldo, mismo chat.",
   },
   table: {
@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
     title: "Preguntas frecuentes",
     exists: {
       q: "¿Existe un generador de imágenes IA sin restricciones?",
-      a: "Sí. {{appName}} ofrece {{uncensoredCount}} modelos de imagen sin censura: Chroma y Lustify crean imágenes a partir de texto, Qwen Edit Uncensored y FireRed editan tus propias imágenes. Sin desenfoque, sin rechazos. Una confirmación única de mayoría de edad los desbloquea.",
+      a: "Sí. {{appName}} ofrece {{uncensoredCount}} modelos de imagen sin censura en nuestra página de modelos en vivo: Chroma y Lustify crean imágenes a partir de texto, y Qwen Edit Uncensored y FireRed editan tus propias imágenes. Tú eliges el nivel de filtro en cada imagen; los modelos convencionales mantienen sus propios filtros. Una confirmación única de mayoría de edad desbloquea el nivel sin censura.",
     },
     free: {
       q: "¿Hay un generador de imágenes IA sin censura gratis?",

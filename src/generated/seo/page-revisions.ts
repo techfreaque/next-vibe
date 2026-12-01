@@ -69,7 +69,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/typingmind-alternatives": "f96df79f",
   "/story/blog/unbiased-ai-chatbot": "ec0c707f",
   "/story/blog/unbottled-api-in-coding-tools": "70c52856",
-  "/story/blog/uncensored-ai-image-generator": "e8b34c16",
+  "/story/blog/uncensored-ai-image-generator": "412c7c1c",
   "/story/blog/uncensored-ai-writer": "dafca7b6",
   "/story/blog/uncensored-llm-api": "9cb0343f",
   "/story/blog/uncensored-llm-without-gpu": "5e5574a6",

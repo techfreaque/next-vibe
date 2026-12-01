@@ -26,7 +26,7 @@ export const translations: typeof enTranslations = {
   exists: {
     title: "Existuje necenzurovaný generátor obrázkov s AI?",
     intro:
-      "Áno. Cez Venice.ai tu ponúkame {{uncensoredCount}} obrazových modelov bez rozmazávania či odmietania zadaní. Dva vytvárajú obrázky podľa textu a dva upravujú obrázok, ktorý im dáš.",
+      "Áno. Beží tu {{uncensoredCount}} necenzurovaných obrazových modelov, ktoré nájdeš na našej živej stránke modelov, bez dodatočného rozmazávania z našej strany. Dva vytvárajú obrázky podľa textu a dva upravujú obrázok, ktorý im dáš. Úroveň filtrovania si vyberáš pre každý obrázok; bežné modely si ponechávajú filtre svojich poskytovateľov.",
     models: {
       lustify:
         "Fotorealistická tvorba pre dospelých. Model je určený na zobrazenie ľudského tela a pokožky. Horšie zvláda nápisy a zložité scény.",
@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
       "Bežné modely ({{mainstreamCount}}): OpenAI a Recraft. Majú prísne filtre. Výborne zvládajú text a dizajn, pri témach citlivých pre značky však často narazia na obmedzenia.",
     open: "Otvorené modely ({{openCount}}): FLUX, Seedream, Qwen, Grok Imagine, Wan a ďalšie. S miernejšími filtrami zvládajú ponurú výtvarnú tvorbu a témy pre dospelých, explicitný obsah však nepovoľujú.",
     uncensored:
-      "Necenzurované modely ({{uncensoredCount}}): bez našej cenzúry a bez odmietnutia zo strany poskytovateľa. Modely určené na explicitnú tvorbu ju aj vygenerujú.",
+      "Necenzurované modely ({{uncensoredCount}}): bez cenzúrnej vrstvy z našej strany. Špecializované necenzurované obrazové modely z našej živej stránky modelov, určené na explicitný výstup, keď si vyberieš túto úroveň.",
     p1: "Filter si vyberáš pri každom obrázku. Na čistý produktový záber sa hodí otvorený model. Na scénu, ktorá si žiada podanie bez cenzúry, môžeš zvoliť necenzurovaný. V tom istom čete a za rovnaké kredity.",
   },
   table: {
@@ -160,7 +160,7 @@ export const translations: typeof enTranslations = {
     title: "Časté otázky",
     exists: {
       q: "Existuje generátor obrázkov s AI bez obmedzení obsahu?",
-      a: "Áno. {{appName}} ponúka {{uncensoredCount}} necenzurovaných obrazových modelov. Chroma a Lustify tvoria podľa textu, Qwen Edit Uncensored a FireRed upravujú tvoje obrázky. Bez rozmazávania a odmietania zadaní. Prístup odomkne jednorazové potvrdenie veku 18+.",
+      a: "Áno. {{appName}} ponúka {{uncensoredCount}} necenzurovaných obrazových modelov na našej živej stránke modelov. Chroma a Lustify tvoria podľa textu, Qwen Edit Uncensored a FireRed upravujú tvoje obrázky. Úroveň filtrovania si vyberáš pre každý obrázok; bežné modely si ponechávajú vlastné filtre. Necenzurovanú úroveň odomkne jednorazové potvrdenie veku 18+.",
     },
     free: {
       q: "Existuje bezplatný necenzurovaný generátor obrázkov?",

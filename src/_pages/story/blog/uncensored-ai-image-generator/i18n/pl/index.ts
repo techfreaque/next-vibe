@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
   exists: {
     title: "Czy istnieje generator obrazów AI bez cenzury?",
     intro:
-      "Tak. Modele bez cenzury działające tutaj: {{uncensoredCount}}, dostarczane przez Venice.ai, bez rozmycia i bez odmów. Dwa tworzą obrazy z tekstu, dwa edytują obraz, który im dasz.",
+      "Tak. Działają tu modele obrazu bez cenzury ({{uncensoredCount}}), widoczne na naszej stronie z listą modeli na żywo, bez naszego rozmywania. Dwa tworzą obrazy z tekstu, dwa edytują obraz, który im dasz. Poziom filtrowania wybierasz dla każdego obrazu; modele mainstreamowe zachowują własne filtry dostawców.",
     models: {
       lustify:
         "Fotorealistyczne obrazy dla dorosłych. Stworzony do ciał i skóry. Słaby w tekście na obrazie i złożonych scenach.",
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       "Mainstream (modele: {{mainstreamCount}}): OpenAI i Recraft. Ostre filtry. Świetne do tekstu i projektowania, bezużyteczne przy wszystkim, co zatrzymałby dział zgodności.",
     open: "Otwarte (modele: {{openCount}}): FLUX, Seedream, Qwen, Grok Imagine, Wan i inne. Łagodniejsze filtry, dobre do mrocznej sztuki i dojrzałych tematów, ale nie do treści dosłownych.",
     uncensored:
-      "Bez cenzury (modele: {{uncensoredCount}}): żadnej cenzury z naszej strony, żadnej odmowy u dostawcy. Treści dosłowne w modelach, które do tego stworzono.",
+      "Bez cenzury (modele: {{uncensoredCount}}): bez żadnej warstwy cenzury z naszej strony. Dedykowane modele obrazu bez cenzury z naszej listy modeli na żywo, stworzone do treści dosłownych, gdy wybierzesz ten poziom.",
     p1: "Poziom wybierasz dla każdego obrazu, nie dla konta. Czyste zdjęcie produktu? Model otwarty. Scena, której naprawdę potrzebuje twoja historia? Model bez cenzury. To samo saldo, ten sam czat.",
   },
   table: {
@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     exists: {
       q: "Czy jest generator obrazów AI bez ograniczeń?",
-      a: "Tak. {{appName}} ma modele obrazu bez cenzury (obecnie: {{uncensoredCount}}): Chroma i Lustify tworzą z tekstu, Qwen Edit Uncensored i FireRed edytują twoje własne obrazy. Bez rozmycia, bez odmów. Odblokowuje je jednorazowe potwierdzenie pełnoletności.",
+      a: "Tak. {{appName}} udostępnia modele obrazu bez cenzury (obecnie: {{uncensoredCount}}) na naszej stronie z listą modeli na żywo: Chroma i Lustify tworzą z tekstu, a Qwen Edit Uncensored i FireRed edytują twoje własne obrazy. Poziom filtrowania wybierasz dla każdego obrazu; modele mainstreamowe zachowują własne filtry. Poziom bez cenzury odblokowuje jednorazowe potwierdzenie pełnoletności.",
     },
     free: {
       q: "Czy jest darmowy generator obrazów AI bez cenzury?",

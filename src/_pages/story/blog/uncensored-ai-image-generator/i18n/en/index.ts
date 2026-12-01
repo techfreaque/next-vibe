@@ -23,7 +23,7 @@ export const translations = {
   exists: {
     title: "Is there an uncensored AI image generator?",
     intro:
-      "Yes. {{uncensoredCount}} of them run here, served by Venice.ai with no blur and no refusals. Two make images from text, two edit an image you give them.",
+      "Yes. {{uncensoredCount}} uncensored image models run here, listed on our live models page with no blur from us. Two make images from text, two edit an image you give them. You choose the filter level per image; mainstream models keep their own provider filters.",
     models: {
       lustify:
         "Photoreal adult imagery. Built for bodies and skin. Weak at text in images and complex scenes.",
@@ -46,7 +46,7 @@ export const translations = {
       "Mainstream ({{mainstreamCount}} models): OpenAI and Recraft. Strict filters. Great at text and design, useless for anything a brand safety team would flag.",
     open: "Open ({{openCount}} models): FLUX, Seedream, Qwen, Grok Imagine, Wan and more. Lighter filters, fine for dark art and mature themes, but not explicit.",
     uncensored:
-      "Uncensored ({{uncensoredCount}} models): no censorship from us, no refusal upstream. Explicit output on the models built for it.",
+      "Uncensored ({{uncensoredCount}} models): no censorship layer from us. Dedicated uncensored image models listed on our live models page, built for explicit output when you choose this filter level.",
     p1: "Pick the level per image, not per account. Need a clean product shot? Use an open model. Need the scene your story actually calls for? Use an uncensored one. Same balance, same chat.",
   },
   table: {
@@ -157,7 +157,7 @@ export const translations = {
     title: "FAQ",
     exists: {
       q: "Is there an AI image generator without restrictions?",
-      a: "Yes. {{appName}} runs {{uncensoredCount}} uncensored image models: Chroma and Lustify make images from text, Qwen Edit Uncensored and FireRed edit your own pictures. No blur, no refusal. A one-time 18+ confirmation unlocks them.",
+      a: "Yes. {{appName}} runs {{uncensoredCount}} uncensored image models on our live models page: Chroma and Lustify make images from text, Qwen Edit Uncensored and FireRed edit your own pictures. You choose the filter level per image; mainstream models keep their own filters. A one-time 18+ confirmation unlocks the uncensored tier.",
     },
     free: {
       q: "Is there a free uncensored AI image generator?",

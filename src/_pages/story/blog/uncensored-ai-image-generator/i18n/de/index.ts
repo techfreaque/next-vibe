@@ -25,7 +25,7 @@ export const translations: typeof enTranslations = {
   exists: {
     title: "Gibt es einen KI-Bildgenerator ohne Zensur?",
     intro:
-      "Ja. {{uncensoredCount}} davon laufen hier, bereitgestellt über Venice.ai, ohne Weichzeichner und ohne Ablehnung. Zwei erzeugen Bilder aus Text, zwei bearbeiten ein Bild, das du hochlädst.",
+      "Ja. Hier laufen {{uncensoredCount}} unzensierte Bildmodelle, die du live auf unserer Modellseite siehst, ohne zusätzlichen Weichzeichner von uns. Zwei erzeugen Bilder aus Text, zwei bearbeiten ein Bild, das du hochlädst. Die Filterstufe wählst du pro Bild; Mainstream-Modelle behalten die Filter ihrer Anbieter.",
     models: {
       lustify:
         "Fotorealistische Erwachsenenbilder. Gebaut für Körper und Haut. Schwach bei Schrift im Bild und komplexen Szenen.",
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       "Mainstream ({{mainstreamCount}} Modelle): OpenAI und Recraft. Strenge Filter. Stark bei Schrift und Design, unbrauchbar für alles, was eine Markensicherheitsabteilung beanstanden würde.",
     open: "Offen ({{openCount}} Modelle): FLUX, Seedream, Qwen, Grok Imagine, Wan und mehr. Lockerere Filter, gut für düstere Kunst und erwachsene Themen, aber nicht explizit.",
     uncensored:
-      "Unzensiert ({{uncensoredCount}} Modelle): keine Zensur von uns, keine Ablehnung beim Anbieter. Explizite Bilder bei den Modellen, die dafür gebaut sind.",
+      "Unzensiert ({{uncensoredCount}} Modelle): keine Zensurschicht von uns. Spezialisierte unzensierte Bildmodelle auf unserer Live-Modellseite, gebaut für explizite Bilder, wenn du diese Filterstufe wählst.",
     p1: "Die Stufe wählst du pro Bild, nicht pro Konto. Sauberes Produktfoto? Offenes Modell. Die Szene, die deine Geschichte wirklich braucht? Unzensiertes Modell. Gleiches Guthaben, gleicher Chat.",
   },
   table: {
@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
     title: "FAQ",
     exists: {
       q: "Gibt es einen KI-Bildgenerator ohne Einschränkungen?",
-      a: "Ja. {{appName}} betreibt {{uncensoredCount}} unzensierte Bildmodelle: Chroma und Lustify erzeugen Bilder aus Text, Qwen Edit Uncensored und FireRed bearbeiten deine eigenen Bilder. Kein Weichzeichner, keine Ablehnung. Eine einmalige Bestätigung, dass du volljährig bist, schaltet sie frei.",
+      a: "Ja. {{appName}} betreibt {{uncensoredCount}} unzensierte Bildmodelle auf unserer Live-Modellseite: Chroma und Lustify erzeugen Bilder aus Text, Qwen Edit Uncensored und FireRed bearbeiten deine eigenen Bilder. Du wählst die Filterstufe pro Bild; Mainstream-Modelle behalten ihre eigenen Filter. Eine einmalige 18+-Bestätigung schaltet die unzensierte Stufe frei.",
     },
     free: {
       q: "Gibt es einen kostenlosen KI-Bildgenerator ohne Zensur?",
