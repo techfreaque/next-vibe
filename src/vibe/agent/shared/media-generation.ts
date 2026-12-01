@@ -181,6 +181,22 @@ export async function checkMediaBalance(
     });
   }
 
+  if (balanceResult.data.total === balanceResult.data.free) {
+    // Media settles against the final provider price. The debit checks the
+    // cap again, but an already exhausted allowance must stop dispatch.
+    const cap = await CreditRepository.checkFeatureFreeTierCap(
+      user,
+      creditCost,
+      model ?? "media-generation",
+      logger,
+      tCredits,
+      locale,
+    );
+    if (!cap.success) {
+      return cap;
+    }
+  }
+
   return success({ tCredits });
 }
 

@@ -11,18 +11,22 @@ import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 const JPEG_DATA_URI = "data:image/jpeg;base64,/9j/4AAQSkZJRg==";
 
 it("records a local media wallet refusal before generation and accepts the exact price", async () => {
-  const { success, ErrorResponseTypes } = await import("next-vibe/core/route/response.schema");
+  const { fail, success, ErrorResponseTypes } = await import("next-vibe/core/route/response.schema");
   const { createEndpointLogger } = await import("next-vibe/logger/server");
   const { CreditRepository } = await import("@/credits/repository");
   const spending = await import("@/credits/anti-farming/spending");
   const { ImageGenModelId } = await import("../image-generation/models");
   const { checkMediaBalance } = await import("./media-generation");
+  const { scopedTranslation } = await import("@/credits/public-cap/i18n");
+  const { t } = scopedTranslation.scopedT("en-GLOBAL");
   const logger = createEndpointLogger(false, "en-GLOBAL");
   const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
-  const wallet = spyOn(CreditRepository, "getBalance").mockResolvedValue(success({
+  const freeBalance = {
     total: 0.5, free: 0.5, permanent: 0, expiring: 0, earned: 0, capacity: 7, expiresAt: null,
-  }));
+  };
+  const wallet = spyOn(CreditRepository, "getBalance").mockResolvedValue(success(freeBalance));
   const eligible = spyOn(spending, "protectedBalance").mockResolvedValue(success(0.5));
+  const cap = spyOn(CreditRepository, "checkFeatureFreeTierCap").mockResolvedValue(success());
   const user = {
     isPublic: true as const,
     leadId: "11111111-1111-4111-8111-111111111111",
@@ -34,10 +38,27 @@ it("records a local media wallet refusal before generation and accepts the exact
     expect(warn).toHaveBeenCalledWith("[MediaGen] Wallet balance refused generation", {
       refusalDetail: { model: ImageGenModelId.FLUX_PRO, balanceCredits: 0.5, requiredCredits: 0.7, stage: "before-provider-request" },
     });
+    expect(cap).not.toHaveBeenCalled();
     const granted = await checkMediaBalance(user, 0.5, "en-GLOBAL", logger, ImageGenModelId.FLUX_PRO);
     expect(granted.success).toBe(true);
     expect(warn).toHaveBeenCalledTimes(1);
+    expect(cap).toHaveBeenCalledTimes(1);
+    const exhausted = fail({
+      message: t("repository.capExceeded"),
+      errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
+      allowance: { scope: "pool", remaining: 0, resetsAt: "2026-12-02T00:00:00.000Z" },
+    });
+    cap.mockResolvedValueOnce(exhausted);
+    expect(
+      await checkMediaBalance(user, 0.5, "en-GLOBAL", logger, ImageGenModelId.FLUX_PRO),
+    ).toEqual(exhausted);
+    wallet.mockResolvedValueOnce(success({ ...freeBalance, free: 0, permanent: 0.5 }));
+    expect(
+      await checkMediaBalance(user, 0.5, "en-GLOBAL", logger, ImageGenModelId.FLUX_PRO),
+    ).toMatchObject({ success: true });
+    expect(cap).toHaveBeenCalledTimes(2);
   } finally {
+    cap.mockRestore();
     eligible.mockRestore();
     wallet.mockRestore();
     warn.mockRestore();
@@ -108,8 +129,10 @@ describe("resolveMediaReference (Cortex upload paths)", () => {
   it("swaps a Cortex upload path, bare or with our origin, for the stored file", async () => {
     const { mock } = await import("bun:test");
     const calls: string[] = [];
+    const userId = "22222222-2222-4222-8222-222222222222";
     void mock.module("../cortex/mounts/uploads", () => ({
-      resolveUploadAttachmentUrl: (_userId: string, path: string): string | null => {
+      resolveUploadAttachmentUrl: (ownerId: string, path: string): string | null => {
+        expect(ownerId).toBe(userId);
         calls.push(path);
         return path.endsWith("-png.md") ? "https://cdn.example.com/stored.png" : null;
       },
@@ -119,7 +142,7 @@ describe("resolveMediaReference (Cortex upload paths)", () => {
     const logger = createEndpointLogger(false, "en-GLOBAL");
     const user = {
       isPublic: false as const,
-      id: "22222222-2222-4222-8222-222222222222",
+      id: userId,
       leadId: "11111111-1111-4111-8111-111111111111",
       roles: [UserPermissionRole.CUSTOMER],
     };

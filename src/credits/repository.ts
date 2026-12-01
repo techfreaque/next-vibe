@@ -5936,6 +5936,74 @@ export class CreditRepository {
     );
   }
 
+  /** Check today's free-tier ceiling before dispatching post-billed work. */
+  static async checkFeatureFreeTierCap(
+    user: JwtPayloadType,
+    expectedCost: number,
+    model: string,
+    logger: EndpointLogger,
+    t: CreditsT,
+    locale: CountryLanguage,
+  ): Promise<ResponseType<void>> {
+    const identifier = CreditRepository.identifierForUser(user);
+    if (expectedCost <= 0 || !identifier) {
+      return success();
+    }
+
+    try {
+      const spendingPool = await CreditRepository.resolveSpendingPool(
+        identifier,
+        logger,
+        t,
+        locale,
+      );
+      if (!spendingPool.success) {
+        return spendingPool;
+      }
+
+      const { pool, currentLeadId } = spendingPool.data;
+      if (
+        (pool.userWallet?.balance ?? 0) !== 0 ||
+        pool.leadWallets.some((wallet) => wallet.balance !== 0)
+      ) {
+        return success();
+      }
+
+      const [capLead] = currentLeadId
+        ? await db
+            .select({ ipAddress: leads.ipAddress })
+            .from(leads)
+            .where(eq(leads.id, currentLeadId))
+            .limit(1)
+        : [];
+      const result = await PublicCapRepository.gate(
+        {
+          leadId: currentLeadId,
+          ipAddress: capLead?.ipAddress ?? undefined,
+          expectedCost,
+          model,
+          actor: {
+            userId: identifier.userId,
+            isSignedIn: !user.isPublic,
+          },
+        },
+        logger,
+        locale,
+      );
+      return result.success ? success() : result;
+    } catch (error) {
+      logger.error(
+        "Failed to check free-tier cap before feature execution",
+        parseError(error),
+        { model },
+      );
+      return fail({
+        message: t("errors.getBalanceFailed"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
   static async hasSufficientCredits(
     user: JwtPayloadType,
     required: number,
