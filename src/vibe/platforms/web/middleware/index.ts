@@ -468,7 +468,18 @@ export async function middleware(
         return staleResp;
       }
 
-      // All other API routes with a malformed or missing leadId: auth error
+      const logger = createEndpointLogger(false, locale);
+      const verifiedSession = await verifyHttpCallerSession(request, logger, locale);
+      if (verifiedSession?.leadId && UUID_REGEX.test(verifiedSession.leadId)) {
+        // The signed session carries its own lead. The handler still validates
+        // the live web session, checks roles and resolves that user's live lead.
+        const sessionResp = NextResponseClass.next();
+        stampCsrfCookie(request, sessionResp);
+        addCorsHeaders(request, sessionResp, path);
+        return sessionResp;
+      }
+
+      // Requests without a usable lead or signed session still need a refusal.
       const requestId = readEdgeRequestId(
         request.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
       );
@@ -509,11 +520,7 @@ export async function middleware(
               : fetchSite === null && routeSegments.length === 1
                 ? "single-segment-api-without-fetch-metadata"
                 : "other-api";
-      const logger = createEndpointLogger(false, locale);
-      const caller = describeHttpCaller(
-        request,
-        await verifyHttpCallerSession(request, logger, locale),
-      );
+      const caller = describeHttpCaller(request, verifiedSession);
       const browserAutomation = identifyBrowserAutomation(userAgent ?? "");
       const botTelemetry =
         isTelemetryEndpoint &&

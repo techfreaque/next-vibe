@@ -15,12 +15,14 @@ import { proxy } from "@/proxy";
 import { coreEnv } from "../../../core/env";
 import { defaultLocale } from "../../../core/i18n/core/config";
 import { errorResponseSchema } from "../../../core/route/error-response.schema";
+import { AuthRepository } from "../../../identity/auth/repository";
 import * as leadDatabase from "../../../identity/lead/database-deadline";
 import * as leadOps from "../../../identity/lead/middleware-ops";
 import {
   createLeadId,
   recordAttributionWithinBudget,
 } from "../../../identity/middleware/lead-id";
+import { UserPermissionRole } from "../../../identity/roles/enum";
 import { HTTP_CALLER_ADDRESS_HEADER } from "../../../logger/http-client-address";
 import * as serverLogger from "../../../logger/server";
 import type { EndpointLogger } from "../../../logger/types";
@@ -70,6 +72,46 @@ function captureErrors(): Mock<EndpointLogger["error"]> {
 
 afterEach(() => {
   mock.restore();
+});
+
+it("forwards a signed session with a missing lead cookie for route authentication", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const signed = await AuthRepository.signJwt(
+    {
+      isPublic: false,
+      id: crypto.randomUUID(),
+      leadId: crypto.randomUUID(),
+      roles: [UserPermissionRole.CUSTOMER],
+    },
+    logger,
+    defaultLocale,
+  );
+  expect(signed.success).toBe(true);
+  if (!signed.success) {
+    return;
+  }
+  const path = `/api/${defaultLocale}/vibe/env/settings/generate-key`;
+  const signedRequest = request(
+    path,
+    "GET",
+    `${AUTH_TOKEN_COOKIE_NAME}=${signed.data}`,
+  );
+  const forwarded = await middleware(signedRequest, options);
+  expect(forwarded.headers.get("x-middleware-next")).toBe("1");
+  expect(forwarded.cookies.has(LEAD_ID_COOKIE_NAME)).toBe(false);
+
+  const signatureStart = signed.data.lastIndexOf(".") + 1;
+  const replacement = signed.data[signatureStart] === "a" ? "b" : "a";
+  const forgedToken =
+    signed.data.slice(0, signatureStart) +
+    replacement +
+    signed.data.slice(signatureStart + 1);
+  const forged = request(
+    path,
+    "GET",
+    `${AUTH_TOKEN_COOKIE_NAME}=${forgedToken}`,
+  );
+  expect((await middleware(forged, options)).status).toBe(401);
 });
 
 it("attributes leadless telemetry separately from direct API callers", async () => {
