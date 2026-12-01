@@ -2,28 +2,46 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "API LLM senza censura: modelli abliterated | {{appName}}",
+    title: "API IA senza censura: OpenAI e Anthropic | {{appName}}",
     description:
-      "Modelli senza censura e abliterated su un'unica API compatibile OpenAI e Anthropic. ID, prezzi a confronto, cosa permettono Vertex, Azure e Bedrock, codice.",
+      "API IA senza censura con endpoint OpenAI e Anthropic. Si sblocca con qualsiasi acquisto. ID dei modelli abliterati, prezzi, UncensoredLM e codice SDK.",
     category: "Guida per sviluppatori",
-    imageAlt: "API LLM senza censura con endpoint compatibili OpenAI",
+    imageAlt:
+      "API IA senza censura con endpoint compatibili OpenAI e Anthropic",
     keywords:
-      "API LLM senza censura, API IA senza censura, API modelli abliterated, LLM abliterated API, API LLM senza filtro contenuti, API compatibile OpenAI senza censura, API LLM NSFW, Gemini API safety settings off, Vertex AI senza censura, Together AI senza censura, alternativa senza censura ad Azure OpenAI, alternativa senza censura a Bedrock, modelli abliterated in hosting, alternativa all'API Venice, {{appName}}",
+      "API IA senza censura, API LLM senza censura, API modelli abliterated, LLM abliterated API, API LLM senza filtro contenuti, API compatibile OpenAI senza censura, API LLM NSFW, Gemini API safety settings off, Vertex AI senza censura, Together AI senza censura, alternativa senza censura ad Azure OpenAI, alternativa senza censura a Bedrock, modelli abliterated in hosting, alternativa all'API Venice, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
     category: "Guida per sviluppatori",
     readTime: "12 min di lettura",
-    title: "API LLM senza censura. Il tuo SDK. Niente riflesso di rifiuto.",
+    title: "API IA senza censura: compatibile con OpenAI e Anthropic",
     subtitle:
-      "{{count}} modelli senza censura dietro una sola chiave compatibile OpenAI e Anthropic. ID, contesto e prezzi letti in tempo reale dal nostro registro.",
+      "{{count}} modelli senza censura dietro una sola chiave compatibile con OpenAI e Anthropic. ID dei modelli, piani, contesto e prezzi letti in tempo reale dalla nostra configurazione.",
   },
   intro: {
-    lead: "La tua app ha bisogno di un modello che risponde. Non di uno che fa la predica, né di uno che rifiuta metà dei tuoi prompt di test. Le API mainstream filtrano per scelta, e far girare da te pesi abliterated vuol dire noleggiare GPU.",
-    p2: "{{appName}} serve {{count}} modelli senza censura sugli stessi endpoint /v1 di qualsiasi modello mainstream. Cambia la base URL, tieni l'SDK OpenAI o Anthropic, scegli un ID senza censura. Ecco l'elenco, il codice, i prezzi accanto agli altri host, cosa permettono davvero i grandi cloud e il rovescio onesto.",
+    lead: "{{appName}} offre un'API IA senza censura: {{count}} modelli chat senza censura su endpoint /v1 compatibili con OpenAI e Anthropic, con modelli di immagini, video e audio sulla stessa chiave. Qualsiasi acquisto sblocca le chiavi API, piani da {{subPrice}} al mese. I crediti gratuiti valgono nell'app, mai sull'API. Due tipi di IA senza censura: modelli abliterati a cui sono stati tolti i rifiuti, e UncensoredLM, addestrato su libri e documenti banditi dall'internet mainstream.",
+    p2: "Cambia la base URL, tieni l'SDK OpenAI o Anthropic e scegli l'ID di un modello senza censura. Qui sotto: piani e livelli di accesso API aggiornati, tutti i modelli senza censura chiamabili via API, esempi curl e Python funzionanti, prezzi a confronto con altri host, cosa permettono i grandi cloud e i limiti onesti.",
     access:
-      "Subito chiaro: l'API richiede un account a pagamento. Qualsiasi piano, da {{subPrice}} al mese, la sblocca. I crediti gratuiti e bonus no.",
+      "Subito chiaro: l'API richiede un acquisto. Qualsiasi piano, da {{subPrice}} al mese, la sblocca. I crediti gratuiti e bonus no.",
     accessLink: "Sblocca l'API",
+  },
+  plans: {
+    title: "Piani e livelli di accesso API",
+    intro:
+      "Prezzi e crediti letti in tempo reale dalla nostra configurazione. Un solo saldo copre chat, media e ogni endpoint /v1.",
+    colPlan: "Piano",
+    colPrice: "Prezzo",
+    colCredits: "Crediti / mese",
+    colApi: "Accesso API",
+    freeTier: "Gratis (ospite o account gratuito)",
+    freePrice: "Gratis",
+    freeCreditsRange: "Da {{guestCredits}} a {{maxCredits}}",
+    apiLocked: "Bloccata (HTTP 402)",
+    perMonth: "{{price}} / mese",
+    apiUnlocked: "Sbloccata (OpenAI + Anthropic)",
+    packNote:
+      "Ti serve di più? Gli abbonati ricaricano quando vogliono con pacchetti da {{packCreditsFormatted}} crediti a {{packPrice}}. I crediti dei pacchetti non scadono mai.",
   },
   models: {
     title: "{{count}} modelli senza censura nell'API",
@@ -68,7 +86,7 @@ export const translations: typeof enTranslations = {
       "Abliterated: un modello mainstream o aperto a cui è stato tolto dai pesi il comportamento di rifiuto. Stesso addestramento, stesse conoscenze, stessa visione del mondo. Risponde e basta. La scelta predefinita per la maggior parte delle app.",
     fineTuned:
       "Fine-tuned: un modello aperto addestrato ancora su dati non censurati. Spesso più libero nel tono, apprezzato per narrativa e gioco di ruolo.",
-    own: "{{ownModel}}: addestrato su libri e documenti banditi dall'internet mainstream. Il risultato è un modello con opinioni politiche controcorrente. Sceglilo quando vuoi le posizioni che i modelli mainstream non danno.",
+    own: "{{ownModel}} di uncensored.ai: addestrato su libri e documenti banditi dall'internet mainstream. Il risultato è un modello con opinioni politiche controcorrente, posizioni che i modelli mainstream non ti danno.",
     link: "Abliterated, fine-tuned o visione propria: la spiegazione completa",
   },
   limits: {
@@ -166,7 +184,10 @@ export const translations: typeof enTranslations = {
       a: "Se hai le GPU e regole rigide sui dati, sì. Uno strumento locale espone un'API compatibile OpenAI sulla tua macchina. Se vuoi modelli senza censura di taglia frontier senza noleggiare hardware, un'API in hosting costa meno per iniziare.",
     },
     docsLink: "Leggi la reference completa dell'API",
-    directoryLink: "Guarda i modelli abliterated in chat",
+    directoryLink: "Prova i modelli abliterati online nel browser",
+    noSignUpLink: "Chat IA senza censura e senza registrazione: crediti ospite",
+    imageLink: "Generatore di immagini IA senza censura: modelli e prezzi",
+    faqLink: "FAQ IA senza censura: risposte dirette",
   },
   cta: {
     title: "Prima provali. Poi integrali.",

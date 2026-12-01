@@ -2,28 +2,45 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Nieocenzurowane API LLM: modele abliterowane | {{appName}}",
+    title: "API AI bez cenzury: OpenAI i Anthropic | {{appName}}",
     description:
-      "Modele abliterowane i bez cenzury w jednym API zgodnym z OpenAI i Anthropic. ID modeli, ceny na tle innych hostów, co dopuszczają Vertex, Azure i Bedrock, kod.",
+      "API AI bez cenzury z endpointami OpenAI i Anthropic. Odblokowuje je dowolny zakup. ID modeli abliterowanych na żywo, ceny, UncensoredLM i działający kod SDK.",
     category: "Przewodnik dla deweloperów",
-    imageAlt: "Nieocenzurowane API LLM z endpointami zgodnymi z OpenAI",
+    imageAlt: "API AI bez cenzury z endpointami zgodnymi z OpenAI i Anthropic",
     keywords:
-      "nieocenzurowane API LLM, API AI bez cenzury, API modeli abliterowanych, abliterowany LLM API, API LLM bez filtra treści, API LLM bez filtrów, API zgodne z OpenAI bez cenzury, NSFW LLM API, Gemini API wyłączenie safety settings, Vertex AI bez cenzury, Together AI bez cenzury, alternatywa dla Azure OpenAI bez cenzury, alternatywa dla Bedrock bez cenzury, hostowane modele abliterowane, alternatywa dla Venice API, {{appName}}",
+      "API AI bez cenzury, nieocenzurowane API LLM, API modeli abliterowanych, abliterowany LLM API, API LLM bez filtra treści, API LLM bez filtrów, API zgodne z OpenAI bez cenzury, NSFW LLM API, Gemini API wyłączenie safety settings, Vertex AI bez cenzury, Together AI bez cenzury, alternatywa dla Azure OpenAI bez cenzury, alternatywa dla Bedrock bez cenzury, hostowane modele abliterowane, alternatywa dla Venice API, {{appName}}",
   },
   hero: {
     backToBlog: "Wróć do bloga",
     category: "Przewodnik dla deweloperów",
     readTime: "12 min czytania",
-    title: "Nieocenzurowane API LLM. Twoje SDK. Bez odruchu odmowy.",
+    title: "API AI bez cenzury: zgodne z OpenAI i Anthropic",
     subtitle:
-      "{{count}} nieocenzurowanych modeli pod jednym kluczem zgodnym z OpenAI i Anthropic. Identyfikatory, kontekst i ceny prosto z naszego rejestru.",
+      "{{count}} modeli bez cenzury pod jednym kluczem zgodnym z OpenAI i Anthropic. ID modeli, plany, kontekst i ceny prosto z naszej konfiguracji.",
   },
   intro: {
-    lead: "Twoja aplikacja potrzebuje modelu, który odpowiada. Nie takiego, który poucza, i nie takiego, który odrzuca połowę testowych promptów. API z głównego nurtu filtrują z założenia, a własne abliterowane wagi to wynajem GPU.",
-    p2: "{{appName}} udostępnia {{count}} nieocenzurowanych modeli przez te same endpointy /v1 co każdy model z głównego nurtu. Zmień base URL, zostań przy SDK OpenAI albo Anthropic, wybierz nieocenzurowany model. Poniżej lista, kod, ceny obok innych hostów, co naprawdę dopuszczają wielkie chmury i uczciwy haczyk.",
+    lead: "{{appName}} daje API AI bez cenzury: {{count}} modeli czatu bez cenzury na endpointach /v1 zgodnych z OpenAI i Anthropic, a do tego modele obrazów, wideo i audio na tym samym kluczu. Klucze API odblokowuje dowolny zakup, plany od {{subPrice}} miesięcznie. Darmowe kredyty działają w aplikacji, nigdy w API. Bez cenzury na dwa sposoby: modele abliterowane z wyciętymi odmowami oraz UncensoredLM, trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie.",
+    p2: "Zmień base URL, zostań przy SDK OpenAI albo Anthropic, wybierz ID modelu bez cenzury. Poniżej: plany i poziomy dostępu do API na żywo, wszystkie modele bez cenzury dostępne w API, działające przykłady curl i Python, ceny na tle innych hostów, co dopuszczają wielkie chmury i uczciwe ograniczenia.",
     access:
-      "Na wstępie: API wymaga płatnego konta. Odblokowuje je każdy plan, od {{subPrice}} miesięcznie. Darmowe i bonusowe kredyty nie.",
+      "Na wstępie: API wymaga zakupu. Odblokowuje je każdy plan, od {{subPrice}} miesięcznie. Darmowe i bonusowe kredyty nie.",
     accessLink: "Odblokuj API",
+  },
+  plans: {
+    title: "Plany i poziomy dostępu do API",
+    intro:
+      "Ceny i kredyty na żywo z naszej konfiguracji cen. Jedno saldo obsługuje czat, media i wszystkie endpointy /v1.",
+    colPlan: "Poziom",
+    colPrice: "Cena",
+    colCredits: "Kredyty / mies.",
+    colApi: "Dostęp API",
+    freeTier: "Darmowy (gość lub darmowe konto)",
+    freePrice: "Darmowy",
+    freeCreditsRange: "Od {{guestCredits}} do {{maxCredits}}",
+    apiLocked: "Zablokowany (HTTP 402)",
+    perMonth: "{{price}} / mies.",
+    apiUnlocked: "Odblokowany (OpenAI + Anthropic)",
+    packNote:
+      "Potrzebujesz więcej? Subskrybenci dokupują w każdej chwili paczki po {{packCreditsFormatted}} kredytów za {{packPrice}}. Kredyty z paczek nigdy nie wygasają.",
   },
   models: {
     title: "{{count}} nieocenzurowanych modeli w API",
@@ -166,7 +183,10 @@ export const translations: typeof enTranslations = {
       a: "Jeśli masz GPU i surowe zasady dotyczące danych, tak. Narzędzie lokalne wystawia API zgodne z OpenAI na twoim komputerze. Jeśli chcesz nieocenzurowanych modeli wielkości frontier bez wynajmu sprzętu, hostowane API to tańszy start.",
     },
     docsLink: "Pełna dokumentacja API",
-    directoryLink: "Zobacz abliterowane modele w czacie",
+    directoryLink: "Wypróbuj modele abliterowane online w przeglądarce",
+    noSignUpLink: "Czat AI bez cenzury i bez rejestracji: kredyty gościa",
+    imageLink: "Generator obrazów AI bez cenzury: modele i ceny",
+    faqLink: "FAQ o AI bez cenzury: konkretne odpowiedzi",
   },
   cta: {
     title: "Najpierw przetestuj. Potem podłącz.",

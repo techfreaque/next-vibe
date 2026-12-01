@@ -2,28 +2,45 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "अनसेंसर्ड LLM API: Abliterated मॉडल | {{appName}}",
+    title: "अनसेंसर्ड AI API: OpenAI & Anthropic | {{appName}}",
     description:
-      "अनसेंसर्ड और abliterated मॉडल, एक OpenAI और Anthropic संगत API पर। मॉडल id, दूसरे होस्ट से कीमतें, Vertex, Azure और Bedrock क्या इजाज़त देते हैं, कोड।",
+      "OpenAI और Anthropic compatible अनसेंसर्ड AI API। किसी भी खरीदारी से अनलॉक। लाइव abliterated मॉडल id, कीमतें, UncensoredLM और तैयार SDK कोड।",
     category: "डेवलपर गाइड",
-    imageAlt: "OpenAI-संगत एंडपॉइंट वाली अनसेंसर्ड LLM API",
+    imageAlt: "OpenAI और Anthropic संगत एंडपॉइंट वाली अनसेंसर्ड AI API",
     keywords:
-      "अनसेंसर्ड LLM API, अनसेंसर्ड AI API, abliterated model API, abliterated LLM API, बिना कंटेंट फ़िल्टर LLM API, अनसेंसर्ड OpenAI compatible API, NSFW LLM API, Gemini API safety settings off, Vertex AI uncensored, Together AI uncensored, uncensored Azure OpenAI alternative, uncensored Bedrock alternative, होस्टेड abliterated मॉडल, Venice API alternative, {{appName}}",
+      "अनसेंसर्ड AI API, अनसेंसर्ड LLM API, abliterated model API, abliterated LLM API, बिना कंटेंट फ़िल्टर LLM API, अनसेंसर्ड OpenAI compatible API, NSFW LLM API, Gemini API safety settings off, Vertex AI uncensored, Together AI uncensored, uncensored Azure OpenAI alternative, uncensored Bedrock alternative, होस्टेड abliterated मॉडल, Venice API alternative, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",
     category: "डेवलपर गाइड",
     readTime: "12 मिनट का पढ़ना",
-    title: "अनसेंसर्ड LLM API। आपका SDK। इनकार की आदत नहीं।",
+    title: "अनसेंसर्ड AI API: OpenAI और Anthropic संगत",
     subtitle:
-      "एक OpenAI और Anthropic संगत key के पीछे {{count}} अनसेंसर्ड मॉडल। मॉडल id, कॉन्टेक्स्ट और कीमतें सीधे हमारी रजिस्ट्री से पढ़ी हुई।",
+      "एक OpenAI और Anthropic संगत key के पीछे {{count}} अनसेंसर्ड मॉडल। मॉडल id, प्लान, कॉन्टेक्स्ट और कीमतें सीधे हमारी कॉन्फ़िग से।",
   },
   intro: {
-    lead: "आपके ऐप को ऐसा मॉडल चाहिए जो जवाब दे। जो भाषण न दे, और आपके आधे टेस्ट प्रॉम्प्ट पर मना न करे। मुख्यधारा की API डिज़ाइन से फ़िल्टर करती हैं, और abliterated वेट खुद चलाने का मतलब GPU किराए पर लेना है।",
-    p2: "{{appName}} हर मुख्यधारा मॉडल वाले /v1 एंडपॉइंट पर ही {{count}} अनसेंसर्ड मॉडल देता है। बेस URL बदलिए, OpenAI या Anthropic SDK रखिए, और कोई अनसेंसर्ड मॉडल id चुनिए। यहाँ सूची है, कोड है, दूसरे होस्ट के बगल में कीमतें हैं, बड़े क्लाउड असल में क्या इजाज़त देते हैं, और ईमानदार पेच भी।",
+    lead: "{{appName}} एक अनसेंसर्ड AI API चलाता है: OpenAI और Anthropic compatible /v1 एंडपॉइंट पर {{count}} अनसेंसर्ड चैट मॉडल, और उसी key पर इमेज, वीडियो और ऑडियो मॉडल। किसी भी खरीदारी से API keys अनलॉक होती हैं, प्लान {{subPrice}} प्रति माह से। फ़्री क्रेडिट ऐप में चलते हैं, API पर कभी नहीं। अनसेंसर्ड के दो रूप: abliterated मॉडल जिनसे इनकार काटकर निकाल दिए गए हैं, और UncensoredLM, जिसे मुख्यधारा के इंटरनेट से प्रतिबंधित किताबों और दस्तावेज़ों पर ट्रेन किया गया है।",
+    p2: "बेस URL बदलिए, OpenAI या Anthropic SDK रखिए, और कोई अनसेंसर्ड मॉडल id चुनिए। नीचे: लाइव प्लान और API एक्सेस टियर, API पर चलने वाला हर अनसेंसर्ड मॉडल, चलता हुआ curl और Python कोड, दूसरे होस्ट से कीमतों की तुलना, बड़े क्लाउड क्या इजाज़त देते हैं, और असली सीमाएँ।",
     access:
-      "पहले ही: API के लिए पेड अकाउंट चाहिए। महीने के {{subPrice}} से कोई भी प्लान इसे अनलॉक करता है। फ़्री और बोनस क्रेडिट नहीं करते।",
+      "सबसे पहले: API के लिए खरीदारी ज़रूरी है। {{subPrice}} प्रति माह से कोई भी प्लान इसे अनलॉक करता है। फ़्री और बोनस क्रेडिट नहीं।",
     accessLink: "API अनलॉक करें",
+  },
+  plans: {
+    title: "प्लान और API एक्सेस टियर",
+    intro:
+      "कीमतें और क्रेडिट सीधे हमारी लाइव प्राइसिंग कॉन्फ़िग से। एक ही बैलेंस चैट, मीडिया और हर /v1 एंडपॉइंट पर चलता है।",
+    colPlan: "टियर",
+    colPrice: "कीमत",
+    colCredits: "क्रेडिट / माह",
+    colApi: "API एक्सेस",
+    freeTier: "फ़्री (गेस्ट या फ़्री अकाउंट)",
+    freePrice: "फ़्री",
+    freeCreditsRange: "{{guestCredits}} से {{maxCredits}}",
+    apiLocked: "लॉक्ड (HTTP 402)",
+    perMonth: "{{price}} / माह",
+    apiUnlocked: "अनलॉक्ड (OpenAI + Anthropic)",
+    packNote:
+      "और चाहिए? सब्सक्राइबर कभी भी {{packPrice}} में {{packCreditsFormatted}} क्रेडिट का पैक लेकर टॉप-अप कर सकते हैं। पैक क्रेडिट कभी एक्सपायर नहीं होते।",
   },
   models: {
     title: "API पर {{count}} अनसेंसर्ड मॉडल",
@@ -162,7 +179,10 @@ export const translations: typeof enTranslations = {
       a: "आपके पास GPU हैं और डेटा के सख़्त नियम हैं तो हाँ। लोकल रनर आपकी अपनी मशीन पर OpenAI-संगत API देता है। हार्डवेयर किराए पर लिए बिना फ़्रंटियर साइज़ के अनसेंसर्ड मॉडल चाहिए तो होस्टेड API से शुरू करना सस्ता है।",
     },
     docsLink: "पूरा API रेफ़रेंस पढ़ें",
-    directoryLink: "चैट में abliterated मॉडल देखें",
+    directoryLink: "ब्राउज़र में abliterated मॉडल ऑनलाइन आज़माएँ",
+    noSignUpLink: "बिना साइन-अप अनसेंसर्ड AI चैट: गेस्ट क्रेडिट",
+    imageLink: "अनसेंसर्ड AI इमेज जनरेटर: लाइव मॉडल और कीमतें",
+    faqLink: "अनसेंसर्ड AI FAQ: सीधे जवाब",
   },
   cta: {
     title: "पहले मॉडल आज़माइए। फिर जोड़िए।",

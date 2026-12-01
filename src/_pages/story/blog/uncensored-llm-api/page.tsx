@@ -21,9 +21,18 @@ import { MessageSquare } from "next-vibe/ui/components/icons/MessageSquare";
 import { JsonLd } from "next-vibe/ui/components/json-ld";
 import { Link } from "next-vibe/ui/components/link";
 import { Span } from "next-vibe/ui/components/span";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "next-vibe/ui/components/table";
 import type { JSX } from "react";
 
 import { buildFaqStructuredData } from "@/_pages/_components/faq-structured-data";
+import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "@/api-keys/access";
 import {
   API_KEY_PLACEHOLDER,
@@ -31,6 +40,8 @@ import {
 } from "@/api-keys/coding-tools";
 import { API_DOCS_PATH, API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import { scopedTranslation as productsScopedTranslation } from "@/products/i18n";
+import { getSubscriptionTiers } from "@/products/platform-products";
 import { V1_MAX_OUTPUT_TOKENS } from "@/v1/shared/constants";
 
 import {
@@ -41,6 +52,7 @@ import {
   ArticleLead,
   ArticleList,
   ArticleP,
+  ArticleScroll,
   ArticleSection,
 } from "../../_shared/article";
 import { ArticleCode } from "../../_shared/article-code";
@@ -100,10 +112,18 @@ const FAQ_KEYS: readonly (
   "local",
 ];
 
+export interface ApiPlanRow {
+  id: string;
+  name: string;
+  price: string;
+  credits: string;
+}
+
 export interface UncensoredApiPostPageData {
   locale: CountryLanguage;
   baseUrl: string;
   subPrice: string;
+  plans: ApiPlanRow[];
   rows: UncensoredRow[];
   us: UsParams;
   prices: OurTokenPrice[];
@@ -124,10 +144,18 @@ export async function tanstackLoader({
     loadUsFacts(locale),
     loadOurTokenPrices(),
   ]);
+  const { t: productT } = productsScopedTranslation.scopedT(locale);
+  const plans: ApiPlanRow[] = getSubscriptionTiers(locale).map((tier) => ({
+    id: tier.productId,
+    name: productT(tier.name),
+    price: tier.priceLabel,
+    credits: tier.creditsLabel,
+  }));
   return {
     locale,
     baseUrl: buildPublicApiBaseUrl(envClient.NEXT_PUBLIC_APP_URL, locale),
     subPrice: getApiAccessPrices(locale).subPrice,
+    plans,
     rows: allRows.filter((row) => row.apiCallable),
     us: usParams(facts),
     prices,
@@ -182,6 +210,7 @@ export function TanstackPage({
   locale,
   baseUrl,
   subPrice,
+  plans,
   rows,
   us,
   prices,
@@ -193,6 +222,7 @@ export function TanstackPage({
   const own = findOwnWorldviewRow(rows);
   const example = rows[0];
   const stats = {
+    ...us,
     appName,
     count: rows.length,
     subPrice,
@@ -200,6 +230,7 @@ export function TanstackPage({
     maxTokens: V1_MAX_OUTPUT_TOKENS,
     example: example?.id ?? "",
     markup: us.markup,
+    packCreditsFormatted: formatNumber(Number(us.packCredits), locale),
     date: formatCompareDate(CLOUD_CHECKED_DATE, locale),
   };
   const prompt = t("code.prompt");
@@ -222,7 +253,7 @@ export function TanstackPage({
 
       <ArticleBody>
         <Div className="flex flex-col gap-5">
-          <ArticleLead>{t("intro.lead")}</ArticleLead>
+          <ArticleLead>{t("intro.lead", stats)}</ArticleLead>
           <ArticleP>{t("intro.p2", stats)}</ArticleP>
           <Callout icon={Key} tone="warning">
             {t("intro.access", stats)}{" "}
@@ -231,6 +262,66 @@ export function TanstackPage({
             </Link>
           </Callout>
         </Div>
+
+        <ArticleSection
+          id="plans"
+          title={t("plans.title")}
+          intro={t("plans.intro", stats)}
+        >
+          <ArticleScroll>
+            <Div className="overflow-hidden rounded-xl border border-border bg-card">
+              <Table className="min-w-[36rem]">
+                <TableHeader>
+                  <TableRow className="bg-muted/50 hover:bg-muted/50">
+                    {(
+                      ["colPlan", "colPrice", "colCredits", "colApi"] as const
+                    ).map((col) => (
+                      <TableHead
+                        key={col}
+                        className="text-xs font-semibold uppercase tracking-wide"
+                      >
+                        {t(`plans.${col}`)}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    <TableCell className="align-top font-semibold text-foreground">
+                      {t("plans.freeTier")}
+                    </TableCell>
+                    <TableCell className="align-top text-sm text-muted-foreground">
+                      {t("plans.freePrice")}
+                    </TableCell>
+                    <TableCell className="align-top text-sm tabular-nums text-muted-foreground">
+                      {t("plans.freeCreditsRange", stats)}
+                    </TableCell>
+                    <TableCell className="align-top text-sm text-muted-foreground">
+                      {t("plans.apiLocked")}
+                    </TableCell>
+                  </TableRow>
+                  {plans.map((plan) => (
+                    <TableRow key={plan.id}>
+                      <TableCell className="align-top font-semibold text-foreground">
+                        {plan.name}
+                      </TableCell>
+                      <TableCell className="align-top text-sm tabular-nums text-foreground">
+                        {t("plans.perMonth", { price: plan.price })}
+                      </TableCell>
+                      <TableCell className="align-top text-sm tabular-nums text-muted-foreground">
+                        {plan.credits}
+                      </TableCell>
+                      <TableCell className="align-top text-sm text-foreground">
+                        {t("plans.apiUnlocked")}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Div>
+          </ArticleScroll>
+          <ArticleP>{t("plans.packNote", stats)}</ArticleP>
+        </ArticleSection>
 
         <ArticleSection
           id="models"
@@ -442,6 +533,18 @@ export function TanstackPage({
             <CardLink
               href={`/${locale}/story/abliterated-ai-chat`}
               label={t("faq.directoryLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/blog/ai-chat-no-sign-up`}
+              label={t("faq.noSignUpLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/blog/uncensored-ai-image-generator`}
+              label={t("faq.imageLink")}
+            />
+            <CardLink
+              href={`/${locale}/story/uncensored-ai-faq`}
+              label={t("faq.faqLink")}
             />
           </Div>
         </ArticleSection>

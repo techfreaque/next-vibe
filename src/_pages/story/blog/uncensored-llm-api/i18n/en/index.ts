@@ -1,27 +1,45 @@
 export const translations = {
   meta: {
-    title: "Uncensored LLM API: Abliterated Models | {{appName}}",
+    title: "Uncensored AI API: OpenAI & Anthropic | {{appName}}",
     description:
-      "Uncensored and abliterated models on one OpenAI and Anthropic compatible API. Model ids, prices vs other hosts, what Vertex, Azure and Bedrock allow, code.",
+      "Uncensored AI API with OpenAI and Anthropic endpoints. Unlocks with any purchase. Live abliterated model ids, prices, UncensoredLM, and working SDK code.",
     category: "Developer Guide",
-    imageAlt: "Uncensored LLM API with OpenAI-compatible endpoints",
+    imageAlt:
+      "Uncensored AI API with OpenAI and Anthropic compatible endpoints",
     keywords:
-      "uncensored LLM API, uncensored AI API, abliterated model API, abliterated LLM API, LLM API without content filter, LLM API no content filter, uncensored OpenAI compatible API, NSFW LLM API, Gemini API safety settings off, Vertex AI uncensored, Together AI uncensored, uncensored Azure OpenAI alternative, uncensored Bedrock alternative, hosted abliterated models, Venice API alternative, {{appName}}",
+      "uncensored AI API, uncensored LLM API, abliterated model API, abliterated LLM API, LLM API without content filter, LLM API no content filter, uncensored OpenAI compatible API, NSFW LLM API, Gemini API safety settings off, Vertex AI uncensored, Together AI uncensored, uncensored Azure OpenAI alternative, uncensored Bedrock alternative, hosted abliterated models, Venice API alternative, {{appName}}",
   },
   hero: {
     backToBlog: "Back to Blog",
     category: "Developer Guide",
     readTime: "12 min read",
-    title: "Uncensored LLM API. Your SDK. No refusal reflex.",
+    title: "Uncensored AI API: OpenAI and Anthropic compatible",
     subtitle:
-      "{{count}} uncensored models behind one OpenAI and Anthropic compatible key. Model ids, context and prices read live from our registry.",
+      "{{count}} uncensored models behind one OpenAI and Anthropic compatible key. Model ids, plans, context and prices read live from our config.",
   },
   intro: {
-    lead: "Your app needs a model that answers. Not one that lectures, not one that refuses half your test prompts. Mainstream APIs filter by design, and running abliterated weights yourself means renting GPUs.",
-    p2: "{{appName}} serves {{count}} uncensored models over the same /v1 endpoints as every mainstream model. Change the base URL, keep the OpenAI or Anthropic SDK, pick an uncensored model id. Here is the list, the code, prices next to other hosts, what the big clouds really allow, and the honest catch.",
+    lead: "{{appName}} runs an uncensored AI API: {{count}} uncensored chat models on OpenAI and Anthropic compatible /v1 endpoints, with image, video and audio models on the same key. Any purchase unlocks API keys, plans from {{subPrice}} a month. Free credits work in the app, never on the API. Two kinds of uncensored: abliterated models with the refusals cut out, and UncensoredLM, trained on books and documents banned from the mainstream internet.",
+    p2: "Change the base URL, keep the OpenAI or Anthropic SDK, pick an uncensored model id. Below: live plans and API access tiers, every API-callable uncensored model, working curl and Python snippets, prices next to other hosts, what the big clouds allow, and the honest limits.",
     access:
-      "Up front: the API needs a paid account. Any plan, from {{subPrice}} a month, unlocks it. Free and bonus credits don't.",
+      "Up front: the API needs a purchase. Any plan, from {{subPrice}} a month, unlocks it. Free and bonus credits don't.",
     accessLink: "Unlock the API",
+  },
+  plans: {
+    title: "Plans and API access tiers",
+    intro:
+      "Prices and credits read live from our pricing config. One balance covers chat, media and every /v1 endpoint.",
+    colPlan: "Tier",
+    colPrice: "Price",
+    colCredits: "Credits / month",
+    colApi: "API access",
+    freeTier: "Free (guest or free account)",
+    freePrice: "Free",
+    freeCreditsRange: "{{guestCredits}} to {{maxCredits}}",
+    apiLocked: "Locked (HTTP 402)",
+    perMonth: "{{price}} / mo",
+    apiUnlocked: "Unlocked (OpenAI + Anthropic)",
+    packNote:
+      "Need more? Subscribers top up anytime with {{packCreditsFormatted}}-credit packs for {{packPrice}}. Pack credits never expire.",
   },
   models: {
     title: "{{count}} uncensored models on the API",
@@ -64,7 +82,7 @@ export const translations = {
       "Abliterated: a mainstream or open model with the refusal behaviour cut out of its weights. Same training, same knowledge, same worldview. It just answers. The default for most apps.",
     fineTuned:
       "Fine-tuned: an open model trained further on uncensored data. Often looser in tone, popular for fiction and roleplay.",
-    own: "{{ownModel}}: trained on books and documents banned from the mainstream internet, resulting in a model with contrary political opinions. Use it when you want the takes mainstream models won't give.",
+    own: "{{ownModel}} from uncensored.ai: trained on books and documents banned from the mainstream internet. The result is a model with contrary political opinions, takes the mainstream won't give you.",
     link: "Abliterated, fine-tuned or own worldview: the full explainer",
   },
   limits: {
@@ -162,7 +180,10 @@ export const translations = {
       a: "If you have the GPUs and strict data rules, yes. A local runner exposes an OpenAI-compatible API on your own machine. If you want frontier-size uncensored models without renting hardware, a hosted API is cheaper to start.",
     },
     docsLink: "Read the full API reference",
-    directoryLink: "Browse the abliterated models in chat",
+    directoryLink: "Try abliterated models online in your browser",
+    noSignUpLink: "Uncensored AI chat with no sign-up: guest credits",
+    imageLink: "Uncensored AI image generator: live models and prices",
+    faqLink: "Uncensored AI FAQ: straight answers",
   },
   cta: {
     title: "Try the models first. Then wire them in.",

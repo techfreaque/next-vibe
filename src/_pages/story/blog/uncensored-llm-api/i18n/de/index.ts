@@ -2,28 +2,46 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Unzensierte LLM-API: abliterierte Modelle | {{appName}}",
+    title: "Unzensierte KI-API: OpenAI & Anthropic | {{appName}}",
     description:
-      "Unzensierte und abliterierte Modelle über eine OpenAI- und Anthropic-kompatible API. Modell-IDs, Preisvergleich, was Vertex, Azure und Bedrock erlauben, Code.",
+      "Unzensierte KI-API mit OpenAI- und Anthropic-Endpunkten. Jeder Kauf schaltet sie frei. Live-Modell-IDs, Preise, UncensoredLM und lauffähiger SDK-Code.",
     category: "Entwickler-Guide",
-    imageAlt: "Unzensierte LLM-API mit OpenAI-kompatiblen Endpunkten",
+    imageAlt:
+      "Unzensierte KI-API mit OpenAI- und Anthropic-kompatiblen Endpunkten",
     keywords:
-      "unzensierte LLM API, unzensierte KI API, abliterierte Modelle API, abliteriertes LLM API, LLM API ohne Inhaltsfilter, LLM API ohne Content-Filter, unzensierte OpenAI-kompatible API, NSFW LLM API, Gemini API Safety Settings aus, Vertex AI unzensiert, Together AI unzensiert, unzensierte Azure OpenAI Alternative, unzensierte Bedrock Alternative, gehostete abliterierte Modelle, Venice API Alternative, {{appName}}",
+      "unzensierte KI API, unzensierte LLM API, abliterierte Modelle API, abliteriertes LLM API, LLM API ohne Inhaltsfilter, LLM API ohne Content-Filter, unzensierte OpenAI-kompatible API, NSFW LLM API, Gemini API Safety Settings aus, Vertex AI unzensiert, Together AI unzensiert, unzensierte Azure OpenAI Alternative, unzensierte Bedrock Alternative, gehostete abliterierte Modelle, Venice API Alternative, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
     category: "Entwickler-Guide",
     readTime: "12 Min. Lesezeit",
-    title: "Unzensierte LLM-API. Ihr SDK. Ohne Verweigerungsreflex.",
+    title: "Unzensierte KI-API: OpenAI- und Anthropic-kompatibel",
     subtitle:
-      "{{count}} unzensierte Modelle hinter einem OpenAI- und Anthropic-kompatiblen Schlüssel. Modell-IDs, Kontext und Preise live aus unserem Register.",
+      "{{count}} unzensierte Modelle hinter einem OpenAI- und Anthropic-kompatiblen Schlüssel. Modell-IDs, Tarife, Kontext und Preise live aus unserer Konfiguration.",
   },
   intro: {
-    lead: "Ihre Anwendung braucht ein Modell, das antwortet. Keins, das belehrt, keins, das die Hälfte Ihrer Testprompts ablehnt. Mainstream-APIs filtern per Design, und abliterierte Gewichte selbst zu betreiben heißt: GPUs mieten.",
-    p2: "{{appName}} stellt {{count}} unzensierte Modelle über dieselben /v1-Endpunkte bereit wie jedes Mainstream-Modell. Base-URL ändern, OpenAI- oder Anthropic-SDK behalten, unzensierte Modell-ID wählen. Hier sind Liste, Code, Preise neben anderen Hosts, was die großen Clouds wirklich erlauben und der ehrliche Haken.",
+    lead: "{{appName}} betreibt eine unzensierte KI-API: {{count}} unzensierte Chatmodelle über OpenAI- und Anthropic-kompatible /v1-Endpunkte, dazu Bild-, Video- und Audiomodelle auf demselben Schlüssel. Jeder Kauf schaltet API-Schlüssel frei, Pläne gibt es ab {{subPrice}} im Monat. Gratis-Credits gelten in der App, nie für die API. Unzensiert gibt es hier in zwei Formen: abliterierte Modelle, denen die Verweigerungen herausgeschnitten wurden, und UncensoredLM, trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind.",
+    p2: "Base-URL ändern, OpenAI- oder Anthropic-SDK behalten, unzensierte Modell-ID wählen. Weiter unten: Pläne und API-Zugang live, alle per API aufrufbaren unzensierten Modelle, lauffähiger curl- und Python-Code, Preise neben anderen Hosts, was die großen Clouds erlauben und die ehrlichen Grenzen.",
     access:
-      "Vorab: Die API braucht ein bezahltes Konto. Jedes Abo ab {{subPrice}} im Monat schaltet sie frei. Gratis- und Bonus-Credits nicht.",
+      "Vorab: Die API braucht einen Kauf. Jeder Plan ab {{subPrice}} im Monat schaltet sie frei. Gratis- und Bonus-Credits nicht.",
     accessLink: "API freischalten",
+  },
+  plans: {
+    title: "Pläne und API-Zugang im Überblick",
+    intro:
+      "Preise und Credits kommen live aus unserer Preiskonfiguration. Ein Guthaben deckt Chat, Medien und jeden /v1-Endpunkt ab.",
+    colPlan: "Tarif",
+    colPrice: "Preis",
+    colCredits: "Credits / Monat",
+    colApi: "API-Zugang",
+    freeTier: "Kostenlos (Gast oder kostenloses Konto)",
+    freePrice: "Kostenlos",
+    freeCreditsRange: "{{guestCredits}} bis {{maxCredits}}",
+    apiLocked: "Gesperrt (HTTP 402)",
+    perMonth: "{{price}} / Monat",
+    apiUnlocked: "Freigeschaltet (OpenAI + Anthropic)",
+    packNote:
+      "Mehr gebraucht? Abonnenten kaufen jederzeit Pakete mit {{packCreditsFormatted}} Credits für {{packPrice}} nach. Paket-Credits verfallen nie.",
   },
   models: {
     title: "{{count}} unzensierte Modelle über die API",
@@ -167,7 +185,10 @@ export const translations: typeof enTranslations = {
       a: "Mit eigenen GPUs und strengen Datenregeln: ja. Ein lokales Tool stellt eine OpenAI-kompatible API auf Ihrem eigenen Rechner bereit. Wollen Sie unzensierte Modelle in Frontier-Größe ohne gemietete Hardware, ist eine gehostete API der günstigere Start.",
     },
     docsLink: "Zur vollständigen API-Referenz",
-    directoryLink: "Abliterierte Modelle im Chat ansehen",
+    directoryLink: "Abliterierte Modelle online im Browser testen",
+    noSignUpLink: "Unzensierter KI-Chat ohne Anmeldung: Gast-Credits",
+    imageLink: "Unzensierter KI-Bildgenerator: Live-Modelle und Preise",
+    faqLink: "Unzensierte KI: Fragen und klare Antworten",
   },
   cta: {
     title: "Erst testen. Dann einbauen.",

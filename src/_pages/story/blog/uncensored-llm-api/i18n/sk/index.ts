@@ -2,29 +2,46 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "API pre LLM bez cenzúry a SDK OpenAI | {{appName}}",
+    title: "AI API bez cenzúry: OpenAI a Anthropic | {{appName}}",
     description:
-      "Necenzurované a abliterované modely cez API kompatibilné s OpenAI a Anthropic. ID modelov, ceny oproti iným hostiteľom, čo dovolia Vertex, Azure a Bedrock, kód.",
+      "AI API bez cenzúry s endpointmi OpenAI a Anthropic. Odomkne ho akýkoľvek nákup. Aktuálne ID abliterovaných modelov, ceny, UncensoredLM a funkčný kód SDK.",
     category: "Pre vývojárov",
     imageAlt:
-      "API pre LLM bez cenzúry s koncovými bodmi kompatibilnými s OpenAI",
+      "AI API bez cenzúry s koncovými bodmi kompatibilnými s OpenAI a Anthropic",
     keywords:
-      "API pre LLM bez cenzúry, API pre AI bez cenzúry, API pre abliterované modely, API pre abliterované LLM, LLM API bez filtra obsahu, LLM API bez filtrov, API bez cenzúry kompatibilné s OpenAI, NSFW LLM API, Gemini API vypnutie safety settings, Vertex AI bez cenzúry, Together AI bez cenzúry, alternatíva k Azure OpenAI bez cenzúry, alternatíva k Bedrock bez cenzúry, hostované abliterované modely, alternatíva k Venice API, {{appName}}",
+      "API pre AI bez cenzúry, API pre LLM bez cenzúry, API pre abliterované modely, API pre abliterované LLM, LLM API bez filtra obsahu, LLM API bez filtrov, API bez cenzúry kompatibilné s OpenAI, NSFW LLM API, Gemini API vypnutie safety settings, Vertex AI bez cenzúry, Together AI bez cenzúry, alternatíva k Azure OpenAI bez cenzúry, alternatíva k Bedrock bez cenzúry, hostované abliterované modely, alternatíva k Venice API, {{appName}}",
   },
   hero: {
     backToBlog: "Späť na blog",
     category: "Pre vývojárov",
     readTime: "12 min čítania",
-    title: "API pre jazykové modely bez cenzúry. S tvojím SDK.",
+    title: "AI API bez cenzúry: kompatibilné s OpenAI a Anthropic",
     subtitle:
-      "Modely bez cenzúry ({{count}}) s jedným kľúčom kompatibilným s OpenAI aj Anthropic. Aktuálne ID modelov, kontext a ceny z nášho registra.",
+      "Modely bez cenzúry ({{count}}) pod jedným kľúčom kompatibilným s OpenAI aj Anthropic. ID modelov, plány, kontext a ceny naživo z našej konfigurácie.",
   },
   intro: {
-    lead: "Tvoja aplikácia potrebuje model, ktorý odpovie bez poučovania a bez toho, aby odmietal polovicu testovacích zadaní. Bežné API obsahujú filtre. Ak si chceš abliterovaný model spustiť sám, potrebuješ výkonné grafické karty.",
-    p2: "{{appName}} ponúka {{count}} modelov bez cenzúry cez tie isté koncové body /v1 ako bežné modely. Zmeň základnú adresu, ponechaj si SDK OpenAI alebo Anthropic a vyber identifikátor modelu bez cenzúry. Tu je zoznam, kód, ceny vedľa iných hostiteľov, čo naozaj dovoľujú veľké cloudy a úprimný háčik.",
+    lead: "{{appName}} ponúka AI API bez cenzúry: {{count}} četových modelov bez cenzúry na koncových bodoch /v1 kompatibilných s OpenAI a Anthropic, k tomu obrazové, video a zvukové modely na tom istom kľúči. Kľúče API odomkne akýkoľvek nákup, plány od {{subPrice}} mesačne. Kredity zadarmo fungujú v aplikácii, nikdy nie v API. Dva druhy AI bez cenzúry: abliterované modely s vystrihnutým odmietaním a UncensoredLM, trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete.",
+    p2: "Zmeň základnú adresu, ponechaj si SDK OpenAI alebo Anthropic a vyber ID modelu bez cenzúry. Nižšie: aktuálne plány a úrovne prístupu k API, všetky modely bez cenzúry dostupné cez API, funkčné ukážky v curl a Pythone, ceny vedľa iných hostiteľov, čo dovoľujú veľké cloudy a úprimné limity.",
     access:
-      "API vyžaduje platený účet. Sprístupní ho každý plán od {{subPrice}} mesačne. Bezplatné a bežné bonusové kredity ho neodomknú.",
+      "Hneď na začiatok: API vyžaduje nákup. Odomkne ho každý plán od {{subPrice}} mesačne. Bezplatné a bonusové kredity nie.",
     accessLink: "Odomknúť API",
+  },
+  plans: {
+    title: "Plány a úrovne prístupu k API",
+    intro:
+      "Ceny a kredity sa načítavajú naživo z našej cenovej konfigurácie. Jeden zostatok pokrýva čet, médiá aj všetky koncové body /v1.",
+    colPlan: "Úroveň",
+    colPrice: "Cena",
+    colCredits: "Kredity / mes.",
+    colApi: "Prístup API",
+    freeTier: "Zadarmo (hosť alebo bezplatný účet)",
+    freePrice: "Zadarmo",
+    freeCreditsRange: "Od {{guestCredits}} do {{maxCredits}}",
+    apiLocked: "Zamknuté (HTTP 402)",
+    perMonth: "{{price}} / mes.",
+    apiUnlocked: "Odomknuté (OpenAI + Anthropic)",
+    packNote:
+      "Potrebuješ viac? Predplatitelia si kedykoľvek dokúpia balíček {{packCreditsFormatted}} kreditov za {{packPrice}}. Kredity z balíčkov nikdy nepropadnú.",
   },
   models: {
     title: "Modely dostupné cez API bez cenzúry: {{count}}",
@@ -166,7 +183,10 @@ export const translations: typeof enTranslations = {
       a: "Áno, ak máš grafické karty a prísne pravidlá pre údaje. Lokálny nástroj sprístupní API kompatibilné s OpenAI priamo na tvojom počítači. Ak chceš veľké modely bez prenájmu hardvéru, s hostovaným API začneš lacnejšie.",
     },
     docsLink: "Prečítať si úplnú dokumentáciu API",
-    directoryLink: "Pozrieť si abliterované modely v čete",
+    directoryLink: "Vyskúšať abliterated modely online v prehliadači",
+    noSignUpLink: "AI čet bez cenzúry a bez registrácie: kredity hostí",
+    imageLink: "Generátor obrázkov AI bez cenzúry: modely a ceny",
+    faqLink: "FAQ o AI bez cenzúry: priame odpovede",
   },
   cta: {
     title: "Vyskúšaj modely pred zapojením do kódu",
