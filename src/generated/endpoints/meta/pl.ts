@@ -5627,7 +5627,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Pobranie danych finansowych",
     titleShort: "Pobranie",
     description:
-      "Tylko do odczytu: prawdziwy przychód (Stripe, NOWPayments) i prawdziwe salda dostawców. Liczy dzienną marżę i wywołuje alerty. Nie rusza pieniędzy.",
+      "Tylko do odczytu: prawdziwy przychód (Stripe, Whop, NOWPayments) i prawdziwe salda dostawców. Liczy dzienną marżę i wywołuje alerty. Nie rusza pieniędzy.",
     icon: "refresh-cw",
     category: "finance",
     subCategory: "Monitoring",

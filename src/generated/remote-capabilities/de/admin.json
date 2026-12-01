@@ -113367,7 +113367,7 @@
     "toolName": "finance-ingest",
     "title": "Finanz-Abruf",
     "titleShort": "Abruf",
-    "description": "Lesender Abruf echter Umsätze (Stripe, NOWPayments) und echter Anbieter-Guthaben. Berechnet die Tagesmarge und schlägt Alarm. Bewegt kein Geld.",
+    "description": "Lesender Abruf echter Umsätze (Stripe, Whop, NOWPayments) und echter Anbieter-Guthaben. Berechnet die Tagesmarge und schlägt Alarm. Bewegt kein Geld.",
     "fields": {
       "usage": {
         "request": "data",
@@ -113503,7 +113503,7 @@
           "type": "form_field",
           "fieldType": "text",
           "label": "Nachfüllen ab (JJJJ-MM-TT)",
-          "description": "Tagesauswertungen ab diesem UTC-Tag bis zum Nachfüllen-bis-Tag (Standard heute) neu berechnen. Baut den Umsatz aus unserer gesamten Zahlungshistorie neu auf; schreibt immer (ignoriert den Probelauf). Leer lassen für einen normalen Abruf.",
+          "description": "Umsatz und Tagesauswertungen ab diesem UTC-Tag bis zum Enddatum neu berechnen. Der Probelauf zeigt eine Vorschau. Für den normalen Abruf leer lassen.",
           "columns": 6,
           "schema": {
             "def": {
@@ -113589,6 +113589,7 @@
                         "entries": {
                           "enums.source.stripe": "enums.source.stripe",
                           "enums.source.nowpayments": "enums.source.nowpayments",
+                          "enums.source.whop": "enums.source.whop",
                           "enums.source.openrouter": "enums.source.openrouter",
                           "enums.source.nanoGpt": "enums.source.nanoGpt",
                           "enums.source.venice": "enums.source.venice",
@@ -113608,6 +113609,7 @@
                       "enum": {
                         "enums.source.stripe": "enums.source.stripe",
                         "enums.source.nowpayments": "enums.source.nowpayments",
+                        "enums.source.whop": "enums.source.whop",
                         "enums.source.openrouter": "enums.source.openrouter",
                         "enums.source.nanoGpt": "enums.source.nanoGpt",
                         "enums.source.venice": "enums.source.venice",
@@ -113625,6 +113627,7 @@
                       "options": [
                         "enums.source.stripe",
                         "enums.source.nowpayments",
+                        "enums.source.whop",
                         "enums.source.openrouter",
                         "enums.source.nanoGpt",
                         "enums.source.venice",
@@ -113746,6 +113749,7 @@
                       "entries": {
                         "enums.source.stripe": "enums.source.stripe",
                         "enums.source.nowpayments": "enums.source.nowpayments",
+                        "enums.source.whop": "enums.source.whop",
                         "enums.source.openrouter": "enums.source.openrouter",
                         "enums.source.nanoGpt": "enums.source.nanoGpt",
                         "enums.source.venice": "enums.source.venice",
@@ -113765,6 +113769,7 @@
                     "enum": {
                       "enums.source.stripe": "enums.source.stripe",
                       "enums.source.nowpayments": "enums.source.nowpayments",
+                      "enums.source.whop": "enums.source.whop",
                       "enums.source.openrouter": "enums.source.openrouter",
                       "enums.source.nanoGpt": "enums.source.nanoGpt",
                       "enums.source.venice": "enums.source.venice",
@@ -113782,6 +113787,7 @@
                     "options": [
                       "enums.source.stripe",
                       "enums.source.nowpayments",
+                      "enums.source.whop",
                       "enums.source.openrouter",
                       "enums.source.nanoGpt",
                       "enums.source.venice",
@@ -116141,6 +116147,7 @@
                         "entries": {
                           "enums.source.stripe": "enums.source.stripe",
                           "enums.source.nowpayments": "enums.source.nowpayments",
+                          "enums.source.whop": "enums.source.whop",
                           "enums.source.openrouter": "enums.source.openrouter",
                           "enums.source.nanoGpt": "enums.source.nanoGpt",
                           "enums.source.venice": "enums.source.venice",
@@ -116160,6 +116167,7 @@
                       "enum": {
                         "enums.source.stripe": "enums.source.stripe",
                         "enums.source.nowpayments": "enums.source.nowpayments",
+                        "enums.source.whop": "enums.source.whop",
                         "enums.source.openrouter": "enums.source.openrouter",
                         "enums.source.nanoGpt": "enums.source.nanoGpt",
                         "enums.source.venice": "enums.source.venice",
@@ -116177,6 +116185,7 @@
                       "options": [
                         "enums.source.stripe",
                         "enums.source.nowpayments",
+                        "enums.source.whop",
                         "enums.source.openrouter",
                         "enums.source.nanoGpt",
                         "enums.source.venice",
@@ -116357,6 +116366,7 @@
                       "entries": {
                         "enums.source.stripe": "enums.source.stripe",
                         "enums.source.nowpayments": "enums.source.nowpayments",
+                        "enums.source.whop": "enums.source.whop",
                         "enums.source.openrouter": "enums.source.openrouter",
                         "enums.source.nanoGpt": "enums.source.nanoGpt",
                         "enums.source.venice": "enums.source.venice",
@@ -116376,6 +116386,7 @@
                     "enum": {
                       "enums.source.stripe": "enums.source.stripe",
                       "enums.source.nowpayments": "enums.source.nowpayments",
+                      "enums.source.whop": "enums.source.whop",
                       "enums.source.openrouter": "enums.source.openrouter",
                       "enums.source.nanoGpt": "enums.source.nanoGpt",
                       "enums.source.venice": "enums.source.venice",
@@ -116393,6 +116404,7 @@
                     "options": [
                       "enums.source.stripe",
                       "enums.source.nowpayments",
+                      "enums.source.whop",
                       "enums.source.openrouter",
                       "enums.source.nanoGpt",
                       "enums.source.venice",
@@ -679998,6 +680010,30 @@
           "fieldType": "text",
           "label": "Set to true once the switch provider takes live payments. Gates the switch card on the subscription page and the subscription-provider-switch-notify mail.",
           "description": "Set to true once the switch provider takes live payments. Gates the switch card on the subscription page and the subscription-provider-switch-notify mail.",
+          "placeholder": "false",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "SUBSCRIPTION_SWITCH_REMINDER_EMAIL_ENABLED": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Allow the renewal reminder and paused-Stripe past-due switch mail after approving a test send.",
+          "description": "Allow the renewal reminder and paused-Stripe past-due switch mail after approving a test send.",
           "placeholder": "false",
           "columns": 12,
           "schema": {

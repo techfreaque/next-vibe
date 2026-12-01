@@ -5632,7 +5632,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Import finančných údajov",
     titleShort: "Importovať",
     description:
-      "Načíta skutočné tržby zo Stripe a NOWPayments aj zostatky u poskytovateľov bez zmien v zdrojových účtoch. Vypočíta dennú maržu a vytvorí upozornenia. Žiadne peniaze sa neprevedú.",
+      "Načíta skutočné tržby zo Stripe, Whop a NOWPayments aj zostatky u poskytovateľov bez zmien v zdrojových účtoch. Vypočíta dennú maržu a vytvorí upozornenia. Žiadne peniaze sa neprevedú.",
     icon: "refresh-cw",
     category: "finance",
     subCategory: "Monitoring",

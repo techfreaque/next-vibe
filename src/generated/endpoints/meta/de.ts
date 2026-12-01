@@ -5637,7 +5637,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Finanz-Abruf",
     titleShort: "Abruf",
     description:
-      "Lesender Abruf echter Umsätze (Stripe, NOWPayments) und echter Anbieter-Guthaben. Berechnet die Tagesmarge und schlägt Alarm. Bewegt kein Geld.",
+      "Lesender Abruf echter Umsätze (Stripe, Whop, NOWPayments) und echter Anbieter-Guthaben. Berechnet die Tagesmarge und schlägt Alarm. Bewegt kein Geld.",
     icon: "refresh-cw",
     category: "finance",
     subCategory: "Monitoring",

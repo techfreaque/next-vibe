@@ -5613,7 +5613,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "फ़ाइनेंस इन्जेस्ट",
     titleShort: "इन्जेस्ट",
     description:
-      "असली रेवेन्यू (Stripe, NOWPayments) और असली प्रोवाइडर बैलेंस का रीड-ओनली पुल। दैनिक मार्जिन निकालता है और अलर्ट उठाता है। पैसे नहीं हिलाता।",
+      "असली रेवेन्यू (Stripe, Whop, NOWPayments) और असली प्रोवाइडर बैलेंस का रीड-ओनली पुल। दैनिक मार्जिन निकालता है और अलर्ट उठाता है। पैसे नहीं हिलाता।",
     icon: "refresh-cw",
     category: "finance",
     subCategory: "Monitoring",

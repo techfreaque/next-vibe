@@ -5653,7 +5653,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Collecte financière",
     titleShort: "Collecte",
     description:
-      "Lecture seule du chiffre d'affaires réel (Stripe, NOWPayments) et des soldes réels des fournisseurs. Calcule la marge journalière et déclenche des alertes. Ne déplace aucun argent.",
+      "Lecture seule du chiffre d'affaires réel (Stripe, Whop, NOWPayments) et des soldes réels des fournisseurs. Calcule la marge journalière et déclenche des alertes. Ne déplace aucun argent.",
     icon: "refresh-cw",
     category: "finance",
     subCategory: "Monitoring",

@@ -5615,7 +5615,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Finance Ingest",
     titleShort: "Ingest",
     description:
-      "Read-only pull of real revenue (Stripe, NOWPayments) and real provider balances. Computes daily margin and raises alerts. Moves no money.",
+      "Read-only pull of real revenue (Stripe, Whop, NOWPayments) and real provider balances. Computes daily margin and raises alerts. Moves no money.",
     icon: "refresh-cw",
     category: "finance",
     subCategory: "Monitoring",

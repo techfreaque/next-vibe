@@ -5642,7 +5642,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Ingestione finanziaria",
     titleShort: "Ingest",
     description:
-      "Sollevamento di ricavi reali (Stripe, NOWPayments) e bilancia dei fornitori reali. Computa il margine giornaliero e solleva gli avvisi. Non ci sono soldi.",
+      "Sollevamento di ricavi reali (Stripe, Whop, NOWPayments) e bilancia dei fornitori reali. Computa il margine giornaliero e solleva gli avvisi. Non ci sono soldi.",
     icon: "refresh-cw",
     category: "finance",
     subCategory: "Monitoring",

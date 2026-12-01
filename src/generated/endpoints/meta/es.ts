@@ -5643,7 +5643,7 @@ export const endpointsMeta: EndpointMeta[] = [
     title: "Ingesto financiero",
     titleShort: "Ingesto",
     description:
-      "Sólo lectura de ingresos reales (Stripe, NOWPayments) y saldos de proveedores reales. Computa el margen diario y eleva alertas. No mueve dinero.",
+      "Sólo lectura de ingresos reales (Stripe, Whop, NOWPayments) y saldos de proveedores reales. Computa el margen diario y eleva alertas. No mueve dinero.",
     icon: "refresh-cw",
     category: "finance",
     subCategory: "Monitoring",
