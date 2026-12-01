@@ -4,6 +4,8 @@
 
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import type { JSONValue } from "ai";
 import { errorResponseSchema } from "next-vibe/core/route/error-response.schema";
 import {
@@ -207,6 +209,10 @@ function logValidationFailure(
       : validationIssueKind(call.toolName, raw),
     args: toolArgsForLog(raw),
     toolValidationTurnEvidence: {
+      turnTag: createHash("sha256")
+        .update(state.p.ctx.sequenceId)
+        .digest("base64url")
+        .slice(0, 12),
       source: evidence.source,
       responseErrorKey: evidence.response?.errorType.errorKey,
       causeErrorKey: evidence.response?.cause?.errorType.errorKey,

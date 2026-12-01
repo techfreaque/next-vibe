@@ -12,7 +12,7 @@ import {
 } from "../../execute-tool/constants";
 
 export const EXECUTE_TOOL_ENVELOPE_HINT =
-  'Set toolName to the exact target name from the tool catalog. Put its arguments directly inside input. Example format: {"toolName":"catalog-name","input":{"field":"value"}}.';
+  'Set toolName to the exact target name from the tool catalog. Put its arguments directly inside input. Send both keys in the same call, for example {"toolName":"catalog-name","input":{"field":"value"}}. Use input: {} only for a target that takes no arguments.';
 
 export function toolSchemaSummary(schema: JSONSchema7): string {
   const fields = Object.entries(schema.properties ?? {}).map(
@@ -163,10 +163,10 @@ export function unknownToolFields(
             : `Omit ${key} from ${path}`,
         );
       } else if (properties && Object.hasOwn(properties, "aspectRatio")) {
-        if (key === "aspect_ratio") {
+        if (key === "aspect_ratio" || key === "ratio") {
           hints.push(
             Object.hasOwn(value, "aspectRatio")
-              ? "Keep aspectRatio and remove aspect_ratio"
+              ? `Keep aspectRatio and remove ${key}`
               : "Use aspectRatio",
           );
         } else if (key === "resolution") {
