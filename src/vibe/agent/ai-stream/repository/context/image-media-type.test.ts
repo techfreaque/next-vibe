@@ -6,7 +6,6 @@
 import { describe, expect, it } from "bun:test";
 
 import { ChatModelId } from "../../models-definitions";
-
 import {
   resolveImageMediaType,
   sniffImageMediaType,
@@ -19,6 +18,36 @@ const PNG = b64([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]);
 const JPEG = b64([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1]);
 const GIF = b64([...Buffer.from("GIF89a"), 1, 0, 1, 0, 0, 0]);
 const WEBP = b64([...Buffer.from("RIFF"), 36, 0, 0, 0, ...Buffer.from("WEBP")]);
+
+it("bounds a saved fetch-url result in rebuilt history and compaction prompts", async () => {
+  const { buildToolResultOutput } = await import("./tool-output");
+  const { createEndpointLogger } = await import("next-vibe/logger/server");
+  const result = {
+    success: true,
+    content: "long page text ".repeat(336_950),
+    statusCode: 200,
+    fetchedUrl: "https://example.test/long-page",
+    truncated: false,
+    truncatedNote: 'No sections matched query "missing". Returning full content.',
+  };
+  const output = await buildToolResultOutput(
+    createEndpointLogger(false, "en-GLOBAL"),
+    { result },
+    "execute-tool",
+  );
+  expect(output).toMatchObject({
+    type: "json",
+    value: {
+      result: {
+        fetchedUrl: result.fetchedUrl,
+        truncated: true,
+        truncatedNote: expect.stringContaining("Re-fetch with query="),
+      },
+    },
+  });
+  expect(JSON.stringify(output).length).toBeLessThan(12_400);
+  expect(result.content.length).toBeGreaterThan(5_000_000);
+});
 
 describe("sniffImageMediaType", () => {
   it("recognizes png, jpeg, gif and webp", () => {

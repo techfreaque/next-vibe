@@ -1,7 +1,29 @@
 import { expect, it, spyOn } from "bun:test";
 
 import { getStorageAdapter } from "../chat/storage";
+import { selectFetchUrlContent } from "./content-preview";
 import { FetchUrlContentRepository } from "./repository";
+
+it("keeps a query miss within the response budget", () => {
+  const page = "paragraph from the saved page\n\n".repeat(165_000);
+  const result = selectFetchUrlContent(page, "absent phrase");
+  expect(result.content).toHaveLength(12_000);
+  expect(result.truncated).toBe(true);
+  expect(result.truncatedNote).toContain("No sections matched");
+  expect(result.truncatedNote).toContain("middle section");
+  expect(selectFetchUrlContent("small page", "absent phrase")).toMatchObject({
+    content: "small page",
+    truncated: false,
+  });
+});
+
+it("returns a bounded excerpt containing the match in an oversized paragraph", () => {
+  const page = `${"a".repeat(15_000)}needle${"b".repeat(15_000)}`;
+  const result = selectFetchUrlContent(page, "needle");
+  expect(result.content).toHaveLength(12_000);
+  expect(result.content).toContain("needle");
+  expect(result.truncated).toBe(true);
+});
 
 it("separates the scraper HTTP failure from its reported target status", async () => {
   const fetch = spyOn(globalThis, "fetch").mockImplementation(

@@ -14,6 +14,7 @@ import { z } from "zod";
 
 import { mediaMarkdownLink } from "../../../chat/storage/storage-url";
 import { fetchStorageFileAsBase64 } from "../../../chat/storage/url-utils";
+import { truncateFetchUrlContent } from "../../../fetch-url-content/content-preview";
 import { stripInlineImageData } from "../../../fetch-url-content/inline-image-data";
 import { IMAGE_GEN_ALIAS } from "../../../image-generation/constants";
 import type { Modality } from "../../../models/enum";
@@ -32,9 +33,9 @@ import { resolveImageMediaType } from "./image-media-type";
  * reject them. Drizzle timestamp columns return Date objects which fail ai@7's
  * jsonValueSchema (Date is not a valid JSON primitive).
  */
-function sanitizeToolResult(value: JSONValue): JSONValue {
-  if (value === null) {
-    return value;
+function sanitizeToolResult(value: WidgetData): JSONValue {
+  if (value === null || value === undefined) {
+    return null;
   }
   // Date objects from Drizzle — convert to ISO string
   if (value instanceof Date) {
@@ -49,18 +50,17 @@ function sanitizeToolResult(value: JSONValue): JSONValue {
     return value;
   }
   if (Array.isArray(value)) {
-    return value.map((v) => sanitizeToolResult(v as JSONValue));
+    return value.map(sanitizeToolResult);
   }
   const result: Record<string, JSONValue> = {};
-  for (const [k, v] of Object.entries(value as Record<string, JSONValue>)) {
+  for (const [k, v] of Object.entries(value)) {
     if (
-      k === "$ref" &&
-      typeof v === "string" &&
-      v.startsWith("#/definitions/")
+      v === undefined ||
+      (k === "$ref" && typeof v === "string" && v.startsWith("#/definitions/"))
     ) {
       continue;
     }
-    result[k] = sanitizeToolResult(v as JSONValue);
+    result[k] = sanitizeToolResult(v);
   }
   return result;
 }
@@ -112,7 +112,7 @@ function mediaResultExtraFields(
     extras[key] =
       typeof value === "string"
         ? (safeUrl(value) ?? value)
-        : sanitizeToolResult(value as JSONValue);
+        : sanitizeToolResult(value);
   }
   return extras;
 }
@@ -175,6 +175,31 @@ function isResultRecord(
   );
 }
 
+/** Older fetch-url query misses stored the full page in the tool history. */
+function limitStoredFetchUrlResult(value: WidgetData): WidgetData {
+  if (!isResultRecord(value)) {
+    return value;
+  }
+  const wrapped = isResultRecord(value.result);
+  const payload = wrapped ? value.result : value;
+  if (
+    !isResultRecord(payload) ||
+    payload.success !== true ||
+    typeof payload.fetchedUrl !== "string" ||
+    typeof payload.statusCode !== "number" ||
+    typeof payload.truncated !== "boolean" ||
+    typeof payload.content !== "string"
+  ) {
+    return value;
+  }
+  const preview = truncateFetchUrlContent(payload.content);
+  if (!preview.truncated) {
+    return value;
+  }
+  const bounded = { ...payload, ...preview };
+  return wrapped ? { ...value, result: bounded } : bounded;
+}
+
 /**
  * The executor can nest an already-shaped screenshot in its result envelope.
  * Without toModelOutput, the SDK wraps that envelope in JSON and sends every
@@ -235,7 +260,9 @@ export async function liveExecuteToolOutput(
   // Match the SDK's ordinary JSON result, including Date and undefined.
   return {
     type: "json",
-    value: toolJson.parse(JSON.parse(JSON.stringify(result ?? null))),
+    value: toolJson.parse(
+      JSON.parse(JSON.stringify(limitStoredFetchUrlResult(result) ?? null)),
+    ),
   };
 }
 
@@ -550,6 +577,6 @@ export async function buildToolResultOutput(
 
   return {
     type: "json",
-    value: sanitizeToolResult((result ?? null) as JSONValue),
+    value: sanitizeToolResult(limitStoredFetchUrlResult(result)),
   };
 }

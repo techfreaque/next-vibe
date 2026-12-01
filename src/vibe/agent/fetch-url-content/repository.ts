@@ -25,17 +25,13 @@ import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
 import { agentEnv } from "../env";
 import { PROVIDER_SETUP_INSTRUCTIONS } from "../env-availability";
+import { selectFetchUrlContent } from "./content-preview";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
 import { htmlToMarkdown } from "./html-to-markdown";
 import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
 import { fetchUrlRejection, PUBLIC_FETCH_URL_HINT } from "./public-url";
 
-interface TruncateResult {
-  content: string;
-  truncated: boolean;
-  truncatedNote?: string;
-}
 interface FetchUrlResult {
   url: string;
   content: string;
@@ -145,9 +141,6 @@ interface CacheLookupEvidence {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-/** Maximum chars to return. Middle section is shown when truncated. */
-const MAX_CHARS = 12_000;
-
 /** Cache TTL in milliseconds (5 minutes) */
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
@@ -239,78 +232,6 @@ async function writeToCache(url: string, content: string): Promise<void> {
   } catch {
     // Cache write failures are non-fatal
   }
-}
-
-// ─── Content processing ───────────────────────────────────────────────────────
-
-/**
- * Filter content paragraphs by regex query, returning top matches up to MAX_CHARS.
- */
-function filterByQuery(content: string, query: string): TruncateResult {
-  const paragraphs = content.split(/\n\n+/).filter(Boolean);
-
-  let regex: RegExp;
-  try {
-    regex = new RegExp(query, "i");
-  } catch {
-    // Invalid regex - fall back to literal substring
-    regex = new RegExp(query.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-  }
-
-  // Score paragraphs by number of regex matches
-  const scored = paragraphs
-    .map((p) => {
-      const matches = p.match(
-        new RegExp(regex.source, `g${regex.flags.replace("g", "")}`),
-      );
-      return { p, score: matches?.length ?? 0 };
-    })
-    .filter(({ score }) => score > 0)
-    .toSorted((a, b) => b.score - a.score);
-
-  if (scored.length === 0) {
-    return {
-      content,
-      truncated: false,
-      truncatedNote: `No sections matched query "${query}". Returning full content.`,
-    };
-  }
-
-  // Collect top paragraphs up to MAX_CHARS
-  let result = "";
-  for (const { p } of scored) {
-    if (result.length + p.length + 2 > MAX_CHARS) {
-      break;
-    }
-    result += (result ? "\n\n" : "") + p;
-  }
-
-  const truncated = result.length < content.length;
-  return {
-    content: result,
-    truncated,
-    truncatedNote: truncated
-      ? `Showing ${scored.length} matching sections (${result.length} of ${content.length} chars). Use a more specific query to narrow further.`
-      : undefined,
-  };
-}
-
-/**
- * Middle-anchor truncation: skip equal amounts from start and end.
- */
-function truncateMiddle(content: string): TruncateResult {
-  if (content.length <= MAX_CHARS) {
-    return { content, truncated: false };
-  }
-
-  const skip = Math.floor((content.length - MAX_CHARS) / 2);
-  const middle = content.slice(skip, skip + MAX_CHARS);
-
-  return {
-    content: middle,
-    truncated: true,
-    truncatedNote: `Content truncated (${MAX_CHARS.toLocaleString()} of ${content.length.toLocaleString()} chars shown, middle section). Re-fetch with query= to filter to relevant sections. Syntax: regex, e.g. query=authentication or query=(login|signup)`,
-  };
 }
 
 // ─── FetchUrlService ──────────────────────────────────────────────────────────
@@ -1063,9 +984,7 @@ export class FetchUrlContentRepository {
       timeElapsed,
     } = result.data;
 
-    const processed = query
-      ? filterByQuery(rawContent, query)
-      : truncateMiddle(rawContent);
+    const processed = selectFetchUrlContent(rawContent, query);
 
     return success({
       success: true,
