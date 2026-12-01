@@ -226,6 +226,12 @@ function leadlessPublicDocument(): NextResponse {
 }
 
 type LeadCreationStage = "crawler-policy" | "geo" | "provision";
+type GuestAttributionPhase =
+  | "classify-request"
+  | "load-repository"
+  | "signup-entry"
+  | "resolve-geo"
+  | "record-touch";
 const GUEST_GEO_BUDGET_MS = 150;
 
 export function leadFailureResponse(
@@ -330,21 +336,31 @@ export async function recordAttributionWithinBudget(
   logger: EndpointLogger,
   deadlineMs: number,
 ): Promise<void> {
-  const budgetRemainingAtStartMs = Math.round(deadlineMs - performance.now());
+  const startedAt = performance.now();
+  const budgetRemainingAtStartMs = Math.round(deadlineMs - startedAt);
+  let phase: GuestAttributionPhase = "classify-request";
+  let phaseStartedAt = startedAt;
   try {
     await withinGuestBudget(
-      recordAttributionTouch(request, leadId, logger),
+      recordAttributionTouch(request, leadId, logger, (nextPhase) => {
+        phase = nextPhase;
+        phaseStartedAt = performance.now();
+      }),
       deadlineMs,
     );
   } catch (error) {
     const requestId = request.headers.get(REQUEST_ID_HEADER_NAME);
+    const failedAt = performance.now();
     logger.error("Guest attribution failed in middleware", {
       ...databaseFailureDiagnostics(parseError(error)),
       method: request.method,
       path: sanitizeRoutePath(request.nextUrl.pathname),
       requestId:
         requestId && UUID_REGEX.test(requestId) ? requestId : undefined,
-      budgetOverrunMs: Math.max(0, Math.round(performance.now() - deadlineMs)),
+      attributionPhase: phase,
+      attributionPhaseElapsedMs: Math.round(failedAt - phaseStartedAt),
+      attributionElapsedMs: Math.round(failedAt - startedAt),
+      budgetOverrunMs: Math.max(0, Math.round(failedAt - deadlineMs)),
       budgetRemainingAtStartMs,
       requestAborted: request.signal.aborted,
     });
@@ -522,6 +538,7 @@ export async function recordAttributionTouch(
   request: NextRequest,
   leadId: string,
   logger: EndpointLogger,
+  setPhase?: (phase: GuestAttributionPhase) => void,
 ): Promise<void> {
   const path = request.nextUrl.pathname;
   const destination = request.headers.get("sec-fetch-dest");
@@ -545,13 +562,16 @@ export async function recordAttributionTouch(
       ownHosts,
     );
     if (entryPath) {
+      setPhase?.("load-repository");
       const { GrowthJourneyRepository } =
         await import("@/leads/growth/repository");
+      setPhase?.("signup-entry");
       await GrowthJourneyRepository.recordSignupEntry(
         leadId,
         entryPath,
         logger,
       );
+      setPhase?.("classify-request");
     }
   }
   if (
@@ -581,12 +601,15 @@ export async function recordAttributionTouch(
   ) {
     return;
   }
+  setPhase?.("load-repository");
   const { GrowthJourneyRepository } = await import("@/leads/growth/repository");
+  setPhase?.("resolve-geo");
   const geoCountry = await geoCountryForIp(
     clientIpFromHeaders(request.headers),
     logger,
   );
   const client = parseLeadUserAgent(request.headers.get("user-agent") ?? "");
+  setPhase?.("record-touch");
   await GrowthJourneyRepository.recordTouch(leadId, touch, logger, geoCountry, {
     deviceType: client.deviceType,
     browser: client.browser,
