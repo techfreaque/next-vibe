@@ -106,6 +106,7 @@ export const translations = {
     q: "Is there a free uncensored AI?",
     a: "Yes. Guests get {{guestCredits}} free credits a month with no account and no card. A free account with a confirmed email gets up to {{freeCredits}} credits a month, {{maxCredits}} with the newsletter. The cheapest uncensored model costs {{cheapestCredits}} credits per message.",
     link: "Free uncensored AI: what each platform really gives",
+    noSignUpLink: "Uncensored AI chat with no sign-up: guest credits",
   },
   price: {
     q: "How much does uncensored AI chat cost?",
@@ -141,6 +142,7 @@ export const translations = {
     a: "Yes, after the one-time 18+ confirmation. Uncensored-tier models write violence, villains and adult scenes that mainstream models soften or refuse. Pick a model with a large context window for long stories.",
     link: "Uncensored AI writer: models and workflow for fiction",
     roleplayLink: "AI roleplay on uncensored models",
+    imageLink: "Uncensored AI image generator: live models and prices",
   },
   gpu: {
     q: "Do I need a GPU to run uncensored models?",

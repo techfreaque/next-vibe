@@ -148,7 +148,7 @@ export const translations: typeof enTranslations = {
       readTime: "7 Min. Lesezeit",
     },
     noSignUp: {
-      title: "KI-Chat ohne Anmeldung. Ohne E-Mail. Ohne Handynummer.",
+      title: "Unzensierter KI-Chat ohne Anmeldung",
       category: "Ratgeber",
       excerpt:
         "Was Sie ohne Konto bekommen, mit welchen Modellen Sie am günstigsten starten und eine ehrliche Liste, was anonym abdeckt und was nicht.",
@@ -162,7 +162,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 Min. Lesezeit",
     },
     uncensoredApi: {
-      title: "Unzensierte LLM-API. Ihr SDK. Ohne Verweigerungsreflex.",
+      title: "Unzensierte KI-API: OpenAI- und Anthropic-kompatibel",
       category: "Entwickler-Guide",
       excerpt:
         "Abliterierte und unzensierte Modelle über OpenAI- und Anthropic-kompatible Endpunkte. Modell-IDs, Preise, ein lauffähiges curl- und Python-Beispiel, Limits und der 18+-Schritt.",
@@ -234,8 +234,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 Min. Lesezeit",
     },
     imageGenerators: {
-      title:
-        "KI-Bildgeneratoren ohne Zensur. Echte Preise, kein Weichzeichner.",
+      title: "Unzensierter KI-Bildgenerator: Live-Modelle und Preise",
       category: "Modellvergleich",
       excerpt:
         "Welche Bildmodelle wirklich unzensiert sind, alle Modelle im Vergleich mit Filterstufe und echtem Preis pro Bild, und wie du Bilder direkt im Chat erzeugst oder bearbeitest.",
@@ -258,8 +257,7 @@ export const translations: typeof enTranslations = {
       readTime: "11 Min. Lesezeit",
     },
     videoGenerators: {
-      title:
-        "KI-Videogeneratoren im Vergleich. Kling, Seedance, Veo, Wan und mehr.",
+      title: "Unzensierter KI-Videogenerator? Alle Videomodelle im Vergleich",
       category: "Ratgeber",
       excerpt:
         "Alle Videomodelle in einem Account, direkt nebeneinander: Text oder Bild zu Video, erstes und letztes Frame, Cliplänge, Auflösung, Ton und der echte Preis pro Sekunde. Welches Modell für welchen Job taugt und wo jedes an Grenzen stößt.",

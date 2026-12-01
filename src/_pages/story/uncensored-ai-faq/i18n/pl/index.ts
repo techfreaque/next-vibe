@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
     q: "Czy jest darmowe AI bez cenzury?",
     a: "Tak. Goście dostają {{guestCredits}} darmowych kredytów miesięcznie, bez konta i bez karty. Darmowe konto z potwierdzonym e-mailem dostaje do {{freeCredits}} kredytów miesięcznie, a z newsletterem {{maxCredits}}. Najtańszy model bez cenzury kosztuje {{cheapestCredits}} kredytów za wiadomość.",
     link: "Darmowe AI bez cenzury: co naprawdę daje każda platforma",
+    noSignUpLink: "Czat AI bez cenzury i bez rejestracji: kredyty gościa",
   },
   price: {
     q: "Ile kosztuje czat AI bez cenzury?",
@@ -143,6 +144,7 @@ export const translations: typeof enTranslations = {
     a: "Tak, po jednorazowym potwierdzeniu 18+. Modele z poziomu bez cenzury piszą przemoc, złoczyńców i sceny dla dorosłych, które modele mainstreamowe łagodzą albo odrzucają. Do długich historii wybierz model z dużym oknem kontekstu.",
     link: "AI do pisania bez cenzury: modele i sposób pracy nad fikcją",
     roleplayLink: "Roleplay AI na modelach bez cenzury",
+    imageLink: "Generator obrazów AI bez cenzury: modele i ceny",
   },
   gpu: {
     q: "Czy potrzebuję GPU, żeby używać modeli bez cenzury?",

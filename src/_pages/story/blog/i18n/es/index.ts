@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
       readTime: "7 min de lectura",
     },
     noSignUp: {
-      title: "Chat IA sin registro. Sin email. Sin número de teléfono.",
+      title: "Chat de IA sin censura y sin registro",
       category: "Guía",
       excerpt:
         "Lo que obtienes sin cuenta, los modelos más baratos para empezar y una lista honesta de lo que el anonimato cubre y lo que no.",
@@ -161,7 +161,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 min de lectura",
     },
     uncensoredApi: {
-      title: "API de LLM sin censura. Tu SDK. Sin reflejo de negativa.",
+      title: "API de IA sin censura: compatible con OpenAI y Anthropic",
       category: "Guía para desarrolladores",
       excerpt:
         "Modelos abliterados y sin censura en endpoints compatibles con OpenAI y Anthropic. IDs, precios, un ejemplo de curl y Python que funciona, límites y el paso 18+.",
@@ -233,8 +233,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 min de lectura",
     },
     imageGenerators: {
-      title:
-        "Generadores de imágenes con IA sin censura. Precios reales, sin difuminar nada.",
+      title: "Generador de imágenes IA sin censura: modelos y precios",
       category: "Comparación de modelos",
       excerpt:
         "Qué modelos de imagen son realmente sin censura, cada modelo con su nivel de filtro y precio real por imagen, y cómo crear o editar una imagen desde el chat.",
@@ -256,8 +255,7 @@ export const translations: typeof enTranslations = {
       readTime: "11 min de lectura",
     },
     videoGenerators: {
-      title:
-        "Generadores de video con IA comparados: Kling, Seedance, Veo, Wan y más.",
+      title: "¿Generador de vídeo IA sin censura? Todos los modelos comparados",
       category: "Guía",
       excerpt:
         "Todos los modelos de video en una sola cuenta. Compara generación desde texto o imagen, fotogramas inicial y final, duración, resolución, sonido y precio real por segundo. Descubre para qué sirve cada modelo y qué límites tiene.",

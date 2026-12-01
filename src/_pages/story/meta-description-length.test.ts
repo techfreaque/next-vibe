@@ -1,15 +1,22 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, test } from "bun:test";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 
 import { configScopedTranslation } from "@/env/i18n";
 
+import { scopedTranslation as createT } from "../create/i18n";
 import { scopedTranslation as docsApiT } from "../docs/api/i18n";
 import { scopedTranslation as helpT } from "../help/i18n";
 import { scopedTranslation as changelogT } from "../models/changelog/i18n";
 import { scopedTranslation as skillsT } from "../skills/i18n";
 import { scopedTranslation as subscriptionT } from "../subscription/i18n";
+import { scopedTranslation as abliteratedT } from "./abliterated-ai-chat/i18n";
 import { scopedTranslation as multiModelT } from "./blog/_multi-model/i18n";
 import { POST_SLUGS, type Subject } from "./blog/_multi-model/platforms";
+import { scopedTranslation as noSignUpT } from "./blog/ai-chat-no-sign-up/i18n";
+import { scopedTranslation as videoGenT } from "./blog/ai-video-generators-compared/i18n";
 import { scopedTranslation as azureT } from "./blog/azure-openai-alternatives/i18n";
 import { scopedTranslation as bedrockT } from "./blog/bedrock-alternatives/i18n";
 import { scopedTranslation as bestLlmT } from "./blog/best-uncensored-llm/i18n";
@@ -20,6 +27,7 @@ import { scopedTranslation as nanoGptT } from "./blog/nanogpt-alternatives/i18n"
 import { scopedTranslation as openaiApiT } from "./blog/openai-anthropic-compatible-api/i18n";
 import { scopedTranslation as openRouterT } from "./blog/openrouter-alternatives/i18n";
 import { scopedTranslation as sillyTavernT } from "./blog/sillytavern-alternatives/i18n";
+import { scopedTranslation as imageGenT } from "./blog/uncensored-ai-image-generator/i18n";
 import { scopedTranslation as llmApiT } from "./blog/uncensored-llm-api/i18n";
 import { scopedTranslation as modelsGuideT } from "./blog/uncensored-models-what-each-is-good-at/i18n";
 import { scopedTranslation as veniceT } from "./blog/venice-ai-alternatives/i18n";
@@ -32,6 +40,7 @@ import { scopedTranslation as frameworkT } from "./framework/i18n";
 import { scopedTranslation as partnersT } from "./partners/i18n";
 import { scopedTranslation as refusalT } from "./refusal-index/i18n";
 import { scopedTranslation as selfHostT } from "./self-host/i18n";
+import { scopedTranslation as uncensoredAiT } from "./uncensored-ai/i18n";
 import { scopedTranslation as faqT } from "./uncensored-ai-faq/i18n";
 
 /** Google and Bing truncate titles past ~60 and snippets past ~160 chars. */
@@ -65,6 +74,7 @@ function pageMetaSamples(
   const stats = {
     appName,
     modelCount: COUNT,
+    uncensoredCount: 99,
     mediaModelCount: 99,
     directPct: "10%",
     skillBonusPct: "5%",
@@ -76,6 +86,34 @@ function pageMetaSamples(
     maxCredits: "36,000",
   };
   const out: Record<string, PageMetaSample> = {
+    abliteratedAiChat: {
+      title: abliteratedT.scopedT(locale).t("metaTitle", stats),
+      description: abliteratedT.scopedT(locale).t("description"),
+    },
+    uncensoredAi: {
+      title: uncensoredAiT.scopedT(locale).t("metaTitle", stats),
+      description: uncensoredAiT.scopedT(locale).t("description"),
+    },
+    createImage: {
+      title: createT.scopedT(locale).t("kinds.image.metaTitle", stats),
+      description: createT.scopedT(locale).t("kinds.image.metaDescription"),
+    },
+    createVideo: {
+      title: createT.scopedT(locale).t("kinds.video.metaTitle", stats),
+      description: createT.scopedT(locale).t("kinds.video.metaDescription"),
+    },
+    aiChatNoSignUp: {
+      title: noSignUpT.scopedT(locale).t("meta.title", stats),
+      description: noSignUpT.scopedT(locale).t("meta.description", stats),
+    },
+    uncensoredImageGen: {
+      title: imageGenT.scopedT(locale).t("meta.title", stats),
+      description: imageGenT.scopedT(locale).t("meta.description", stats),
+    },
+    aiVideoGen: {
+      title: videoGenT.scopedT(locale).t("meta.title", stats),
+      description: videoGenT.scopedT(locale).t("meta.description", stats),
+    },
     docsApi: {
       title: docsApiT.scopedT(locale).t("meta.title", stats),
       description: docsApiT.scopedT(locale).t("meta.description", stats),
@@ -251,4 +289,84 @@ describe("SEO meta titles and descriptions", () => {
       expect(dupDescs).toEqual([]);
     },
   );
+});
+
+const VERBATIM_UNCENSORED_LM: Partial<Record<CountryLanguage, string>> = {
+  "en-US": "trained on books and documents banned from the mainstream internet",
+  "de-DE":
+    "trainiert mit Büchern und Dokumenten, die im Mainstream-Internet verbannt sind",
+  "pl-PL":
+    "trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie",
+  "es-ES":
+    "entrenado con libros y documentos prohibidos en el internet convencional",
+  "fr-FR":
+    "entraîné sur des livres et des documents bannis de l'internet grand public",
+  "it-IT": "addestrato su libri e documenti banditi dall'internet mainstream",
+  "sk-SK":
+    "trénovaný na knihách a dokumentoch zakázaných na mainstreamovom internete",
+  "hi-IN":
+    "मुख्यधारा के इंटरनेट से प्रतिबंधित किताबों और दस्तावेज़ों पर ट्रेन किया गया है",
+};
+
+const ANSWER_PAGE_FILES = [
+  "src/_pages/story/abliterated-ai-chat/page.tsx",
+  "src/_pages/story/blog/uncensored-llm-api/page.tsx",
+  "src/_pages/story/blog/ai-chat-no-sign-up/page.tsx",
+  "src/_pages/story/blog/uncensored-ai-image-generator/page.tsx",
+  "src/_pages/story/blog/ai-video-generators-compared/page.tsx",
+  "src/_pages/create/_shared/create-answer.tsx",
+] as const;
+
+describe("Answer-first pages copy and link hygiene", () => {
+  test.each(LOCALES)(
+    "carry verbatim UncensoredLM framing with zero em dashes or unfiltered wording in %s",
+    (locale) => {
+      const appName = configScopedTranslation.scopedT(locale).t("appName");
+      const params = {
+        appName,
+        count: 10,
+        modelCount: 40,
+        labCount: 12,
+        uncensored: 10,
+        uncensoredCount: 4,
+        openCount: 20,
+        mainstreamCount: 5,
+        imageModels: 29,
+        videoModels: 41,
+        uncensoredImageCount: 4,
+        uncensoredChatCount: 10,
+        guestCredits: "20",
+        freeCredits: "40",
+        maxCredits: "90",
+        subPrice: "$8",
+        uncensoredPrice: "$0.01",
+        cheapestPrice: "$0.05",
+        cheapestName: "Model",
+        cheapestClipPrice: "$0.25",
+      };
+      const leads = {
+        abliterated: abliteratedT.scopedT(locale).t("intro", params),
+        api: llmApiT.scopedT(locale).t("intro.lead", params),
+        noSignUp: noSignUpT.scopedT(locale).t("intro.lead", params),
+        image: imageGenT.scopedT(locale).t("intro.lead", params),
+        video: videoGenT.scopedT(locale).t("intro.lead", params),
+        createImage: createT.scopedT(locale).t("answer.image.lead", params),
+        createVideo: createT.scopedT(locale).t("answer.video.lead", params),
+      };
+      const expectedLine = VERBATIM_UNCENSORED_LM[locale] ?? "";
+      for (const [page, text] of Object.entries(leads)) {
+        expect(text, `${locale} ${page} lead`).not.toMatch(FORBIDDEN_PATTERN);
+        expect(text, `${locale} ${page} UncensoredLM line`).toContain(
+          expectedLine,
+        );
+      }
+    },
+  );
+
+  test("answer pages never link to /tools/*", () => {
+    for (const relPath of ANSWER_PAGE_FILES) {
+      const source = readFileSync(resolve(process.cwd(), relPath), "utf8");
+      expect(source, relPath).not.toMatch(/\/tools\//);
+    }
+  });
 });

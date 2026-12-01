@@ -15,6 +15,9 @@ const PHONE = { width: 390, height: 844 } as const;
 
 const PAGES: readonly string[] = [
   "/story/about-us",
+  "/story/uncensored-ai",
+  "/story/uncensored-ai-faq",
+  "/story/abliterated-ai-chat",
   "/story/blog",
   "/story/careers",
   "/story/framework",

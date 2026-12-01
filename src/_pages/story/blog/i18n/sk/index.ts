@@ -146,7 +146,7 @@ export const translations: typeof enTranslations = {
       readTime: "7 min čítania",
     },
     noSignUp: {
-      title: "Čet s AI bez registrácie, e-mailu a telefónneho čísla",
+      title: "AI čet bez cenzúry a bez registrácie",
       category: "Návod",
       excerpt:
         "Čo dostaneš bez účtu, ktoré modely sú najlacnejšie a kde sa pri anonymnom čete spracúvajú tvoje údaje.",
@@ -160,7 +160,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 min čítania",
     },
     uncensoredApi: {
-      title: "API pre LLM bez cenzúry. Zachovaj si svoje SDK.",
+      title: "AI API bez cenzúry: kompatibilné s OpenAI a Anthropic",
       category: "Pre vývojárov",
       excerpt:
         "Abliterované modely a modely bez cenzúry cez koncové body kompatibilné s OpenAI a Anthropicom. Identifikátory, ceny, príklady v curl a Pythone, limity a potvrdenie veku 18+.",
@@ -231,7 +231,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 min čítania",
     },
     imageGenerators: {
-      title: "Generátory obrázkov bez cenzúry a ich ceny",
+      title: "Generátor obrázkov AI bez cenzúry: modely a ceny naživo",
       category: "Porovnanie modelov",
       excerpt:
         "Ktoré obrazové modely sú skutočne bez cenzúry? Porovnaj úroveň filtrovania aj reálnu cenu za obrázok a zisti, ako obrázok vytvoriť alebo upraviť priamo z četu.",
@@ -252,7 +252,7 @@ export const translations: typeof enTranslations = {
       readTime: "11 min čítania",
     },
     videoGenerators: {
-      title: "Porovnanie generátorov videa: Kling, Seedance, Veo, Wan a ďalšie",
+      title: "Generátor videa AI bez cenzúry? Porovnanie všetkých modelov",
       category: "Návod",
       excerpt:
         "Všetky modely na video v jednom účte. Porovnaj tvorbu z textu či obrázka, prvý a posledný záber, dĺžku klipu, rozlíšenie, zvuk a cenu za sekundu. Zisti, čo sa hodí na tvoju úlohu.",

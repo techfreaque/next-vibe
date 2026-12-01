@@ -142,7 +142,7 @@ export const translations = {
       readTime: "7 min read",
     },
     noSignUp: {
-      title: "AI chat with no sign-up. No email. No phone number.",
+      title: "Uncensored AI chat with no sign-up",
       category: "Guide",
       excerpt:
         "What you get without an account, the cheapest models to start with, and an honest list of what anonymous does and does not cover.",
@@ -156,7 +156,7 @@ export const translations = {
       readTime: "8 min read",
     },
     uncensoredApi: {
-      title: "Uncensored LLM API. Your SDK. No refusal reflex.",
+      title: "Uncensored AI API: OpenAI and Anthropic compatible",
       category: "Developer Guide",
       excerpt:
         "Abliterated and uncensored models over OpenAI and Anthropic compatible endpoints. Model ids, prices, a working curl and Python example, limits and the 18+ step.",
@@ -227,7 +227,7 @@ export const translations = {
       readTime: "8 min read",
     },
     imageGenerators: {
-      title: "Uncensored AI image generators. Real prices, no blur.",
+      title: "Uncensored AI image generator: live models and prices",
       category: "Model Comparison",
       excerpt:
         "Which image models are truly uncensored, every model side by side with its filter level and real price per image, and how to make or edit an image straight from a chat.",
@@ -248,8 +248,7 @@ export const translations = {
       readTime: "11 min read",
     },
     videoGenerators: {
-      title:
-        "AI video generators compared. Kling, Seedance, Veo, Wan and more.",
+      title: "Uncensored AI video generator? Every video model compared",
       category: "Guide",
       excerpt:
         "Every video model on one account, side by side: text or image to video, first and last frame, clip length, resolution, sound and the real price per second. Which one fits which job, and where each one falls short.",

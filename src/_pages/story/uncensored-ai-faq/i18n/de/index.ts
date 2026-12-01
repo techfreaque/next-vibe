@@ -108,6 +108,7 @@ export const translations: typeof enTranslations = {
     q: "Gibt es eine kostenlose unzensierte KI?",
     a: "Ja. Gäste bekommen {{guestCredits}} Gratis-Credits im Monat, ohne Konto und ohne Karte. Ein kostenloses Konto mit bestätigter E-Mail bekommt bis zu {{freeCredits}} Credits im Monat, mit Newsletter {{maxCredits}}. Das günstigste unzensierte Modell kostet {{cheapestCredits}} Credits pro Nachricht.",
     link: "Kostenlose unzensierte KI: was jede Plattform wirklich bietet",
+    noSignUpLink: "Unzensierter KI-Chat ohne Anmeldung: Gast-Credits",
   },
   price: {
     q: "Was kostet unzensierter KI-Chat?",
@@ -143,6 +144,7 @@ export const translations: typeof enTranslations = {
     a: "Ja, nach der einmaligen 18+-Bestätigung. Modelle der unzensierten Stufe schreiben Gewalt, Schurken und Erwachsenenszenen, die Mainstream-Modelle abschwächen oder verweigern. Für lange Geschichten nimm ein Modell mit großem Kontextfenster.",
     link: "Unzensierte KI zum Schreiben: Modelle und Workflow für Fiktion",
     roleplayLink: "KI-Rollenspiel mit unzensierten Modellen",
+    imageLink: "Unzensierter KI-Bildgenerator: Live-Modelle und Preise",
   },
   gpu: {
     q: "Brauche ich eine GPU für unzensierte Modelle?",

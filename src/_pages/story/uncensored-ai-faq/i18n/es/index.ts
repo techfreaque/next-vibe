@@ -109,6 +109,7 @@ export const translations: typeof enTranslations = {
     q: "¿Hay una IA sin censura gratis?",
     a: "Sí. Los invitados reciben {{guestCredits}} créditos gratis al mes sin cuenta y sin tarjeta. Una cuenta gratuita con el email confirmado recibe hasta {{freeCredits}} créditos al mes, {{maxCredits}} con el boletín. El modelo sin censura más barato cuesta {{cheapestCredits}} créditos por mensaje.",
     link: "IA sin censura gratis: lo que da de verdad cada plataforma",
+    noSignUpLink: "Chat de IA sin censura y sin registro: créditos de invitado",
   },
   price: {
     q: "¿Cuánto cuesta un chat de IA sin censura?",
@@ -144,6 +145,7 @@ export const translations: typeof enTranslations = {
     a: "Sí, tras la confirmación única de mayoría de edad. Los modelos de la categoría sin censura escriben violencia, villanos y escenas adultas que los modelos convencionales suavizan o rechazan. Para historias largas, elige un modelo con una ventana de contexto grande.",
     link: "Escritor IA sin censura: modelos y método para ficción",
     roleplayLink: "Roleplay con IA en modelos sin censura",
+    imageLink: "Generador de imágenes IA sin censura: modelos y precios",
   },
   gpu: {
     q: "¿Necesito una GPU para usar modelos sin censura?",

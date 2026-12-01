@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
       readTime: "7 min de lecture",
     },
     noSignUp: {
-      title: "Un chat IA sans inscription. Sans e-mail. Sans numéro.",
+      title: "Chat IA non censuré sans inscription",
       category: "Guide",
       excerpt:
         "Ce que vous obtenez sans compte, les modèles les moins chers pour commencer, et la liste honnête de ce que l'anonymat couvre ou non.",
@@ -164,7 +164,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 min de lecture",
     },
     uncensoredApi: {
-      title: "API LLM non censurée. Votre SDK. Sans réflexe de refus.",
+      title: "API IA non censurée : compatible OpenAI et Anthropic",
       category: "Guide développeur",
       excerpt:
         "Modèles abliterated et non censurés sur des endpoints compatibles OpenAI et Anthropic. Identifiants, prix, un exemple curl et Python fonctionnel, limites et étape 18+.",
@@ -237,7 +237,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 min de lecture",
     },
     imageGenerators: {
-      title: "Générateurs d'images IA sans censure. Vrais prix, aucun flou.",
+      title: "Générateur d'images IA non censuré : modèles et prix",
       category: "Comparatif de modèles",
       excerpt:
         "Quels modèles d'image sont vraiment non censurés, chaque modèle côte à côte avec son niveau de filtre et son vrai prix par image, et comment créer ou retoucher une image depuis le chat.",
@@ -258,8 +258,7 @@ export const translations: typeof enTranslations = {
       readTime: "11 min de lecture",
     },
     videoGenerators: {
-      title:
-        "Générateurs de vidéo IA comparés. Kling, Seedance, Veo, Wan et les autres.",
+      title: "Générateur vidéo IA non censuré ? Tous les modèles comparés",
       category: "Guide",
       excerpt:
         "Tous les modèles vidéo sur un seul compte, côte à côte : texte ou image vers vidéo, première et dernière image, durée du clip, résolution, son et vrai prix par seconde. Lequel choisir pour quel usage, et où chacun montre ses limites.",

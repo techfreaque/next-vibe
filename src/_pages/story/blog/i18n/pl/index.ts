@@ -149,7 +149,7 @@ export const translations: typeof enTranslations = {
       readTime: "7 min czytania",
     },
     noSignUp: {
-      title: "Czat AI bez rejestracji. Bez maila. Bez numeru telefonu.",
+      title: "Czat AI bez cenzury i bez rejestracji",
       category: "Poradnik",
       excerpt:
         "Co dostajesz bez konta, od których modeli najtaniej zacząć i uczciwa lista tego, co anonimowość obejmuje, a czego nie.",
@@ -163,7 +163,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 min czytania",
     },
     uncensoredApi: {
-      title: "Nieocenzurowane API LLM. Twoje SDK. Bez odruchu odmowy.",
+      title: "API AI bez cenzury: zgodne z OpenAI i Anthropic",
       category: "Przewodnik dla deweloperów",
       excerpt:
         "Modele abliterowane i bez cenzury przez endpointy zgodne z OpenAI i Anthropic. Identyfikatory, ceny, działający przykład w curl i Pythonie, limity i krok 18+.",
@@ -235,8 +235,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 min czytania",
     },
     imageGenerators: {
-      title:
-        "Generatory obrazów AI bez cenzury. Prawdziwe ceny, zero rozmycia.",
+      title: "Generator obrazów AI bez cenzury: modele i ceny na żywo",
       category: "Porównanie modeli",
       excerpt:
         "Które modele obrazu są naprawdę bez cenzury, wszystkie modele obok siebie z poziomem filtra i prawdziwą ceną za obraz, oraz jak tworzyć i edytować obrazy prosto z czatu.",
@@ -259,8 +258,7 @@ export const translations: typeof enTranslations = {
       readTime: "11 min czytania",
     },
     videoGenerators: {
-      title:
-        "Generatory wideo AI w porównaniu. Kling, Seedance, Veo, Wan i inne.",
+      title: "Generator wideo AI bez cenzury? Porównanie wszystkich modeli",
       category: "Poradnik",
       excerpt:
         "Wszystkie modele wideo na jednym koncie, obok siebie: tekst albo obraz na wideo, pierwsza i ostatnia klatka, długość klipu, rozdzielczość, dźwięk i prawdziwa cena za sekundę. Który model do jakiej roboty i gdzie każdy ma swoje granice.",

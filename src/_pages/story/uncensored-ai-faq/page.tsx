@@ -389,7 +389,14 @@ export function TanstackPage(data: UncensoredFaqPageData): JSX.Element {
           </>
         );
       case "free":
-        return <ReadMore links={post("free-uncensored-ai", t("free.link"))} />;
+        return (
+          <ReadMore
+            links={[
+              ...post("ai-chat-no-sign-up", t("free.noSignUpLink")),
+              ...post("free-uncensored-ai", t("free.link")),
+            ]}
+          />
+        );
       case "price":
         return (
           <>
@@ -460,6 +467,7 @@ export function TanstackPage(data: UncensoredFaqPageData): JSX.Element {
             links={[
               ...post("uncensored-ai-writer", t("nsfw.link")),
               ...post("ai-roleplay-without-filter", t("nsfw.roleplayLink")),
+              ...post("uncensored-ai-image-generator", t("nsfw.imageLink")),
             ]}
           />
         );

@@ -121,6 +121,7 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
     "azure-openai-alternatives",
     "bedrock-alternatives",
     "uncensored-ai-image-generator",
+    "ai-video-generators-compared",
     "model-refresh-uncensored-providers",
   ],
   abliterated: [
@@ -130,6 +131,7 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
     "uncensored-models-what-each-is-good-at",
     "unbiased-ai-chatbot",
     "chatgpt-jailbreak-alternative",
+    "ai-chat-no-sign-up",
     "uncensored-llm-api",
   ],
 };
@@ -322,8 +324,8 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "free-uncensored-ai",
-      "venice-ai-alternatives",
-      "uncensored-llm-without-gpu",
+      "uncensored-llm-api",
+      "uncensored-ai-image-generator",
     ],
   },
   "uncensored-llm-without-gpu": {
@@ -418,8 +420,16 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
     hub: "uncensored",
     related: [
       "ai-video-generators-compared",
+      "ai-chat-no-sign-up",
+      "uncensored-llm-api",
+    ],
+  },
+  "ai-video-generators-compared": {
+    hub: "uncensored",
+    related: [
+      "uncensored-ai-image-generator",
       "ai-music-and-voice-generators",
-      "best-uncensored-llm",
+      "ai-chat-no-sign-up",
     ],
   },
   "openai-anthropic-compatible-api": {

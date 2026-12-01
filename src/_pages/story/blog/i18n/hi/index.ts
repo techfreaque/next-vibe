@@ -144,7 +144,7 @@ export const translations: typeof enTranslations = {
       readTime: "7 मिनट में पढ़ें",
     },
     noSignUp: {
-      title: "बिना साइन अप AI चैट। न ईमेल। न फ़ोन नंबर।",
+      title: "बिना साइन-अप अनसेंसर्ड AI चैट",
       category: "गाइड",
       excerpt:
         "बिना अकाउंट के क्या मिलता है, शुरू करने के लिए सबसे सस्ते मॉडल, और इसकी ईमानदार लिस्ट कि गुमनाम रहने से क्या कवर होता है और क्या नहीं।",
@@ -158,7 +158,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 मिनट में पढ़ें",
     },
     uncensoredApi: {
-      title: "अनसेंसर्ड LLM API। आपका SDK। इनकार की आदत नहीं।",
+      title: "अनसेंसर्ड AI API: OpenAI और Anthropic संगत",
       category: "डेवलपर गाइड",
       excerpt:
         "OpenAI और Anthropic compatible endpoints पर abliterated और अनसेंसर्ड मॉडल। मॉडल id, कीमतें, चालू curl और Python उदाहरण, लिमिट और 18+ वाला स्टेप।",
@@ -228,7 +228,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 मिनट में पढ़ें",
     },
     imageGenerators: {
-      title: "अनसेंसर्ड AI इमेज जनरेटर। असली कीमतें, कोई ब्लर नहीं।",
+      title: "अनसेंसर्ड AI इमेज जनरेटर: लाइव मॉडल और कीमतें",
       category: "मॉडल तुलना",
       excerpt:
         "कौन से इमेज मॉडल सच में अनसेंसर्ड हैं, हर मॉडल उसके फ़िल्टर लेवल और प्रति इमेज असली कीमत के साथ, और चैट से ही इमेज बनाने या एडिट करने का तरीका।",
@@ -249,7 +249,7 @@ export const translations: typeof enTranslations = {
       readTime: "11 मिनट में पढ़ें",
     },
     videoGenerators: {
-      title: "AI वीडियो जनरेटर की तुलना। Kling, Seedance, Veo, Wan और भी।",
+      title: "अनसेंसर्ड AI वीडियो जनरेटर? सभी वीडियो मॉडल की तुलना",
       category: "गाइड",
       excerpt:
         "हर वीडियो मॉडल एक अकाउंट पर, आमने-सामने: टेक्स्ट या इमेज से वीडियो, पहला और आख़िरी फ़्रेम, क्लिप की लंबाई, रेज़ोल्यूशन, आवाज़ और प्रति सेकंड असली कीमत। कौन सा किस काम के लिए सही है, और हर एक कहाँ कमज़ोर पड़ता है।",

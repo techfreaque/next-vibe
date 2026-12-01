@@ -109,6 +109,7 @@ export const translations: typeof enTranslations = {
     q: "Existuje AI bez cenzúry zadarmo?",
     a: "Áno. Hostia dostanú každý mesiac {{guestCredits}} kreditov zadarmo, bez účtu a bez karty. Bezplatný účet s potvrdeným e-mailom dostane až {{freeCredits}} kreditov mesačne, s odberom noviniek {{maxCredits}}. Najlacnejší model bez cenzúry stojí {{cheapestCredits}} kreditov za správu.",
     link: "AI bez cenzúry zadarmo: čo jednotlivé platformy naozaj ponúkajú",
+    noSignUpLink: "AI čet bez cenzúry a bez registrácie: kredity hostí",
   },
   price: {
     q: "Koľko stojí čet s AI bez cenzúry?",
@@ -144,6 +145,7 @@ export const translations: typeof enTranslations = {
     a: "Áno, po jednorazovom potvrdení veku 18+. Modely z úrovne bez cenzúry píšu násilie, zloduchov aj scény pre dospelých, ktoré bežné modely zjemnia alebo odmietnu. Na dlhé príbehy vyber model s veľkým kontextom.",
     link: "AI na písanie bez cenzúry: modely a postup pri próze",
     roleplayLink: "Hranie rolí s AI na modeloch bez cenzúry",
+    imageLink: "Generátor obrázkov AI bez cenzúry: modely a ceny",
   },
   gpu: {
     q: "Potrebujem GPU na modely bez cenzúry?",

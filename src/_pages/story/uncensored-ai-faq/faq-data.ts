@@ -19,7 +19,7 @@ import { scopedTranslation } from "./i18n";
 
 /** First publication and last content review of the FAQ page. */
 export const FAQ_PUBLISHED_DATE = "2026-11-29";
-export const FAQ_UPDATED_DATE = "2026-11-29";
+export const FAQ_UPDATED_DATE = "2026-12-01";
 
 /** Questions in page order. */
 export const QUESTION_IDS = [

@@ -147,7 +147,7 @@ export const translations: typeof enTranslations = {
       readTime: "7 min di lettura",
     },
     noSignUp: {
-      title: "Chat IA senza registrazione. Niente email. Niente numero.",
+      title: "Chat IA senza censura e senza registrazione",
       category: "Guida",
       excerpt:
         "Cosa ottieni senza account, i modelli più economici da cui partire e una lista onesta di cosa copre l'anonimato e cosa no.",
@@ -161,7 +161,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 min di lettura",
     },
     uncensoredApi: {
-      title: "API LLM senza censura. Il tuo SDK. Niente riflesso di rifiuto.",
+      title: "API IA senza censura: compatibile con OpenAI e Anthropic",
       category: "Guida per sviluppatori",
       excerpt:
         "Modelli abliterated e senza censura su endpoint compatibili OpenAI e Anthropic. ID, prezzi, un esempio curl e Python funzionante, limiti e il passaggio 18+.",
@@ -233,8 +233,7 @@ export const translations: typeof enTranslations = {
       readTime: "8 minuti di lettura",
     },
     imageGenerators: {
-      title:
-        "Generatori di immagini IA senza censura. Prezzi reali, senza sfocature.",
+      title: "Generatore di immagini IA senza censura: modelli e prezzi",
       category: "Confronto tra modelli",
       excerpt:
         "Quali modelli di immagini sono davvero senza censura, ogni modello con il suo livello di filtro e il prezzo reale per immagine, e come creare o modificare immagini in chat.",
@@ -256,8 +255,7 @@ export const translations: typeof enTranslations = {
       readTime: "11 minuti di lettura",
     },
     videoGenerators: {
-      title:
-        "Generatori di video IA a confronto: Kling, Seedance, Veo, Wan e altri.",
+      title: "Generatore video IA senza censura? Tutti i modelli a confronto",
       category: "Guida",
       excerpt:
         "Tutti i modelli video in un solo account. Confronta generazione da testo o immagine, primo e ultimo fotogramma, durata, risoluzione, audio e prezzo effettivo al secondo. Per ognuno scopri a cosa serve e quali limiti ha.",
