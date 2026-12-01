@@ -1,0 +1,297 @@
+/** Observe OU's actual HTTP attempts before retries or SDK processing. */
+
+import "server-only";
+
+import type { JSONValue } from "ai";
+import { z } from "zod";
+
+import type { UsageProviderRequest } from "@/credits/db";
+
+import { isJsonRecord } from "./openrouter/routing";
+import { readOpenUncensoredCostUsd } from "./shared/upstream-cost";
+
+const payloadSchema = z.object({
+  usage: z.record(z.string(), z.json()).nullish(),
+  ou: z
+    .object({
+      request_id: z.string().nullish(),
+      usage_estimated: z.boolean().nullish(),
+    })
+    .nullish(),
+  choices: z
+    .array(
+      z.object({
+        delta: z.json().nullish(),
+        message: z.json().nullish(),
+      }),
+    )
+    .nullish(),
+});
+
+function identifier(value: string | null | undefined): string | null {
+  return value && /^[a-z0-9_.:-]{1,128}$/i.test(value) ? value : null;
+}
+
+function outputSize(value: JSONValue | undefined): number {
+  if (!isJsonRecord(value)) {
+    return 0;
+  }
+  const strings = [value.content, value.reasoning_content ?? value.reasoning];
+  let bytes = strings.reduce<number>(
+    (sum, text) =>
+      sum + (typeof text === "string" ? Buffer.byteLength(text) : 0),
+    0,
+  );
+  for (const call of Array.isArray(value.tool_calls) ? value.tool_calls : []) {
+    if (isJsonRecord(call) && isJsonRecord(call.function)) {
+      for (const field of [call.function.name, call.function.arguments]) {
+        bytes += typeof field === "string" ? Buffer.byteLength(field) : 0;
+      }
+    }
+  }
+  return bytes;
+}
+
+const requestSchema = z.object({
+  messages: z.array(z.json()),
+  tools: z.array(z.json()).optional(),
+  routing: z
+    .object({ only: z.array(z.string()), allow_fallbacks: z.boolean() })
+    .optional()
+    .catch(undefined),
+});
+
+function requestInfo(body: RequestInit["body"]): {
+  estimatedInputTokens: number;
+  pinnedHost: string | undefined;
+} {
+  const request =
+    typeof body === "string"
+      ? requestSchema.safeParse(decodeJson(body))
+      : undefined;
+  if (!request?.success) {
+    return { estimatedInputTokens: 1, pinnedHost: undefined };
+  }
+  const { messages, tools, routing } = request.data;
+  const bytes = messages.reduce<number>((sum, message) => {
+    if (!isJsonRecord(message) || !Array.isArray(message.content)) {
+      return sum + Buffer.byteLength(JSON.stringify(message));
+    }
+    return (
+      sum +
+      message.content.reduce<number>((size, part) => {
+        // The serialized base64 length is not the model's media-token count.
+        if (
+          isJsonRecord(part) &&
+          (part.type === "image_url" ||
+            part.type === "input_audio" ||
+            part.type === "video_url" ||
+            part.type === "file")
+        ) {
+          return size + 1400;
+        }
+        return size + Buffer.byteLength(JSON.stringify(part));
+      }, 64)
+    );
+  }, 0);
+  return {
+    estimatedInputTokens: Math.max(
+      1,
+      Math.ceil(bytes / 3.5) +
+        (tools ? Math.ceil(Buffer.byteLength(JSON.stringify(tools)) / 2.5) : 0),
+    ),
+    pinnedHost:
+      routing?.allow_fallbacks === false && routing.only.length === 1
+        ? routing.only[0]
+        : undefined,
+  };
+}
+
+function decodeJson(text: string): JSONValue | undefined {
+  try {
+    return z.json().safeParse(JSON.parse(text)).data;
+  } catch {
+    return undefined;
+  }
+}
+
+export interface OpenUncensoredAttempt {
+  headers: Headers;
+  status: number | null;
+  requestId: string | null;
+  costUsd: number | null;
+  attempt: number;
+  usage: Record<string, JSONValue>;
+  usageEstimated: boolean;
+  outputBytes: number;
+  toolOutput: boolean;
+  estimatedInputTokens: number;
+  pinnedHost: string | undefined;
+  endedBy: UsageProviderRequest["endedBy"];
+}
+
+/** One model instance belongs to one inference scope. Drain snapshots once. */
+export class OpenUncensoredAttempts {
+  private readonly attempts: OpenUncensoredAttempt[] = [];
+  private attemptNumber = 0;
+
+  beginCall(): void {
+    this.attemptNumber = 0;
+  }
+
+  take(): OpenUncensoredAttempt[] {
+    return this.attempts.splice(0).map((attempt) => ({
+      ...attempt,
+      usage: { ...attempt.usage },
+    }));
+  }
+
+  wrap(fetchImpl: typeof globalThis.fetch): typeof globalThis.fetch {
+    return Object.assign(
+      async (
+        input: RequestInfo | URL,
+        init?: RequestInit,
+      ): Promise<Response> => {
+        if (init?.signal?.aborted || init?.method?.toUpperCase() !== "POST") {
+          return fetchImpl(input, init);
+        }
+        const attempt: OpenUncensoredAttempt = {
+          ...requestInfo(init.body),
+          headers: new Headers(),
+          status: null,
+          requestId: null,
+          costUsd: null,
+          attempt: ++this.attemptNumber,
+          usage: {},
+          usageEstimated: false,
+          outputBytes: 0,
+          toolOutput: false,
+          endedBy: "settlement",
+        };
+        this.attempts.push(attempt);
+        const read = (payload: JSONValue | undefined): void => {
+          const parsed = payloadSchema.safeParse(payload);
+          if (!parsed.success) {
+            return;
+          }
+          const { usage, ou, choices } = parsed.data;
+          if (usage) {
+            for (const [field, value] of Object.entries(usage)) {
+              if (value !== null) {
+                attempt.usage[field] = value;
+              }
+            }
+          }
+          if (ou) {
+            attempt.costUsd =
+              readOpenUncensoredCostUsd(payload) ?? attempt.costUsd;
+          }
+          attempt.requestId ??= identifier(ou?.request_id);
+          attempt.usageEstimated ||= ou?.usage_estimated === true;
+          for (const choice of choices ?? []) {
+            const output = choice.delta ?? choice.message;
+            attempt.outputBytes += outputSize(output);
+            attempt.toolOutput ||=
+              isJsonRecord(output) &&
+              Array.isArray(output.tool_calls) &&
+              output.tool_calls.length > 0;
+          }
+        };
+
+        return fetchImpl(input, init).then(
+          async (response) => {
+            attempt.headers = response.headers;
+            attempt.status = response.status;
+            attempt.requestId = identifier(
+              response.headers.get("x-request-id"),
+            );
+            if (!response.body) {
+              attempt.endedBy = "body";
+              return response;
+            }
+            if (
+              !response.headers
+                .get("content-type")
+                ?.includes("text/event-stream")
+            ) {
+              try {
+                const bytes = await response.arrayBuffer();
+                read(decodeJson(new TextDecoder().decode(bytes)));
+                attempt.endedBy = "body";
+                return new Response(bytes, {
+                  status: response.status,
+                  statusText: response.statusText,
+                  headers: response.headers,
+                });
+              } catch (error) {
+                attempt.endedBy = "body-error";
+                return Promise.reject(error);
+              }
+            }
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = "";
+            let cancelled = false;
+            const readLines = (chunk: string): void => {
+              buffer += chunk;
+              let newline = buffer.indexOf("\n");
+              while (newline >= 0) {
+                const line = buffer.slice(0, newline);
+                buffer = buffer.slice(newline + 1);
+                if (line.startsWith("data:")) {
+                  const data = line.slice(5).trim();
+                  if (data === "[DONE]") {
+                    attempt.endedBy = "body";
+                  } else {
+                    read(decodeJson(data));
+                  }
+                }
+                newline = buffer.indexOf("\n");
+              }
+            };
+            const body = new ReadableStream<Uint8Array>({
+              async pull(controller): Promise<void> {
+                try {
+                  const { done, value } = await reader.read();
+                  if (cancelled) {
+                    return;
+                  }
+                  if (done) {
+                    readLines(`${decoder.decode()}\n`);
+                    attempt.endedBy = "body";
+                    controller.close();
+                    return;
+                  }
+                  readLines(decoder.decode(value, { stream: true }));
+                  controller.enqueue(value);
+                } catch (error) {
+                  if (!cancelled) {
+                    attempt.endedBy = "body-error";
+                    controller.error(error);
+                  }
+                }
+              },
+              async cancel(reason): Promise<void> {
+                cancelled = true;
+                if (attempt.endedBy !== "body") {
+                  attempt.endedBy = "cancelled";
+                }
+                await reader.cancel(reason);
+              },
+            });
+            return new Response(body, {
+              status: response.status,
+              statusText: response.statusText,
+              headers: response.headers,
+            });
+          },
+          (error) => {
+            attempt.endedBy = "transport-error";
+            return Promise.reject(error);
+          },
+        );
+      },
+      { preconnect: fetchImpl.preconnect },
+    );
+  }
+}

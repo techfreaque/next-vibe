@@ -23,6 +23,10 @@ import {
   type ToolSet,
 } from "ai";
 import type { ChatModelOption } from "next-vibe/agent/ai-stream/models";
+import {
+  type OpenUncensoredCharge,
+  takeOpenUncensoredCharge,
+} from "next-vibe/agent/ai-stream/providers/openuncensored";
 import type { CacheControl } from "next-vibe/agent/ai-stream/providers/shared/prompt-cache";
 import { ProviderFactory } from "next-vibe/agent/ai-stream/repository/core/infra";
 import {
@@ -78,6 +82,9 @@ export interface InferenceRequest {
   toolChoice: InferenceToolChoice | undefined;
   logger: EndpointLogger;
   toolExecutionContext: ToolExecutionContext;
+  registerOpenUncensoredUsage?: (
+    take: () => Promise<OpenUncensoredCharge | null>,
+  ) => void;
 }
 
 export interface InferenceUsage {
@@ -298,8 +305,12 @@ function buildCall(request: InferenceRequest): {
   );
   const supportsTemperature =
     request.model.features.supportsTemperature !== false;
+  const model = provider.chat(request.model.providerModel);
+  request.registerOpenUncensoredUsage?.(() =>
+    takeOpenUncensoredCharge(model, "v1"),
+  );
   return {
-    model: provider.chat(request.model.providerModel) as LanguageModel,
+    model,
     messages: request.messages,
     allowSystemInMessages: true,
     experimental_download: createFixtureDownload(

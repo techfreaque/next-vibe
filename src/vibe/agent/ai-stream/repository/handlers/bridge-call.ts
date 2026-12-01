@@ -2,7 +2,7 @@
 
 import "server-only";
 
-import type { FilePart, ImagePart, LanguageModel } from "ai";
+import type { FilePart, ImagePart } from "ai";
 import { APICallError, generateText as aiGenerateText, RetryError } from "ai";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
@@ -24,6 +24,10 @@ import {
   VIDEO_VISION_FALLBACK_MODEL_IDS,
 } from "../../constants";
 import type { ChatModelId } from "../../models";
+import {
+  type OpenUncensoredCharge,
+  takeOpenUncensoredCharge,
+} from "../../providers/openuncensored";
 import {
   type AudioVisionModelId,
   filterAudioVisionModels,
@@ -234,6 +238,7 @@ export type BridgeAttemptOutcome =
       requestStartedAt: number;
       result: Awaited<ReturnType<typeof aiGenerateText>>;
       output: string;
+      wireCharge?: OpenUncensoredCharge;
     }
   | { kind: "fail"; reason: string; failureClass: BridgeFailureClass }
   | { kind: "aborted" };
@@ -276,6 +281,10 @@ async function attemptBridgeModel(params: {
   logger: EndpointLogger;
   errorLabel: string;
   attempts: BridgeAttemptRecord[];
+  settleWireCharge: (
+    model: BridgeModelOption,
+    charge: OpenUncensoredCharge,
+  ) => Promise<void>;
 }): Promise<BridgeAttemptOutcome> {
   const { model, contentPart, promptText, abortSignal, logger, attempts } =
     params;
@@ -299,9 +308,24 @@ async function attemptBridgeModel(params: {
       attempt: attempt + 1,
       deadlineMs: BRIDGE_ATTEMPT_TIMEOUT_MS,
     };
+    const languageModel = provider.chat(model.providerModel);
+    let settlement: Promise<OpenUncensoredCharge | null> | undefined;
+    const settle = (): Promise<OpenUncensoredCharge | null> => {
+    settlement ??= (async (): Promise<OpenUncensoredCharge | null> => {
+        const charge = await takeOpenUncensoredCharge(
+          languageModel,
+          "gap-fill-bridge",
+        );
+        if (charge && charge.credits > 0) {
+          await params.settleWireCharge(model, charge);
+        }
+        return charge;
+      })();
+      return settlement;
+    };
     try {
       const result = await aiGenerateText({
-        model: provider.chat(model.providerModel) as LanguageModel,
+        model: languageModel,
         abortSignal: AbortSignal.any([abortSignal, attemptDeadline]),
         messages: [
           {
@@ -337,7 +361,13 @@ async function attemptBridgeModel(params: {
         durationMs,
         finishReason: result.finishReason,
       });
-      return { kind: "ok", result, output, requestStartedAt };
+      return {
+        kind: "ok",
+        result,
+        output,
+        requestStartedAt,
+        wireCharge: (await settle()) ?? undefined,
+      };
     } catch (attemptErr) {
       const parsedAttemptErr = parseError(attemptErr);
       const sdkRetryError = RetryError.isInstance(attemptErr) ? attemptErr : null;
@@ -411,6 +441,8 @@ async function attemptBridgeModel(params: {
           failureClass: "provider-error",
         };
       }
+    } finally {
+      await settle();
     }
   }
   return {
@@ -646,7 +678,23 @@ async function runBridgeCall(params: {
       model,
       resolveFallback: params.resolveFallback,
       attempt: (candidate, attempts) =>
-        attemptBridgeModel({ ...params, model: candidate, attempts }),
+        attemptBridgeModel({
+          ...params,
+          model: candidate,
+          attempts,
+          settleWireCharge: (usedModel, charge) =>
+            dbWriter.deductAndEmitCredits({
+              user,
+              amount: charge.credits,
+              feature: `${creditFeaturePrefix}:${usedModel.id}`,
+              type: "model",
+              model: usedModel.id,
+              apiProvider: usedModel.apiProvider,
+              upstreamCost: charge.upstreamCost,
+              tokenUsage: charge.tokenUsage,
+              providerJob: charge.providerJob,
+            }),
+        }),
       bridgeType,
       modality,
       inputContext,
@@ -660,13 +708,14 @@ async function runBridgeCall(params: {
       return bridgeFail(chain.reason);
     }
     const usedModel = chain.model;
-    const { result, output, requestStartedAt } = chain.outcome;
+    const { result, output, requestStartedAt, wireCharge } = chain.outcome;
     const cache = readCacheUsage(
       result.usage,
       result.providerMetadata,
       usedModel.providerModel.startsWith("anthropic/"),
     );
     const { credits: creditCost, upstreamCost } =
+      wireCharge ??
       TokenAccumulator.chargeSingleCall(
         usedModel,
         {
@@ -699,7 +748,11 @@ async function runBridgeCall(params: {
       });
     }
 
-    if (creditCost > 0 && (chatMessageId || billWithoutMessage)) {
+    if (
+      !wireCharge &&
+      creditCost > 0 &&
+      (chatMessageId || billWithoutMessage)
+    ) {
       await dbWriter.deductAndEmitCredits({
         user,
         amount: creditCost,

@@ -65,6 +65,10 @@ import {
   PROVIDER_BUSY_RETRY_RULE,
   UPSTREAM_BODY_READ_RETRY_RULE,
 } from "../../providers/openrouter/garbled-guard";
+import {
+  type OpenUncensoredCharge,
+  takeOpenUncensoredCharge,
+} from "../../providers/openuncensored";
 import { liveExecuteToolOutput } from "../context/tool-output";
 import {
   AbortReason,
@@ -94,6 +98,7 @@ import { type RequestHoldOutcome, TurnCreditHolds } from "./credit-holds";
 import { modelDispatchControls } from "./execute-tool-args";
 import {
   abortReasonAsError,
+  billCompletedSteps,
   complete,
   finalizeAssistant,
   runAbortHandler,
@@ -176,6 +181,25 @@ function onlyRejectedRenames(step: StepResult<ToolSet>): boolean {
 
 export class StreamLoop implements StreamLoopState {
   constructor(readonly p: StreamLoopParams) {}
+
+  private wireBillingModel?: LanguageModel;
+  private wireCharge?: Promise<OpenUncensoredCharge | null>;
+
+  takeWireCharge(): Promise<OpenUncensoredCharge | null> {
+    if (!this.wireBillingModel) {
+      return Promise.resolve(null);
+    }
+    const { toolExecutionContext } = this.p;
+    this.wireCharge ??= takeOpenUncensoredCharge(
+      this.wireBillingModel,
+      toolExecutionContext.cronTaskId
+        ? "cron-turn"
+        : toolExecutionContext.headless
+          ? "headless-turn"
+          : "chat-turn",
+    );
+    return this.wireCharge;
+  }
 
   /** Per-request credit holds of this run (see ./credit-holds.ts). */
   private readonly creditHolds = new TurnCreditHolds(this);
@@ -604,7 +628,13 @@ export class StreamLoop implements StreamLoopState {
       deregisterActiveLoop(drainable);
       // Every exit (complete, park, abort, provider error, throw): holds the
       // turn's model charge did not settle must not block the pool.
-      await this.creditHolds.releaseAll();
+      try {
+        if (this.wireBillingModel && !ctx.tokensBilled) {
+          await billCompletedSteps(this);
+        }
+      } finally {
+        await this.creditHolds.releaseAll();
+      }
     }
   }
 
@@ -710,8 +740,12 @@ export class StreamLoop implements StreamLoopState {
           }
         : {};
     ctx.creditBudgetOutputTokens = initialMaxOutputTokens ?? null;
+    const languageModel = provider.chat(modelConfig.providerModel);
+    if (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED) {
+      this.wireBillingModel = languageModel;
+    }
     const streamResult = aiStreamText({
-      model: provider.chat(modelConfig.providerModel) as LanguageModel,
+      model: languageModel,
       messages,
       ...garbledGuardParams,
       ...temperatureParam,

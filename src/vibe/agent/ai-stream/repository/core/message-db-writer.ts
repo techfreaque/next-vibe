@@ -481,6 +481,7 @@ export class MessageDbWriter {
     messagesToCompact: Array<{ createdAt: Date; id: string }>;
     user: JwtPayloadType;
     creditCost: number;
+    creditsAlreadyDeducted?: boolean;
     upstreamCost?: UsageUpstreamCost;
     providerJob?: {
       providerJobId?: string;

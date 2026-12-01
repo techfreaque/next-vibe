@@ -194,6 +194,7 @@ export async function emitCompactingDone(
     messagesToCompact: Array<{ createdAt: Date; id: string }>;
     user: JwtPayloadType;
     creditCost: number;
+    creditsAlreadyDeducted?: boolean;
     /** Real upstream cost behind creditCost (actual-cost models). */
     upstreamCost?: UsageUpstreamCost;
     /** Provider request/generation ID(s) for matching provider dashboard charges. */
@@ -272,16 +273,18 @@ export async function emitCompactingDone(
   });
 
   // DB + SSE: CREDITS_DEDUCTED
-  await deductAndEmitCredits(w, {
-    user,
-    amount: creditCost,
-    feature: `compacting-${model}`,
-    type: "model",
-    model,
-    tokenUsage: params.tokenUsage,
-    upstreamCost,
-    providerJob: params.providerJob,
-  });
+  if (!params.creditsAlreadyDeducted) {
+    await deductAndEmitCredits(w, {
+      user,
+      amount: creditCost,
+      feature: `compacting-${model}`,
+      type: "model",
+      model,
+      tokenUsage: params.tokenUsage,
+      upstreamCost,
+      providerJob: params.providerJob,
+    });
+  }
 
   // SSE: COMPACTING_DONE
   w.deps.wsEmit("compacting-done", {

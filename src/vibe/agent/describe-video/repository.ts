@@ -5,7 +5,6 @@
 
 import "server-only";
 
-import type { LanguageModel } from "ai";
 import { generateText as aiGenerateText } from "ai";
 import { eq } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
@@ -27,6 +26,10 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 import { formatCreditAmount } from "@/products/credit-money";
 
+import {
+  type OpenUncensoredCharge,
+  takeOpenUncensoredCharge,
+} from "../ai-stream/providers/openuncensored";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import {
   type BridgeContext,
@@ -147,6 +150,12 @@ export class DescribeVideoRepository {
         : undefined;
 
     try {
+      const wireBilling: {
+        charge?: OpenUncensoredCharge;
+        deduction?: Awaited<
+          ReturnType<typeof CreditRepository.deductCreditsForModelUsage>
+        >;
+      } = {};
       const outcome = await describeWithVisionFallback({
         model: visionModel,
         mediaSource: inlineFile
@@ -173,42 +182,71 @@ export class DescribeVideoRepository {
           ),
         logger,
         logTag: "[DescribeVideo]",
-        run: (model) =>
-          aiGenerateText({
-            model: ProviderFactory.getProviderForModel(
-              model,
-              logger,
-              toolExecutionContext,
-            ).chat(model.providerModel) as LanguageModel,
-            // Media the model can't take by URL is downloaded through the
-            // fixture chain, never the AI SDK's global fetch.
-            experimental_download: createFixtureDownload(
-              toolExecutionContext,
-              logger,
-            ),
-            messages: [
-              {
-                role: "user" as const,
-                content: [
-                  {
-                    type: "file" as const,
-                    data: inlineFile
-                      ? inlineFile.base64
-                      : new URL(fileReference),
-                    mediaType: inlineFile?.mimeType.startsWith("video/")
-                      ? inlineFile.mimeType
-                      : "video/mp4",
-                  },
-                  {
-                    type: "text" as const,
-                    text: data.context
-                      ? `${data.context}\n\nDescribe this video in detail.`
-                      : "Describe this video in detail. Include scene descriptions, actions, objects, and any text or audio content visible.",
-                  },
-                ],
-              },
-            ],
-          }),
+        run: async (model) => {
+          const languageModel = ProviderFactory.getProviderForModel(
+            model,
+            logger,
+            toolExecutionContext,
+          ).chat(model.providerModel);
+          wireBilling.charge = undefined;
+          wireBilling.deduction = undefined;
+          try {
+            return await aiGenerateText({
+              model: languageModel,
+              // Media the model can't take by URL is downloaded through the
+              // fixture chain, never the AI SDK's global fetch.
+              experimental_download: createFixtureDownload(
+                toolExecutionContext,
+                logger,
+              ),
+              messages: [
+                {
+                  role: "user" as const,
+                  content: [
+                    {
+                      type: "file" as const,
+                      data: inlineFile
+                        ? inlineFile.base64
+                        : new URL(fileReference),
+                      mediaType: inlineFile?.mimeType.startsWith("video/")
+                        ? inlineFile.mimeType
+                        : "video/mp4",
+                    },
+                    {
+                      type: "text" as const,
+                      text: data.context
+                        ? `${data.context}\n\nDescribe this video in detail.`
+                        : "Describe this video in detail. Include scene descriptions, actions, objects, and any text or audio content visible.",
+                    },
+                  ],
+                },
+              ],
+            });
+          } finally {
+            const charge = await takeOpenUncensoredCharge(
+              languageModel,
+              "describe-video",
+            );
+            if (charge) {
+              wireBilling.charge = charge;
+              if (charge.credits > 0) {
+                wireBilling.deduction =
+                  await CreditRepository.deductCreditsForModelUsage(
+                    user,
+                    charge.credits,
+                    model.id,
+                    logger,
+                    tCredits,
+                    locale,
+                    charge.upstreamCost,
+                    model.apiProvider,
+                    charge.tokenUsage,
+                    charge.providerJob,
+                  );
+              }
+            }
+          }
+        },
       });
       if (!outcome.ok) {
         if (outcome.creditRefusal) {
@@ -226,6 +264,7 @@ export class DescribeVideoRepository {
       // (OpenRouter, NanoGPT, Venice) bill it x markup; others (or a missing
       // cost, logged) bill the listed token price.
       const { credits: creditCost, upstreamCost } =
+        wireBilling.charge ??
         TokenAccumulator.chargeSingleCall(
           usedModel,
           {
@@ -245,18 +284,22 @@ export class DescribeVideoRepository {
       });
 
       if (creditCost > 0) {
-        const deductResult = await CreditRepository.deductCreditsForModelUsage(
-          user,
-          creditCost,
-          usedModel.id,
-          logger,
-          tCredits,
-          locale,
-          upstreamCost,
-          usedModel.apiProvider,
-          undefined,
-          mergeProviderJobIds([extractLanguageModelRequestId(result.response)]),
-        );
+        const deductResult =
+          wireBilling.deduction ??
+          (await CreditRepository.deductCreditsForModelUsage(
+            user,
+            creditCost,
+            usedModel.id,
+            logger,
+            tCredits,
+            locale,
+            upstreamCost,
+            usedModel.apiProvider,
+            undefined,
+            mergeProviderJobIds([
+              extractLanguageModelRequestId(result.response),
+            ]),
+          ));
         if (!deductResult.success) {
           if (creditPolicyReason(deductResult.errorType.errorKey)) {
             return deductResult;

@@ -126,61 +126,78 @@ export async function billCompletedSteps(
   await new Promise<void>((resolve) => {
     setTimeout(resolve, 0);
   });
+  if (ctx.tokensBilled) {
+    return null;
+  }
+  const wireCharge = await state.takeWireCharge?.();
   const steps = TokenAccumulator.unbilledCompletedSteps(ctx);
-  if (!steps) {
+  if (!steps && !wireCharge?.credits) {
+    return null;
+  }
+  const tokens = steps ?? {
+    inputTokens: 0,
+    outputTokens: 0,
+    cachedInputTokens: 0,
+    cacheWriteTokens: 0,
+  };
+  const { credits: creditCost, upstreamCost } =
+    wireCharge ?? TokenAccumulator.resolveCharge(ctx, modelConfig, tokens);
+  logger.info("[AI Stream] Billing finished steps of a turn ended early", {
+    model,
+    ...tokens,
+    upstreamCostUsd: upstreamCost?.upstreamCostUsd,
+    fallbackCostUsd: upstreamCost?.fallbackCostUsd,
+    upstreamProvider: upstreamCost?.upstreamProvider,
+    billingBasis: upstreamCost?.billingBasis,
+    creditCost,
+  });
+  if (ctx.tokensBilled) {
     return null;
   }
   ctx.tokensBilled = true;
-  const { credits: creditCost, upstreamCost } = TokenAccumulator.resolveCharge(
-    ctx,
-    modelConfig,
-    steps,
-  );
-  logger.info("[AI Stream] Billing finished steps of a turn ended early", {
+  const deduct = (): Promise<void> => ctx.dbWriter.deductAndEmitCredits({
+    user,
+    amount: creditCost,
+    feature: model,
+    type: "model",
     model,
-    ...steps,
-    ...upstreamCost,
-    creditCost,
+    tokenUsage: wireCharge?.tokenUsage ?? tokens,
+    upstreamCost,
+    apiProvider: modelConfig.apiProvider,
+    turnBudget: {
+      startingCredits: state.p.creditBalance,
+      trackedModelSteps: wireCharge?.requestCount ?? ctx.tokenStepCount,
+      settlement: "ended-early",
+    },
+    settlesTurnHolds: true,
+    providerJob:
+      wireCharge?.providerJob ?? mergeProviderJobIds(ctx.providerJobIds),
   });
+  if (wireCharge) {
+    await deduct();
+  }
   const messageId = ctx.lastAssistantMessageId ?? ctx.currentAssistantMessageId;
   if (messageId) {
     const metadata = {
       promptTokens: ctx.tokenLastInput,
-      completionTokens: steps.outputTokens,
+      completionTokens: tokens.outputTokens,
       finishReason: null,
-      cachedInputTokens: steps.cachedInputTokens,
-      cacheWriteTokens: steps.cacheWriteTokens,
+      cachedInputTokens: tokens.cachedInputTokens,
+      cacheWriteTokens: tokens.cacheWriteTokens,
       creditCost,
     };
     await ctx.dbWriter.writeTokenMetadataOnly(messageId, metadata);
     ctx.dbWriter.emitTokensUpdated({
       ...metadata,
       messageId,
-      totalTokens: steps.inputTokens + steps.outputTokens,
+      totalTokens: tokens.inputTokens + tokens.outputTokens,
       timeToFirstToken: null,
       streamingTime: null,
     });
   }
-  await ctx.dbWriter.deductAndEmitCredits({
-    user,
-    amount: creditCost,
-    feature: model,
-    type: "model",
-    model,
-    tokenUsage: {
-      cachedInputTokens: steps.cachedInputTokens,
-      cacheWriteTokens: steps.cacheWriteTokens,
-    },
-    upstreamCost,
-    apiProvider: modelConfig.apiProvider,
-    turnBudget: {
-      startingCredits: state.p.creditBalance,
-      trackedModelSteps: ctx.tokenStepCount,
-      settlement: "ended-early",
-    },
-    settlesTurnHolds: true,
-    providerJob: mergeProviderJobIds(ctx.providerJobIds),
-  });
+  if (!wireCharge) {
+    await deduct();
+  }
   return { messageId, creditCost };
 }
 
@@ -197,6 +214,7 @@ export async function runAbortHandler(
     error,
     ctx: state.p.ctx,
     completedCharge,
+    openUncensoredSettled: Boolean(await state.takeWireCharge?.()),
     logger: state.p.logger,
     threadId: state.p.threadId,
     isIncognito: state.p.isIncognito,
@@ -305,15 +323,18 @@ export async function complete(
   // hits were billed below zero and long cached tool loops went negative
   // (deductAndEmitCredits skips amount <= 0, so the whole turn was free).
   // Actual-cost models bill the summed real per-step cost.
-  const resolvedCharge = turnProducedOutput
-    ? TokenAccumulator.resolveCharge(state.p.ctx, modelConfig, {
-        inputTokens: finalUncachedInputTokens + finalCachedInputTokens,
-        outputTokens: finalOutputTokens,
-        cachedInputTokens: finalCachedInputTokens,
-        cacheWriteTokens: finalCacheWriteTokens,
-        imageOutputTokens: finalImageOutputTokens,
-      })
-    : { credits: 0, upstreamCost: undefined };
+  const wireCharge = await state.takeWireCharge?.();
+  const resolvedCharge =
+    wireCharge ??
+    (turnProducedOutput
+      ? TokenAccumulator.resolveCharge(state.p.ctx, modelConfig, {
+          inputTokens: finalUncachedInputTokens + finalCachedInputTokens,
+          outputTokens: finalOutputTokens,
+          cachedInputTokens: finalCachedInputTokens,
+          cacheWriteTokens: finalCacheWriteTokens,
+          imageOutputTokens: finalImageOutputTokens,
+        })
+      : { credits: 0, upstreamCost: undefined });
   const { credits: fullCreditCost, upstreamCost } = resolvedCharge;
   // Empty answer: the turn streamed no visible text and produced no media.
   // With nothing delivered at all the charge above is already 0. A tool-only
@@ -325,10 +346,9 @@ export async function complete(
     !state.p.ctx.turnHasAnswerText &&
     !producedMedia &&
     endLoopNeedsAnswerStep(state.p.toolExecutionContext);
-  const actualCreditCost = isEmptyAnswer
+  const actualCreditCost = isEmptyAnswer && !wireCharge
     ? creditsWithoutPlatformMarkup(fullCreditCost)
     : fullCreditCost;
-  state.p.ctx.tokensBilled = true;
   const completedAt = Date.now();
   const turnTotalDurationMs =
     state.p.ctx.requestStartTime !== null
@@ -353,11 +373,12 @@ export async function complete(
     providerModel: modelConfig.providerModel,
     threadId,
     creditCost: actualCreditCost,
-    ...(isEmptyAnswer
+    ...(isEmptyAnswer && !wireCharge
       ? { emptyAnswer: true, creditCostBeforeMarkupWaiver: fullCreditCost }
       : {}),
     ...(turnProducedOutput ? {} : { noOutputDelivered: true }),
-    unbilledEmptySteps: state.p.ctx.emptyModelSteps,
+    unbilledEmptySteps: wireCharge ? 0 : state.p.ctx.emptyModelSteps,
+    providerAttempts: wireCharge?.requestCount,
     upstreamCostUsd: upstreamCost?.upstreamCostUsd ?? null,
     fallbackCostUsd: upstreamCost?.fallbackCostUsd ?? null,
     upstreamProvider:
@@ -558,9 +579,11 @@ export async function complete(
   // without platform fee when earlier tool steps were billed.
   const emptyAnswerKey =
     actualCreditCost > 0
-      ? outputLimitedBeforeAnswer
-        ? "errors.outputLimitBeforeAnswer"
-        : "errors.emptyAnswer"
+      ? wireCharge
+        ? "errors.noResponse"
+        : outputLimitedBeforeAnswer
+          ? "errors.outputLimitBeforeAnswer"
+          : "errors.emptyAnswer"
       : outputLimitedBeforeAnswer
         ? "errors.outputLimitBeforeAnswerFree"
         : "errors.emptyAnswerFree";
@@ -877,13 +900,14 @@ export async function complete(
   // Deduct credits AFTER successful completion (not optimistically).
   // DB write happens before the SSE event so the client never sees
   // a CREDITS_DEDUCTED event for something that wasn't actually deducted.
+  state.p.ctx.tokensBilled = true;
   await ctx.dbWriter.deductAndEmitCredits({
     user,
     amount: actualCreditCost,
     feature: model,
     type: "model",
     model,
-    tokenUsage: {
+    tokenUsage: wireCharge?.tokenUsage ?? {
       cachedInputTokens: finalCachedInputTokens,
       cacheWriteTokens: finalCacheWriteTokens,
     },
@@ -891,11 +915,12 @@ export async function complete(
     apiProvider: modelConfig.apiProvider,
     turnBudget: {
       startingCredits: state.p.creditBalance,
-      trackedModelSteps: ctx.tokenStepCount,
+      trackedModelSteps: wireCharge?.requestCount ?? ctx.tokenStepCount,
       settlement: "completed-turn",
     },
     settlesTurnHolds: true,
-    providerJob: mergeProviderJobIds(ctx.providerJobIds),
+    providerJob:
+      wireCharge?.providerJob ?? mergeProviderJobIds(ctx.providerJobIds),
   });
 
   // Flush ALL pending throttled writes BEFORE signaling idle. Anyone who

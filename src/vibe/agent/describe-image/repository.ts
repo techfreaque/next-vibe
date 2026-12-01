@@ -5,7 +5,6 @@
 
 import "server-only";
 
-import type { LanguageModel } from "ai";
 import { generateText as aiGenerateText } from "ai";
 import { eq } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
@@ -27,6 +26,10 @@ import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
 import { formatCreditAmount } from "@/products/credit-money";
 
+import {
+  type OpenUncensoredCharge,
+  takeOpenUncensoredCharge,
+} from "../ai-stream/providers/openuncensored";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
 import {
   type BridgeContext,
@@ -150,6 +153,12 @@ export class DescribeImageRepository {
     }
 
     try {
+      const wireBilling: {
+        charge?: OpenUncensoredCharge;
+        deduction?: Awaited<
+          ReturnType<typeof CreditRepository.deductCreditsForModelUsage>
+        >;
+      } = {};
       const outcome = await describeWithVisionFallback({
         model: visionModel,
         mediaSource: inlineFile
@@ -188,43 +197,72 @@ export class DescribeImageRepository {
           timeoutMs: DescribeImageRepository.VISION_ATTEMPT_TIMEOUT_MS,
           callerSignal: toolExecutionContext.abortSignal,
         },
-        run: (model, abortSignal) =>
-          aiGenerateText({
-            abortSignal,
-            model: ProviderFactory.getProviderForModel(
-              model,
-              logger,
-              toolExecutionContext,
-            ).chat(model.providerModel) as LanguageModel,
-            // Media the model can't take by URL is downloaded through the
-            // fixture chain, never the AI SDK's global fetch.
-            experimental_download: createFixtureDownload(
-              toolExecutionContext,
-              logger,
-            ),
-            messages: [
-              {
-                role: "user" as const,
-                content: [
-                  // An explicit image media type: a bare image part reaches
-                  // OpenRouter as a generic "file" the model can't see.
-                  {
-                    type: "file" as const,
-                    data: inlineFile
-                      ? inlineFile.base64
-                      : new URL(fileReference),
-                    mediaType: mimeType,
-                  },
-                  {
-                    type: "text" as const,
-                    text: data.context
-                      ? `${data.context}\n\nDescribe this image in detail.`
-                      : "Describe this image in detail. Be comprehensive - include colors, objects, text, layout, and any notable features.",
-                  },
-                ],
-              },
-            ],
-          }),
+        run: async (model, abortSignal) => {
+          const languageModel = ProviderFactory.getProviderForModel(
+            model,
+            logger,
+            toolExecutionContext,
+          ).chat(model.providerModel);
+          wireBilling.charge = undefined;
+          wireBilling.deduction = undefined;
+          try {
+            return await aiGenerateText({
+              model: languageModel,
+              abortSignal,
+              // Media the model can't take by URL is downloaded through the
+              // fixture chain, never the AI SDK's global fetch.
+              experimental_download: createFixtureDownload(
+                toolExecutionContext,
+                logger,
+              ),
+              messages: [
+                {
+                  role: "user" as const,
+                  content: [
+                    // An explicit image media type: a bare image part reaches
+                    // OpenRouter as a generic "file" the model can't see.
+                    {
+                      type: "file" as const,
+                      data: inlineFile
+                        ? inlineFile.base64
+                        : new URL(fileReference),
+                      mediaType: mimeType,
+                    },
+                    {
+                      type: "text" as const,
+                      text: data.context
+                        ? `${data.context}\n\nDescribe this image in detail.`
+                        : "Describe this image in detail. Be comprehensive - include colors, objects, text, layout, and any notable features.",
+                    },
+                  ],
+                },
+              ],
+            });
+          } finally {
+            const charge = await takeOpenUncensoredCharge(
+              languageModel,
+              "describe-image",
+            );
+            if (charge) {
+              wireBilling.charge = charge;
+              if (charge.credits > 0) {
+                wireBilling.deduction =
+                  await CreditRepository.deductCreditsForModelUsage(
+                    user,
+                    charge.credits,
+                    model.id,
+                    logger,
+                    tCredits,
+                    locale,
+                    charge.upstreamCost,
+                    model.apiProvider,
+                    charge.tokenUsage,
+                    charge.providerJob,
+                  );
+              }
+            }
+          }
+        },
       });
       if (!outcome.ok) {
         if (outcome.creditRefusal) {
@@ -242,6 +280,7 @@ export class DescribeImageRepository {
       // (OpenRouter, NanoGPT, Venice) bill it x markup; others (or a missing
       // cost, logged) bill the listed token price.
       const { credits: creditCost, upstreamCost } =
+        wireBilling.charge ??
         TokenAccumulator.chargeSingleCall(
           usedModel,
           {
@@ -262,18 +301,22 @@ export class DescribeImageRepository {
 
       // Deduct credits
       if (creditCost > 0) {
-        const deductResult = await CreditRepository.deductCreditsForModelUsage(
-          user,
-          creditCost,
-          usedModel.id,
-          logger,
-          tCredits,
-          locale,
-          upstreamCost,
-          usedModel.apiProvider,
-          undefined,
-          mergeProviderJobIds([extractLanguageModelRequestId(result.response)]),
-        );
+        const deductResult =
+          wireBilling.deduction ??
+          (await CreditRepository.deductCreditsForModelUsage(
+            user,
+            creditCost,
+            usedModel.id,
+            logger,
+            tCredits,
+            locale,
+            upstreamCost,
+            usedModel.apiProvider,
+            undefined,
+            mergeProviderJobIds([
+              extractLanguageModelRequestId(result.response),
+            ]),
+          ));
         if (!deductResult.success) {
           if (creditPolicyReason(deductResult.errorType.errorKey)) {
             return deductResult;

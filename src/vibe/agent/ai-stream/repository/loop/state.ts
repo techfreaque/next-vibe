@@ -19,6 +19,7 @@ import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { ChatModelId, ChatModelOption } from "../../models";
+import type { OpenUncensoredCharge } from "../../providers/openuncensored";
 import type { AiStreamT } from "../../stream/i18n";
 import type { SystemPromptParams } from "../../system-prompt/builder";
 import type { ProviderFactory } from "../core/infra";
@@ -108,6 +109,7 @@ export interface AssistantPrepResult {
  */
 export interface StreamLoopState {
   readonly p: StreamLoopParams;
+  takeWireCharge?(): Promise<OpenUncensoredCharge | null>;
 
   advanceTip(
     messageId: string | null,

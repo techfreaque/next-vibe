@@ -127,6 +127,38 @@ export interface SubscriptionMetadata {
  */
 export type UsageBillingBasis = "upstream_cost" | "mixed" | "token_price";
 
+export type UsageRequestType =
+  | "chat-turn"
+  | "headless-turn"
+  | "cron-turn"
+  | "compacting"
+  | "gap-fill-bridge"
+  | "describe-image"
+  | "describe-video"
+  | "v1";
+
+/** Unmarked-up cost evidence for one HTTP attempt within a ledger debit. */
+export interface UsageProviderRequest {
+  id: string | null;
+  host: string | null;
+  usd: number;
+  /** Position within one SDK call. Greater than one denotes a transport resend. */
+  attempt: number;
+  billingBasis:
+    | "reported-cost"
+    | "host-tariff"
+    | "estimate"
+    | "no-charge-evidence";
+  status: number | null;
+  endedBy:
+    | "body"
+    | "body-error"
+    | "cancelled"
+    | "transport-error"
+    | "settlement";
+  toolOutput: boolean;
+}
+
 /** Upstream cost of a model-usage charge, stored for finance reconciliation. */
 export interface UsageUpstreamCost {
   /** Real upstream cost in USD reported by the provider (no markup). */
@@ -136,6 +168,8 @@ export interface UsageUpstreamCost {
   /** Upstream endpoint that served the last step (e.g. "Parasail"). */
   upstreamProvider: string | null;
   billingBasis: UsageBillingBasis;
+  requestType?: UsageRequestType;
+  providerRequests?: UsageProviderRequest[];
 }
 
 export interface UsageAttribution {

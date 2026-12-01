@@ -12,6 +12,7 @@ import "server-only";
 
 import type { ModelMessage, ProviderMetadata } from "ai";
 import type { ChatModelOption } from "next-vibe/agent/ai-stream/models";
+import type { OpenUncensoredCharge } from "next-vibe/agent/ai-stream/providers/openuncensored";
 import {
   AbortReason,
   StreamAbortError,
@@ -20,7 +21,10 @@ import { computeOutputCap } from "next-vibe/agent/ai-stream/repository/core/outp
 import { summarizePromptToolHistory } from "next-vibe/agent/ai-stream/repository/loop/prompt-size";
 import { TokenAccumulator } from "next-vibe/agent/ai-stream/repository/loop/token-accumulator";
 import { getEnvAvailability } from "next-vibe/agent/env-availability";
-import { calculateCreditCost } from "next-vibe/agent/models/models";
+import {
+  ApiProvider,
+  calculateCreditCost,
+} from "next-vibe/agent/models/models";
 import { UncensoredConsentRepository } from "next-vibe/agent/models/uncensored-consent/repository";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
@@ -301,6 +305,9 @@ export async function prepareV1Call(
         )
       : requestedMaxOutputTokens;
 
+  let takeOpenUncensoredUsage:
+    | (() => Promise<OpenUncensoredCharge | null>)
+    | undefined;
   const inference: InferenceRequest = {
     cacheControl: input.cacheControl,
     model,
@@ -314,6 +321,9 @@ export async function prepareV1Call(
     toolChoice: effectiveChoice,
     logger,
     toolExecutionContext: input.toolExecutionContext,
+    registerOpenUncensoredUsage: (take) => {
+      takeOpenUncensoredUsage = take;
+    },
   };
   const requestStartedAt = Date.now();
   const estimatedInputTokens = input.estimatedInputTokens;
@@ -325,8 +335,10 @@ export async function prepareV1Call(
       estimatedInputTokens,
       logger,
       logTag: input.logTag,
-      bill: (usage, outputChars, providerMetadata, providerJobId) =>
-        bill({
+      bill: async (usage, outputChars, providerMetadata, providerJobId) => {
+        const take = takeOpenUncensoredUsage;
+        takeOpenUncensoredUsage = undefined;
+        return bill({
           user: payer,
           model,
           usage,
@@ -338,7 +350,9 @@ export async function prepareV1Call(
           locale,
           logger,
           logTag: input.logTag,
-        }),
+          wireCharge: await take?.(),
+        });
+      },
     },
   };
 }
@@ -457,6 +471,7 @@ async function bill(params: {
   locale: CountryLanguage;
   logger: EndpointLogger;
   logTag: string;
+  wireCharge: OpenUncensoredCharge | null | undefined;
 }): Promise<V1Totals> {
   const { user, model, usage, locale, logger } = params;
   const inputTokens = usage?.inputTokens ?? params.estimatedInputTokens;
@@ -464,10 +479,9 @@ async function bill(params: {
     usage?.outputTokens ?? Math.ceil(params.outputChars / CHARS_PER_TOKEN);
   const cachedInputTokens = usage?.cachedInputTokens ?? 0;
   const cacheWriteTokens = usage?.cacheWriteTokens ?? 0;
-  // Same rule as chat turns: a call that delivered nothing (no text, no
-  // reasoning, no tool call, no image: provider error or abort before the
-  // first token, or an empty completion) is never billed.
-  if (!v1CallDeliveredOutput(params.outputChars, usage)) {
+  // OpenUncensored settles at the HTTP attempt boundary. SDK-only providers
+  // use the existing delivered-output rule.
+  if (!params.wireCharge && !v1CallDeliveredOutput(params.outputChars, usage)) {
     logger.info(`[${params.logTag}] Call delivered no output - not billed`, {
       model: model.id,
       inputTokens,
@@ -486,22 +500,24 @@ async function bill(params: {
   // Same rule as chat turns: OpenRouter per-token models bill the call's
   // real upstream cost x markup; a call without a reported cost (stream cut,
   // provider omitted it) falls back to the listed token price with a warning.
-  const { credits: cost, upstreamCost } = TokenAccumulator.chargeSingleCall(
-    model,
-    {
-      inputTokens,
-      outputTokens,
-      cachedInputTokens,
-      cacheWriteTokens,
-      hourWriteTokens: usage?.hourWriteTokens,
-      requestStartedAt: params.requestStartedAt,
-      promptCountKnown:
-        usage?.inputTokens !== undefined && usage.inputTokens > 0,
-      imageOutputTokens: usage?.imageOutputTokens ?? 0,
-    },
-    params.providerMetadata,
-    logger,
-  );
+  const { credits: cost, upstreamCost } =
+    params.wireCharge ??
+    TokenAccumulator.chargeSingleCall(
+      model,
+      {
+        inputTokens,
+        outputTokens,
+        cachedInputTokens,
+        cacheWriteTokens,
+        hourWriteTokens: usage?.hourWriteTokens,
+        requestStartedAt: params.requestStartedAt,
+        promptCountKnown:
+          usage?.inputTokens !== undefined && usage.inputTokens > 0,
+        imageOutputTokens: usage?.imageOutputTokens ?? 0,
+      },
+      params.providerMetadata,
+      logger,
+    );
   logger.info(`[${params.logTag}] Call charge`, {
     model: model.id,
     creditCost: cost,
@@ -519,8 +535,11 @@ async function bill(params: {
     locale,
     upstreamCost,
     model.apiProvider,
-    { cachedInputTokens, cacheWriteTokens },
-    params.providerJobId ? { providerJobId: params.providerJobId } : undefined,
+    params.wireCharge?.tokenUsage ?? { cachedInputTokens, cacheWriteTokens },
+    params.wireCharge?.providerJob ??
+      (params.providerJobId
+        ? { providerJobId: params.providerJobId }
+        : undefined),
   );
   if (!deducted.success) {
     logger.error(
@@ -572,6 +591,9 @@ export async function runV1Generate(
     );
     return { ok: true, result, totals };
   } catch (error) {
+    if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
+      await call.bill(undefined, 0, undefined);
+    }
     const rateLimit = extractUpstreamRateLimit(
       error instanceof Error ? error : undefined,
     );
@@ -694,6 +716,9 @@ export async function runV1Stream(
         rateLimitPhase: "first-stream-event",
       });
       void iterator.return?.().catch(() => undefined);
+      if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
+        await call.bill(undefined, 0, undefined);
+      }
       complete();
       return options.renderError(
         upstreamRateLimitError(first.value.upstreamRateLimit, options.t),
@@ -712,6 +737,9 @@ export async function runV1Stream(
         retryAfter: rateLimit.retryAfter,
         rateLimitPhase: "opening-stream",
       });
+      if (call.model.apiProvider === ApiProvider.OPENUNCENSORED) {
+        await call.bill(undefined, 0, undefined);
+      }
       complete();
       return options.renderError(upstreamRateLimitError(rateLimit, options.t));
     }

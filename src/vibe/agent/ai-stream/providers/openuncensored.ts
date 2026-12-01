@@ -28,6 +28,13 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
+import type {
+  UsageCacheTokens,
+  UsageProviderRequest,
+  UsageRequestType,
+  UsageUpstreamCost,
+} from "@/credits/db";
+
 import { agentEnv } from "../../env";
 import {
   fetchOpenUncensoredHostPrice,
@@ -38,10 +45,16 @@ import {
   ApiProvider,
   calculateTokenCostUsd,
   type ModelOptionBase,
+  upstreamCostToCredits,
 } from "../../models/models";
+import { mergeProviderJobIds } from "../../shared/provider-job-id";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
 import { applyClientCache, isJsonRecord } from "./openrouter/routing";
+import {
+  type OpenUncensoredAttempt,
+  OpenUncensoredAttempts,
+} from "./openuncensored-attempts";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import { withBufferedToolCalls } from "./shared/tool-call-delta-buffer";
@@ -100,6 +113,24 @@ type PromptPart = Exclude<
   CallOptions["prompt"][number]["content"],
   string
 >[number];
+
+export interface OpenUncensoredCharge {
+  credits: number;
+  upstreamCost: UsageUpstreamCost;
+  tokenUsage: UsageCacheTokens;
+  providerJob: ReturnType<typeof mergeProviderJobIds>;
+  requestCount: number;
+}
+
+/** Returns null for a different provider and a zero charge for an unused OU model. */
+export async function takeOpenUncensoredCharge(
+  model: string | { provider: string },
+  operation: UsageRequestType,
+): Promise<OpenUncensoredCharge | null> {
+  return model instanceof OpenUncensoredChatModel
+    ? model.takeCharge(operation)
+    : null;
+}
 
 /** Chars of one prompt part; media counts as a fixed vision overhead. */
 function promptPartChars(part: PromptPart): number {
@@ -252,15 +283,249 @@ function missingPriceEvidence(
 
 class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   private pricedStreamHost?: ReturnType<typeof fetchOpenUncensoredPricedHost>;
+  private readonly hostPrices = new Map<
+    string,
+    ReturnType<OpenUncensoredChatModel["lookupHostPrice"]>
+  >();
 
   constructor(
     modelId: string,
     config: ChatConfig,
     private readonly logger: EndpointLogger,
     private readonly fetchImpl: typeof globalThis.fetch,
+    private readonly attempts: OpenUncensoredAttempts,
     private readonly listedRoute?: ModelOptionBase,
   ) {
     super(modelId, config);
+  }
+
+  async takeCharge(operation: UsageRequestType): Promise<OpenUncensoredCharge> {
+    const attempts = this.attempts.take();
+    const charges = await Promise.all(
+      attempts.map((attempt) => this.priceAttempt(attempt, operation)),
+    );
+    let upstreamCostUsd = 0;
+    let fallbackCostUsd = 0;
+    let upstreamProvider: string | null = null;
+    let measured = false;
+    let estimated = false;
+    let cachedInputTokens = 0;
+    let cacheWriteTokens = 0;
+    const providerRequests: UsageProviderRequest[] = [];
+    for (const charge of charges) {
+      providerRequests.push(charge.receipt);
+      if (charge.receipt.billingBasis === "no-charge-evidence") {
+        continue;
+      }
+      if (charge.receipt.billingBasis === "estimate") {
+        estimated = true;
+        fallbackCostUsd += charge.receipt.usd;
+      } else {
+        measured = true;
+        upstreamCostUsd += charge.receipt.usd;
+      }
+      upstreamProvider = charge.host ?? upstreamProvider;
+      cachedInputTokens += charge.cachedInputTokens;
+      cacheWriteTokens += charge.cacheWriteTokens;
+    }
+    return {
+      credits: upstreamCostToCredits(upstreamCostUsd + fallbackCostUsd),
+      upstreamCost: {
+        upstreamCostUsd,
+        fallbackCostUsd,
+        upstreamProvider,
+        billingBasis: measured
+          ? estimated
+            ? "mixed"
+            : "upstream_cost"
+          : "token_price",
+        requestType: operation,
+        providerRequests,
+      },
+      tokenUsage: { cachedInputTokens, cacheWriteTokens },
+      providerJob: mergeProviderJobIds(
+        attempts.map((attempt) => attempt.requestId ?? undefined),
+      ),
+      requestCount: attempts.length,
+    };
+  }
+
+  private async priceAttempt(
+    attempt: OpenUncensoredAttempt,
+    operation: UsageRequestType,
+  ): Promise<
+    UsageCacheTokens & { receipt: UsageProviderRequest; host: string | null }
+  > {
+    const { headers, usage, status, requestId, costUsd, endedBy } = attempt;
+    const model = headers.get("x-ou-model")?.trim() || this.modelId;
+    const host = readResponseHost(headers) ?? null;
+    const rawInput = usage.prompt_tokens;
+    const rawOutput = usage.completion_tokens;
+    const rawTotal = usage.total_tokens;
+    const observedInput = typeof rawInput === "number" && rawInput > 0;
+    const observedOutput = typeof rawOutput === "number" && rawOutput >= 0;
+    const usagePresent = observedInput || (observedOutput && rawOutput > 0);
+    const receiptBase = {
+      id: requestId,
+      status,
+      endedBy,
+      toolOutput: attempt.toolOutput,
+      attempt: attempt.attempt,
+    };
+    const evidence = {
+      operation,
+      model,
+      host,
+      requestId,
+      status,
+      endedBy,
+      toolOutput: attempt.toolOutput,
+      attempt: attempt.attempt,
+    };
+    if (
+      (status === null || status < 200 || status >= 300) &&
+      costUsd === null &&
+      !usagePresent
+    ) {
+      this.logger.info(
+        "[OpenUncensored] Chat attempt has no charge evidence",
+        evidence,
+      );
+      return {
+        receipt: {
+          ...receiptBase,
+          host,
+          usd: 0,
+          billingBasis: "no-charge-evidence",
+        },
+        host,
+        cachedInputTokens: 0,
+        cacheWriteTokens: 0,
+      };
+    }
+
+    const outputEstimate = Math.ceil(attempt.outputBytes / 3);
+    const derivedOutput =
+      observedInput && typeof rawTotal === "number"
+        ? Math.max(0, rawTotal - rawInput)
+        : 0;
+    const inputTokens =
+      observedInput && !attempt.usageEstimated
+        ? rawInput
+        : Math.max(attempt.estimatedInputTokens, observedInput ? rawInput : 0);
+    const outputMissing =
+      !observedOutput || (rawOutput === 0 && outputEstimate > 0);
+    const outputTokens =
+      outputMissing || attempt.usageEstimated
+        ? Math.max(
+            outputEstimate,
+            derivedOutput,
+            observedOutput ? rawOutput : 0,
+          )
+        : Math.max(rawOutput, derivedOutput);
+    const usageEstimated =
+      attempt.usageEstimated ||
+      !observedInput ||
+      outputMissing ||
+      (observedOutput && derivedOutput > rawOutput);
+    const cache = readCacheUsage({ raw: usage });
+    const cachedInputTokens =
+      observedInput && !attempt.usageEstimated
+        ? Math.min(inputTokens, cache.cachedInputTokens)
+        : 0;
+    const cacheWriteTokens = Math.min(
+      inputTokens - cachedInputTokens,
+      cache.cacheWriteTokens,
+    );
+    const upstreamModel = headers.get("x-ou-upstream-model")?.trim();
+    const quoted = await this.pricedStreamHost;
+    const pinnedRates =
+      quoted &&
+      attempt.pinnedHost === quoted.rates.name &&
+      model === this.modelId &&
+      (host?.toLowerCase() === quoted.rates.name.toLowerCase() ||
+        ((!host || host.toLowerCase() === "openuncensored") &&
+          (!upstreamModel ||
+            upstreamModel === quoted.upstreamModel ||
+            upstreamModel === this.modelId)))
+        ? quoted.rates
+        : undefined;
+    const lookup =
+      costUsd === null && !pinnedRates && host
+        ? await this.getHostPrice(model, host, upstreamModel)
+        : undefined;
+    const rates = pinnedRates ?? lookup?.rates;
+    const resolvedHost = rates?.name ?? host;
+    const estimated = costUsd === null && (usageEstimated || !rates);
+    const usd =
+      costUsd ??
+      calculateTokenCostUsd(
+        rates
+          ? {
+              inputTokenCost: rates.input,
+              outputTokenCost: rates.output,
+              cacheReadTokenCost: rates.cacheRead,
+            }
+          : (this.listedRoute ?? {}),
+        inputTokens,
+        outputTokens,
+        cachedInputTokens,
+        cacheWriteTokens,
+      );
+    const log = estimated
+      ? this.logger.warn.bind(this.logger)
+      : this.logger.info.bind(this.logger);
+    const billingBasis =
+      costUsd !== null
+        ? "reported-cost"
+        : estimated
+          ? "estimate"
+          : "host-tariff";
+    log(
+      estimated
+        ? "[OpenUncensored] Chat attempt billed from estimated usage or tariff"
+        : "[OpenUncensored] Chat attempt measured",
+      {
+        ...evidence,
+        host: resolvedHost,
+        inputTokens,
+        outputTokens,
+        cachedInputTokens,
+        cacheWriteTokens,
+        upstreamCostUsd: usd,
+        billingBasis,
+        hostPriceStatus: rates ? "found" : (lookup?.status ?? null),
+        usageEstimated,
+      },
+    );
+    return {
+      receipt: { ...receiptBase, host: resolvedHost, usd, billingBasis },
+      host: resolvedHost,
+      cachedInputTokens,
+      cacheWriteTokens,
+    };
+  }
+
+  private getHostPrice(
+    model: string,
+    host: string,
+    upstreamModel?: string,
+  ): ReturnType<OpenUncensoredChatModel["lookupHostPrice"]> {
+    const key = JSON.stringify([model, host, upstreamModel]);
+    const cached = this.hostPrices.get(key);
+    if (cached) {
+      return cached;
+    }
+    const lookup = this.lookupHostPrice(model, host, upstreamModel).then(
+      (result) => {
+        if (!result.rates) {
+          this.hostPrices.delete(key);
+        }
+        return result;
+      },
+    );
+    this.hostPrices.set(key, lookup);
+    return lookup;
   }
 
   private priceUsage(
@@ -347,6 +612,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   }
 
   override async doGenerate(options: CallOptions): Promise<GenerateResult> {
+    this.attempts.beginCall();
     const result = await super.doGenerate(options);
     const headers = new Headers(result.response?.headers);
     const host = headers.get("x-ou-provider")?.trim() || null;
@@ -373,7 +639,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     // matching doStream().
     const upstreamModel = headers.get("x-ou-upstream-model")?.trim();
     const lookup = host
-      ? await this.lookupHostPrice(model, host, upstreamModel)
+      ? await this.getHostPrice(model, host, upstreamModel)
       : undefined;
     const rates = lookup?.rates;
     const tokens = readBillableUsage(
@@ -419,6 +685,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   }
 
   override async doStream(options: CallOptions): Promise<StreamResult> {
+    this.attempts.beginCall();
     if (
       this.listedRoute?.providerModel === this.modelId &&
       MODELS_REQUIRING_PRICED_HOST.has(this.modelId)
@@ -463,7 +730,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         : undefined;
     const hostPrice =
       !agreedRates && host
-        ? this.lookupHostPrice(model, host, upstreamModel)
+        ? this.getHostPrice(model, host, upstreamModel)
         : undefined;
     const { logger } = this;
     const requestIdHeader = headers.get("x-request-id") ?? "";
@@ -659,8 +926,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   }
 }
 
-function readResponseHost(response: Response): string | undefined {
-  const host = response.headers.get("x-ou-provider")?.trim() ?? "";
+function readResponseHost(headers: Headers): string | undefined {
+  const host = headers.get("x-ou-provider")?.trim() ?? "";
   return /^[a-z0-9_.-]{1,64}$/i.test(host) ? host : undefined;
 }
 
@@ -674,81 +941,91 @@ export function createOpenUncensored(
   fetchImpl: typeof globalThis.fetch,
   clientCache?: ClientPromptCache,
   listedRoute?: ModelOptionBase,
+  guardFetch?: (
+    fetchAttempt: typeof globalThis.fetch,
+  ) => typeof globalThis.fetch,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
 } {
-  const customFetch = async (
-    input: RequestInfo | URL,
-    init?: RequestInit,
-  ): Promise<Response> => {
-    let replaceVisibleRequested = false;
-    if (clientCache && typeof init?.body === "string") {
-      const parsed = await safeParseJSON({ text: init.body, schema: z.json() });
-      if (parsed.success && isJsonRecord(parsed.value)) {
-        applyClientCache(parsed.value, clientCache);
-        init = { ...init, body: JSON.stringify(parsed.value) };
+  const createFetch =
+    (fetchChatAttempt: typeof globalThis.fetch) =>
+    async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      let replaceVisibleRequested = false;
+      if (clientCache && typeof init?.body === "string") {
+        const parsed = await safeParseJSON({
+          text: init.body,
+          schema: z.json(),
+        });
+        if (parsed.success && isJsonRecord(parsed.value)) {
+          applyClientCache(parsed.value, clientCache);
+          init = { ...init, body: JSON.stringify(parsed.value) };
+        }
       }
-    }
-    if (init?.headers) {
-      // Internal opt-in header (chat loop): never sent upstream.
-      const outgoing = new Headers(init.headers);
-      if (outgoing.has(GARBLED_REPLACE_HEADER)) {
-        replaceVisibleRequested = outgoing.get(GARBLED_REPLACE_HEADER) === "1";
-        outgoing.delete(GARBLED_REPLACE_HEADER);
-        init = { ...init, headers: outgoing };
+      if (init?.headers) {
+        // Internal opt-in header (chat loop): never sent upstream.
+        const outgoing = new Headers(init.headers);
+        if (outgoing.has(GARBLED_REPLACE_HEADER)) {
+          replaceVisibleRequested =
+            outgoing.get(GARBLED_REPLACE_HEADER) === "1";
+          outgoing.delete(GARBLED_REPLACE_HEADER);
+          init = { ...init, headers: outgoing };
+        }
       }
-    }
-    if (typeof init?.body === "string") {
-      logProviderRequest("openuncensored", init.body);
-    }
-    const response = await fetchImpl(input, init);
-    if (!response.ok) {
-      const upstreamError = summarizeUpstreamError(
-        "OpenUncensored",
-        response.status,
-        response.headers,
-        await response.text(),
-      );
-      const requestId = response.headers.get("x-request-id") ?? "";
-      logger.error("[OpenUncensored] API Error", {
-        status: response.status,
-        statusText: response.statusText,
-        body: upstreamError.summary,
-        upstreamResponseKind: upstreamError.isHtmlPage ? "edge-html" : "api",
-        cfRay: upstreamError.cfRay,
-        // Which model/host OpenUncensored tried, for routing complaints.
-        ouModel: response.headers.get("x-ou-model"),
-        ouProvider: response.headers.get("x-ou-provider"),
-        requestId: /^[a-z0-9_.:-]{1,128}$/i.test(requestId)
-          ? requestId
-          : undefined,
-        requestAborted: init?.signal?.aborted ?? false,
-        retryAfter: response.headers.get("retry-after"),
-        providerStepEvidence: {
-          requestBytes:
-            typeof init?.body === "string"
-              ? Buffer.byteLength(init.body)
-              : null,
+      if (typeof init?.body === "string") {
+        logProviderRequest("openuncensored", init.body);
+      }
+      const response = await fetchChatAttempt(input, init);
+      if (!response.ok) {
+        const upstreamError = summarizeUpstreamError(
+          "OpenUncensored",
+          response.status,
+          response.headers,
+          await response.text(),
+        );
+        const requestId = response.headers.get("x-request-id") ?? "";
+        logger.error("[OpenUncensored] API Error", {
+          status: response.status,
+          statusText: response.statusText,
+          body: upstreamError.summary,
+          upstreamResponseKind: upstreamError.isHtmlPage ? "edge-html" : "api",
+          cfRay: upstreamError.cfRay,
+          // Which model/host OpenUncensored tried, for routing complaints.
+          ouModel: response.headers.get("x-ou-model"),
+          ouProvider: response.headers.get("x-ou-provider"),
+          requestId: /^[a-z0-9_.:-]{1,128}$/i.test(requestId)
+            ? requestId
+            : undefined,
+          requestAborted: init?.signal?.aborted ?? false,
+          retryAfter: response.headers.get("retry-after"),
+          providerStepEvidence: {
+            requestBytes:
+              typeof init?.body === "string"
+                ? Buffer.byteLength(init.body)
+                : null,
+          },
+        });
+        return upstreamErrorResponse(response, upstreamError);
+      }
+      return withBufferedToolCalls(response, {
+        provider: "OpenUncensored",
+        responseHost: readResponseHost(response.headers),
+        readResponseHost: (retryResponse) =>
+          readResponseHost(retryResponse.headers),
+        logger,
+        retry: {
+          replaceVisible: replaceVisibleRequested,
+          signal: init?.signal,
+          resend: () => fetchChatAttempt(input, init),
         },
       });
-      return upstreamErrorResponse(response, upstreamError);
-    }
-    return withBufferedToolCalls(response, {
-      provider: "OpenUncensored",
-      responseHost: readResponseHost(response),
-      readResponseHost,
-      logger,
-      retry: {
-        replaceVisible: replaceVisibleRequested,
-        signal: init?.signal,
-        resend: () => fetchImpl(input, init),
-      },
-    });
-  };
+    };
 
   return {
-    chat: (modelId: string): OpenAICompatibleChatLanguageModel =>
-      new OpenUncensoredChatModel(
+    chat: (modelId: string): OpenAICompatibleChatLanguageModel => {
+      const attempts = new OpenUncensoredAttempts();
+      const observed = attempts.wrap(fetchImpl);
+      const fetchChatAttempt = guardFetch?.(observed) ?? observed;
+      return new OpenUncensoredChatModel(
         modelId,
         {
           provider: ApiProvider.OPENUNCENSORED,
@@ -761,13 +1038,15 @@ export function createOpenUncensored(
           includeUsage: true,
           metadataExtractor: costExtractor,
           url: ({ path }) => `${OPENUNCENSORED_BASE_URL}${path}`,
-          fetch: Object.assign(customFetch, {
+          fetch: Object.assign(createFetch(fetchChatAttempt), {
             preconnect: fetchImpl.preconnect,
           }),
         },
         logger,
         fetchImpl,
+        attempts,
         listedRoute,
-      ),
+      );
+    },
   };
 }

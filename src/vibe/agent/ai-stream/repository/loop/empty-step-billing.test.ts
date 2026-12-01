@@ -184,6 +184,32 @@ describe("stepProducedOutput", () => {
 });
 
 describe("turn completion (models without tools)", () => {
+  it("settles an accepted OpenUncensored request without answer text", async () => {
+    const { loop, run, charges, billed, errorContents } = setup(
+      ChatModelId.GLM_5_3_UNCENSORED,
+      chunkStream({ finishReason: "stop" }),
+    );
+    spyOn(loop, "takeWireCharge").mockResolvedValue({
+      credits: 1.3,
+      upstreamCost: {
+        upstreamCostUsd: 0,
+        fallbackCostUsd: 0.01,
+        billingBasis: "token_price",
+        upstreamProvider: "uncensuredai",
+      },
+      providerJob: { providerJobId: "req_empty_fixture" },
+      tokenUsage: { cachedInputTokens: 0, cacheWriteTokens: 0 },
+      requestCount: 1,
+    });
+
+    await complete(loop, run());
+    await billCompletedSteps(loop);
+    expect(charges()).toBe(1);
+    expect(billed()).toBe(1.3);
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    expect(errorContents()).toEqual([t("errors.noResponse")]);
+  });
+
   it("bills nothing for an empty stream that still reported usage", async () => {
     const { loop, run, billed, errorContents } = setup(
       ChatModelId.GROK_4_7,
@@ -298,36 +324,36 @@ describe("step-tracked turns (models with tools)", () => {
   });
 });
 
-describe("cut-off step on abort", () => {
-  async function abortWith(
-    reason: AbortReason,
-    content: string,
-    answerText: boolean,
-  ): Promise<Harness> {
-    const harness = setup(ChatModelId.GROK_4_7, chunkStream({}));
-    const { loop, ctx } = harness;
-    ctx.currentAssistantMessageId = crypto.randomUUID();
-    ctx.currentAssistantContent = content;
-    ctx.stepHasAnswerText = answerText;
-    await AbortErrorHandler.handleAbortError({
-      error: new StreamAbortError(reason),
-      ctx,
-      completedCharge: null,
-      logger: loop.p.logger,
-      threadId: loop.p.threadId,
-      isIncognito: true,
-      userId: undefined,
-      model: loop.p.model,
-      modelConfig: loop.p.modelConfig,
-      messages: [],
-      user: loop.p.user,
-      t: loop.p.t,
-    });
-    return harness;
-  }
+async function abortWith(
+  reason: AbortReason,
+  content: string,
+  answerText: boolean,
+): Promise<Harness> {
+  const harness = setup(ChatModelId.GROK_4_7, chunkStream({}));
+  const { loop, ctx } = harness;
+  ctx.currentAssistantMessageId = crypto.randomUUID();
+  ctx.currentAssistantContent = content;
+  ctx.stepHasAnswerText = answerText;
+  await AbortErrorHandler.handleAbortError({
+    error: new StreamAbortError(reason),
+    ctx,
+    completedCharge: null,
+    logger: loop.p.logger,
+    threadId: loop.p.threadId,
+    isIncognito: true,
+    userId: undefined,
+    model: loop.p.model,
+    modelConfig: loop.p.modelConfig,
+    messages: [],
+    user: loop.p.user,
+    t: loop.p.t,
+  });
+  return harness;
+}
 
+describe("cut-off step on abort", () => {
   it("a provider stall during reasoning bills nothing", async () => {
-    const { charges, billed } = await abortWith(
+    const { charges } = await abortWith(
       AbortReason.PROVIDER_STALL_TIMEOUT,
       "<think>still thinking",
       false,
@@ -336,7 +362,7 @@ describe("cut-off step on abort", () => {
   });
 
   it("a provider stall after partial answer text bills the partial output", async () => {
-    const { charges, billed } = await abortWith(
+    const { billed } = await abortWith(
       AbortReason.PROVIDER_STALL_TIMEOUT,
       "Partial answer",
       true,
@@ -345,7 +371,7 @@ describe("cut-off step on abort", () => {
   });
 
   it("a user stop bills what streamed", async () => {
-    const { charges, billed } = await abortWith(
+    const { billed } = await abortWith(
       AbortReason.USER_CANCELLED,
       "<think>still thinking",
       false,
@@ -354,7 +380,7 @@ describe("cut-off step on abort", () => {
   });
 
   it("an abort before the first token bills nothing", async () => {
-    const { charges, billed } = await abortWith(AbortReason.USER_CANCELLED, "", false);
+    const { charges } = await abortWith(AbortReason.USER_CANCELLED, "", false);
     expect(charges()).toBe(0);
   });
 });

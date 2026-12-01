@@ -707,10 +707,8 @@ export function onStepFinish(
     state.p.ctx.providerJobIds.push(stepProviderJobId);
   }
 
-  // A request that delivered nothing (empty stream, reasoning-only, provider
-  // error part, cut before the first token) is never billed: it stays out of
-  // the token counters, so complete(), billCompletedSteps() and the flat
-  // per-request charge all skip it. The provider may still have charged us.
+  // Keep empty responses out of the visible-turn token counters.
+  // OpenUncensored settles the underlying HTTP attempts regardless of output.
   if (
     !stepProducedOutput({
       text: stepResult.text,
@@ -720,19 +718,25 @@ export function onStepFinish(
   ) {
     ctx.emptyModelSteps += 1;
     ctx.stepImageCount = 0;
-    state.p.logger.info("[AI Stream] Step delivered no output - not billed", {
-      model: modelConfig.id,
-      apiProvider: modelConfig.apiProvider,
-      finishReason: stepResult.finishReason ?? null,
-      inputTokens,
-      outputTokens,
-      providerRequestId:
-        stepProviderJobId && /^[a-z0-9_.:-]{1,128}$/i.test(stepProviderJobId)
-          ? stepProviderJobId
-          : null,
-      billedSteps: ctx.tokenStepCount,
-      emptySteps: ctx.emptyModelSteps,
-    });
+    const metered = modelConfig.apiProvider === ApiProvider.OPENUNCENSORED;
+    state.p.logger.info(
+      metered
+        ? "[AI Stream] OpenUncensored step delivered no output"
+        : "[AI Stream] Step delivered no output - not billed",
+      {
+        model: modelConfig.id,
+        apiProvider: modelConfig.apiProvider,
+        finishReason: stepResult.finishReason ?? null,
+        inputTokens,
+        outputTokens,
+        providerRequestId:
+          stepProviderJobId && /^[a-z0-9_.:-]{1,128}$/i.test(stepProviderJobId)
+            ? stepProviderJobId
+            : null,
+        billedSteps: ctx.tokenStepCount,
+        emptySteps: ctx.emptyModelSteps,
+      },
+    );
     return;
   }
 

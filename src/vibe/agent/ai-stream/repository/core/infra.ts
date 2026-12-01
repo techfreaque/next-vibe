@@ -82,16 +82,21 @@ export class ProviderFactory {
       >
     | { chat: (modelId: string) => LanguageModelV4 } {
     const rawFetchImpl = createFixtureFetch(toolExecutionContext, logger);
-    const fetchImpl =
+    const guardFetch =
       timeoutOptions && modelOption.apiProvider !== ApiProvider.CLAUDE_CODE
-        ? createStreamTimeoutFetch(rawFetchImpl, {
-            provider: modelOption.apiProvider,
-            model: modelOption.providerModel,
-            timeouts: resolveProviderStreamTimeouts(modelOption),
-            logger,
-            onTimeout: timeoutOptions.onTimeout,
-          })
-        : rawFetchImpl;
+        ? (fetchAttempt: typeof globalThis.fetch): typeof globalThis.fetch =>
+            createStreamTimeoutFetch(fetchAttempt, {
+              provider: modelOption.apiProvider,
+              model: modelOption.providerModel,
+              timeouts: resolveProviderStreamTimeouts(modelOption),
+              logger,
+              onTimeout: timeoutOptions.onTimeout,
+            })
+        : undefined;
+    const fetchImpl =
+      modelOption.apiProvider === ApiProvider.OPENUNCENSORED
+        ? rawFetchImpl
+        : (guardFetch?.(rawFetchImpl) ?? rawFetchImpl);
     switch (modelOption.apiProvider) {
       case ApiProvider.CLAUDE_CODE:
         return createClaudeCode(logger, undefined, toolExecutionContext);
@@ -114,9 +119,10 @@ export class ProviderFactory {
       case ApiProvider.OPENUNCENSORED:
         return createOpenUncensored(
           logger,
-          fetchImpl,
+          rawFetchImpl,
           clientCache,
           modelOption,
+          guardFetch,
         );
 
       case ApiProvider.REFUSELESS:

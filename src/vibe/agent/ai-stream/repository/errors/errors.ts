@@ -364,6 +364,7 @@ export class AbortErrorHandler {
     error: Error;
     ctx: ToolExecutionContextImpl;
     completedCharge: { messageId: string | null; creditCost: number } | null;
+    openUncensoredSettled?: boolean;
     logger: EndpointLogger;
     threadId: string;
     isIncognito: boolean;
@@ -484,8 +485,11 @@ export class AbortErrorHandler {
           const providerTimedOut =
             streamAbort !== null && isProviderTimeoutAbort(streamAbort);
           const billsCutOffStep =
-            !providerTimedOut || ctx.stepHasAnswerText || cutOffImageCount > 0;
-          if (!billsCutOffStep) {
+            !params.openUncensoredSettled &&
+            (!providerTimedOut ||
+              ctx.stepHasAnswerText ||
+              cutOffImageCount > 0);
+          if (!billsCutOffStep && !params.openUncensoredSettled) {
             logger.info(
               "[AI Stream] Provider timed out before any answer text - cut-off step not billed",
               {

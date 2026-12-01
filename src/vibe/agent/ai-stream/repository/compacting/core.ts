@@ -18,12 +18,16 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ChatMessage } from "../../../chat/db";
-import type { ApiProvider } from "../../../models/models";
+import { ApiProvider } from "../../../models/models";
 import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
 } from "../../../shared/provider-job-id";
 import { type ChatModelId, getChatModelById } from "../../models";
+import {
+  type OpenUncensoredCharge,
+  takeOpenUncensoredCharge,
+} from "../../providers/openuncensored";
 import {
   type InlineThinkEvent,
   InlineThinkSplitter,
@@ -163,6 +167,30 @@ export async function runCompactingLLM(params: {
   const monotonicStartedAt = performance.now();
   const timeoutSignal = AbortSignal.timeout(COMPACTING_LLM_TIMEOUT_MS);
   const compactingSignal = AbortSignal.any([abortSignal, timeoutSignal]);
+  let wireSettlement: Promise<OpenUncensoredCharge | null> | undefined;
+  const settleWireCharge = (): Promise<OpenUncensoredCharge | null> => {
+    wireSettlement ??= (async (): Promise<OpenUncensoredCharge | null> => {
+      const charge = await takeOpenUncensoredCharge(
+        providerModel,
+        "compacting",
+      );
+      if (charge && charge.credits > 0) {
+        await ctx.dbWriter.deductAndEmitCredits({
+          user,
+          amount: charge.credits,
+          feature: `compacting-${model}`,
+          type: "model",
+          model,
+          apiProvider: ApiProvider.OPENUNCENSORED,
+          upstreamCost: charge.upstreamCost,
+          tokenUsage: charge.tokenUsage,
+          providerJob: charge.providerJob,
+        });
+      }
+      return charge;
+    })();
+    return wireSettlement;
+  };
 
   const withoutFinish = (): CompactingLLMOutcome => {
     let interruption: CompactingInterruption | null = null;
@@ -281,7 +309,9 @@ export async function runCompactingLLM(params: {
         // Full input + cached split: passing only the uncached count left
         // every cache-hit token of the compacting call unbilled.
         // Actual-cost models (OpenRouter) bill the call's real upstream cost.
+        const wireCharge = await settleWireCharge();
         const { credits: creditCost, upstreamCost } =
+          wireCharge ??
           TokenAccumulator.chargeSingleCall(
             modelConfig,
             {
@@ -313,6 +343,7 @@ export async function runCompactingLLM(params: {
           creditCost,
           upstreamCost,
           providerJob,
+          creditsAlreadyDeducted: wireCharge !== null,
         });
       }
 
@@ -333,6 +364,8 @@ export async function runCompactingLLM(params: {
     }
     const errorObj = error instanceof Error ? error : new Error(String(error));
     return { status: "exception", error: errorObj };
+  } finally {
+    await settleWireCharge();
   }
 
   if (!finishHandled) {
