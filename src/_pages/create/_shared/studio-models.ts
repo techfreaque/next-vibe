@@ -56,6 +56,10 @@ export async function studioModelLists(
     kinds.map((kind) => [kind, new Map()]),
   );
   for (const entry of listUserMediaModels(user, availability)) {
+    // Embeddings are API-only: the studio has no page for them.
+    if (entry.modality === "embedding") {
+      continue;
+    }
     const kind =
       entry.modality === "transcription" ? "transcribe" : entry.modality;
     const models = modelsByKind.get(kind);
