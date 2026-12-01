@@ -111,7 +111,12 @@ archive_app_logs() {
     ts="$(date -u +%Y%m%d-%H%M%S)"
     out="$LOG_ARCHIVE_DIR/app-${ts}.log"
     echo "Archiving outgoing app logs to ${out} ..."
-    docker logs "$APP_CONTAINER" > "$out" 2>&1 || echo "  (log archive: docker logs failed, continuing)"
+    {
+      printf '# archived_at=%s container=%s\n' "$(date -u +%FT%TZ)" "$APP_CONTAINER"
+      docker inspect --format '# started_at={{.State.StartedAt}} status={{.State.Status}} restart_count={{.RestartCount}} oom_killed={{.State.OOMKilled}} exit_code={{.State.ExitCode}} revision={{index .Config.Labels "org.opencontainers.image.revision"}}' "$APP_CONTAINER" \
+        || printf '# container state capture failed\n'
+      docker logs --timestamps "$APP_CONTAINER" || printf '# container log capture failed\n'
+    } > "$out" 2>&1 || echo "  (log archive: write failed, continuing)"
     gzip -f "$out" 2>/dev/null || true
     # Prune: keep only the newest LOG_ARCHIVE_KEEP archives.
     ls -1t "$LOG_ARCHIVE_DIR"/app-*.log.gz "$LOG_ARCHIVE_DIR"/app-*.log 2>/dev/null \
