@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import type { UsageProviderRequest } from "@/credits/db";
 
+import { isStreamAbort } from "../repository/core/constants";
 import { isJsonRecord } from "./openrouter/routing";
 import { readOpenUncensoredCostUsd } from "./shared/upstream-cost";
 
@@ -100,6 +101,36 @@ function decodeJson(text: string): JSONValue | undefined {
   }
 }
 
+function mergeUsageFields(
+  target: Record<string, JSONValue>,
+  source: Record<string, JSONValue>,
+  mergeDetails = true,
+): void {
+  for (const [field, value] of Object.entries(source)) {
+    if (
+      field === "__proto__" ||
+      value === null ||
+      (typeof value === "number" && !Number.isFinite(value))
+    ) {
+      continue;
+    }
+    if (
+      mergeDetails &&
+      (field === "prompt_tokens_details" ||
+        field === "completion_tokens_details")
+    ) {
+      if (isJsonRecord(value)) {
+        const previous = target[field];
+        const details = isJsonRecord(previous) ? { ...previous } : {};
+        mergeUsageFields(details, value, false);
+        target[field] = details;
+      }
+    } else {
+      target[field] = value;
+    }
+  }
+}
+
 export interface OpenUncensoredAttempt {
   headers: Headers;
   status: number | null;
@@ -113,6 +144,22 @@ export interface OpenUncensoredAttempt {
   estimatedInputTokens: number;
   pinnedHost: string | undefined;
   endedBy: UsageProviderRequest["endedBy"];
+  startedAt: number;
+  signal: AbortSignal | null | undefined;
+  abortReason?: string;
+  readErrorName?: string;
+}
+
+function readAbortReason(
+  signal: AbortSignal | null | undefined,
+): string | undefined {
+  const reason: Error | undefined = signal?.reason;
+  if (reason instanceof Error && isStreamAbort(reason)) {
+    return reason.reason;
+  }
+  return reason instanceof DOMException && reason.name === "TimeoutError"
+    ? "signal_timeout"
+    : undefined;
 }
 
 /** One model instance belongs to one inference scope. Drain snapshots once. */
@@ -128,6 +175,10 @@ export class OpenUncensoredAttempts {
     return this.attempts.splice(0).map((attempt) => ({
       ...attempt,
       usage: { ...attempt.usage },
+      abortReason:
+        attempt.endedBy === "settlement"
+          ? readAbortReason(attempt.signal)
+          : attempt.abortReason,
     }));
   }
 
@@ -152,6 +203,8 @@ export class OpenUncensoredAttempts {
           outputBytes: 0,
           toolOutput: false,
           endedBy: "settlement",
+          startedAt: Date.now(),
+          signal: init.signal,
         };
         this.attempts.push(attempt);
         const read = (payload: JSONValue | undefined): void => {
@@ -160,16 +213,7 @@ export class OpenUncensoredAttempts {
           }
           const { usage, ou, choices } = payload;
           if (isJsonRecord(usage)) {
-            for (const [field, value] of Object.entries(usage)) {
-              if (
-                field === "__proto__" ||
-                value === null ||
-                (typeof value === "number" && !Number.isFinite(value))
-              ) {
-                continue;
-              }
-              attempt.usage[field] = value;
-            }
+            mergeUsageFields(attempt.usage, usage);
           }
           if (isJsonRecord(ou)) {
             attempt.costUsd =
@@ -219,6 +263,9 @@ export class OpenUncensoredAttempts {
                 });
               } catch (error) {
                 attempt.endedBy = "body-error";
+                attempt.abortReason = readAbortReason(attempt.signal);
+                attempt.readErrorName =
+                  error instanceof Error ? error.name : undefined;
                 return Promise.reject(error);
               }
             }
@@ -254,7 +301,12 @@ export class OpenUncensoredAttempts {
                   }
                   if (done) {
                     readLines(`${decoder.decode()}\n`);
-                    attempt.endedBy = "body";
+                    if (attempt.endedBy === "settlement") {
+                      attempt.abortReason = readAbortReason(attempt.signal);
+                      attempt.endedBy = attempt.signal?.aborted
+                        ? "cancelled"
+                        : "body";
+                    }
                     controller.close();
                     return;
                   }
@@ -262,15 +314,21 @@ export class OpenUncensoredAttempts {
                   controller.enqueue(value);
                 } catch (error) {
                   if (!cancelled) {
-                    attempt.endedBy = "body-error";
+                    if (attempt.endedBy !== "body") {
+                      attempt.endedBy = "body-error";
+                      attempt.abortReason = readAbortReason(attempt.signal);
+                      attempt.readErrorName =
+                        error instanceof Error ? error.name : undefined;
+                    }
                     controller.error(error);
                   }
                 }
               },
               async cancel(reason): Promise<void> {
                 cancelled = true;
-                if (attempt.endedBy !== "body") {
+                if (attempt.endedBy === "settlement") {
                   attempt.endedBy = "cancelled";
+                  attempt.abortReason = readAbortReason(attempt.signal);
                 }
                 await reader.cancel(reason);
               },
@@ -283,6 +341,9 @@ export class OpenUncensoredAttempts {
           },
           (error) => {
             attempt.endedBy = "transport-error";
+            attempt.abortReason = readAbortReason(attempt.signal);
+            attempt.readErrorName =
+              error instanceof Error ? error.name : undefined;
             return Promise.reject(error);
           },
         );

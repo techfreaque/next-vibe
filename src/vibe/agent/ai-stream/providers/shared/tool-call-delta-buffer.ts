@@ -46,7 +46,7 @@ import { type JSONValue, wrapLanguageModel } from "ai";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
-import { isStreamAbort } from "../../repository/core/constants";
+import { AbortReason, isStreamAbort } from "../../repository/core/constants";
 import { providerErrorTranslationKey } from "../../repository/errors/provider-error-key";
 import {
   GARBLED_RETRY_MARKER_KEY,
@@ -392,6 +392,7 @@ export interface ToolCallBufferOptions {
   readonly provider: string;
   /** Serving host from a provider-specific response header. */
   readonly responseHost?: string;
+  readonly providerRequestId?: string;
   /** Read the serving host of a replacement response independently. */
   readonly readResponseHost?: (response: Response) => string | undefined;
   readonly logger: EndpointLogger;
@@ -457,8 +458,14 @@ async function* transformEvents(
   let lastIndex: number | null = null;
   let host: string | null = null;
   let responseHost = opts.responseHost;
+  let providerRequestId = opts.providerRequestId;
   let firstFailure:
-    | { kind: string; host: string | null; elapsedMs: number }
+    | {
+        kind: string;
+        host: string | null;
+        elapsedMs: number;
+        providerRequestId?: string;
+      }
     | undefined;
   let model: string | null = null;
   let template: Chunk | null = null;
@@ -641,8 +648,16 @@ async function* transformEvents(
           !retried &&
           !upstreamAborted &&
           (!visibleForwarded || retry.replaceVisible);
-        (canRetry ? opts.logger.info : opts.logger.warn).bind(opts.logger)(
-          `[${opts.provider}] Upstream response body read failed`,
+        const userCancelled =
+          upstreamAborted &&
+          next.name === "AbortError" &&
+          abortReason === AbortReason.USER_CANCELLED;
+        (canRetry || userCancelled ? opts.logger.info : opts.logger.warn).bind(
+          opts.logger,
+        )(
+          userCancelled
+            ? `[${opts.provider}] User cancelled upstream response body read`
+            : `[${opts.provider}] Upstream response body read failed`,
           {
             model,
             host,
@@ -655,6 +670,7 @@ async function* transformEvents(
             retryBlockedBy: noRetryReason(),
             attemptElapsedMs: Math.round(performance.now() - openedAt),
             responseHost,
+            providerRequestId,
             firstFailure,
             streamFailureEvidence: {
               enabled: retry !== undefined,
@@ -672,6 +688,7 @@ async function* transformEvents(
           kind: "body-read",
           host: responseHost ?? host,
           elapsedMs: Math.round(performance.now() - openedAt),
+          providerRequestId,
         };
         const response = await retry
           .resend(host)
@@ -691,6 +708,7 @@ async function* transformEvents(
         pending = new Map();
         lastIndex = null;
         responseHost = opts.readResponseHost?.(response);
+        providerRequestId = readResponseRequestId(response);
         host = null;
         source = readSseEvents(response.body);
         openedAt = performance.now();
@@ -792,9 +810,14 @@ async function* transformEvents(
         if (canRetry && retry) {
           retried = true;
           firstFailure = {
-            kind: malformed ? "malformed-tool-call" : busy ? "busy" : "context-overflow",
+            kind: malformed
+              ? "malformed-tool-call"
+              : busy
+                ? "busy"
+                : "context-overflow",
             host: responseHost ?? host,
             elapsedMs: Math.round(performance.now() - openedAt),
+            providerRequestId,
           };
           if (busy) {
             await new Promise((resolve) => {
@@ -809,6 +832,7 @@ async function* transformEvents(
             lastIndex = null;
             await source.return(undefined);
             responseHost = opts.readResponseHost?.(response);
+            providerRequestId = readResponseRequestId(response);
             host = null;
             source = readSseEvents(response.body);
             openedAt = performance.now();
@@ -913,6 +937,11 @@ function argumentKeys(text: string): string[] {
   }
 }
 
+function readResponseRequestId(response: Response): string | undefined {
+  const id = response.headers.get("x-request-id");
+  return id && /^[a-z0-9_.:-]{1,128}$/i.test(id) ? id : undefined;
+}
+
 /**
  * Apply {@link bufferToolCallDeltas} to a streamed chat-completion response.
  * Errors, JSON bodies and non-SSE responses pass through untouched.
@@ -929,9 +958,15 @@ export function withBufferedToolCalls(
   ) {
     return response;
   }
-  return new Response(bufferToolCallDeltas(response.body, opts), {
-    status: response.status,
-    statusText: response.statusText,
-    headers: response.headers,
-  });
+  return new Response(
+    bufferToolCallDeltas(response.body, {
+      ...opts,
+      providerRequestId: readResponseRequestId(response),
+    }),
+    {
+      status: response.status,
+      statusText: response.statusText,
+      headers: response.headers,
+    },
+  );
 }

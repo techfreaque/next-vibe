@@ -1,10 +1,11 @@
 import { generateText, streamText } from "ai";
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider, upstreamCostToCredits } from "../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../models";
+import { AbortReason, StreamAbortError } from "../repository/core/constants";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
 import {
   createOpenUncensored,
@@ -103,8 +104,8 @@ describe("OpenUncensored attempt settlement", () => {
   const prompt = "Saved fixture for request accounting";
   const finished = [
     'data: {"choices":[{"index":0,"delta":{"content":"hi"},"finish_reason":"stop"}]}',
-    'data: {"choices":[],"usage":{"prompt_tokens":12,"prompt_tokens_details":{"cached_tokens":4}}}',
-    'data: {"choices":[],"usage":{"completion_tokens":3}}',
+    'data: {"choices":[],"usage":{"prompt_tokens":12,"prompt_tokens_details":{"cached_tokens":4},"completion_tokens_details":{"reasoning_tokens":2}}}',
+    'data: {"choices":[],"usage":{"completion_tokens":3,"prompt_tokens_details":{"cache_write_tokens":1,"cached_tokens":null},"completion_tokens_details":{"reasoning_tokens":null}}}',
     "data: [DONE]",
   ];
 
@@ -145,6 +146,18 @@ describe("OpenUncensored attempt settlement", () => {
     expect(charge?.upstreamCost.upstreamCostUsd).toBeCloseTo(measured, 12);
     expect(charge?.upstreamCost.fallbackCostUsd).toBeGreaterThan(0);
     expect(charge?.tokenUsage.cachedInputTokens).toBe(4);
+    expect(charge?.upstreamCost.providerRequests?.[1]).toMatchObject({
+      tokens: {
+        input: 12,
+        output: 3,
+        reasoning: 2,
+        cacheRead: 4,
+        cacheWrite: 1,
+        estimatedInput: false,
+        estimatedOutput: false,
+      },
+      tariff: { input: 0.39, output: 1.32, cacheRead: 0.15, cacheWrite: 0.39 },
+    });
     expect(charge?.credits).toBe(
       upstreamCostToCredits(
         measured + (charge?.upstreamCost.fallbackCostUsd ?? 0),
@@ -157,18 +170,23 @@ describe("OpenUncensored attempt settlement", () => {
 
   it("estimates the prompt when an accepted request is cancelled before output", async () => {
     const abort = new AbortController();
+    const info = mock<typeof logger.info>(() => undefined);
+    const warn = mock<typeof logger.warn>(() => undefined);
     const model = createOpenUncensored(
-      logger,
+      { ...logger, info, warn },
       fakeFetch((url) =>
         url.includes("/models/")
           ? catalog()
           : new Response(
               new ReadableStream<Uint8Array>({
                 start(controller): void {
+                  const failure = new DOMException("Aborted", "AbortError");
                   abort.signal.addEventListener(
                     "abort",
-                    () => controller.close(),
-                    { once: true },
+                    () => controller.error(failure),
+                    {
+                      once: true,
+                    },
                   );
                 },
               }),
@@ -187,13 +205,59 @@ describe("OpenUncensored attempt settlement", () => {
       prompt: [{ role: "user", content: [{ type: "text", text: prompt }] }],
       abortSignal: abort.signal,
     });
-    abort.abort();
-    await result.stream.cancel();
+    abort.abort(new StreamAbortError(AbortReason.USER_CANCELLED));
+    await result.stream.cancel().catch(() => undefined);
 
     const charge = await takeOpenUncensoredCharge(model, "chat-turn");
     expect(charge?.providerJob.providerJobId).toBe("req_cancelled");
     expect(charge?.upstreamCost.billingBasis).toBe("token_price");
     expect(charge?.upstreamCost.fallbackCostUsd).toBeGreaterThan(0);
+    expect(charge?.upstreamCost.providerRequests?.[0]).toMatchObject({
+      abortReason: AbortReason.USER_CANCELLED,
+      billingBasis: "estimate",
+      tokens: { estimatedInput: true, estimatedOutput: true },
+    });
+    expect(info).toHaveBeenCalledWith(
+      "[OpenUncensored] User-cancelled chat attempt billed from estimated usage",
+      expect.objectContaining({ requestId: "req_cancelled" }),
+    );
+    expect(warn).not.toHaveBeenCalledWith(
+      "[OpenUncensored] Chat attempt billed from estimated usage or tariff",
+      expect.anything(),
+    );
+  });
+
+  it("uses the reasoning count as a floor when the observed completion total is too small", async () => {
+    const model = createOpenUncensored(
+      logger,
+      fakeFetch((url) =>
+        url.includes("/models/")
+          ? catalog()
+          : sse("req_reasoning", [
+              'data: {"choices":[{"index":0,"delta":{"content":"hi"},"finish_reason":"stop"}]}',
+              'data: {"choices":[],"usage":{"prompt_tokens":200000,"completion_tokens":2,"total_tokens":200002,"completion_tokens_details":{"reasoning_tokens":8000}}}',
+              "data: [DONE]",
+            ]),
+      ),
+      undefined,
+      BILLING_ROUTE,
+    ).chat("glm-5.3-uncensored");
+
+    expect(await streamText({ model, prompt }).text).toBe("hi");
+    const charge = await takeOpenUncensoredCharge(model, "chat-turn");
+    expect(charge?.upstreamCost.fallbackCostUsd).toBeCloseTo(
+      (200_000 * 0.39 + 8_000 * 1.32) / 1_000_000,
+      12,
+    );
+    expect(charge?.upstreamCost.providerRequests?.[0]).toMatchObject({
+      billingBasis: "estimate",
+      tokens: {
+        input: 200_000,
+        output: 8_000,
+        reasoning: 8_000,
+        estimatedOutput: true,
+      },
+    });
   });
 
   it("records the request replaced by the first-token timeout guard", async () => {
@@ -276,5 +340,62 @@ describe("OpenUncensored attempt settlement", () => {
     expect(charge?.upstreamCost.upstreamCostUsd).toBe(0.012);
     expect(charge?.upstreamCost.fallbackCostUsd).toBe(0);
     expect(charge?.credits).toBe(upstreamCostToCredits(0.012));
+  });
+
+  it("reports a transport failure before headers with no evidence to debit", async () => {
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const model = createOpenUncensored(
+      { ...logger, warn },
+      Object.assign(() => Promise.reject(new TypeError("fetch failed")), {
+        preconnect: fetch.preconnect,
+      }),
+      undefined,
+      BILLING_ROUTE,
+    ).chat("glm-5.3-uncensored");
+
+    await expect(
+      generateText({ model, prompt, maxRetries: 0 }),
+    ).rejects.toBeDefined();
+    const charge = await takeOpenUncensoredCharge(model, "v1");
+    expect(charge?.requestCount).toBe(1);
+    expect(charge?.credits).toBe(0);
+    expect(charge?.upstreamCost.providerRequests).toMatchObject([
+      {
+        endedBy: "transport-error",
+        readErrorName: "TypeError",
+        billingBasis: "no-charge-evidence",
+      },
+    ]);
+    expect(warn).toHaveBeenCalledWith(
+      "[OpenUncensored] Chat attempt has no charge evidence",
+      expect.objectContaining({ status: null, readErrorName: "TypeError" }),
+    );
+  });
+
+  it("keeps a failed attempt separate from a later cancellation on the same signal", async () => {
+    const abort = new AbortController();
+    const attempts = new OpenUncensoredAttempts();
+    const fetchImpl = attempts.wrap(
+      fakeFetch(
+        () =>
+          new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller): void {
+                controller.error(new TypeError("terminated"));
+              },
+            }),
+            { headers: { "content-type": "text/event-stream" } },
+          ),
+      ),
+    );
+    const response = await fetchImpl("https://example.test/stream", {
+      method: "POST",
+      signal: abort.signal,
+    });
+    await expect(response.text()).rejects.toBeDefined();
+    abort.abort(new StreamAbortError(AbortReason.USER_CANCELLED));
+    const [receipt] = attempts.take();
+    expect(receipt?.endedBy).toBe("body-error");
+    expect(receipt?.abortReason).toBeUndefined();
   });
 });

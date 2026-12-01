@@ -157,6 +157,29 @@ export interface UsageProviderRequest {
     | "transport-error"
     | "settlement";
   toolOutput: boolean;
+  abortReason?: string;
+  readErrorName?: string;
+  upstreamModel?: string;
+  startedAt?: number;
+  /** Tokens and USD-per-million rates used to price this attempt. */
+  tokens?: {
+    input: number;
+    output: number;
+    reportedInput: number | null;
+    reportedOutput: number | null;
+    reportedTotal: number | null;
+    reasoning: number | null;
+    cacheRead: number;
+    cacheWrite: number;
+    estimatedInput: boolean;
+    estimatedOutput: boolean;
+  };
+  tariff?: {
+    input: number;
+    output: number;
+    cacheRead: number;
+    cacheWrite: number;
+  };
 }
 
 /** Upstream cost of a model-usage charge, stored for finance reconciliation. */

@@ -24,6 +24,7 @@ import {
   TypeValidationError,
 } from "@ai-sdk/provider";
 import { safeParseJSON } from "@ai-sdk/provider-utils";
+import type { JSONValue } from "ai";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -48,6 +49,7 @@ import {
   upstreamCostToCredits,
 } from "../../models/models";
 import { mergeProviderJobIds } from "../../shared/provider-job-id";
+import { AbortReason } from "../repository/core/constants";
 import { readCacheUsage } from "../repository/loop/token-accumulator";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
 import { applyClientCache, isJsonRecord } from "./openrouter/routing";
@@ -236,6 +238,12 @@ function readBillableUsage(
   };
 }
 
+function wireTokenCount(value: JSONValue | undefined): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0
+    ? value
+    : undefined;
+}
+
 function streamErrorKind(
   error: Extract<StreamPart, { type: "error" }>["error"],
 ): "read-timeout" | "eof-before-finish" | "invalid-chunk" | "error-part" {
@@ -356,19 +364,34 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
   ): Promise<
     UsageCacheTokens & { receipt: UsageProviderRequest; host: string | null }
   > {
-    const { headers, usage, status, requestId, costUsd, endedBy } = attempt;
+    const { headers, usage, status, requestId, costUsd, endedBy, abortReason } =
+      attempt;
     const model = headers.get("x-ou-model")?.trim() || this.modelId;
     const host = readResponseHost(headers) ?? null;
-    const rawInput = usage.prompt_tokens;
-    const rawOutput = usage.completion_tokens;
-    const rawTotal = usage.total_tokens;
-    const observedInput = typeof rawInput === "number" && rawInput > 0;
-    const observedOutput = typeof rawOutput === "number" && rawOutput >= 0;
-    const usagePresent = observedInput || (observedOutput && rawOutput > 0);
+    const upstreamModel = headers.get("x-ou-upstream-model")?.trim() ?? "";
+    const readErrorName = attempt.readErrorName ?? "";
+    const rawInput = wireTokenCount(usage.prompt_tokens);
+    const rawOutput = wireTokenCount(usage.completion_tokens);
+    const rawTotal = wireTokenCount(usage.total_tokens);
+    const outputDetails = isJsonRecord(usage.completion_tokens_details)
+      ? usage.completion_tokens_details
+      : undefined;
+    const reasoningTokens = wireTokenCount(outputDetails?.reasoning_tokens);
+    const usagePresent = [rawInput, rawOutput, rawTotal, reasoningTokens].some(
+      (count) => (count ?? 0) > 0,
+    );
     const receiptBase = {
       id: requestId,
       status,
       endedBy,
+      ...(abortReason ? { abortReason } : {}),
+      ...(/^[a-z][a-z0-9_.-]{0,63}$/i.test(readErrorName)
+        ? { readErrorName }
+        : {}),
+      ...(/^[a-z0-9_./:-]{1,160}$/i.test(upstreamModel)
+        ? { upstreamModel }
+        : {}),
+      startedAt: attempt.startedAt,
       toolOutput: attempt.toolOutput,
       attempt: attempt.attempt,
     };
@@ -379,6 +402,10 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       requestId,
       status,
       endedBy,
+      abortReason,
+      upstreamModel: receiptBase.upstreamModel,
+      readErrorName: receiptBase.readErrorName,
+      startedAt: attempt.startedAt,
       toolOutput: attempt.toolOutput,
       attempt: attempt.attempt,
     };
@@ -387,10 +414,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       costUsd === null &&
       !usagePresent
     ) {
-      this.logger.info(
-        "[OpenUncensored] Chat attempt has no charge evidence",
-        evidence,
-      );
+      const log =
+        status === null && abortReason !== AbortReason.USER_CANCELLED
+          ? this.logger.warn.bind(this.logger)
+          : this.logger.info.bind(this.logger);
+      log("[OpenUncensored] Chat attempt has no charge evidence", evidence);
       return {
         receipt: {
           ...receiptBase,
@@ -404,40 +432,43 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       };
     }
 
+    const derivedInput =
+      rawTotal !== undefined && rawOutput !== undefined && rawTotal > rawOutput
+        ? rawTotal - rawOutput
+        : undefined;
+    const observedInput =
+      rawInput === undefined || rawInput === 0 ? derivedInput : rawInput;
+    const estimatedInput =
+      observedInput === undefined || attempt.usageEstimated;
+    const inputTokens = estimatedInput
+      ? Math.max(attempt.estimatedInputTokens, observedInput ?? 0)
+      : observedInput;
     const outputEstimate = Math.ceil(attempt.outputBytes / 3);
     const derivedOutput =
-      observedInput && typeof rawTotal === "number"
-        ? Math.max(0, rawTotal - rawInput)
-        : 0;
-    const inputTokens =
-      observedInput && !attempt.usageEstimated
-        ? rawInput
-        : Math.max(attempt.estimatedInputTokens, observedInput ? rawInput : 0);
-    const outputMissing =
-      !observedOutput || (rawOutput === 0 && outputEstimate > 0);
-    const outputTokens =
-      outputMissing || attempt.usageEstimated
-        ? Math.max(
-            outputEstimate,
-            derivedOutput,
-            observedOutput ? rawOutput : 0,
-          )
-        : Math.max(rawOutput, derivedOutput);
-    const usageEstimated =
+      observedInput !== undefined &&
+      rawTotal !== undefined &&
+      rawTotal >= observedInput
+        ? rawTotal - observedInput
+        : undefined;
+    const observedOutput = Math.max(rawOutput ?? 0, derivedOutput ?? 0);
+    const estimatedOutput =
       attempt.usageEstimated ||
-      !observedInput ||
-      outputMissing ||
-      (observedOutput && derivedOutput > rawOutput);
+      (rawOutput === undefined && derivedOutput === undefined) ||
+      (rawOutput !== undefined && observedOutput > rawOutput) ||
+      observedOutput < (reasoningTokens ?? 0) ||
+      (observedOutput === 0 && outputEstimate > 0);
+    const outputTokens = estimatedOutput
+      ? Math.max(observedOutput, reasoningTokens ?? 0, outputEstimate)
+      : observedOutput;
+    const usageEstimated = estimatedInput || estimatedOutput;
     const cache = readCacheUsage({ raw: usage });
-    const cachedInputTokens =
-      observedInput && !attempt.usageEstimated
-        ? Math.min(inputTokens, cache.cachedInputTokens)
-        : 0;
+    const cachedInputTokens = !estimatedInput
+      ? Math.min(inputTokens, cache.cachedInputTokens)
+      : 0;
     const cacheWriteTokens = Math.min(
       inputTokens - cachedInputTokens,
       cache.cacheWriteTokens,
     );
-    const upstreamModel = headers.get("x-ou-upstream-model")?.trim();
     const quoted = await this.pricedStreamHost;
     const pinnedRates =
       quoted &&
@@ -452,7 +483,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         : undefined;
     const lookup =
       costUsd === null && !pinnedRates && host
-        ? await this.getHostPrice(model, host, upstreamModel)
+        ? await this.getHostPrice(model, host, upstreamModel || undefined)
         : undefined;
     const rates = pinnedRates ?? lookup?.rates;
     const resolvedHost = rates?.name ?? host;
@@ -471,10 +502,16 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         outputTokens,
         cachedInputTokens,
         cacheWriteTokens,
+        0,
+        0,
+        attempt.startedAt,
+        !estimatedInput,
       );
-    const log = estimated
-      ? this.logger.warn.bind(this.logger)
-      : this.logger.info.bind(this.logger);
+    const cancelledByUser = abortReason === AbortReason.USER_CANCELLED;
+    const log =
+      estimated && !(cancelledByUser && rates)
+        ? this.logger.warn.bind(this.logger)
+        : this.logger.info.bind(this.logger);
     const billingBasis =
       costUsd !== null
         ? "reported-cost"
@@ -483,7 +520,9 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
           : "host-tariff";
     log(
       estimated
-        ? "[OpenUncensored] Chat attempt billed from estimated usage or tariff"
+        ? cancelledByUser && rates
+          ? "[OpenUncensored] User-cancelled chat attempt billed from estimated usage"
+          : "[OpenUncensored] Chat attempt billed from estimated usage or tariff"
         : "[OpenUncensored] Chat attempt measured",
       {
         ...evidence,
@@ -492,6 +531,12 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         outputTokens,
         cachedInputTokens,
         cacheWriteTokens,
+        reasoningTokens,
+        estimatedInput,
+        estimatedOutput,
+        reportedInputTokens: rawInput,
+        reportedOutputTokens: rawOutput,
+        reportedTotalTokens: rawTotal,
         upstreamCostUsd: usd,
         billingBasis,
         hostPriceStatus: rates ? "found" : (lookup?.status ?? null),
@@ -499,7 +544,32 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       },
     );
     return {
-      receipt: { ...receiptBase, host: resolvedHost, usd, billingBasis },
+      receipt: {
+        ...receiptBase,
+        host: resolvedHost,
+        usd,
+        billingBasis,
+        tokens: {
+          input: inputTokens,
+          output: outputTokens,
+          reportedInput: rawInput ?? null,
+          reportedOutput: rawOutput ?? null,
+          reportedTotal: rawTotal ?? null,
+          reasoning: reasoningTokens ?? null,
+          cacheRead: cachedInputTokens,
+          cacheWrite: cacheWriteTokens,
+          estimatedInput,
+          estimatedOutput,
+        },
+        ...(rates && {
+          tariff: {
+            input: rates.input,
+            output: rates.output,
+            cacheRead: rates.cacheRead ?? rates.input,
+            cacheWrite: rates.input,
+          },
+        }),
+      },
       host: resolvedHost,
       cachedInputTokens,
       cacheWriteTokens,
@@ -1034,6 +1104,7 @@ export function createOpenUncensored(
             // eslint-disable-next-line i18next/no-literal-string
             Authorization: `Bearer ${agentEnv.OPENUNCENSORED_API_KEY}`,
             "X-OU-Strategy": OPENUNCENSORED_STRATEGY,
+            "X-Title": "unbottled.ai",
           }),
           includeUsage: true,
           metadataExtractor: costExtractor,

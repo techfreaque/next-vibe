@@ -497,53 +497,71 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(textAfterMarker).toBe("Full answer.");
   });
 
-  it("reports the caller's abort reason when the upstream body read fails", async () => {
-    const abort = new AbortController();
-    const failure = new DOMException("The operation was aborted", "AbortError");
-    const warn = mock<typeof logger.warn>(() => undefined);
-    const resend = mock(async () => sse([text("Unexpected retry.")]));
-    const upstream = new Response(
-      new ReadableStream<Uint8Array>({
-        start(controller): void {
-          controller.enqueue(encoder.encode(text("Partial answer.")));
-          abort.signal.addEventListener(
-            "abort",
-            () => controller.error(failure),
-            {
-              once: true,
-            },
-          );
+  it.each([
+    [AbortReason.USER_CANCELLED, true],
+    [AbortReason.PROVIDER_STALL_TIMEOUT, false],
+  ])(
+    "attributes an aborted body read to %s",
+    async (abortReason, userCancelled) => {
+      const abort = new AbortController();
+      const failure = new DOMException(
+        "The operation was aborted",
+        "AbortError",
+      );
+      const warn = mock<typeof logger.warn>(() => undefined);
+      const info = mock<typeof logger.info>(() => undefined);
+      const resend = mock(async () => sse([text("Unexpected retry.")]));
+      const upstream = new Response(
+        new ReadableStream<Uint8Array>({
+          start(controller): void {
+            controller.enqueue(encoder.encode(text("Partial answer.")));
+            abort.signal.addEventListener(
+              "abort",
+              () => controller.error(failure),
+              {
+                once: true,
+              },
+            );
+          },
+        }),
+        {
+          headers: {
+            "content-type": "text/event-stream",
+            "x-request-id": "req_partial",
+          },
         },
-      }),
-      { headers: { "content-type": "text/event-stream" } },
-    );
-    const buffered = withBufferedToolCalls(upstream, {
-      provider: "NanoGPT",
-      logger: { ...logger, warn },
-      retry: { resend, replaceVisible: true, signal: abort.signal },
-    });
-    const reader = buffered.body?.getReader();
-    expect(await reader?.read()).toEqual({
-      value: encoder.encode(text("Partial answer.")),
-      done: false,
-    });
-    abort.abort(new StreamAbortError(AbortReason.USER_CANCELLED));
-    await expect(reader?.read()).rejects.toBe(failure);
-    expect(resend).not.toHaveBeenCalled();
-    expect(warn).toHaveBeenCalledWith(
-      "[NanoGPT] Upstream response body read failed",
-      expect.objectContaining({
-        visibleForwarded: true,
-        retrying: false,
-        streamFailureEvidence: {
-          enabled: true,
-          upstreamAborted: true,
-          abortReason: AbortReason.USER_CANCELLED,
-          mayReplaceVisible: true,
-        },
-      }),
-    );
-  });
+      );
+      const buffered = withBufferedToolCalls(upstream, {
+        provider: "OpenUncensored",
+        logger: { ...logger, info, warn },
+        retry: { resend, replaceVisible: true, signal: abort.signal },
+      });
+      const reader = buffered.body?.getReader();
+      expect(await reader?.read()).toEqual({
+        value: encoder.encode(text("Partial answer.")),
+        done: false,
+      });
+      abort.abort(new StreamAbortError(abortReason));
+      await expect(reader?.read()).rejects.toBe(failure);
+      expect(resend).not.toHaveBeenCalled();
+      expect(userCancelled ? info : warn).toHaveBeenCalledWith(
+        userCancelled
+          ? "[OpenUncensored] User cancelled upstream response body read"
+          : "[OpenUncensored] Upstream response body read failed",
+        expect.objectContaining({
+          providerRequestId: "req_partial",
+          visibleForwarded: true,
+          retrying: false,
+          streamFailureEvidence: {
+            enabled: true,
+            upstreamAborted: true,
+            abortReason,
+            mayReplaceVisible: true,
+          },
+        }),
+      );
+    },
+  );
 
   it("reports the original and replacement hosts when the retry also fails", async () => {
     const first = new Response(
