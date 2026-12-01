@@ -17,13 +17,23 @@
 
 import "server-only";
 
-import { Socket } from "node:net";
+import { Socket, type SocketConnectOpts } from "node:net";
 
 import Imap from "imap";
 
 export function createImap(config: Imap.Config): Imap {
   const socket = new Socket();
-  const options = { ...config, socket };
+  // Bun 1.3.14 can throw from a pending address-attempt timer after a
+  // refused connection (oven-sh/bun#25633). node-imap calls connect with
+  // an options object. Scope the workaround to its socket.
+  const connect = socket.connect.bind(socket);
+  const imapSocket = typeof Bun === "undefined"
+    ? socket
+    : Object.assign(socket, {
+        connect: (options: SocketConnectOpts): Socket =>
+          connect({ ...options, autoSelectFamily: false }),
+      });
+  const options = { ...config, socket: imapSocket };
   const imap = new Imap(options);
   let forwarded = false;
   socket.on("error", (error: Error) => {

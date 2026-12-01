@@ -1,4 +1,7 @@
-import { describe, expect, it } from "bun:test";
+import { Socket } from "node:net";
+import { setTimeout as delay } from "node:timers/promises";
+
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { createImap } from "./safe-imap";
 
@@ -28,6 +31,19 @@ describe("createImap", () => {
   it("reports a refused connection and survives the late connect timeout", async () => {
     expect(await firstError("127.0.0.1")).toContain("ECONNREFUSED");
     // node-imap's own connect timer fires after this; it must not throw.
-    await new Promise((resolve) => setTimeout(resolve, 800));
+    await delay(800);
+  });
+
+  it("uses a single address attempt on Bun when an IMAP hostname refuses the connection", async () => {
+    const connect = spyOn(Socket.prototype, "connect");
+    try {
+      expect(await firstError("localhost")).toContain("ECONNREFUSED");
+      expect(connect.mock.calls).toContainEqual([
+        expect.objectContaining({ host: "localhost", autoSelectFamily: false }),
+      ]);
+      await delay(800);
+    } finally {
+      connect.mockRestore();
+    }
   });
 });
