@@ -689,9 +689,6 @@ export function generateSchemaForUsage<F, Usage extends FieldUsage>(
 
   const typedField = field as F & FieldWithType;
 
-  // Create a reference z.never() type for comparison - ensures runtime correctness
-  const neverType = z.never()._def.type;
-
   // Widget-only fields have no schema and are skipped during schema generation
   if (typedField.schemaType === "widget") {
     return z.never() as InferSchemaFromField<F, Usage>;
@@ -797,8 +794,7 @@ export function generateSchemaForUsage<F, Usage extends FieldUsage>(
           userRoles,
           platform,
         );
-        // Check if schema is z.never() by comparing type to actual z.never() instance
-        if (childSchema._def.type !== neverType) {
+        if (childSchema._def.type !== "never") {
           shape[key] = childSchema;
         }
       }
@@ -879,7 +875,7 @@ export function generateSchemaForUsage<F, Usage extends FieldUsage>(
           userRoles,
           platform,
         );
-        if (childSchema._def.type !== neverType) {
+        if (childSchema._def.type !== "never") {
           shape[key] = childSchema;
         }
       }
@@ -921,7 +917,7 @@ export function generateSchemaForUsage<F, Usage extends FieldUsage>(
       );
 
       // Skip variants that don't match the usage
-      if (variantSchema._def.type === neverType) {
+      if (variantSchema._def.type === "never") {
         continue;
       }
 
@@ -974,8 +970,7 @@ export function generateSchemaForUsage<F, Usage extends FieldUsage>(
           userRoles,
           platform,
         );
-        // Check if schema is z.never() using _def.type check
-        if (childSchema._def.type === neverType) {
+        if (childSchema._def.type === "never") {
           return z.never() as InferSchemaFromField<F, Usage>;
         }
       }
@@ -1014,8 +1009,7 @@ export function generateSchemaForUsage<F, Usage extends FieldUsage>(
           userRoles,
           platform,
         ) as z.ZodTypeAny;
-        // Check if schema is z.never() using _def.type check
-        if (childSchema._def.type === neverType) {
+        if (childSchema._def.type === "never") {
           return z.never() as InferSchemaFromField<F, Usage>;
         }
       }
