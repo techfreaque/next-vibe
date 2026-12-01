@@ -7,17 +7,14 @@
  * client's 15s safety timeout (and a tool call possibly ran 31s after cancel).
  */
 
+import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  AbortReason,
-  isStreamAbort,
-} from "../repository/core/constants";
+import { AbortReason, isStreamAbort } from "../repository/core/constants";
 import {
   type LocalStreamRun,
   LocalStreamRuns,
@@ -136,22 +133,22 @@ describe("LocalStreamRuns.register", () => {
   });
 });
 
-describe("decideIncognitoReap", () => {
-  const makeRun = (registeredAt: number, aborted: boolean): LocalStreamRun => {
-    const controller = new AbortController();
-    if (aborted) {
-      controller.abort();
-    }
-    return {
-      threadId: "t",
-      runId: "r",
-      ownerKey: LEAD_ID,
-      rootFolderId: DefaultFolderId.INCOGNITO,
-      registeredAt,
-      controller,
-    };
+const makeRun = (registeredAt: number, aborted: boolean): LocalStreamRun => {
+  const controller = new AbortController();
+  if (aborted) {
+    controller.abort();
+  }
+  return {
+    threadId: "t",
+    runId: "r",
+    ownerKey: LEAD_ID,
+    rootFolderId: DefaultFolderId.INCOGNITO,
+    registeredAt,
+    controller,
   };
+};
 
+describe("decideIncognitoReap", () => {
   it("finalized: the cancelled run deregistered", () => {
     const run = makeRun(1, true);
     expect(
@@ -234,20 +231,37 @@ describe("cancelRowlessStream", () => {
     registerRun(threadId);
     let emitted = 0;
 
-    cancelRowlessStream({
-      threadId,
-      user: publicUser,
-      logger,
-      emitFinished: () => {
-        emitted += 1;
-      },
-      deliver: noopDeliver,
-      reapDelayMs: 20,
-    });
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    try {
+      cancelRowlessStream({
+        threadId,
+        user: publicUser,
+        logger,
+        emitFinished: () => {
+          emitted += 1;
+        },
+        deliver: noopDeliver,
+        reapDelayMs: 20,
+      });
 
-    expect(emitted).toBe(0);
-    await sleep(60);
-    expect(emitted).toBe(1);
+      expect(emitted).toBe(0);
+      await sleep(60);
+      expect(emitted).toBe(1);
+      expect(warn).toHaveBeenCalledWith(
+        "[Cancel] Rowless run did not finalize after cancel - emitting stream-finished",
+        expect.objectContaining({
+          registeredAtCancel: true,
+          streamFailureEvidence: expect.objectContaining({
+            abortedNow: true,
+            signalAbortedAtReap: true,
+            registeredAgeAtCancelMs: expect.any(Number),
+            registeredAfterCancel: false,
+          }),
+        }),
+      );
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it("uses the registered folder for a pending stored run that stopped after cancel", async () => {
@@ -268,7 +282,11 @@ describe("cancelRowlessStream", () => {
 
   it("keeps a different owner's registered run and channel private", async () => {
     const threadId = crypto.randomUUID();
-    const { controller } = registerRun(threadId, DefaultFolderId.PRIVATE, "other");
+    const { controller } = registerRun(
+      threadId,
+      DefaultFolderId.PRIVATE,
+      "other",
+    );
     const folders: DefaultFolderId[] = [];
     cancelRowlessStream({
       threadId,

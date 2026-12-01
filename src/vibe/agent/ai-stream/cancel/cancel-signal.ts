@@ -140,6 +140,16 @@ export function cancelRowlessStream(params: {
             runId: owned?.runId ?? null,
             rootFolderId,
             registeredAtCancel: local.run !== null,
+            streamFailureEvidence: {
+              abortedNow: local.abortedNow,
+              signalAbortedAtReap: owned?.controller.signal.aborted ?? null,
+              registeredAgeAtCancelMs: local.run
+                ? Math.max(0, cancelledAt - local.run.registeredAt)
+                : null,
+              registeredAfterCancel: owned
+                ? owned !== local.run && owned.registeredAt >= cancelledAt
+                : null,
+            },
             elapsedMs: Date.now() - cancelledAt,
             reapDelayMs,
           },
