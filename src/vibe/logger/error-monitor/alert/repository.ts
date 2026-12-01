@@ -142,35 +142,45 @@ export async function checkErrorLogAlert(
       await import("@/credits/anti-farming/burst-alert-mail");
     const { EmailSendingRepository } =
       await import("@/messenger/providers/email/smtp-client/email-sending/repository");
-    const result = await EmailSendingRepository.sendEmail(
-      {
-        jsx: BurstAlertMail({ subject, body }),
-        subject,
-        text: body,
-        toEmail: ALERT_RECIPIENTS.join(", "),
-        toName: "",
-        locale: defaultLocale,
-        campaignType: CampaignType.SYSTEM,
-        skipRateLimitCheck: true,
-        singleAttempt: { fromEmail: ALERT_SENDER },
-      },
-      logger,
-      defaultLocale,
-    );
-    if (!result.success) {
-      logger.error("Error log alert mail failed", { error: result.message });
-      // A missing account is reported before SMTP submission. Let the next
-      // check retry if the account configuration has recovered.
-      if (result.errorType === ErrorResponseTypes.NOT_FOUND) {
-        await db
-          .delete(errorLogAlertState)
-          .where(
-            and(
-              eq(errorLogAlertState.id, ALERT_ID),
-              eq(errorLogAlertState.lastAttemptAt, now),
-            ),
-          );
+    let missingAccounts = 0;
+    for (const [recipientIndex, toEmail] of ALERT_RECIPIENTS.entries()) {
+      const result = await EmailSendingRepository.sendEmail(
+        {
+          jsx: BurstAlertMail({ subject, body }),
+          subject,
+          text: body,
+          toEmail,
+          toName: "",
+          locale: defaultLocale,
+          campaignType: CampaignType.SYSTEM,
+          skipRateLimitCheck: true,
+          singleAttempt: { fromEmail: ALERT_SENDER },
+        },
+        logger,
+        defaultLocale,
+      );
+      if (!result.success) {
+        logger.error("Error log alert mail failed", {
+          recipientIndex,
+          errorType: result.errorType,
+        });
+        if (result.errorType === ErrorResponseTypes.NOT_FOUND) {
+          missingAccounts++;
+        }
       }
+    }
+
+    // Retry a missing SMTP setup only when neither send reached SMTP.
+    // A partial or ambiguous delivery keeps the shared cooldown.
+    if (missingAccounts === ALERT_RECIPIENTS.length) {
+      await db
+        .delete(errorLogAlertState)
+        .where(
+          and(
+            eq(errorLogAlertState.id, ALERT_ID),
+            eq(errorLogAlertState.lastAttemptAt, now),
+          ),
+        );
     }
   } catch (error) {
     logger.error("Error log alert check failed", parseError(error));

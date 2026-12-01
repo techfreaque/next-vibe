@@ -16,23 +16,23 @@ import type { checkErrorLogAlert as CheckErrorLogAlert } from "./repository";
 
 const pg = new PGlite();
 const db = drizzle(pg);
-const sendEmail = mock(
-  async (_params: {
+const sendEmail = mock<
+  (params: {
     subject: string;
     text?: string;
     toEmail: string;
     toName: string;
     campaignType?: string;
     singleAttempt?: { fromEmail: string };
-  }): Promise<
+  }) => Promise<
     | { success: true }
     | {
         success: false;
         errorType: ErrorResponseType["errorType"];
         message: string;
       }
-  > => ({ success: true }),
-);
+  >
+>(async () => ({ success: true }));
 mock.module("../../../database", () => ({ db }));
 mock.module(
   "@/messenger/providers/email/smtp-client/email-sending/repository",
@@ -60,6 +60,7 @@ beforeAll(async () => {
       resolved boolean NOT NULL DEFAULT false,
       level text NOT NULL DEFAULT 'error',
       first_seen timestamp NOT NULL DEFAULT now(),
+      last_seen timestamp NOT NULL DEFAULT now(),
       created_at timestamp NOT NULL DEFAULT now()
     );
     CREATE TABLE error_log_alert_state (
@@ -81,7 +82,7 @@ afterAll(async () => {
 
 async function addGroups(count: number, offset = 0): Promise<void> {
   await db.insert(errorLogs).values(
-    Array.from({ length: count }, (_, index) => ({
+    Array.from(Array<void>(count).keys(), (index) => ({
       message: `Private sample ${index + offset} must stay in the error log`,
       fingerprint: `group-${index + offset}`,
       errorType: "Private client-provided type",
@@ -90,7 +91,7 @@ async function addGroups(count: number, offset = 0): Promise<void> {
   );
 }
 
-it("sends one system message only when unresolved groups exceed the threshold", async () => {
+it("sends one system message to each recipient when concurrent checks cross the threshold", async () => {
   await addGroups(100);
   await db.insert(errorLogs).values({
     message: "Resolved group",
@@ -107,12 +108,16 @@ it("sends one system message only when unresolved groups exceed the threshold", 
     checkErrorLogAlert(100, logger, startedAt),
   ]);
 
-  expect(sendEmail).toHaveBeenCalledTimes(1);
+  expect(sendEmail).toHaveBeenCalledTimes(2);
   const mail = sendEmail.mock.calls[0]?.[0];
   expect(mail?.subject).toBe("Error log above 100: 101 unresolved");
   expect(mail?.campaignType).toBe(CampaignType.SYSTEM);
   expect(mail?.singleAttempt).toEqual({ fromEmail: "hi@unbottled.ai" });
-  expect(mail?.toEmail).toBe("hi@unbottled.ai, thea@unbottled.ai");
+  expect(sendEmail.mock.calls.map(([delivery]) => delivery.toEmail)).toEqual([
+    "hi@unbottled.ai",
+    "thea@unbottled.ai",
+  ]);
+  expect(sendEmail.mock.calls[1]?.[0].text).toBe(mail?.text);
   expect(mail?.toName).toBe("");
   expect(mail?.text).toContain("5151 occurrences");
   const groups = mail?.text
@@ -120,8 +125,8 @@ it("sends one system message only when unresolved groups exceed the threshold", 
     .filter((line) => line.includes("group-"));
   expect(groups).toEqual(
     Array.from(
-      { length: 10 },
-      (_, index) => `${101 - index}  Server log  [group-${100 - index}]`,
+      Array<void>(10).keys(),
+      (index) => `${101 - index}  Server log  [group-${100 - index}]`,
     ),
   );
   expect(mail?.text).not.toContain("Private sample");
@@ -162,26 +167,26 @@ it("reminds once per day and only rearms immediately after falling below 80", as
     logger,
     new Date(startedAt.getTime() + oneDay - 1),
   );
-  expect(sendEmail).toHaveBeenCalledTimes(1);
+  expect(sendEmail).toHaveBeenCalledTimes(2);
 
   const reminderAt = new Date(startedAt.getTime() + oneDay);
   await checkErrorLogAlert(100, logger, reminderAt);
   await checkErrorLogAlert(100, logger, reminderAt);
-  expect(sendEmail).toHaveBeenCalledTimes(2);
+  expect(sendEmail).toHaveBeenCalledTimes(4);
 
   await db.delete(errorLogs);
   await addGroups(80);
   await checkErrorLogAlert(100, logger, reminderAt);
   await addGroups(21, 80);
   await checkErrorLogAlert(100, logger, reminderAt);
-  expect(sendEmail).toHaveBeenCalledTimes(2);
+  expect(sendEmail).toHaveBeenCalledTimes(4);
 
   await db.delete(errorLogs);
   await addGroups(79);
   await checkErrorLogAlert(100, logger, reminderAt);
   await addGroups(22, 79);
   await checkErrorLogAlert(100, logger, reminderAt);
-  expect(sendEmail).toHaveBeenCalledTimes(3);
+  expect(sendEmail).toHaveBeenCalledTimes(6);
 });
 
 it("honors a configured threshold and a recovery level below it", async () => {
@@ -196,11 +201,16 @@ it("honors a configured threshold and a recovery level below it", async () => {
   await checkErrorLogAlert(3, logger, startedAt);
   await addGroups(2, 2);
   await checkErrorLogAlert(3, logger, startedAt);
-  expect(sendEmail).toHaveBeenCalledTimes(2);
+  expect(sendEmail).toHaveBeenCalledTimes(4);
 });
 
 it("retries missing SMTP setup and retains cooldown for ambiguous failures", async () => {
   await addGroups(101);
+  sendEmail.mockResolvedValueOnce({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+    message: "No SMTP account",
+  });
   sendEmail.mockResolvedValueOnce({
     success: false,
     errorType: ErrorResponseTypes.NOT_FOUND,
@@ -221,6 +231,22 @@ it("retries missing SMTP setup and retains cooldown for ambiguous failures", asy
     100,
     logger,
     new Date(startedAt.getTime() + 1_800_000),
+  );
+  expect(sendEmail).toHaveBeenCalledTimes(4);
+});
+
+it("keeps the cooldown when one recipient succeeds after an account lookup failure", async () => {
+  await addGroups(101);
+  sendEmail.mockResolvedValueOnce({
+    success: false,
+    errorType: ErrorResponseTypes.NOT_FOUND,
+    message: "No SMTP account",
+  });
+  await checkErrorLogAlert(100, logger, startedAt);
+  await checkErrorLogAlert(
+    100,
+    logger,
+    new Date(startedAt.getTime() + 900_000),
   );
   expect(sendEmail).toHaveBeenCalledTimes(2);
 });
