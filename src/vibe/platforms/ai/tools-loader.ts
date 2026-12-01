@@ -49,6 +49,7 @@ import {
 import type { JwtPayloadType } from "../../identity/auth/types";
 import { filterUserPermissionRoles } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
+import { RunningTaskRegistry } from "../../tasks/watchdog/registry";
 import {
   collectServerDefaults,
   generateSchemaForUsage,
@@ -909,12 +910,19 @@ export async function loadTools(params: {
     // ── Local tools — build toolsMeta + catalog entries ───────────────────────
     stage = "local-endpoint-discovery";
     const loaded: CreateApiEndpointAny[] = [];
-    for (const name of localToolNames) {
-      activeTool = name;
-      const endpoint = await getEndpoint(name);
-      if (endpoint) {
-        loaded.push(endpoint);
+    const endDiscovery = params.toolExecutionContext.cronTaskId
+      ? RunningTaskRegistry.beginPhase("ai-run:tool-definition-discovery")
+      : undefined;
+    try {
+      for (const name of localToolNames) {
+        activeTool = name;
+        const endpoint = await getEndpoint(name);
+        if (endpoint) {
+          loaded.push(endpoint);
+        }
       }
+    } finally {
+      endDiscovery?.();
     }
     activeTool = null;
     stage = "local-endpoint-permissions";
