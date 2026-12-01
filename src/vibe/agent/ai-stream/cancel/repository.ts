@@ -44,6 +44,8 @@ import type {
 import type { AiStreamCancelT } from "./i18n";
 
 export class cancelRepository {
+  private static readonly SLOW_ACKNOWLEDGEMENT_MS = 5000;
+
   /**
    * Check if the user is the owner of the thread.
    * Supports both authenticated users (userId match) and public users (leadId match).
@@ -139,6 +141,10 @@ export class cancelRepository {
     t: AiStreamCancelT,
     logger: EndpointLogger,
   ): Promise<ResponseType<AiStreamCancelPostResponseOutput>> {
+    const startedAt = performance.now();
+    let threadLookupMs: number | null = null;
+    let markAbortingMs: number | null = null;
+    let initialState: ThreadStreamingState | "rowless" | null = null;
     try {
       const { threadId } = data;
 
@@ -158,6 +164,8 @@ export class cancelRepository {
         .from(chatThreads)
         .where(eq(chatThreads.id, threadId))
         .limit(1);
+      threadLookupMs = Math.round(performance.now() - startedAt);
+      initialState = thread?.streamingState ?? "rowless";
 
       if (!thread) {
         // A stored thread can also be pending creation or already deleted.
@@ -223,7 +231,10 @@ export class cancelRepository {
 
       // Mark as aborting in DB (gives cross-process visibility + frontend feedback)
       if (!isRepeatCancel) {
-        await setStreamingStateAborting(threadId, logger, user);
+        const transitionStartedAt = performance.now();
+        await setStreamingStateAborting(threadId, logger, user).finally(() => {
+          markAbortingMs = Math.round(performance.now() - transitionStartedAt);
+        });
       }
 
       if (isStreaming) {
@@ -460,6 +471,15 @@ export class cancelRepository {
         message: t("post.errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
+    } finally {
+      const elapsedMs = Math.round(performance.now() - startedAt);
+      if (elapsedMs >= cancelRepository.SLOW_ACKNOWLEDGEMENT_MS) {
+        logger.warn("[Cancel] Server processing delayed acknowledgement", {
+          initialState,
+          elapsedMs,
+          streamFailureEvidence: { threadLookupMs, markAbortingMs },
+        });
+      }
     }
   }
 }
