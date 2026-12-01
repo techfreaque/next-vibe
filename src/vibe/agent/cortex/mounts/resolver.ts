@@ -155,6 +155,7 @@ export async function resolveVirtualList(
 export async function getVirtualMountCounts(
   userId: string,
   isAdmin: boolean,
+  trackQuery?: <T>(stage: string, query: Promise<T>) => Promise<T>,
 ): Promise<{
   threads: { total: number; byRoot: Record<string, number> };
   memories: number;
@@ -167,12 +168,26 @@ export async function getVirtualMountCounts(
   gens: number;
   ssh: number;
 }> {
+  const trackCount = <T>(stage: string, query: Promise<T>): Promise<T> =>
+    trackQuery?.(stage, query) ?? query;
   const [threadCounts, skillCount, favoriteCount, taskCount] =
     await Promise.all([
-      import("./threads").then((m) => m.getThreadCounts(userId)),
-      import("./skills").then((m) => m.getSkillCount(userId)),
-      import("./favorites").then((m) => m.getFavoriteCount(userId)),
-      import("./tasks").then((m) => m.getTaskCount(userId)),
+      trackCount(
+        "thread-count",
+        import("./threads").then((m) => m.getThreadCounts(userId)),
+      ),
+      trackCount(
+        "skill-count",
+        import("./skills").then((m) => m.getSkillCount(userId)),
+      ),
+      trackCount(
+        "favorite-count",
+        import("./favorites").then((m) => m.getFavoriteCount(userId)),
+      ),
+      trackCount(
+        "task-count",
+        import("./tasks").then((m) => m.getTaskCount(userId)),
+      ),
     ]);
 
   // Count document + memory workspace files from cortex_nodes
@@ -186,12 +201,24 @@ export async function getVirtualMountCounts(
     genCounts,
     sshCount,
   ] = await Promise.all([
-    countDocuments(userId),
-    countMemories(userId),
-    import("./uploads").then((m) => m.getUploadCounts(userId)),
-    import("./searches").then((m) => m.getSearchCounts(userId)),
-    import("./gens").then((m) => m.getGenCounts(userId)),
-    import("./ssh").then((m) => m.getSshCount(userId, isAdmin)),
+    trackCount("document-count", countDocuments(userId)),
+    trackCount("memory-count", countMemories(userId)),
+    trackCount(
+      "upload-count",
+      import("./uploads").then((m) => m.getUploadCounts(userId)),
+    ),
+    trackCount(
+      "search-count",
+      import("./searches").then((m) => m.getSearchCounts(userId)),
+    ),
+    trackCount(
+      "generation-count",
+      import("./gens").then((m) => m.getGenCounts(userId)),
+    ),
+    trackCount(
+      "ssh-count",
+      import("./ssh").then((m) => m.getSshCount(userId, isAdmin)),
+    ),
   ]);
 
   return {

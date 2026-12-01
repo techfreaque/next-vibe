@@ -210,12 +210,10 @@ export const cortexFragment: SystemPromptFragment = {
         tasks,
         favs,
       ] = await Promise.all([
-        trackQuery(
-          "mount-counts",
-          getVirtualMountCounts(
-            userId,
-            !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
-          ),
+        getVirtualMountCounts(
+          userId,
+          !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
+          trackQuery,
         ),
         trackQuery(
           "memory-context",
@@ -299,10 +297,7 @@ export const cortexFragment: SystemPromptFragment = {
       const { DrizzleQueryError } = await import("drizzle-orm");
       const failedQuery = error instanceof DrizzleQueryError;
       const parsed = error instanceof Error ? error : parseError(error);
-      const queryStage =
-        failedQuery && error.query.includes("/* cortex-upload-count */")
-          ? "upload-count"
-          : (failedQueries.get(parsed) ?? "other-query");
+      const queryStage = failedQueries.get(parsed) ?? "other-query";
       logger.error("Failed to load Cortex data for system prompt", {
         userId,
         elapsedMs: Date.now() - startedAt,
