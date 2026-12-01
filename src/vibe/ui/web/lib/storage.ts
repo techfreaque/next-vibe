@@ -581,6 +581,7 @@ export type LargeStoreResult<T> = { ok: true; value: T } | LargeStoreFailure;
 
 interface LargeStoreFailure {
   ok: false;
+  openRetried?: true;
   transaction?: {
     requestSucceeded: boolean;
     elapsedMs: number;
@@ -699,10 +700,18 @@ export function createIndexedDbBackend(): LargeStoreBackend | null {
     });
 
   const open = (): Promise<LargeStoreResult<IDBDatabase>> => {
-    dbPromise ??= openAt(undefined, 1).then((result) => {
+    dbPromise ??= openAt(undefined, 1).then(async (first) => {
+      // UnknownError from the open request precedes the caller's transaction.
+      // Pending operations can share one retry without replaying a write.
+      const retry =
+        !first.ok &&
+        first.stage === "open-request" &&
+        typeof first.error !== "string" &&
+        first.error.name === "UnknownError";
+      const result = retry ? await openAt(undefined, 1) : first;
       if (!result.ok) {
-        // Retry on the next call instead of caching the failure forever
         dbPromise = null;
+        return retry ? { ...result, openRetried: true } : result;
       }
       return result;
     });
@@ -847,6 +856,7 @@ async function reportIdb(
         : undefined,
     extra: {
       indexedDbStage: failure.stage ?? null,
+      ...(failure.openRetried && { indexedDbOpenRetried: true }),
       fallbackValueFound: fallbackValueFound ?? null,
       ...(failure.transaction && {
         indexedDbRequestSucceeded: failure.transaction.requestSucceeded,

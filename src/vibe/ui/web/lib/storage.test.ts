@@ -195,7 +195,7 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
     Object.assign(transaction, {
       error: null,
       objectStore: () => ({
-        put: () => {
+        put: (): EventTarget => {
           queueMicrotask(() => {
             request.dispatchEvent(new Event("error"));
             transaction.dispatchEvent(new Event("error"));
@@ -241,6 +241,81 @@ describe("largeStorage (IndexedDB with localStorage migration)", () => {
       }
     }
   });
+
+  it.each([true, false])(
+    "shares one retry after IndexedDB's internal open error (recovers: %s)",
+    async (recovered) => {
+      installLocalStorage(new FakeLocalStorage());
+      let openCalls = 0;
+      let readCalls = 0;
+      const database = Object.assign(new EventTarget(), {
+        objectStoreNames: { contains: () => true },
+        transaction: () => ({
+          objectStore: (): { get: () => EventTarget } => ({
+            get: (): EventTarget => {
+              readCalls += 1;
+              const request = Object.assign(new EventTarget(), {
+                result: "[saved]",
+              });
+              queueMicrotask(() => request.dispatchEvent(new Event("success")));
+              return request;
+            },
+          }),
+        }),
+      });
+      const original = Object.getOwnPropertyDescriptor(globalThis, "indexedDB");
+      Object.defineProperty(globalThis, "indexedDB", {
+        configurable: true,
+        value: {
+          open: () => {
+            openCalls += 1;
+            const failed = openCalls === 1 || !recovered;
+            const request = Object.assign(new EventTarget(), {
+              error: failed
+                ? new DOMException("Internal error.", "UnknownError")
+                : null,
+              result: database,
+            });
+            queueMicrotask(() =>
+              request.dispatchEvent(new Event(failed ? "error" : "success")),
+            );
+            return request;
+          },
+        },
+      });
+      try {
+        const backend = createIndexedDbBackend();
+        const store = createLargeStorage(() => backend);
+        const values = await Promise.all([
+          store.getItem("incognito_messages", logger),
+          store.getItem("incognito_threads", logger),
+        ]);
+        expect(openCalls).toBe(2);
+        if (recovered) {
+          expect(values).toEqual(["[saved]", "[saved]"]);
+          expect(readCalls).toBe(2);
+          expect(calls).toEqual([]);
+        } else {
+          expect(values).toEqual([null, null]);
+          expect(readCalls).toBe(0);
+          expect(calls).toHaveLength(2);
+          for (const call of calls) {
+            expect(call.context).toMatchObject({
+              errorName: "UnknownError",
+              indexedDbStage: "open-request",
+              indexedDbOpenRetried: true,
+            });
+          }
+        }
+      } finally {
+        if (original) {
+          Object.defineProperty(globalThis, "indexedDB", original);
+        } else {
+          Reflect.deleteProperty(globalThis, "indexedDB");
+        }
+      }
+    },
+  );
 
   it("reports an IndexedDB open failure on reads and keeps legacy data readable", async () => {
     const local = new FakeLocalStorage();
