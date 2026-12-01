@@ -2,7 +2,16 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { INDEXNOW_KEY, INDEXNOW_KEY_PATH } from "./constants";
+import { SEO_LOCALES } from "next-vibe/core/i18n/core/seo-locales";
+
+import { PAGE_CONTENT_REVISIONS } from "@/generated/seo/page-revisions";
+
+import {
+  INDEXNOW_KEY,
+  INDEXNOW_KEY_PATH,
+  INDEXNOW_STREAM_BATCH_SIZE,
+  INDEXNOW_STREAM_MAX_URLS_PER_TICK,
+} from "./constants";
 import {
   chunk,
   expandPathsToSeoUrls,
@@ -12,9 +21,11 @@ import {
   pendingUrls,
   prioritizePendingUrls,
   serializeFingerprints,
+  withContentRevisions,
 } from "./diff";
 import { checkIndexNowKey } from "./key-check";
 import { submitIndexNowUrls } from "./notify";
+import { contentRevisionForPath, sitemapPathFromUrl } from "./revisions";
 
 const urls = [
   { url: "https://unbottled.ai/en-US/story", lastmod: null },
@@ -258,5 +269,81 @@ describe("IndexNow streaming mode", () => {
     } finally {
       void server.stop(true);
     }
+  });
+
+  it("resubmits every SEO locale of a page when its deploy content revision changes", () => {
+    const base = "https://unbottled.ai";
+    const before = {
+      "/story/dpa": "1111aaaa",
+      "/story/uncensored-ai": "2222bbbb",
+      "/models/[modelId]": "3333cccc",
+    };
+    const after = {
+      ...before,
+      "/story/dpa": "9999ffff",
+    };
+    const rawUrls = [
+      ...expandPathsToSeoUrls(base, ["/story/dpa", "/story/uncensored-ai"]),
+      ...expandPathsToSeoUrls(base, ["/models/claude-sonnet-5-5"]),
+    ];
+    const submittedBefore = new Set(
+      withContentRevisions(rawUrls, before).map(fingerprintUrl),
+    );
+    const pendingAfter = pendingUrls(
+      withContentRevisions(rawUrls, after),
+      submittedBefore,
+      false,
+    );
+    expect(pendingAfter).toHaveLength(SEO_LOCALES.length);
+    for (const locale of SEO_LOCALES) {
+      expect(pendingAfter.map((entry) => entry.url)).toContain(
+        `${base}/${locale}/story/dpa`,
+      );
+    }
+    expect(
+      pendingAfter.some((entry) => entry.url.includes("/story/uncensored-ai")),
+    ).toBe(false);
+    expect(
+      pendingAfter.some((entry) =>
+        entry.url.includes("/models/claude-sonnet-5-5"),
+      ),
+    ).toBe(false);
+  });
+
+  it("aligns streaming batch/tick limits to full SEO locale sets and tracks generated revisions", () => {
+    expect(INDEXNOW_STREAM_BATCH_SIZE % SEO_LOCALES.length).toBe(0);
+    expect(INDEXNOW_STREAM_MAX_URLS_PER_TICK % SEO_LOCALES.length).toBe(0);
+    expect(PAGE_CONTENT_REVISIONS["/story/dpa"]).toMatch(/^[a-f0-9]{8}$/);
+    expect(PAGE_CONTENT_REVISIONS["/story/uncensored-ai-faq"]).toMatch(
+      /^[a-f0-9]{8}$/,
+    );
+    expect(contentRevisionForPath("/models/claude-sonnet-5-5")).toBe(
+      PAGE_CONTENT_REVISIONS["/models/[modelId]"] ?? null,
+    );
+    expect(
+      contentRevisionForPath("/models/compare/claude-sonnet-5-5/gpt-6-2-sol"),
+    ).toBe(PAGE_CONTENT_REVISIONS["/models/compare/[a]/[b]"] ?? null);
+    expect(contentRevisionForPath("/create/image")).toBe(
+      PAGE_CONTENT_REVISIONS["/create/[kind]"] ?? null,
+    );
+    expect(
+      sitemapPathFromUrl("https://unbottled.ai/de-DE/story/uncensored-ai-faq"),
+    ).toBe("/story/uncensored-ai-faq");
+    // Immediate notify paths compute the exact same fingerprint as sitemap reconciliation.
+    const immediate = expandPathsToSeoUrls(
+      "https://unbottled.ai",
+      ["/story/dpa"],
+      null,
+      PAGE_CONTENT_REVISIONS,
+    );
+    const reconciled = withContentRevisions(
+      SEO_LOCALES.map((locale) => ({
+        url: `https://unbottled.ai/${locale}/story/dpa`,
+        lastmod: null,
+      })),
+    );
+    expect(immediate.map(fingerprintUrl)).toEqual(
+      reconciled.map(fingerprintUrl),
+    );
   });
 });

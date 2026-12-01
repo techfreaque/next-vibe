@@ -205,10 +205,11 @@ function publicBaseUrl(): string {
   return t("websiteUrl");
 }
 
-/** One sitemap `<loc>` with its `<lastmod>` (YYYY-MM-DD or null). */
+/** One sitemap `<loc>` with its `<lastmod>` (YYYY-MM-DD or null) and optional deploy revision hash. */
 export interface SitemapUrl {
   url: string;
   lastmod: string | null;
+  revision?: string | null;
 }
 
 /**

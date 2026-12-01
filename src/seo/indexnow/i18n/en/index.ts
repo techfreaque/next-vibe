@@ -73,6 +73,6 @@ export const translations = {
   },
   task: {
     description:
-      "Hourly: sends new or changed sitemap URLs to IndexNow (Bing, Yandex and partners).",
+      "Every 15 minutes: streams new or changed sitemap URLs to IndexNow (Bing, Yandex and partners).",
   },
 };

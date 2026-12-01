@@ -77,6 +77,6 @@ export const translations: typeof enTranslations = {
   },
   task: {
     description:
-      "हर घंटे: नए या बदले sitemap URL IndexNow (Bing, Yandex और पार्टनर) को भेजता है।",
+      "हर 15 मिनट में: नए या बदले sitemap URL IndexNow (Bing, Yandex और पार्टनर) को भेजता है।",
   },
 };

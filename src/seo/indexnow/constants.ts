@@ -27,16 +27,18 @@ export const INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow";
 export const INDEXNOW_MAX_URLS_PER_REQUEST = 10_000;
 
 /**
- * Streaming-mode chunk size per request. Small incremental pings avoid
- * triggering Bing's "batch mode" classifier while staying well under limits.
+ * Streaming-mode chunk size per request (3 pages x 9 SEO locales = 27 URLs).
+ * Exact multiple of SEO_LOCALES.length keeps every changed page's full locale
+ * cluster together while avoiding Bing's "batch mode" classifier.
  */
-export const INDEXNOW_STREAM_BATCH_SIZE = 25;
+export const INDEXNOW_STREAM_BATCH_SIZE = 27;
 
 /**
- * Maximum pending URLs streamed per scheduled reconciliation tick so a large
- * deploy trickles out evenly instead of spiking thousands of URLs at once.
+ * Maximum pending URLs streamed per scheduled reconciliation tick (12 pages x
+ * 9 SEO locales = 108 URLs) so a deploy trickles out evenly in complete locale
+ * sets instead of spiking thousands of URLs at once.
  */
-export const INDEXNOW_STREAM_MAX_URLS_PER_TICK = 100;
+export const INDEXNOW_STREAM_MAX_URLS_PER_TICK = 108;
 
 /** Brief pause between streaming chunks inside one reconciliation tick. */
 export const INDEXNOW_STREAM_BATCH_DELAY_MS = 250;

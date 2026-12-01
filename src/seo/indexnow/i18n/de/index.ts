@@ -75,6 +75,6 @@ export const translations: typeof enTranslations = {
   },
   task: {
     description:
-      "Stündlich: meldet neue oder geänderte Sitemap-URLs per IndexNow (Bing, Yandex und Partner).",
+      "Alle 15 Minuten: meldet neue oder geänderte Sitemap-URLs per IndexNow (Bing, Yandex und Partner).",
   },
 };

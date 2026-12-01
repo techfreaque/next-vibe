@@ -72,6 +72,6 @@ export const translations: typeof enTranslations = {
   },
   task: {
     description:
-      "Co godzinę: wysyła nowe lub zmienione adresy z mapy strony do IndexNow (Bing, Yandex i partnerzy).",
+      "Co 15 minut: wysyła nowe lub zmienione adresy z mapy strony do IndexNow (Bing, Yandex i partnerzy).",
   },
 };

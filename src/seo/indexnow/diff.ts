@@ -10,12 +10,28 @@ import { z } from "zod";
 
 import type { SitemapUrl } from "@/_pages/_root/sitemap.xml/build-sitemap";
 
-/** Short, stable fingerprint of one sitemap entry. */
-export function fingerprintUrl({ url, lastmod }: SitemapUrl): string {
-  return createHash("sha256")
-    .update(`${url}\n${lastmod ?? ""}`)
-    .digest("hex")
-    .slice(0, 16);
+import { contentRevisionForPath, sitemapPathFromUrl } from "./revisions";
+
+/** Short, stable fingerprint of one sitemap entry (URL + lastmod + optional content revision). */
+export function fingerprintUrl({ url, lastmod, revision }: SitemapUrl): string {
+  const payload = revision
+    ? `${url}\n${lastmod ?? ""}\n${revision}`
+    : `${url}\n${lastmod ?? ""}`;
+  return createHash("sha256").update(payload).digest("hex").slice(0, 16);
+}
+
+/** Attach deploy-time content revisions to sitemap URLs so changed pages resubmit on deploy. */
+export function withContentRevisions(
+  urls: readonly SitemapUrl[],
+  revisions?: Readonly<Record<string, string>>,
+): SitemapUrl[] {
+  return urls.map((entry) => {
+    const revision =
+      entry.revision !== undefined
+        ? entry.revision
+        : contentRevisionForPath(sitemapPathFromUrl(entry.url), revisions);
+    return revision ? { ...entry, revision } : entry;
+  });
 }
 
 const fingerprintsSchema = z.array(z.string());
@@ -127,6 +143,7 @@ export function expandPathsToSeoUrls(
   baseUrl: string,
   paths: readonly string[],
   lastmod: string | null = null,
+  revisions?: Readonly<Record<string, string>>,
 ): SitemapUrl[] {
   const base = baseUrl.replace(/\/+$/, "");
   const seen = new Set<string>();
@@ -137,10 +154,15 @@ export function expandPathsToSeoUrls(
       continue;
     }
     seen.add(normalized);
+    const revision =
+      revisions !== undefined
+        ? contentRevisionForPath(normalized, revisions)
+        : undefined;
     for (const locale of SEO_LOCALES) {
       entries.push({
         url: `${base}/${locale}${normalized}`,
         lastmod,
+        ...(revision ? { revision } : {}),
       });
     }
   }

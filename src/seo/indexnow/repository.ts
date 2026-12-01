@@ -35,6 +35,7 @@ import {
   fingerprintUrls,
   pendingUrls,
   prioritizePendingUrls,
+  withContentRevisions,
 } from "./diff";
 import { IndexNowStatus } from "./enum";
 import type { IndexNowT } from "./i18n";
@@ -65,7 +66,9 @@ export class IndexNowRepository {
       const host = new URL(baseUrl).host;
 
       const { availability, skillPages } = await loadSitemapInputs(logger);
-      const urls = listSitemapUrls(availability, skillPages, baseUrl);
+      const urls = withContentRevisions(
+        listSitemapUrls(availability, skillPages, baseUrl),
+      );
       // Hashing every sitemap URL in one go stalled the event loop (~380 ms
       // on prod); fingerprintUrls yields between slices.
       const fingerprints = await fingerprintUrls(

@@ -78,6 +78,6 @@ export const translations: typeof enTranslations = {
   },
   task: {
     description:
-      "Každú hodinu odošle nové alebo zmenené adresy z mapy webu do IndexNow pre Bing, Yandex a partnerské vyhľadávače.",
+      "Každých 15 minút odošle nové alebo zmenené adresy z mapy webu do IndexNow pre Bing, Yandex a partnerské vyhľadávače.",
   },
 };

@@ -19,6 +19,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { SitemapUrl } from "@/_pages/_root/sitemap.xml/build-sitemap";
 import { configScopedTranslation } from "@/env/i18n";
+import { PAGE_CONTENT_REVISIONS } from "@/generated/seo/page-revisions";
 
 import {
   INDEXNOW_ENDPOINT,
@@ -137,7 +138,12 @@ export function notifyIndexNowPaths(
       const { t: configT } = configScopedTranslation.scopedT("en-GLOBAL");
       const baseUrl = configT("websiteUrl").replace(/\/+$/, "");
       const host = new URL(baseUrl).host;
-      const entries = expandPathsToSeoUrls(baseUrl, paths, lastmod);
+      const entries = expandPathsToSeoUrls(
+        baseUrl,
+        paths,
+        lastmod,
+        PAGE_CONTENT_REVISIONS,
+      );
       if (entries.length === 0) {
         return;
       }
