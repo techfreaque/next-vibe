@@ -1,5 +1,7 @@
 import "server-only";
 
+import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
+
 import {
   SignupBounceReason,
   type SignupBounceReasonValue,
@@ -129,13 +131,19 @@ export async function parseDeliveryReport(
   if (!standardReport && !deliveryAgent && !failedRecipients) {
     return null;
   }
-  const { simpleParser } = await import("mailparser");
+  const endImport = RunningTaskRegistry.beginPhase(
+    "signup-bounce:mailparser-import",
+  );
+  const { simpleParser } = await import("mailparser").finally(endImport);
+  const endParse = RunningTaskRegistry.beginPhase(
+    "signup-bounce:parse-delivery-report",
+  );
   const parsed = await simpleParser(raw, {
     keepDeliveryStatus: true,
     keepCidLinks: true,
     skipTextToHtml: true,
     maxHtmlLengthToParse: 256_000,
-  });
+  }).finally(endParse);
   const status = parsed.attachments
     .filter((part) => part.contentType === "message/delivery-status")
     .map((part) => part.content.toString("utf8"));
