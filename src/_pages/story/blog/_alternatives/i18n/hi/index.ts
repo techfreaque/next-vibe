@@ -246,6 +246,12 @@ export const translations: typeof enTranslations = {
       "MythoMax और Magnum जैसे रोलप्ले fine-tunes, फ़्री MythoLite टियर के साथ। कोई abliterated मॉडल नहीं, और इसकी शर्तें अश्लील या कामुक कंटेंट पर रोक लगाती हैं।",
   },
   articles: {
+    "uncensored-ai-alternatives": {
+      question:
+        "कौन सा uncensored.ai विकल्प UncensoredLM के साथ एब्लिटरेटेड मॉडल भी देता है?",
+      answer:
+        "{{appName}} में UncensoredLM के साथ एब्लिटरेटेड चैट मॉडल, मेनस्ट्रीम मॉडल, इमेज व वीडियो जनरेशन और OpenAI/Anthropic API एक साथ मिलते हैं। Venice, NanoGPT और OpenUncensored बड़े एब्लिटरेटेड कैटलॉग देते हैं, जबकि LM Studio और Ollama लोकल ऑफ़लाइन चलते हैं।",
+    },
     "nofiltergpt-alternatives": {
       question:
         "क्या NoFilterGPT का कोई विकल्प मॉडल का नाम बताता है या ऑफ़लाइन चलता है?",

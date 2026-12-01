@@ -101,6 +101,13 @@ export const translations: typeof enTranslations = {
         'Claude के इनकार बंद करने का कोई स्विच नहीं है, और हर "अनसेंसर्ड Claude" एक चाल है। लिखाई के लिए Claude रखें, बाकी काम उसी थ्रेड में अनसेंसर्ड मॉडल को दें।',
       readTime: "7 मिनट में पढ़ें",
     },
+    uncensoredAiAlternatives: {
+      title: "ज़्यादा मॉडल और मीडिया के साथ uncensored.ai के विकल्प",
+      category: "तुलना",
+      excerpt:
+        "uncensored.ai एक 32K मॉडल (UncensoredLM) देता है। उन प्लेटफ़ॉर्म की तुलना करें जो UncensoredLM के साथ एब्लिटरेटेड मॉडल, इमेज/वीडियो और OpenAI/Anthropic API देते हैं।",
+      readTime: "8 मिनट पढ़ने का समय",
+    },
     azureOpenAiAlternatives: {
       title: "Azure OpenAI के अनसेंसर्ड विकल्प। वही SDK, शून्य सेंसरशिप।",
       category: "डेवलपर गाइड",

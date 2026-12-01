@@ -99,6 +99,11 @@ export const RELATED_MODEL_SPECS: Partial<
     { pair: [ULM, ChatModelId.GLM_5_3_UNCENSORED] },
     { pair: [ULM, ChatModelId.GPT_6_2_SOL] },
   ],
+  "uncensored-ai-alternatives": [
+    { model: ULM },
+    { pair: [ULM, ChatModelId.VENICE_UNCENSORED] },
+    { pair: [ULM, ChatModelId.GLM_5_3_UNCENSORED] },
+  ],
   "venice-ai-alternatives": [
     { model: ChatModelId.VENICE_UNCENSORED },
     { pair: [ULM, ChatModelId.VENICE_UNCENSORED] },

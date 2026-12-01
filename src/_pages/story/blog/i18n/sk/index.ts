@@ -101,6 +101,13 @@ export const translations: typeof enTranslations = {
         "Claude nemá prepínač, ktorým vypneš odmietanie. Niektoré služby sa za necenzurovaný Claude iba vydávajú. Claude môže písať prózu a zvyšok prevezme model bez cenzúry v rovnakom vlákne.",
       readTime: "7 min čítania",
     },
+    uncensoredAiAlternatives: {
+      title: "Alternatívy k uncensored.ai s viacerými modelmi a médiami",
+      category: "Porovnanie",
+      excerpt:
+        "uncensored.ai ponúka jeden 32K model (UncensoredLM). Porovnaj platformy s UncensoredLM, abliterovanými modelmi, obrázkami/videom a OpenAI/Anthropic API.",
+      readTime: "8 min čítania",
+    },
     azureOpenAiAlternatives: {
       title:
         "Alternatívy k Azure OpenAI bez cenzúry. Rovnaké SDK, žiadna cenzúra.",

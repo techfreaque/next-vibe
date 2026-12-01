@@ -37,6 +37,20 @@ const GENERAL_ASSISTANTS = [
 ] as const;
 
 export const ALTERNATIVE_GUIDES = {
+  "uncensored-ai-alternatives": {
+    subject: { platform: "uncensoredAi" },
+    platforms: ["ollama"],
+    market: [
+      "openUncensored",
+      "refuseless",
+      "nearAi",
+      "noFilter",
+      ...LOWER_REFUSAL_CHATS,
+      "poe",
+      "jan",
+      "openWebUi",
+    ],
+  },
   "nofiltergpt-alternatives": {
     subject: { market: "noFilter" },
     platforms: ["ollama"],

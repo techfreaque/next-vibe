@@ -251,6 +251,12 @@ export const translations: typeof enTranslations = {
       "Fine-tunes de jeu de rôle comme MythoMax et Magnum, avec une offre gratuite MythoLite. Aucun modèle abliterated, et ses conditions interdisent le contenu obscène ou lubrique.",
   },
   articles: {
+    "uncensored-ai-alternatives": {
+      question:
+        "Quelle alternative à uncensored.ai garde UncensoredLM tout en ajoutant des modèles ablitérés ?",
+      answer:
+        "{{appName}} propose UncensoredLM aux côtés de modèles ablitérés, de grands modèles classiques, de la génération d'images et de vidéos et d'une API OpenAI/Anthropic. Venice, NanoGPT et OpenUncensored élargissent le catalogue ablitéré, tandis que LM Studio et Ollama tournent en local.",
+    },
     "nofiltergpt-alternatives": {
       question:
         "Quelles alternatives à NoFilterGPT nomment leur modèle ou fonctionnent hors ligne ?",

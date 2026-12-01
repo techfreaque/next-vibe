@@ -10,28 +10,40 @@ import { scopedTranslation as createT } from "../create/i18n";
 import { scopedTranslation as docsApiT } from "../docs/api/i18n";
 import { scopedTranslation as helpT } from "../help/i18n";
 import { scopedTranslation as changelogT } from "../models/changelog/i18n";
+import { scopedTranslation as modelsT } from "../models/i18n";
 import { scopedTranslation as skillsT } from "../skills/i18n";
 import { scopedTranslation as subscriptionT } from "../subscription/i18n";
 import { scopedTranslation as abliteratedT } from "./abliterated-ai-chat/i18n";
+import { scopedTranslation as aboutUsT } from "./about-us/i18n";
 import { scopedTranslation as multiModelT } from "./blog/_multi-model/i18n";
 import { POST_SLUGS, type Subject } from "./blog/_multi-model/platforms";
+import { scopedTranslation as abliteratedVsT } from "./blog/abliterated-vs-uncensored-models/i18n";
 import { scopedTranslation as noSignUpT } from "./blog/ai-chat-no-sign-up/i18n";
 import { scopedTranslation as videoGenT } from "./blog/ai-video-generators-compared/i18n";
 import { scopedTranslation as azureT } from "./blog/azure-openai-alternatives/i18n";
 import { scopedTranslation as bedrockT } from "./blog/bedrock-alternatives/i18n";
 import { scopedTranslation as bestLlmT } from "./blog/best-uncensored-llm/i18n";
+import { scopedTranslation as characterAiT } from "./blog/character-ai-alternatives/i18n";
 import { scopedTranslation as chatgptT } from "./blog/chatgpt-alternative-without-filters/i18n";
+import { scopedTranslation as jailbreakT } from "./blog/chatgpt-jailbreak-alternative/i18n";
 import { scopedTranslation as chubT } from "./blog/chub-ai-alternatives/i18n";
+import { scopedTranslation as freedomGptT } from "./blog/freedomgpt-alternatives/i18n";
+import { scopedTranslation as gabAiT } from "./blog/gab-ai-alternatives/i18n";
+import { scopedTranslation as grokT } from "./blog/grok-alternative/i18n";
+import { scopedTranslation as blogIndexT } from "./blog/i18n";
+import { scopedTranslation as janitorAiT } from "./blog/janitor-ai-alternatives/i18n";
 import { scopedTranslation as modelRefreshT } from "./blog/model-refresh-uncensored-providers/i18n";
 import { scopedTranslation as nanoGptT } from "./blog/nanogpt-alternatives/i18n";
 import { scopedTranslation as openaiApiT } from "./blog/openai-anthropic-compatible-api/i18n";
 import { scopedTranslation as openRouterT } from "./blog/openrouter-alternatives/i18n";
 import { scopedTranslation as sillyTavernT } from "./blog/sillytavern-alternatives/i18n";
+import { scopedTranslation as uncensoredAiAltT } from "./blog/uncensored-ai-alternatives/i18n";
 import { scopedTranslation as imageGenT } from "./blog/uncensored-ai-image-generator/i18n";
 import { scopedTranslation as llmApiT } from "./blog/uncensored-llm-api/i18n";
 import { scopedTranslation as modelsGuideT } from "./blog/uncensored-models-what-each-is-good-at/i18n";
 import { scopedTranslation as veniceT } from "./blog/venice-ai-alternatives/i18n";
 import { scopedTranslation as businessT } from "./business/i18n";
+import { scopedTranslation as careersT } from "./careers/i18n";
 import { VERSUS_KEYS } from "./compare/_shared/platforms";
 import { scopedTranslation as compareT } from "./compare/i18n";
 import { scopedTranslation as dpaT } from "./dpa/i18n";
@@ -45,6 +57,7 @@ import { scopedTranslation as faqT } from "./uncensored-ai-faq/i18n";
 
 /** Google and Bing truncate titles past ~60 and snippets past ~160 chars. */
 const TITLE_MAX = 60;
+const DESC_MIN = 120;
 const DESC_MAX = 160;
 const FORBIDDEN_PATTERN = /\{\{|—|\bunfiltered\b/i;
 
@@ -73,6 +86,7 @@ function pageMetaSamples(
   const appName = configScopedTranslation.scopedT(locale).t("appName");
   const stats = {
     appName,
+    count: 99,
     modelCount: COUNT,
     uncensoredCount: 99,
     mediaModelCount: 99,
@@ -86,6 +100,36 @@ function pageMetaSamples(
     maxCredits: "36,000",
   };
   const out: Record<string, PageMetaSample> = {
+    aboutUs: {
+      title: aboutUsT.scopedT(locale).t("meta.title", stats),
+      description: aboutUsT.scopedT(locale).t("meta.description", stats),
+    },
+    blogIndex: {
+      title: blogIndexT.scopedT(locale).t("page.meta.title", stats),
+      description: blogIndexT.scopedT(locale).t("page.meta.description", stats),
+    },
+    careers: {
+      title: careersT.scopedT(locale).t("meta.title", stats),
+      description: careersT.scopedT(locale).t("meta.description"),
+    },
+    compareHub: {
+      title: compareT.scopedT(locale).t("hub.meta.title", stats),
+      description: compareT.scopedT(locale).t("hub.meta.description", stats),
+    },
+    createHub: {
+      title: createT.scopedT(locale).t("hub.metaTitle"),
+      description: createT.scopedT(locale).t("hub.metaDescription"),
+    },
+    createTranscribe: {
+      title: createT.scopedT(locale).t("kinds.transcribe.metaTitle", stats),
+      description: createT.scopedT(locale).t("kinds.transcribe.metaDescription"),
+    },
+    modelsIndex: {
+      title: modelsT
+        .scopedT(locale)
+        .t("meta.index.title", { appName, count: COUNT }),
+      description: modelsT.scopedT(locale).t("meta.index.description", stats),
+    },
     abliteratedAiChat: {
       title: abliteratedT.scopedT(locale).t("metaTitle", stats),
       description: abliteratedT.scopedT(locale).t("description"),
@@ -220,13 +264,47 @@ function pageMetaSamples(
       title: veniceT.scopedT(locale).t("meta.title", stats),
       description: veniceT.scopedT(locale).t("meta.description", stats),
     },
+    abliteratedVs: {
+      title: abliteratedVsT.scopedT(locale).t("meta.title", stats),
+      description: abliteratedVsT.scopedT(locale).t("meta.description", stats),
+    },
+    characterAi: {
+      title: characterAiT.scopedT(locale).t("meta.title", stats),
+      description: characterAiT.scopedT(locale).t("meta.description", stats),
+    },
+    jailbreak: {
+      title: jailbreakT.scopedT(locale).t("meta.title", stats),
+      description: jailbreakT.scopedT(locale).t("meta.description", stats),
+    },
+    freedomGpt: {
+      title: freedomGptT.scopedT(locale).t("meta.title", stats),
+      description: freedomGptT.scopedT(locale).t("meta.description", stats),
+    },
+    gabAi: {
+      title: gabAiT.scopedT(locale).t("meta.title", stats),
+      description: gabAiT.scopedT(locale).t("meta.description", stats),
+    },
+    grok: {
+      title: grokT.scopedT(locale).t("meta.title", stats),
+      description: grokT.scopedT(locale).t("meta.description", stats),
+    },
+    janitorAi: {
+      title: janitorAiT.scopedT(locale).t("title"),
+      description: janitorAiT.scopedT(locale).t("description"),
+    },
+    uncensoredAiAlternatives: {
+      title: uncensoredAiAltT.scopedT(locale).t("meta.title", stats),
+      description: uncensoredAiAltT
+        .scopedT(locale)
+        .t("meta.description", stats),
+    },
   };
   const subjects: Subject[] = Object.keys(POST_SLUGS).filter(
     (key): key is Subject => key in POST_SLUGS,
   );
   for (const subject of subjects) {
     out[`multiModel.${subject}`] = {
-      title: multiModelT.scopedT(locale).t(`posts.${subject}.title`, stats),
+      title: multiModelT.scopedT(locale).t(`posts.${subject}.metaTitle`),
       description: multiModelT
         .scopedT(locale)
         .t(`posts.${subject}.description`, stats),
@@ -247,9 +325,10 @@ function pageMetaSamples(
 
 describe("SEO meta titles and descriptions", () => {
   test.each(LOCALES)(
-    "render unique titles <= 60 and descriptions <= 160 in %s",
+    "render unique titles <= 60 and descriptions 120-160 in %s",
     (locale) => {
       const overTitles: string[] = [];
+      const shortDescs: string[] = [];
       const overDescs: string[] = [];
       const seenTitles = new Map<string, string>();
       const seenDescs = new Map<string, string>();
@@ -267,6 +346,9 @@ describe("SEO meta titles and descriptions", () => {
           overTitles.push(`${page} (${titleLen}): ${title}`);
         }
         const descLen = [...description].length;
+        if (descLen < DESC_MIN) {
+          shortDescs.push(`${page} (${descLen}): ${description}`);
+        }
         if (descLen > DESC_MAX) {
           overDescs.push(`${page} (${descLen}): ${description}`);
         }
@@ -284,6 +366,7 @@ describe("SEO meta titles and descriptions", () => {
         }
       }
       expect(overTitles).toEqual([]);
+      expect(shortDescs).toEqual([]);
       expect(overDescs).toEqual([]);
       expect(dupTitles).toEqual([]);
       expect(dupDescs).toEqual([]);
@@ -314,6 +397,7 @@ const ANSWER_PAGE_FILES = [
   "src/_pages/story/blog/ai-chat-no-sign-up/page.tsx",
   "src/_pages/story/blog/uncensored-ai-image-generator/page.tsx",
   "src/_pages/story/blog/ai-video-generators-compared/page.tsx",
+  "src/_pages/story/blog/uncensored-ai-alternatives/page.tsx",
   "src/_pages/create/_shared/create-answer.tsx",
 ] as const;
 
@@ -352,6 +436,14 @@ describe("Answer-first pages copy and link hygiene", () => {
         video: videoGenT.scopedT(locale).t("intro.lead", params),
         createImage: createT.scopedT(locale).t("answer.image.lead", params),
         createVideo: createT.scopedT(locale).t("answer.video.lead", params),
+        uncensoredAiAlternatives: uncensoredAiAltT
+          .scopedT(locale)
+          .t("us.models", {
+            ...params,
+            mainstream: 20,
+            open: 15,
+            ownModel: "UncensoredLM",
+          }),
       };
       const expectedLine = VERBATIM_UNCENSORED_LM[locale] ?? "";
       for (const [page, text] of Object.entries(leads)) {

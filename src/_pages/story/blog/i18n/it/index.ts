@@ -101,6 +101,13 @@ export const translations: typeof enTranslations = {
         'Nessun interruttore spegne i rifiuti di Claude, e ogni "Claude senza censura" è un trucco. Tieni Claude per la prosa e passa il resto a modelli senza censura nella stessa conversazione.',
       readTime: "7 min di lettura",
     },
+    uncensoredAiAlternatives: {
+      title: "Alternative a uncensored.ai con più modelli e media",
+      category: "Confronto",
+      excerpt:
+        "uncensored.ai offre un solo modello 32K (UncensoredLM). Confronta piattaforme con UncensoredLM, modelli abliterati, immagini/video e API OpenAI/Anthropic.",
+      readTime: "8 min di lettura",
+    },
     azureOpenAiAlternatives: {
       title:
         "Alternative senza censura ad Azure OpenAI. Stesso SDK, zero censura.",

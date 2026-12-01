@@ -248,6 +248,12 @@ export const translations = {
       "Roleplay fine-tunes like MythoMax and Magnum with a free MythoLite tier. No abliterated models, and its terms ban obscene or lewd material.",
   },
   articles: {
+    "uncensored-ai-alternatives": {
+      question:
+        "Which uncensored.ai alternative keeps UncensoredLM and adds abliterated models?",
+      answer:
+        "{{appName}} runs UncensoredLM directly alongside abliterated chat models, mainstream models, image and video generation and an OpenAI/Anthropic API. Venice, NanoGPT and OpenUncensored add large abliterated catalogs, while LM Studio and Ollama run local models offline.",
+    },
     "nofiltergpt-alternatives": {
       question:
         "Do any NoFilterGPT alternatives name the model or run offline?",

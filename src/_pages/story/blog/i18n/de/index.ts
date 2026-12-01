@@ -102,6 +102,13 @@ export const translations: typeof enTranslations = {
         'Kein Schalter stellt Claudes Verweigerungen ab, und jedes "unzensierte Claude" ist ein Trick. Claude für die Prosa behalten, den Rest an unzensierte Modelle im selben Thread geben.',
       readTime: "7 Min. Lesezeit",
     },
+    uncensoredAiAlternatives: {
+      title: "uncensored.ai Alternativen mit mehr Modellen und Medien",
+      category: "Vergleich",
+      excerpt:
+        "uncensored.ai bietet ein 32K-Modell (UncensoredLM). Vergleiche Plattformen mit UncensoredLM, abliterierten Modellen, Bild-/Videotools und OpenAI-/Anthropic-API.",
+      readTime: "8 Min. Lesezeit",
+    },
     azureOpenAiAlternatives: {
       title:
         "Unzensierte Azure-OpenAI-Alternativen. Gleiches SDK, keine Zensur.",

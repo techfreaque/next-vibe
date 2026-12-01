@@ -252,6 +252,12 @@ export const translations: typeof enTranslations = {
       "Roleplayové fine-tuny ako MythoMax a Magnum s bezplatným plánom MythoLite. Žiadne abliterované modely a jeho podmienky zakazujú obscénny alebo oplzlý obsah.",
   },
   articles: {
+    "uncensored-ai-alternatives": {
+      question:
+        "Ktorá alternatíva k uncensored.ai zachováva UncensoredLM a pridáva abliterované modely?",
+      answer:
+        "{{appName}} prevádzkuje UncensoredLM priamo vedľa abliterovaných modelov, mainstreamovej AI, generovania obrázkov a videa a OpenAI/Anthropic API. Venice, NanoGPT a OpenUncensored pridávajú veľké katalógy a LM Studio či Ollama bežia lokálne offline.",
+    },
     "nofiltergpt-alternatives": {
       question:
         "Uvádzajú niektoré alternatívy k NoFilterGPT názov modelu alebo fungujú offline?",

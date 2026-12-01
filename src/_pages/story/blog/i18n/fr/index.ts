@@ -103,6 +103,13 @@ export const translations: typeof enTranslations = {
         "Aucun réglage ne coupe les refus de Claude, et tout « Claude non censuré » est une astuce. Gardez Claude pour la prose, confiez le reste à des modèles non censurés dans le même fil.",
       readTime: "7 min de lecture",
     },
+    uncensoredAiAlternatives: {
+      title: "Alternatives à uncensored.ai avec plus de modèles et médias",
+      category: "Comparatif",
+      excerpt:
+        "uncensored.ai propose un seul modèle 32K (UncensoredLM). Comparez les plateformes avec UncensoredLM, modèles ablitérés, image/vidéo et API OpenAI/Anthropic.",
+      readTime: "8 min de lecture",
+    },
     azureOpenAiAlternatives: {
       title:
         "Alternatives non censurées à Azure OpenAI. Même SDK, zéro censure.",

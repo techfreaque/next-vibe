@@ -99,6 +99,13 @@ export const translations = {
         'No switch turns Claude\'s refusals off, and every "uncensored Claude" is a trick. Keep Claude for prose and hand the rest to uncensored models in the same thread.',
       readTime: "7 min read",
     },
+    uncensoredAiAlternatives: {
+      title: "uncensored.ai alternatives with more models and media",
+      category: "Comparison",
+      excerpt:
+        "uncensored.ai offers one 32K model (UncensoredLM). Compare platforms that keep UncensoredLM or add abliterated models, image/video tools and OpenAI/Anthropic APIs.",
+      readTime: "8 min read",
+    },
     azureOpenAiAlternatives: {
       title: "Uncensored Azure OpenAI alternatives. Same SDK, zero censorship.",
       category: "Developer Guide",

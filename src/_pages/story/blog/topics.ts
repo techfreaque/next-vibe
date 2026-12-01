@@ -22,6 +22,7 @@ export type BlogTopic = (typeof BLOG_TOPICS)[number];
 
 /** Section of each post on the blog index. Exhaustive: a new post needs one. */
 export const POST_TOPICS: Record<BlogPostSlug, BlogTopic> = {
+  "uncensored-ai-alternatives": "uncensored",
   "azure-openai-alternatives": "developers",
   "bedrock-alternatives": "developers",
   "ai-agent-runs-a-startup": "updates",
@@ -110,6 +111,7 @@ export const HUB_GUIDES: Record<TopicHub, readonly BlogPostSlug[]> = {
     "sillytavern-alternatives",
     "character-ai-alternatives",
     "venice-ai-alternatives",
+    "uncensored-ai-alternatives",
     "nanogpt-alternatives",
     "nofiltergpt-alternatives",
     "freedomgpt-alternatives",
@@ -144,6 +146,14 @@ interface RelatedGuideSet {
 
 /** Curated hub + siblings. Posts not listed fall back to their topic. */
 const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
+  "uncensored-ai-alternatives": {
+    hub: "uncensored",
+    related: [
+      "venice-ai-alternatives",
+      "freedomgpt-alternatives",
+      "uncensored-llm-api",
+    ],
+  },
   "azure-openai-alternatives": {
     hub: "uncensored",
     related: [

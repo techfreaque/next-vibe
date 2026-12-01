@@ -643,7 +643,7 @@ export const VERSUS_GUIDES: Record<VersusKey, readonly BlogPostSlug[]> = {
   nanoGpt: ["nanogpt-alternatives", "uncensored-llm-api"],
   freedomGpt: ["freedomgpt-alternatives", "venice-ai-alternatives"],
   gabAi: ["gab-ai-alternatives", "unbiased-ai-chatbot"],
-  uncensoredAi: ["uncensored-llm-api", "unbiased-ai-chatbot"],
+  uncensoredAi: ["uncensored-ai-alternatives", "uncensored-llm-api"],
   openRouter: ["openrouter-alternatives", "uncensored-llm-api"],
 };
 
