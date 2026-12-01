@@ -75,6 +75,8 @@ type RouteModelArgs = (
   args: Record<string, WidgetData>,
 ) => Record<string, WidgetData>;
 
+const LOCAL_CATALOG_SLICE_MS = 8;
+
 /**
  * Create AI SDK CoreTool from endpoint
  * This is the ONLY AI-specific logic - converting to AI SDK format
@@ -942,8 +944,16 @@ export async function loadTools(params: {
     }> = [];
 
     stage = "local-tool-catalog";
+    let sliceStartedAt = performance.now();
     for (const endpoint of enabledEndpoints) {
-      activeTool = getPreferredToolName(endpoint);
+      // Cold locale loading and tool schema generation both run synchronously.
+      // Large catalogs must leave time for proxy traffic and stream timers.
+      if (performance.now() - sliceStartedAt >= LOCAL_CATALOG_SLICE_MS) {
+        await new Promise<void>((resolve) => {
+          setImmediate(resolve);
+        });
+        sliceStartedAt = performance.now();
+      }
       const internalToolName = endpointToToolName(endpoint);
       const preferredToolName = getPreferredToolName(endpoint);
 

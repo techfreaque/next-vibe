@@ -15,6 +15,7 @@ import { CronTaskPriority, TaskCategory } from "../enum";
 import { tasksEnv } from "../env";
 import type { TasksTranslationKey } from "../i18n";
 import type { TaskRunner } from "../unified-runner/types";
+import { TASK_WATCHDOG_SWEEP_ALIAS } from "../watchdog/constants";
 
 function yieldToEventLoop(): Promise<void> {
   return new Promise<void>((resolve) => {
@@ -46,6 +47,22 @@ export async function warmPulseRepositoryModules(): Promise<void> {
     },
     async () => {
       await import("@/notifications/repository");
+    },
+    // The first due task on S1 stalled while evaluating the watchdog route,
+    // even after PulseHealthRepository itself was warm. Give its definition,
+    // repository, and shared route wiring independent turns as well.
+    async () => {
+      await import("../watchdog/sweep/definition");
+    },
+    async () => {
+      await import("../watchdog/repository");
+    },
+    async () => {
+      await import("../../core/route/multi");
+    },
+    async () => {
+      const { getRouteHandler } = await import("@/generated/routes/handlers");
+      await getRouteHandler(TASK_WATCHDOG_SWEEP_ALIAS);
     },
   ];
   for (const step of steps) {
