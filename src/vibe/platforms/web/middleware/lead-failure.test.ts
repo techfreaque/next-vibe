@@ -18,6 +18,7 @@ import { errorResponseSchema } from "../../../core/route/error-response.schema";
 import * as leadDatabase from "../../../identity/lead/database-deadline";
 import * as leadOps from "../../../identity/lead/middleware-ops";
 import { createLeadId } from "../../../identity/middleware/lead-id";
+import { HTTP_CALLER_ADDRESS_HEADER } from "../../../logger/http-client-address";
 import * as serverLogger from "../../../logger/server";
 import type { EndpointLogger } from "../../../logger/types";
 import { middleware } from "./index";
@@ -44,6 +45,16 @@ function request(path: string, method = "GET", cookie = ""): NextRequest {
   });
 }
 
+function apiRequestFromAddress(
+  route: string,
+  ip = "198.51.100.230",
+): NextRequest {
+  const incoming = request(`/api/${defaultLocale}/${route}`);
+  incoming.headers.set("x-forwarded-for", ip);
+  incoming.headers.set(HTTP_CALLER_ADDRESS_HEADER, `ha-edge:${ip}`);
+  return incoming;
+}
+
 function captureErrors(): Mock<EndpointLogger["error"]> {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const report = mock(logger.error).mockImplementation(() => undefined);
@@ -61,17 +72,61 @@ afterEach(() => {
 it("attributes leadless telemetry separately from direct API callers", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();
-  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({ ...logger, warn });
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+  });
 
-  const telemetry = request(`/api/${defaultLocale}/analytics/web-vitals`, "POST");
+  const telemetry = request(
+    `/api/${defaultLocale}/analytics/web-vitals`,
+    "POST",
+  );
   telemetry.headers.set("sec-fetch-site", "same-origin");
+  telemetry.headers.set("user-agent", "Googlebot");
+  telemetry.headers.set("x-forwarded-for", "192.0.2.41");
+  const secondTelemetry = request(
+    `/api/${defaultLocale}/leads/tracking`,
+    "POST",
+  );
+  secondTelemetry.headers.set("user-agent", "meta-externalagent");
+  secondTelemetry.headers.set("x-forwarded-for", "192.0.2.42");
   const probe = request(`/api/${defaultLocale}/status`);
+  probe.headers.set("user-agent", "Googlebot");
+  probe.headers.set("x-forwarded-for", "192.0.2.41");
   expect((await middleware(telemetry, options)).status).toBe(401);
+  expect((await middleware(secondTelemetry, options)).status).toBe(401);
   expect((await middleware(probe, options)).status).toBe(401);
+  const firstGroup = warn.mock.calls[0]?.[1];
+  const secondGroup = warn.mock.calls[1]?.[1];
+  const probeGroup = warn.mock.calls[2]?.[1];
+  if (
+    !firstGroup ||
+    typeof firstGroup !== "object" ||
+    !("httpRefusalGroup" in firstGroup)
+  ) {
+    expect.unreachable("missing refusal group");
+    return;
+  }
+  expect(secondGroup).toMatchObject({
+    httpRefusalGroup: firstGroup.httpRefusalGroup,
+  });
+  expect(probeGroup).not.toMatchObject({
+    httpRefusalGroup: firstGroup.httpRefusalGroup,
+  });
   expect(warn.mock.calls).toEqual([
     [
       "API identity rejected in middleware",
       expect.objectContaining({
+        httpCaller: expect.objectContaining({ ip: "192.0.2.41" }),
+        refusalDetail: expect.objectContaining({
+          identityRequestContext: "telemetry",
+        }),
+      }),
+    ],
+    [
+      "API identity rejected in middleware",
+      expect.objectContaining({
+        httpCaller: expect.objectContaining({ ip: "192.0.2.42" }),
         refusalDetail: expect.objectContaining({
           identityRequestContext: "telemetry",
         }),
@@ -134,7 +189,7 @@ it("reports missing and malformed API lead cookies without logging credentials",
   expect(warn.mock.calls).toEqual([
     [
       "API identity rejected in middleware",
-      {
+      expect.objectContaining({
         requestId,
         path,
         method: "GET",
@@ -162,11 +217,11 @@ it("reports missing and malformed API lead cookies without logging credentials",
           refererPage: null,
           identityRequestContext: "other-api",
         },
-      },
+      }),
     ],
     [
       "API identity rejected in middleware",
-      {
+      expect.objectContaining({
         requestId,
         path,
         method: "GET",
@@ -194,15 +249,69 @@ it("reports missing and malformed API lead cookies without logging credentials",
           refererPage: "threads",
           identityRequestContext: "other-api",
         },
-      },
+      }),
     ],
   ]);
+});
+
+it("throttles distinct API refusals at one address and still serves a second address", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+  });
+  for (let i = 0; i < 20; i++) {
+    expect(
+      (await middleware(apiRequestFromAddress("repeated"), options)).status,
+    ).toBe(401);
+  }
+  for (let i = 0; i < 15; i++) {
+    expect(
+      (
+        await middleware(
+          apiRequestFromAddress(`endpoint-${String(i)}`),
+          options,
+        )
+      ).status,
+    ).toBe(401);
+  }
+  const blocked = await middleware(apiRequestFromAddress("different"), options);
+  expect(blocked.status).toBe(429);
+  expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
+  expect(blocked.headers.get("cache-control")).toBe("no-store");
+  expect(blocked.headers.get("x-request-id")).toBe(requestId);
+  const envelope = errorResponseSchema.safeParse(await blocked.json());
+  expect(envelope.success && envelope.data.errorType.errorKey).toBe(
+    "errorTypes.too_many_requests",
+  );
+  expect(
+    (await middleware(apiRequestFromAddress("different"), options)).status,
+  ).toBe(429);
+  expect(
+    (
+      await middleware(
+        apiRequestFromAddress("different", "198.51.100.231"),
+        options,
+      )
+    ).status,
+  ).toBe(401);
+  expect(
+    warn.mock.calls.filter(
+      ([message]) =>
+        message ===
+        "API caller temporarily rate limited after repeated refusals",
+    ),
+  ).toHaveLength(1);
 });
 
 it("identifies a leadless attachment retrieval without logging the range", async () => {
   const logger = serverLogger.createEndpointLogger(false, defaultLocale);
   const warn = mock<EndpointLogger["warn"]>();
-  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({ ...logger, warn });
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({
+    ...logger,
+    warn,
+  });
   const download = request(
     `/api/${defaultLocale}/vibe/agent/chat/threads/files/example-token/example-file`,
   );
@@ -466,7 +575,9 @@ it("preserves the guest cookie when optional geo work exceeds its budget", async
     elapsedMs: 151,
   });
   const leadId = crypto.randomUUID();
-  const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(leadId);
+  const create = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
+    leadId,
+  );
   const ipAddress = "198.51.100.77";
   const incoming = request("/en-US/story?private=hidden", "POST");
   incoming.headers.set("x-real-ip", ipAddress);
@@ -482,7 +593,9 @@ it("preserves the guest cookie when optional geo work exceeds its budget", async
   expect(provisionCall?.[1]).toBe(defaultLocale);
   expect(provisionCall?.[3]).toBeGreaterThan(0);
   provisionCall?.[2].warn("Fixture provisioning warning");
-  expect(warn).toHaveBeenCalledWith("Fixture provisioning warning", { requestId });
+  expect(warn).toHaveBeenCalledWith("Fixture provisioning warning", {
+    requestId,
+  });
   expect(warn).toHaveBeenCalledWith(
     "Guest geo lookup did not finish before lead provisioning",
     expect.objectContaining({

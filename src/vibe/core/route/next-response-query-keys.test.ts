@@ -5,6 +5,7 @@ import { NextRequest } from "next-vibe/ui/lib/request";
 import { z } from "zod";
 
 import {
+  AUTH_TOKEN_COOKIE_NAME,
   CSRF_COOKIE_READABLE_HEADER_NAME,
   CSRF_REJECTED_HEADER_NAME,
   CSRF_TOKEN_COOKIE_NAME,
@@ -20,17 +21,18 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import { PAGE_BUILD_HEADER_NAME } from "../../logger/page-build-header";
 import {
   SECURITY_REJECTION_MESSAGE,
+  setHttpRefusalIdentity,
   setHttpSecurityContext,
 } from "../../logger/security-event";
 import * as serverLogger from "../../logger/server";
 import { Platform } from "../../platforms/platforms";
 import { Methods } from "../definition/enums";
+import { scopedTranslation } from "../i18n/shared";
 import { createNextHandler } from "./next-handler";
 import { describeRequestForLog, queryKeysForLog } from "./next-response";
+import { wrapErrorResponse } from "./next-response";
 import { validateHandlerRequestData } from "./request-validator";
 import { ErrorResponseTypes, fail, success } from "./response.schema";
-import { scopedTranslation } from "../i18n/shared";
-import { wrapErrorResponse } from "./next-response";
 
 describe("queryKeysForLog", () => {
   it("keeps key names, never values", () => {
@@ -77,7 +79,10 @@ it("correlates a reported browser build and thread navigation without keeping ei
         },
       }),
     ),
-  ).toMatchObject({ refererThreadMatch: "different", reportedPageBuildId: null });
+  ).toMatchObject({
+    refererThreadMatch: "different",
+    reportedPageBuildId: null,
+  });
 });
 
 it("links a rejected request schema to the HTTP caller without recording values", () => {
@@ -140,6 +145,81 @@ it("links a rejected request schema to the HTTP caller without recording values"
   expect(JSON.stringify(error.mock.calls)).not.toContain("fixture-credential");
 });
 
+it("reports one schema refusal with the authenticated caller and preserves the 400 response", () => {
+  const locale = "en-US";
+  const userId = "00000000-0000-4000-8000-000000000022";
+  const error =
+    mock<ReturnType<typeof serverLogger.createEndpointLogger>["error"]>();
+  const warn =
+    mock<ReturnType<typeof serverLogger.createEndpointLogger>["warn"]>();
+  const logger = {
+    ...serverLogger.createEndpointLogger(false, locale),
+    error,
+    warn,
+  };
+  const request = new NextRequest(
+    "https://example.test/api/en-US/users/summary?page=-2",
+    {
+      headers: {
+        "x-forwarded-for": "bad-address",
+        "x-real-ip": "2001:db8::1",
+        "user-agent": "Mozilla/5.0 Edg/100.0",
+        [PAGE_BUILD_HEADER_NAME]: "saved-page",
+      },
+    },
+  );
+  setHttpSecurityContext(
+    logger,
+    request.headers,
+    () => describeRequestForLog(request),
+    request,
+  );
+  setHttpRefusalIdentity(logger, { userId, leadId: null });
+  const result = validateHandlerRequestData(
+    {
+      requestSchema: z.object({ page: z.number().positive() }),
+      requestUrlPathParamsSchema: z.object({}),
+    },
+    {
+      method: Methods.GET,
+      requestData: { page: -2 },
+      urlParameters: {},
+      locale,
+      endpointPath: "users/summary/GET",
+    },
+    logger,
+    Platform.NEXT_API,
+    summaryDefinitions.GET,
+  );
+  expect(result.success).toBe(false);
+  if (result.success) {
+    return;
+  }
+  const response = wrapErrorResponse(
+    result,
+    logger,
+    locale,
+    summaryDefinitions.GET,
+    request,
+  );
+  expect(response.status).toBe(400);
+  expect(warn).not.toHaveBeenCalled();
+  expect(error).toHaveBeenCalledTimes(1);
+  expect(error).toHaveBeenCalledWith(
+    "Validation error details",
+    expect.objectContaining({
+      httpRefusalClass: "request-validation",
+      httpCaller: expect.objectContaining({
+        ip: "2001:db8::1",
+        userId,
+        userAgentFamily: "edge",
+        reportedPageBuildId: "saved-page",
+      }),
+      receivedKeys: "page",
+    }),
+  );
+});
+
 it("answers a request with an unsafe key once and skips the endpoint handler", async () => {
   const locale = "en-US";
   const logger = serverLogger.createEndpointLogger(false, locale);
@@ -169,14 +249,18 @@ it("answers a request with an unsafe key once and skips the endpoint handler", a
     expect(handler).not.toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(warn).toHaveBeenCalledWith(SECURITY_REJECTION_MESSAGE, {
-      securityRejectionDetail: {
-        endpoint: summaryDefinitions.GET.path.join("/"),
-        reason: "unsafe-request-key",
-        keys: ["constructor"],
-        ip: "192.0.2.23",
-      },
-    });
+    expect(warn).toHaveBeenCalledWith(
+      SECURITY_REJECTION_MESSAGE,
+      expect.objectContaining({
+        httpCaller: expect.objectContaining({ ip: "192.0.2.23" }),
+        securityRejectionDetail: {
+          endpoint: summaryDefinitions.GET.path.join("/"),
+          reason: "unsafe-request-key",
+          keys: ["constructor"],
+          ip: "192.0.2.23",
+        },
+      }),
+    );
   } finally {
     impl.mockRestore();
   }
@@ -227,6 +311,11 @@ it("answers malformed JSON with 400 before auth or handler execution", async () 
       "[Request Parser] Malformed request body",
       expect.objectContaining({
         status: 400,
+        httpCaller: expect.objectContaining({
+          ip: "192.0.2.23",
+          userAgentFamily: "script",
+          userId: null,
+        }),
         refusalDetail: expect.objectContaining({
           client: "script",
           forwardedAddressFamily: "ipv4",
@@ -235,7 +324,8 @@ it("answers malformed JSON with 400 before auth or handler execution", async () 
     );
     expect(
       JSON.stringify([...error.mock.calls, ...warn.mock.calls]),
-    ).not.toMatch(/fixture-credential|fixture-body|192\.0\.2\.23/);
+    ).not.toMatch(/fixture-credential|fixture-body/);
+    expect(warn).not.toHaveBeenCalled();
   } finally {
     auth.mockRestore();
     loggerMock.mockRestore();
@@ -300,6 +390,15 @@ it.each([
       ...logger,
       warn,
     });
+    const userId = "00000000-0000-4000-8000-000000000033";
+    const verified = spyOn(AuthRepository, "verifyJwt").mockResolvedValue(
+      success({
+        isPublic: false,
+        id: userId,
+        leadId: "00000000-0000-4000-8000-000000000044",
+        roles: [],
+      }),
+    );
     const handler = mock(() =>
       Promise.resolve(
         success(trackingDefinitions.POST.examples.responses.default),
@@ -315,9 +414,11 @@ it.each([
         {
           method: "POST",
           headers: {
-            cookie: `${CSRF_TOKEN_COOKIE_NAME}=fixture-private-cookie`,
+            cookie: `${CSRF_TOKEN_COOKIE_NAME}=fixture-private-cookie; ${AUTH_TOKEN_COOKIE_NAME}=fixture.jwt.signature`,
             [CSRF_COOKIE_READABLE_HEADER_NAME]: claim,
             "user-agent": "Mozilla/5.0 Chrome/100.0 fixture-private-agent",
+            "x-forwarded-for": "192.0.2.90",
+            [PAGE_BUILD_HEADER_NAME]: "csrf-fixture-build",
             referer:
               "https://example.test/en-US/threads/fixture-private-thread",
             "x-request-id": "fixture invalid request id",
@@ -336,6 +437,15 @@ it.each([
         "[CSRF] Mutating request rejected",
         expect.objectContaining({
           reason: "csrf_header_missing",
+          httpRefusalClass: "csrf_header_missing",
+          httpCaller: expect.objectContaining({
+            ip: "192.0.2.90",
+            userId,
+            userAgentFamily: "chrome",
+            sessionCookiePresent: true,
+            cookieHeaderPresent: true,
+            reportedPageBuildId: "csrf-fixture-build",
+          }),
           hasCsrfHeader: false,
           csrfCookieCount: 1,
           csrfClientReportedCookieReadable: reported,
@@ -350,12 +460,15 @@ it.each([
       expect(logs).not.toContain("fixture-private-cookie");
       expect(logs).not.toContain("fixture-unrecognized-claim");
       expect(logs).not.toContain("fixture-private-agent");
+      expect(logs).not.toContain("fixture.jwt.signature");
+      expect(warn).toHaveBeenCalledTimes(1);
       expect(logs).not.toContain("fixture invalid request id");
       const csrfLog = warn.mock.calls.find(
         ([message]) => message === "[CSRF] Mutating request rejected",
       );
       expect(JSON.stringify(csrfLog)).not.toContain("fixture-private-thread");
     } finally {
+      verified.mockRestore();
       impl.mockRestore();
     }
   },

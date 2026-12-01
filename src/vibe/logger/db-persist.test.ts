@@ -5,6 +5,7 @@
  */
 
 import { beforeAll, describe, expect, it, mock } from "bun:test";
+import { NextRequest } from "next-vibe/ui/lib/request";
 
 import type {
   normalizeForFingerprint as normalizeForFingerprintFn,
@@ -15,6 +16,7 @@ import {
   FOREIGN_SOURCE_FINGERPRINT_IGNORE_KEYS,
 } from "./error-monitor/client-log/fingerprint-keys";
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
+import { describeHttpCaller, httpRefusalMetadata } from "./http-refusal";
 import {
   logSecurityRejection,
   SECURITY_REJECTION_MESSAGE,
@@ -84,6 +86,62 @@ function occurrencesFor(message: string): number {
 }
 
 describe("persistErrorLog", () => {
+  it("counts HTTP refusals across routes and preserves caller and class boundaries", async () => {
+    const message = "structured API refusal";
+    const request = new NextRequest("https://example.test/api/en-US/a", {
+      headers: { "x-forwarded-for": "192.0.2.14", "user-agent": "Edg/1.0" },
+    });
+    const report = (route: string, refusalClass: string, account = 0): void => {
+      const userId = `00000000-0000-4000-8000-${String(account).padStart(12, "0")}`;
+      persistErrorLog(
+        "warn",
+        message,
+        undefined,
+        [
+          {
+            ...httpRefusalMetadata(
+              refusalClass,
+              describeHttpCaller(request, {
+                userId,
+                leadId: null,
+              }),
+            ),
+            route,
+          },
+        ],
+        "en-US",
+      );
+    };
+    for (let i = 0; i < 55; i++) {
+      report("a", "permission", i);
+    }
+    report("b", "permission");
+    report("c", "validation");
+    await settle(1300);
+    expect(occurrencesFor(message)).toBe(57);
+    expect(fingerprintsFor(message).size).toBe(56);
+    const sample = upserts.findLast(
+      (row) =>
+        row.message === message &&
+        row.metadata.some(
+          (entry) =>
+            entry &&
+            typeof entry === "object" &&
+            "route" in entry &&
+            entry.route === "b",
+        ),
+    );
+    expect(sample?.metadata).toContainEqual(
+      expect.objectContaining({
+        route: "b",
+        httpCaller: expect.objectContaining({
+          ip: "192.0.2.14",
+          userAgentFamily: "edge",
+        }),
+      }),
+    );
+  });
+
   it("coalesces a storm of one fingerprint into few upserts without losing counts", async () => {
     const message = "storm same fingerprint";
     for (let i = 0; i < 2000; i++) {
@@ -900,7 +958,7 @@ describe("fingerprintFromEvidence", () => {
     const extUnknown2 = fingerprintFromEvidence(
       "error",
       "Error",
-      "[client] Uncaught error [browser-extension: chrome-extension://aaaabbbbccccddddeeeeffffgggghhhh]: boom",
+      "[client] Uncaught error [browser-extension: chrome-extension://aaaabbbbccccddddeeeeffffgggghhhh]: Cannot read properties of undefined (reading 'onMessage')",
       [
         {
           source: "window.onerror",
@@ -912,7 +970,7 @@ describe("fingerprintFromEvidence", () => {
       ],
     );
     expect(extErr1).toBeDefined();
-    // Unknown ids collapse per scheme; a known extension keeps its own row.
+    // Unknown ids with the same scheme and failure kind share a row.
     expect(extUnknown2).toBe(extErr1);
     expect(extErr2).not.toBe(extErr1);
     expect(extErr3).toBe(extErr2);

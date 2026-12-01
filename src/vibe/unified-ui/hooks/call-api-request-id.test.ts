@@ -116,6 +116,9 @@ const originalFetch = globalThis.fetch;
 const sentHeaders: Array<Partial<Record<string, string>>> = [];
 const sentKeepalive: Array<boolean | undefined> = [];
 const queuedResponses: Array<Response | Promise<Response>> = [];
+function recordedResponse(): Response {
+  return Response.json({ success: true, data: { recorded: 1 } });
+}
 let fetchFailures = 0;
 let malformedError = false;
 /** When set, answer with this 4xx envelope and echo the request id back. */
@@ -143,6 +146,7 @@ describe("request id propagation", () => {
           return Promise.resolve(queued);
         }
         if (refusalStatus !== null) {
+          const limited = refusalStatus === 429;
           const echoed =
             headers && !Array.isArray(headers) && !(headers instanceof Headers)
               ? headers[REQUEST_ID_HEADER_NAME]
@@ -151,9 +155,13 @@ describe("request id propagation", () => {
             new Response(
               JSON.stringify({
                 success: false,
-                message: "An account with this email already exists.",
+                message: limited
+                  ? "Too many requests. Wait a moment and try again."
+                  : "An account with this email already exists.",
                 errorType: {
-                  errorKey: "errorTypes.conflict",
+                  errorKey: limited
+                    ? "errorTypes.too_many_requests"
+                    : "errorTypes.conflict",
                   errorCode: refusalStatus,
                 },
               }),
@@ -161,6 +169,7 @@ describe("request id propagation", () => {
                 status: refusalStatus,
                 headers: {
                   "content-type": "application/json",
+                  ...(limited ? { "retry-after": "120" } : {}),
                   ...(echoed ? { [REQUEST_ID_HEADER_NAME]: echoed } : {}),
                 },
               },
@@ -338,11 +347,9 @@ describe("request id propagation", () => {
       leadId: "00000000-0000-4000-8000-000000000003",
       roles: [],
     } satisfies JWTPublicPayloadType;
-    const ok = (): Response =>
-      Response.json({ success: true, data: { recorded: 1 } });
     try {
       const before = sentKeepalive.length;
-      queuedResponses.push(ok(), ok());
+      queuedResponses.push(recordedResponse(), recordedResponse());
       await callApi<CreateApiEndpointAny>(
         webVitalsDefinition.POST,
         recordingLogger([]),
@@ -359,7 +366,7 @@ describe("request id propagation", () => {
         { engagementType: EngagementTypes.WEBSITE_VISIT },
         undefined,
       );
-      queuedResponses.push(ok());
+      queuedResponses.push(recordedResponse());
       await callApi<CreateApiEndpointAny>(
         signupDefinition.PATCH,
         recordingLogger([]),
@@ -370,7 +377,9 @@ describe("request id propagation", () => {
       );
       expect(sentKeepalive.slice(before)).toEqual([true, true, undefined]);
       expect(
-        sentHeaders.slice(before).map((headers) => headers[PAGE_BUILD_HEADER_NAME]),
+        sentHeaders
+          .slice(before)
+          .map((headers) => headers[PAGE_BUILD_HEADER_NAME]),
       ).toEqual(Array<string>(3).fill("33xwzN6MC7WA7joTPPxPw"));
     } finally {
       platform.isBrowser = originalIsBrowser;
@@ -591,8 +600,7 @@ describe("request id propagation", () => {
       );
       await report.promise;
       const transport = rows.find(
-        (row) =>
-          row.message === "Endpoint transport failed: POST request",
+        (row) => row.message === "Endpoint transport failed: POST request",
       );
       const id = transport ? requestIdsOf(transport)[0] : undefined;
       expect(id).toBeDefined();
@@ -639,8 +647,7 @@ describe("request id propagation", () => {
         undefined,
       );
       const transport = rows.find(
-        (row) =>
-          row.message === "Endpoint transport failed: POST request",
+        (row) => row.message === "Endpoint transport failed: POST request",
       );
       expect(transport).toBeDefined();
       expect(JSON.stringify(transport?.metadata)).not.toContain(customValue);
@@ -686,40 +693,46 @@ describe("request id propagation", () => {
     expect(failure ? requestIdsOf(failure) : []).toContain(sent ?? "");
   });
 
-  it("does not re-report a 4xx refusal the server answered for this request", async () => {
-    const { callApi } = await import("./call-api");
-    const rows: LogRow[] = [];
-    refusalStatus = 409;
-    try {
-      const result = await callApi(
-        ledgerDefinition.GET,
-        recordingLogger(rows),
-        {
-          isPublic: false,
-          id: "00000000-0000-4000-8000-000000000001",
-          leadId: "00000000-0000-4000-8000-000000000002",
-          roles: [],
-        },
-        "en-GLOBAL",
-        {
-          page: 1,
-          pageSize: 20,
-          dateFrom: new Date("2026-01-01T00:00:00Z"),
-          dateTo: new Date("2026-01-31T00:00:00Z"),
-        },
-        { accountId: "00000000-0000-4000-8000-0000000000aa" },
-      );
-      expect(result.success).toBe(false);
-    } finally {
-      refusalStatus = null;
-    }
-    expect(
-      rows.filter((r) => r.level === "warn" || r.level === "error"),
-    ).toHaveLength(0);
-    expect(
-      rows.some((r) => r.message === "callApi: refusal logged by the server"),
-    ).toBe(true);
-  });
+  it.each([409, 429])(
+    "returns a %i refusal without re-reporting it",
+    async (status) => {
+      const { callApi } = await import("./call-api");
+      const rows: LogRow[] = [];
+      refusalStatus = status;
+      try {
+        const result = await callApi(
+          ledgerDefinition.GET,
+          recordingLogger(rows),
+          {
+            isPublic: false,
+            id: "00000000-0000-4000-8000-000000000001",
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          "en-GLOBAL",
+          {
+            page: 1,
+            pageSize: 20,
+            dateFrom: new Date("2026-01-01T00:00:00Z"),
+            dateTo: new Date("2026-01-31T00:00:00Z"),
+          },
+          { accountId: "00000000-0000-4000-8000-0000000000aa" },
+        );
+        expect(result.success).toBe(false);
+        if (!result.success) {
+          expect(result.errorType.errorCode).toBe(status);
+        }
+      } finally {
+        refusalStatus = null;
+      }
+      expect(
+        rows.filter((r) => r.level === "warn" || r.level === "error"),
+      ).toHaveLength(0);
+      expect(
+        rows.some((r) => r.message === "callApi: refusal logged by the server"),
+      ).toBe(true);
+    },
+  );
 
   it("each call gets its own id", async () => {
     const { callApi } = await import("./call-api");
@@ -1274,7 +1287,10 @@ describe("request id propagation", () => {
       queuedResponses.push(
         Response.json({
           success: true,
-          data: { address: "fixture@example.test", message: "Check your email." },
+          data: {
+            address: "fixture@example.test",
+            message: "Check your email.",
+          },
         }),
       );
       const pending = callApi<CreateApiEndpointAny>(
