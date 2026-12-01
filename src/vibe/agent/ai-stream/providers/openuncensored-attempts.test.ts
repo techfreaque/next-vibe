@@ -61,8 +61,10 @@ describe("OpenUncensored attempt settlement", () => {
   it("counts split UTF-8 output and preserves valid receipt fields beside malformed choices", async () => {
     const body =
       'data: {"choices":[null,{"delta":{"content":"café"}}]}\r\n\r\n' +
-      'data: {"usage":{"prompt_tokens":12},"ou":{"request_id":"fragmented"}}\n\n' +
+      'data: {"usage":{\r\ndata: "prompt_tokens":12},\r\n' +
+      'data: "ou":{"request_id":"fragmented"}}\r\n\r\n' +
       'data: {"usage":{"completion_tokens":3,"total_tokens":1e999},"choices":[0]}\n\n' +
+      "data: {invalid JSON}\n\n" +
       "data: [DONE]\n\n";
     const bytes = new TextEncoder().encode(body);
     const split = bytes.indexOf(0xc3) + 1;
@@ -92,6 +94,8 @@ describe("OpenUncensored attempt settlement", () => {
         requestId: "fragmented",
         outputBytes: 5,
         usage: { prompt_tokens: 12, completion_tokens: 3 },
+        usagePayloadCount: 2,
+        invalidDataEventCount: 1,
         endedBy: "body",
         bodyKind: "sse",
         sawSseDone: true,

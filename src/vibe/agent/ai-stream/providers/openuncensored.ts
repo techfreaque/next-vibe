@@ -557,6 +557,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
             : undefined,
         usageEstimated,
         providerMarkedUsageEstimated: attempt.usageEstimated,
+        usagePayloadCount: attempt.usagePayloadCount,
+        invalidDataEventCount: attempt.invalidDataEventCount,
       },
     );
     return {

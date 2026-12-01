@@ -139,6 +139,8 @@ export interface OpenUncensoredAttempt {
   attempt: number;
   usage: Record<string, JSONValue>;
   usageEstimated: boolean;
+  usagePayloadCount: number;
+  invalidDataEventCount: number;
   outputBytes: number;
   toolOutput: boolean;
   estimatedInputTokens: number;
@@ -215,6 +217,8 @@ export class OpenUncensoredAttempts {
           attempt: ++this.attemptNumber,
           usage: {},
           usageEstimated: false,
+          usagePayloadCount: 0,
+          invalidDataEventCount: 0,
           outputBytes: 0,
           toolOutput: false,
           endedBy: "settlement",
@@ -228,6 +232,7 @@ export class OpenUncensoredAttempts {
           }
           const { usage, ou, choices } = payload;
           if (isJsonRecord(usage)) {
+            attempt.usagePayloadCount++;
             mergeUsageFields(attempt.usage, usage);
           }
           if (isJsonRecord(ou)) {
@@ -292,23 +297,32 @@ export class OpenUncensoredAttempts {
             const reader = response.body.getReader();
             const decoder = new TextDecoder();
             let buffer = "";
+            let dataLines: string[] = [];
             let cancelled = false;
             const readLines = (chunk: string): void => {
               const text = buffer + chunk;
               let start = 0;
               let newline = text.indexOf("\n");
               while (newline >= 0) {
-                const line = text.slice(start, newline);
+                const end = text[newline - 1] === "\r" ? newline - 1 : newline;
+                const line = text.slice(start, end);
                 start = newline + 1;
                 if (line.startsWith("data:")) {
-                  const data = line.slice(5).trim();
+                  dataLines.push(line.slice(line[5] === " " ? 6 : 5));
+                } else if (line.length === 0 && dataLines.length > 0) {
+                  const data = dataLines.join("\n").trim();
+                  dataLines = [];
                   if (data === "[DONE]") {
                     attempt.sawSseDone = true;
                     if (attempt.endedBy === "settlement") {
                       finishAttempt(attempt, "body");
                     }
-                  } else {
-                    read(decodeJson(data));
+                  } else if (data.length > 0) {
+                    const payload = decodeJson(data);
+                    if (payload === undefined) {
+                      attempt.invalidDataEventCount++;
+                    }
+                    read(payload);
                   }
                 }
                 newline = text.indexOf("\n", start);
@@ -323,7 +337,7 @@ export class OpenUncensoredAttempts {
                     return;
                   }
                   if (done) {
-                    readLines(`${decoder.decode()}\n`);
+                    readLines(`${decoder.decode()}\n\n`);
                     if (attempt.endedBy === "settlement") {
                       finishAttempt(
                         attempt,
