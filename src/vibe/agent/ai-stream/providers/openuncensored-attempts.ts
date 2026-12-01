@@ -10,24 +10,6 @@ import type { UsageProviderRequest } from "@/credits/db";
 import { isJsonRecord } from "./openrouter/routing";
 import { readOpenUncensoredCostUsd } from "./shared/upstream-cost";
 
-const payloadSchema = z.object({
-  usage: z.record(z.string(), z.json()).nullish(),
-  ou: z
-    .object({
-      request_id: z.string().nullish(),
-      usage_estimated: z.boolean().nullish(),
-    })
-    .nullish(),
-  choices: z
-    .array(
-      z.object({
-        delta: z.json().nullish(),
-        message: z.json().nullish(),
-      }),
-    )
-    .nullish(),
-});
-
 function identifier(value: string | null | undefined): string | null {
   return value && /^[a-z0-9_.:-]{1,128}$/i.test(value) ? value : null;
 }
@@ -109,7 +91,10 @@ function requestInfo(body: RequestInit["body"]): {
 
 function decodeJson(text: string): JSONValue | undefined {
   try {
-    return z.json().safeParse(JSON.parse(text)).data;
+    // JSON.parse produces JSON-native values. Check the metering fields
+    // below instead of recursively revalidating every stream delta.
+    const value: JSONValue = JSON.parse(text);
+    return value;
   } catch {
     return undefined;
   }
@@ -170,25 +155,34 @@ export class OpenUncensoredAttempts {
         };
         this.attempts.push(attempt);
         const read = (payload: JSONValue | undefined): void => {
-          const parsed = payloadSchema.safeParse(payload);
-          if (!parsed.success) {
+          if (!isJsonRecord(payload)) {
             return;
           }
-          const { usage, ou, choices } = parsed.data;
-          if (usage) {
+          const { usage, ou, choices } = payload;
+          if (isJsonRecord(usage)) {
             for (const [field, value] of Object.entries(usage)) {
-              if (value !== null) {
-                attempt.usage[field] = value;
+              if (
+                field === "__proto__" ||
+                value === null ||
+                (typeof value === "number" && !Number.isFinite(value))
+              ) {
+                continue;
               }
+              attempt.usage[field] = value;
             }
           }
-          if (ou) {
+          if (isJsonRecord(ou)) {
             attempt.costUsd =
               readOpenUncensoredCostUsd(payload) ?? attempt.costUsd;
+            if (typeof ou.request_id === "string") {
+              attempt.requestId ??= identifier(ou.request_id);
+            }
+            attempt.usageEstimated ||= ou.usage_estimated === true;
           }
-          attempt.requestId ??= identifier(ou?.request_id);
-          attempt.usageEstimated ||= ou?.usage_estimated === true;
-          for (const choice of choices ?? []) {
+          for (const choice of Array.isArray(choices) ? choices : []) {
+            if (!isJsonRecord(choice)) {
+              continue;
+            }
             const output = choice.delta ?? choice.message;
             attempt.outputBytes += outputSize(output);
             attempt.toolOutput ||=
@@ -233,11 +227,12 @@ export class OpenUncensoredAttempts {
             let buffer = "";
             let cancelled = false;
             const readLines = (chunk: string): void => {
-              buffer += chunk;
-              let newline = buffer.indexOf("\n");
+              const text = buffer + chunk;
+              let start = 0;
+              let newline = text.indexOf("\n");
               while (newline >= 0) {
-                const line = buffer.slice(0, newline);
-                buffer = buffer.slice(newline + 1);
+                const line = text.slice(start, newline);
+                start = newline + 1;
                 if (line.startsWith("data:")) {
                   const data = line.slice(5).trim();
                   if (data === "[DONE]") {
@@ -246,8 +241,9 @@ export class OpenUncensoredAttempts {
                     read(decodeJson(data));
                   }
                 }
-                newline = buffer.indexOf("\n");
+                newline = text.indexOf("\n", start);
               }
+              buffer = text.slice(start);
             };
             const body = new ReadableStream<Uint8Array>({
               async pull(controller): Promise<void> {

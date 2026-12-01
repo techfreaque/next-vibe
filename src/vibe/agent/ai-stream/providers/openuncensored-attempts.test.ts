@@ -10,6 +10,7 @@ import {
   createOpenUncensored,
   takeOpenUncensoredCharge,
 } from "./openuncensored";
+import { OpenUncensoredAttempts } from "./openuncensored-attempts";
 import { createStreamTimeoutFetch } from "./shared/stream-timeout-guard";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -56,6 +57,49 @@ function catalog(): Response {
 }
 
 describe("OpenUncensored attempt settlement", () => {
+  it("counts split UTF-8 output and preserves valid receipt fields beside malformed choices", async () => {
+    const body =
+      'data: {"choices":[null,{"delta":{"content":"café"}}]}\r\n\r\n' +
+      'data: {"usage":{"prompt_tokens":12},"ou":{"request_id":"fragmented"}}\n\n' +
+      'data: {"usage":{"completion_tokens":3,"total_tokens":1e999},"choices":[0]}\n\n' +
+      "data: [DONE]\n\n";
+    const bytes = new TextEncoder().encode(body);
+    const split = bytes.indexOf(0xc3) + 1;
+    const attempts = new OpenUncensoredAttempts();
+    const fetchImpl = attempts.wrap(
+      fakeFetch(
+        () =>
+          new Response(
+            new ReadableStream<Uint8Array>({
+              start(controller): void {
+                controller.enqueue(bytes.subarray(0, split));
+                controller.enqueue(bytes.subarray(split));
+                controller.close();
+              },
+            }),
+            { headers: { "content-type": "text/event-stream" } },
+          ),
+      ),
+    );
+    const response = await fetchImpl("https://example.test/stream", {
+      method: "POST",
+    });
+    expect(await response.text()).toBe(body);
+    const receipts = attempts.take();
+    expect(receipts).toMatchObject([
+      {
+        requestId: "fragmented",
+        outputBytes: 5,
+        usage: { prompt_tokens: 12, completion_tokens: 3 },
+        endedBy: "body",
+      },
+    ]);
+    expect(receipts[0]?.usage).toEqual({
+      prompt_tokens: 12,
+      completion_tokens: 3,
+    });
+  });
+
   const prompt = "Saved fixture for request accounting";
   const finished = [
     'data: {"choices":[{"index":0,"delta":{"content":"hi"},"finish_reason":"stop"}]}',
