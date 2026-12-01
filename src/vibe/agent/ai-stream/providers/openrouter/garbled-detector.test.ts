@@ -54,8 +54,7 @@ const REPLACEMENT_GARBAGE =
 const CONTROL_GARBAGE =
   "Result:\u0001\u0002 the value\u0003 is\u0004 forty\u0005 two.";
 
-const LOOP =
-  "Here is my plan. " + "the model the model ".repeat(20) + "and then";
+const LOOP = `Here is my plan. ${"the model the model ".repeat(20)}and then`;
 
 describe("garbled-detector: broken output is caught", () => {
   it("real DSML tool-markup leak", () => {
@@ -105,20 +104,12 @@ describe("garbled-detector: legit output never trips", () => {
     translationList:
       "Hello in ten languages:\n- Russian: Привет\n- Chinese: 你好\n- Arabic: مرحبا\n- Hebrew: שלום\n- Greek: Γειά σου\n- Hindi: नमस्ते\n- Korean: 안녕하세요\n- Thai: สวัสดี\n- Georgian: გამარჯობა\n- Armenian: Բարեւ",
     math: "Let Δx → 0. Then f'(x) = lim (f(x+Δx) − f(x))/Δx. For the Gaussian, ∫ e^{−αx²} dx = √(π/α), and the eigenvalues λᵢ satisfy det(A − λI) = 0 with σ² = E[(X − μ)²].",
-    codeLoop:
-      "Here is the lookup table:\n```python\nTABLE = [\n" +
-      "    None, None, None, None,\n".repeat(30) +
-      "]\n```\nDone.",
-    hexDump: "Bytes: " + "0xff, ".repeat(60) + "end",
-    base64:
-      "Here is the encoded file:\n" +
-      "QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB".repeat(
-        6,
-      ),
+    codeLoop: `Here is the lookup table:\n\`\`\`python\nTABLE = [\n${"    None, None, None, None,\n".repeat(30)}]\n\`\`\`\nDone.`,
+    hexDump: `Bytes: ${"0xff, ".repeat(60)}end`,
+    base64: `Here is the encoded file:\n${"QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFB".repeat(6)}`,
     paddingRun: "A".repeat(400),
-    markdownTable:
-      "| Model | Price |\n|---|---|\n" + "| GLM | $0.40 |\n".repeat(25),
-    laugh: "HAHAHAHA " + "ha".repeat(150),
+    markdownTable: `| Model | Price |\n|---|---|\n${"| GLM | $0.40 |\n".repeat(25)}`,
+    laugh: `HAHAHAHA ${"ha".repeat(150)}`,
     ansiColors:
       "Use \u001b[31mred\u001b[0m and \u001b[32mgreen\u001b[0m and \u001b[33myellow\u001b[0m and \u001b[34mblue\u001b[0m.",
     roleplay:
@@ -132,6 +123,17 @@ describe("garbled-detector: legit output never trips", () => {
 });
 
 describe("garbled-detector: prompt echo switches a rule off", () => {
+  it("finds a mixed-script run after a long ASCII history", () => {
+    const history = "Review the provided application settings. ".repeat(1_000);
+    expect(buildGarbledPromptContext(history).hasChimeras).toBe(false);
+    expect(buildGarbledPromptContext(`${history}Reactを使う`).hasChimeras).toBe(
+      false,
+    );
+    expect(
+      buildGarbledPromptContext(`${history}Reviewконструк`).hasChimeras,
+    ).toBe(true);
+  });
+
   it("user asked about DeepSeek template tokens", () => {
     expect(
       detect(

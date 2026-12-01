@@ -121,6 +121,7 @@ function scriptOf(char: string): ScriptGroup {
 
 /** Unbroken letter runs (marks included); digits, punctuation, hyphens split. */
 const LETTER_RUN_RE = /[\p{L}\p{M}]+/gu;
+const NON_ASCII_RE = /\P{ASCII}/u;
 
 function runScripts(run: string): Set<ScriptGroup> {
   const groups = new Set<ScriptGroup>();
@@ -144,8 +145,22 @@ function isChimera(groups: Set<ScriptGroup>): boolean {
 /** Letter runs that glue 2+ writing systems together in a non-benign way. */
 function chimeraRuns(text: string): string[] {
   return (text.match(LETTER_RUN_RE) ?? []).filter((run) =>
-    isChimera(runScripts(run)),
+    NON_ASCII_RE.test(run) && isChimera(runScripts(run)),
   );
+}
+
+function hasChimeraRun(text: string): boolean {
+  if (!NON_ASCII_RE.test(text)) {
+    return false;
+  }
+  // The prompt only needs a yes/no answer. Skip ASCII runs and stop at
+  // the first match instead of classifying every letter in a long history.
+  for (const [run] of text.matchAll(LETTER_RUN_RE)) {
+    if (run && NON_ASCII_RE.test(run) && isChimera(runScripts(run))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function windowScripts(text: string): Set<ScriptGroup> {
@@ -182,7 +197,7 @@ export function buildGarbledPromptContext(
     hasFullwidthBar: promptText.includes("｜"),
     hasReplacementChar: promptText.includes("�"),
     hasControlChars: new RegExp(CONTROL_CHAR_RE.source, "u").test(promptText),
-    hasChimeras: chimeraRuns(promptText).length > 0,
+    hasChimeras: hasChimeraRun(promptText),
   };
 }
 
