@@ -1,4 +1,4 @@
-import { expect, test } from "bun:test";
+import { expect, mock, test } from "bun:test";
 import { z } from "zod";
 
 import type { EndpointLogger } from "../../logger/types";
@@ -16,6 +16,34 @@ const logger: EndpointLogger = {
   vibe: ignoreLog,
   warn: ignoreLog,
 };
+
+test("logs union branch types without including the submitted fields", () => {
+  const error = mock<EndpointLogger["error"]>();
+  const result = validateData(
+    { image: [{ payload: "private-body" }] },
+    z.object({ image: z.union([z.instanceof(File), z.array(z.string())]) }),
+    { ...logger, error },
+    Platform.NEXT_API,
+    "fixture/POST",
+    "en-US",
+  );
+  expect(result.success).toBe(false);
+  expect(error).toHaveBeenCalledWith(
+    "Validation error details",
+    expect.objectContaining({
+      unionAlternatives: [
+        {
+          issueIndex: 0,
+          branches: [
+            ["invalid_type expected=File depth=0"],
+            ["invalid_type expected=string depth=1"],
+          ],
+        },
+      ],
+    }),
+  );
+  expect(JSON.stringify(error.mock.calls)).not.toContain("private-body");
+});
 
 test("default Zod issues use the request language without affecting other requests", () => {
   const schema = z.object({ email: z.email() });

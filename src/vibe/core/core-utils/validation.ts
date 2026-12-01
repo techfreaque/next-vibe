@@ -50,9 +50,7 @@ export function validateData<TSchema extends z.ZodType>(
    * response payloads), where an example command would be misleading.
    */
   endpoint?: CreateApiEndpointAny | null,
-  logEvidence?: (
-    phase: "rejected" | "exception",
-  ) => Record<string, LoggerMetadata>,
+  logEvidence?: (phase: "rejected" | "exception") => Record<string, LoggerMetadata>,
 ): ResponseType<z.infer<TSchema>> {
   if (isEmptyObjectSchema(schema)) {
     return { success: true, data: {} as z.infer<TSchema> };
@@ -93,6 +91,8 @@ export function validateData<TSchema extends z.ZodType>(
       const issues = result.error.issues ?? [];
       const formattedErrors = formatZodErrors(result.error);
       const errorCount = issues.length;
+      const loggedIssues = issues.slice(0, MAX_LOGGED_ISSUES);
+      const unionAlternatives = loggedIssues.flatMap(describeUnionAlternatives);
       const isQuietPlatform =
         isCliPlatform(platform) || isAgentPlatform(platform);
       const logValidationDetails = isQuietPlatform
@@ -122,10 +122,9 @@ export function validateData<TSchema extends z.ZodType>(
         platform,
         locale,
         errorCount,
-        errors: issues
-          .slice(0, MAX_LOGGED_ISSUES)
-          .map((e: ZodIssue) => summarizeIssueForLog(e)),
+        errors: loggedIssues.map(summarizeIssueForLog),
         formattedErrors,
+        ...(unionAlternatives.length > 0 && { unionAlternatives }),
         ...logEvidence?.("rejected"),
       });
 
@@ -210,6 +209,29 @@ function formatZodErrors(zodError: ZodError): string[] {
 
 /** Max issues summarized in the "Validation error details" log. */
 const MAX_LOGGED_ISSUES = 20;
+
+/** A union's top-level message can hide whether a client sent the wrong
+ * container or a correctly shaped container with invalid elements. */
+function describeUnionAlternatives(
+  issue: ZodIssue,
+  issueIndex: number,
+): { issueIndex: number; branches: string[][] }[] {
+  if (issue.code !== "invalid_union" || issue.errors.length === 0) {
+    return [];
+  }
+  return [
+    {
+      issueIndex,
+      branches: issue.errors.slice(0, 4).map((branch) =>
+        branch.slice(0, 4).map((child) => {
+          const expected =
+            child.code === "invalid_type" ? ` expected=${child.expected}` : "";
+          return `${child.code}${expected} depth=${String(child.path.length)}`;
+        }),
+      ),
+    },
+  ];
+}
 
 /** Enum issues listing more allowed values than this are collapsed to a count. */
 const MAX_LISTED_ENUM_VALUES = 8;
