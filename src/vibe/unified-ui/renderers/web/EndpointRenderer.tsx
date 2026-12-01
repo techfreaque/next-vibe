@@ -508,10 +508,10 @@ export function EndpointRenderer<TEndpoint extends CreateApiEndpointAny>({
   });
 
   // Wrap onSubmit for widgets - widgets trigger submission without data parameter
-  const handleWidgetSubmit = useCallback((): void => {
+  const handleWidgetSubmit = useCallback((submittedForm?: HTMLFormElement): void => {
     if (onSubmit) {
       const focused = globalThis.document?.activeElement;
-      const activeForm = focused?.closest("form") ?? null;
+      const activeForm = submittedForm ?? focused?.closest("form") ?? null;
       const activationControl =
         focused &&
         (focused.localName === "button" || focused.localName === "input") &&

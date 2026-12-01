@@ -19,7 +19,7 @@ import { Label } from "../label";
 export interface FormProps<TRequest extends FieldValues = FieldValues> {
   children: React.ReactNode;
   form?: UseFormReturn<TRequest>;
-  onSubmit?: () => void | Promise<void>;
+  onSubmit?: (submittedForm?: HTMLFormElement) => void | Promise<void>;
   className?: string;
   noValidate?: boolean;
   /** When true, renders FormProvider without a <form> element.
@@ -112,7 +112,7 @@ export function Form<TRequest extends FieldValues>(
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>): void => {
     e.preventDefault();
     e.stopPropagation();
-    void props.onSubmit?.();
+    void props.onSubmit?.(e.currentTarget);
   };
 
   // If form is provided, wrap with FormProvider for react-hook-form integration
