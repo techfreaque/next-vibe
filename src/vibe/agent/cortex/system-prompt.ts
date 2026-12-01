@@ -10,6 +10,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CronTaskItem } from "next-vibe/tasks/cron/tasks/definition";
+import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 
 import type { SystemPromptFragment } from "../ai-stream/system-prompt/types";
 import type { chatMessages as chatMessagesTable } from "../chat/db";
@@ -236,12 +237,21 @@ export const cortexFragment: SystemPromptFragment = {
       const genCount = counts.gens ?? 0;
       const taskCount = tasks.totalCount;
 
-      const memoriesDir = buildMemoriesDir(
-        memCtx,
-        memRelevant,
-        CHAR_BUDGET.memories,
-        localeRoots.memories,
+      const endMemoryPhase = RunningTaskRegistry.beginPhase(
+        "ai-prompt:cortex-memory-tree",
       );
+      const memoriesDir = ((): CortexDirEntry => {
+        try {
+          return buildMemoriesDir(
+            memCtx,
+            memRelevant,
+            CHAR_BUDGET.memories,
+            localeRoots.memories,
+          );
+        } finally {
+          endMemoryPhase();
+        }
+      })();
       const memoriesUsed = memoriesDir.children.reduce(
         (sum, c) => sum + (c.kind === "file" ? c.excerpt.length + 30 : 0),
         0,
@@ -1397,25 +1407,38 @@ function buildMemoriesDir(
 
   // Build ordered list of ALL files (structure), then assign content by priority within budget
   // Priority for content: pinned > relevant > recency (by priority desc)
-  const relevantPaths = new Set(relevant.map((n) => n.path));
+  const relevantByPath = new Map(relevant.map((n) => [n.path, n]));
   const pinnedPaths = new Set(pinned.map((m) => m.path));
 
   // Ordered list: pinned first, then relevant (not pinned), then recent (not pinned/relevant)
   const orderedForContent: Array<{
     path: string;
     kind: "pinned" | "relevant" | "recent";
+    content: string;
   }> = [
-    ...pinned.map((m) => ({ path: m.path, kind: "pinned" as const })),
+    ...pinned.map((m): (typeof orderedForContent)[number] => ({
+      path: m.path,
+      kind: "pinned",
+      content: m.content,
+    })),
     ...relevant
       .filter((n) => !pinnedPaths.has(n.path))
-      .map((n) => ({ path: n.path, kind: "relevant" as const })),
+      .map((n): (typeof orderedForContent)[number] => ({
+        path: n.path,
+        kind: "relevant",
+        content: n.excerpt,
+      })),
     ...recent
-      .filter((m) => !pinnedPaths.has(m.path) && !relevantPaths.has(m.path))
-      .map((m) => ({ path: m.path, kind: "recent" as const })),
+      .filter((m) => !pinnedPaths.has(m.path) && !relevantByPath.has(m.path))
+      .map((m): (typeof orderedForContent)[number] => ({
+        path: m.path,
+        kind: "recent",
+        content: m.content,
+      })),
   ];
 
   // Assign content budget
-  const contentMap = new Map<string, string>(); // path → excerpt
+  const children: CortexFileEntry[] = [];
   let usedChars = 0;
   let remainingRecentItems = orderedForContent.filter(
     (x) => x.kind === "recent",
@@ -1428,55 +1451,40 @@ function buildMemoriesDir(
     const remaining = budgetChars - usedChars;
     let excerpt = "";
     if (item.kind === "pinned") {
-      const m = pinned.find((x) => x.path === item.path)!;
-      excerpt = cleanExcerpt(m.content).slice(0, Math.min(300, remaining));
+      excerpt = cleanExcerpt(item.content).slice(0, Math.min(300, remaining));
     } else if (item.kind === "relevant") {
-      const n = relevant.find((x) => x.path === item.path)!;
-      excerpt = cleanExcerpt(n.excerpt).slice(0, Math.min(200, remaining));
+      excerpt = cleanExcerpt(item.content).slice(0, Math.min(200, remaining));
     } else {
-      const m = recent.find((x) => x.path === item.path)!;
       // Per-file budget = remaining / unprocessed recent items (tracked incrementally)
       const perBudget =
         remainingRecentItems > 0
           ? Math.floor(remaining / remainingRecentItems)
           : remaining;
       remainingRecentItems--;
-      excerpt = cleanExcerpt(m.content).slice(
+      excerpt = cleanExcerpt(item.content).slice(
         0,
         Math.min(400, Math.max(40, perBudget)),
       );
     }
-    contentMap.set(item.path, excerpt);
+    children.push({
+      kind: "file",
+      path: item.path,
+      displayName: baseName(item.path),
+      excerpt,
+      pinned: item.kind === "pinned" || undefined,
+      score: relevantByPath.get(item.path)?.score,
+    });
     usedChars += excerpt.length + 30;
   }
 
   // Show all files that fit within budget - no arbitrary hard cap
-  const shownPaths = orderedForContent
-    .filter((x) => contentMap.has(x.path))
-    .map((x) => x.path);
-  const hiddenCount = Math.max(0, orderedForContent.length - shownPaths.length);
-
-  const children: CortexFileEntry[] = shownPaths.map((path) => {
-    const isPinned = pinnedPaths.has(path);
-    const relevantNode = relevant.find((n) => n.path === path);
-    const score = relevantNode?.score;
-    return {
-      kind: "file",
-      path,
-      displayName: baseName(path),
-      excerpt: contentMap.get(path) ?? "",
-      pinned: isPinned || undefined,
-      score,
-    };
-  });
-
   return {
     kind: "dir",
     path: memoriesPath,
     displayName: `${memoriesPath.replace(/^\//, "")}/`,
     totalCount,
     children,
-    hiddenCount,
+    hiddenCount: Math.max(0, orderedForContent.length - children.length),
     countNote,
   };
 }

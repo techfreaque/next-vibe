@@ -7,7 +7,8 @@ import "server-only";
 
 import type { JSONValue } from "ai";
 import { and, eq, sql } from "drizzle-orm";
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type { CountryLanguage, Languages } from "next-vibe/core/i18n/core/config";
+import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   type ErrorResponseType,
   ErrorResponseTypes,
@@ -27,6 +28,7 @@ import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { ResolvedRelayContext } from "next-vibe/realtime/core/relay-context";
 import { RemoteEventBridgeRepository } from "next-vibe/realtime/remote-event-bridge/repository";
+import { RunningTaskRegistry } from "next-vibe/tasks/watchdog/registry";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import type { ToolExecutionContext } from "../../../core/execution-context";
@@ -274,6 +276,8 @@ export function isGuestDirectBackgroundRun(params: {
 }
 
 export class AiStreamRepository {
+  private static readonly warmedScheduledLanguages = new Set<Languages>();
+
   /**
    * Extract user identifiers from request
    */
@@ -494,6 +498,31 @@ export class AiStreamRepository {
           message: verdict.reason,
           errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
         });
+      }
+      const language = getLanguageFromLocale(locale);
+      if (
+        language !== "en" &&
+        !AiStreamRepository.warmedScheduledLanguages.has(language)
+      ) {
+        await new Promise<void>((resolve) => {
+          setImmediate(resolve);
+        });
+        if (!AiStreamRepository.warmedScheduledLanguages.has(language)) {
+          // A first scheduled run can load a cold locale synchronously.
+          // Separate that work from the first stream's DB and prompt setup.
+          const end = RunningTaskRegistry.beginPhase(
+            `ai-run:stream-translations:${language}`,
+          );
+          try {
+            aiStreamT("run.post.title");
+            AiStreamRepository.warmedScheduledLanguages.add(language);
+          } finally {
+            end();
+          }
+          await new Promise<void>((resolve) => {
+            setImmediate(resolve);
+          });
+        }
       }
     }
 
