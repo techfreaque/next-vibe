@@ -52,7 +52,11 @@ import {
   type MusicGenModelSelection,
 } from "../../../music-generation/models";
 import { DEFAULT_SKILLS } from "../../../skills/config";
-import { NO_SKILL_ID } from "../../../skills/constants";
+import {
+  LEGACY_NO_SKILL_SLUG,
+  NO_SKILL_ID,
+  normalizeSelectedSkill,
+} from "../../../skills/constants";
 import {
   chatFavorites,
   FAVORITE_CONFIG_COLUMNS,
@@ -533,25 +537,35 @@ export interface StreamSetupResult {
 }
 
 /**
- * `skill` is free text on the wire (API, MCP and AI-tool callers type it). An
- * id no skill resolves to (seen: an API client sending the made-up
- * "enums.skill.none") ran with the default persona but was stored on every
- * message of the thread and re-logged per turn. Fall back to the no-skill
- * default ONCE here, with the rejected id in the log, so the thread stores a
- * real skill id. Same visibility rules as getSkillById (built-ins, own and
- * public custom skills, merged `skill__variant` ids, legacy aliases).
+ * Normalize legacy selections even for callers that bypass the HTTP schema.
+ * If a supplied skill is unavailable, log the failed lookup before falling
+ * back so subsequent messages store a resolvable skill.
  */
 async function withResolvableSkill(
   data: AiStreamPostRequestOutput,
   user: JwtPayloadType,
   logger: EndpointLogger,
+  locale: CountryLanguage,
   request: NextRequest | undefined,
 ): Promise<AiStreamPostRequestOutput> {
-  if (!data.skill || data.skill === NO_SKILL_ID) {
-    return data;
+  const skill = normalizeSelectedSkill(data.skill);
+  if (skill === NO_SKILL_ID) {
+    return skill === data.skill ? data : { ...data, skill };
   }
   const { SkillsRepository } = await import("../../../skills/repository");
-  const skill = data.skill;
+  if (skill === LEGACY_NO_SKILL_SLUG) {
+    const selection = await SkillsRepository.getSkillById(
+      { id: skill },
+      user,
+      logger,
+      locale,
+      "chat-selected-skill",
+      request,
+    );
+    return selection.success && selection.data.internalId === null
+      ? { ...data, skill: NO_SKILL_ID }
+      : data;
+  }
   // A failed lookup keeps the id as sent (the skill fragment logs it then).
   const resolvable = await SkillsRepository.filterResolvableSkillIds(
     [skill],
@@ -569,8 +583,7 @@ async function withResolvableSkill(
       reportedPageBuildId: readPageBuildId(
         request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
       ),
-      matchesNoSkillPlaceholder:
-        skill === "none" || skill === "enums.skill.none",
+      matchesNoSkillPlaceholder: false,
     },
   });
   return { ...data, skill: NO_SKILL_ID };
@@ -670,6 +683,7 @@ async function prepareAiStream(
     requestData,
     user,
     logger,
+    locale,
     params.request,
   );
   const availability = await getEnvAvailability();

@@ -20,6 +20,7 @@ import {
 import type { AgentEnvAvailability } from "../../env-availability";
 import { getClientAvailability } from "../../env-availability-store";
 import { DEFAULT_SKILLS } from "../../skills/config";
+import { normalizeSelectedSkill } from "../../skills/constants";
 import { pickSkillVariant } from "../../skills/pick-variant";
 import { ViewMode } from "../enum";
 import { isSkillVariantId, parseSkillId } from "../slugify";
@@ -157,7 +158,9 @@ export class ChatSettingsRepositoryClient {
         selectedModel: overrides.selectedModel
           ? resolveChatModelForUser(overrides.selectedModel, user, availability)
           : defaults.selectedModel,
-        selectedSkill: overrides.selectedSkill ?? defaults.selectedSkill,
+        selectedSkill: normalizeSelectedSkill(
+          overrides.selectedSkill ?? defaults.selectedSkill,
+        ),
         activeFavoriteId:
           "activeFavoriteId" in overrides
             ? overrides.activeFavoriteId

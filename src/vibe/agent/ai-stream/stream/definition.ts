@@ -31,6 +31,7 @@ import { messageHistoryTolerantSchema } from "../../chat/message-schema";
 import { turnStepLimitSchema } from "../../chat/settings/constants";
 import { imageGenModelSelectionSchema } from "../../image-generation/models";
 import { musicGenModelSelectionSchema } from "../../music-generation/models";
+import { normalizeSelectedSkill } from "../../skills/constants";
 import { sttModelSelectionSchema } from "../../speech-to-text/models";
 import { voiceModelSelectionSchema } from "../../text-to-speech/models";
 import { videoGenModelSelectionSchema } from "../../video-generation/models";
@@ -212,7 +213,7 @@ const { POST } = createEndpoint({
         label: "post.skill.label",
         description: "post.skill.description",
         columns: 4,
-        schema: z.string(),
+        schema: z.string().nullable().transform(normalizeSelectedSkill),
       }),
 
       // Active favorite's full config - model selections, tools, context settings.

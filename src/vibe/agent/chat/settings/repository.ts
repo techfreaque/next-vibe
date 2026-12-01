@@ -22,6 +22,7 @@ import { cronTasks } from "next-vibe/tasks/cron/db";
 
 import { resolveChatModelForUser } from "../../ai-stream/models";
 import { getEnvAvailability } from "../../env-availability";
+import { normalizeSelectedSkill } from "../../skills/constants";
 import { getDefaultWebPinnedIdsForUser } from "../constants";
 import { chatFolders, chatThreads } from "../db";
 import { chatSettings } from "./db";
@@ -196,7 +197,9 @@ export class ChatSettingsRepository {
         selectedModel: setting.selectedModel
           ? resolveChatModelForUser(setting.selectedModel, user, availability)
           : defaults.selectedModel,
-        selectedSkill: setting.selectedSkill ?? defaults.selectedSkill,
+        selectedSkill: normalizeSelectedSkill(
+          setting.selectedSkill ?? defaults.selectedSkill,
+        ),
         activeFavoriteId: setting.activeFavoriteId ?? defaults.activeFavoriteId,
         ttsAutoplay: setting.ttsAutoplay ?? defaults.ttsAutoplay,
         viewMode: setting.viewMode ?? defaults.viewMode,

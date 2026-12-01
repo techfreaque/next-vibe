@@ -81,7 +81,11 @@ import {
   type Skill,
   type SkillVariant,
 } from "./config";
-import { NO_SKILL_ID, TEST_SKILL_NAME_PREFIX } from "./constants";
+import {
+  LEGACY_NO_SKILL_SLUG,
+  NO_SKILL_ID,
+  TEST_SKILL_NAME_PREFIX,
+} from "./constants";
 import createSkillDefinitions, {
   type SkillCreateRequestOutput,
   type SkillCreateResponseOutput,
@@ -881,6 +885,7 @@ export class SkillsRepository {
     for (const raw of new Set(rawSkillIds)) {
       const { skillId } = parseSkillId(raw);
       if (
+        raw === LEGACY_NO_SKILL_SLUG ||
         skillId === NO_SKILL_ID ||
         DEFAULT_SKILLS.some((s) => s.id === skillId)
       ) {
@@ -1092,6 +1097,18 @@ export class SkillsRepository {
         .limit(1);
 
       if (!customSkill) {
+        // Older chat clients used "none" for the default selection. Give
+        // an existing visible custom skill with that slug precedence.
+        if (rawSkillId === LEGACY_NO_SKILL_SLUG) {
+          return await SkillsRepository.getSkillById(
+            { id: NO_SKILL_ID },
+            user,
+            logger,
+            locale,
+            source,
+            request,
+          );
+        }
         // Keep missing and inaccessible skills indistinguishable to clients.
         const [hidden] = await db
           .select({ ownershipType: customSkills.ownershipType })
@@ -1099,7 +1116,10 @@ export class SkillsRepository {
           .where(idCondition)
           .limit(1)
           .catch(() => [{ ownershipType: "lookup-failed" }]);
-        const matchesKnownModelId = Object.hasOwn(chatModelOptionsIndex, skillId);
+        const matchesKnownModelId = Object.hasOwn(
+          chatModelOptionsIndex,
+          skillId,
+        );
         const containsWhitespace = /\s/.test(skillId);
         const containsPathSeparator = /[/\\]/.test(skillId);
         const referer = request?.headers.get("referer");
@@ -1132,8 +1152,7 @@ export class SkillsRepository {
             reportedPageBuildId: readPageBuildId(
               request?.headers.get(PAGE_BUILD_HEADER_NAME) ?? null,
             ),
-            matchesNoSkillPlaceholder:
-              rawSkillId === "none" || rawSkillId === "enums.skill.none",
+            matchesNoSkillPlaceholder: false,
           },
         });
         return fail({

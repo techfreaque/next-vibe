@@ -3,6 +3,8 @@
  * Used by favorites and skills to generate human-readable identifiers
  */
 
+import { normalizeSelectedSkill } from "../skills/constants";
+
 /**
  * Generate a URL-safe slug from a string
  * - Lowercases
@@ -138,7 +140,7 @@ export function parseSkillId(raw: string): {
 } {
   // Resolve full-string alias first so legacy merged IDs like "researcher-budget"
   // expand to "researcher__budget" before the separator split.
-  const resolved = resolveIdAlias(raw);
+  const resolved = resolveIdAlias(normalizeSelectedSkill(raw));
   const idx = resolved.indexOf(SKILL_VARIANT_SEPARATOR);
   if (idx === -1) {
     return { skillId: resolved, variantId: null };

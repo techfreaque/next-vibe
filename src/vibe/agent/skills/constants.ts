@@ -20,6 +20,22 @@ export const SKILL_EXPORT_ALIAS = "skill-export" as const;
 export const SKILL_AVATAR_STORAGE_NAMESPACE =
   "00000000-0000-4000-8000-00000000a7a1" as const;
 export const NO_SKILL_ID = "default";
+export const LEGACY_NO_SKILL_SLUG = "none";
+
+/** Normalize skill selections from older chat clients and saved settings. */
+export function normalizeSelectedSkill(
+  skillId: string | null | undefined,
+): string {
+  if (
+    skillId === undefined ||
+    skillId === null ||
+    skillId === "enums.skill.none"
+  ) {
+    return NO_SKILL_ID;
+  }
+  return skillId;
+}
+
 export const SKILL_CREATOR_ID = "skill-creator" as const;
 
 /** Auto-upgrade threshold: vote_count >= this → trust_level = VERIFIED */
