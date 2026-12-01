@@ -83,7 +83,11 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
   await pg.query("INSERT INTO chat_threads (lead_id) VALUES ($1)", [shared]);
   const confirm = async (
     email: string,
-  ): Promise<{ pending: PendingSignup; userId: string }> => {
+  ): Promise<{
+    pending: PendingSignup;
+    userId: string;
+    visitorLeadId: string;
+  }> => {
     const token = randomUUID();
     await pg.query(
       `
@@ -130,6 +134,7 @@ it("claims an unowned visitor lead and creates a distinct lead when another sign
 
   const second = await confirm("second@example.test");
   expect(second.pending.leadId).not.toBe(shared);
+  expect(second.visitorLeadId).toBe(shared);
   expect(
     (
       await pg.query(`

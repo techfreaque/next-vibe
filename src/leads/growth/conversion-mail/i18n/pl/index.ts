@@ -76,6 +76,11 @@ export const translations: typeof enTranslations = {
     paymentVia: "{{amount}} przez {{provider}}",
     none: "brak",
     unknown: "nieznane",
+    noLanding: {
+      api: "rejestracja przez API lub skrypt, bez wizyty w przeglądarce",
+      noVisit: "brak zapisanej wizyty w przeglądarce",
+      noLead: "brak powiązanego leada",
+    },
     direct: "Bezpośrednio",
     firstVisit: "pierwsza wizyta {{date}}",
     signup: "rejestracja +{{duration}}",

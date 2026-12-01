@@ -19,6 +19,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
+import { DeviceType } from "next-vibe/identity/lead/enum";
 import { scopedTranslation as leadsScopedTranslation } from "next-vibe/identity/lead/i18n";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
@@ -120,6 +121,30 @@ export function describeSource(
     return { label: `${host} (${kind(sourceKind)})`, short: host };
   }
   return { label: direct, short: direct };
+}
+
+/**
+ * Why the mail has no landing page: the journey never recorded a first page.
+ * Pure. Empty when the journey has one.
+ */
+export function describeMissingLanding(
+  journey: Pick<GrowthJourney, "firstLandingPath"> | null,
+  lead: {
+    deviceType: string | null;
+    userAgent: string | null;
+  } | null,
+  t: ConversionMailT,
+): string {
+  if (journey?.firstLandingPath) {
+    return "";
+  }
+  if (!journey && !lead) {
+    return t("value.noLanding.noLead");
+  }
+  if (!lead?.userAgent || lead.deviceType === DeviceType.BOT) {
+    return t("value.noLanding.api");
+  }
+  return t("value.noLanding.noVisit");
 }
 
 /** "jane.doe@gmail.com" -> "ja***@gmail.com" */
@@ -434,6 +459,7 @@ export async function loadConversionContext(
                 deviceType: leads.deviceType,
                 browser: leads.browser,
                 ipAddress: leads.ipAddress,
+                userAgent: leads.userAgent,
               })
               .from(leads)
               .where(eq(leads.id, leadId))
@@ -477,6 +503,21 @@ export async function loadConversionContext(
         logger,
       ),
     ]);
+
+  // Neither the visit nor the lead recorded a country (geo cache cold at the
+  // time): resolve it from the lead's IP now. The IP itself never leaves here.
+  const ipCountry =
+    journey?.firstGeoCountry || lead?.geoCountry
+      ? null
+      : await safe(
+          "country",
+          async () => {
+            const { geoCountryForIp } = await import("@/leads/geo/lookup");
+            return geoCountryForIp(lead?.ipAddress, logger);
+          },
+          null,
+          logger,
+        );
 
   const source = describeSource(journey, t);
   const abuse: string[] = [];
@@ -526,6 +567,7 @@ export async function loadConversionContext(
     sourceLabel: source.label,
     sourceShort: source.short,
     landingPath: journey?.firstLandingPath ?? "",
+    landingNote: describeMissingLanding(journey, lead, t),
     landingUrl: journey ? landingUrlOf(journey, appUrl) : "",
     referrerUrl:
       journey?.firstReferrerUrl ??
@@ -539,7 +581,7 @@ export async function loadConversionContext(
     signupFlow: journey?.signupFlow ? growthT(journey.signupFlow) : "",
     signupUrl: journey?.signupPath ? `${appUrl}${journey.signupPath}` : "",
     locale: journey?.firstLocale ?? user.locale,
-    country: journey?.firstGeoCountry ?? lead?.geoCountry ?? "",
+    country: journey?.firstGeoCountry ?? lead?.geoCountry ?? ipCountry ?? "",
     device,
     timeline: formatTimeline(
       {

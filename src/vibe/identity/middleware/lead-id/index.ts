@@ -590,30 +590,44 @@ export async function recordAttributionTouch(
   const url = new URL(request.nextUrl.href);
   const referer = request.headers.get("referer");
   const touch = extractTouch(url, referer, ownHosts);
-  if (
-    !isAcquisitionVisit(
-      url,
-      referer,
-      ownHosts,
-      touch,
-      request.headers.get("sec-fetch-site"),
-    )
-  ) {
-    return;
-  }
+  const acquisition = isAcquisitionVisit(
+    url,
+    referer,
+    ownHosts,
+    touch,
+    request.headers.get("sec-fetch-site"),
+  );
   setPhase?.("load-repository");
   const { GrowthJourneyRepository } = await import("@/leads/growth/repository");
-  setPhase?.("resolve-geo");
-  const geoCountry = await geoCountryForIp(
-    clientIpFromHeaders(request.headers),
-    logger,
-  );
+  const resolveGeo = (): Promise<string | null> => {
+    setPhase?.("resolve-geo");
+    return geoCountryForIp(clientIpFromHeaders(request.headers), logger);
+  };
   const client = parseLeadUserAgent(request.headers.get("user-agent") ?? "");
-  setPhase?.("record-touch");
-  await GrowthJourneyRepository.recordTouch(leadId, touch, logger, geoCountry, {
+  const clientInfo = {
     deviceType: client.deviceType,
     browser: client.browser,
-  });
+  };
+  if (!acquisition) {
+    setPhase?.("record-touch");
+    await GrowthJourneyRepository.recordFirstTouchIfMissing(
+      leadId,
+      touch,
+      logger,
+      resolveGeo,
+      clientInfo,
+    );
+    return;
+  }
+  const geoCountry = await resolveGeo();
+  setPhase?.("record-touch");
+  await GrowthJourneyRepository.recordTouch(
+    leadId,
+    touch,
+    logger,
+    geoCountry,
+    clientInfo,
+  );
 }
 
 /**

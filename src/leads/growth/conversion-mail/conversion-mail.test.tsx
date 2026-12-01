@@ -17,6 +17,7 @@ import { withPreviewEmailLogo } from "@/messenger/providers/email/smtp-client/em
 import { EMAIL_LOGO_BASE64 } from "@/messenger/providers/email/smtp-client/email-logo-data";
 
 import {
+  describeMissingLanding,
   describeSource,
   formatDuration,
   formatMoney,
@@ -50,6 +51,7 @@ const empty: ConversionMailProps = {
   sourceLabel: "",
   sourceShort: "",
   landingPath: "",
+  landingNote: "",
   landingUrl: "",
   referrerUrl: "",
   lastCampaign: "",
@@ -111,6 +113,38 @@ describe("subject", () => {
         t,
       ),
     ).toBe("Switch: Starter (monthly) Stripe -> Whop $8.00 | DE");
+  });
+
+  it("says why a signup has no landing page", () => {
+    const noJourney = describeMissingLanding(null, null, t);
+    const api = describeMissingLanding(
+      { firstLandingPath: null },
+      { deviceType: null, userAgent: null },
+      t,
+    );
+    const noVisit = describeMissingLanding(
+      { firstLandingPath: null },
+      { deviceType: "enums.deviceType.desktop", userAgent: "Mozilla/5.0" },
+      t,
+    );
+    expect(noJourney).toBe("no lead linked");
+    expect(api).toBe("API or script signup, no browser visit");
+    expect(noVisit).toBe("no browser visit logged");
+    expect(
+      describeMissingLanding(
+        { firstLandingPath: "/en-US/story" },
+        { deviceType: null, userAgent: null },
+        t,
+      ),
+    ).toBe("");
+    expect(
+      composeConversionSubject(
+        { ...empty, sourceShort: "Direct", landingNote: api, country: "US" },
+        t,
+      ),
+    ).toBe(
+      "New signup: unknown | Direct -> API or script signup, no browser visit | US",
+    );
   });
 
   it("stays readable without any attribution", () => {

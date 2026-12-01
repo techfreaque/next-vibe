@@ -57,6 +57,8 @@ export const conversionMailPropsSchema = z.object({
   /** Short source for the subject ("google.com", "chatgpt.com", "Direct") */
   sourceShort: z.string(),
   landingPath: z.string(),
+  /** Why there is no landing page ("" when there is one) */
+  landingNote: z.string(),
   /** Clickable landing URL incl. the UTM / ref parameters it arrived with */
   landingUrl: z.string(),
   referrerUrl: z.string(),
@@ -124,7 +126,9 @@ export function composeConversionSubject(
     provider: props.provider || unknown,
     previous: props.previous || unknown,
     source: props.sourceShort || unknown,
-    landing: props.landingPath ? shortPath(props.landingPath) : unknown,
+    landing: props.landingPath
+      ? shortPath(props.landingPath)
+      : props.landingNote || unknown,
     country: props.country || "??",
   })
     .replaceAll(/\s{2,}/g, " ")
@@ -167,7 +171,9 @@ export function ConversionAdminMail({
       title={t(TITLE_KEYS[props.kind])}
       previewText={t("preview", {
         source: props.sourceShort || unknown,
-        landing: props.landingPath ? shortPath(props.landingPath) : unknown,
+        landing: props.landingPath
+          ? shortPath(props.landingPath)
+          : props.landingNote || unknown,
       })}
       recipientEmail={recipientEmail}
       tracking={tracking}
@@ -210,7 +216,11 @@ export function ConversionAdminMail({
             <Row label={t("row.firstSource")}>
               <strong>{text(props.sourceLabel)}</strong>
             </Row>
-            <Row label={t("row.landing")}>{link(props.landingUrl)}</Row>
+            <Row label={t("row.landing")}>
+              {props.landingUrl
+                ? link(props.landingUrl)
+                : text(props.landingNote)}
+            </Row>
             <Row label={t("row.referrer")}>
               {props.referrerUrl
                 ? link(props.referrerUrl)

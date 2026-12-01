@@ -355,7 +355,14 @@ export async function consumeSignupChallenge(
   leadId: string,
   t: SignupT,
   logger: EndpointLogger,
-): Promise<ResponseType<{ pending: PendingSignup; userId: string }>> {
+): Promise<
+  ResponseType<{
+    pending: PendingSignup;
+    userId: string;
+    /** The browser's lead; differs from pending.leadId when the account got a separate lead */
+    visitorLeadId: string;
+  }>
+> {
   const invalid = (
     reason: SignupChallengeRejectReasonValue,
     row?: Pick<
@@ -445,7 +452,14 @@ export async function consumeSignupChallenge(
   }
   const claim = async (
     tx: Pick<typeof db, "select" | "update" | "execute">,
-  ): Promise<ResponseType<{ pending: PendingSignup; userId: string }>> => {
+  ): Promise<
+    ResponseType<{
+      pending: PendingSignup;
+      userId: string;
+      /** The browser's lead; differs from pending.leadId when the account got a separate lead */
+      visitorLeadId: string;
+    }>
+  > => {
     const [row] = await tx
       .select()
       .from(pendingSignups)
@@ -565,7 +579,11 @@ export async function consumeSignupChallenge(
       ) SELECT lead_id FROM link`);
     const [link] = claimed.rows;
     return link
-      ? success({ pending: { ...row, leadId: link.lead_id }, userId })
+      ? success({
+          pending: { ...row, leadId: link.lead_id },
+          userId,
+          visitorLeadId: row.leadId,
+        })
       : invalid(SignupChallengeRejectReason.MISSING);
   };
   return isPglite ? claim(db) : db.transaction(claim);

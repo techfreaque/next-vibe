@@ -29,6 +29,10 @@ const APP = "https://unbottled.ai";
 const OWN = ["unbottled.ai"];
 const lead = "7d3c1f2a-5b6e-4c8d-9a0b-1c2d3e4f5a01";
 const apiLead = "7d3c1f2a-5b6e-4c8d-9a0b-1c2d3e4f5a02";
+const secondLead = "7d3c1f2a-5b6e-4c8d-9a0b-1c2d3e4f5a04";
+const secondUser = "7d3c1f2a-5b6e-4c8d-9a0b-1c2d3e4f5a05";
+const placeholderLead = "7d3c1f2a-5b6e-4c8d-9a0b-1c2d3e4f5a06";
+const internalLead = "7d3c1f2a-5b6e-4c8d-9a0b-1c2d3e4f5a07";
 const user = "7d3c1f2a-5b6e-4c8d-9a0b-1c2d3e4f5a03";
 const logger = createEndpointLogger(false, defaultLocale);
 
@@ -73,10 +77,10 @@ beforeAll(async () => {
       created_at timestamp NOT NULL DEFAULT now(), updated_at timestamp NOT NULL DEFAULT now()
     );
   `);
-  await pg.query("INSERT INTO leads VALUES ($1, null), ($2, null)", [
-    lead,
-    apiLead,
-  ]);
+  await pg.query(
+    "INSERT INTO leads VALUES ($1, null), ($2, null), ($3, null), ($4, null), ($5, null)",
+    [lead, apiLead, secondLead, placeholderLead, internalLead],
+  );
 });
 
 afterAll(async () => {
@@ -203,5 +207,106 @@ describe("checkout page", () => {
     const journey = await journeyOf(lead);
     expect(journey.lastCheckoutPath).toBe("/de-DE/subscription");
     expect(journey.lastCheckoutAt).not.toBe(null);
+  });
+});
+
+describe("signup attribution gaps", () => {
+  test("a separate lead inherits the browser lead's attribution and gets the IP country", async () => {
+    await GrowthJourneyRepository.attachUser(secondLead, secondUser, logger, {
+      inheritFromLeadId: lead,
+      geoCountry: "AT",
+    });
+    const journey = await journeyOf(secondLead);
+    const source = await journeyOf(lead);
+    expect(journey.userId).toBe(secondUser);
+    expect(journey.firstChannel).toBe(source.firstChannel);
+    expect(journey.firstLandingPath).toBe(source.firstLandingPath);
+    expect(journey.firstReferrerUrl).toBe(source.firstReferrerUrl);
+    expect(journey.lastSource).toBe(source.lastSource);
+    // The visit recorded a country: the signup IP does not overwrite it.
+    expect(journey.firstGeoCountry).toBe("DE");
+    const [row] = (
+      await pg.query<{ geo_country: string | null }>(
+        "SELECT geo_country FROM leads WHERE id = $1",
+        [secondLead],
+      )
+    ).rows;
+    expect(row?.geo_country).toBe("AT");
+  });
+
+  test("without a recorded visit the signup IP fills the country", async () => {
+    await GrowthJourneyRepository.attachUser(
+      placeholderLead,
+      "7d3c1f2a-5b6e-4c8d-9a0b-1c2d3e4f5a08",
+      logger,
+      { geoCountry: "BR" },
+    );
+    const journey = await journeyOf(placeholderLead);
+    expect(journey.firstChannel).toBe("direct");
+    expect(journey.firstLandingPath).toBe(null);
+    expect(journey.firstGeoCountry).toBe("BR");
+  });
+
+  test("a first page after a signup attempt becomes the first touch", async () => {
+    const lonely = "7d3c1f2a-5b6e-4c8d-9a0b-1c2d3e4f5a09";
+    await pg.query("INSERT INTO leads VALUES ($1, null)", [lonely]);
+    await GrowthJourneyRepository.recordSignupAttempt(
+      lonely,
+      { formPath: "/en-US/user/signup", callbackPath: null },
+      logger,
+    );
+    expect((await journeyOf(lonely)).firstLandingPath).toBe(null);
+    await GrowthJourneyRepository.recordTouch(
+      lonely,
+      extractTouch(
+        new URL("/en-US/story/blog/x", APP),
+        "https://chatgpt.com/",
+        OWN,
+      ),
+      logger,
+      "US",
+      { deviceType: DeviceType.DESKTOP, browser: "Chrome" },
+    );
+    const journey = await journeyOf(lonely);
+    expect(journey.firstSource ?? journey.firstReferrerHost).toBe("chatgpt.com");
+    expect(journey.firstLandingPath).toBe("/en-US/story/blog/x");
+    expect(journey.firstGeoCountry).toBe("US");
+    expect(journey.signupFlow).toBe(SignupFlow.SIGNUP_PAGE);
+  });
+
+  test("an internal page load records the first touch only for a lead without a journey", async () => {
+    const touch = extractTouch(
+      new URL("/en-US/threads/incognito/new", APP),
+      `${APP}/en-US/story`,
+      OWN,
+    );
+    let geoLookups = 0;
+    const geo = async (): Promise<string | null> => {
+      geoLookups += 1;
+      return "FR";
+    };
+    await GrowthJourneyRepository.recordFirstTouchIfMissing(
+      internalLead,
+      touch,
+      logger,
+      geo,
+      { deviceType: DeviceType.MOBILE, browser: "Chrome" },
+    );
+    const first = await journeyOf(internalLead);
+    expect(first.firstChannel).toBe("direct");
+    expect(first.firstLandingPath).toBe("/en-US/threads/incognito/new");
+    expect(first.firstGeoCountry).toBe("FR");
+    // Already has a journey: nothing changes and no geo lookup happens.
+    await GrowthJourneyRepository.recordFirstTouchIfMissing(
+      internalLead,
+      extractTouch(new URL("/en-US/pricing", APP), `${APP}/en-US/story`, OWN),
+      logger,
+      geo,
+      null,
+    );
+    expect(geoLookups).toBe(1);
+    expect((await journeyOf(internalLead)).firstLandingPath).toBe(
+      "/en-US/threads/incognito/new",
+    );
   });
 });

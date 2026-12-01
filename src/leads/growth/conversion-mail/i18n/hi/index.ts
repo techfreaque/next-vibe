@@ -74,6 +74,11 @@ export const translations: typeof enTranslations = {
     paymentVia: "{{provider}} से {{amount}}",
     none: "कोई नहीं",
     unknown: "अज्ञात",
+    noLanding: {
+      api: "API या स्क्रिप्ट से साइनअप, ब्राउज़र विज़िट नहीं",
+      noVisit: "ब्राउज़र विज़िट दर्ज नहीं",
+      noLead: "कोई लीड जुड़ा नहीं",
+    },
     direct: "डायरेक्ट",
     firstVisit: "पहली विज़िट {{date}}",
     signup: "साइनअप +{{duration}}",

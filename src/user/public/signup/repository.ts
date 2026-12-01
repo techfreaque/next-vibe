@@ -394,6 +394,7 @@ export class SignupRepository {
         return await SignupRepository.finishSignup(
           claim.data.pending,
           claim.data.userId,
+          claim.data.visitorLeadId,
           logger,
           platform,
           t,
@@ -554,6 +555,7 @@ export class SignupRepository {
   private static async finishSignup(
     data: PendingSignup,
     userId: string,
+    visitorLeadId: string,
     logger: EndpointLogger,
     platform: Platform,
     t: SignupT,
@@ -587,7 +589,16 @@ export class SignupRepository {
     // Growth funnel: the user inherits the lead's first/last-touch attribution
     const { GrowthJourneyRepository } =
       await import("@/leads/growth/repository");
-    await GrowthJourneyRepository.attachUser(leadId, userId, logger);
+    // A separate lead (the browser's lead already belongs to another account)
+    // inherits the browser lead's attribution; the country comes from the
+    // signup IP when the visit never recorded one.
+    const { geoCountryForIp } = await import("@/leads/geo/lookup");
+    await GrowthJourneyRepository.attachUser(leadId, userId, logger, {
+      inheritFromLeadId: visitorLeadId,
+      geoCountry: await geoCountryForIp(data.signupIp, logger).catch(
+        () => null,
+      ),
+    });
 
     // Log-only farming signals (random plus-tag, name + browser cluster)
     const { recordSignupSignals } =

@@ -73,6 +73,11 @@ export const translations = {
     paymentVia: "{{amount}} via {{provider}}",
     none: "none",
     unknown: "unknown",
+    noLanding: {
+      api: "API or script signup, no browser visit",
+      noVisit: "no browser visit logged",
+      noLead: "no lead linked",
+    },
     direct: "Direct",
     firstVisit: "first visit {{date}}",
     signup: "signup +{{duration}}",

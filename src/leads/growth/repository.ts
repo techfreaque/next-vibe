@@ -36,6 +36,46 @@ export interface TouchClient {
   browser: string | null;
 }
 
+/** First/last touch and signup page of a journey, for a sibling account on the same browser. */
+function inheritedAttribution(
+  source: typeof growthJourneys.$inferSelect,
+): Partial<typeof growthJourneys.$inferInsert> {
+  return {
+    firstChannel: source.firstChannel,
+    firstChannelType: source.firstChannelType,
+    firstSource: source.firstSource,
+    firstMedium: source.firstMedium,
+    firstCampaign: source.firstCampaign,
+    firstContent: source.firstContent,
+    firstTerm: source.firstTerm,
+    firstReferrerHost: source.firstReferrerHost,
+    firstReferrerUrl: source.firstReferrerUrl,
+    firstLandingPath: source.firstLandingPath,
+    firstRefCode: source.firstRefCode,
+    firstLinkId: source.firstLinkId,
+    firstTouchAt: source.firstTouchAt,
+    firstLocale: source.firstLocale,
+    firstGeoCountry: source.firstGeoCountry,
+    firstDeviceType: source.firstDeviceType,
+    firstBrowser: source.firstBrowser,
+    lastChannel: source.lastChannel,
+    lastChannelType: source.lastChannelType,
+    lastSource: source.lastSource,
+    lastMedium: source.lastMedium,
+    lastCampaign: source.lastCampaign,
+    lastContent: source.lastContent,
+    lastTerm: source.lastTerm,
+    lastReferrerHost: source.lastReferrerHost,
+    lastReferrerUrl: source.lastReferrerUrl,
+    lastLandingPath: source.lastLandingPath,
+    lastRefCode: source.lastRefCode,
+    lastLinkId: source.lastLinkId,
+    lastTouchAt: source.lastTouchAt,
+    signupPath: source.signupPath,
+    signupFlow: source.signupFlow,
+  };
+}
+
 export class GrowthJourneyRepository {
   /**
    * Same-site page an API call was made from (its Referer), sanitized, no
@@ -138,6 +178,41 @@ export class GrowthJourneyRepository {
             })
           : insert.onConflictDoNothing({ target: growthJourneys.leadId }));
 
+        // A journey started by a signup attempt (no visit recorded yet) has
+        // no first page: the first real arrival before the signup completes
+        // becomes its first touch.
+        if (t.landingPath) {
+          await tx
+            .update(growthJourneys)
+            .set({
+              firstChannel: t.channel,
+              firstChannelType: t.channelType,
+              firstSource: t.source,
+              firstMedium: t.medium,
+              firstCampaign: t.campaign,
+              firstContent: t.content,
+              firstTerm: t.term,
+              firstReferrerHost: t.referrerHost,
+              firstReferrerUrl: t.referrerUrl,
+              firstLandingPath: t.landingPath,
+              firstRefCode: t.refCode,
+              firstLinkId: linkId,
+              firstTouchAt: now,
+              firstLocale: localeFromPath(t.landingPath),
+              firstGeoCountry: geoCountry,
+              firstDeviceType: client?.deviceType ?? null,
+              firstBrowser: client?.browser ?? null,
+              updatedAt: now,
+            })
+            .where(
+              and(
+                eq(growthJourneys.leadId, leadId),
+                isNull(growthJourneys.firstLandingPath),
+                isNull(growthJourneys.signedUpAt),
+              ),
+            );
+        }
+
         if (linkId) {
           await tx
             .update(growthCampaignLinks)
@@ -153,16 +228,72 @@ export class GrowthJourneyRepository {
   }
 
   /**
+   * An internal document load (no campaign markers) is not an acquisition,
+   * but a lead with no journey at all has nothing recorded yet: its first
+   * page becomes a direct first touch, so a later signup is not an unexplained
+   * "direct -> unknown" (opened in a new tab, API-created lead, blocked
+   * referrer).
+   */
+  static async recordFirstTouchIfMissing(
+    leadId: string,
+    touch: Touch,
+    logger: EndpointLogger,
+    resolveGeo: () => Promise<string | null>,
+    client: TouchClient | null = null,
+  ): Promise<void> {
+    try {
+      const [existing] = await db
+        .select({ id: growthJourneys.id })
+        .from(growthJourneys)
+        .where(eq(growthJourneys.leadId, leadId))
+        .limit(1);
+      if (existing) {
+        return;
+      }
+      await GrowthJourneyRepository.recordTouch(
+        leadId,
+        touch,
+        logger,
+        await resolveGeo(),
+        client,
+      );
+    } catch (error) {
+      logger.error("Failed to record first page", parseError(error), {
+        leadId,
+      });
+    }
+  }
+
+  /**
    * Signup: the user inherits the lead's journey (and its attribution).
    * A user keeps the first journey it was attached to.
+   *
+   * `inheritFromLeadId`: the browser's lead when the account got a separate
+   * lead (the visitor lead already belonged to another account). The new
+   * journey copies that lead's first/last touch instead of starting as an
+   * unexplained direct visit. `geoCountry` (resolved from the signup IP) fills
+   * the country when the visit never recorded one.
    */
   static async attachUser(
     leadId: string,
     userId: string,
     logger: EndpointLogger,
+    options: {
+      inheritFromLeadId?: string | null;
+      geoCountry?: string | null;
+    } = {},
   ): Promise<void> {
     try {
       const now = new Date();
+      const [source] =
+        options.inheritFromLeadId && options.inheritFromLeadId !== leadId
+          ? await db
+              .select()
+              .from(growthJourneys)
+              .where(eq(growthJourneys.leadId, options.inheritFromLeadId))
+              .limit(1)
+          : [];
+      const attribution = source ? inheritedAttribution(source) : null;
       // Visit never recorded (bot filter, API-first client) → direct journey
       await db
         .insert(growthJourneys)
@@ -174,8 +305,28 @@ export class GrowthJourneyRepository {
           lastChannelType: ChannelType.DIRECT,
           firstTouchAt: now,
           lastTouchAt: now,
+          ...attribution,
+          firstGeoCountry:
+            attribution?.firstGeoCountry ?? options.geoCountry ?? null,
         })
         .onConflictDoNothing({ target: growthJourneys.leadId });
+
+      if (options.geoCountry) {
+        await db
+          .update(leads)
+          .set({ geoCountry: options.geoCountry })
+          .where(and(eq(leads.id, leadId), isNull(leads.geoCountry)));
+        await db
+          .update(growthJourneys)
+          .set({ firstGeoCountry: options.geoCountry })
+          .where(
+            and(
+              eq(growthJourneys.leadId, leadId),
+              isNull(growthJourneys.firstGeoCountry),
+              isNull(growthJourneys.userId),
+            ),
+          );
+      }
 
       const [owned] = await db
         .select({ id: growthJourneys.id })

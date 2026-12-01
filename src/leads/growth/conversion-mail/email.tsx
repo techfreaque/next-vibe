@@ -77,6 +77,7 @@ export const conversionMailExample: ConversionMailProps = {
   sourceLabel: "google.com (search)",
   sourceShort: "google.com",
   landingPath: "/en-US/story/blog/best-uncensored-llm",
+  landingNote: "",
   landingUrl: `${APP}/en-US/story/blog/best-uncensored-llm`,
   referrerUrl: "https://www.google.com/",
   lastCampaign: "",
