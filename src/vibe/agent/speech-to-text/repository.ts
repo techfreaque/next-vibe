@@ -1103,6 +1103,7 @@ export class SpeechToTextRepository {
     }, 0);
     const duration = uploadDuration ?? lastEnd;
     const providerCostUsd = parseEdenAiCost(job.cost);
+    const providerJobId = normalizeProviderJobId(publicId);
 
     logger.debug("[STT] Transcription completed", {
       textLength: transcription.length,
@@ -1112,7 +1113,18 @@ export class SpeechToTextRepository {
     });
 
     if (!transcription) {
-      logger.warn("[STT] Empty transcription received", { duration });
+      logger.warn("[STT] Empty transcription received", {
+        model,
+        providerJobId,
+        outputPresent: Boolean(job.output),
+        textReported: typeof job.output?.text === "string",
+        segmentCount: entries.length,
+        confidence,
+        duration,
+        uploadDuration: uploadDuration ?? null,
+        diarizationEnd: lastEnd,
+        providerCostUsd,
+      });
     }
 
     return success({
@@ -1120,7 +1132,7 @@ export class SpeechToTextRepository {
       confidence,
       duration,
       providerCostUsd,
-      providerJobId: normalizeProviderJobId(publicId),
+      providerJobId,
     });
   }
 
