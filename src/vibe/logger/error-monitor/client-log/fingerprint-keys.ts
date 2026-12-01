@@ -132,6 +132,8 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "lastFailedHandshakeRequestId",
   "reconnectRequestId",
   "reconnectHandshakeMs",
+  "reconnectOpenedVisible",
+  "reconnectReplayableChannels",
   "closedAtMs",
   "pendingHandshakeRequestId",
   "pendingHandshakeMs",

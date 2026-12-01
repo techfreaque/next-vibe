@@ -194,6 +194,25 @@ it("reports missing and malformed API lead cookies without logging credentials",
   ]);
 });
 
+it("identifies a leadless attachment retrieval without logging the range", async () => {
+  const logger = serverLogger.createEndpointLogger(false, defaultLocale);
+  const warn = mock<EndpointLogger["warn"]>();
+  spyOn(serverLogger, "createEndpointLogger").mockReturnValue({ ...logger, warn });
+  const download = request(
+    `/api/${defaultLocale}/vibe/agent/chat/threads/files/example-token/example-file`,
+  );
+  download.headers.set("range", "bytes=123-456");
+  expect((await middleware(download, options)).status).toBe(401);
+  expect(warn.mock.calls[0]?.[1]).toMatchObject({
+    reason: "missing",
+    refusalDetail: {
+      identityRequestContext: "thread-attachment",
+      rangeHeaderPresent: true,
+    },
+  });
+  expect(JSON.stringify(warn.mock.calls)).not.toContain("bytes=123-456");
+});
+
 it("limits public fallback to anonymous read-only documents and keeps real DB errors visible", async () => {
   const report = captureErrors();
   const create = spyOn(leadOps, "createAnonymousLead");

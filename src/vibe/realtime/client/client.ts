@@ -321,7 +321,12 @@ function stopDropCheck(): void {
 function reportDrop(
   logger: EndpointLogger,
   dropReportTrigger: "reconnected" | "deadline" | "pagehide",
-  recovery?: { reconnectRequestId: string; reconnectHandshakeMs: number },
+  recovery?: {
+    reconnectRequestId: string;
+    reconnectHandshakeMs: number;
+    reconnectOpenedVisible: boolean;
+    reconnectReplayableChannels: number;
+  },
 ): void {
   if (disconnectedAt === null || dropReported) {
     return;
@@ -471,6 +476,10 @@ function handleOpen(
     const recovery = {
       reconnectRequestId: requestId,
       reconnectHandshakeMs: openedAt - connectStartedAt,
+      reconnectOpenedVisible: isTabVisible(),
+      reconnectReplayableChannels: [...channels.values()].filter(
+        (channel) => channel.lastSeq !== null,
+      ).length,
     };
     if (dropReported) {
       const plannedRestart =

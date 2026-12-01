@@ -451,6 +451,10 @@ export async function middleware(
           : null;
       const routeSegments = path.split("/").filter(Boolean).slice(2);
       const routePath = routeSegments.join("/");
+      const attachmentRequest =
+        routePath.startsWith("vibe/agent/chat/threads/files/") &&
+        routeSegments.length === 7 &&
+        (request.method === "GET" || request.method === "HEAD");
       const isTelemetryEndpoint =
         request.method === "POST" &&
         (routePath === "analytics/web-vitals" ||
@@ -458,13 +462,15 @@ export async function middleware(
           routePath === "leads/tracking");
       const identityRequestContext = isTelemetryEndpoint
         ? "telemetry"
-        : fetchMode === "navigate"
-          ? "navigation"
-          : fetchSite === "same-origin"
-            ? "same-origin-api"
-            : fetchSite === null && routeSegments.length === 1
-              ? "single-segment-api-without-fetch-metadata"
-              : "other-api";
+        : attachmentRequest
+          ? "thread-attachment"
+          : fetchMode === "navigate"
+            ? "navigation"
+            : fetchSite === "same-origin"
+              ? "same-origin-api"
+              : fetchSite === null && routeSegments.length === 1
+                ? "single-segment-api-without-fetch-metadata"
+                : "other-api";
       createEndpointLogger(false, locale).warn(
         "API identity rejected in middleware",
         {
@@ -504,6 +510,9 @@ export async function middleware(
             leadCookiePresent: request.cookies.has(LEAD_ID_COOKIE_NAME),
             refererPage,
             identityRequestContext,
+            ...(attachmentRequest
+              ? { rangeHeaderPresent: request.headers.has("range") }
+              : {}),
           },
         },
       );

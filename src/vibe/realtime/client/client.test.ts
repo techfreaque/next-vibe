@@ -274,6 +274,8 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
           recoveredSocket?.url ?? "",
         ).searchParams.get("requestId"),
         reconnectHandshakeMs: 0,
+        reconnectOpenedVisible: true,
+        reconnectReplayableChannels: 1,
       },
     });
 
