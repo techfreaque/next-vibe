@@ -1,5 +1,6 @@
 export const translations = {
   errorTypes: {
+    too_many_requests: "Too many requests. Wait a moment and try again.",
     auth_error: "Authentication error",
     bad_request: "Bad request",
     conflict: "Conflict",

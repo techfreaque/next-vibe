@@ -9,6 +9,11 @@ import "server-only";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 import type { z } from "zod";
 
+import { describeHttpCaller } from "../../logger/http-refusal";
+import {
+  httpCallerForLogger,
+  httpRefusalForLogger,
+} from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { isStringQueryField } from "../definition/common.schema";
 import { sanitizeTelemetryUrl } from "../utils/telemetry-url";
@@ -511,6 +516,7 @@ export async function parseRequestBody(
   request: NextRequest,
   logger: EndpointLogger,
   onUnsafeKey?: (key: string) => void,
+  beforeRejectionLog?: () => Promise<void>,
 ): Promise<
   | Record<
       string,
@@ -622,7 +628,11 @@ export async function parseRequestBody(
       // missing, which reads like a client bug - say what actually happened.
       // 2026-11-13: a burst of stream POSTs failed this way with no trace.
       if (contentLength !== null && contentLength > 0) {
+        await beforeRejectionLog?.();
         logger.error("Request body empty despite Content-Length", {
+          ...httpRefusalForLogger(logger, "empty-declared-request-body"),
+          httpCaller:
+            httpCallerForLogger(logger) ?? describeHttpCaller(request),
           contentLength,
           receivedCharacters,
           contentTypeFamily,
@@ -652,7 +662,10 @@ export async function parseRequestBody(
     return body;
   } catch {
     // Decoder exceptions may include raw input, field names or filenames.
+    await beforeRejectionLog?.();
     logger.error("[Request Parser] Malformed request body", {
+      ...httpRefusalForLogger(logger, "malformed-request-body"),
+      httpCaller: httpCallerForLogger(logger) ?? describeHttpCaller(request),
       contentTypeFamily,
       bodyStage,
       status: 400,

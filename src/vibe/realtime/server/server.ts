@@ -857,6 +857,7 @@ export function startWebSocketServer(
       // Pure web-proxy concern (retry/backoff, streaming) lives in http-proxy.ts.
       return handleHttpProxy(req, {
         nextPort,
+        peerAddress: bunServer.requestIP(req)?.address,
         logger,
         isRendererReady: options.isRendererReady,
         isDevSsrPriming: options.isDevSsrPriming,

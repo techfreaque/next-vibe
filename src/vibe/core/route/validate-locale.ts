@@ -11,8 +11,13 @@ import "server-only";
 
 import { z } from "zod";
 
-import type { EndpointLogger } from "../../logger/types";
-import type { Platform } from "../../platforms/platforms";
+import {
+  httpRefusalForLogger,
+  httpValidationEvidence,
+  markHttpRefusalReported,
+} from "../../logger/security-event";
+import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
+import { Platform } from "../../platforms/platforms";
 import { validateData } from "../core-utils/validation";
 import type { CountryLanguage } from "../i18n/core/config";
 import { CountryLanguageValues } from "../i18n/core/config";
@@ -46,17 +51,33 @@ export function validateLocale(
     platform,
     "locale-validation",
     locale,
+    undefined,
+    platform === Platform.NEXT_API
+      ? (): Record<string, LoggerMetadata> => ({
+          ...httpValidationEvidence(logger),
+          ...httpRefusalForLogger(logger, "locale-validation"),
+        })
+      : undefined,
   );
   const validatedLocale = localeValidation.success
     ? localeValidation.data
     : undefined;
   if (!validatedLocale) {
-    logger.error("Invalid locale provided:", locale);
     const { t } = sharedScopedTranslation.scopedT(locale);
-    return fail({
+    const refusal = fail({
       message: t("errors.invalidLocaleDetail", { locale: locale }),
       errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
     });
+    const evidence = httpRefusalForLogger(logger, "locale-validation");
+    if (evidence) {
+      if (localeValidation.success) {
+        logger.error("Invalid locale provided:", { locale, ...evidence });
+      }
+      markHttpRefusalReported(refusal);
+    } else {
+      logger.error("Invalid locale provided:", locale);
+    }
+    return refusal;
   }
   return success(validatedLocale);
 }

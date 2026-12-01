@@ -20,12 +20,18 @@
 
 /// <reference types="bun-types" />
 
+import { lookup } from "node:dns/promises";
 import http from "node:http";
 
 import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 
 import { parseError } from "../../core/utils/parse-error";
 import { sanitizeRoutePath } from "../../logger/client-context";
+import {
+  HTTP_CALLER_ADDRESS_HEADER,
+  normalizeClientIp,
+  proxyCallerAddress,
+} from "../../logger/http-client-address";
 import type { EndpointLogger } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
 import { serverSystemEnv } from "../../platforms/web/env";
@@ -264,6 +270,7 @@ function isPageRender(req: Request, pathname: string): boolean {
 
 interface HttpProxyContext {
   nextPort: number;
+  peerAddress?: string;
   isRendererReady?: () => boolean;
   isDevSsrPriming?: () => boolean;
   pageRenderTimeoutMs?: number;
@@ -271,6 +278,29 @@ interface HttpProxyContext {
   logger: EndpointLogger;
   /** True once the server is stopping — suppresses retries and expected errors. */
   isShuttingDown: () => boolean;
+}
+
+const EDGE_PEER_REFRESH_MS = 15_000;
+let edgePeerRefreshAt = 0;
+let edgePeers: ReadonlySet<string> = new Set();
+
+function haEdgePeers(): ReadonlySet<string> {
+  const now = Date.now();
+  if (now >= edgePeerRefreshAt) {
+    edgePeerRefreshAt = now + EDGE_PEER_REFRESH_MS;
+    // Both app containers share the private caddy_internal network with this alias.
+    void lookup("caddy", { all: true }).then(
+      (addresses) => {
+        edgePeers = new Set(addresses.map(({ address }) => address));
+        return edgePeers;
+      },
+      () => {
+        edgePeers = new Set();
+        return edgePeers;
+      },
+    );
+  }
+  return edgePeers;
 }
 
 /**
@@ -803,6 +833,10 @@ async function forwardHttpRequest(
     ctx.databaseReadiness ??
     (serverSystemEnv.HA_DB_ADMISSION ? databaseAdmission : undefined);
   const strictProbe = url.pathname === "/_ha/ready";
+  const trustedPeers =
+    serverSystemEnv.HA_DB_ADMISSION && (isApi || strictProbe)
+      ? haEdgePeers()
+      : undefined;
   const db =
     url.pathname === "/robots.txt" ? undefined : await readiness?.(strictProbe);
   if (
@@ -841,6 +875,14 @@ async function forwardHttpRequest(
     }
   });
   outHeaders[REQUEST_ID_HEADER_NAME] = requestId;
+  delete outHeaders[HTTP_CALLER_ADDRESS_HEADER];
+  if (isApi && trustedPeers) {
+    outHeaders[HTTP_CALLER_ADDRESS_HEADER] = proxyCallerAddress(
+      req.headers,
+      normalizeClientIp(ctx.peerAddress),
+      trustedPeers,
+    );
+  }
   outHeaders["host"] = `127.0.0.1:${String(nextPort)}`;
   outHeaders["x-forwarded-for"] = clientIp;
   // Keep what an upstream TLS edge (Caddy) already set: this proxy only sees

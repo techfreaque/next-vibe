@@ -18,6 +18,7 @@ import {
   filterUserPermissionRoles,
   UserPermissionRole,
 } from "../../identity/roles/enum";
+import { setHttpRefusalIdentity } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import {
@@ -342,6 +343,13 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       }
 
       user = authUser as InferJwtPayloadTypeFromRoles<T["allowedRoles"]>;
+    }
+
+    if (platform === Platform.NEXT_API && request) {
+      setHttpRefusalIdentity(logger, {
+        userId: user.isPublic ? null : user.id,
+        leadId: user.leadId ?? null,
+      });
     }
 
     // 2. Validate endpoint access (platform + permissions)

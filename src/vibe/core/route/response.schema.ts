@@ -429,6 +429,7 @@ type ErrorTypes =
   | "PAYMENT_REQUIRED"
   | "PURCHASED_MODEL_REQUIRED"
   | "SHARED_ALLOWANCE_REACHED"
+  | "TOO_MANY_REQUESTS"
   | "CONSENT_REQUIRED"
   | "CONFLICT";
 
@@ -442,6 +443,10 @@ export type ErrorResponseTypesElements = {
 };
 
 export const ErrorResponseTypes: ErrorResponseTypesElements = {
+  TOO_MANY_REQUESTS: {
+    errorKey: "errorTypes.too_many_requests",
+    errorCode: 429,
+  },
   PURCHASED_MODEL_REQUIRED: {
     errorKey: "errorTypes.purchased_model_required",
     errorCode: 402,

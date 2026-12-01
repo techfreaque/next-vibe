@@ -8,8 +8,12 @@ import "server-only";
 
 import { z } from "zod";
 
-import { httpValidationEvidence } from "../../logger/security-event";
-import type { EndpointLogger } from "../../logger/types";
+import {
+  httpRefusalForLogger,
+  httpValidationEvidence,
+  markHttpRefusalReported,
+} from "../../logger/security-event";
+import type { EndpointLogger, LoggerMetadata } from "../../logger/types";
 import {
   isAgentPlatform,
   isCliPlatform,
@@ -170,6 +174,27 @@ export function validateHandlerRequestData<
         ? (): ReturnType<typeof httpValidationEvidence> =>
             httpValidationEvidence(logger)
         : undefined;
+    let refusalReported = false;
+    const reportEvidence = (
+      scope: string,
+      phase: "rejected" | "exception",
+    ): Record<string, LoggerMetadata> => {
+      const refusal =
+        platform === Platform.NEXT_API
+          ? httpRefusalForLogger(
+              logger,
+              phase === "exception" ? `${scope}-exception` : scope,
+            )
+          : undefined;
+      refusalReported = refusal !== undefined;
+      return { ...logEvidence?.(), ...refusal };
+    };
+    const logUrlParams = (): Record<string, LoggerMetadata> => ({
+      urlParamKeys: Object.keys(context.urlParameters ?? {}),
+      emptyUrlParamKeys: Object.entries(context.urlParameters ?? {})
+        .filter(([, value]) => typeof value === "string" && value.trim() === "")
+        .map(([key]) => key),
+    });
 
     const urlValidation = validateData(
       context.urlParameters,
@@ -179,9 +204,18 @@ export function validateHandlerRequestData<
       `${context.endpointPath}/url-params`,
       validatedLocale,
       endpointDefinition,
-      logEvidence,
+      logEvidence
+        ? (phase): Record<string, LoggerMetadata> => ({
+            ...reportEvidence("url-validation", phase),
+            ...logUrlParams(),
+          })
+        : undefined,
     );
     if (!urlValidation.success) {
+      if (refusalReported) {
+        markHttpRefusalReported(urlValidation);
+        return urlValidation;
+      }
       const logUrl =
         isCliPlatform(platform) || platform === Platform.MCP
           ? logger.debug.bind(logger)
@@ -191,12 +225,7 @@ export function validateHandlerRequestData<
         platform,
         locale: validatedLocale,
         error: urlValidation.message,
-        urlParamKeys: Object.keys(context.urlParameters ?? {}),
-        emptyUrlParamKeys: Object.entries(context.urlParameters ?? {})
-          .filter(
-            ([, value]) => typeof value === "string" && value.trim() === "",
-          )
-          .map(([key]) => key),
+        ...logUrlParams(),
         ...logEvidence?.(),
       });
       return urlValidation;
@@ -230,6 +259,12 @@ export function validateHandlerRequestData<
     }
 
     // Now validate the final merged data
+    const logReceivedKeys = (): string =>
+      normalizedRequestData &&
+      typeof normalizedRequestData === "object" &&
+      !Array.isArray(normalizedRequestData)
+        ? Object.keys(normalizedRequestData).join(", ")
+        : typeof normalizedRequestData;
     const requestValidation = validateData(
       normalizedRequestData,
       endpoint.requestSchema,
@@ -238,9 +273,19 @@ export function validateHandlerRequestData<
       context.endpointPath,
       validatedLocale,
       endpointDefinition,
-      logEvidence,
+      logEvidence
+        ? (phase): Record<string, LoggerMetadata> => ({
+            ...reportEvidence("request-validation", phase),
+            usedLenientNormalization: isLenientCaller,
+            receivedKeys: logReceivedKeys(),
+          })
+        : undefined,
     );
     if (!requestValidation.success) {
+      if (refusalReported) {
+        markHttpRefusalReported(requestValidation);
+        return requestValidation;
+      }
       const logReq =
         isCliPlatform(platform) || isAgentPlatform(platform)
           ? logger.debug.bind(logger)
@@ -251,14 +296,7 @@ export function validateHandlerRequestData<
         locale: validatedLocale,
         usedLenientNormalization: isLenientCaller,
         error: requestValidation.message,
-        receivedKeys:
-          normalizedRequestData &&
-          typeof normalizedRequestData === "object" &&
-          !Array.isArray(normalizedRequestData)
-            ? Object.keys(normalizedRequestData as Record<string, string>).join(
-                ", ",
-              )
-            : typeof normalizedRequestData,
+        receivedKeys: logReceivedKeys(),
         ...logEvidence?.(),
       });
       return requestValidation;
@@ -273,16 +311,26 @@ export function validateHandlerRequestData<
       },
     };
   } catch (error) {
+    const evidence = httpRefusalForLogger(
+      logger,
+      "request-validation-exception",
+    );
     logger.error("Request validation failed (exception)", parseError(error), {
       endpoint: context.endpointPath,
+      ...httpValidationEvidence(logger),
+      ...evidence,
     });
     const { t } = sharedScopedTranslation.scopedT(context.locale);
-    return fail({
+    const refusal = fail({
       message: t("errors.invalidRequestDataDetail", {
         error: parseError(error).message,
       }),
       errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
     });
+    if (evidence) {
+      markHttpRefusalReported(refusal);
+    }
+    return refusal;
   }
 }
 

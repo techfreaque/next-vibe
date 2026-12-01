@@ -21,6 +21,12 @@ import { coreEnv } from "../../../core/env";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import { canonicalSeoLocale } from "../../../core/i18n/core/seo-locales";
 import { matchesAppOrigin } from "../../../core/route/csrf";
+import {
+  recordHttpRefusal,
+  refusalGuardIp,
+  refusalGuardResponse,
+  refusalGuardRetryAfter,
+} from "../../../core/route/refusal-guard";
 import { parseError } from "../../../core/utils/parse-error";
 import { Environment, VibeMode } from "../../../env/env-util";
 import { SetupStatusRepository } from "../../../env/settings/setup-status";
@@ -43,9 +49,10 @@ import {
   userAgentFamily,
 } from "../../../logger/client-context";
 import {
-  PAGE_BUILD_HEADER_NAME,
-  readPageBuildId,
-} from "../../../logger/page-build-header";
+  describeHttpCaller,
+  httpRefusalMetadata,
+  verifyHttpCallerSession,
+} from "../../../logger/http-refusal";
 import { createEndpointLogger } from "../../../logger/server";
 import { readEdgeRequestId } from "../../../realtime/core/proxy-timing";
 import { VIBE_FRAME_MOUNT_API_PATH } from "../../vibe-frame/mount/constants";
@@ -262,6 +269,19 @@ export async function middleware(
   // Step 2: Extract locale from path for leadId middleware
   const locale =
     (extractLocaleFromPath(path) as CountryLanguage) || options.defaultLocale;
+  const guardIp = isApiPath ? refusalGuardIp(request) : null;
+  const retryAfter = refusalGuardRetryAfter(guardIp);
+  if (retryAfter) {
+    const response = refusalGuardResponse(
+      retryAfter,
+      readEdgeRequestId(
+        request.headers.get(REQUEST_ID_HEADER_NAME) ?? undefined,
+      ),
+      locale,
+    );
+    addCorsHeaders(request, response, path);
+    return response;
+  }
 
   // Old routes (/<locale>/about-us, /<locale>/login, /<locale>/story/compare)
   // and bare locale roots (/de-DE, /en-US -> canonical /story): one permanent
@@ -489,60 +509,76 @@ export async function middleware(
               : fetchSite === null && routeSegments.length === 1
                 ? "single-segment-api-without-fetch-metadata"
                 : "other-api";
-      createEndpointLogger(false, locale).warn(
-        "API identity rejected in middleware",
-        {
-          requestId,
-          path: sanitizeRoutePath(path),
-          method: request.method,
-          reason:
-            leadIdCheck === LeadIdCheckResult.MISSING ? "missing" : "malformed",
-          cookieHeaderPresent: request.headers.has("cookie"),
-          sessionCookiePresent: request.cookies.has(AUTH_TOKEN_COOKIE_NAME),
-          csrfCookiePresent: request.cookies.has(CSRF_TOKEN_COOKIE_NAME),
-          csrfHeaderPresent: request.headers.has(CSRF_TOKEN_HEADER_NAME),
-          fetchSite:
-            ["same-origin", "same-site", "cross-site", "none"].find(
-              (value) => value === fetchSite,
-            ) ?? null,
-          fetchMode:
-            ["cors", "navigate", "no-cors", "same-origin", "websocket"].find(
-              (value) => value === fetchMode,
-            ) ?? null,
-          originMatchesPublicApp: matchesAppOrigin(
-            request.headers.get("origin"),
-            coreEnv.NEXT_PUBLIC_APP_URL,
-          ),
-          refererMatchesPublicApp,
-          browserAutomation: identifyBrowserAutomation(userAgent ?? ""),
-          refusalDetail: {
-            client: userAgentFamily(userAgent),
-            fetchDestination:
-              ["document", "iframe", "empty", "script", "image", "worker"].find(
-                (value) => value === fetchDestination,
-              ) ?? (fetchDestination === null ? null : "other"),
-            acceptsJson: /(?:^|,)\s*application\/json\s*(?:[,;]|$)/i.test(
-              request.headers.get("accept") ?? "",
-            ),
-            acceptsHtml: /(?:^|,)\s*text\/html\s*(?:[,;]|$)/i.test(
-              request.headers.get("accept") ?? "",
-            ),
-            requestIdPresent: requestId !== null,
-            reportedPageBuildId: readPageBuildId(
-              request.headers.get(PAGE_BUILD_HEADER_NAME),
-            ),
-            originHeaderPresent: request.headers.has("origin"),
-            refererHeaderPresent: referer !== null,
-            authorizationPresent: authHeader !== null,
-            leadCookiePresent: request.cookies.has(LEAD_ID_COOKIE_NAME),
-            refererPage,
-            identityRequestContext,
-            ...(attachmentRequest
-              ? { rangeHeaderPresent: request.headers.has("range") }
-              : {}),
-          },
-        },
+      const logger = createEndpointLogger(false, locale);
+      const caller = describeHttpCaller(
+        request,
+        await verifyHttpCallerSession(request, logger, locale),
       );
+      const browserAutomation = identifyBrowserAutomation(userAgent ?? "");
+      const botTelemetry =
+        isTelemetryEndpoint &&
+        !caller.userId &&
+        (browserAutomation !== null ||
+          caller.userAgentFamily.startsWith("bot"));
+      const safePath = sanitizeRoutePath(path);
+      logger.warn("API identity rejected in middleware", {
+        ...httpRefusalMetadata(
+          "middleware-identity",
+          caller,
+          botTelemetry ? "bot-telemetry" : undefined,
+        ),
+        requestId,
+        path: safePath,
+        method: request.method,
+        reason:
+          leadIdCheck === LeadIdCheckResult.MISSING ? "missing" : "malformed",
+        cookieHeaderPresent: request.headers.has("cookie"),
+        sessionCookiePresent: request.cookies.has(AUTH_TOKEN_COOKIE_NAME),
+        csrfCookiePresent: request.cookies.has(CSRF_TOKEN_COOKIE_NAME),
+        csrfHeaderPresent: request.headers.has(CSRF_TOKEN_HEADER_NAME),
+        fetchSite:
+          ["same-origin", "same-site", "cross-site", "none"].find(
+            (value) => value === fetchSite,
+          ) ?? null,
+        fetchMode:
+          ["cors", "navigate", "no-cors", "same-origin", "websocket"].find(
+            (value) => value === fetchMode,
+          ) ?? null,
+        originMatchesPublicApp: matchesAppOrigin(
+          request.headers.get("origin"),
+          coreEnv.NEXT_PUBLIC_APP_URL,
+        ),
+        refererMatchesPublicApp,
+        browserAutomation,
+        refusalDetail: {
+          client: userAgentFamily(userAgent),
+          fetchDestination:
+            ["document", "iframe", "empty", "script", "image", "worker"].find(
+              (value) => value === fetchDestination,
+            ) ?? (fetchDestination === null ? null : "other"),
+          acceptsJson: /(?:^|,)\s*application\/json\s*(?:[,;]|$)/i.test(
+            request.headers.get("accept") ?? "",
+          ),
+          acceptsHtml: /(?:^|,)\s*text\/html\s*(?:[,;]|$)/i.test(
+            request.headers.get("accept") ?? "",
+          ),
+          requestIdPresent: requestId !== null,
+          reportedPageBuildId: caller.reportedPageBuildId,
+          originHeaderPresent: request.headers.has("origin"),
+          refererHeaderPresent: referer !== null,
+          authorizationPresent: authHeader !== null,
+          leadCookiePresent: request.cookies.has(LEAD_ID_COOKIE_NAME),
+          refererPage,
+          identityRequestContext,
+          ...(attachmentRequest
+            ? { rangeHeaderPresent: request.headers.has("range") }
+            : {}),
+        },
+      });
+      if (!isTelemetryEndpoint) {
+        const route = safePath.split("/").slice(3).join("/");
+        void recordHttpRefusal(guardIp, route, caller, logger);
+      }
       const origin = request.headers.get("origin") ?? "*";
       return NextResponseClass.json(
         {

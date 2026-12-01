@@ -50,7 +50,9 @@ export function validateData<TSchema extends z.ZodType>(
    * response payloads), where an example command would be misleading.
    */
   endpoint?: CreateApiEndpointAny | null,
-  logEvidence?: () => Record<string, LoggerMetadata>,
+  logEvidence?: (
+    phase: "rejected" | "exception",
+  ) => Record<string, LoggerMetadata>,
 ): ResponseType<z.infer<TSchema>> {
   if (isEmptyObjectSchema(schema)) {
     return { success: true, data: {} as z.infer<TSchema> };
@@ -96,20 +98,6 @@ export function validateData<TSchema extends z.ZodType>(
       const logValidationDetails = isQuietPlatform
         ? logger.debug.bind(logger)
         : logger.error.bind(logger);
-      logValidationDetails("Validation error details", {
-        endpoint: endpointPath,
-        platform,
-        locale,
-        errorCount,
-        // Compact one-liners for EVERY failing path (path, code, received
-        // value, allowed-value count) - the full Zod message for an enum
-        // lists every option and drowned the actual failing paths.
-        errors: issues
-          .slice(0, MAX_LOGGED_ISSUES)
-          .map((e: ZodIssue) => summarizeIssueForLog(e)),
-        formattedErrors,
-        ...logEvidence?.(),
-      });
       // The CLI is the only surface with room for the example command and the
       // --interactive hint; every other surface gets the compact field list.
       // Formatting here is what lets the response carry finished text instead of
@@ -129,6 +117,18 @@ export function validateData<TSchema extends z.ZodType>(
           )
         : formatValidationErrorCompact(t, shownIssues, endpoint);
 
+      logValidationDetails("Validation error details", {
+        endpoint: endpointPath,
+        platform,
+        locale,
+        errorCount,
+        errors: issues
+          .slice(0, MAX_LOGGED_ISSUES)
+          .map((e: ZodIssue) => summarizeIssueForLog(e)),
+        formattedErrors,
+        ...logEvidence?.("rejected"),
+      });
+
       return fail({
         message,
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
@@ -139,7 +139,15 @@ export function validateData<TSchema extends z.ZodType>(
     return { data: result.data, success: true };
   } catch (error) {
     const parsedError = parseError(error);
-    logger.error("Unexpected validation error", parsedError);
+    const evidence = logEvidence?.("exception");
+    if (evidence) {
+      logger.error("Unexpected validation error", parsedError, {
+        endpoint: endpointPath,
+        ...evidence,
+      });
+    } else {
+      logger.error("Unexpected validation error", parsedError);
+    }
     return fail({
       message: t("validation.unexpected", { error: parsedError.message }),
       errorType: ErrorResponseTypes.VALIDATION_ERROR,

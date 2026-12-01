@@ -15,11 +15,16 @@ import {
 
 import { userAgentFamily } from "../../logger/client-context";
 import {
+  describeHttpCaller,
+  httpRefusalMetadata,
+} from "../../logger/http-refusal";
+import {
   PAGE_BUILD_HEADER_NAME,
   readPageBuildId,
 } from "../../logger/page-build-header";
 import {
-  hasLoggedSecurityRejection,
+  hasReportedHttpRefusal,
+  httpRefusalForLogger,
   securityClientIp,
 } from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
@@ -252,7 +257,7 @@ export function wrapErrorResponse(
   endpoint?: CreateApiEndpointAny | null,
   /** The incoming request - adds caller context (page, auth, client) to the log. */
   request?: NextRequest | null,
-  securityRejectionLogged = false,
+  refusalAlreadyReported = false,
 ): NextResponse<ErrorResponseType> {
   // Build clean error chain
   const { logChain, humanReadable, causeKeys } = buildErrorChain(error);
@@ -263,6 +268,12 @@ export function wrapErrorResponse(
   // they stay visible at warn. 5xx is an unexpected server failure.
   const errorCode = error.errorType.errorCode;
   const requestMeta = request ? describeRequestForLog(request) : undefined;
+  const refusalClass = `http-${errorCode}:${error.errorType.errorKey}`;
+  const refusalMeta =
+    request && errorCode >= 400 && errorCode < 500
+      ? (httpRefusalForLogger(logger, refusalClass) ??
+        httpRefusalMetadata(refusalClass, describeHttpCaller(request)))
+      : undefined;
   const classMeta = {
     endpoint:
       endpoint?.aliases?.[0] ?? endpoint?.path.join("/") ?? requestMeta?.path,
@@ -281,12 +292,16 @@ export function wrapErrorResponse(
   };
   const logMeta = {
     ...classMeta,
+    ...refusalMeta,
     method: requestMeta?.method ?? null,
     auth: requestMeta?.auth ?? null,
     refusalDetail,
   };
-  if (securityRejectionLogged || hasLoggedSecurityRejection(error)) {
-    logger.debug("API security rejection response", classMeta);
+  if (refusalAlreadyReported || hasReportedHttpRefusal(error)) {
+    logger.debug("API refusal response already reported", {
+      ...classMeta,
+      ...refusalMeta,
+    });
   } else if (error.expected) {
     // A benign, expected 4xx - a logged-out visitor's /me probe, or a public
     // caller hitting a role-gated endpoint. Not a fault; kept at debug so real
@@ -325,9 +340,8 @@ export function wrapErrorResponse(
     // Any other refusal (wrong code, taken email, throwaway inbox, invalid
     // login, CSRF, validation). Same shape as the 402 row: the translated
     // chain carried the locale and per-person values (an email address, a
-    // code age), one row per language and sentence (2026-11-27: 6 rows for
-    // "code invalid or expired"). Class = endpoint + error key; the chain,
-    // page and client stay under refusalDetail. The browser no longer
+    // code age), one row per language and sentence. HTTP rows group by caller and
+    // error class. The latest sample keeps the response chain and endpoint. The browser no longer
     // re-reports a refusal answered with its request id (callApi).
     logger.warn(
       `API Error:\nrequest refused [${error.errorType.errorKey} / ${String(errorCode)}]`,

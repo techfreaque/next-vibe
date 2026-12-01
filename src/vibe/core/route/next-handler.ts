@@ -31,9 +31,11 @@ import {
   readPageBuildId,
 } from "../../logger/page-build-header";
 import {
+  httpCallerForLogger,
+  httpRefusalForLogger,
   isAuthorityKey,
   logSecurityRejection,
-  securityClientIp,
+  resolveHttpRefusalIdentity,
   setHttpSecurityContext,
 } from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
@@ -63,6 +65,12 @@ import {
   wrapErrorResponse,
   wrapSuccessResponse,
 } from "./next-response";
+import {
+  recordHttpRefusal,
+  refusalGuardIp,
+  refusalGuardResponse,
+  refusalGuardRetryAfter,
+} from "./refusal-guard";
 import {
   ErrorResponseTypes,
   fail,
@@ -160,9 +168,17 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
     const { locale, ...resolvedParams } = await params;
     const urlPathParams = resolvedParams as T["types"]["UrlVariablesOutput"];
     const requestId = resolveRequestId(request);
+    const guardIp = refusalGuardIp(request);
+    const retryAfter = refusalGuardRetryAfter(guardIp);
+    if (retryAfter) {
+      return refusalGuardResponse(retryAfter, requestId, locale);
+    }
     const logger = createEndpointLogger(false, locale, { requestId });
-    setHttpSecurityContext(logger, request.headers, () =>
-      describeRequestForLog(request),
+    setHttpSecurityContext(
+      logger,
+      request.headers,
+      () => describeRequestForLog(request),
+      request,
     );
     const traceStartedAt = TRANSPORT_TRACE_ENDPOINTS.has(endpointPath)
       ? Date.now()
@@ -174,6 +190,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
     };
     let traceStage = "csrf";
     let responseStatus: number | null = null;
+    let expectedRefusal = false;
 
     // Counted until the handler returns: the deploy drain waits for these
     // (a recreate mid image-generation POST used to answer a bare 502).
@@ -191,6 +208,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       );
       const csrfRetry = request.headers.get(CSRF_RETRY_HEADER_NAME) === "1";
       if (!csrfCheck.valid) {
+        await resolveHttpRefusalIdentity(logger, locale);
         const origin = request.headers.get("origin");
         const parsedOrigin = origin === null ? null : URL.parse(origin);
         const referer = request.headers.get("referer");
@@ -290,10 +308,13 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
             endpoint: endpointPath,
             reason: csrfCheck.reason,
             keys: ["origin", "sec-fetch-site"],
-            ip: securityClientIp(request.headers),
+            ip: httpCallerForLogger(logger)?.ip ?? null,
           });
         } else {
-          logger.warn("[CSRF] Mutating request rejected", csrfDetails);
+          logger.warn("[CSRF] Mutating request rejected", {
+            ...csrfDetails,
+            ...httpRefusalForLogger(logger, csrfCheck.reason),
+          });
         }
         const { t: sharedT } = sharedScopedTranslation.scopedT(locale);
         const csrfResponse = wrapErrorResponse(
@@ -309,7 +330,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           locale,
           endpoint,
           request,
-          securityRejection,
+          true,
         );
         // Machine-readable marker: callApi re-reads the cookie and retries
         // once (a parallel response re-stamped the token between its cookie
@@ -347,12 +368,14 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         isContentLengthTooLarge(contentLength)
       ) {
         traceStage = "body-limit";
+        await resolveHttpRefusalIdentity(logger, locale);
         const declaredBodyBytes = Number(contentLength);
         const contentType = request.headers
           .get("content-type")
           ?.split(";", 1)[0]
           ?.trim();
         logger.warn("Request body exceeds proxy limit", {
+          ...httpRefusalForLogger(logger, "request-body-limit"),
           endpoint: endpointPath,
           method: endpoint.method,
           contentLength,
@@ -383,6 +406,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           locale,
           endpoint,
           request,
+          true,
         );
         responseStatus = response.status;
         return response;
@@ -404,7 +428,9 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
               endpoint.requestSchema,
               recordUnsafeKey,
             )
-          : await parseRequestBody(request, logger, recordUnsafeKey);
+          : await parseRequestBody(request, logger, recordUnsafeKey, () =>
+              resolveHttpRefusalIdentity(logger, locale),
+            );
       if (requestData === MALFORMED_REQUEST_BODY) {
         const { t } = sharedScopedTranslation.scopedT(locale);
         const response = wrapErrorResponse(
@@ -416,6 +442,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           locale,
           endpoint,
           request,
+          true,
         );
         responseStatus = response.status;
         return response;
@@ -432,6 +459,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
             )
           : [];
       if (unsafeKeys.size > 0 || authorityKeys.length > 0) {
+        await resolveHttpRefusalIdentity(logger, locale);
         logSecurityRejection(logger, {
           endpoint: endpointPath,
           reason:
@@ -439,7 +467,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
               ? "unsafe-request-key"
               : "unexpected-authority-keys",
           keys: [...unsafeKeys, ...authorityKeys],
-          ip: securityClientIp(request.headers),
+          ip: httpCallerForLogger(logger)?.ip ?? null,
         });
         const { t } = sharedScopedTranslation.scopedT(locale);
         const response = wrapErrorResponse(
@@ -546,6 +574,10 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
 
       // Handle errors - wrap in NextResponse
       if (!result.success) {
+        if (result.errorType.errorCode < 500) {
+          await resolveHttpRefusalIdentity(logger, locale);
+        }
+        expectedRefusal = result.expected === true;
         const response = wrapErrorResponse(
           result,
           logger,
@@ -567,6 +599,10 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
     } catch (error) {
       // Handle ErrorResponseError - return the contained proper error response
       if (error instanceof ErrorResponseError) {
+        if (error.errorResponse.errorType.errorCode < 500) {
+          await resolveHttpRefusalIdentity(logger, locale);
+        }
+        expectedRefusal = error.errorResponse.expected === true;
         logger.debug("ErrorResponseError caught", {
           errorType: error.errorResponse.errorType,
         });
@@ -602,6 +638,19 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       return response;
     } finally {
       endInFlight();
+      if (
+        guardIp &&
+        !expectedRefusal &&
+        (responseStatus === 400 ||
+          responseStatus === 401 ||
+          responseStatus === 403 ||
+          responseStatus === 404)
+      ) {
+        const caller = httpCallerForLogger(logger);
+        if (caller) {
+          void recordHttpRefusal(guardIp, endpointPath, caller, logger);
+        }
+      }
       if (traceStartedAt !== null) {
         logger.info("API transport left handler", {
           ...traceContext,

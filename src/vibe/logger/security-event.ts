@@ -1,6 +1,16 @@
 import { isIP } from "node:net";
+import type { NextRequest } from "next-vibe/ui/lib/request";
 
+import type { CountryLanguage } from "../core/i18n/core/config";
 import type { ErrorResponseType } from "../core/route/response.schema";
+import { forwardedHttpClientIp } from "./http-client-address";
+import {
+  describeHttpCaller,
+  type HttpCaller,
+  type HttpRefusalLog,
+  httpRefusalMetadata,
+  verifyHttpCallerSession,
+} from "./http-refusal";
 import type { EndpointLogger, LoggerMetadata } from "./types";
 
 export const SECURITY_REJECTION_DETAIL_KEY = "securityRejectionDetail";
@@ -13,13 +23,9 @@ export function securityClientIp(
   headers: Headers,
   peerAddress?: string,
 ): string | null {
-  const candidates = [
-    headers.get("x-forwarded-for")?.split(",", 1)[0]?.trim(),
-    headers.get("x-real-ip")?.trim(),
-    peerAddress,
-  ];
   return (
-    candidates.find((candidate) => candidate && isIP(candidate) !== 0) ?? null
+    forwardedHttpClientIp(headers) ??
+    (peerAddress && isIP(peerAddress) !== 0 ? peerAddress : null)
   );
 }
 
@@ -44,25 +50,77 @@ export function logSecurityRejection(
     ),
   ];
   logger.warn(SECURITY_REJECTION_MESSAGE, {
+    ...httpRefusalForLogger(logger, detail.reason),
     [SECURITY_REJECTION_DETAIL_KEY]: { ...detail, keys },
   });
 }
 
 const httpRejectionContext = new WeakMap<
   EndpointLogger,
-  { ip: string | null; describeRequest?: () => LoggerMetadata }
+  {
+    headers: Headers;
+    request?: NextRequest;
+    describeRequest?: () => LoggerMetadata;
+    identity?: { userId: string | null; leadId: string | null };
+    identityResolved?: boolean;
+  }
 >();
-const loggedRejections = new WeakSet<ErrorResponseType>();
+const reportedRefusals = new WeakSet<ErrorResponseType>();
 
 export function setHttpSecurityContext(
   logger: EndpointLogger,
   headers: Headers,
   describeRequest?: () => LoggerMetadata,
+  request?: NextRequest,
 ): void {
   httpRejectionContext.set(logger, {
-    ip: securityClientIp(headers),
+    headers,
     describeRequest,
+    request,
   });
+}
+
+export function setHttpRefusalIdentity(
+  logger: EndpointLogger,
+  identity: { userId: string | null; leadId: string | null },
+): void {
+  const context = httpRejectionContext.get(logger);
+  if (context) {
+    context.identity = identity;
+    context.identityResolved = true;
+  }
+}
+
+export async function resolveHttpRefusalIdentity(
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+): Promise<void> {
+  const context = httpRejectionContext.get(logger);
+  if (context?.request && !context.identityResolved) {
+    context.identityResolved = true;
+    context.identity = await verifyHttpCallerSession(
+      context.request,
+      logger,
+      locale,
+    );
+  }
+}
+
+export function httpCallerForLogger(
+  logger: EndpointLogger,
+): HttpCaller | undefined {
+  const context = httpRejectionContext.get(logger);
+  return context?.request
+    ? describeHttpCaller(context.request, context.identity)
+    : undefined;
+}
+
+export function httpRefusalForLogger(
+  logger: EndpointLogger,
+  refusalClass: string,
+): HttpRefusalLog | undefined {
+  const caller = httpCallerForLogger(logger);
+  return caller ? httpRefusalMetadata(refusalClass, caller) : undefined;
 }
 
 export function httpValidationEvidence(
@@ -77,10 +135,18 @@ export function httpValidationEvidence(
   }
   const request = describeRequest();
   return {
+    ...callerEvidence(logger),
     [HTTP_VALIDATION_DETAIL_KEY]: disposition
       ? { request, disposition }
       : request,
   };
+}
+
+function callerEvidence(
+  logger: EndpointLogger,
+): Record<string, LoggerMetadata> {
+  const caller = httpCallerForLogger(logger);
+  return caller ? { httpCaller: caller } : {};
 }
 
 /** These are internal authorization fields. A route can explicitly declare one. */
@@ -103,12 +169,18 @@ export function logRejectedAuthorityKeys(
     endpoint,
     reason: "unexpected-authority-keys",
     keys: unknownKeys.filter(isAuthorityKey),
-    ip: context.ip,
+    ip: context.request
+      ? (httpCallerForLogger(logger)?.ip ?? null)
+      : securityClientIp(context.headers),
   });
-  loggedRejections.add(error);
+  markHttpRefusalReported(error);
   return error;
 }
 
-export function hasLoggedSecurityRejection(error: ErrorResponseType): boolean {
-  return loggedRejections.has(error);
+export function markHttpRefusalReported(error: ErrorResponseType): void {
+  reportedRefusals.add(error);
+}
+
+export function hasReportedHttpRefusal(error: ErrorResponseType): boolean {
+  return reportedRefusals.has(error);
 }

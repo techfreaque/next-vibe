@@ -18,6 +18,7 @@ import {
   type NewErrorLog,
 } from "./error-monitor/db";
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
+import { httpRefusalFingerprint } from "./http-refusal";
 import { REFUSAL_DETAIL_LOG_KEY } from "./refusal-detail";
 import {
   HTTP_VALIDATION_DETAIL_KEY,
@@ -141,6 +142,7 @@ const BASE_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   REFUSAL_DETAIL_LOG_KEY,
   SECURITY_REJECTION_DETAIL_KEY,
   HTTP_VALIDATION_DETAIL_KEY,
+  "httpCaller",
 ]);
 
 /**
@@ -455,22 +457,25 @@ function buildRow(
 
   // Fingerprint includes stable context from metadata so the same error
   // from different code paths (e.g. different endpoints) gets separate rows.
-  const serializedMeta = allMeta.map(serializeLogValue);
+  const httpFingerprint = httpRefusalFingerprint(allMeta);
+  const serializedMeta = httpFingerprint ? [] : allMeta.map(serializeLogValue);
   const baseKey = fingerprintBaseKey(level, errorType, truncatedMessage);
-  const { fingerprint, collapsed } = resolveFingerprint(
-    baseKey,
-    fingerprintFromEvidence(
-      level,
-      errorType,
-      truncatedMessage,
-      serializedMeta,
-    ) ??
-      computeFingerprint(
+  const { fingerprint, collapsed } = httpFingerprint
+    ? { fingerprint: httpFingerprint, collapsed: false }
+    : resolveFingerprint(
         baseKey,
-        serializedMeta,
-        options?.fingerprintIgnoreKeys,
-      ),
-  );
+        fingerprintFromEvidence(
+          level,
+          errorType,
+          truncatedMessage,
+          serializedMeta,
+        ) ??
+          computeFingerprint(
+            baseKey,
+            serializedMeta,
+            options?.fingerprintIgnoreKeys,
+          ),
+      );
   if (error instanceof Error) {
     // Preserve the existing fingerprint so a recurrence can reopen the same row.
     allMeta.push({ errorCauses: errorDiagnostics(error) });

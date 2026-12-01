@@ -2,6 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   errorTypes: {
+    too_many_requests: "Zu viele Anfragen. Warte kurz und versuche es erneut.",
     auth_error: "Authentifizierungsfehler",
     bad_request: "Ungültige Anfrage",
     conflict: "Konflikt",
