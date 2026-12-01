@@ -43,6 +43,21 @@ export function isForeignErrorSource(value: string | undefined): boolean {
   );
 }
 
+/** A bounded diagnostic for extension errors that have distinct causes. */
+export function browserExtensionFailureKind(message: string): string | null {
+  if (
+    /Cannot read properties of (?:undefined|null) \(reading ['"]onMessage['"]\)/i.test(
+      message,
+    )
+  ) {
+    return "runtime-on-message-unavailable";
+  }
+  if (/\bExtension context invalidated\b/i.test(message)) {
+    return "extension-context-invalidated";
+  }
+  return null;
+}
+
 /**
  * Globals that only injected scripts define, with who injects them. Matched
  * as a whole identifier in the error message. Keep this list small: only

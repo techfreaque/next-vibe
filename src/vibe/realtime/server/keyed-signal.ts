@@ -39,6 +39,7 @@ import { isDrainRequested } from "../../platforms/web/drain";
 import { serverSystemEnv } from "../../platforms/web/env";
 import { WS_SIDECAR_OFFSET } from "../../platforms/web/proxy";
 import { buildUserWsChannel } from "../core/channel";
+import { classifyHubWsFailure } from "../core/hub-ws-failure";
 import { getLocalBroadcast } from "../core/local-broadcast";
 import type { AnyEndpointEventEnvelope } from "../core/structured-events";
 import {
@@ -70,6 +71,12 @@ function hubBasePort(appUrlPort: number): number {
 const HUB_RESUBSCRIBE_MAX = 5;
 /** Linear backoff step between those attempts. */
 const HUB_RESUBSCRIBE_DELAY_MS = 500;
+
+function redactHubSocketError(detail: string): string {
+  return detail
+    .replace(/\b(?:wss?|https?):\/\/[^\s'"]+/gi, "[hub URL]")
+    .replace(/\b(?:token|leadId)=[^&\s'"]+/gi, "[credential]");
+}
 
 /** A signal's payload as it rides the wire (`payload` on the event envelope). */
 export type SignalPayload = Record<string, WidgetData>;
@@ -431,12 +438,18 @@ export const KeyedRemoteSignal = {
           return;
         }
         ws = opened;
-        ws.addEventListener("open", () => {
+        const socket = opened;
+        let socketOpened = false;
+        socket.addEventListener("open", () => {
+          if (settled || tornDown || ws !== socket) {
+            return;
+          }
+          socketOpened = true;
           everOpened = true;
           logger.debug("[KeyedRemoteSignal] hub WS open - sending subscribe", {
             channel,
           });
-          ws?.send(
+          socket.send(
             JSON.stringify({
               type: "subscribe",
               channel,
@@ -445,20 +458,26 @@ export const KeyedRemoteSignal = {
           );
           markReady();
         });
-        ws.addEventListener("error", (event) => {
-          // String(ErrorEvent) is just "[object ErrorEvent]" - pull the real fields
-          const detail = event as Event & { message?: string; error?: Error };
+        socket.addEventListener("error", (event) => {
+          const error =
+            "message" in event && typeof event.message === "string"
+              ? event.message
+              : "error" in event && event.error instanceof Error
+                ? event.error.message
+                : event.type;
           // A socket we tore down ourselves (the signal resolved, or the caller
           // settled first) erroring is expected noise — log it at debug. Only an
           // error on a socket we still expect to be live is a real problem.
           const errorInfo = {
             channel,
+            signalEvent: ref.eventName,
             settled,
             tornDown,
-            // readyState tells apart a genuine upgrade failure (still CONNECTING
-            // = never reached 101, e.g. a 401/403/non-101 from the hub) from a
-            // mid-life transport drop (OPEN) — the two need different fixes.
-            readyState: ws?.readyState,
+            // Bun can already report CLOSED when the error callback runs.
+            readyState: socket.readyState,
+            hubFailurePhase: socketOpened ? "open-socket" : "handshake",
+            hubFailureKind: classifyHubWsFailure(error),
+            processUptimeMs: Math.round(process.uptime() * 1000),
             // The exact loopback URL this socket targeted, so a port/host
             // mismatch is visible in the log without re-deriving it by hand.
             wsBase,
@@ -472,11 +491,7 @@ export const KeyedRemoteSignal = {
             // regression apart from a hub that is not running.
             drainRequested: isDrainRequested(),
             // Bun's message embeds the full URL: never log the self-JWT.
-            error: (
-              detail.message ??
-              detail.error?.message ??
-              event.type
-            ).replace(/token=[^&\s']+/g, "token=***"),
+            error: redactHubSocketError(error),
           };
           if (tornDown) {
             logger.debug("[KeyedRemoteSignal] hub WS error", errorInfo);
@@ -484,7 +499,7 @@ export const KeyedRemoteSignal = {
             logger.warn("[KeyedRemoteSignal] hub WS error", errorInfo);
           }
         });
-        ws.addEventListener("close", (event: CloseEvent) => {
+        socket.addEventListener("close", (event: CloseEvent) => {
           // Closing after the signal resolved (or was unsubscribed) is the
           // normal end of life; only a close while still waiting is a problem.
           const closeInfo = {
@@ -495,7 +510,7 @@ export const KeyedRemoteSignal = {
             tornDown,
             wsBase,
           };
-          if (settled || tornDown || ws !== opened) {
+          if (settled || tornDown || ws !== socket) {
             logger.debug("[KeyedRemoteSignal] hub WS closed", closeInfo);
             return;
           }
@@ -520,7 +535,7 @@ export const KeyedRemoteSignal = {
           }
           resubscribeLater(attempt + 1, why);
         });
-        ws.addEventListener("message", (event: MessageEvent) => {
+        socket.addEventListener("message", (event: MessageEvent) => {
           const raw =
             typeof event.data === "string"
               ? event.data
@@ -690,7 +705,7 @@ async function openHubWs(
       return new WebSocket(url);
     } catch (err) {
       logger.warn("[KeyedRemoteSignal] WebSocket construction failed", {
-        error: err instanceof Error ? err.message : String(err),
+        error: redactHubSocketError(err instanceof Error ? err.message : String(err)),
       });
       return null;
     }
@@ -707,7 +722,7 @@ async function openHubWs(
     return new WebSocket(url);
   } catch (err) {
     logger.warn("[KeyedRemoteSignal] WebSocket construction failed", {
-      error: err instanceof Error ? err.message : String(err),
+      error: redactHubSocketError(err instanceof Error ? err.message : String(err)),
     });
     return null;
   }

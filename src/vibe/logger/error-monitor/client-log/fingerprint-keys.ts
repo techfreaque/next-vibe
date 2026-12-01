@@ -222,6 +222,7 @@ export const FOREIGN_SOURCE_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> =
     "extensionMarkers",
     "extensionName",
     "extensionScheme",
+    "extensionFailureKind",
     "googleSearchApp",
     "browserAutomation",
   ]);

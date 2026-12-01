@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
-import { isForeignErrorSource } from "./error-source";
+import { classifyHubWsFailure } from "../realtime/core/hub-ws-failure";
+import { browserExtensionFailureKind, isForeignErrorSource } from "./error-source";
 import type { ErrorLogLevel, LoggerMetadata } from "./types";
 
 // "<path>/<METHOD>" (per endpoint) or "<METHOD> request" (network loss,
@@ -17,6 +18,7 @@ const SCRAPER_FAILURE = "Fetch URL error";
 const SCRAPER_RECOVERY = "Fetch URL recovered via scraper request mode";
 const CLIENT_UNCAUGHT_PREFIX = "[client] Uncaught error";
 const CLIENT_REJECTION_PREFIX = "[client] Unhandled promise rejection";
+const HUB_WS_ERROR = "[KeyedRemoteSignal] hub WS error";
 const WS_DROPS = new Set([
   "[client] [WS Client] Connection lost",
   "[client] [WS Client] Reconnected after disconnect",
@@ -74,6 +76,29 @@ function getEvidence(
     metadata.filter(isEvidenceRecord).flatMap((entry) => Object.entries(entry)),
   );
   const field = (key: string): EvidenceValue => evidenceValue(fields.get(key));
+
+  if (message === HUB_WS_ERROR) {
+    const channel = field("channel");
+    const detail = field("error");
+    const event =
+      field("signalEvent") ??
+      (typeof channel === "string" ? channel.split("/")[3] : null);
+    const phase =
+      field("hubFailurePhase") ??
+      (field("everOpened") === false ? "handshake" : null);
+    const kind =
+      field("hubFailureKind") ??
+      (typeof detail === "string" ? classifyHubWsFailure(detail) : null);
+    if (
+      typeof event !== "string" ||
+      !phase ||
+      !kind ||
+      kind === "unclassified"
+    ) {
+      return undefined;
+    }
+    return [event, phase, kind, field("drainRequested")];
+  }
 
   if (message === SCRAPER_FAILURE || message === SCRAPER_RECOVERY) {
     const attempts = fields.get("phases");
@@ -351,7 +376,13 @@ function foreignSourceEvidence(
     // A known extension keeps its own row (MetaMask vs Urban VPN stay
     // distinguishable); unknown ids collapse per scheme so one row per user
     // extension cannot pile up.
-    return ["browser-extension", source, field("extensionName") ?? scheme];
+    const identity = [
+      "browser-extension",
+      source,
+      field("extensionName") ?? scheme,
+    ];
+    const failure = browserExtensionFailureKind(message);
+    return failure ? [...identity, failure] : identity;
   }
   if (errorSource === "injected-global") {
     return ["injected-global", source, field("injectedGlobal")];
@@ -440,6 +471,7 @@ export function fingerprintFromEvidence(
     message !== SKILL_LOOKUP_REFUSAL &&
     message !== SCRAPER_FAILURE &&
     message !== SCRAPER_RECOVERY &&
+    message !== HUB_WS_ERROR &&
     !message.startsWith(DOM_GUARD_PREFIX) &&
     message !== CHAT_ERROR_BUBBLE
   ) {

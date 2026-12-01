@@ -23,6 +23,7 @@ import {
 import { claimErrorReport } from "./client-context";
 import type { ErrorSourceResult } from "./error-source";
 import {
+  browserExtensionFailureKind,
   classifyErrorSource,
   errorSourceTag,
   isForeignErrorSource,
@@ -312,6 +313,9 @@ function sourceReport(
       ...(isForeign ? { nearbyForeignSources } : {}),
       extensionScheme: source.extensionScheme,
       extensionName: source.extensionName,
+      ...(source.errorSource === "browser-extension"
+        ? { extensionFailureKind: browserExtensionFailureKind(message) }
+        : {}),
       topFrameUrl: describeUrl(source.topFrameUrl) ?? source.extensionOrigin,
     },
   };
