@@ -36,7 +36,7 @@ interface SeenRequest {
 
 function fakeFetch(
   seen: SeenRequest[],
-  respond: (request: SeenRequest) => Response,
+  respond: (request: SeenRequest) => Response | Promise<Response>,
 ): typeof globalThis.fetch {
   const handler = (
     input: RequestInfo | URL,
@@ -669,6 +669,68 @@ describe("OpenUncensored chat model", () => {
       });
     }
     expect(catalogRequests).toBe(3);
+  });
+
+  it("retries a timed-out quote before dispatching a router-labelled stream", async () => {
+    if (!BILLING_ROUTE) {
+      expect.unreachable("missing OpenUncensored GLM 5.3 route");
+    }
+    const modelId = BILLING_ROUTE.providerModel;
+    const seen: SeenRequest[] = [];
+    const body = [
+      { choices: [{ index: 0, delta: { content: "Hi" }, finish_reason: "stop" }] },
+      { choices: [], usage: USAGE },
+    ].map((part) => `data: ${JSON.stringify(part)}\n\n`).join("");
+    const provider = createOpenUncensored(
+      logger,
+      fakeFetch(seen, ({ url }) => {
+        if (url.endsWith("/chat/completions")) {
+          return new Response(`${body}data: [DONE]\n\n`, {
+            headers: {
+              "content-type": "text/event-stream",
+              "x-ou-provider": "openuncensored",
+            },
+          });
+        }
+        if (seen.length === 1) {
+          return Promise.reject(new DOMException("Catalog timeout", "TimeoutError"));
+        }
+        return Response.json({
+          id: modelId,
+          providers: [
+            {
+              name: "uncensuredai",
+              status: "online",
+              pricing: {
+                input_per_mtok: 0.39,
+                output_per_mtok: 1.32,
+                cache_read_per_mtok: 0.15,
+              },
+            },
+            {
+              name: "refuseless",
+              status: "online",
+              pricing: { input_per_mtok: 1, output_per_mtok: 2 },
+            },
+          ],
+        });
+      }),
+      undefined,
+      BILLING_ROUTE,
+    );
+    const result = streamText({ model: provider.chat(modelId), prompt: "Hi" });
+    expect(await result.text).toBe("Hi");
+    expect(seen).toHaveLength(3);
+    expect(seen[0]?.url).toEndWith(`/models/${modelId}`);
+    expect(seen[1]?.url).toBe(seen[0]?.url);
+    expect(JSON.parse(String(seen[2]?.body))).toMatchObject({
+      routing: { only: ["uncensuredai"], allow_fallbacks: false },
+    });
+    expect(readStepUpstreamCost(await result.providerMetadata)).toMatchObject({
+      costUsd: expect.closeTo(((12 * 0.39 + 3 * 1.32) * 1.2) / 1_000_000, 12),
+      provider: "uncensuredai",
+      reportedUsage: { quoteStatus: "found" },
+    });
   });
 
   it("uses a reported stream cost even without tariff or usage", async () => {

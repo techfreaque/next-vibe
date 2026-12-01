@@ -551,6 +551,10 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
         billingBasis,
         settlementMultiplier,
         hostPriceStatus: rates ? "found" : (lookup?.status ?? null),
+        catalogFailure:
+          lookup && "catalogFailure" in lookup
+            ? { ...lookup.catalogFailure }
+            : undefined,
         usageEstimated,
         providerMarkedUsageEstimated: attempt.usageEstimated,
       },
@@ -611,10 +615,13 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     return lookup;
   }
 
-  private getStreamHostQuote(): ReturnType<typeof fetchOpenUncensoredPricedHost> {
+  private getStreamHostQuote(
+    signal?: AbortSignal,
+  ): ReturnType<typeof fetchOpenUncensoredPricedHost> {
     this.streamHostQuote ??= fetchOpenUncensoredPricedHost(
       this.modelId,
       this.fetchImpl,
+      signal,
     ).then((quote) => {
       if (quote.status !== "found") {
         // Let the next step recover from a temporary catalog failure.
@@ -791,7 +798,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     const quote =
       this.listedRoute?.providerModel === this.modelId &&
       MODELS_REQUIRING_PRICED_HOST.has(this.modelId)
-        ? await this.getStreamHostQuote()
+        ? await this.getStreamHostQuote(options.abortSignal)
         : undefined;
     const quoted = quote?.status === "found" ? quote : undefined;
     const result = await super.doStream(

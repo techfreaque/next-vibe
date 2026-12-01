@@ -148,9 +148,14 @@ type ModelLookup =
 async function fetchModelCatalog(
   providerModel: string,
   fetchImpl: typeof globalThis.fetch,
+  timeoutMs = 5_000,
+  requestSignal?: AbortSignal,
 ): Promise<CatalogLookup> {
   const url = `${OPENUNCENSORED_BASE_URL}/models/${encodeURIComponent(providerModel)}`;
-  const signal = AbortSignal.timeout(5_000);
+  const timeout = AbortSignal.timeout(timeoutMs);
+  const signal = requestSignal
+    ? AbortSignal.any([timeout, requestSignal])
+    : timeout;
   let httpStatus: number | null = null;
   try {
     const response = await fetchImpl(url, {
@@ -184,7 +189,7 @@ async function fetchModelCatalog(
         ? cause.code
         : undefined;
     const stage =
-      signal.aborted || error.name === "TimeoutError"
+      timeout.aborted || error.name === "TimeoutError"
         ? "timeout"
         : httpStatus === null
           ? "transport"
@@ -207,12 +212,26 @@ async function fetchModelCatalog(
 export async function fetchOpenUncensoredPricedHost(
   providerModel: string,
   fetchImpl: typeof globalThis.fetch,
+  requestSignal?: AbortSignal,
 ): Promise<
   | { status: "found"; rates: PricedHost; upstreamModel: string | null }
   | { status: "catalog-unavailable"; catalogFailure: CatalogFailure }
   | { status: "model-unavailable" | "no-eligible-tariff" }
 > {
-  const lookup = await fetchModelCatalog(providerModel, fetchImpl);
+  const first = await fetchModelCatalog(
+    providerModel,
+    fetchImpl,
+    5_000,
+    requestSignal,
+  );
+  // The host must be agreed before dispatch. A catalog lookup after the
+  // response cannot identify the host behind a generic router header.
+  const lookup =
+    !first.ok &&
+    first.catalogFailure.stage === "timeout" &&
+    !requestSignal?.aborted
+      ? await fetchModelCatalog(providerModel, fetchImpl, 1_500, requestSignal)
+      : first;
   if (!lookup.ok) {
     return {
       status: "catalog-unavailable",
