@@ -144,10 +144,14 @@ describe("deductAndEmitCredits — fail closed", () => {
       type: "model",
       model,
       settlesTurnHolds: true,
+      tokenUsage: { cachedInputTokens: 7, cacheWriteTokens: 3 },
       turnBudget: {
         startingCredits: 30,
         trackedModelSteps: 2,
         settlement: "completed-turn",
+        lastStepOutputTokenLimit: 256,
+        totalInputTokens: 120,
+        totalOutputTokens: 300,
       },
     });
     expect(warn).toHaveBeenCalledWith(
@@ -161,6 +165,9 @@ describe("deductAndEmitCredits — fail closed", () => {
           startingCredits: 30,
           trackedModelSteps: 2,
           settlement: "completed-turn",
+          lastStepOutputTokenLimit: 256,
+          totalInputTokens: 120,
+          totalOutputTokens: 300,
         },
         chargeExceedsTurnBudget: false,
         spentElsewhereDuringTurn: 3,
@@ -169,6 +176,8 @@ describe("deductAndEmitCredits — fail closed", () => {
           submittedHoldCount: 2,
           retriedDeduction: false,
           ledgerReportedPartial: true,
+          cachedInputTokens: 7,
+          cacheWriteTokens: 3,
         }),
       }),
     );

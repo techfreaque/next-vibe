@@ -42,6 +42,9 @@ export type DeductAndEmitCreditsParams =
         startingCredits: number;
         trackedModelSteps: number;
         settlement: "completed-turn" | "ended-early";
+        lastStepOutputTokenLimit: number | null;
+        totalInputTokens: number;
+        totalOutputTokens: number;
       };
       /**
        * This charge bills the turn's model requests: it settles (deletes)
@@ -196,6 +199,8 @@ export async function deductAndEmitCredits(
             billingBasis: params.upstreamCost?.billingBasis ?? "listed-price",
             upstreamCostUsd: params.upstreamCost?.upstreamCostUsd ?? null,
             fallbackCostUsd: params.upstreamCost?.fallbackCostUsd ?? null,
+            cachedInputTokens: params.tokenUsage?.cachedInputTokens ?? null,
+            cacheWriteTokens: params.tokenUsage?.cacheWriteTokens ?? null,
             providerRequestCount:
               params.providerJob?.providerJobIds?.length ??
               (params.providerJob?.providerJobId ? 1 : 0),

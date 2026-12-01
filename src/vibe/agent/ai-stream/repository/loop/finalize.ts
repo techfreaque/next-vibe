@@ -168,6 +168,9 @@ export async function billCompletedSteps(
       startingCredits: state.p.creditBalance,
       trackedModelSteps: wireCharge?.requestCount ?? ctx.tokenStepCount,
       settlement: "ended-early",
+      lastStepOutputTokenLimit: ctx.creditBudgetOutputTokens,
+      totalInputTokens: tokens.inputTokens,
+      totalOutputTokens: tokens.outputTokens,
     },
     settlesTurnHolds: true,
     providerJob:
@@ -917,6 +920,9 @@ export async function complete(
       startingCredits: state.p.creditBalance,
       trackedModelSteps: wireCharge?.requestCount ?? ctx.tokenStepCount,
       settlement: "completed-turn",
+      lastStepOutputTokenLimit: ctx.creditBudgetOutputTokens,
+      totalInputTokens: usage.inputTokens,
+      totalOutputTokens: usage.outputTokens,
     },
     settlesTurnHolds: true,
     providerJob:
