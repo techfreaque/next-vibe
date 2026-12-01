@@ -45,6 +45,7 @@ http://unbottled.ai, http://www.unbottled.ai {
 
 unbottled.ai {
 	handle_errors 502 503 504 {
+		log_append edge_error_status {err.status_code}
 		import /data/ha-routing/unavailable.caddy
 	}
 	# Mark responses that reached this edge, including errors generated here.
@@ -84,6 +85,11 @@ unbottled.ai {
 	log_append upstream {rp.upstream.host}
 	log_append upstream_header_wait_ms {rp.upstream.latency_ms}
 	log_append upstream_duration_ms {rp.upstream.duration_ms}
+	log_append edge_phase {http.vars.edge_phase}
+	log_append edge_admission_rejected {http.vars.edge_admission_rejected}
+	log_append edge_first_failure_status {http.vars.edge_first_failure_status}
+	log_append edge_replayed {http.vars.edge_replayed}
+	log_append upstream_readiness {http.response.header.X-Ha-Readiness}
 	tls {
 		issuer acme {
 			disable_tlsalpn_challenge

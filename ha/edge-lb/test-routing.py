@@ -107,7 +107,13 @@ http://:{origin} {{
 }}
 http://:{ingress} {{
     bind 127.0.0.1
+    log
+    log_append edge_phase {{http.vars.edge_phase}}
+    log_append edge_first_failure_status {{http.vars.edge_first_failure_status}}
+    log_append edge_replayed {{http.vars.edge_replayed}}
+    log_append upstream_readiness {{http.response.header.X-Ha-Readiness}}
     handle_errors 502 503 504 {{
+        log_append edge_error_status {{err.status_code}}
         import {work}/unavailable.caddy
     }}
     import {work}/ingress.caddy {local_app} 192.0.2.1 s2
@@ -282,6 +288,37 @@ http://:{s1_ingress} {{
             response, _ = request("/payment", "POST", "never-dispatched")
             assert response.status == 503 and response.getheader("Retry-After") == "1"
             assert not warm.calls and not own.calls and not peer.calls
+            access = [
+                event for event in map(json.loads, (work / "caddy.log").read_text().splitlines())
+                if event.get("logger", "").startswith("http.log.access")
+            ]
+            evidence = [
+                (event.get("status"), event.get("edge_phase"),
+                 event.get("edge_first_failure_status"), event.get("edge_replayed"),
+                 event.get("edge_error_status"), event.get("upstream_readiness"))
+                for event in access
+            ]
+            assert any(
+                event.get("status") == 200 and event.get("edge_phase") == "local-first-selection"
+                and str(event.get("edge_first_failure_status")) == "503"
+                and event.get("edge_replayed") in (True, "true")
+                for event in access
+            ), evidence
+            assert any(
+                event.get("status") == 503 and event.get("edge_phase") == "local-first-selection"
+                and str(event.get("edge_first_failure_status")) == "503"
+                and event.get("edge_replayed") not in (True, "true")
+                for event in access
+            ), evidence
+            assert any(
+                event.get("status") == 503 and event.get("edge_phase") == "readiness"
+                and event.get("upstream_readiness") == "v1-db-unavailable"
+                for event in access
+            ), evidence
+            assert any(
+                event.get("status") == 503 and str(event.get("edge_error_status")) == "502"
+                for event in access
+            ), evidence
             print("PASS: paused POST waits across the origin switch and reaches the warm instance exactly once; readiness bypasses the pause; a missing gate returns retryable 503.")
             print("PASS: S1 forwards to the selected S2, released public document and immutable asset remain readable; RSC and writes keep admission.")
             print("PASS: original POST body, cookie and URI; local 503 GET replay; ambiguous POST delivered once; unhealthy origin rejects admission; drained peer-first and local fallback.")

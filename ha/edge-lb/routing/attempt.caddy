@@ -6,7 +6,9 @@ reverse_proxy {args[0]} {
 	@failed status 500 502 503 504
 	handle_response @failed {
 		route {
+			vars edge_first_failure_status {rp.status_code}
 			@replayable method GET HEAD
+			vars @replayable edge_replayed true
 			header @replayable X-HA-Retry-Status {rp.status_code}
 			reverse_proxy @replayable {args[1]} {
 				header_up -X-HA-First
