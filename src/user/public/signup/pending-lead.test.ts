@@ -242,6 +242,23 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
   expect(await refuse({ token: randomUUID() })).toBe(
     SignupChallengeRejectReason.MISSING,
   );
+  expect(warnings.at(-1)).toMatchObject({ linkState: "none" });
+  expect(warnings.at(-1)).not.toHaveProperty("latestSignupEvent");
+  await pg.query(
+    "INSERT INTO signup_events (lead_id, pending_id, type, occurred_at) VALUES ($1, $2, $3, now() - interval '1 minute')",
+    [leadId, randomUUID(), SignupEventType.EXPIRED],
+  );
+  expect(await refuse({ token: randomUUID() })).toBe(
+    SignupChallengeRejectReason.MISSING,
+  );
+  const missingLinkWarning = warnings.at(-1);
+  expect(missingLinkWarning).toMatchObject({
+    linkState: "none",
+    latestSignupEvent: SignupEventType.EXPIRED,
+  });
+  expect(missingLinkWarning?.latestSignupEventAgeMs).toBeGreaterThanOrEqual(
+    60_000,
+  );
   const expired = await insert({
     token: randomUUID(),
     expiresIn: "-1 minute",
@@ -286,7 +303,7 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
     ).rows[0]?.attempts,
   ).toBe(1);
 
-  expect(warnings).toHaveLength(4);
+  expect(warnings).toHaveLength(5);
   const allowed = new Set([
     "challengeType",
     "hasPendingId",
@@ -302,6 +319,8 @@ it("logs why a confirmation proof was refused, never what was sent", async () =>
     "codeDeliveryFailed",
     // What the browser's lead has when a link matches nothing.
     "linkState",
+    "latestSignupEvent",
+    "latestSignupEventAgeMs",
   ]);
   for (const warning of warnings) {
     for (const key of Object.keys(warning)) {

@@ -9,7 +9,7 @@ import {
   timingSafeEqual,
 } from "node:crypto";
 
-import { and, eq, gt, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, lt, sql } from "drizzle-orm";
 import { chatFolders, chatThreads } from "next-vibe/agent/chat/db";
 import { getLanguageAndCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import type {
@@ -302,10 +302,15 @@ export const SignupLinkState = {
 export type SignupLinkStateValue =
   (typeof SignupLinkState)[keyof typeof SignupLinkState];
 
-async function signupLinkState(
+interface SignupLinkEvidence {
+  state: SignupLinkStateValue;
+  latestEvent?: Pick<typeof signupEvents.$inferSelect, "type" | "occurredAt">;
+}
+
+async function readSignupLinkEvidence(
   tx: Pick<typeof db, "select">,
   leadId: string,
-): Promise<SignupLinkStateValue> {
+): Promise<SignupLinkEvidence> {
   try {
     const [confirmed] = await tx
       .select({ id: signupEvents.id })
@@ -318,7 +323,7 @@ async function signupLinkState(
       )
       .limit(1);
     if (confirmed) {
-      return SignupLinkState.CONFIRMED;
+      return { state: SignupLinkState.CONFIRMED };
     }
     const [pending] = await tx
       .select({ id: pendingSignups.id })
@@ -330,9 +335,18 @@ async function signupLinkState(
         ),
       )
       .limit(1);
-    return pending ? SignupLinkState.NEWER_PENDING : SignupLinkState.NONE;
+    if (pending) {
+      return { state: SignupLinkState.NEWER_PENDING };
+    }
+    const [latestEvent] = await tx
+      .select({ type: signupEvents.type, occurredAt: signupEvents.occurredAt })
+      .from(signupEvents)
+      .where(eq(signupEvents.leadId, leadId))
+      .orderBy(desc(signupEvents.occurredAt))
+      .limit(1);
+    return { state: SignupLinkState.NONE, latestEvent };
   } catch {
-    return SignupLinkState.LOOKUP_FAILED;
+    return { state: SignupLinkState.LOOKUP_FAILED };
   }
 }
 
@@ -348,7 +362,7 @@ export async function consumeSignupChallenge(
       PendingSignup,
       "attempts" | "sentAt" | "expiresAt" | "deliveryFailed"
     >,
-    linkState: SignupLinkStateValue | null = null,
+    linkEvidence?: SignupLinkEvidence,
   ): ErrorResponseType => {
     // No email, code or token: only what tells the cases apart. For a wrong
     // code: its shape (a pasted space or a 5-digit typo vs a stale code from
@@ -356,6 +370,8 @@ export async function consumeSignupChallenge(
     // (prod 2026-11-25: 6 rejected confirms in a row, cause unknowable).
     const entered = proof.code?.trim();
     const rejectedAt = Date.now();
+    const linkState = linkEvidence?.state ?? null;
+    const latestEvent = linkEvidence?.latestEvent;
     logger.warn("Signup confirmation challenge rejected", {
       reason,
       challengeType: proof.token ? "link" : "code",
@@ -389,6 +405,12 @@ export async function consumeSignupChallenge(
           : null,
       codeDeliveryFailed: row?.deliveryFailed ?? null,
       linkState,
+      ...(linkState === SignupLinkState.NONE && {
+        latestSignupEvent: latestEvent?.type ?? null,
+        latestSignupEventAgeMs: latestEvent
+          ? Math.max(0, rejectedAt - latestEvent.occurredAt.getTime())
+          : null,
+      }),
     });
     // Say what to do next. A resend replaces every earlier code and link,
     // and prod 2026-11-27 showed people typing the first email's code right
@@ -433,7 +455,7 @@ export async function consumeSignupChallenge(
       return invalid(
         SignupChallengeRejectReason.MISSING,
         undefined,
-        proof.token ? await signupLinkState(tx, leadId) : null,
+        proof.token ? await readSignupLinkEvidence(tx, leadId) : undefined,
       );
     }
     if (row.expiresAt.getTime() <= Date.now()) {
