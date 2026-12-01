@@ -6,25 +6,27 @@ import {
 } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type {
+  JwtPayloadType,
   JwtPrivatePayloadType,
   JWTPublicPayloadType,
 } from "next-vibe/identity/auth/types";
-import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserPermissionRole, UserRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
+import * as endpoints from "@/generated/endpoints/endpoint";
+
 import { normalizeExecuteToolArgs } from "../../agent/ai-stream/repository/loop/execute-tool-args";
+import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
+import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
 import { CallbackModeDB } from "../../execute-tool/constants";
 import * as inferenceState from "../../remote-connection/inference-state";
-import * as endpoints from "@/generated/endpoints/endpoint";
-import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
-import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
 import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   rawToolArgumentSchema,
   safeToolIssues,
   toolArgsForLog,
+  toolSchemaSummary,
   unknownToolFields,
 } from "./tool-arguments";
 import { toolInputToJsonSchema } from "./tool-json-schema";
@@ -132,6 +134,47 @@ describe("model tool arguments", () => {
     expect(guestArguments.safeParse(renameCall).success).toBe(true);
   });
 
+  it("shows which fields belong in a nullable array of tool controls", () => {
+    const schema = z.object({
+      availableTools: z
+        .array(
+          z.object({
+            toolId: z.string(),
+            requiresConfirmation: z.boolean().default(false),
+          }),
+        )
+        .nullish(),
+    });
+
+    expect(toolSchemaSummary(toolInputToJsonSchema(schema))).toBe(
+      "{ availableTools?: Array<{ toolId: string, requiresConfirmation?: boolean }>|null }",
+    );
+    expect(
+      schema.safeParse({ availableTools: ["web-search"] }).success,
+    ).toBe(false);
+    expect(
+      schema.safeParse({ availableTools: [{ toolId: "web-search" }] }).success,
+    ).toBe(true);
+  });
+
+  it("shows numeric limits before the model submits an argument", () => {
+    const schema = z.object({ maxResults: z.number().min(1).max(10).optional() });
+
+    expect(toolSchemaSummary(toolInputToJsonSchema(schema))).toBe(
+      "{ maxResults?: number (>= 1, <= 10) }",
+    );
+  });
+
+  it("shows how to remove a duplicate dispatch input envelope", () => {
+    const schema = toolInputToJsonSchema(rename);
+    expect(
+      unknownToolFields(schema, { input: { title: "Plans" } }, "input"),
+    ).toEqual([
+      "Unknown key 'input' in input. Expected { title: string, description?: string }. Put the target fields directly inside the first input object",
+    ]);
+    expect(unknownToolFields(schema, { title: "Plans" }, "input")).toEqual([]);
+  });
+
   it("advertises the dispatch envelope and available callback modes", async () => {
     const guest: JWTPublicPayloadType = {
       isPublic: true,
@@ -192,6 +235,9 @@ describe("model tool arguments", () => {
     expect(accountTools.systemPrompt).toContain("Set it alongside toolName");
     expect(accountTools.systemPrompt).toContain(
       "Use the exact skill ID returned by skills",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "availableTools?: Array<{ toolId: string, requiresConfirmation?: boolean }>",
     );
     expect(accountTools.systemPrompt).toContain("endLoop (stop the turn");
     expect(accountTools.systemPrompt).not.toContain("detach (");

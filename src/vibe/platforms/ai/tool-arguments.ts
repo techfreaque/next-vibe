@@ -14,17 +14,62 @@ import {
 export const EXECUTE_TOOL_ENVELOPE_HINT =
   'Set toolName to the exact target name from the tool catalog. Put its arguments directly inside input. Send both keys in the same call, for example {"toolName":"catalog-name","input":{"field":"value"}}. Use input: {} only for a target that takes no arguments.';
 
-export function toolSchemaSummary(schema: JSONSchema7): string {
+type FieldSchema = NonNullable<JSONSchema7["additionalProperties"]>;
+
+function summarizeObject(schema: JSONSchema7, depth: number): string {
   const fields = Object.entries(schema.properties ?? {}).map(
-    ([name, field]) => {
-      const type =
-        typeof field === "boolean"
-          ? "any"
-          : (field.enum?.join("|") ?? field.type ?? "any");
-      return `${name}${schema.required?.includes(name) ? "" : "?"}: ${type}`;
-    },
+    ([name, field]) =>
+      `${name}${schema.required?.includes(name) ? "" : "?"}: ${summarizeField(field, depth)}`,
   );
   return fields.length ? `{ ${fields.join(", ")} }` : "{}";
+}
+
+function summarizeField(field: FieldSchema, depth: number): string {
+  if (typeof field === "boolean") {
+    return field ? "any" : "never";
+  }
+  if (field.enum) {
+    return field.enum.join("|");
+  }
+  if (depth > 0) {
+    const variants = field.anyOf;
+    if (
+      variants?.length === 2 &&
+      variants.some(
+        (variant) => typeof variant !== "boolean" && variant.type === "null",
+      )
+    ) {
+      return variants
+        .map((variant) => summarizeField(variant, depth - 1))
+        .join("|");
+    }
+    if (field.properties) {
+      return summarizeObject(field, depth - 1);
+    }
+    if (
+      field.type === "array" &&
+      field.items !== undefined &&
+      !Array.isArray(field.items)
+    ) {
+      return `Array<${summarizeField(field.items, depth - 1)}>`;
+    }
+  }
+  if (field.type === "integer" || field.type === "number") {
+    const bounds = [
+      field.minimum === undefined ? "" : `>= ${field.minimum}`,
+      field.maximum === undefined ? "" : `<= ${field.maximum}`,
+    ].filter(Boolean);
+    if (bounds.length > 0) {
+      return `${field.type} (${bounds.join(", ")})`;
+    }
+  }
+  return Array.isArray(field.type) ? field.type.join("|") : (field.type ?? "any");
+}
+
+export function toolSchemaSummary(schema: JSONSchema7): string {
+  // Show nullable arrays of structured entries while keeping recursive
+  // arguments and larger nested schemas compact in the model's context.
+  return summarizeObject(schema, 3);
 }
 
 /** Dispatch modes the caller's actual tool schema offers. */
@@ -44,8 +89,6 @@ function isRecord(value: WidgetData): value is Record<string, WidgetData> {
     !(value instanceof Date)
   );
 }
-
-type FieldSchema = NonNullable<JSONSchema7["additionalProperties"]>;
 
 /** Discriminated unions accept only fields from the selected variant. */
 function matchesVariant(schema: FieldSchema, value: WidgetData): boolean {
@@ -150,7 +193,9 @@ export function unknownToolFields(
       (nested === false || (properties && nested === undefined))
     ) {
       unknown.push(`'${key}'`);
-      if (/^end[_-]?loop$/i.test(key)) {
+      if (path === "input" && key === "input" && isRecord(entry)) {
+        hints.push("Put the target fields directly inside the first input object");
+      } else if (/^end[_-]?loop$/i.test(key)) {
         hints.push(
           callbackModes.includes(CallbackMode.END_LOOP)
             ? `Use top-level callbackMode: "${CallbackMode.END_LOOP}" to end the turn`
