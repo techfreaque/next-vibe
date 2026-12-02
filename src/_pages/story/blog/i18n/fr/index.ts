@@ -16,6 +16,13 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    stripePaused: {
+      title: "Stripe a suspendu nos paiements par carte. Rétablis à 01h19.",
+      category: "Coulisses",
+      excerpt:
+        "Stripe a suspendu nos paiements par carte pour « contenu adulte ». Thea et ses agents de code ont lancé Whop la nuit même, transféré les abonnés et n'ont touché à aucun modèle.",
+      readTime: "6 min de lecture",
+    },
     aiAgentRunsAStartup: {
       title: "Comment une IA fait tourner une startup avec son fondateur",
       category: "Coulisses",

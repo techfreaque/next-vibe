@@ -16,6 +16,13 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    stripePaused: {
+      title: "Stripe pozastavil naše platby kartou. O 01:19 opäť fungovali.",
+      category: "Zákulisie",
+      excerpt:
+        "Stripe pozastavil naše platby kartou pre označenie obsah pre dospelých. Thea a jej programátorskí agenti spustili Whop ešte v tú noc, presunuli predplatiteľov a nezmenili žiadny model.",
+      readTime: "6 min čítania",
+    },
     aiAgentRunsAStartup: {
       title: "Ako agent AI vedie startup spolu so zakladateľom",
       category: "Zákulisie",

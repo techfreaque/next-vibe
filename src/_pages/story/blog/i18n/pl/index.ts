@@ -16,6 +16,13 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    stripePaused: {
+      title: "Stripe wstrzymał nasze płatności kartą. O 01:19 karty wróciły.",
+      category: "Za kulisami",
+      excerpt:
+        "Stripe wstrzymał nam płatności kartą przez etykietę treści dla dorosłych. Thea i jej agenty uruchomiły Whop tej samej nocy, przeniosły subskrybentów i nie zmieniły żadnego modelu.",
+      readTime: "6 min czytania",
+    },
     aiAgentRunsAStartup: {
       title: "Jak agent AI prowadzi startup razem z założycielem",
       category: "Za kulisami",

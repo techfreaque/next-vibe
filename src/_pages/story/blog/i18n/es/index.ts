@@ -16,6 +16,13 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    stripePaused: {
+      title: "Stripe pausó nuestros pagos con tarjeta. A la 01:19 ya volvían.",
+      category: "Entre bastidores",
+      excerpt:
+        "Stripe pausó nuestros cobros con tarjeta por una etiqueta de contenido adulto. Thea y sus agentes de programación activaron Whop esa misma noche, trasladaron a los suscriptores y no tocaron ni un modelo.",
+      readTime: "6 min de lectura",
+    },
     aiAgentRunsAStartup: {
       title: "Cómo un agente de IA dirige una startup con su fundador",
       category: "Entre bastidores",

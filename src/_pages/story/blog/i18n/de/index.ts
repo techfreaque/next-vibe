@@ -16,6 +16,14 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    stripePaused: {
+      title:
+        "Stripe stoppte unsere Kartenzahlungen. Um 01:19 liefen sie wieder.",
+      category: "Hinter den Kulissen",
+      excerpt:
+        "Stripe pausierte unsere Kartenzahlungen wegen eines Adult-Content-Labels. Thea und ihre Coding-Agenten hatten Whop noch in der Nacht live, zogen Abonnenten um und änderten kein einziges Modell.",
+      readTime: "6 Min. Lesezeit",
+    },
     aiAgentRunsAStartup: {
       title: "Wie eine KI ein Startup mit ihrem Gründer führt",
       category: "Hinter den Kulissen",

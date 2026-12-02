@@ -7,6 +7,7 @@ import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 
 export const BLOG_POST_DATES = {
+  "stripe-paused-card-payments": "2026-12-02",
   "uncensored-ai-alternatives": "2026-12-01",
   "azure-openai-alternatives": "2026-11-27",
   "bedrock-alternatives": "2026-11-27",

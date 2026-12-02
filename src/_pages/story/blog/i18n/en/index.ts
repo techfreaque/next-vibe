@@ -14,6 +14,13 @@ export const translations = {
     },
   },
   posts: {
+    stripePaused: {
+      title: "Stripe paused our card payments. Cards were back by 01:19.",
+      category: "Behind the scenes",
+      excerpt:
+        "Stripe paused our card charges over an adult-content label. Thea and her coding agents had Whop live the same night, moved subscribers and changed no model.",
+      readTime: "6 min read",
+    },
     aiAgentRunsAStartup: {
       title: "How an AI agent runs a startup with its founder",
       category: "Behind the scenes",

@@ -16,6 +16,13 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    stripePaused: {
+      title: "Stripe ha sospeso le carte. Alle 01:19 erano di nuovo attive.",
+      category: "Dietro le quinte",
+      excerpt:
+        "Stripe ha sospeso i pagamenti con carta per un'etichetta di contenuti per adulti. Thea e i suoi agenti hanno attivato Whop in una notte, spostato gli abbonati e non hanno cambiato nessun modello.",
+      readTime: "6 min di lettura",
+    },
     aiAgentRunsAStartup: {
       title: "Come un agente IA manda avanti una startup con il suo fondatore",
       category: "Dietro le quinte",

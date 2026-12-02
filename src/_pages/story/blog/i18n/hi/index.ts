@@ -16,6 +16,13 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
+    stripePaused: {
+      title: "Stripe ने हमारे कार्ड पेमेंट रोके। 01:19 तक कार्ड फिर चालू थे।",
+      category: "पर्दे के पीछे",
+      excerpt:
+        "Stripe ने adult content का लेबल लगाकर हमारे कार्ड पेमेंट रोक दिए। Thea और उसके कोडिंग एजेंट्स ने उसी रात Whop लाइव किया, सब्सक्राइबर्स को शिफ़्ट किया और एक भी मॉडल नहीं बदला।",
+      readTime: "6 मिनट में पढ़ें",
+    },
     aiAgentRunsAStartup: {
       title: "एक AI एजेंट अपने फ़ाउंडर के साथ स्टार्टअप कैसे चलाता है",
       category: "पर्दे के पीछे",

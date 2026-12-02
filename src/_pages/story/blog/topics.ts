@@ -22,6 +22,7 @@ export type BlogTopic = (typeof BLOG_TOPICS)[number];
 
 /** Section of each post on the blog index. Exhaustive: a new post needs one. */
 export const POST_TOPICS: Record<BlogPostSlug, BlogTopic> = {
+  "stripe-paused-card-payments": "updates",
   "uncensored-ai-alternatives": "uncensored",
   "azure-openai-alternatives": "developers",
   "bedrock-alternatives": "developers",
@@ -176,6 +177,14 @@ const CURATED_RELATED: Partial<Record<BlogPostSlug, RelatedGuideSet>> = {
       "hermes-thea-two-way-remote",
       "type-checker-made-ai-stop-lying",
       "e2e-tests-found-real-bugs",
+    ],
+  },
+  "stripe-paused-card-payments": {
+    hub: null,
+    related: [
+      "ai-agent-runs-a-startup",
+      "ai-ops-agent-tudo-sobre-ia",
+      "abliterated-vs-uncensored-models",
     ],
   },
   "ai-ops-agent-tudo-sobre-ia": {

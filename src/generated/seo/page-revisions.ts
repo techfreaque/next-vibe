@@ -4,7 +4,7 @@
  *
  * command: vibe gen
  * source: src/_pages/** (page.tsx, helpers and i18n files)
- * routes: 98
+ * routes: 99
  */
 
 /** Deterministic 8-char SHA-256 content hashes per public route (all locales). */
@@ -24,7 +24,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story": "1db9df6c",
   "/story/abliterated-ai-chat": "315728c4",
   "/story/about-us": "dddad7e5",
-  "/story/blog": "06bb9c8d",
+  "/story/blog": "cef5e774",
   "/story/blog/abliterated-vs-uncensored-models": "ff06012e",
   "/story/blog/ai-agent-runs-a-startup": "cb2e5dc8",
   "/story/blog/ai-chat-no-sign-up": "46dda48d",
@@ -65,6 +65,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/referral-for-developers": "62188012",
   "/story/blog/sillytavern-alternatives": "b394929b",
   "/story/blog/skill-sharing-economy": "a9ccfa2f",
+  "/story/blog/stripe-paused-card-payments": "f48c45c2",
   "/story/blog/type-checker-made-ai-stop-lying": "95c9db56",
   "/story/blog/typingmind-alternatives": "381ebb13",
   "/story/blog/unbiased-ai-chatbot": "3d2e2cd6",
