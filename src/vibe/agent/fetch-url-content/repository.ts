@@ -98,6 +98,31 @@ interface ScrapeResponseEvidence {
   targetUrlEvidence?: ReturnType<typeof describeTargetUrl>;
 }
 
+function scraperFailureKind(
+  evidence: ScrapeResponseEvidence,
+  hasProxyAuthentication: boolean,
+  timedOut: boolean,
+): string {
+  if (evidence.failureStage === "target-status") {
+    return `http-${evidence.targetStatusCode ?? "unknown"}`;
+  }
+  if (
+    evidence.failureStage === "target-network" &&
+    evidence.targetNetworkFailure
+  ) {
+    return evidence.targetNetworkFailure;
+  }
+  if (hasProxyAuthentication) {
+    return "proxy-authentication";
+  }
+  if (evidence.failureStage === "proxy-status") {
+    return `http-${evidence.upstreamStatus ?? "unknown"}`;
+  }
+  return timedOut
+    ? "deadline"
+    : (evidence.proxyErrorCode ?? evidence.proxyBodyRead ?? "unclassified");
+}
+
 /** One scraper call inside a fetch, kept for the log row of its outcome. */
 export interface ScrapeAttempt extends ScrapeResponseEvidence {
   mode: ScrapeMode;
@@ -927,37 +952,27 @@ export class FetchUrlContentRepository {
       const targetMessage = networkFailure
         ? t(`get.errors.target.network.${networkFailure}`)
         : this.targetRefusalMessage(targetStatusCode, url, t);
-      const failureStage = result.htmlConversionDetail ? "html-conversion" : result.failureStage;
-      const failureKind =
-        result.htmlConversionDetail?.status ??
-        (result.failureStage === "target-status"
-          ? `http-${result.targetStatusCode ?? "unknown"}`
-          : undefined) ??
-        (result.failureStage === "target-network" ? result.targetNetworkFailure : undefined) ??
-        (phases.some((phase) => phase.targetStatusCode === 407)
-          ? "proxy-authentication"
-          : undefined) ??
-        (result.failureStage === "proxy-status"
-          ? `http-${result.upstreamStatus ?? "unknown"}`
-          : undefined) ??
-        (result.isTimeout ? "deadline" : undefined) ??
-        result.proxyErrorCode ??
-        result.proxyBodyRead ??
-        "unclassified";
-      // Keep every attempt with the final outcome, including a failed browser
-      // attempt followed by a response from the site.
-      const evidence = {
-        urlRejection: result.urlRejection,
+      const failureStage = result.htmlConversionDetail
+        ? "html-conversion"
+        : result.failureStage;
+      const requestEvidence = {
         provider: "scrappey",
-        scraperMode: result.scraperAttempts?.at(-1)?.mode ?? null,
-        attemptCount: result.scraperAttempts?.length ?? 0,
+        attemptCount: phases.length,
         phases,
         cacheLookup: result.cacheLookup && { ...result.cacheLookup },
         scrapeCallerContext,
+        timeoutMs: fetchService.TIMEOUT,
+        elapsedMs: Date.now() - startedAt,
+        targetHost: result.urlRejection ? undefined : targetHost,
+        requestedPathTag: result.urlRejection ? undefined : requestedPathTag,
+      };
+      const evidence = {
+        ...requestEvidence,
+        urlRejection: result.urlRejection,
+        scraperMode: phases.at(-1)?.mode ?? null,
         error: result.error,
         isTimeout: result.isTimeout ?? false,
         isCallerError: result.isCallerError ?? false,
-        timeoutMs: fetchService.TIMEOUT,
         proxyElapsedMs: result.proxyElapsedMs,
         proxyBodyStatus: result.proxyBodyStatus,
         proxyBodyRead: result.proxyBodyRead,
@@ -970,17 +985,41 @@ export class FetchUrlContentRepository {
         targetStatusCode: result.targetStatusCode,
         solutionVerified: result.solutionVerified,
         deadlineFired: result.deadlineFired,
-        elapsedMs: Date.now() - startedAt,
         upstreamStatus: result.upstreamStatus,
         failureStage,
-        failureKind,
-        targetHost: result.urlRejection ? undefined : targetHost,
-        requestedPathTag: result.urlRejection ? undefined : requestedPathTag,
+        failureKind:
+          result.htmlConversionDetail?.status ??
+          scraperFailureKind(
+            result,
+            phases.some((phase) => phase.targetStatusCode === 407),
+            result.isTimeout === true,
+          ),
       };
 
       if (targetMessage) {
-        if (result.failureStage !== "target-status" && result.failureStage !== "target-network") {
+        if (
+          result.failureStage !== "target-status" &&
+          result.failureStage !== "target-network"
+        ) {
           logger.error("Fetch URL error", evidence);
+        } else if (
+          phases.length > 1 &&
+          firstAttempt?.failureStage?.startsWith("proxy-")
+        ) {
+          const timedOut =
+            firstAttempt.deadlineFired ||
+            firstAttempt.transportErrorName === "TimeoutError";
+          logger.error("Fetch URL error", {
+            ...requestEvidence,
+            ...firstAttempt,
+            scraperMode: firstAttempt.mode,
+            isTimeout: timedOut,
+            failureKind: scraperFailureKind(
+              firstAttempt,
+              firstAttempt.targetStatusCode === 407,
+              timedOut,
+            ),
+          });
         }
         logger.info("[Fetch URL] Site returned a refusal", {
           ...evidence,
