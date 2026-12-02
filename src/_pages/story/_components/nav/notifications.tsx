@@ -80,7 +80,7 @@ export function Notifications({
                 variant="ghost"
                 size="sm"
                 aria-label={t("bell.label")}
-                className="relative h-9 w-9 p-0 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 rounded-lg group"
+                className="relative h-9 w-8 sm:w-9 p-0 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors duration-200 rounded-lg group"
               >
                 <Bell
                   className={`h-5 w-5 transition-colors duration-200 ${

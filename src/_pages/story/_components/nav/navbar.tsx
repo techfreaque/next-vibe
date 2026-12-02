@@ -37,6 +37,8 @@ export function Navbar({
   totalModelCount,
   hideUserMenu = false,
 }: NavbarProps): JSX.Element {
+  const isLoggedIn = !hideUserMenu && !user.isPublic;
+
   return (
     <Div className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur-lg supports-[backdrop-filter]:bg-background/70">
       <Div
@@ -46,7 +48,14 @@ export function Navbar({
         )}
       >
         {/* Logo */}
-        <Div className="flex items-center gap-2 shrink-0 max-[339px]:[&_a>span]:hidden">
+        <Div
+          className={cn(
+            "flex items-center gap-2 shrink-0",
+            isLoggedIn
+              ? "max-[360px]:[&_a>span]:hidden"
+              : "max-[340px]:[&_a>span]:hidden",
+          )}
+        >
           <Logo locale={locale} pathName="/story" />
         </Div>
 

@@ -25,7 +25,7 @@ export function AppEntryButton({ locale }: AppEntryButtonProps): JSX.Element {
     <Button
       asChild
       size="sm"
-      className="h-9 px-2.5 sm:px-3"
+      className="h-9 px-2 sm:px-3"
       aria-label={t("nav.goToApp")}
     >
       <Link href={`/${locale}/threads/private/new`}>

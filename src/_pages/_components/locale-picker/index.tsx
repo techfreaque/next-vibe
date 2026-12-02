@@ -58,7 +58,7 @@ export function LocalePicker({ locale, user }: LocalePickerProps): JSX.Element {
         <Button
           variant="ghost"
           size="unset"
-          className="flex h-10 w-9 items-center justify-center sm:w-10"
+          className="flex h-10 w-8 items-center justify-center sm:w-10"
           aria-label={triggerLabel}
           title={triggerLabel}
         >
