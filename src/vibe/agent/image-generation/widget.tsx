@@ -386,6 +386,12 @@ export function ImageGenerationContainer({
           </Div>
         )}
 
+        {!isSubmitting && result?.refusal && (
+          <Div role="alert" className="text-sm text-destructive">
+            {result.refusal.message}
+          </Div>
+        )}
+
         {!isSubmitting && result?.imageUrl && (
           <Div className="flex flex-col gap-3">
             {/* Image preview */}

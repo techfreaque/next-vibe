@@ -162,6 +162,16 @@ const { POST } = createEndpoint({
       }),
 
       // === RESPONSE FIELDS ===
+      refusal: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "post.errors.generationFailed",
+        schema: z
+          .object({
+            kind: z.enum(["contentPolicy", "reference"]),
+            message: z.string(),
+          })
+          .optional(),
+      }),
       imageUrl: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "post.response.imageUrl",

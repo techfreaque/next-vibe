@@ -13,6 +13,7 @@ import { STANDARD_MARKUP_PERCENTAGE } from "@/products/constants";
 import { roundMediaCost } from "../../models/models";
 import definitions, {
   type ImageGenerationPostRequestOutput,
+  type ImageGenerationPostResponseOutput,
 } from "../definition";
 
 /**
@@ -28,9 +29,8 @@ export async function generateImageWithUnbottled(params: {
   /** Caller's tool-execution context — the fixture chain rides it into the provider dispatch. */
   toolExecutionContext: ToolExecutionContext;
   platform: Platform;
-}): Promise<ResponseType<{ imageUrl: string; creditCost: number }>> {
-  const { input, user, logger, locale, toolExecutionContext, platform } =
-    params;
+}): Promise<ResponseType<ImageGenerationPostResponseOutput>> {
+  const { input, user, logger, locale, toolExecutionContext, platform } = params;
 
   const remoteResult = await runEndpointAsSystemProvider({
     definition: definitions.POST,
@@ -42,7 +42,7 @@ export async function generateImageWithUnbottled(params: {
     platform,
   });
 
-  if (!remoteResult.success) {
+  if (!remoteResult.success || remoteResult.data.refusal) {
     return remoteResult;
   }
 

@@ -156,12 +156,13 @@ export function StudioImage({
         }
       }}
       result={
-        <StudioMedia
-          kind="image"
-          url={result?.imageUrl}
-          title={prompt}
-          model={id}
-        />
+        result?.refusal ? (
+          <Div role="alert" className="text-sm text-destructive">
+            {result.refusal.message}
+          </Div>
+        ) : (
+          <StudioMedia kind="image" url={result?.imageUrl} title={prompt} model={id} />
+        )
       }
     >
       <TextareaFieldWidget

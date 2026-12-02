@@ -384,16 +384,25 @@ export class V1ImagesRepository {
         toolContext,
         platform,
       );
-      if (!result.success) {
+      const refusal = result.success ? result.data.refusal : undefined;
+      if (!result.success || refusal) {
+        const error = !result.success
+          ? v1ErrorFromToolFailure(result)
+          : v1Error(
+              400,
+              refusal?.message ?? imageT("post.errors.generationFailed"),
+              "invalid_request_error",
+              refusal?.kind === "contentPolicy" ? "content_policy_violation" : "invalid_value",
+            );
         if (images.length === 0) {
-          return openAiErrorResponse(v1ErrorFromToolFailure(result));
+          return openAiErrorResponse(error);
         }
         // Earlier images are generated and billed: deliver them.
         logger.warn("[v1/images] Stopped after a failed image", {
           model: model.id,
           delivered: images.length,
           requested: count,
-          error: result.message,
+          error: error.message,
         });
         break;
       }

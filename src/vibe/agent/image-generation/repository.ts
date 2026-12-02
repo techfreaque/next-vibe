@@ -416,6 +416,7 @@ export class ImageGenerationRepository {
       upstreamCostUsd?: number;
       /** Provider request/job/generation ID for dashboard charge matching. */
       providerJobId?: string;
+      refusal?: ImageGenerationPostResponseOutput["refusal"];
     }>;
     switch (imageModel.apiProvider) {
       case ApiProvider.MODELSLAB:
@@ -537,7 +538,10 @@ export class ImageGenerationRepository {
     if (!generationResult.success) {
       // The remote instance runs this same repository: its message is
       // already classified (refusal vs outage), never wrap it twice.
-      if (imageModel.apiProvider === ApiProvider.UNBOTTLED) {
+      if (
+        imageModel.apiProvider === ApiProvider.UNBOTTLED ||
+        imageModel.apiProvider === ApiProvider.OPENROUTER
+      ) {
         return generationResult;
       }
       // The adapter already named the unreachable link: pass it through.
@@ -573,6 +577,11 @@ export class ImageGenerationRepository {
         });
       }
       return providerFailure(generationResult.message, t);
+    }
+
+    const { refusal } = generationResult.data;
+    if (refusal) {
+      return success({ imageUrl: "", creditCost: 0, refusal }, { isErrorResponse: true });
     }
 
     let { imageUrl } = generationResult.data;

@@ -232,7 +232,8 @@ describe("media provider adapters capture providerJobId", () => {
     ["Seedream blocked this request through content moderation.", "unclassified"],
   ])("OpenRouter records %s independently of the prompt", async (reason, category) => {
     const requestLogger = createEndpointLogger(false, locale);
-    const logged = spyOn(requestLogger, "error").mockImplementation(() => undefined);
+    const logged = spyOn(requestLogger, "info").mockImplementation(() => undefined);
+    const error = spyOn(requestLogger, "error").mockImplementation(() => undefined);
     const result = await generateWithOpenRouter({
       providerModel: "black-forest-labs/flux.2-pro",
       prompt: "private fixture",
@@ -254,16 +255,65 @@ describe("media provider adapters capture providerJobId", () => {
         ),
       ]),
     });
-    expect(result.success).toBe(false);
-    expect(logged).toHaveBeenCalledWith("[OpenRouter Image] API error", expect.objectContaining({
-      failureKind: "contentPolicy",
-      upstreamProvider: "Black Forest Labs",
-      streamFailureEvidence: expect.objectContaining({ reportedPolicyCategory: category }),
-    }));
-    expect(JSON.stringify(logged.mock.calls)).not.toContain("private fixture");
-    expect(JSON.stringify(logged.mock.calls)).not.toContain(
-      "private provider fixture",
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        imageUrl: "",
+        refusal: {
+          kind: "contentPolicy",
+          message: expect.stringContaining("You were not charged"),
+        },
+      },
+    });
+    expect(error).not.toHaveBeenCalled();
+    expect(logged).toHaveBeenCalledWith(
+      "[OpenRouter Image] Request refused",
+      expect.objectContaining({
+        failureKind: "contentPolicy",
+        upstreamProvider: "Black Forest Labs",
+        streamFailureEvidence: expect.objectContaining({ reportedPolicyCategory: category }),
+      }),
     );
+    expect(JSON.stringify(logged.mock.calls)).not.toContain("private fixture");
+    expect(JSON.stringify(logged.mock.calls)).not.toContain("private provider fixture");
+  });
+
+  test("OpenRouter returns the verified inaccessible reference as a refusal", async () => {
+    const requestLogger = createEndpointLogger(false, locale);
+    const info = spyOn(requestLogger, "info").mockImplementation(() => undefined);
+    const error = spyOn(requestLogger, "error").mockImplementation(() => undefined);
+    const result = await generateWithOpenRouter({
+      providerModel: "bytedance-seed/seedream-4.5",
+      prompt: "Reference fixture",
+      inputMediaUrl: "https://93.184.216.34/sample.png",
+      logger: requestLogger,
+      locale,
+      fetchImpl: makeFetch([
+        Response.json(
+          { error: { message: "Provider returned error", code: 400 } },
+          { status: 400 },
+        ),
+        new Response(null, { status: 404 }),
+      ]),
+    });
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        imageUrl: "",
+        refusal: {
+          kind: "reference",
+          message: expect.stringContaining("404"),
+        },
+      },
+    });
+    expect(info).toHaveBeenCalledWith(
+      "[OpenRouter Image] Request refused",
+      expect.objectContaining({
+        failureKind: "unreachable",
+        referenceStatus: 404,
+      }),
+    );
+    expect(error).not.toHaveBeenCalled();
   });
 
   test("fal.ai image records request_id on submit and returns it", async () => {

@@ -9,6 +9,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { z } from "zod";
 
 import { agentEnv } from "../../env";
 import {
@@ -16,7 +17,8 @@ import {
   normalizeProviderJobId,
 } from "../../shared/provider-job-id";
 import { scopedTranslation } from "../i18n";
-import { classifyImageProviderError } from "../provider-error";
+import { classifyImageProviderError, ImageProviderFailureKind } from "../provider-error";
+import { probeReferenceUrl } from "../reference-probe";
 
 /**
  * OpenRouter dedicated image generation via POST /api/v1/images.
@@ -41,23 +43,26 @@ import { classifyImageProviderError } from "../provider-error";
 
 const OPENROUTER_IMAGES_URL = "https://openrouter.ai/api/v1/images";
 
-interface OpenRouterImageData {
-  b64_json?: string;
-  media_type?: string;
-  url?: string;
-}
-
-interface OpenRouterImagesResponse {
-  id?: string;
-  data?: OpenRouterImageData[];
-  error?: {
-    message?: string;
-    code?: number;
-    metadata?: { provider_name?: string };
-  };
-  /** Real charge of the call in USD (no markup). */
-  usage?: { cost?: number };
-}
+const openRouterImagesResponseSchema = z.object({
+  id: z.string().optional(),
+  data: z
+    .array(
+      z.object({
+        b64_json: z.string().optional(),
+        media_type: z.string().optional(),
+        url: z.string().optional(),
+      }),
+    )
+    .nullish(),
+  error: z
+    .object({
+      message: z.string().optional(),
+      code: z.number().int().min(400).max(599).optional().catch(undefined),
+      metadata: z.object({ provider_name: z.string().optional() }).nullish(),
+    })
+    .nullish(),
+  usage: z.object({ cost: z.number().optional() }).nullish(),
+});
 
 /** Coerce the provider-reported media type to a safe image mime. */
 function safeImageMime(mediaType: string | undefined): string {
@@ -89,6 +94,7 @@ export async function generateWithOpenRouter(params: {
     imageUrl: string;
     upstreamCostUsd?: number;
     providerJobId?: string;
+    refusal?: { kind: "contentPolicy" | "reference"; message: string };
   }>
 > {
   const {
@@ -155,7 +161,6 @@ export async function generateWithOpenRouter(params: {
         model: providerModel,
         aspectRatio,
         status: response.status,
-        body: rawText.slice(0, 300),
       });
       response = await request(false);
       rawText = await response.text();
@@ -165,33 +170,54 @@ export async function generateWithOpenRouter(params: {
       "x-generation-id",
       "x-request-id",
     ]);
-    let data: OpenRouterImagesResponse;
+    let responseShape: ReturnType<typeof openRouterImagesResponseSchema.safeParse> | undefined;
     try {
-      data = JSON.parse(rawText) as OpenRouterImagesResponse;
+      responseShape = openRouterImagesResponseSchema.safeParse(JSON.parse(rawText));
     } catch {
-      logger.error("[OpenRouter Image] Failed to parse response as JSON", {
+      // The response body can contain private prompt or reference data.
+    }
+    if (!responseShape?.success) {
+      logger.error("[OpenRouter Image] Invalid response", {
         model: providerModel,
         status: response.status,
         providerJobId: headerRequestId ?? null,
-        body: rawText.slice(0, 500),
+        failureKind: responseShape ? "invalid-envelope" : "invalid-json",
+        responseChars: rawText.length,
       });
       return fail({
-        message: t("post.errors.nonJsonResponse", {
-          status: response.status,
-          body: rawText.slice(0, 200),
-        }),
+        message: t("post.errors.generationFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
 
+    const data = responseShape.data;
     const providerJobId = headerRequestId ?? normalizeProviderJobId(data.id);
     if (!response.ok || data.error) {
       const errorMsg = data.error?.message ?? `HTTP ${response.status}`;
-      const errorWithStatus = `${errorMsg} (HTTP ${response.status})`;
+      const errorStatus = data.error?.code ?? response.status;
+      const errorWithStatus = `${errorMsg} (HTTP ${errorStatus})`;
       const failureKind = classifyImageProviderError(errorWithStatus);
       const providerName = data.error?.metadata?.provider_name;
-      logger.error("[OpenRouter Image] API error", {
-        error: errorMsg,
+      const callerRejection =
+        (errorStatus === 400 || errorStatus === 422) &&
+        (response.ok || response.status === 400 || response.status === 422);
+      const contentRefusal =
+        (callerRejection || (errorStatus === 403 && (response.ok || response.status === 403))) &&
+        failureKind === ImageProviderFailureKind.CONTENT_POLICY;
+      const configurationError =
+        /no model found|invalid model|does not support image output|no provider.+supports|openrouter_key_limit/i.test(
+          errorMsg,
+        );
+      const reference =
+        callerRejection &&
+        failureKind === ImageProviderFailureKind.OTHER &&
+        !configurationError &&
+        inputMediaUrl &&
+        /^https?:\/\//i.test(inputMediaUrl)
+          ? await probeReferenceUrl({ url: inputMediaUrl, fetchImpl })
+          : null;
+      const badReference = reference?.usable === false ? reference : null;
+      const evidence = {
         status: response.status,
         providerErrorCode: data.error?.code ?? null,
         providerJobId: providerJobId ?? null,
@@ -217,16 +243,39 @@ export async function generateWithOpenRouter(params: {
         },
         requestedAspectRatio: aspectRatio ?? null,
         retriedWithoutAspectRatio,
-        // contentPolicy = the provider refused the prompt (user sees the
-        // "refused by the content filter, not charged" message); outage /
-        // other = ours or theirs to fix.
-        failureKind,
-      });
+        failureKind: badReference ? badReference.reason : failureKind,
+        referenceHost: badReference?.host,
+        referenceStatus: badReference?.status,
+      };
+      if (contentRefusal || badReference) {
+        logger.info("[OpenRouter Image] Request refused", evidence);
+        return success({
+          imageUrl: "",
+          refusal: badReference
+            ? {
+                kind: "reference",
+                message:
+                  badReference.reason === "notMedia"
+                    ? t("post.errors.referenceNotImage", { host: badReference.host })
+                    : t("post.errors.referenceUnreachable", {
+                        host: badReference.host,
+                        status: String(badReference.status ?? "-"),
+                      }),
+              }
+            : {
+                kind: "contentPolicy",
+                message: t("post.errors.contentRejected", {
+                  error: errorMsg.replace(/[.\s]+$/u, ""),
+                }),
+              },
+        });
+      }
+      logger.error("[OpenRouter Image] API error", evidence);
       return fail({
-        // The status tells a refusal (400/403) from an outage (5xx/429).
-        message: t("post.errors.externalServiceError", {
-          message: errorWithStatus,
-        }),
+        message:
+          failureKind === ImageProviderFailureKind.OUTAGE
+            ? t("post.errors.providerOutage", { error: `HTTP ${errorStatus}` })
+            : t("post.errors.generationFailed"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }

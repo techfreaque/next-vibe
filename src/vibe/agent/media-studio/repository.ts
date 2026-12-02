@@ -118,11 +118,10 @@ export class MediaStudioRepository {
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
       });
-    const refused =
-      !result.success &&
-      (result.errorType.errorCode ===
-        ErrorResponseTypes.PAYMENT_REQUIRED.errorCode ||
-        result.errorType.errorCode === ErrorResponseTypes.FORBIDDEN.errorCode);
+    const refused = result.success
+      ? result.isErrorResponse === true
+      : result.errorType.errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode ||
+        result.errorType.errorCode === ErrorResponseTypes.FORBIDDEN.errorCode;
     if (refused) {
       if (created) {
         await db
