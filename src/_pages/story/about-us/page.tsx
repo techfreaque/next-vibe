@@ -61,11 +61,11 @@ export const generateMetadata = async ({
     additionalMetadata: {
       openGraph: {
         title: t("meta.ogTitle", { appName }),
-        description: t("meta.ogDescription"),
+        description: t("meta.ogDescription", { appName }),
       },
       twitter: {
         title: t("meta.twitterTitle", { appName }),
-        description: t("meta.twitterDescription"),
+        description: t("meta.twitterDescription", { appName }),
       },
     },
   });
