@@ -10,9 +10,11 @@ export const translations: typeof enTranslations = {
     keywords:
       "{{appName}} के बारे में, अनसेंसर्ड AI, AI मिशन, AI मूल्य, अभिव्यक्ति की आज़ादी",
     ogTitle: "{{appName}} के बारे में: अनसेंसर्ड AI प्लेटफ़ॉर्म",
-    ogDescription: "हमारा मिशन: अनसेंसर्ड AI हर किसी की पहुँच में",
+    ogDescription:
+      "{{appName}} के पीछे की टीम से मिलिए। ओपन-सोर्स, प्राइवेसी-फ़र्स्ट अनसेंसर्ड AI चैट, जहाँ मॉडल और फ़िल्टर लेवल आप खुद चुनते हैं।",
     twitterTitle: "{{appName}} के बारे में",
-    twitterDescription: "अनसेंसर्ड AI बातचीत के पीछे का हमारा मिशन जानिए",
+    twitterDescription:
+      "{{appName}} की टीम से मिलिए: ओपन-सोर्स अनसेंसर्ड AI चैट, जहाँ आप खुद अपने मॉडल और फ़िल्टर लेवल चुनते हैं।",
   },
   hero: {
     eyebrow: "{{appName}} के बारे में",

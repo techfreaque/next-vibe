@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   compareHub: {
-    title: "एआई मॉडलों की तुलना करें",
+    title: "AI मॉडल की तुलना करें",
     description:
       "मेनस्ट्रीम, ओपन और अनसेंसर्ड AI मॉडल आमने-सामने तुलना करें। हर मैसेज की असली कीमत, कॉन्टेक्स्ट विंडो, क्षमताएँ और कंटेंट फ़िल्टर एक साथ देखें।",
   },
@@ -81,8 +81,9 @@ export const translations: typeof enTranslations = {
         "{{model}} ऑनलाइन: हर {{unit}} {{credits}} क्रेडिट। ब्राउज़र में या चैट से चलाएँ। {{hook}}",
       descriptionNoPriceShort:
         "{{lab}} का {{model}} ({{type}})। हर इस्तेमाल की असली कीमत क्रेडिट में, ब्राउज़र में या चैट से।",
-      titleUncensored: "{{model}} अनसेंसर्ड ऑनलाइन: {{money}}/{{unit}}",
-      titleUncensoredShort: "{{model}} अनसेंसर्ड ऑनलाइन | {{appName}}",
+      titleUncensored:
+        "{{model}} अनसेंसर्ड ऑनलाइन: {{money}}/{{unit}} | {{appName}}",
+      titleUncensoredShort: "{{model}} अनसेंसर्ड ऑनलाइन: {{money}}/{{unit}}",
       titleUncensoredMin: "{{model}} अनसेंसर्ड ऑनलाइन",
       titleUncensoredNamed: "{{model}} ऑनलाइन: {{money}}/{{unit}}, फ़्री आज़माएँ",
       descriptionUncensored:
