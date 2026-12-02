@@ -562,24 +562,19 @@ export async function middleware(
           caller.userAgentFamily.startsWith("bot"));
       const safePath = sanitizeRoutePath(path);
       const route = safePath.split("/").slice(3).join("/");
+      const reason =
+        leadIdCheck === LeadIdCheckResult.MISSING ? "missing" : "malformed";
       logger.warn("API identity rejected in middleware", {
         ...httpRefusalMetadata(
           "middleware-identity",
           caller,
           botTelemetry ? "bot-telemetry" : undefined,
-          [
-            request.method,
-            route,
-            leadIdCheck === LeadIdCheckResult.MISSING ? "missing" : "malformed",
-            identityRequestContext,
-            userAgentFamily(userAgent),
-          ],
+          [reason, identityRequestContext],
         ),
         requestId,
         path: safePath,
         method: request.method,
-        reason:
-          leadIdCheck === LeadIdCheckResult.MISSING ? "missing" : "malformed",
+        reason,
         cookieHeaderPresent: request.headers.has("cookie"),
         sessionCookiePresent: request.cookies.has(AUTH_TOKEN_COOKIE_NAME),
         csrfCookiePresent: request.cookies.has(CSRF_TOKEN_COOKIE_NAME),
