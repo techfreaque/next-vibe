@@ -8,8 +8,10 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { LoggerContext } from "next-vibe/ui/hooks/logger-provider";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { ChatModelId } from "../../../../ai-stream/models";
 import type { AgentEnvAvailability } from "../../../../env-availability";
 import { AgentAvailabilityProvider } from "../../../../env-availability-store";
+import type { ChatSettingsGetResponseOutput } from "../../../settings/definition";
 import type { SpotlightEmptyState as Spotlight } from "./empty-state-spotlight";
 
 const guest: JWTPublicPayloadType = {
@@ -25,6 +27,8 @@ const availability: AgentEnvAvailability = {
   braveSearch: false,
   kagiSearch: false,
   anySearch: false,
+  mojeekSearch: false,
+  yepSearch: false,
   uncensoredAI: true,
   freedomGPT: false,
   gabAI: false,
@@ -47,21 +51,31 @@ const availability: AgentEnvAvailability = {
 
 interface FavoriteStub {
   id: string;
+  rowId?: string;
   skillId: string;
   position: number;
   customVariantName?: string | null;
-  modelId?: string | null;
+  modelId?: ChatModelId | null;
 }
 let favoritesStub: FavoriteStub[] = [];
+let favoritesLoading = false;
+type SettingsStub = Pick<
+  ChatSettingsGetResponseOutput,
+  "selectedSkill" | "activeFavoriteId" | "selectedModel"
+>;
+let settingsStub: SettingsStub | null = null;
 void mock.module("../../../../skills/favorites/hooks/hooks", () => ({
   useChatFavorites: (): {
     favorites: FavoriteStub[];
     isInitialLoading: boolean;
-  } => ({ favorites: favoritesStub, isInitialLoading: false }),
+  } => ({ favorites: favoritesStub, isInitialLoading: favoritesLoading }),
 }));
 void mock.module("../../../settings/hooks", () => ({
-  useChatSettings: (): { settings: null; isLoading: boolean } => ({
-    settings: null,
+  useChatSettings: (): {
+    settings: SettingsStub | null;
+    isLoading: boolean;
+  } => ({
+    settings: settingsStub,
     isLoading: false,
   }),
 }));
@@ -139,6 +153,7 @@ describe("new-chat spotlight", () => {
     expect(markup).toContain("Current mode:");
     expect(markup).toContain('aria-label="All modes"');
     expect(markup).toContain('aria-current="true"');
+    expect(markup).not.toContain("Politics? Switch to");
   });
 
   it("ends the mode grid with the add-a-mode tile", () => {
@@ -174,6 +189,120 @@ describe("new-chat spotlight", () => {
       expect(markup).toContain("Your own mode, built on");
     } finally {
       favoritesStub = [];
+    }
+  });
+
+  it("keeps stock modes and their shortcut off screen while favorites load", () => {
+    favoritesLoading = true;
+    try {
+      const markup = renderSpotlight("thea__cheap");
+      expect(markup).not.toContain('aria-label="All modes"');
+      expect(markup).not.toContain("Uncensored");
+    } finally {
+      favoritesLoading = false;
+    }
+  });
+
+  it("shows all five Thea favorites and drops the politics shortcut on removal", () => {
+    const uncensored = {
+      id: "uncensored",
+      skillId: "thea__uncensored",
+      position: 5,
+      modelId: ChatModelId.UNCENSORED_LM_V1_2,
+    };
+    const favorites = [
+      {
+        id: "brilliant",
+        skillId: "thea__brilliant",
+        position: 0,
+        modelId: ChatModelId.CLAUDE_SONNET_5_5,
+      },
+      {
+        id: "open-smart",
+        skillId: "thea__cheap",
+        position: 1,
+        modelId: ChatModelId.KIMI_K3,
+      },
+      {
+        id: "classic",
+        skillId: "thea__oracle",
+        position: 2,
+        modelId: ChatModelId.GPT_6_1_TERRA,
+      },
+      {
+        id: "elon-tusk",
+        skillId: "thea__elon-tusk",
+        position: 3,
+        modelId: ChatModelId.GROK_4_7,
+      },
+      {
+        id: "all-seeing",
+        skillId: "thea__vision",
+        position: 4,
+        modelId: ChatModelId.GEMINI_4_ARGON,
+      },
+    ];
+    favoritesStub = [...favorites, uncensored];
+    try {
+      expect(renderSpotlight("thea__cheap")).toContain(
+        "Politics? Switch to Uncensored",
+      );
+      favoritesStub = favorites;
+      const markup = renderSpotlight("thea__cheap");
+      expect(markup).toContain("Current mode: Open &amp; Smart");
+      for (const label of [
+        "Brilliant, Claude Sonnet 5.5",
+        "Open &amp; Smart, Kimi K3",
+        "Classic, GPT-6.1 Terra",
+        "Elon Tusk, Grok 4.7",
+        "All-Seeing, Gemini 4 Argon",
+      ]) {
+        expect(markup).toContain(`aria-label="${label}.`);
+      }
+      expect(markup).not.toContain('aria-label="Uncensored,');
+      expect(markup).not.toContain("Politics? Switch to");
+    } finally {
+      favoritesStub = [];
+    }
+  });
+
+  it("keeps the mode grid and add tile when one Thea favorite remains", () => {
+    favoritesStub = [{ id: "classic", skillId: "thea__oracle", position: 0 }];
+    try {
+      const markup = renderSpotlight("thea__oracle");
+      expect(markup).toContain("Current mode: Classic");
+      expect(markup).toContain('aria-label="Classic,');
+      expect(markup).toContain("Add a mode");
+    } finally {
+      favoritesStub = [];
+    }
+  });
+
+  it("uses the selected favorite row id for variants with the same base", () => {
+    const rowId = "00000000-0000-4000-8000-000000000002";
+    favoritesStub = [
+      { id: "open-smart", skillId: "thea__cheap", position: 0 },
+      {
+        id: "second",
+        rowId,
+        skillId: "thea__cheap",
+        position: 1,
+        customVariantName: "Second Mode",
+        modelId: ChatModelId.KIMI_K3,
+      },
+    ];
+    settingsStub = {
+      activeFavoriteId: rowId,
+      selectedSkill: "thea__cheap",
+      selectedModel: ChatModelId.KIMI_K3,
+    };
+    try {
+      expect(renderSpotlight("thea__cheap")).toContain(
+        "Current mode: Second Mode",
+      );
+    } finally {
+      favoritesStub = [];
+      settingsStub = null;
     }
   });
 });

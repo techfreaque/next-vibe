@@ -49,12 +49,14 @@ export function SelectorContent({ locale }: SelectorContentProps): JSX.Element {
   const logger = useWidgetLogger();
   const platform = useWidgetPlatform();
   const { t } = chatScopedTranslation.scopedT(locale);
-  const { favorites, isInitialLoading: favoritesLoading } = useChatFavorites(
-    logger,
-    {
-      activeFavoriteId: null,
-    },
-  );
+  const {
+    favorites,
+    isInitialLoading: favoritesLoading,
+    endpoint,
+  } = useChatFavorites(logger, {
+    activeFavoriteId: null,
+    subscribeToEvents: true,
+  });
 
   const [view, setView] = useState<SelectorView>("loading");
 
@@ -89,6 +91,7 @@ export function SelectorContent({ locale }: SelectorContentProps): JSX.Element {
   return (
     <EndpointsPage
       endpoint={favoritesEndpoint}
+      endpointInstance={endpoint}
       locale={locale}
       user={user}
       logger={logger}

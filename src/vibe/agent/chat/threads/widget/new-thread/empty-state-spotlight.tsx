@@ -153,7 +153,9 @@ function fixFor(modes: ModeView[], active: ModeView): ModeView | null {
   const target =
     active.use === "politics"
       ? (modeForUse(modes, "writing") ?? modeForUse(modes, "everyday"))
-      : modeForUse(modes, "politics");
+      : modes.find(
+          (mode) => mode.use === "politics" && mode.favoriteId !== null,
+        );
   return target && target.variantId !== active.variantId ? target : null;
 }
 
@@ -191,6 +193,7 @@ interface CompanionView {
   /** Skill order, as authored. */
   modes: ModeView[];
   active: ModeView;
+  hasVariantChoices: boolean;
 }
 
 type SkillView = CompanionView | { kind: "none" } | { kind: "custom" };
@@ -305,6 +308,7 @@ function buildUserModes(params: {
   favorites: readonly FavoriteCard[];
   activeFavoriteId: string | null;
   activeVariantId: string | null;
+  activeModelId: ChatModelId | null;
   t: ThreadsT;
   tSkills: SkillsT;
   user: ReturnType<typeof useWidgetUser>;
@@ -315,6 +319,7 @@ function buildUserModes(params: {
     favorites,
     activeFavoriteId,
     activeVariantId,
+    activeModelId,
     t,
     tSkills,
     user,
@@ -339,8 +344,10 @@ function buildUserModes(params: {
     skill.variants.find((v) => v.isDefault)?.id ?? skill.variants[0]?.id;
   const modes: ModeView[] = entries.map(({ favorite, variant, customName }) => {
     const stockModel = resolveVariantModel(variant, user, availability);
-    const model = favorite?.modelId
-      ? getChatModelById(favorite.modelId)
+    const model = favorite
+      ? favorite.modelId
+        ? getChatModelById(favorite.modelId)
+        : null
       : stockModel;
     const ownMode =
       favorite !== null &&
@@ -353,7 +360,7 @@ function buildUserModes(params: {
       composite: favorite?.skillId ?? formatSkillId(skill.id, variant.id),
       name: customName ?? favorite?.variantName ?? tSkills(variant.variantName),
       modelId: model?.id ?? null,
-      modelName: model?.name ?? null,
+      modelName: favorite?.modelInfo ?? model?.name ?? null,
       modelIcon: model?.icon ?? null,
       use,
       ...resolveModeCopy({ variant, use, t, tSkills }),
@@ -367,17 +374,25 @@ function buildUserModes(params: {
           }
         : {}),
       isDefault,
-      isActive: favorite !== null && favorite.id === activeFavoriteId,
+      isActive:
+        favorite !== null &&
+        activeFavoriteId !== null &&
+        (favorite.id === activeFavoriteId ||
+          favorite.rowId === activeFavoriteId),
       favoriteId: favorite?.id ?? null,
     };
   });
   if (!modes.some((m) => m.isActive)) {
-    const byVariant = modes.find(
+    const matchingVariant = modes.filter(
       (m) =>
         activeVariantId !== null &&
         parseSkillId(m.composite).variantId === activeVariantId,
     );
-    const fallback = byVariant ?? modes.find((m) => m.isDefault) ?? modes[0];
+    const fallback =
+      matchingVariant.find((m) => m.modelId === activeModelId) ??
+      matchingVariant[0] ??
+      modes.find((m) => m.isDefault) ??
+      modes[0];
     return modes.map((m) => ({ ...m, isActive: m === fallback }));
   }
   return modes;
@@ -857,9 +872,8 @@ function SpotlightBody({
   onAddMode,
 }: SpotlightBodyProps): JSX.Element {
   const { active } = view;
-  const single = view.modes.length === 1;
-  // Stable order: switching modes never reshuffles the list. The user's own
-  // modes follow the stock ones, in the order they were added.
+  const single = view.modes.length === 1 && !view.hasVariantChoices;
+  // Keep the composer order for favorites and the specialty order for stock modes.
   const all = [
     ...view.modes
       .filter((m) => m.favoriteId === null)
@@ -1139,8 +1153,11 @@ export function SpotlightEmptyState({
     tone:
       FOLDER_TONES[folderConfig?.color ?? "blue"] ?? FOLDER_TONES.blue ?? "",
   };
+  const parsed =
+    effectiveSkillId === null ? null : parseSkillId(effectiveSkillId);
+  const skill = DEFAULT_SKILLS.find((s) => s.id === parsed?.skillId);
 
-  if (effectiveSkillId === null) {
+  if (!parsed || (favoritesLoading && skill && skill.id !== NO_SKILL_ID)) {
     return (
       <Shell bottomPadding={bottomPadding} scrollRef={scrollRef}>
         <Div className="flex flex-col items-center">
@@ -1151,31 +1168,18 @@ export function SpotlightEmptyState({
     );
   }
 
-  const parsed = parseSkillId(effectiveSkillId);
-  const skill = DEFAULT_SKILLS.find((s) => s.id === parsed.skillId);
-
-  const activeFavoriteId = settings?.activeFavoriteId ?? null;
-
   const buildCompanionView = (target: Skill): CompanionView | null => {
-    const modes = favoritesLoading
-      ? buildModes({
-          skill: target,
-          activeVariantId: parsed.variantId,
-          t,
-          tSkills,
-          user,
-          availability,
-        })
-      : buildUserModes({
-          skill: target,
-          favorites,
-          activeFavoriteId,
-          activeVariantId: parsed.variantId,
-          t,
-          tSkills,
-          user,
-          availability,
-        });
+    const modes = buildUserModes({
+      skill: target,
+      favorites,
+      activeFavoriteId: settings?.activeFavoriteId ?? null,
+      activeVariantId: parsed.variantId,
+      activeModelId: settings?.selectedModel ?? null,
+      t,
+      tSkills,
+      user,
+      availability,
+    });
     const active = modes.find((m) => m.isActive) ?? modes[0];
     if (!active) {
       return null;
@@ -1187,6 +1191,7 @@ export function SpotlightEmptyState({
       icon: target.icon,
       modes,
       active,
+      hasVariantChoices: target.variants.length > 1,
     };
   };
 

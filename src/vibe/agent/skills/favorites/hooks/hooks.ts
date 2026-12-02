@@ -1,7 +1,7 @@
 /**
- * Unified Chat Favorites Hook
- * Handles favorites storage with server-side for authenticated users
- * and localStorage for non-authenticated users only.
+ * Shared favorites query for the composer and other chat surfaces.
+ * The endpoint uses account storage for signed-in users and browser storage
+ * for guests, including in the incognito chat folder.
  */
 
 "use client";
@@ -34,10 +34,12 @@ export function useChatFavorites(
   logger: EndpointLogger,
   overrides: {
     activeFavoriteId: string | null;
+    subscribeToEvents?: boolean;
   },
 ): UseChatFavoritesReturn {
   const user = useWidgetUser();
   const activeFavoriteId = overrides?.activeFavoriteId ?? null;
+  const subscribeToEvents = overrides.subscribeToEvents ?? false;
   const isAuthenticated = useMemo(
     () => user !== undefined && !user.isPublic,
     [user],
@@ -47,15 +49,16 @@ export function useChatFavorites(
     useMemo(
       () =>
         ({
+          subscribeToEvents,
           read: {
             queryOptions: {
               enabled: user !== undefined,
               refetchOnWindowFocus: true,
-              staleTime: 60 * 1000,
+              staleTime: 0,
             },
           },
         }) satisfies UseEndpointOptions<typeof favoritesDefinition>,
-      [user],
+      [subscribeToEvents, user],
     );
 
   const endpoint = useEndpoint(

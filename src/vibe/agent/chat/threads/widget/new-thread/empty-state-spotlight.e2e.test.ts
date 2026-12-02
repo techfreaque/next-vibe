@@ -11,6 +11,7 @@
 import { mkdir } from "node:fs/promises";
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import type { E2EFixtures } from "next-vibe/tooling/testing/e2e/harness";
@@ -22,20 +23,34 @@ import {
 import type { Locator, Page } from "playwright";
 import { describe, expect } from "vitest";
 
+import { ChatModelId } from "../../../../ai-stream/models";
+import { TOUR_DATA_ATTRS } from "../../../../ai-stream/stream/widget/chat-ui/data-attrs";
 import { scopedTranslation as createT } from "../../../../skills/favorites/create/i18n";
+import { chatFavorites } from "../../../../skills/favorites/db";
+import { scopedTranslation as favoritesT } from "../../../../skills/favorites/i18n";
 import { STORAGE_KEYS } from "../../../constants";
-import { ChatSettingsRepository } from "../../../settings/repository";
 import { scopedTranslation as settingsT } from "../../../settings/i18n";
+import { ChatSettingsRepository } from "../../../settings/repository";
 import { scopedTranslation } from "../../i18n";
 
 const { t } = scopedTranslation.scopedT(defaultLocale);
 const { t: tCreate } = createT.scopedT(defaultLocale);
+const { t: tFavorites } = favoritesT.scopedT(defaultLocale);
 const logger = createEndpointLogger(false, defaultLocale);
 const SHOTS_DIR = "scratchpad/ui/add-variant-tile-1127";
 /** Screenshots reload the page per viewport: allow for a slow dev server. */
 const TEST_TIMEOUT_MS = 300_000;
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 900 };
+const VARIANT_SHOTS_DIR = "scratchpad/codex/new-thread-variants-1202b";
+const THEA_FAVORITES = [
+  { variantId: "brilliant", name: "Brilliant" },
+  { variantId: "cheap", name: "Open & Smart" },
+  { variantId: "oracle", name: "Classic" },
+  { variantId: "elon-tusk", name: "Elon Tusk" },
+  { variantId: "vision", name: "All-Seeing" },
+  { variantId: "uncensored", name: "Uncensored" },
+];
 
 function modeGrid(page: Page): Locator {
   // A phone can briefly hold the desktop shell too; the live grid is last.
@@ -206,6 +221,149 @@ async function signIn(
   await fixtures.loginAs(account.user);
   return account.user;
 }
+
+async function seedTheaFavorites(
+  page: Page,
+  account: JwtPrivatePayloadType | null,
+): Promise<void> {
+  const activeFavoriteId = "thea-cheap";
+  const settings = {
+    selectedSkill: "thea__cheap",
+    activeFavoriteId,
+    selectedModel: ChatModelId.KIMI_K3,
+  };
+  if (account) {
+    await db.insert(chatFavorites).values(
+      THEA_FAVORITES.map(({ variantId }, position) => ({
+        userId: account.id,
+        slug: `thea-${variantId}`,
+        skillId: "thea",
+        variantId,
+        position,
+      })),
+    );
+    const saved = await ChatSettingsRepository.upsertSettings(
+      settings,
+      account,
+      logger,
+      settingsT.scopedT(defaultLocale).t,
+    );
+    expect(saved.success, JSON.stringify(saved)).toBe(true);
+    return;
+  }
+
+  await page.addInitScript(
+    ({ favorites, favoritesKey, settings }) => {
+      if (localStorage.getItem(favoritesKey) === null) {
+        localStorage.setItem(favoritesKey, JSON.stringify(favorites));
+        localStorage.setItem("chat-settings-v5", JSON.stringify(settings));
+      }
+    },
+    {
+      favorites: THEA_FAVORITES.map(({ variantId }, position) => ({
+        id: `thea-${variantId}`,
+        skillId: `thea__${variantId}`,
+        customIcon: null,
+        modelSelection: null,
+        voiceModelSelection: null,
+        position,
+      })),
+      favoritesKey: STORAGE_KEYS.FAVORITE_CHARACTERS,
+      settings,
+    },
+  );
+}
+
+async function variantShot(page: Page, name: string): Promise<void> {
+  if (process.env["INCOGNITO_VARIANT_SHOTS"] === "1") {
+    await mkdir(VARIANT_SHOTS_DIR, { recursive: true });
+    await page.screenshot({
+      path: `${VARIANT_SHOTS_DIR}/${name}.png`,
+      animations: "disabled",
+    });
+  }
+}
+
+async function expectRemainingTheaModes(page: Page): Promise<void> {
+  await modeRow(page, "Uncensored").waitFor({ state: "detached" });
+  await page
+    .getByText("Politics? Switch to Uncensored")
+    .waitFor({ state: "detached" });
+  const modes = modeGrid(page).locator(":scope > button[aria-label]");
+  const labels = await modes.evaluateAll((rows) =>
+    rows.map((row) => row.getAttribute("aria-label")?.split(",")[0]),
+  );
+  expect(labels).toEqual(
+    THEA_FAVORITES.filter(({ variantId }) => variantId !== "uncensored").map(
+      ({ name }) => name,
+    ),
+  );
+  expect(await modeRow(page, "Open & Smart").getAttribute("aria-current")).toBe(
+    "true",
+  );
+  await page.getByText("Current mode: Open & Smart", { exact: true }).waitFor();
+  await addTile(page).waitFor();
+}
+
+describe("E2E: incognito favorites in the composer and mode grid", () => {
+  const e2e = useE2E("agent/new-thread-incognito-favorites");
+
+  for (const storage of ["account", "browser"]) {
+    e2e.it(
+      `incognito favorites update without reloading (${storage})`,
+      async (f) => {
+        const { page } = f;
+        const account =
+          storage === "account" ? await signIn(f, "mode-grid") : null;
+        await page.setViewportSize({ width: 1440, height: 1100 });
+        await prepare(page, null);
+        await seedTheaFavorites(page, account);
+        await openNewThread(f, "incognito");
+        await modeRow(page, "Uncensored").waitFor();
+        const selector = page.locator(
+          `[data-tour="${TOUR_DATA_ATTRS.MODEL_SELECTOR}"]`,
+        );
+        await variantShot(page, `${storage}-before-removal`);
+        await selector.click();
+        const selectorRows = page.locator('[data-favorite-row^="thea-"]');
+        const uncensored = selectorRows.filter({ hasText: "Uncensored" });
+        await uncensored.waitFor();
+        await uncensored
+          .getByRole("button", { name: tFavorites("get.actions.menu") })
+          .click();
+        await page
+          .getByRole("menuitem", {
+            name: tFavorites("get.deleteVariantAction"),
+          })
+          .click();
+        let reloads = 0;
+        page.on("load", () => {
+          reloads += 1;
+        });
+        await page
+          .getByRole("alertdialog")
+          .getByRole("button", { name: tFavorites("get.deleteVariantAction") })
+          .click();
+        await uncensored.waitFor({ state: "detached" });
+        expect(await selectorRows.count()).toBe(5);
+        for (const { variantId, name } of THEA_FAVORITES) {
+          if (variantId !== "uncensored") {
+            await selectorRows.getByText(name, { exact: true }).waitFor();
+          }
+        }
+        await variantShot(page, `${storage}-composer`);
+        await page.keyboard.press("Escape");
+        await expectRemainingTheaModes(page);
+        expect(reloads).toBe(0);
+        await variantShot(page, `${storage}-after-removal`);
+
+        await openNewThread(f, "incognito");
+        await expectRemainingTheaModes(page);
+      },
+      TEST_TIMEOUT_MS,
+    );
+  }
+});
 
 describe("E2E: add a mode from the new-thread grid", () => {
   const e2e = useE2E("agent/new-thread-add-mode");

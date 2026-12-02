@@ -281,6 +281,8 @@ async function removeFavorites(
         },
       };
     });
+    // Replace any list request that started before the delete completed.
+    await apiClient.refetchEndpoint(definition.GET, logger);
   } catch (error) {
     logger.error("Failed to remove favorites", {
       errorMessage: error instanceof Error ? error.message : String(error),
