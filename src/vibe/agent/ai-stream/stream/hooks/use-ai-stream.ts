@@ -195,6 +195,7 @@ export function useAIStream(): UseAIStreamReturn {
           historyBytes: bodyLimitFailure.historyBytes,
           historyMessageCount: data.messageHistory?.length ?? 0,
           contentBytes: bodyLimitFailure.contentBytes,
+          historySizeDetail: bodyLimitFailure.historySizeDetail,
         });
         toast({
           title: t("error.title"),

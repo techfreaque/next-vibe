@@ -55,6 +55,12 @@ export function getStreamBodyLimitFailure(
   uploadBytes: number;
   historyBytes: number;
   contentBytes: number;
+  historySizeDetail?: {
+    largestMessageBytes: number;
+    largestMessageRole: ChatMessage["role"] | undefined;
+    inlineAttachmentBytes: number;
+    inlineAttachmentCount: number;
+  };
 } | null {
   const files = [
     ...(data.attachments ?? []),
@@ -76,12 +82,29 @@ export function getStreamBodyLimitFailure(
   const contentBytes = data.content ? jsonBytes(data.content) : 0;
   const history = data.messageHistory ?? [];
   let historyBytes = history.length > 0 ? history.length + 1 : 0;
+  let largestMessageBytes = 0;
+  let largestMessageRole: ChatMessage["role"] | undefined;
   for (const message of history) {
-    historyBytes += jsonBytes(message);
+    const bytes = jsonBytes(message);
+    historyBytes += bytes;
+    if (bytes > largestMessageBytes) {
+      largestMessageBytes = bytes;
+      largestMessageRole = message.role;
+    }
   }
   const totalBytes = uploadBytes + contentBytes + historyBytes;
   if (totalBytes > MAX_UPLOAD_BYTES) {
     const { t } = sharedScopedTranslation.scopedT(locale);
+    let inlineAttachmentBytes = 0;
+    let inlineAttachmentCount = 0;
+    for (const message of history) {
+      for (const attachment of message.metadata?.attachments ?? []) {
+        if (attachment.data) {
+          inlineAttachmentBytes += attachment.data.length;
+          inlineAttachmentCount++;
+        }
+      }
+    }
     return {
       message: t("errors.streamBodyTooLargeDetail", {
         size: bytesToMegabytes(totalBytes),
@@ -90,6 +113,12 @@ export function getStreamBodyLimitFailure(
       uploadBytes,
       historyBytes,
       contentBytes,
+      historySizeDetail: {
+        largestMessageBytes,
+        largestMessageRole,
+        inlineAttachmentBytes,
+        inlineAttachmentCount,
+      },
     };
   }
   return null;

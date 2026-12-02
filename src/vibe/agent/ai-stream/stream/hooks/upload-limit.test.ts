@@ -105,18 +105,45 @@ describe("stream upload size guard", () => {
     expect(failure?.historyBytes).toBeGreaterThan(38 * MB);
     expect(failure?.uploadBytes).toBe(0);
     expect(failure?.message).toContain("start a new chat");
+    expect(failure?.historySizeDetail).toEqual({
+      largestMessageBytes: expect.any(Number),
+      largestMessageRole: ChatMessageRole.USER,
+      inlineAttachmentBytes: 0,
+      inlineAttachmentCount: 0,
+    });
   });
 
   it("counts UTF-8 history alongside a new multipart attachment", () => {
     const failure = getStreamBodyLimitFailure(
       {
         attachments: [{ size: MAX_UPLOAD_BYTES - 2_000 }],
-        messageHistory: [{ ...historyMessage, content: "é".repeat(1_000) }],
+        messageHistory: [
+          {
+            ...historyMessage,
+            content: "é".repeat(1_000),
+            metadata: {
+              attachments: [
+                {
+                  id: "inline-image",
+                  filename: "image.png",
+                  url: "",
+                  mimeType: "image/png",
+                  size: 3,
+                  data: "aW1n",
+                },
+              ],
+            },
+          },
+        ],
       },
       "en-GLOBAL",
     );
     expect(failure?.historyBytes).toBeGreaterThan(2_000);
     expect(failure?.message).toContain("remove an attachment");
+    expect(failure?.historySizeDetail).toMatchObject({
+      inlineAttachmentBytes: 4,
+      inlineAttachmentCount: 1,
+    });
   });
 
   it("detects oversized Content-Length on the server side", () => {
