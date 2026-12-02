@@ -16,6 +16,7 @@ import { listCatalogEntries } from "./model-catalog-entries";
 import {
   buildComparePickers,
   buildPickerModels,
+  canonicalComparisonPath,
   FEATURED_COMPARISON_PAIRS,
   findModelPageAlias,
   findPublicModelId,
@@ -189,9 +190,7 @@ describe("own-worldview uncensored model comparisons", () => {
     );
     for (const [a, b] of FEATURED_COMPARISON_PAIRS) {
       expect(linked).toContain(a === facts.id ? b : a);
-      expect(
-        paths.has(`/models/compare/${toModelSlug(a)}/${toModelSlug(b)}`),
-      ).toBe(true);
+      expect(paths.has(canonicalComparisonPath(a, b))).toBe(true);
     }
   });
 });

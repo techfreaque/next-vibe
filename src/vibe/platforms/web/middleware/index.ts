@@ -14,6 +14,7 @@ import {
   REQUEST_ID_HEADER_NAME,
 } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
+import { compareCanonicalRedirectPath } from "@/seo/compare-canonical-redirect";
 import { legacyRedirectPath, pathAfterLocale } from "@/seo/legacy-routes";
 
 import { repairMangledStorageUrl } from "../../../agent/chat/storage/storage-url";
@@ -218,6 +219,19 @@ export async function middleware(
     return response;
   };
 
+  const redirectComparePair = (
+    locale: CountryLanguage,
+    target: string,
+    status: 301 | 307,
+  ): NextResponse => {
+    const url = new URL(`/${locale}${target}`, publicOrigin);
+    url.search = request.nextUrl.search;
+    return withCanonicalHeader(
+      NextResponseClass.redirect(url, status),
+      `/${canonicalSeoLocale(locale)}${target}`,
+    );
+  };
+
   // Step 1: Locale redirect. A locale-shaped first segment (/en/, /fr-FR/,
   // /en-us/) is REPLACED by the negotiated locale, any other path is prefixed.
   // One redirect, query string kept (?ref= track links survive).
@@ -235,17 +249,27 @@ export async function middleware(
       const response = NextResponseClass.redirect(rootUrl);
       return storyHome ? withCanonicalHeader(response, targetPath) : response;
     }
+    const destinationRest = pathAfterLocale(destination, localeRedirect.locale);
+    if (!isApiPath) {
+      const compareTarget = await compareCanonicalRedirectPath(destinationRest);
+      if (compareTarget !== null) {
+        return redirectComparePair(
+          localeRedirect.locale,
+          compareTarget,
+          localeRedirect.permanent ? 301 : 307,
+        );
+      }
+    }
+
     // Old routes and bare locales resolve in this same hop. The redirect is
     // permanent when the target no longer depends on negotiation: a casing
     // fix or a bare language (/de -> /de-DE), or a canonical-locale target
     // for a supported language (/de-us/about-us -> /de-DE/story/about-us).
     const legacyTarget = isApiPath
       ? null
-      : legacyRedirectPath(
-          localeRedirect.locale,
-          pathAfterLocale(destination, localeRedirect.locale),
-          { storyHome },
-        );
+      : legacyRedirectPath(localeRedirect.locale, destinationRest, {
+          storyHome,
+        });
     const sameLanguage =
       localeRedirect.replaceSegment &&
       localeRedirect.locale.split("-")[0] ===
@@ -287,9 +311,10 @@ export async function middleware(
   // Old routes (/<locale>/about-us, /<locale>/login, /<locale>/story/compare)
   // and bare locale roots (/de-DE, /en-US -> canonical /story): one permanent
   // hop to the canonical target.
+  const restAfterLocale = pathAfterLocale(path, locale);
   const legacyTarget = isApiPath
     ? null
-    : legacyRedirectPath(locale, pathAfterLocale(path, locale), {
+    : legacyRedirectPath(locale, restAfterLocale, {
         storyHome,
       });
   if (legacyTarget !== null && legacyTarget !== path) {
@@ -301,6 +326,13 @@ export async function middleware(
     return legacyTarget.startsWith(canonicalPrefix)
       ? withCanonicalHeader(response, legacyTarget)
       : response;
+  }
+
+  if (!isApiPath) {
+    const compareTarget = await compareCanonicalRedirectPath(restAfterLocale);
+    if (compareTarget !== null) {
+      return redirectComparePair(locale, compareTarget, 301);
+    }
   }
 
   // Step 3: Frame routes - redeem exchange token (?et=) before any lead check.

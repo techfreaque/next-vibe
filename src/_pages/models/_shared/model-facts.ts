@@ -47,6 +47,8 @@ import {
 } from "next-vibe/agent/skills/enum";
 import type { IconKey } from "next-vibe/unified-ui/widgets/form-fields/icon-field/icons";
 
+import { canonicalComparisonPathForSlugs } from "./compare-canonical";
+
 /** Rough tokens per printed page of prose (~500 words). */
 const TOKENS_PER_PAGE = 650;
 
@@ -179,8 +181,19 @@ const aliasBySlug = new Map<string, string>(
   ]),
 );
 
-function normalizeSegment(segment: string): string {
-  return decodeURIComponent(segment).toLowerCase().replaceAll(/[._]+/g, "-");
+function normalizeSegment(segment: string): string | null {
+  try {
+    return toModelSlug(decodeURIComponent(segment));
+  } catch {
+    return null;
+  }
+}
+
+function findAliasBySlug(slug: string): ChatModelId | null {
+  const canonical = aliasBySlug.get(slug);
+  return canonical === undefined
+    ? null
+    : (idBySlug.get(toModelSlug(canonical)) ?? null);
 }
 
 /**
@@ -189,11 +202,8 @@ function normalizeSegment(segment: string): string {
  * Pages use it to redirect old duplicate URLs to the one canonical page.
  */
 export function findModelPageAlias(segment: string): ChatModelId | null {
-  const canonical = aliasBySlug.get(normalizeSegment(segment));
-  if (canonical === undefined) {
-    return null;
-  }
-  return idBySlug.get(toModelSlug(canonical)) ?? null;
+  const normalized = normalizeSegment(segment);
+  return normalized === null ? null : findAliasBySlug(normalized);
 }
 
 /**
@@ -212,17 +222,16 @@ const retiredIdBySlug = new Map<string, ChatModelId>(
 
 /** The delisted model a URL segment names, or null. */
 export function findRetiredModelId(segment: string): ChatModelId | null {
-  return retiredIdBySlug.get(normalizeSegment(segment)) ?? null;
+  const normalized = normalizeSegment(segment);
+  return normalized === null ? null : (retiredIdBySlug.get(normalized) ?? null);
 }
 
 /** Resolve a URL segment (slug, or the raw model id) to a public model. */
 export function findPublicModelId(segment: string): ChatModelId | null {
-  const decoded = decodeURIComponent(segment).toLowerCase();
-  return (
-    idBySlug.get(decoded) ??
-    idBySlug.get(normalizeSegment(segment)) ??
-    findModelPageAlias(segment)
-  );
+  const normalized = normalizeSegment(segment);
+  return normalized === null
+    ? null
+    : (idBySlug.get(normalized) ?? findAliasBySlug(normalized));
 }
 
 /**
@@ -438,8 +447,7 @@ export const OWN_WORLDVIEW_UNCENSORED_MODEL_ID: ChatModelId =
 
 /**
  * Hand-picked comparison pairs, linked from both model pages ahead of the
- * price-based suggestions (and therefore sitemapped). Order inside a pair is
- * the canonical URL order: /models/compare/<a>/<b>.
+ * price-based suggestions (and therefore sitemapped).
  */
 export const FEATURED_COMPARISON_PAIRS: readonly (readonly [
   ChatModelId,
@@ -467,24 +475,16 @@ export const FEATURED_COMPARISON_PAIRS: readonly (readonly [
   [ChatModelId.UNCENSORED_LM_V1_2, ChatModelId.GROK_4_7],
 ];
 
-/** Pick one indexable URL for a pair while allowing either on-screen order. */
+/** Stable canonical URL for two models, independent of registry and display order. */
 export function canonicalComparisonPath(
   leftModel: ChatModelId | ModelRef,
   rightModel: ChatModelId | ModelRef,
 ): string {
-  const left = typeof leftModel === "string" ? toRef(leftModel) : leftModel;
-  const right = typeof rightModel === "string" ? toRef(rightModel) : rightModel;
-  const featured = FEATURED_COMPARISON_PAIRS.find(
-    ([a, b]) =>
-      (a === left.id && b === right.id) || (a === right.id && b === left.id),
-  );
-  const leftFirst = featured
-    ? featured[0] === left.id
-    : PUBLIC_CHAT_MODEL_IDS.indexOf(left.id) <
-      PUBLIC_CHAT_MODEL_IDS.indexOf(right.id);
-  return leftFirst
-    ? `/models/compare/${left.slug}/${right.slug}`
-    : `/models/compare/${right.slug}/${left.slug}`;
+  const leftSlug =
+    typeof leftModel === "string" ? toModelSlug(leftModel) : leftModel.slug;
+  const rightSlug =
+    typeof rightModel === "string" ? toModelSlug(rightModel) : rightModel.slug;
+  return canonicalComparisonPathForSlugs(leftSlug, rightSlug);
 }
 
 /** True when a pair compares a legacy model directly against its current successor. */

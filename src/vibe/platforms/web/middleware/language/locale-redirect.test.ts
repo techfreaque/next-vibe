@@ -5,14 +5,16 @@
  * /en-GLOBAL/fr-FR/user/referral (404), back when French was unsupported.
  */
 
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { NextRequest } from "next-vibe/ui/lib/request";
 
 import { AUTH_TOKEN_COOKIE_NAME } from "@/env/constants";
+import { configScopedTranslation } from "@/env/i18n";
 import { INDEXNOW_KEY_PATH } from "@/seo/indexnow/constants";
 
 import { languageConfig } from "../../../../core/i18n";
 import type { CountryLanguage } from "../../../../core/i18n/core/config";
+import * as leadOps from "../../../../identity/lead/middleware-ops";
 import { middleware } from "../index";
 import { buildLocaleRedirectPath, detectLocale } from "./index";
 
@@ -311,6 +313,93 @@ describe("middleware locale redirect", () => {
     ]) {
       const res = await middleware(request(path), options);
       expect(res.headers.get("location")).toBeNull();
+    }
+  });
+
+  it("redirects reversed compare pairs in one hop and preserves the region and query", async () => {
+    const createLead = spyOn(leadOps, "createAnonymousLead").mockResolvedValue(
+      "00000000-0000-4000-8000-000000000001",
+    );
+    const alphabetical = "/models/compare/claude-sonnet-5-5/gpt-6-2-sol";
+    const reversed = "/models/compare/gpt-6-2-sol/claude-sonnet-5-5";
+    const featured = "/models/compare/uncensored-lm-v1-2/claude-sonnet-5-5";
+    const frozen = "/models/compare/gpt-5-mini/claude-haiku-5-5";
+    const { t } = configScopedTranslation.scopedT("en-GLOBAL");
+    const base = t("websiteUrl").replace(/\/+$/, "");
+    try {
+      const cases = [
+        [
+          `/en-GLOBAL${reversed}`,
+          301,
+          `/en-GLOBAL${alphabetical}`,
+          `/en-GLOBAL${alphabetical}`,
+        ],
+        [
+          `/de-CH${reversed}`,
+          301,
+          `/de-CH${alphabetical}`,
+          `/de-DE${alphabetical}`,
+        ],
+        [
+          `/de-ch${reversed}`,
+          301,
+          `/de-CH${alphabetical}`,
+          `/de-DE${alphabetical}`,
+        ],
+        [
+          `/de${reversed}`,
+          301,
+          `/de-DE${alphabetical}`,
+          `/de-DE${alphabetical}`,
+        ],
+        [reversed, 307, `/de-CH${alphabetical}`, `/de-DE${alphabetical}`],
+        [
+          "/de-DE/models/compare/claude-sonnet-5-5/uncensored-lm-v1-2",
+          301,
+          `/de-DE${featured}`,
+          `/de-DE${featured}`,
+        ],
+        [
+          "/en-GLOBAL/models/compare/claude-haiku-5-5/gpt-5-mini",
+          301,
+          `/en-GLOBAL${frozen}`,
+          `/en-GLOBAL${frozen}`,
+        ],
+        [
+          "/en-GB/models/compare/claude-code-sonnet/uncensored-lm-v1.2",
+          301,
+          `/en-GB${featured}`,
+          `/en-GB${featured}`,
+        ],
+      ] as const;
+      const query = "?utm_source=gsc&ref=compare%20links";
+      for (const [path, status, target, canonical] of cases) {
+        const res = await middleware(
+          request(`${path}${query}`, { "accept-language": "de-CH" }),
+          options,
+        );
+        expect(res.status, path).toBe(status);
+        expect(res.headers.get("location"), path).toBe(
+          `http://localhost:3000${target}${query}`,
+        );
+        expect(res.headers.get("link"), path).toBe(
+          `<${base}${canonical}>; rel="canonical"`,
+        );
+      }
+      expect(createLead).not.toHaveBeenCalled();
+
+      for (const path of [
+        ...cases.map(([, , target]) => target),
+        "/en-GLOBAL/models/compare/zzz-unknown/aaa-unknown",
+        "/en-GLOBAL/models/compare/gpt-5/gpt-5",
+        "/en-GLOBAL/models/compare/%E0%A4%A/gpt-5",
+      ]) {
+        const res = await middleware(request(path), options);
+        expect(res.status, path).toBe(200);
+        expect(res.headers.get("location"), path).toBeNull();
+      }
+    } finally {
+      createLead.mockRestore();
     }
   });
 });

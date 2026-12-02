@@ -103,7 +103,7 @@ export function resolveMediaModelFacts(
   return facts;
 }
 
-/** Resolve two distinct, available models and normalize aliases on either side. */
+/** Resolve two distinct, available models in canonical slug and pair order. */
 export function resolveComparePair(
   locale: CountryLanguage,
   a: string,
@@ -121,8 +121,9 @@ export function resolveComparePair(
     }
     return null;
   }
-  if (left.slug !== a || right.slug !== b) {
-    permanentRedirect(`/${locale}${canonicalComparisonPath(left, right)}`);
+  const canonicalPath = canonicalComparisonPath(left, right);
+  if (`/models/compare/${a}/${b}` !== canonicalPath) {
+    permanentRedirect(`/${locale}${canonicalPath}`);
   }
   return { left, right };
 }
