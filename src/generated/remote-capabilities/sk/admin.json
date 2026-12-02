@@ -427219,7 +427219,7 @@
     "toolName": "coding-agent",
     "title": "Spustiť programátorského agenta",
     "titleShort": "Programátorský agent",
-    "description": "Spustí úlohu cez Claude Code, OpenCode, Codex alebo Antigravity. Zadaj názov, ak chceš konverzáciu uložiť, neskôr v nej pokračovať a usmerňovať ju za behu, alebo zapni interactiveMode=true pre živý terminál.",
+    "description": "Spusti Claude Code, OpenCode, Codex alebo Antigravity. Použi rovnaký názov na pokračovanie v Claude Code, Codexe alebo Antigravity. interactiveMode=true otvorí terminál.",
     "fields": {
       "usage": {
         "request": "data",
@@ -427746,10 +427746,338 @@
     "credits": 0
   },
   {
+    "toolName": "coding-agent-follow",
+    "title": "Sledovať programovacích agentov",
+    "titleShort": "Sledovať programovacích agentov",
+    "description": "Terminál priebežne vypisuje udalosti po riadkoch JSON. V každom rozhraní môžeš pokračovať od zadaného kurzora.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "name": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Názov agenta",
+          "description": "Voliteľný trvalý názov agenta (1 až 40 písmen, číslic, pomlčiek alebo podčiarkovníkov). Rovnaký názov nadviaže na konverzáciu.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "all": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Všetci agenti",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "since": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Po kurzore",
+          "description": "Na pokračovanie použi posledný vrátený kurzor. Hodnota 0 načíta udalosti od začiatku.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "poll": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Načítať jednu stranu",
+          "description": "Vráti jednu stranu a ďalší kurzor, potom sa príkaz ukončí.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "events": {
+          "type": "container",
+          "label": "Udalosti",
+          "child": {
+            "type": "container",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "cursor": {
+                "type": "text",
+                "label": "Kurzor",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "name": {
+                "type": "text",
+                "label": "Názov agenta",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "provider": {
+                "type": "text",
+                "label": "Poskytovateľ",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "CLAUDE_CODE": "claude-code",
+                      "OPEN_CODE": "open-code",
+                      "CODEX": "codex",
+                      "ANTIGRAVITY": "antigravity"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "CLAUDE_CODE": "claude-code",
+                    "OPEN_CODE": "open-code",
+                    "CODEX": "codex",
+                    "ANTIGRAVITY": "antigravity"
+                  },
+                  "options": [
+                    "claude-code",
+                    "open-code",
+                    "codex",
+                    "antigravity"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "turnId": {
+                "type": "text",
+                "label": "ID kola",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "at": {
+                "type": "text",
+                "label": "Čas",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "type": {
+                "type": "text",
+                "label": "Udalosť",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "START": "start",
+                      "MESSAGE": "message",
+                      "TOOL": "tool",
+                      "COMPLETED": "completed",
+                      "FAILED": "failed",
+                      "INTERRUPTED": "interrupted"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "START": "start",
+                    "MESSAGE": "message",
+                    "TOOL": "tool",
+                    "COMPLETED": "completed",
+                    "FAILED": "failed",
+                    "INTERRUPTED": "interrupted"
+                  },
+                  "options": [
+                    "start",
+                    "message",
+                    "tool",
+                    "completed",
+                    "failed",
+                    "interrupted"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "text": {
+                "type": "text",
+                "label": "Správa alebo činnosť nástroja",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "nextCursor": {
+          "type": "text",
+          "label": "Ďalší kurzor",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "hasMore": {
+          "type": "text",
+          "label": "K dispozícii sú ďalšie udalosti",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Úlohy"],
+    "aliases": ["coding-agent-follow"],
+    "credits": 0
+  },
+  {
     "toolName": "coding-agent-interrupt",
     "title": "Prerušiť programátorského agenta",
     "titleShort": "Prerušiť agenta",
-    "description": "Zastaví prebiehajúci ťah agenta Codex alebo Antigravity. Neskôr môžeš v konverzácii pokračovať pod rovnakým názvom.",
+    "description": "Preruš prebiehajúce kolo v Codexe, Antigravity alebo Claude Code. Rozhovor obnovíš pod rovnakým názvom.",
     "fields": {
       "usage": {
         "request": "data",
@@ -427811,7 +428139,7 @@
     "toolName": "coding-agent-list",
     "title": "Zobraziť programátorských agentov",
     "titleShort": "Zoznam agentov",
-    "description": "Zobrazí aktívnych a uložených programátorských agentov. Zadaj názov na zobrazenie stavu, posledných riadkov záznamu a poslednej odpovede.",
+    "description": "Zobraz aktívnych a uložených agentov. Príkaz --name=<name> --lines=0 vráti poslednú záverečnú odpoveď bez denníka.",
     "fields": {
       "usage": {
         "request": "data",
@@ -427853,7 +428181,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Riadky záznamu",
-          "description": "Počet posledných riadkov záznamu pri zobrazení jedného agenta.",
+          "description": "Zadaj 0 spolu s názvom agenta a dostaneš poslednú záverečnú odpoveď bez denníka.",
           "schema": {
             "def": {
               "type": "optional",
@@ -428134,7 +428462,7 @@
     "toolName": "coding-agent-say",
     "title": "Usmerniť programátorského agenta",
     "titleShort": "Usmerniť agenta",
-    "description": "Pošle správu do prebiehajúceho ťahu agenta Codex alebo Antigravity. Po skončení pokračuj cez coding-agent pod rovnakým názvom.",
+    "description": "Pošli pokyn bežiacemu agentovi. Codex a Antigravity ho dostanú počas kola. Claude Code ho prevezme pri ďalšom spustení pod rovnakým názvom.",
     "fields": {
       "usage": {
         "request": "data",
@@ -428210,6 +428538,26 @@
           },
           "schemaType": "primitive"
         },
+        "queued": {
+          "type": "text",
+          "label": "Čaká na ďalšie kolo",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "delivered": {
           "type": "text",
           "label": "Doručené",
@@ -428234,6 +428582,270 @@
     "category": "ai",
     "tags": ["Úlohy"],
     "aliases": ["coding-agent-say", "agent-say"],
+    "credits": 0
+  },
+  {
+    "toolName": "coding-agent-usage",
+    "title": "Limity programovacích agentov",
+    "titleShort": "Limity programovacích agentov",
+    "description": "Skontroluj týždenné a päťhodinové limity, čas obnovenia a plán čerpania. Zisti, komu zostáva najviac z týždenného limitu.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "refresh": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Aktualizovať limity",
+          "description": "Vyžiada aktuálne limity Codexu a Antigravity. Claude Code používa posledný údaj zo stavového riadka.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providers": {
+          "type": "container",
+          "label": "Limity programovacích agentov",
+          "child": {
+            "type": "container",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "provider": {
+                "type": "text",
+                "label": "Poskytovateľ",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "CLAUDE_CODE": "claude-code",
+                      "CODEX": "codex",
+                      "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                      "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "CLAUDE_CODE": "claude-code",
+                    "CODEX": "codex",
+                    "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                    "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                  },
+                  "options": [
+                    "claude-code",
+                    "codex",
+                    "antigravity-google",
+                    "antigravity-claude"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "capturedAt": {
+                "type": "text",
+                "label": "Čas záznamu",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "weekly": {
+                "type": "text",
+                "label": "Týždeň",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "usedPercent": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}, {}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "resetsAt": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "targetPercent": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": [{}, {}]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "fiveHour": {
+                "type": "text",
+                "label": "Päť hodín",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "usedPercent": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}, {}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "resetsAt": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "targetPercent": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": [{}, {}]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "recommend": {
+          "type": "text",
+          "label": "Odporúčaný poskytovateľ",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "CLAUDE_CODE": "claude-code",
+                    "CODEX": "codex",
+                    "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                    "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "CLAUDE_CODE": "claude-code",
+                  "CODEX": "codex",
+                  "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                  "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                },
+                "options": [
+                  "claude-code",
+                  "codex",
+                  "antigravity-google",
+                  "antigravity-claude"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Úlohy"],
+    "aliases": ["coding-agent-usage"],
     "credits": 0
   },
   {
@@ -432111,6 +432723,49 @@
           "variant": "primary",
           "size": "default",
           "className": "w-full"
+        },
+        "refusal": {
+          "type": "text",
+          "label": "Obrázok sa nepodarilo vytvoriť.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "kind": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "contentPolicy": "contentPolicy",
+                          "reference": "reference"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "contentPolicy": "contentPolicy",
+                        "reference": "reference"
+                      },
+                      "options": ["contentPolicy", "reference"]
+                    },
+                    "message": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         },
         "imageUrl": {
           "type": "text",

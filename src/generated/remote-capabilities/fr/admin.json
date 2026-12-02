@@ -427225,7 +427225,7 @@
     "toolName": "coding-agent",
     "title": "Lancer l'agent de code",
     "titleShort": "Agent de code",
-    "description": "Exécute une tâche avec Claude Code, OpenCode, Codex ou Antigravity. Indiquez un nom pour conserver et reprendre la conversation avec guidage en direct, ou activez interactiveMode=true pour ouvrir un terminal.",
+    "description": "Lancez Claude Code, OpenCode, Codex ou Antigravity. Réutilisez le nom pour reprendre une session Claude Code, Codex ou Antigravity. interactiveMode=true ouvre un terminal.",
     "fields": {
       "usage": {
         "request": "data",
@@ -427752,10 +427752,338 @@
     "credits": 0
   },
   {
+    "toolName": "coding-agent-follow",
+    "title": "Suivre les agents de code",
+    "titleShort": "Suivre les agents de code",
+    "description": "Le terminal diffuse les événements au format JSON, ligne par ligne. Reprenez la lecture depuis un curseur sur n’importe quelle interface.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "name": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Nom de l'agent",
+          "description": "Nom persistant facultatif (1 à 40 lettres, chiffres, tirets ou traits de soulignement). Réutiliser le nom reprend la conversation.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "custom",
+                        "check": "custom"
+                      },
+                      "type": "custom"
+                    }
+                  ]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "all": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Tous les agents",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "since": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "Après le curseur",
+          "description": "Utilisez le dernier curseur renvoyé pour reprendre la lecture. Indiquez 0 pour repartir du début.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "number",
+                  "checks": [
+                    {
+                      "def": {
+                        "type": "number",
+                        "check": "number_format",
+                        "abort": false,
+                        "format": "safeint"
+                      },
+                      "type": "number",
+                      "isFinite": true
+                    },
+                    {}
+                  ]
+                },
+                "type": "number",
+                "isFinite": true
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "poll": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Consulter une page",
+          "description": "Renvoie une page et le curseur suivant, puis termine la commande.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "events": {
+          "type": "container",
+          "label": "Événements",
+          "child": {
+            "type": "container",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "cursor": {
+                "type": "text",
+                "label": "Curseur",
+                "schema": {
+                  "def": {
+                    "type": "number",
+                    "checks": []
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "name": {
+                "type": "text",
+                "label": "Nom de l'agent",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "provider": {
+                "type": "text",
+                "label": "Fournisseur",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "CLAUDE_CODE": "claude-code",
+                      "OPEN_CODE": "open-code",
+                      "CODEX": "codex",
+                      "ANTIGRAVITY": "antigravity"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "CLAUDE_CODE": "claude-code",
+                    "OPEN_CODE": "open-code",
+                    "CODEX": "codex",
+                    "ANTIGRAVITY": "antigravity"
+                  },
+                  "options": [
+                    "claude-code",
+                    "open-code",
+                    "codex",
+                    "antigravity"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "turnId": {
+                "type": "text",
+                "label": "ID du tour",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "at": {
+                "type": "text",
+                "label": "Heure",
+                "schema": {
+                  "def": {
+                    "type": "string"
+                  },
+                  "type": "string"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "type": {
+                "type": "text",
+                "label": "Événement",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "START": "start",
+                      "MESSAGE": "message",
+                      "TOOL": "tool",
+                      "COMPLETED": "completed",
+                      "FAILED": "failed",
+                      "INTERRUPTED": "interrupted"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "START": "start",
+                    "MESSAGE": "message",
+                    "TOOL": "tool",
+                    "COMPLETED": "completed",
+                    "FAILED": "failed",
+                    "INTERRUPTED": "interrupted"
+                  },
+                  "options": [
+                    "start",
+                    "message",
+                    "tool",
+                    "completed",
+                    "failed",
+                    "interrupted"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "text": {
+                "type": "text",
+                "label": "Message ou activité de l’outil",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "nextCursor": {
+          "type": "text",
+          "label": "Curseur suivant",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "hasMore": {
+          "type": "text",
+          "label": "D’autres événements sont disponibles",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Tâches"],
+    "aliases": ["coding-agent-follow"],
+    "credits": 0
+  },
+  {
     "toolName": "coding-agent-interrupt",
     "title": "Interrompre un agent de code",
     "titleShort": "Interrompre l'agent",
-    "description": "Arrête le tour actif d'un agent Codex ou Antigravity. Réutilisez son nom plus tard pour reprendre la conversation.",
+    "description": "Interrompez un tour en cours dans Codex, Antigravity ou Claude Code. Relancez l’agent sous le même nom pour reprendre la conversation.",
     "fields": {
       "usage": {
         "request": "data",
@@ -427817,7 +428145,7 @@
     "toolName": "coding-agent-list",
     "title": "Lister les agents de code",
     "titleShort": "Lister les agents",
-    "description": "Liste les agents de code actifs et enregistrés. Indiquez un nom pour voir son état, ses dernières traces et sa dernière réponse.",
+    "description": "Affichez les agents actifs et enregistrés. Avec --name=<name> --lines=0, récupérez la dernière réponse finale sans le journal.",
     "fields": {
       "usage": {
         "request": "data",
@@ -427859,7 +428187,7 @@
           "type": "form_field",
           "fieldType": "number",
           "label": "Lignes de trace",
-          "description": "Nombre de dernières lignes de trace à afficher pour un agent donné.",
+          "description": "Indiquez 0 avec le nom de l’agent pour obtenir sa dernière réponse finale sans le journal.",
           "schema": {
             "def": {
               "type": "optional",
@@ -428140,7 +428468,7 @@
     "toolName": "coding-agent-say",
     "title": "Guider un agent de code",
     "titleShort": "Guider l'agent",
-    "description": "Envoie un message en cours de tour à un agent Codex ou Antigravity actif. Une fois le tour terminé, réutilisez son nom avec coding-agent pour continuer.",
+    "description": "Donnez une consigne à un agent actif. Codex et Antigravity la reçoivent pendant le tour. Claude Code la reprend au prochain lancement sous le même nom.",
     "fields": {
       "usage": {
         "request": "data",
@@ -428216,6 +428544,26 @@
           },
           "schemaType": "primitive"
         },
+        "queued": {
+          "type": "text",
+          "label": "En attente du prochain tour",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "delivered": {
           "type": "text",
           "label": "Transmis",
@@ -428240,6 +428588,270 @@
     "category": "ai",
     "tags": ["Tâches"],
     "aliases": ["coding-agent-say", "agent-say"],
+    "credits": 0
+  },
+  {
+    "toolName": "coding-agent-usage",
+    "title": "Quotas des agents de code",
+    "titleShort": "Quotas des agents de code",
+    "description": "Consultez les quotas hebdomadaires et sur cinq heures, les dates de réinitialisation et le rythme cible. Repérez le fournisseur qui dispose du plus de quota cette semaine.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "refresh": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "Actualiser les quotas",
+          "description": "Demande les quotas actuels à Codex et Antigravity. Claude Code utilise le dernier relevé de sa barre d’état.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "providers": {
+          "type": "container",
+          "label": "Quotas des agents de code",
+          "child": {
+            "type": "container",
+            "usage": {
+              "response": true
+            },
+            "children": {
+              "provider": {
+                "type": "text",
+                "label": "Fournisseur",
+                "schema": {
+                  "def": {
+                    "type": "enum",
+                    "entries": {
+                      "CLAUDE_CODE": "claude-code",
+                      "CODEX": "codex",
+                      "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                      "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                    }
+                  },
+                  "type": "enum",
+                  "enum": {
+                    "CLAUDE_CODE": "claude-code",
+                    "CODEX": "codex",
+                    "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                    "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                  },
+                  "options": [
+                    "claude-code",
+                    "codex",
+                    "antigravity-google",
+                    "antigravity-claude"
+                  ]
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "capturedAt": {
+                "type": "text",
+                "label": "Heure du relevé",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "weekly": {
+                "type": "text",
+                "label": "Semaine",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "usedPercent": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}, {}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "resetsAt": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "targetPercent": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": [{}, {}]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "fiveHour": {
+                "type": "text",
+                "label": "Cinq heures",
+                "schema": {
+                  "def": {
+                    "type": "nullable",
+                    "innerType": {
+                      "def": {
+                        "type": "object",
+                        "shape": {
+                          "usedPercent": {
+                            "def": {
+                              "type": "number",
+                              "checks": [{}, {}]
+                            },
+                            "type": "number",
+                            "isFinite": true
+                          },
+                          "resetsAt": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "string"
+                                },
+                                "type": "string"
+                              }
+                            },
+                            "type": "nullable"
+                          },
+                          "targetPercent": {
+                            "def": {
+                              "type": "nullable",
+                              "innerType": {
+                                "def": {
+                                  "type": "number",
+                                  "checks": [{}, {}]
+                                },
+                                "type": "number",
+                                "isFinite": true
+                              }
+                            },
+                            "type": "nullable"
+                          }
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              }
+            },
+            "schemaType": "object"
+          },
+          "schemaType": "array",
+          "usage": {
+            "response": true
+          }
+        },
+        "recommend": {
+          "type": "text",
+          "label": "Fournisseur recommandé",
+          "schema": {
+            "def": {
+              "type": "nullable",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "CLAUDE_CODE": "claude-code",
+                    "CODEX": "codex",
+                    "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                    "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "CLAUDE_CODE": "claude-code",
+                  "CODEX": "codex",
+                  "ANTIGRAVITY_GOOGLE": "antigravity-google",
+                  "ANTIGRAVITY_CLAUDE": "antigravity-claude"
+                },
+                "options": [
+                  "claude-code",
+                  "codex",
+                  "antigravity-google",
+                  "antigravity-claude"
+                ]
+              }
+            },
+            "type": "nullable"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "ai",
+    "tags": ["Tâches"],
+    "aliases": ["coding-agent-usage"],
     "credits": 0
   },
   {
@@ -432117,6 +432729,49 @@
           "variant": "primary",
           "size": "default",
           "className": "w-full"
+        },
+        "refusal": {
+          "type": "text",
+          "label": "Échec de la génération d'image",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "kind": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "contentPolicy": "contentPolicy",
+                          "reference": "reference"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "contentPolicy": "contentPolicy",
+                        "reference": "reference"
+                      },
+                      "options": ["contentPolicy", "reference"]
+                    },
+                    "message": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
         },
         "imageUrl": {
           "type": "text",

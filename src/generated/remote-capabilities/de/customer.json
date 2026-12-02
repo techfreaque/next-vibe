@@ -60147,6 +60147,49 @@
           "size": "default",
           "className": "w-full"
         },
+        "refusal": {
+          "type": "text",
+          "label": "Bildgenerierung fehlgeschlagen",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "object",
+                  "shape": {
+                    "kind": {
+                      "def": {
+                        "type": "enum",
+                        "entries": {
+                          "contentPolicy": "contentPolicy",
+                          "reference": "reference"
+                        }
+                      },
+                      "type": "enum",
+                      "enum": {
+                        "contentPolicy": "contentPolicy",
+                        "reference": "reference"
+                      },
+                      "options": ["contentPolicy", "reference"]
+                    },
+                    "message": {
+                      "def": {
+                        "type": "string"
+                      },
+                      "type": "string"
+                    }
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
         "imageUrl": {
           "type": "text",
           "label": "URL des generierten Bildes",
