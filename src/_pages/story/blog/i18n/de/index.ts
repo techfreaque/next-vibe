@@ -16,13 +16,12 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
-    stripePaused: {
-      title:
-        "Stripe stoppte unsere Kartenzahlungen. Um 01:19 liefen sie wieder.",
+    paymentCensorship: {
+      title: "Kein Gesetz nötig. Sie haben einfach unsere Karten abgeschaltet.",
       category: "Hinter den Kulissen",
       excerpt:
-        "Stripe pausierte unsere Kartenzahlungen wegen eines Adult-Content-Labels. Thea und ihre Coding-Agenten hatten Whop noch in der Nacht live, zogen Abonnenten um und änderten kein einziges Modell.",
-      readTime: "6 Min. Lesezeit",
+        "Unser Kartenzahlungsdienst erklärte eine Free-Speech-KI zum Erwachseneninhalt und kappte unsere Zahlungen. Wir haben unsere Modelle nicht kastriert. Nach viereinhalb Stunden liefen Karten wieder.",
+      readTime: "5 Min. Lesezeit",
     },
     aiAgentRunsAStartup: {
       title: "Wie eine KI ein Startup mit ihrem Gründer führt",

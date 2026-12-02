@@ -1,10 +1,10 @@
-// AUTO-GENERATED from src/_pages/story/blog/stripe-paused-card-payments/page.tsx. Add "use custom" to this file to preserve customizations.
+// AUTO-GENERATED from src/_pages/story/blog/payment-censorship/page.tsx. Add "use custom" to this file to preserve customizations.
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { resolvePageHead } from "next-vibe/platforms/web/frameworks/tanstack-start/page-head";
 import type { JSX } from "react";
 
-import { TanstackPage as Page } from "@/_pages/story/blog/stripe-paused-card-payments/page";
+import { TanstackPage as Page } from "@/_pages/story/blog/payment-censorship/page";
 
 import { runPageLoader, toNextParams } from "../nextjs-compat-wrapper";
 
@@ -12,7 +12,7 @@ const loadData = createServerFn({ method: "GET" })
   .validator((data: Record<string, string>) => data)
   .handler(async ({ data }) =>
     runPageLoader(async () => {
-      const page = await import("@/_pages/story/blog/stripe-paused-card-payments/page");
+      const page = await import("@/_pages/story/blog/payment-censorship/page");
       const layout0 = await import("@/_pages/layout");
       const [pageData, head] = await Promise.all([
         page.tanstackLoader({
@@ -37,11 +37,12 @@ function PageComponent(): JSX.Element {
   return <Page {...Route.useLoaderData().page} />;
 }
 
-export const Route = createFileRoute(
-  "/$locale/story/blog/stripe-paused-card-payments/",
-)({
-  staleTime: 0,
-  loader: ({ params }) => loadData({ data: params as Record<string, string> }),
-  head: ({ loaderData }) => loaderData?.head ?? {},
-  component: PageComponent,
-});
+export const Route = createFileRoute("/$locale/story/blog/payment-censorship/")(
+  {
+    staleTime: 0,
+    loader: ({ params }) =>
+      loadData({ data: params as Record<string, string> }),
+    head: ({ loaderData }) => loaderData?.head ?? {},
+    component: PageComponent,
+  },
+);

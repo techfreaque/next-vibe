@@ -16,12 +16,13 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
-    stripePaused: {
-      title: "Stripe pausó nuestros pagos con tarjeta. A la 01:19 ya volvían.",
+    paymentCensorship: {
+      title:
+        "No les hizo falta una ley. Les bastó con apagar nuestras tarjetas.",
       category: "Entre bastidores",
       excerpt:
-        "Stripe pausó nuestros cobros con tarjeta por una etiqueta de contenido adulto. Thea y sus agentes de programación activaron Whop esa misma noche, trasladaron a los suscriptores y no tocaron ni un modelo.",
-      readTime: "6 min de lectura",
+        "Nuestro procesador de tarjetas llamó contenido adulto a una IA de libre expresión y cortó nuestros pagos. Nos negamos a capar nuestros modelos. Las tarjetas volvieron en cuatro horas y media.",
+      readTime: "5 min de lectura",
     },
     aiAgentRunsAStartup: {
       title: "Cómo un agente de IA dirige una startup con su fundador",

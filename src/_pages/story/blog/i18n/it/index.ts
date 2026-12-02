@@ -16,12 +16,12 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
-    stripePaused: {
-      title: "Stripe ha sospeso le carte. Alle 01:19 erano di nuovo attive.",
+    paymentCensorship: {
+      title: "Non serviva una legge. Gli è bastato spegnerci le carte.",
       category: "Dietro le quinte",
       excerpt:
-        "Stripe ha sospeso i pagamenti con carta per un'etichetta di contenuti per adulti. Thea e i suoi agenti hanno attivato Whop in una notte, spostato gli abbonati e non hanno cambiato nessun modello.",
-      readTime: "6 min di lettura",
+        "Il nostro processore di carte ha bollato un'IA per la libertà di parola come contenuto per adulti e ci ha bloccato i pagamenti. Non abbiamo castrato i modelli. Carte di nuovo attive in quattro ore e mezza.",
+      readTime: "5 min di lettura",
     },
     aiAgentRunsAStartup: {
       title: "Come un agente IA manda avanti una startup con il suo fondatore",

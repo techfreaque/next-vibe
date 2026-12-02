@@ -37,7 +37,7 @@ import { scopedTranslation as nanoGptT } from "./blog/nanogpt-alternatives/i18n"
 import { scopedTranslation as openaiApiT } from "./blog/openai-anthropic-compatible-api/i18n";
 import { scopedTranslation as openRouterT } from "./blog/openrouter-alternatives/i18n";
 import { scopedTranslation as sillyTavernT } from "./blog/sillytavern-alternatives/i18n";
-import { scopedTranslation as stripePausedT } from "./blog/stripe-paused-card-payments/i18n";
+import { scopedTranslation as paymentCensorshipT } from "./blog/payment-censorship/i18n";
 import { scopedTranslation as uncensoredAiAltT } from "./blog/uncensored-ai-alternatives/i18n";
 import { scopedTranslation as imageGenT } from "./blog/uncensored-ai-image-generator/i18n";
 import { scopedTranslation as llmApiT } from "./blog/uncensored-llm-api/i18n";
@@ -233,9 +233,9 @@ function pageMetaSamples(
       title: chubT.scopedT(locale).t("meta.title", stats),
       description: chubT.scopedT(locale).t("meta.description", stats),
     },
-    stripePaused: {
-      title: stripePausedT.scopedT(locale).t("meta.title", stats),
-      description: stripePausedT.scopedT(locale).t("meta.description", stats),
+    paymentCensorship: {
+      title: paymentCensorshipT.scopedT(locale).t("meta.title", stats),
+      description: paymentCensorshipT.scopedT(locale).t("meta.description", stats),
     },
     modelRefresh: {
       title: modelRefreshT.scopedT(locale).t("meta.title", stats),

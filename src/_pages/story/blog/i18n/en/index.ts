@@ -14,12 +14,12 @@ export const translations = {
     },
   },
   posts: {
-    stripePaused: {
-      title: "Stripe paused our card payments. Cards were back by 01:19.",
+    paymentCensorship: {
+      title: "They didn't need a law. They just switched off our cards.",
       category: "Behind the scenes",
       excerpt:
-        "Stripe paused our card charges over an adult-content label. Thea and her coding agents had Whop live the same night, moved subscribers and changed no model.",
-      readTime: "6 min read",
+        "Our card processor called a free-speech AI adult content and cut our payments. We refused to neuter our models. Cards were back in four and a half hours.",
+      readTime: "5 min read",
     },
     aiAgentRunsAStartup: {
       title: "How an AI agent runs a startup with its founder",

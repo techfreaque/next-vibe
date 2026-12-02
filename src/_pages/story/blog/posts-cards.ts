@@ -13,7 +13,7 @@ import { type BlogPostSlug, formatPostDate } from "./posts-meta";
 
 /** i18n key under `posts.*` for each post, in display order. */
 const POST_CARD_KEYS = [
-  ["stripe-paused-card-payments", "stripePaused"],
+  ["payment-censorship", "paymentCensorship"],
   ["uncensored-ai-alternatives", "uncensoredAiAlternatives"],
   ["azure-openai-alternatives", "azureOpenAiAlternatives"],
   ["bedrock-alternatives", "bedrockAlternatives"],

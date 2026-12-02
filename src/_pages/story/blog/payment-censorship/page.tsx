@@ -31,7 +31,7 @@ import { scopedTranslation } from "./i18n";
 
 export const revalidate = 3600;
 
-const SLUG = "stripe-paused-card-payments";
+const SLUG = "payment-censorship";
 
 const LINK_CLASS =
   "font-medium text-primary underline underline-offset-4 hover:no-underline";
@@ -57,31 +57,26 @@ export const generateMetadata = async ({
   });
 };
 
-export interface StripePausedPageData {
+export interface PaymentCensorshipPageData {
   locale: CountryLanguage;
 }
 
 export async function tanstackLoader({
   params,
-}: Props): Promise<StripePausedPageData> {
+}: Props): Promise<PaymentCensorshipPageData> {
   const { locale } = await params;
   return { locale };
 }
 
 /** The night of 27 to 28 November 2026, from the ops log (UTC). */
-const TIMELINE = [
-  "pause",
-  "fallback",
-  "move",
-  "sandbox",
-  "outage",
-  "live",
-] as const;
+const TIMELINE = ["pause", "fallback", "move", "sandbox", "live"] as const;
 
-/** Whop card revenue 28 Nov to 1 Dec 12:14 UTC, from the finance backfill. */
-const STAT_KEYS = ["charges", "gross", "refund", "subs"] as const;
+/** Story-level facts only: no revenue or customer numbers. */
+const STAT_KEYS = ["hours", "models", "move", "credits"] as const;
 
-export function TanstackPage({ locale }: StripePausedPageData): JSX.Element {
+export function TanstackPage({
+  locale,
+}: PaymentCensorshipPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const post = { slug: SLUG, locale } as const;
@@ -103,18 +98,24 @@ export function TanstackPage({ locale }: StripePausedPageData): JSX.Element {
           <ArticleP>{t("intro.p2")}</ArticleP>
         </Div>
 
-        <ArticleSection title={t("pause.title")}>
-          <ArticleP>{t("pause.p1")}</ArticleP>
-          <ArticleP>{t("pause.p2")}</ArticleP>
-          <Callout icon={Shield} tone="primary">
-            {t("pause.callout")}
+        <ArticleSection title={t("verdict.title")}>
+          <ArticleP>{t("verdict.p1")}</ArticleP>
+          <ArticleP>{t("verdict.p2")}</ArticleP>
+          <Callout icon={AlertTriangle} tone="warning">
+            {t("verdict.callout")}
           </Callout>
         </ArticleSection>
 
-        <ArticleSection title={t("decision.title")}>
-          <ArticleP>{t("decision.p1")}</ArticleP>
-          <ArticleP>{t("decision.p2")}</ArticleP>
-          <ArticleP>{t("decision.p3")}</ArticleP>
+        <ArticleSection title={t("killswitch.title")}>
+          <ArticleP>{t("killswitch.p1")}</ArticleP>
+          <ArticleP>{t("killswitch.p2")}</ArticleP>
+          <ArticleP>{t("killswitch.p3")}</ArticleP>
+        </ArticleSection>
+
+        <ArticleSection title={t("offer.title")}>
+          <ArticleP>{t("offer.p1")}</ArticleP>
+          <ArticleP>{t("offer.p2")}</ArticleP>
+          <ArticleP>{t("offer.p3")}</ArticleP>
         </ArticleSection>
 
         <ArticleSection title={t("timeline.title")} intro={t("timeline.intro")}>
@@ -137,50 +138,37 @@ export function TanstackPage({ locale }: StripePausedPageData): JSX.Element {
           </StepList>
         </ArticleSection>
 
-        <ArticleSection title={t("move.title")}>
-          <ArticleP>{t("move.p1")}</ArticleP>
-          <ArticleP>{t("move.p2")}</ArticleP>
-          <ArticleP>{t("move.p3")}</ArticleP>
-          <Callout icon={AlertTriangle} tone="warning">
-            {t("move.callout")}
-          </Callout>
-        </ArticleSection>
-
-        <ArticleSection title={t("numbers.title")} intro={t("numbers.intro")}>
+        <ArticleSection title={t("stats.title")} intro={t("stats.intro")}>
           <StatGrid
             className="mt-0 md:mt-0"
             items={STAT_KEYS.map((key) => ({
-              value: t(`numbers.stats.${key}.value`),
-              label: t(`numbers.stats.${key}.label`),
+              value: t(`stats.items.${key}.value`),
+              label: t(`stats.items.${key}.label`),
             }))}
           />
-          <ArticleP>{t("numbers.p1")}</ArticleP>
-          <ArticleP>{t("numbers.p2")}</ArticleP>
-          <ArticleP>{t("numbers.p3")}</ArticleP>
         </ArticleSection>
 
-        <ArticleSection title={t("lesson.title")}>
-          <ArticleP>{t("lesson.p1")}</ArticleP>
-          <ArticleP>{t("lesson.p2")}</ArticleP>
-          <ArticleP>
-            {t("lesson.p3Before")}{" "}
+        <ArticleSection title={t("refuse.title")}>
+          <ArticleP>{t("refuse.p1")}</ArticleP>
+          <Callout icon={Shield} tone="primary">
+            {t("refuse.p2Before")}{" "}
             <Link
               href={`/${locale}/subscription/overview`}
               className={LINK_CLASS}
             >
-              {t("lesson.subscriptionLink")}
+              {t("refuse.subscriptionLink")}
             </Link>{" "}
-            {t("lesson.p3After")}
-          </ArticleP>
+            {t("refuse.p2After")}
+          </Callout>
           <ArticleP>
-            {t("lesson.p4Before")}{" "}
+            {t("refuse.p3Before")}{" "}
             <Link
               href={`/${locale}/story/uncensored-ai`}
               className={LINK_CLASS}
             >
-              {t("lesson.uncensoredLink")}
+              {t("refuse.uncensoredLink")}
             </Link>
-            {t("lesson.p4After")}
+            {t("refuse.p3After")}
           </ArticleP>
         </ArticleSection>
 
@@ -210,7 +198,7 @@ export function TanstackPage({ locale }: StripePausedPageData): JSX.Element {
   );
 }
 
-export default async function StripePausedPage({
+export default async function PaymentCensorshipPage({
   params,
 }: Props): Promise<JSX.Element> {
   const data = await tanstackLoader({ params });

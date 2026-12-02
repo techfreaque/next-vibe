@@ -16,12 +16,12 @@ export const translations: typeof enTranslations = {
     },
   },
   posts: {
-    stripePaused: {
-      title: "Stripe a suspendu nos paiements par carte. Rétablis à 01h19.",
+    paymentCensorship: {
+      title: "Pas besoin de loi. Ils ont juste coupé nos cartes.",
       category: "Coulisses",
       excerpt:
-        "Stripe a suspendu nos paiements par carte pour « contenu adulte ». Thea et ses agents de code ont lancé Whop la nuit même, transféré les abonnés et n'ont touché à aucun modèle.",
-      readTime: "6 min de lecture",
+        "Notre processeur de cartes a classé une IA de libre expression en contenu adulte et coupé nos paiements. On a refusé de brider nos modèles. Les cartes sont revenues en quatre heures et demie.",
+      readTime: "5 min de lecture",
     },
     aiAgentRunsAStartup: {
       title: "Comment une IA fait tourner une startup avec son fondateur",
