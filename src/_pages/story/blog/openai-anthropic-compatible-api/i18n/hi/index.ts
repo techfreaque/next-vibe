@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     category: "डेवलपर गाइड",
     imageAlt: "{{appName}}: हर मॉडल के लिए एक API एंडपॉइंट",
     keywords:
-      "{{appName}}, OpenRouter alternative, one API for GPT Claude Gemini, OpenAI compatible API, OpenAI compatible API many models, Anthropic API compatible endpoint, Anthropic Messages API, Responses API, use Claude Code with other models, Codex CLI custom provider, LLM API gateway, uncensored models API, OpenAI compatible image API, text to speech API, Whisper API, video generation API, music generation API",
+      "{{appName}}, OpenRouter विकल्प, OpenRouter alternative, GPT Claude Gemini के लिए एक API, OpenAI-संगत API, OpenAI compatible API, Anthropic Messages API, Responses API, अनसेंसर्ड मॉडल API, LLM API गेटवे, Claude Code के साथ अन्य मॉडल, Codex CLI कस्टम प्रोवाइडर, इमेज जनरेशन API, टेक्स्ट टू स्पीच API, Whisper API, वीडियो जनरेशन API, म्यूज़िक जनरेशन API",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",

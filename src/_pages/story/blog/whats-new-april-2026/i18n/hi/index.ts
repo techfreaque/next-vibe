@@ -89,10 +89,10 @@ export const translations: typeof enTranslations = {
     brilliantBody:
       "मुश्किल समस्याओं के लिए। ज़्यादा महँगा, पर जटिल तर्क, लेखन या कोड में साफ़ तौर पर समझदार। जब काम माँगे, तब यह वसूल है।",
     kimiLabel: "Smart",
-    kimiModel: 'Kimi K2.5: "Chinese Wisdom"',
+    kimiModel: 'Kimi K2.5: "चीनी समझदारी"',
     kimiBody:
       "ओपन-सोर्स और सचमुच पैना। रोज़ के इस्तेमाल का डिफ़ॉल्ट। तेज़, तर्क में अच्छा, बढ़िया कीमत। इसकी पर्सनैलिटी आप जल्दी पहचान लेंगे।",
-    uncensoredLabel: "Uncensored",
+    uncensoredLabel: "अनसेंसर्ड",
     uncensoredModel: "UncensoredLM v1.2",
     uncensoredBody:
       "पक्की राय, हमेशा साझा। जटिल कामों में लाइनअप का सबसे तेज़ नहीं, पर जब पूरी तरह अनसेंसर्ड राय चाहिए, बिना गार्डरेल, तब हमेशा हाज़िर।",

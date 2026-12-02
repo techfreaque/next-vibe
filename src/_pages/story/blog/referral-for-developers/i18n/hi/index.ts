@@ -23,10 +23,10 @@ export const translations: typeof enTranslations = {
     p1: "आप पहले से ऐसा कंटेंट बना रहे हैं जो लोगों को टूल तक पहुँचाता है। अपने वर्कफ़्लो पर ब्लॉग पोस्ट। एक README जिसमें आपके इस्तेमाल किए AI का ज़िक्र है। YouTube ट्यूटोरियल। Discord में वह जवाब जहाँ आप किसी प्लेटफ़ॉर्म की सिफ़ारिश करते हैं। इन सबमें रेफ़रल की क्षमता है जिसे ज़्यादातर डेवलपर्स यूँ ही छोड़ देते हैं।",
     p2: "जहाँ भी आप स्वाभाविक रूप से {{appName}} का नाम लेते हैं, वहाँ अपना रेफ़रल लिंक जोड़ें। जो लोग क्लिक करके सब्सक्राइब करते हैं वे आपको अपने हर पेमेंट का 10% दिलाते हैं: हर महीने, हमेशा। आप जो कह रहे हैं वह नहीं बदलता। बस लिंक जोड़ते हैं।",
     examples: [
-      'GitHub README: "I built this with {{appName}}\'s API. Try it: [your link]"',
-      'ब्लॉग पोस्ट फ़ुटर: "Tools I use: ...{{appName}} for AI access [ref link]"',
-      "Discord/Slack: \"I've been using {{appName}}. Here's my referral if you want in\"",
-      'YouTube डिस्क्रिप्शन: "AI tools used in this video: {{appName}} [referral link]"',
+      'GitHub README: "मैंने इसे {{appName}} की API से बनाया है। आज़माएँ: [आपका लिंक]"',
+      'ब्लॉग पोस्ट फ़ुटर: "जो टूल मैं इस्तेमाल करता हूँ: ...AI एक्सेस के लिए {{appName}} [रेफ़रल लिंक]"',
+      'Discord/Slack: "मैं {{appName}} इस्तेमाल कर रहा हूँ। जुड़ना हो तो यह रहा मेरा रेफ़रल लिंक"',
+      'YouTube डिस्क्रिप्शन: "इस वीडियो में इस्तेमाल किए गए AI टूल: {{appName}} [रेफ़रल लिंक]"',
     ],
   },
   skillAngle: {

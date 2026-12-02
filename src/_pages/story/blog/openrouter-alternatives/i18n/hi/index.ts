@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     category: "डेवलपर गाइड",
     imageAlt: "डेवलपर्स के लिए OpenRouter के अनसेंसर्ड विकल्पों की तुलना",
     keywords:
-      "uncensored OpenRouter alternative, OpenRouter alternative, OpenRouter alternatives, OpenRouter uncensored models, abliterated model API, uncensored LLM API, OpenUncensored, Refuseless, NEAR AI Cloud, UncensoredLLM.ai, abliteration.ai, Featherless, OpenRouter vs NanoGPT, OpenRouter जैसी साइट, LLM API gateway, OpenAI compatible API, Anthropic compatible API, {{appName}}",
+      "अनसेंसर्ड OpenRouter विकल्प, OpenRouter विकल्प, OpenRouter जैसी साइट, abliterated मॉडल API, अनसेंसर्ड LLM API, OpenAI-संगत API, Anthropic-संगत API, uncensored OpenRouter alternative, OpenRouter alternative, OpenUncensored, Refuseless, NEAR AI Cloud, UncensoredLLM.ai, abliteration.ai, Featherless, OpenRouter vs NanoGPT, LLM API gateway, {{appName}}",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",

@@ -30,27 +30,27 @@ export const translations: typeof enTranslations = {
     intro:
       "नियम सख़्त है: टाइप्स पूरी तरह मेल खाने चाहिए। टाइप्स गलत हैं तो आर्किटेक्चर गलत है। इसे लागू करने के लिए हमने vibe check बनाया: Oxlint + ESLint + TypeScript समानांतर, प्रोजेक्ट-विशेष नियमों के लिए कस्टम प्लगइन के साथ।",
     any: {
-      name: "no any",
+      name: "कोई any नहीं",
       description:
         "इसकी जगह असली टाइप्ड इंटरफ़ेस लिखिए। any तक हाथ जाए तो आपके आर्किटेक्चर में छेद है।",
     },
     unknown: {
-      name: "no unknown",
+      name: "कोई unknown नहीं",
       description:
         "वही नियम। unknown बस थोड़े और कदमों वाला any है। टाइप तय कीजिए।",
     },
     object: {
-      name: "no bare object",
+      name: "कोई खाली object नहीं",
       description:
         "खाली object का कोई मतलब नहीं। वो शेप लिखिए जो आप सच में उम्मीद करते हैं।",
     },
     asX: {
-      name: "no as X",
+      name: "कोई as X नहीं",
       description:
         "टाइप असर्शन कंपाइलर से झूठ बोलना है। इसकी जगह आर्किटेक्चर ठीक कीजिए।",
     },
     throwStatements: {
-      name: "no throw",
+      name: "कोई throw नहीं",
       description:
         "success(data) या fail({message, errorType}) के साथ ResponseType<T> इस्तेमाल कीजिए। एरर डेटा हैं, exception नहीं।",
     },

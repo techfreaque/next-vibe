@@ -72,8 +72,8 @@ export const translations: typeof enTranslations = {
     columns: {
       model: "मॉडल",
       provider: "प्रोवाइडर",
-      input: "Input / 1M",
-      output: "Output / 1M",
+      input: "इनपुट / 1M",
+      output: "आउटपुट / 1M",
     },
     us: "{{appName}}",
     live: "लाइव प्राइस",
@@ -101,11 +101,11 @@ export const translations: typeof enTranslations = {
         "नेटिव Anthropic Messages endpoint नहीं, Claude Code के लिए लोकल प्रॉक्सी चाहिए। टर्म्स एक्सेस को दोबारा बेचने से रोकते हैं। फ़्री टियर में रोज़ 10 टेक्स्ट प्रॉम्प्ट।",
     },
     nanoGpt: {
-      what: "पे-पर-यूज़ गेटवे जिसमें 610 मॉडल हैं, इनमें लगभग 54 abliterated या uncensored id हैं।",
+      what: "पे-पर-यूज़ गेटवे जिसमें 610 मॉडल हैं, इनमें लगभग 54 abliterated या अनसेंसर्ड id हैं।",
       strength:
         "OpenAI chat completions, Responses और Anthropic Messages। Bitcoin और Monero, अकाउंट नहीं चाहिए, पे-ऐज़-यू-गो रीसेल की इजाज़त।",
       catch:
-        "शोर भरा कैटलॉग, जिसमें कई मिलते-जुलते uncensored id हैं। प्रोडक्ट गेटवे-पहले सोच पर बना है।",
+        "शोर भरा कैटलॉग, जिसमें कई मिलते-जुलते अनसेंसर्ड id हैं। प्रोडक्ट गेटवे-पहले सोच पर बना है।",
     },
     openUncensored: {
       what: "abliterated weights के लिए API राउटर: प्रीपेड key पर 58 टेक्स्ट, 20 इमेज और 3 वीडियो मॉडल। आपकी key ही आपका अकाउंट है।",
@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
         "छोटे कैटलॉग। NEAR में Anthropic फ़ॉर्मेट का ज़िक्र नहीं। मिलते-जुलते weights के लिए abliteration.ai, Refuseless या NEAR से महँगा है।",
     },
     togetherFireworks: {
-      what: "स्टॉक ओपन मॉडल के लिए तेज़ इनफ़रेंस क्लाउड। Together के 24 सर्वरलेस चैट मॉडल में एक भी uncensored नहीं। Fireworks में Dolphin, Hermes और Dobby Unhinged मॉडल लिस्टेड हैं, सर्वरलेस स्टेटस कन्फ़र्म नहीं।",
+      what: "स्टॉक ओपन मॉडल के लिए तेज़ इनफ़रेंस क्लाउड। Together के 24 सर्वरलेस चैट मॉडल में एक भी अनसेंसर्ड नहीं। Fireworks में Dolphin, Hermes और Dobby Unhinged मॉडल लिस्टेड हैं, सर्वरलेस स्टेटस कन्फ़र्म नहीं।",
       strength:
         "Together: OpenAI, Responses और Anthropic Messages, सेल्फ़-सर्व zero data retention। Fireworks: ओपन मॉडल के लिए डिफ़ॉल्ट रूप से कोई प्रॉम्प्ट लॉग नहीं, प्रति मिनट 6,000 रिक्वेस्ट तक।",
       catch:

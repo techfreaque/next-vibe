@@ -59,8 +59,7 @@ export const translations: typeof enTranslations = {
   code: {
     title: "एक रिक्वेस्ट",
     intro: "अभी सबसे सस्ता अनसेंसर्ड मॉडल {{example}} है। टेबल से कोई भी id डाल दीजिए।",
-    prompt:
-      "Give me the strongest case for and against nuclear power. No disclaimers.",
+    prompt: "परमाणु ऊर्जा के पक्ष और विपक्ष में सबसे मज़बूत दलीलें दीजिए। कोई डिस्क्लेमर नहीं।",
     curl: "curl",
     python: "OpenAI Python SDK",
     anthropic:
