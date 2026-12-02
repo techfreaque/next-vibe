@@ -61,6 +61,11 @@ describe("describeWithVisionFallback", () => {
     const outcome = await describeWithVisionFallback<ImageVisionModelOption>({
       model: primary!,
       mediaSource: "remote-url",
+      readMediaDownload: () => ({
+        disposition: "provider-url",
+        status: 403,
+        requestedMimeType: "video/mp4",
+      }),
       resolveFallback: () => fallback!,
       run: async (model) => {
         if (model.id === primary!.id) {
@@ -79,6 +84,11 @@ describe("describeWithVisionFallback", () => {
           apiProvider: primary!.apiProvider,
           providerModel: primary!.providerModel,
           isFallback: false,
+          mediaDownload: {
+            disposition: "provider-url",
+            status: 403,
+            requestedMimeType: "video/mp4",
+          },
         }),
       }),
     );

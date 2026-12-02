@@ -34,7 +34,10 @@ import { describeWithVisionFallback } from "../ai-stream/repository/handlers/vis
 import { TokenAccumulator } from "../ai-stream/repository/loop/token-accumulator";
 import { getEnvAvailability } from "../env-availability";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
-import { createFixtureDownload } from "../shared/fixture-download";
+import {
+  createFixtureDownload,
+  type FixtureDownloadEvidence,
+} from "../shared/fixture-download";
 import {
   parseBase64DataUri,
   resolveMediaReference,
@@ -101,6 +104,9 @@ export class DescribeVideoRepository {
       });
     }
     const inlineFile = parseBase64DataUri(fileReference);
+    const declaredMimeType = inlineFile?.mimeType.startsWith("video/")
+      ? inlineFile.mimeType
+      : "video/mp4";
 
     const balanceResult = await CreditRepository.getBalance(
       user,
@@ -145,6 +151,7 @@ export class DescribeVideoRepository {
           ReturnType<typeof CreditRepository.deductCreditsForModelUsage>
         >;
       } = {};
+      let mediaDownload: FixtureDownloadEvidence | undefined;
       const outcome = await describeWithVisionFallback({
         model: visionModel,
         mediaSource: inlineFile
@@ -153,6 +160,11 @@ export class DescribeVideoRepository {
             : "storage-file"
           : "remote-url",
         mediaContext: remoteUrlContext,
+        readMediaDownload: () =>
+          mediaDownload && {
+            ...mediaDownload,
+            requestedMimeType: declaredMimeType,
+          },
         checkCredits: (model) =>
           protectedBalance(
             user.id,
@@ -172,6 +184,7 @@ export class DescribeVideoRepository {
         logger,
         logTag: "[DescribeVideo]",
         run: async (model) => {
+          mediaDownload = undefined;
           const languageModel = ProviderFactory.getProviderForModel(
             model,
             logger,
@@ -187,6 +200,9 @@ export class DescribeVideoRepository {
               experimental_download: createFixtureDownload(
                 toolExecutionContext,
                 logger,
+                (evidence) => {
+                  mediaDownload = evidence;
+                },
               ),
               messages: [
                 {
@@ -197,9 +213,7 @@ export class DescribeVideoRepository {
                       data: inlineFile
                         ? inlineFile.base64
                         : new URL(fileReference),
-                      mediaType: inlineFile?.mimeType.startsWith("video/")
-                        ? inlineFile.mimeType
-                        : "video/mp4",
+                      mediaType: declaredMimeType,
                     },
                     {
                       type: "text" as const,

@@ -20,6 +20,7 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import type { ModelOptionTokenBased } from "../../../models/models";
+import type { FixtureDownloadEvidence } from "../../../shared/fixture-download";
 import { detectVisionRefusal, isModerationError } from "./vision-refusal";
 
 type VisionGenerateResult = Awaited<ReturnType<typeof generateText>>;
@@ -44,6 +45,9 @@ export async function describeWithVisionFallback<
     urlExt?: string | null;
     mimeType?: string;
   };
+  readMediaDownload?: () =>
+    | (FixtureDownloadEvidence & { requestedMimeType: string })
+    | undefined;
   /** Second-chance model after `failedId` refused/failed; null = none. */
   resolveFallback: (failedId: string) => TOption | null;
   checkCredits?: (model: TOption) => Promise<ResponseType<number>>;
@@ -57,6 +61,7 @@ export async function describeWithVisionFallback<
     model,
     mediaSource,
     mediaContext,
+    readMediaDownload,
     resolveFallback,
     attemptBudget,
     run,
@@ -111,6 +116,7 @@ export async function describeWithVisionFallback<
           providerModel: current.providerModel,
           isFallback,
           elapsedMs: Date.now() - startedAt,
+          mediaDownload: readMediaDownload?.(),
         },
       });
     } catch (error) {
@@ -144,6 +150,7 @@ export async function describeWithVisionFallback<
                 : undefined,
             upstreamStatus: upstreamError?.statusCode,
             upstreamRetryable: upstreamError?.isRetryable,
+            mediaDownload: readMediaDownload?.(),
           },
           mediaSource,
           ...mediaContext,
