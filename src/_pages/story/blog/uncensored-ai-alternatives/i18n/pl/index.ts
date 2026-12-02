@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "{{count}} alternatyw i {{appName}}, porównanych na podstawie oficjalnych stron z cennikiem, API i polityką prywatności.",
   },
   intro: {
-    lead: "uncensored.ai daje jeden bezpośredni model (UncensoredLM) z oknem kontekstu 32K i stały plan Pro. Gdy potrzebujesz też abliterowanych modeli do analizy, generowania obrazów lub wideo albo standardowego API dla wielu modeli, jedna aplikacja przestaje wystarczać.",
+    lead: "uncensored.ai daje jeden model bez owijania w bawełnę (UncensoredLM) z oknem kontekstu 32K i stały plan Pro. Gdy potrzebujesz też abliterowanych modeli z rozumowaniem, generowania obrazów lub wideo albo standardowego API dla wielu modeli, jedna aplikacja przestaje wystarczać.",
     p2: "Poniżej znajdziesz realne alternatywy sprawdzone na stronach dostawców. Dane konkurencji z dnia {{date}}, uncensored.ai zweryfikowane {{uaiDate}}. Pełna przejrzystość: udostępniamy UncensoredLM przez API uncensored.ai w {{appName}} obok {{veniceModels}} modeli Venice i topowych modeli mainstreamowych, więc jasno wskazujemy też zalety uncensored.ai.",
   },
   uai: {
@@ -56,9 +56,9 @@ export const translations: typeof enTranslations = {
   us: {
     title: "{{appName}}: UncensoredLM i {{modelCount}} modeli w jednym czacie",
     intro:
-      "Zachowaj UncensoredLM i dodaj modele abliterowane, czołowe modele mainstreamowe oraz narzędzia mediów w jednym saldzie.",
+      "Zachowaj UncensoredLM i dodaj modele abliterowane, czołowe modele mainstreamowe oraz narzędzia do obrazu, wideo i dźwięku z jednego salda.",
     models:
-      "Modele: {{uncensored}} modeli bez cenzury obok {{mainstream}} mainstreamowych i {{open}} otwartych. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, dzięki czemu przedstawia odmienne poglądy polityczne.",
+      "Modele: {{uncensored}} modeli bez cenzury obok {{mainstream}} mainstreamowych i {{open}} otwartych. {{ownModel}} jest trenowany na książkach i dokumentach zakazanych w mainstreamowym internecie, dlatego ma odmienne poglądy polityczne.",
     switch:
       "Przełączaj modele w trakcie rozmowy: zapytaj {{ownModel}}, a potem zweryfikuj kod lub fakty w Claude, GPT, Gemini albo abliterowanym modelu 1M.",
     media:

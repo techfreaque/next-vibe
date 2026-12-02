@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "{{count}} alternatív a {{appName}}, porovnaných podľa ich vlastných stránok s cenami, API a pravidlami súkromia.",
   },
   intro: {
-    lead: "uncensored.ai ponúka jeden priamy model (UncensoredLM) s 32K kontextom a fixný plán Pro. Ak potrebuješ aj abliterované modely na kód a analýzu, generovanie obrázkov či videa alebo štandardné multimodelové API, aplikácia s jedným modelom ti rýchlo prestane stačiť.",
+    lead: "uncensored.ai ponúka jeden model bez servítky (UncensoredLM) s 32K kontextom a fixný plán Pro. Ak potrebuješ aj abliterované modely na kód a analýzu, generovanie obrázkov či videa alebo štandardné multimodelové API, aplikácia s jedným modelom ti rýchlo prestane stačiť.",
     p2: "Tu sú reálne alternatívy overené priamo na stránkach poskytovateľov. Údaje konkurencie k {{date}}, uncensored.ai opätovne overené {{uaiDate}}. Plná otvorenosť: UncensoredLM prevádzkujeme cez API uncensored.ai priamo v {{appName}} popri {{veniceModels}} modeloch Venice a top mainstreamových modeloch, takže férovo uvádzame aj silné stránky uncensored.ai.",
   },
   uai: {
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     title: "Čo porovnať pred prechodom",
     intro: "Päť konkrétnych bodov rozhodne o najlepšej voľbe.",
     models:
-      "Modely: jeden vlastný model, alebo abliterované váhy a špičkové mainstreamové modely v jednom chate?",
+      "Modely: jeden vlastný model, alebo abliterované váhy a špičkové mainstreamové modely v jednom čete?",
     context:
       "Kontext: 32K tokenov stačí na krátke otázky, no romány, kód a dlhý roleplay vyžadujú 128K až 1M.",
     api: "API: fixná cena za požiadavku verzus účtovanie za tokeny a priama kompatibilita s OpenAI a Anthropic SDK.",
@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
   },
   us: {
     title:
-      "{{appName}}: UncensoredLM plus {{modelCount}} modelov v jednom chate",
+      "{{appName}}: UncensoredLM plus {{modelCount}} modelov v jednom čete",
     intro:
       "Nechaj si UncensoredLM a pridaj abliterované modely, špičkové mainstreamové AI a mediálne nástroje na jeden zostatok.",
     models:
@@ -67,7 +67,7 @@ export const translations: typeof enTranslations = {
     price:
       "Cena: {{guestCredits}} kreditov zadarmo mesačne bez účtu, {{freeCredits}} s bezplatným účtom, {{maxCredits}} s newsletterom. Plány od {{subPrice}} mesačne.",
     api: "API: OpenAI Chat Completions, Responses a Anthropic Messages na jednom kľúči, odomknuté pri každom pláne od {{apiSubPrice}} mesačne.",
-    weak: "Kde vyhráva uncensored.ai: ak denne intenzívne chatuješ výhradne s UncensoredLM, jeho paušálny plán Pro za {{proPrice}} a mobilná hlasová appka môžu vyjsť lacnejšie než platba za správu.",
+    weak: "Kde vyhráva uncensored.ai: ak denne intenzívne četuješ výhradne s UncensoredLM, jeho paušálny plán Pro za {{proPrice}} a mobilná hlasová appka môžu vyjsť lacnejšie než platba za správu.",
     versusLink: "{{appName}} vs. uncensored.ai: kompletné porovnanie",
     ownLink: "Pozri parametre a aktuálnu cenu {{ownModel}}",
     hubLink: "AI bez cenzúry: všetky modely s kontextom a cenou",
@@ -93,7 +93,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Skontroluj, kde sa ukladá história a ktorý server spracúva tvoje prompty.",
     uai: "uncensored.ai odstraňuje údaje účtu z požiadaviek na model a šifruje správy medzi používateľmi, no API vyžaduje účet a kredity.",
-    us: "Na {{appName}} zostávajú inkognito chaty lokálne v prehliadači bez registrácie. Vymazaním dát prehliadača zmiznú.",
+    us: "Na {{appName}} zostávajú inkognito čety lokálne v prehliadači bez registrácie. Vymazaním dát prehliadača zmiznú.",
     transit:
       "Každá hostovaná služba posiela prompt na server modelu. Iba lokálne nástroje ako LM Studio či Ollama udržia všetky tokeny v tvojom počítači.",
     callout:
@@ -107,7 +107,7 @@ export const translations: typeof enTranslations = {
     },
     sameModel: {
       q: "Môžem ďalej používať UncensoredLM na inej platforme?",
-      a: "Áno. {{appName}} ponúka {{ownModel}} priamo vedľa {{uncensored}} modelov bez cenzúry a {{mainstream}} mainstreamových modelov v jednom chate bez dvoch predplatných.",
+      a: "Áno. {{appName}} ponúka {{ownModel}} priamo vedľa {{uncensored}} modelov bez cenzúry a {{mainstream}} mainstreamových modelov v jednom čete bez dvoch predplatných.",
     },
     free: {
       q: "Ktorá alternatíva má lepší bezplatný prístup?",
@@ -119,11 +119,11 @@ export const translations: typeof enTranslations = {
     },
     media: {
       q: "Vedia alternatívy generovať obrázky alebo video?",
-      a: "Áno. {{appName}}, Venice aj NanoGPT pridávajú k chatu bez cenzúry generovanie obrázkov, videa a zvuku, zatiaľ čo uncensored.ai sa zameriava na text a hlasový režim.",
+      a: "Áno. {{appName}}, Venice aj NanoGPT pridávajú k četu bez cenzúry generovanie obrázkov, videa a zvuku, zatiaľ čo uncensored.ai sa zameriava na text a hlasový režim.",
     },
     private: {
       q: "Môžem si alternatívu vyskúšať bez registrácie?",
-      a: "Áno. Na {{appName}} spustíš inkognito chat okamžite s {{guestCredits}} kreditmi zadarmo a lokálnou históriou v prehliadači. LM Studio a Ollama bežia lokálne bez účtu.",
+      a: "Áno. Na {{appName}} spustíš inkognito čet okamžite s {{guestCredits}} kreditmi zadarmo a lokálnou históriou v prehliadači. LM Studio a Ollama bežia lokálne bez účtu.",
     },
     kindsLink: "Abliterované, ladené alebo vlastné dáta: tri typy modelov",
     apiLink: "API pre AI bez cenzúry: kompatibilné s OpenAI a Anthropic",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     title: "Nechaj si UncensoredLM. Odomkni aj všetky ostatné modely.",
     subtitle:
       "{{guestCredits}} kreditov zadarmo mesačne bez účtu. Vyskúšaj {{ownModel}}, abliterované modely aj špičkovú AI na jednej karte.",
-    start: "Spustiť inkognito chat",
+    start: "Spustiť inkognito čet",
     models: "Pozrieť modely bez cenzúry",
   },
 };

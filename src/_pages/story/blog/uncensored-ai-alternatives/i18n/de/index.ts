@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "{{count}} Alternativen und {{appName}} im Vergleich, geprüft anhand der eigenen Preis-, API- und Datenschutzseiten.",
   },
   intro: {
-    lead: "uncensored.ai bietet genau ein direktes Modell (UncensoredLM) mit 32K Kontext und einem festen Pro-Tarif. Wer zusätzlich abliterierte Reasoning-Modelle, Bild- und Videogenerierung oder eine Multi-Modell-API braucht, stößt schnell an Grenzen.",
+    lead: "uncensored.ai bietet genau ein Modell ohne Weichspüler (UncensoredLM) mit 32K Kontext und einem festen Pro-Tarif. Wer zusätzlich abliterierte Reasoning-Modelle, Bild- und Videogenerierung oder eine Multi-Modell-API braucht, stößt schnell an Grenzen.",
     p2: "Hier sind die echten Alternativen, direkt anhand ihrer eigenen Seiten geprüft. Wettbewerberdaten Stand {{date}}, uncensored.ai erneut geprüft am {{uaiDate}}. Transparenzhinweis: Wir binden UncensoredLM über die API von uncensored.ai direkt in {{appName}} ein, neben {{veniceModels}} Venice-Modellen und Mainstream-Spitzenmodellen, und benennen ehrlich auch die Stärken von uncensored.ai.",
   },
   uai: {
@@ -65,9 +65,9 @@ export const translations: typeof enTranslations = {
     media:
       "Medien inklusive: unzensierte Bildgenerierung, Videoclips, Sprachausgabe, Musik und Transkription aus demselben Credit-Guthaben.",
     price:
-      "Preis: {{guestCredits}} Gratis-Credits pro Monat ohne Konto, {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Pläne ab {{subPrice}} im Monat.",
-    api: "API: OpenAI Chat Completions, Responses und Anthropic Messages über einen Schlüssel, freigeschaltet ab jedem Tarif ab {{apiSubPrice}} im Monat.",
-    weak: "Wo uncensored.ai stärker ist: Wer täglich sehr viel ausschließlich mit UncensoredLM chattet, fährt mit dem festen {{proPrice}}-Pro-Tarif und der nativen Voice-App oft günstiger als pro Nachricht.",
+      "Preis: {{guestCredits}} Gratis-Credits pro Monat ohne Konto, {{freeCredits}} mit kostenlosem Konto, {{maxCredits}} mit Newsletter. Tarife ab {{subPrice}} im Monat.",
+    api: "API: OpenAI Chat Completions, Responses und Anthropic Messages über einen Schlüssel, freigeschaltet mit jedem Tarif, ab {{apiSubPrice}} im Monat.",
+    weak: "Wo uncensored.ai stärker ist: Wer täglich sehr viel ausschließlich mit UncensoredLM chattet, fährt mit dem festen {{proPrice}}-Pro-Tarif und der nativen Voice-App unter Umständen günstiger als mit Credits pro Nachricht.",
     versusLink: "{{appName}} vs. uncensored.ai: der komplette Einzelvergleich",
     ownLink: "{{ownModel}} Daten und Live-Preis ansehen",
     hubLink: "Unzensierte KI: alle unzensierten Modelle mit Kontext und Preis",

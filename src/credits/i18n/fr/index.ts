@@ -290,7 +290,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       content: "Statut des crédits gratuits",
       subnetLimit:
-        "Tu partages ce quota avec des comptes ou des visites associés. Les crédits que tu achètes restent sur ton compte.",
+        "Vous partagez ce quota avec des comptes ou des visites associés. Les crédits que vous achetez restent sur votre compte.",
     },
     success: {
       title: "Solde récupéré",

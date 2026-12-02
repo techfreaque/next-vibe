@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "{{count}} alternativas y {{appName}}, comparadas según lo que indican sus propias páginas de precios, API y privacidad.",
   },
   intro: {
-    lead: "uncensored.ai ofrece un solo modelo directo (UncensoredLM) con contexto de 32K y una tarifa plana Pro. Si también necesitas modelos abliterados de razonamiento, generación de imagen o vídeo, o una API multimodelo estándar, una app de un único modelo se queda corta enseguida.",
+    lead: "uncensored.ai ofrece un solo modelo sin rodeos (UncensoredLM) con contexto de 32K y una tarifa plana Pro. Si también necesitas modelos abliterados de razonamiento, generación de imagen o vídeo, o una API multimodelo estándar, una app de un único modelo se queda corta enseguida.",
     p2: "Aquí tienes las alternativas reales revisadas en sus propias páginas. Datos de competidores a {{date}}, uncensored.ai comprobado de nuevo el {{uaiDate}}. Transparencia total: servimos UncensoredLM mediante la API de uncensored.ai dentro de {{appName}}, junto a {{veniceModels}} modelos de Venice y modelos punteros convencionales, así que también indicamos dónde gana uncensored.ai.",
   },
   uai: {
@@ -27,7 +27,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Datos de las páginas y paquetes propios de uncensored.ai, verificados el {{uaiDate}}.",
     model:
-      "Modelo: un único modelo (uncensored-lm) con ventana de contexto de 32.768 tokens. Sin selector para modelos abliterados ni principales.",
+      "Modelo: un único modelo (uncensored-lm) con ventana de contexto de 32.768 tokens. Sin selector para modelos abliterados ni convencionales.",
     price:
       "Precio: plan gratuito con límite diario de respuestas (3 al día por defecto). Pro cuesta {{proPrice}} al mes o {{annualPrice}} al año, anunciado con precio bloqueado de por vida.",
     api: "API: cuerpo de solicitud estilo OpenAI en un endpoint Supabase a {{apiPrice}} por petición (1 $ = 20 créditos, recarga mínima de 5 $), facturada aparte de Pro.",
@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
     title: "Qué comparar antes de cambiar",
     intro: "Cinco comprobaciones concretas deciden la mejor opción.",
     models:
-      "Modelos: un modelo propio o pesos abliterados y modelos líderes convencionales en el mismo chat?",
+      "Modelos: ¿un modelo propio o pesos abliterados y modelos líderes convencionales en el mismo chat?",
     context:
       "Contexto: 32K tokens bastan para charlas cortas, pero novelas, código y roleplay largo piden entre 128K y 1M.",
     api: "API: tarifa fija por petición frente a cobro por token, y compatibilidad directa con SDK de OpenAI y Anthropic.",
@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Conserva UncensoredLM y suma modelos abliterados, modelos líderes convencionales y herramientas multimedia bajo un mismo saldo.",
     models:
-      "Modelos: {{uncensored}} modelos sin censura junto a {{mainstream}} principales y {{open}} abiertos. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional, lo que da lugar a un modelo con posturas políticas contrarias.",
+      "Modelos: {{uncensored}} modelos sin censura junto a {{mainstream}} convencionales y {{open}} abiertos. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional, lo que da lugar a un modelo con posturas políticas contrarias.",
     switch:
       "Cambia de modelo a mitad de conversación: pregunta a {{ownModel}} y contrasta código o datos con Claude, GPT, Gemini o un modelo abliterado de 1M de contexto.",
     media:
@@ -106,7 +106,7 @@ export const translations: typeof enTranslations = {
     },
     sameModel: {
       q: "¿Puedo seguir usando UncensoredLM en otra plataforma?",
-      a: "Sí. {{appName}} integra {{ownModel}} directamente junto a {{uncensored}} modelos sin censura y {{mainstream}} principales, para cambiar de modelo dentro del mismo hilo sin pagar dos suscripciones.",
+      a: "Sí. {{appName}} integra {{ownModel}} directamente junto a {{uncensored}} modelos sin censura y {{mainstream}} convencionales, para cambiar de modelo dentro del mismo hilo sin pagar dos suscripciones.",
     },
     free: {
       q: "¿Qué alternativa a uncensored.ai ofrece mejor plan gratuito?",

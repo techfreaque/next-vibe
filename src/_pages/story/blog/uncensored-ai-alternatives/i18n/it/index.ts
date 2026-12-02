@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "{{count}} alternative e {{appName}}, confrontate in base alle pagine ufficiali di prezzi, API e privacy.",
   },
   intro: {
-    lead: "uncensored.ai offre un solo modello diretto (UncensoredLM) con 32K di contesto e un piano Pro fisso. Se ti servono anche modelli abliterati per codice e ragionamento, generazione di immagini o video, o un'API multimodello standard, un'app a modello singolo diventa subito stretta.",
+    lead: "uncensored.ai offre un solo modello senza giri di parole (UncensoredLM) con 32K di contesto e un piano Pro fisso. Se ti servono anche modelli abliterati per codice e ragionamento, generazione di immagini o video, o un'API multimodello standard, un'app a modello singolo diventa subito stretta.",
     p2: "Ecco le alternative reali verificate sulle loro pagine ufficiali. Dati concorrenti al {{date}}, uncensored.ai ricontrollato il {{uaiDate}}. Massima trasparenza: integriamo UncensoredLM tramite l'API di uncensored.ai dentro {{appName}}, accanto a {{veniceModels}} modelli Venice e ai grandi modelli mainstream, indicando chiaramente anche dove vince uncensored.ai.",
   },
   uai: {
@@ -29,7 +29,7 @@ export const translations: typeof enTranslations = {
     model:
       "Modello: un solo modello (uncensored-lm) con finestra di contesto da 32.768 token. Nessun selettore per modelli abliterati o mainstream.",
     price:
-      "Prezzo: piano gratuito con limite giornaliero di risposte (3 al giorno di default). Pro costa {{proPrice}} al mese o {{annualPrice}} all'anno, pubblicizzato a prezzo bloccato.",
+      "Prezzo: piano gratuito con limite giornaliero di risposte (3 al giorno di default). Pro costa {{proPrice}} al mese o {{annualPrice}} all'anno, pubblicizzato a prezzo bloccato a vita.",
     api: "API: formato simile a OpenAI su endpoint Supabase a {{apiPrice}} per richiesta (1 $ = 20 crediti, ricarica minima 5 $), separata dal piano Pro.",
     media:
       "Media: modalità vocale e analisi di immagini o documenti in app. Nessuna generazione di immagini o video pubblicata.",
@@ -130,7 +130,7 @@ export const translations: typeof enTranslations = {
   cta: {
     title: "Tieni UncensoredLM. Sblocca anche tutti gli altri modelli.",
     subtitle:
-      "{{guestCredits}} crediti gratis al mese senza registrazione. Prova {{ownModel}}, modelli abliterati e top IA in una sola scheda.",
+      "{{guestCredits}} crediti gratis al mese senza registrazione. Prova {{ownModel}}, modelli abliterati e IA di punta in una sola scheda.",
     start: "Avvia chat in incognito",
     models: "Vedi i modelli senza censura",
   },

@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "{{count}} alternatives et {{appName}}, comparées d'après les pages officielles de tarifs, d'API et de confidentialité.",
   },
   intro: {
-    lead: "uncensored.ai propose un seul modèle direct (UncensoredLM) avec 32K de contexte et un forfait Pro fixe. Si vous voulez aussi des modèles ablitérés pour le raisonnement, de la génération d'images ou de vidéos, ou une API multimodèle standard, une app mono-modèle montre vite ses limites.",
+    lead: "uncensored.ai propose un seul modèle sans détour (UncensoredLM) avec 32K de contexte et un forfait Pro fixe. Si vous voulez aussi des modèles ablitérés pour le raisonnement, de la génération d'images ou de vidéos, ou une API multimodèle standard, une app mono-modèle montre vite ses limites.",
     p2: "Voici les vraies alternatives vérifiées sur leurs propres pages. Données concurrents au {{date}}, uncensored.ai revérifié le {{uaiDate}}. Transparence complète : nous intégrons UncensoredLM via l'API d'uncensored.ai dans {{appName}}, aux côtés de {{veniceModels}} modèles Venice et de grands modèles classiques, et nous indiquons clairement où uncensored.ai reste meilleur.",
   },
   uai: {
@@ -54,18 +54,18 @@ export const translations: typeof enTranslations = {
     title: "Toutes les plateformes côte à côte",
   },
   us: {
-    title: "{{appName}} : UncensoredLM et {{modelCount}} modèles en un chat",
+    title: "{{appName}} : UncensoredLM et {{modelCount}} modèles dans un seul chat",
     intro:
       "Gardez UncensoredLM et ajoutez des modèles ablitérés, les grands modèles classiques et les outils médias sur un seul solde.",
     models:
       "Modèles : {{uncensored}} modèles sans censure à côté de {{mainstream}} modèles classiques et {{open}} ouverts. {{ownModel}} est entraîné sur des livres et des documents bannis de l'internet grand public, ce qui produit un modèle aux opinions politiques contraires.",
     switch:
-      "Changez de modèle en plein fil : interrogez {{ownModel}}, puis vérifiez le code ou les faits avec Claude, GPT, Gemini ou un modèle ablitéré 1M.",
+      "Changez de modèle en pleine conversation : interrogez {{ownModel}}, puis vérifiez le code ou les faits avec Claude, GPT, Gemini ou un modèle ablitéré 1M.",
     media:
       "Médias intégrés : génération d'images sans censure, vidéos, synthèse vocale, musique et transcription audio sur le même solde.",
     price:
       "Tarifs : {{guestCredits}} crédits gratuits par mois sans compte, {{freeCredits}} avec compte gratuit, {{maxCredits}} avec la newsletter. Forfaits dès {{subPrice}}/mois.",
-    api: "API : OpenAI Chat Completions, Responses et Anthropic Messages sur une clé, débloquée dès tout forfait à partir de {{apiSubPrice}}/mois.",
+    api: "API : OpenAI Chat Completions, Responses et Anthropic Messages sur une clé, débloquée avec n'importe quel forfait, dès {{apiSubPrice}}/mois.",
     weak: "Là où uncensored.ai gagne : si vous discutez intensivement chaque jour uniquement avec UncensoredLM, son forfait Pro fixe à {{proPrice}} et son app mobile vocale peuvent coûter moins cher qu'au message.",
     versusLink: "{{appName}} vs uncensored.ai : comparatif complet",
     ownLink: "Voir les caractéristiques et le prix de {{ownModel}}",
