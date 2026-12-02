@@ -56292,6 +56292,7 @@
           "schemaType": "primitive"
         },
         "pagination": {
+          "schemaType": "object-optional",
           "type": "container",
           "title": "Pagination",
           "description": "Control result pagination",
@@ -56317,7 +56318,19 @@
                         "def": {
                           "type": "number",
                           "coerce": true,
-                          "checks": [{}]
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {}
+                          ]
                         },
                         "type": "number",
                         "isFinite": true
@@ -56349,7 +56362,20 @@
                         "def": {
                           "type": "number",
                           "coerce": true,
-                          "checks": [{}, {}]
+                          "checks": [
+                            {
+                              "def": {
+                                "type": "number",
+                                "check": "number_format",
+                                "abort": false,
+                                "format": "safeint"
+                              },
+                              "type": "number",
+                              "isFinite": true
+                            },
+                            {},
+                            {}
+                          ]
                         },
                         "type": "number",
                         "isFinite": true
@@ -56365,8 +56391,7 @@
               },
               "schemaType": "primitive"
             }
-          },
-          "schemaType": "object"
+          }
         },
         "sortBy": {
           "type": "form_field",
