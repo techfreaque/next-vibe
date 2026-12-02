@@ -10,7 +10,8 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 
-import { ChatModelId } from "../../models";
+import { ApiProvider } from "../../../models/models";
+import { ChatModelId, chatModelOptionsPool } from "../../models";
 import { AbortReason, StreamAbortError } from "../core/constants";
 import { ToolExecutionContextImpl } from "../core/stream";
 import { runCompactingLLM } from "./core";
@@ -19,6 +20,7 @@ it.each([
   { outcome: "compacting-deadline" },
   { outcome: "outer-stream" },
   { outcome: "length-finish" },
+  { outcome: "input-unaffordable" },
 ])(
   "attributes an empty compaction stream with $outcome",
   async ({ outcome }) => {
@@ -93,9 +95,27 @@ it.each([
     });
 
     try {
+      const modelConfig = chatModelOptionsPool.find(
+        (option) =>
+          option.id === ChatModelId.GLM_5_3_UNCENSORED &&
+          option.apiProvider === ApiProvider.OPENUNCENSORED,
+      );
+      if (!modelConfig) {
+        expect.unreachable("OpenUncensored's GLM route is required by the fixture");
+      }
       const result = await runCompactingLLM({
-        compactingMessages: [{ role: "user", content: "Summarize the fixture." }],
+        compactingMessages: [
+          {
+            role: "user",
+            content:
+              outcome === "input-unaffordable"
+                ? "fixture ".repeat(200_000)
+                : "Summarize the fixture.",
+          },
+        ],
         providerModel,
+        modelConfig,
+        remainingCredits: 15,
         model: ChatModelId.GLM_5_3_UNCENSORED,
         compactingMessageId: crypto.randomUUID(),
         threadId: crypto.randomUUID(),
@@ -109,6 +129,13 @@ it.each([
         ctx,
         logger,
       });
+
+      if (outcome === "input-unaffordable") {
+        expect(result).toEqual({ status: "input-unaffordable" });
+        expect(providerModel.doStreamCalls).toHaveLength(0);
+        expect(emitDone).not.toHaveBeenCalled();
+        return;
+      }
 
       if (outcome === "length-finish") {
         expect(result).toMatchObject({

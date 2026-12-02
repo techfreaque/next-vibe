@@ -408,6 +408,8 @@ async function performMidStreamCompacting(
     stepMessages,
     ctx,
     ...state.p.midStreamCompactingParams,
+    modelConfig,
+    remainingCredits: remaining,
     abortSignal: streamAbortController.signal,
     streamAbortController,
     logger,

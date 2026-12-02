@@ -15,7 +15,7 @@ import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessage } from "../../../chat/db";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
-import type { ChatModelId } from "../../models";
+import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
 import { toAiSdkMessages } from "../context/convert";
 import type { ToolExecutionContextImpl } from "../core/stream";
@@ -41,6 +41,8 @@ export class CompactingHandler {
     userId: string | undefined;
     user: JwtPayloadType;
     model: ChatModelId;
+    modelConfig: ChatModelOption;
+    creditBalance: number;
     skill: string | null;
     providerModel: Parameters<typeof streamText>[0]["model"];
     abortSignal: AbortSignal;
@@ -197,6 +199,8 @@ export class CompactingHandler {
     const outcome = await runCompactingLLM({
       compactingMessages,
       providerModel,
+      modelConfig: params.modelConfig,
+      remainingCredits: params.creditBalance - ctx.dbWriter.totalCreditsDeducted,
       model,
       compactingMessageId,
       threadId,
@@ -208,6 +212,18 @@ export class CompactingHandler {
     });
 
     switch (outcome.status) {
+      case "input-unaffordable": {
+        const message = t("errors.insufficientCredits");
+        await ctx.dbWriter.emitCompactingFailed({
+          messageId: compactingMessageId,
+          errorMessage: message,
+        });
+        ctx.dbWriter.emitError(
+          fail({ message, errorType: ErrorResponseTypes.PAYMENT_REQUIRED }),
+          ctx.lastParentId,
+        );
+        return { success: false, compactingMessageId };
+      }
       case "empty": {
         // Empty summary is worse than no compacting — it would erase context.
         // Treat it as a failure so the stream stops rather than continuing with

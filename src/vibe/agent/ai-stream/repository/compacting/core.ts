@@ -23,7 +23,7 @@ import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
 } from "../../../shared/provider-job-id";
-import { type ChatModelId, getChatModelById } from "../../models";
+import type { ChatModelId, ChatModelOption } from "../../models";
 import {
   type OpenUncensoredCharge,
   takeOpenUncensoredCharge,
@@ -32,7 +32,9 @@ import {
   type InlineThinkEvent,
   InlineThinkSplitter,
 } from "../core/inline-think-splitter";
+import { worstCaseInputCredits } from "../core/input-cost-gate";
 import type { ToolExecutionContextImpl } from "../core/stream";
+import { estimateInputTokens } from "../core/token-estimator";
 import { readCacheUsage, TokenAccumulator } from "../loop/token-accumulator";
 
 /**
@@ -87,6 +89,7 @@ type CompactingInterruption =
  */
 export type CompactingLLMOutcome =
   | { status: "done"; compactedSummary: string }
+  | { status: "input-unaffordable" }
   | {
       status: "no-finish";
       compactedSummary: string;
@@ -130,6 +133,8 @@ export type CompactingLLMOutcome =
 export async function runCompactingLLM(params: {
   compactingMessages: ModelMessage[];
   providerModel: Parameters<typeof streamText>[0]["model"];
+  modelConfig: ChatModelOption;
+  remainingCredits: number;
   model: ChatModelId;
   compactingMessageId: string;
   threadId: string;
@@ -143,6 +148,7 @@ export async function runCompactingLLM(params: {
   const {
     compactingMessages,
     providerModel,
+    modelConfig,
     model,
     compactingMessageId,
     threadId,
@@ -150,9 +156,27 @@ export async function runCompactingLLM(params: {
     user,
     abortSignal,
     ctx,
+    logger,
   } = params;
 
-  const modelConfig = getChatModelById(model);
+  const estimatedInputTokens = estimateInputTokens(
+    compactingMessages,
+    "",
+    undefined,
+  );
+  const inputCredits = worstCaseInputCredits(modelConfig, estimatedInputTokens);
+  if (inputCredits > Math.max(0, params.remainingCredits)) {
+    logger.warn("[Compacting] Input exceeds available credits before inference", {
+      model,
+      apiProvider: modelConfig.apiProvider,
+      providerModel: modelConfig.providerModel,
+      inputTokens: estimatedInputTokens,
+      inputCredits,
+      remainingCredits: params.remainingCredits,
+    });
+    return { status: "input-unaffordable" };
+  }
+
   const temperatureParam =
     modelConfig?.features.supportsTemperature !== false
       ? { temperature: 0.3 }

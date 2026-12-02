@@ -1745,6 +1745,8 @@ export class AiStreamRepository {
               userId,
               user,
               model: data.model,
+              modelConfig,
+              creditBalance,
               skill: data.skill,
               providerModel: provider.chat(modelConfig.providerModel),
               abortSignal: streamAbortController.signal,

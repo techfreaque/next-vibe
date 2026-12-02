@@ -16,7 +16,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { v4 as uuidv4 } from "uuid";
 
-import { type ChatModelId, getChatModelById } from "../../models";
+import type { ChatModelId, ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
 import { AbortReason, StreamAbortError } from "../core/constants";
 import type { ToolExecutionContextImpl } from "../core/stream";
@@ -48,6 +48,8 @@ export class MidStreamCompactingHandler {
     stepMessages: ModelMessage[];
     ctx: ToolExecutionContextImpl;
     model: ChatModelId;
+    modelConfig: ChatModelOption;
+    remainingCredits: number;
     skill: string;
     threadId: string;
     isIncognito: boolean;
@@ -66,6 +68,7 @@ export class MidStreamCompactingHandler {
       stepMessages,
       ctx,
       model,
+      modelConfig,
       skill,
       threadId,
       userId,
@@ -202,6 +205,8 @@ export class MidStreamCompactingHandler {
     const outcome = await runCompactingLLM({
       compactingMessages,
       providerModel,
+      modelConfig,
+      remainingCredits: params.remainingCredits,
       model,
       compactingMessageId,
       threadId,
@@ -211,6 +216,14 @@ export class MidStreamCompactingHandler {
       ctx,
       logger,
     });
+
+    if (outcome.status === "input-unaffordable") {
+      await ctx.dbWriter.emitCompactingFailed({
+        messageId: compactingMessageId,
+        errorMessage: t("errors.insufficientCredits"),
+      });
+      return null;
+    }
 
     // Empty summary is worse than no compacting — it would erase context.
     if (outcome.status === "empty") {
@@ -308,7 +321,6 @@ export class MidStreamCompactingHandler {
         return null;
       }
 
-      const modelConfig = getChatModelById(model);
       const upstreamError = APICallError.isInstance(errorObj) ? errorObj : null;
       logger.error("[MidStreamCompacting] Compacting failed", errorObj, {
         model,
