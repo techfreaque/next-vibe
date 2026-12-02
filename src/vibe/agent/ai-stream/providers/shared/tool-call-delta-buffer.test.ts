@@ -501,6 +501,47 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
     expect(textAfterMarker).toBe("Full answer.");
   });
 
+  it("releases the upstream body after [DONE] without reading the socket again", async () => {
+    const warn = mock<typeof logger.warn>(() => undefined);
+    const pull = mock((controller: ReadableStreamDefaultController<Uint8Array>) => {
+      controller.error(new DOMException("Connection closed", "AbortError"));
+    });
+    const cancel = mock(() => undefined);
+    const body = new ReadableStream<Uint8Array>(
+      {
+        start(controller): void {
+          controller.enqueue(
+            encoder.encode(
+              toolDelta(0, '{"toolName":"rename-thread"}', {
+                id: "call_1",
+                name: "execute-tool",
+              }) + finish("tool_calls"),
+            ),
+          );
+        },
+        pull,
+        cancel,
+      },
+      { highWaterMark: 0 },
+    );
+    const result = await withBufferedToolCalls(
+      new Response(body, {
+        headers: { "content-type": "text/event-stream" },
+      }),
+      {
+        provider: "OpenUncensored",
+        logger: { ...logger, warn },
+      },
+    ).text();
+    expect(result).toContain("rename-thread");
+    expect(result).toContain('"total_tokens":15');
+    expect(result.endsWith("data: [DONE]\n\n")).toBe(true);
+    expect(pull).not.toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(body.locked).toBe(false);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it.each([
     [AbortReason.USER_CANCELLED, true],
     [AbortReason.PROVIDER_STALL_TIMEOUT, false],
@@ -580,7 +621,6 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
             cancelSource: userCancelled ? "cancel-request" : null,
             parsedEvents: 1,
             finishBoundary: null,
-            sawDone: false,
             lastEventAgeMs: expect.any(Number),
           },
         }),

@@ -378,6 +378,7 @@ async function* readSseEvents(
     }
   } finally {
     reader.cancel().catch(() => undefined);
+    reader.releaseLock();
   }
 }
 
@@ -453,13 +454,11 @@ function newReadProgress(): {
   lastEventAt: number | null;
   parsedEvents: number;
   finishBoundary: ReturnType<typeof finishBoundary> | null;
-  sawDone: boolean;
 } {
   return {
     lastEventAt: null,
     parsedEvents: 0,
     finishBoundary: null,
-    sawDone: false,
   };
 }
 
@@ -698,7 +697,6 @@ async function* transformEvents(
               cancelSource: abort?.cancelSource ?? null,
               parsedEvents: readProgress.parsedEvents,
               finishBoundary: readProgress.finishBoundary,
-              sawDone: readProgress.sawDone,
               lastEventAgeMs:
                 readProgress.lastEventAt === null
                   ? null
@@ -756,10 +754,11 @@ async function* transformEvents(
       const event = parseEvent(next.value);
       readProgress.lastEventAt = performance.now();
       if (event.done) {
-        readProgress.sawDone = true;
         yield* flush("done");
         yield event.raw;
-        continue;
+        // [DONE] closes the completion. Reading again ties delivery to the
+        // lifetime of the transport after the provider finished the turn.
+        return;
       }
       const chunk = event.chunk;
       if (!chunk) {
