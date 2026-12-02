@@ -50,10 +50,15 @@ import type {
   WsSubscribedFrame,
   WsWireMessage,
 } from "../core/types";
-import { parseWsClientFrame } from "../core/types";
+import {
+  parseWsClientFrame,
+  WS_BROWSER_HEARTBEAT_FRAME,
+  WS_BROWSER_HEARTBEAT_PARAM,
+} from "../core/types";
 import {
   classifyWsDrop,
   DEVICE_SUSPEND_MIN_MS,
+  WS_BROWSER_HEARTBEAT_STALE_CODE,
   WS_SERVICE_RESTART_CODE,
 } from "./drop-cause";
 
@@ -160,11 +165,15 @@ const STREAM_ACTIVITY_WINDOW_MS = 10 * 60_000;
  * drops were indistinguishable from a real mid-session cut ("silent-drop").
  */
 const LIVENESS_TICK_MS = 5_000;
+/** The hub pings every 20s. Allow three missed replies and scheduling slack. */
+const BROWSER_HEARTBEAT_DEADLINE_MS = 65_000;
+const BROWSER_HEARTBEAT_STALE_REASON = "browser-heartbeat-silent";
 const BACKGROUND_PARK_CLOSE_CODE = 1000;
 const BACKGROUND_PARK_CLOSE_REASON = "background-park";
 
 // Shared connection state
 let sharedWs: WebSocket | null = null;
+let checkSocketHeartbeat: ((now: number) => void) | null = null;
 let pendingHandshake: {
   requestId: string;
   startedAt: number;
@@ -242,6 +251,7 @@ interface DropInfo {
   handshakeContext: ReturnType<typeof readHandshakeContext> & {
     /** Visible, online time before a parked socket's first upgrade failed. */
     wakeVisibleMs: number | null;
+    browserHeartbeatAgeMs: number | null;
   };
   socketErrorPhase: "handshake" | "connected" | null;
   lastValidFrame:
@@ -620,6 +630,16 @@ function livenessTick(): void {
     lastDeviceResumeAt = now;
   }
   lastLivenessTickAt = now;
+  // Let queued frames reach a tab that just resumed before replacing a
+  // socket on the basis of its last observed heartbeat.
+  const resumedAt = Math.max(
+    lastVisibilityChangeAt ?? 0,
+    lastNetworkChangeAt ?? 0,
+    lastDeviceResumeAt ?? 0,
+  );
+  if (isTabVisible() && isOnline() && now - resumedAt >= LIVENESS_TICK_MS) {
+    checkSocketHeartbeat?.(now);
+  }
 }
 
 function ensureLivenessTimer(): void {
@@ -678,6 +698,7 @@ function scheduleBackgroundPark(): void {
     return;
   }
   sharedWs = null;
+  checkSocketHeartbeat = null;
   pendingHandshake = null;
   refreshHandshakeDeadline();
   openedAt = null;
@@ -815,7 +836,7 @@ function connect(logger: EndpointLogger): void {
     pendingDrop?.plannedRestart || pendingDrop?.code === WS_SERVICE_RESTART_CODE
       ? "&restart=1"
       : "";
-  const url = `${protocol}//${getCurrentHost()}/ws?requestId=${requestId}&rf=1${retry}${restart}`;
+  const url = `${protocol}//${getCurrentHost()}/ws?requestId=${requestId}&rf=1&${WS_BROWSER_HEARTBEAT_PARAM}=1${retry}${restart}`;
 
   lastLogger = logger;
   ensureLivenessTimer();
@@ -833,6 +854,7 @@ function connect(logger: EndpointLogger): void {
   let socketErrorPhase: DropInfo["socketErrorPhase"] = null;
   let lastValidFrame: DropInfo["lastValidFrame"] = null;
   let serverRestartNotice: { reason: string } | null = null;
+  let lastBrowserHeartbeatAt: number | null = null;
   sharedWs = ws;
   pendingHandshake = {
     requestId,
@@ -854,6 +876,12 @@ function connect(logger: EndpointLogger): void {
   const handleMessage = (event: MessageEvent): void => {
     if (sharedWs !== ws) {
       return; // a replaced socket (identity change) - its frames are stale
+    }
+    if (event.data === WS_BROWSER_HEARTBEAT_FRAME) {
+      // Heartbeats prove the tunnel is alive. They do not keep an idle
+      // background tab subscribed.
+      lastBrowserHeartbeatAt = Date.now();
+      return;
     }
     lastFrameAt = Date.now();
     if (typeof event.data !== "string") {
@@ -885,13 +913,16 @@ function connect(logger: EndpointLogger): void {
     }
   };
 
-  const handleClose = (event: CloseEvent): void => {
+  const handleClose = (
+    event: Pick<CloseEvent, "code" | "reason" | "wasClean">,
+  ): void => {
     if (sharedWs !== ws) {
       return; // replaced on purpose (identity change); the new socket owns state
     }
     const handshake = pendingHandshake;
     const timedOut = handshake?.timedOut ?? false;
     sharedWs = null;
+    checkSocketHeartbeat = null;
     pendingHandshake = null;
     refreshHandshakeDeadline();
     const closedAt = Date.now();
@@ -974,6 +1005,10 @@ function connect(logger: EndpointLogger): void {
           ...handshakeContext,
           // noticeableDownMs starts at the close. This measures the visible
           // wait for the first wake upgrade before that close was delivered.
+          browserHeartbeatAgeMs:
+            lastBrowserHeartbeatAt === null
+              ? null
+              : closedAt - lastBrowserHeartbeatAt,
           wakeVisibleMs: handshake?.resumedFromBackgroundPark
             ? currentWakeVisibleMs(handshake, closedAt)
             : null,
@@ -1066,6 +1101,24 @@ function connect(logger: EndpointLogger): void {
         : Math.min(1000 * Math.pow(2, reconnectAttempts), 30000);
     reconnectAttempts++;
     scheduleReconnect(logger, delay);
+  };
+
+  checkSocketHeartbeat = (now): void => {
+    if (
+      sharedWs !== ws ||
+      ws.readyState !== WS_OPEN ||
+      channels.size === 0 ||
+      lastBrowserHeartbeatAt === null ||
+      now - Math.max(lastBrowserHeartbeatAt, lastFrameAt ?? 0) <
+        BROWSER_HEARTBEAT_DEADLINE_MS
+    ) {
+      return;
+    }
+    // A broken tunnel can withhold the native close event too. Reuse outage
+    // handling immediately so the replacement resubscribes from its cursor.
+    const code = WS_BROWSER_HEARTBEAT_STALE_CODE;
+    handleClose({ code, reason: BROWSER_HEARTBEAT_STALE_REASON, wasClean: false });
+    ws.close(code, BROWSER_HEARTBEAT_STALE_REASON);
   };
 
   ws.addEventListener("open", () => {
@@ -1166,6 +1219,7 @@ if (typeof document !== "undefined") {
     // opens a fresh socket and replays gaps from the existing channel cursors.
     const socket = sharedWs;
     sharedWs = null;
+    checkSocketHeartbeat = null;
     pendingHandshake = null;
     refreshHandshakeDeadline();
     openedAt = null;
@@ -1408,6 +1462,7 @@ export function reconnectForIdentityChange(logger: EndpointLogger): void {
     return;
   }
   sharedWs = null;
+  checkSocketHeartbeat = null;
   pendingHandshake = null;
   refreshHandshakeDeadline();
   openedAt = null;

@@ -52,7 +52,12 @@ import type {
   WsGuestIdentityChangedFrame,
   WsWireMessage,
 } from "../core/types";
-import { parseWsClientMessage, WS_SELF_HUB_PARAM } from "../core/types";
+import {
+  parseWsClientMessage,
+  WS_BROWSER_HEARTBEAT_FRAME,
+  WS_BROWSER_HEARTBEAT_PARAM,
+  WS_SELF_HUB_PARAM,
+} from "../core/types";
 import {
   recordWsBroadcast,
   recordWsBroadcastPost,
@@ -837,6 +842,9 @@ export function startWebSocketServer(
             requestId,
             selfHub: selfHub || undefined,
             restartFrame: url.searchParams.get("rf") === "1" || undefined,
+            browserHeartbeat:
+              browserHandshake &&
+              url.searchParams.get(WS_BROWSER_HEARTBEAT_PARAM) === "1",
             browserHandshake,
             securityIp,
             userAgent: req.headers.get("user-agent") ?? undefined,
@@ -906,6 +914,9 @@ export function startWebSocketServer(
         ws.data.lastPongAt = ws.data.lastInboundAt;
         ws.data.lastInboundFrame = "pong";
         ws.data.pongCount++;
+        if (ws.data.browserHeartbeat) {
+          ws.send(WS_BROWSER_HEARTBEAT_FRAME);
+        }
       },
       ping(ws): void {
         ws.data.lastInboundAt = Date.now();
@@ -942,6 +953,11 @@ export function startWebSocketServer(
         if (isWebSocketDrainActive() && ws.data.selfHub !== true) {
           ws.close(WS_SERVER_RESTART_CODE, WS_SERVER_DRAIN_REASON);
           return;
+        }
+        // Acknowledge support before the first protocol ping so the browser
+        // can detect a tunnel that never carries any pong back to this hub.
+        if (ws.data.browserHeartbeat) {
+          ws.send(WS_BROWSER_HEARTBEAT_FRAME);
         }
         const initialChannels = [...ws.data.channels];
         // Clear first since subscribeToChannel() re-adds them

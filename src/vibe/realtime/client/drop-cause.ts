@@ -8,6 +8,9 @@
 /** Close code our server sends when it drains for a deploy or restart. */
 export const WS_SERVICE_RESTART_CODE = 1012;
 
+/** The browser replaced a socket whose negotiated heartbeat went silent. */
+export const WS_BROWSER_HEARTBEAT_STALE_CODE = 4004;
+
 /** A reconnect timer firing this late means the tab or device was suspended. */
 const SUSPENDED_TIMER_OVERRUN_MS = 10_000;
 /** A close this soon after a network change is attributed to the change. */
@@ -26,6 +29,7 @@ const DEVICE_RESUME_WINDOW_MS = 15_000;
 export type WsDropCause =
   | "server-restart"
   | "heartbeat-timeout"
+  | "heartbeat-silent"
   | "resume-handshake-timeout"
   | "resume-handshake-failed"
   | "handshake-timeout"
@@ -69,6 +73,9 @@ export function classifyWsDrop(drop: WsDropEvidence): WsDropCause {
   // browser can receive that frame even if the closing handshake fails.
   if (drop.code === 4002) {
     return "heartbeat-timeout";
+  }
+  if (drop.code === WS_BROWSER_HEARTBEAT_STALE_CODE) {
+    return "heartbeat-silent";
   }
   if (drop.connectedForMs === null) {
     if (drop.resumedFromBackgroundPark) {

@@ -337,6 +337,48 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         },
       },
     });
+    // Older servers ignore the heartbeat flag and keep ordinary behavior.
+    expect(new URL(foregroundRetry?.url ?? "").searchParams.get("hb")).toBe("1");
+    jest.advanceTimersByTime(75_000);
+    expect(foregroundRetry?.closeRequest).toBeNull();
+
+    // A negotiated heartbeat lets the browser replace a ghost socket even
+    // when the proxy never delivers the peer's close. Replay still uses the
+    // prior cursor, and a delayed close cannot disturb the replacement.
+    foregroundRetry?.frame('{"type":"heartbeat"}');
+    jest.advanceTimersByTime(60_000);
+    expect(foregroundRetry?.closeRequest).toBeNull();
+    foregroundRetry?.frame('{"type":"heartbeat"}');
+    jest.advanceTimersByTime(71_000);
+    expect(foregroundRetry?.closeRequest).toEqual({
+      code: 4004,
+      reason: "browser-heartbeat-silent",
+    });
+    const afterSilentSocket = WrappedSocket.sockets.at(-1);
+    expect(afterSilentSocket).not.toBe(foregroundRetry);
+    foregroundRetry?.drop(1006, "");
+    afterSilentSocket?.open();
+    expect(afterSilentSocket?.sent).toContain(
+      JSON.stringify({
+        type: "subscribe",
+        channel: "idle",
+        locale: "en-US",
+        replay: true,
+        since: 20,
+      }),
+    );
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection lost",
+      context: { dropCause: "heartbeat-silent", recovered: true },
+    });
+
+    afterSilentSocket?.frame('{"type":"heartbeat"}');
+    hide();
+    jest.advanceTimersByTime(3_000);
+    expect(afterSilentSocket?.closeRequest).toEqual({
+      code: 1000,
+      reason: "background-park",
+    });
   } finally {
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {

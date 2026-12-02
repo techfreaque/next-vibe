@@ -96,6 +96,10 @@ type WsWireFrame = WsWireMessage | WsWireBatch;
 /** Query flag a server process sets on its own loopback hub socket. */
 export const WS_SELF_HUB_PARAM = "selfHub";
 
+/** Opt-in text heartbeat for browsers that cannot observe protocol pings. */
+export const WS_BROWSER_HEARTBEAT_PARAM = "hb";
+export const WS_BROWSER_HEARTBEAT_FRAME = '{"type":"heartbeat"}';
+
 export function parseWsFrame(raw: string): WsWireFrame | null {
   try {
     const frame = JSON.parse(raw) as WsWireFrame;
@@ -350,6 +354,8 @@ export interface WsConnectionData {
    * ever sent to opted-in sockets.
    */
   restartFrame?: boolean;
+  /** Browser understands the opted-in text heartbeat. */
+  browserHeartbeat?: boolean;
   /** User-Agent of the upgrade request (deploy-drain diagnostics only). */
   userAgent?: string;
   /**
