@@ -68,8 +68,17 @@ export const translations: typeof enTranslations = {
       scraperUnavailable:
         "Nie udało się pobrać strony. Spróbuj później lub skorzystaj z innego źródła.",
       target: {
-        badRequest:
-          "Witryna odrzuciła żądanie (HTTP 400). Sprawdź link i jego parametry.",
+        httpStatus:
+          "Witryna zwróciła kod HTTP {{status}}. Spróbuj ponownie później lub wybierz inne źródło.",
+        network: {
+          timeout:
+            "Witryna nie odpowiedziała na czas. Spróbuj ponownie później lub wybierz inne źródło.",
+          dns: "Nie udało się rozpoznać adresu witryny. Sprawdź link lub wybierz inne źródło.",
+          tls: "Nie udało się połączyć bezpiecznie z witryną. Sprawdź link lub wybierz inne źródło.",
+          reset:
+            "Połączenie z witryną zostało przerwane. Spróbuj ponownie później lub wybierz inne źródło.",
+        },
+        badRequest: "Witryna odrzuciła żądanie (HTTP 400). Sprawdź link i jego parametry.",
         authenticationRequired:
           "Witryna wymaga zalogowania (HTTP 401). Użyj publicznego linku do treści.",
         accessDenied:

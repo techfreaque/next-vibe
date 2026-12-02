@@ -71,6 +71,16 @@ export const translations: typeof enTranslations = {
       scraperUnavailable:
         "El servicio de consulta no pudo cargar esta página. Inténtalo más tarde o usa otra fuente.",
       target: {
+        httpStatus:
+          "El sitio respondió con HTTP {{status}}. Vuelve a intentarlo más tarde o usa otra fuente.",
+        network: {
+          timeout:
+            "El sitio tardó demasiado en responder. Vuelve a intentarlo más tarde o usa otra fuente.",
+          dns: "No se pudo resolver la dirección del sitio. Revisa el enlace o usa otra fuente.",
+          tls: "No se pudo establecer una conexión segura con el sitio. Revisa el enlace o usa otra fuente.",
+          reset:
+            "Se interrumpió la conexión con el sitio. Vuelve a intentarlo más tarde o usa otra fuente.",
+        },
         badRequest:
           "El sitio rechazó la solicitud (HTTP 400). Comprueba el enlace y sus parámetros.",
         authenticationRequired:

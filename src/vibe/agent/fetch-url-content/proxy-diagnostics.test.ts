@@ -704,12 +704,12 @@ describe("Scrappey proxy failures", () => {
 
   it.each([
     { statusCode: 404, detail: "could not find this page" },
-    { statusCode: 500, detail: "Try again later or use another source" },
-    { statusCode: 503, detail: "Try again later or use another source" },
-    { statusCode: 502, detail: "Try again later or use another source" },
-    { statusCode: 504, detail: "Try again later or use another source" },
-    { statusCode: 451, detail: "Try again later or use another source" },
-    { statusCode: 565, detail: "Try again later or use another source" },
+    { statusCode: 500, detail: "Try another source or retry later" },
+    { statusCode: 503, detail: "Try another source or retry later" },
+    { statusCode: 502, detail: "Try another source or retry later" },
+    { statusCode: 504, detail: "Try another source or retry later" },
+    { statusCode: 451, detail: "Try another source or retry later" },
+    { statusCode: 565, detail: "Try another source or retry later" },
     { statusCode: 522, detail: "timed out" },
   ])(
     "returns a verified fallback $statusCode and still reports the browser timeout",
@@ -741,7 +741,7 @@ describe("Scrappey proxy failures", () => {
         fetchUrl(url, fixture),
       );
       const logger = createEndpointLogger(false, "en-US");
-      const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+      const info = spyOn(logger, "info").mockImplementation(() => undefined);
       const { t } = scopedTranslation.scopedT("en-US");
       const url = `https://example.test/${crypto.randomUUID()}`;
       try {
@@ -762,8 +762,8 @@ describe("Scrappey proxy failures", () => {
             message: expect.stringContaining(detail),
           },
         });
-        expect(warn).toHaveBeenCalledWith(
-          "Fetch URL error",
+        expect(info).toHaveBeenCalledWith(
+          "[Fetch URL] Site returned a refusal",
           expect.objectContaining({
             phases: [
               expect.objectContaining({
@@ -778,7 +778,7 @@ describe("Scrappey proxy failures", () => {
           }),
         );
       } finally {
-        warn.mockRestore();
+        info.mockRestore();
         scrape.mockRestore();
         agentEnv.SCRAPPEY_API_KEY = apiKey;
       }
@@ -789,86 +789,80 @@ describe("Scrappey proxy failures", () => {
     { fallback: "timeout", expectedStatus: 503 },
     { fallback: "proxy-outage", expectedStatus: 503 },
     { fallback: "scraper-quota", expectedStatus: undefined },
-  ])("retains a verified browser response when fallback ends in $fallback", async ({
-    fallback,
-    expectedStatus,
-  }) => {
-    const apiKey = agentEnv.SCRAPPEY_API_KEY;
-    agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
-    const service = FetchUrlContentRepository.getFetchUrlService();
-    const fetchUrl = service.fetchUrl.bind(service);
-    let attempts = 0;
-    const fixture: typeof fetch = Object.assign(
-      async () => {
-        if (++attempts === 1) {
-          return Response.json({
-            data: "success",
-            solution: { verified: true, statusCode: 503 },
+  ])(
+    "retains a verified browser response when fallback ends in $fallback",
+    async ({ fallback, expectedStatus }) => {
+      const apiKey = agentEnv.SCRAPPEY_API_KEY;
+      agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+      const service = FetchUrlContentRepository.getFetchUrlService();
+      const fetchUrl = service.fetchUrl.bind(service);
+      let attempts = 0;
+      const fixture: typeof fetch = Object.assign(
+        async () => {
+          if (++attempts === 1) {
+            return Response.json({
+              data: "success",
+              solution: { verified: true, statusCode: 503 },
+            });
+          }
+          if (fallback === "timeout") {
+            return Promise.reject(new DOMException("Fixture deadline", "TimeoutError"));
+          }
+          return Response.json(
+            { data: "error", error: "CODE-0031" },
+            { status: fallback === "proxy-outage" ? 500 : 429 },
+          );
+        },
+        { preconnect: fetch.preconnect },
+      );
+      const scrape = spyOn(service, "fetchUrl").mockImplementation((url) => fetchUrl(url, fixture));
+      const logger = createEndpointLogger(false, "en-US");
+      const report = spyOn(logger, "error").mockImplementation(() => undefined);
+      const { t } = scopedTranslation.scopedT("en-US");
+      try {
+        const result = await FetchUrlContentRepository.fetchUrl(
+          `https://example.test/${crypto.randomUUID()}`,
+          undefined,
+          logger,
+          t,
+          rootlessToolExecutionContext(),
+        );
+        if (expectedStatus === undefined) {
+          expect(result).toMatchObject({
+            success: false,
+            errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+          });
+        } else {
+          expect(result).toMatchObject({
+            success: true,
+            isErrorResponse: true,
+            data: { statusCode: expectedStatus, content: "" },
           });
         }
-        if (fallback === "timeout") {
-          return Promise.reject(
-            new DOMException("Fixture deadline", "TimeoutError"),
-          );
-        }
-        return Response.json(
-          { data: "error", error: "CODE-0031" },
-          { status: fallback === "proxy-outage" ? 500 : 429 },
+        expect(attempts).toBe(2);
+        expect(report).toHaveBeenCalledWith(
+          "Fetch URL error",
+          expect.objectContaining({
+            phases: [
+              expect.objectContaining({
+                mode: "browser",
+                solutionVerified: true,
+                targetStatusCode: 503,
+              }),
+              expect.objectContaining({
+                mode: "request",
+                failureStage: fallback === "timeout" ? "proxy-headers" : "proxy-status",
+              }),
+            ],
+          }),
         );
-      },
-      { preconnect: fetch.preconnect },
-    );
-    const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
-      fetchUrl(url, fixture),
-    );
-    const logger = createEndpointLogger(false, "en-US");
-    const level = fallback === "timeout" ? "warn" : "error";
-    const report = spyOn(logger, level).mockImplementation(() => undefined);
-    const { t } = scopedTranslation.scopedT("en-US");
-    try {
-      const result = await FetchUrlContentRepository.fetchUrl(
-        `https://example.test/${crypto.randomUUID()}`,
-        undefined,
-        logger,
-        t,
-        rootlessToolExecutionContext(),
-      );
-      if (expectedStatus === undefined) {
-        expect(result).toMatchObject({
-          success: false,
-          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
-        });
-      } else {
-        expect(result).toMatchObject({
-          success: true,
-          isErrorResponse: true,
-          data: { statusCode: expectedStatus, content: "" },
-        });
+      } finally {
+        report.mockRestore();
+        scrape.mockRestore();
+        agentEnv.SCRAPPEY_API_KEY = apiKey;
       }
-      expect(attempts).toBe(2);
-      expect(report).toHaveBeenCalledWith(
-        "Fetch URL error",
-        expect.objectContaining({
-          phases: [
-            expect.objectContaining({
-              mode: "browser",
-              solutionVerified: true,
-              targetStatusCode: 503,
-            }),
-            expect.objectContaining({
-              mode: "request",
-              failureStage:
-                fallback === "timeout" ? "proxy-headers" : "proxy-status",
-            }),
-          ],
-        }),
-      );
-    } finally {
-      report.mockRestore();
-      scrape.mockRestore();
-      agentEnv.SCRAPPEY_API_KEY = apiKey;
-    }
-  });
+    },
+  );
 
   it("shows a scraper outage after both modes fail and keeps the proxy details in the log", async () => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
@@ -938,6 +932,81 @@ describe("Scrappey proxy failures", () => {
     }
   });
 
+  it.each([
+    ["Target host DNS lookup failed: net::ERR_NAME_NOT_RESOLVED", "dns", "could not be resolved"],
+    ["Target server TLS handshake failed", "tls", "secure connection"],
+    ["Target connection reset (ECONNRESET)", "reset", "was reset"],
+    ["Target site timed out", "timeout", "timed out"],
+    ["CODE-0024: Proxy timeout", "proxy", "The service could not fetch"],
+  ])(
+    "routes a saved supplier outcome %s to the appropriate result",
+    async (reason, kind, message) => {
+      const apiKey = agentEnv.SCRAPPEY_API_KEY;
+      agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+      const service = FetchUrlContentRepository.getFetchUrlService();
+      const fetchUrl = service.fetchUrl.bind(service);
+      const fixture = proxyResponse(() =>
+        Response.json({
+          data: "error",
+          error: reason,
+          solution: { verified: false },
+        }),
+      );
+      const scrape = spyOn(service, "fetchUrl").mockImplementation((url) => fetchUrl(url, fixture));
+      const logger = createEndpointLogger(false, "en-US");
+      const error = spyOn(logger, "error").mockImplementation(() => undefined);
+      const info = spyOn(logger, "info").mockImplementation(() => undefined);
+      const { t } = scopedTranslation.scopedT("en-US");
+      try {
+        const result = await FetchUrlContentRepository.fetchUrl(
+          `https://example.test/${crypto.randomUUID()}`,
+          undefined,
+          logger,
+          t,
+          rootlessToolExecutionContext(),
+        );
+        if (kind === "proxy") {
+          expect(result).toMatchObject({
+            success: false,
+            message: expect.stringContaining(message),
+          });
+          expect(error).toHaveBeenCalledWith(
+            "Fetch URL error",
+            expect.objectContaining({
+              failureStage: "proxy-result",
+              failureKind: "CODE-0024",
+              attemptCount: 2,
+            }),
+          );
+          expect(info).not.toHaveBeenCalled();
+        } else {
+          expect(result).toMatchObject({
+            success: true,
+            isErrorResponse: true,
+            data: {
+              content: "",
+              message: expect.stringContaining(message),
+            },
+          });
+          expect(error).not.toHaveBeenCalled();
+          expect(info).toHaveBeenCalledWith(
+            "[Fetch URL] Site returned a refusal",
+            expect.objectContaining({
+              failureStage: "target-network",
+              failureKind: kind,
+              attemptCount: 2,
+            }),
+          );
+        }
+      } finally {
+        error.mockRestore();
+        info.mockRestore();
+        scrape.mockRestore();
+        agentEnv.SCRAPPEY_API_KEY = apiKey;
+      }
+    },
+  );
+
   it("correlates a scraper header timeout and a later recovery by path", async () => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
     agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
@@ -972,6 +1041,7 @@ describe("Scrappey proxy failures", () => {
       });
     const logger = createEndpointLogger(false, "en-US");
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
     const { t } = scopedTranslation.scopedT("en-US");
     const context = rootlessToolExecutionContext();
     context.aiMessageId = "fixture-assistant-turn";
@@ -993,7 +1063,7 @@ describe("Scrappey proxy failures", () => {
         context,
       );
       const requestedPathTag = "c5f91a7eb82428c9";
-      expect(warn.mock.calls).toEqual([
+      expect(error.mock.calls).toEqual([
         [
           "Fetch URL error",
           expect.objectContaining({
@@ -1004,12 +1074,14 @@ describe("Scrappey proxy failures", () => {
             }),
           }),
         ],
+      ]);
+      expect(warn.mock.calls).toEqual([
         [
           "Fetch URL recovered via scraper request mode",
           expect.objectContaining({ requestedPathTag }),
         ],
       ]);
-      const evidence = JSON.stringify(warn.mock.calls);
+      const evidence = JSON.stringify([...warn.mock.calls, ...error.mock.calls]);
       expect(evidence).not.toContain("fixture-recovery");
       expect(evidence).not.toContain("first-fixture");
       expect(evidence).not.toContain("second-fixture");
@@ -1017,6 +1089,7 @@ describe("Scrappey proxy failures", () => {
       expect(evidence).not.toContain(context.currentToolMessageId);
     } finally {
       warn.mockRestore();
+      error.mockRestore();
       scrape.mockRestore();
       agentEnv.SCRAPPEY_API_KEY = apiKey;
     }

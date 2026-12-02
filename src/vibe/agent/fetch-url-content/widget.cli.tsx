@@ -82,6 +82,9 @@ export function FetchUrlContentWidget({ field }: CliWidgetProps): JSX.Element {
     if (!value) {
       return "";
     }
+    if (value.content === "" && (value.statusCode ?? 400) >= 400) {
+      return value.message;
+    }
     return isMcp ? renderMcp(value) : renderCli(value);
   }, [field.value, isMcp]);
 

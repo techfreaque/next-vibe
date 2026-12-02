@@ -30,6 +30,10 @@ import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
 import { fetchUrlRejection, PUBLIC_FETCH_URL_HINT } from "./public-url";
+import {
+  type TargetNetworkFailure,
+  targetNetworkFailure,
+} from "./scrappey-envelope";
 import { decodeScrappeyBody } from "./scrappey-response";
 
 interface FetchUrlResult {
@@ -79,9 +83,11 @@ interface ScrapeResponseEvidence {
     | "proxy-body"
     | "proxy-status"
     | "proxy-result"
+    | "target-network"
     | "target-status";
   upstreamStatus?: number;
   targetStatusCode?: number;
+  targetNetworkFailure?: TargetNetworkFailure;
   targetUrlEvidence?: ReturnType<typeof describeTargetUrl>;
 }
 
@@ -517,6 +523,7 @@ class FetchUrlService {
       solutionVerified: result.solutionVerified,
       upstreamStatus: result.upstreamStatus,
       targetStatusCode: result.targetStatusCode,
+      targetNetworkFailure: result.targetNetworkFailure,
       targetUrlEvidence: result.targetUrlEvidence,
       error: result.ok ? undefined : result.error,
     });
@@ -597,6 +604,7 @@ class FetchUrlService {
         evidence.proxyErrorCode = status?.error?.match(/\bCODE-\d{4}\b/)?.[0];
         evidence.targetStatusCode = status?.solution?.statusCode;
         evidence.solutionVerified = status?.solution?.verified;
+        evidence.targetNetworkFailure = targetNetworkFailure(status?.error);
         evidence.invalidTargetStatusShape = envelope?.invalidTargetStatusShape;
         if (
           response.ok &&
@@ -643,12 +651,10 @@ class FetchUrlService {
       const targetRejected =
         targetStatusCode !== undefined && targetStatusCode >= 400;
       const rawTargetPage =
-        targetRejected &&
-        targetStatusCode !== 407 &&
-        allowTargetErrorHtml &&
-        page !== undefined;
+        targetRejected && targetStatusCode !== 407 && allowTargetErrorHtml && page !== undefined;
       if (
         targetRejected &&
+        targetStatusCode !== 407 &&
         !rawTargetPage &&
         evidence.solutionVerified !== false
       ) {
@@ -662,12 +668,27 @@ class FetchUrlService {
       }
 
       const reportedFailure =
-        evidence.proxyBodyStatus !== undefined &&
-        evidence.proxyBodyStatus !== "success";
+        evidence.proxyBodyStatus !== undefined && evidence.proxyBodyStatus !== "success";
+      if (targetStatusCode === 407) {
+        return {
+          ...failure,
+          ok: false,
+          error: "Scrappey proxy authentication required",
+          failureStage: "proxy-result",
+        };
+      }
       if (
-        !rawTargetPage &&
+        evidence.targetNetworkFailure &&
         (reportedFailure || evidence.solutionVerified === false)
       ) {
+        return {
+          ...failure,
+          ok: false,
+          error: "Scrappey reported a target connection failure",
+          failureStage: "target-network",
+        };
+      }
+      if (!rawTargetPage && (reportedFailure || evidence.solutionVerified === false)) {
         return {
           ...failure,
           ok: false,
@@ -817,12 +838,14 @@ export class FetchUrlContentRepository {
       // The fallback may fail at the proxy after the preferred mode received
       // a verified site response. Keep that status for the caller.
       // A failure of our scraper key or quota still takes precedence.
-      const priorVerifiedStatus =
+      const proxyFallbackFailed =
         phases.length > 1 &&
         result.failureStage?.startsWith("proxy-") &&
         (result.upstreamStatus === undefined ||
           (result.upstreamStatus >= 200 && result.upstreamStatus < 300) ||
-          result.upstreamStatus >= 500) &&
+          result.upstreamStatus >= 500);
+      const priorVerifiedStatus =
+        proxyFallbackFailed &&
         firstStatus !== undefined &&
         firstStatus >= 500 &&
         firstAttempt?.failureStage === "target-status" &&
@@ -834,7 +857,32 @@ export class FetchUrlContentRepository {
         result.solutionVerified === true
           ? result.targetStatusCode
           : priorVerifiedStatus;
-      const targetMessage = this.targetRefusalMessage(targetStatusCode, url, t);
+      const networkFailure =
+        result.failureStage === "target-network"
+          ? result.targetNetworkFailure
+          : proxyFallbackFailed && firstAttempt?.failureStage === "target-network"
+            ? firstAttempt.targetNetworkFailure
+            : undefined;
+      const targetMessage = networkFailure
+        ? t(`get.errors.target.network.${networkFailure}`)
+        : this.targetRefusalMessage(targetStatusCode, url, t);
+      const failureStage = result.htmlConversionDetail ? "html-conversion" : result.failureStage;
+      const failureKind =
+        result.htmlConversionDetail?.status ??
+        (result.failureStage === "target-status"
+          ? `http-${result.targetStatusCode ?? "unknown"}`
+          : undefined) ??
+        (result.failureStage === "target-network" ? result.targetNetworkFailure : undefined) ??
+        (phases.some((phase) => phase.targetStatusCode === 407)
+          ? "proxy-authentication"
+          : undefined) ??
+        (result.failureStage === "proxy-status"
+          ? `http-${result.upstreamStatus ?? "unknown"}`
+          : undefined) ??
+        (result.isTimeout ? "deadline" : undefined) ??
+        result.proxyErrorCode ??
+        result.proxyBodyRead ??
+        "unclassified";
       // Keep every attempt with the final outcome, including a failed browser
       // attempt followed by a response from the site.
       const evidence = {
@@ -863,23 +911,22 @@ export class FetchUrlContentRepository {
         deadlineFired: result.deadlineFired,
         elapsedMs: Date.now() - startedAt,
         upstreamStatus: result.upstreamStatus,
-        failureStage: result.failureStage,
+        failureStage,
+        failureKind,
         targetHost: result.urlRejection ? undefined : targetHost,
         requestedPathTag: result.urlRejection ? undefined : requestedPathTag,
       };
 
-      if (targetMessage && targetStatusCode !== undefined) {
-        if (
-          result.failureStage !== "target-status" &&
-          !result.isTimeout &&
-          !result.isCallerError
-        ) {
+      if (targetMessage) {
+        if (result.failureStage !== "target-status" && result.failureStage !== "target-network") {
           logger.error("Fetch URL error", evidence);
-        } else if (phases.length > 1 || targetStatusCode >= 500) {
-          logger.warn("Fetch URL error", evidence);
-        } else {
-          logger.info("[Fetch URL] Site returned a refusal", evidence);
         }
+        logger.info("[Fetch URL] Site returned a refusal", {
+          ...evidence,
+          failureStage: networkFailure ? "target-network" : "target-status",
+          failureKind: networkFailure ?? `http-${targetStatusCode ?? "unknown"}`,
+          targetStatusCode,
+        });
         return success(
           {
             message: targetMessage,
@@ -892,7 +939,7 @@ export class FetchUrlContentRepository {
         );
       }
 
-      const isWarn = result.isTimeout === true || result.isCallerError;
+      const isWarn = result.isCallerError;
       (isWarn ? logger.warn : logger.error).bind(logger)(
         result.urlRejection ? "[Fetch URL] Target rejected" : "Fetch URL error",
         evidence,
@@ -907,7 +954,7 @@ export class FetchUrlContentRepository {
 
       if (result.isTimeout) {
         return fail({
-          message: t("get.errors.timeout.detail", { url }),
+          message: t("get.errors.scraperUnavailable"),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });
       }
@@ -1000,7 +1047,7 @@ export class FetchUrlContentRepository {
         // still the site's answer, not a fault of ours: same unbilled retry
         // message, without naming a status the locale texts do not cover.
         return statusCode !== undefined && statusCode >= 400 && statusCode < 600
-          ? t("get.errors.scraperUnavailable")
+          ? t("get.errors.target.httpStatus", { status: String(statusCode) })
           : undefined;
     }
   }

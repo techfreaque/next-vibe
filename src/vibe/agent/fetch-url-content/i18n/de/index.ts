@@ -68,6 +68,16 @@ export const translations: typeof enTranslations = {
       scraperUnavailable:
         "Der Dienst konnte die Seite nicht laden. Versuch es später erneut oder nutze eine andere Quelle.",
       target: {
+        httpStatus:
+          "Die Website meldet HTTP {{status}}. Versuche es später erneut oder nutze eine andere Quelle.",
+        network: {
+          timeout:
+            "Die Verbindung zur Website hat zu lange gedauert. Versuche es später erneut oder nutze eine andere Quelle.",
+          dns: "Die Adresse der Website konnte nicht aufgelöst werden. Prüfe den Link oder nutze eine andere Quelle.",
+          tls: "Zur Website konnte keine sichere Verbindung aufgebaut werden. Prüfe den Link oder nutze eine andere Quelle.",
+          reset:
+            "Die Verbindung zur Website wurde getrennt. Versuche es später erneut oder nutze eine andere Quelle.",
+        },
         badRequest:
           "Die Website hat die Anfrage abgelehnt (HTTP 400). Prüfe den Link und seine Parameter.",
         authenticationRequired:

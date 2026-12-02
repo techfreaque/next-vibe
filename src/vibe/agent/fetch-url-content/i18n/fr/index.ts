@@ -70,8 +70,17 @@ export const translations: typeof enTranslations = {
       scraperUnavailable:
         "Le service n’a pas pu charger cette page. Réessayez plus tard ou utilisez une autre source.",
       target: {
-        badRequest:
-          "Le site a rejeté la requête (HTTP 400). Vérifiez le lien et ses paramètres.",
+        httpStatus:
+          "Le site a renvoyé le code HTTP {{status}}. Réessaie plus tard ou utilise une autre source.",
+        network: {
+          timeout:
+            "Le site a mis trop de temps à répondre. Réessaie plus tard ou utilise une autre source.",
+          dns: "Impossible de résoudre l’adresse du site. Vérifie le lien ou utilise une autre source.",
+          tls: "Impossible d’établir une connexion sécurisée au site. Vérifie le lien ou utilise une autre source.",
+          reset:
+            "La connexion au site a été coupée. Réessaie plus tard ou utilise une autre source.",
+        },
+        badRequest: "Le site a rejeté la requête (HTTP 400). Vérifiez le lien et ses paramètres.",
         authenticationRequired:
           "Le site exige une connexion (HTTP 401). Utilisez un lien public vers le contenu.",
         accessDenied:

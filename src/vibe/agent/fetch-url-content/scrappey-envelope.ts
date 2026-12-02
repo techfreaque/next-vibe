@@ -2,6 +2,32 @@ import { z } from "zod";
 
 const httpStatusSchema = z.number().int().min(100).max(599);
 const proxyBodyStatusSchema = z.enum(["success", "error", "failed", "failure"]);
+const targetNetworkFailureSchema = z.enum(["timeout", "dns", "tls", "reset"]);
+
+export type TargetNetworkFailure = z.infer<typeof targetNetworkFailureSchema>;
+
+/** Use explicit target attribution. Supplier connection failures have their own codes. */
+export function targetNetworkFailure(error: string | undefined): TargetNetworkFailure | undefined {
+  if (!error || /\bCODE-(?!0031\b)\d{4}\b|\b(?:proxy|tunnel)\b/i.test(error)) {
+    return undefined;
+  }
+  if (!/\btarget (?:site|host|server|url|connection)\b/i.test(error)) {
+    return undefined;
+  }
+  if (/ERR_NAME_NOT_RESOLVED|ENOTFOUND|EAI_AGAIN|\bDNS\b/i.test(error)) {
+    return "dns";
+  }
+  if (/ERR_CERT_|ERR_SSL_|\b(?:TLS|SSL|certificate)\b/i.test(error)) {
+    return "tls";
+  }
+  if (/ERR_CONNECTION_RESET|ECONNRESET|connection reset/i.test(error)) {
+    return "reset";
+  }
+  if (/ERR_(?:CONNECTION_)?TIMED_OUT|ETIMEDOUT|timed? out|timeout/i.test(error)) {
+    return "timeout";
+  }
+  return undefined;
+}
 
 // Extract status evidence even when the HTTP status and body disagree.
 const proxyStatusSchema = z.object({
