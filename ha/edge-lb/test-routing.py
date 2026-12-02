@@ -15,6 +15,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 class App(BaseHTTPRequestHandler):
@@ -32,6 +33,19 @@ class App(BaseHTTPRequestHandler):
 
     def respond(self):
         server = self.server
+        if urlsplit(self.path).path == "/ws":
+            if self.headers.get("Upgrade") == "websocket" and not self.headers.get("X-Fixture-WS-Reject"):
+                self.protocol_version = "HTTP/1.1"
+                self.send_response(101)
+                self.send_header("Connection", "Upgrade")
+                self.send_header("Upgrade", "websocket")
+                self.send_header("Sec-WebSocket-Accept", "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=")
+            else:
+                self.send_response(401)
+                self.send_header("Content-Length", "0")
+            self.end_headers()
+            self.close_connection = True
+            return
         probe = self.path in ("/_ha/ready", "/_ha/admit")
         if probe:
             if server.probe_delay:
@@ -125,6 +139,7 @@ http://:{origin} {{
 http://:{ingress} {{
     bind 127.0.0.1
     log
+    import {work}/websocket-access.caddy
     log_append edge_phase {{http.vars.edge_phase}}
     log_append edge_first_failure_status {{http.vars.edge_first_failure_status}}
     log_append edge_replayed {{http.vars.edge_replayed}}
@@ -142,6 +157,8 @@ http://:{s1_ingress} {{
 http://:{peer_ingress} {{
     bind 127.0.0.1
     log
+    import {work}/websocket-access.caddy
+    log_append edge_phase {{http.vars.edge_phase}}
     import {work}/peer-ingress.caddy {address(peer.server_port)} 127.0.0.1 s1
 }}
 http://:{peer_lane} {{
@@ -179,6 +196,20 @@ http://:{peer_lane} {{
                 except OSError:
                     pass
                 time.sleep(.05)
+            upgraded_ws = "00000000-0000-4000-8000-000000000001"
+            rejected_ws = "00000000-0000-4000-8000-000000000002"
+            ws_headers = {
+                "Connection": "Upgrade", "Upgrade": "websocket",
+                "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
+                "Sec-WebSocket-Version": "13",
+            }
+            response, _ = request(f"/ws?requestId={upgraded_ws}&token=fixture-only", headers=ws_headers)
+            assert response.status == 101
+            rejected_headers = {**ws_headers, "X-Fixture-WS-Reject": "1"}
+            response, _ = request(f"/ws?requestId={rejected_ws}", headers=rejected_headers)
+            assert response.status == 401
+            response, _ = request("/ws?requestId=invalid-id", headers=rejected_headers)
+            assert response.status == 401
             own.calls.clear()
             peer.calls.clear()
             response, body = request("/checkout?q=12", "POST", "signed-payload")
@@ -363,6 +394,12 @@ http://:{peer_lane} {{
             peer_drain = work / "s1"
             peer_drain.touch()
             relay = {"X-HA-Relay": "1", "Proxy-Authorization": "Bearer fixture"}
+            drained_ws = "00000000-0000-4000-8000-000000000003"
+            response, _ = request(
+                f"/ws?requestId={drained_ws}", port=peer_ingress,
+                headers={**ws_headers, **relay},
+            )
+            assert response.status == 503
             tagged_relay = {**relay, "X-HA-Admission-Health": "1"}
             response, _ = request("/_ha/admit?fixture=health", port=peer_ingress, headers=tagged_relay)
             assert response.status == 503
@@ -379,6 +416,22 @@ http://:{peer_lane} {{
                 event for event in map(json.loads, (work / "caddy.log").read_text().splitlines())
                 if event.get("logger", "").startswith("http.log.access")
             ]
+            websocket_access = {
+                event["ws_request_id"]: event
+                for event in access
+                if event["logger"] == "http.log.access.unbottled_websocket"
+            }
+            assert {
+                request_id: (event["status"], event["level"], event["edge_phase"])
+                for request_id, event in websocket_access.items()
+            } == {
+                upgraded_ws: (101, "info", "local-first-selection"),
+                rejected_ws: (401, "info", "local-first-selection"),
+                drained_ws: (503, "error", "drained-peer-admission"),
+            }, websocket_access
+            for event in websocket_access.values():
+                assert "request" not in event and "resp_headers" not in event, event
+                assert "fixture-only" not in json.dumps(event), event
             evidence = [
                 (event.get("status"), event.get("edge_phase"),
                  event.get("edge_first_failure_status"), event.get("edge_replayed"),
@@ -423,6 +476,7 @@ http://:{peer_lane} {{
             print("PASS: a stream admitted before the drain finishes while new requests use the peer.")
             print("PASS: identical asset URLs resolve by release; cache misses fetch from the authenticated peer and an unknown release ends with a 404.")
             print("PASS: only a tagged admission GET from the authenticated peer is marked as a scheduled health check.")
+            print("PASS: completed and rejected WebSocket upgrades log a validated ID without request or response headers.")
         finally:
             gate.terminate()
             gate.wait(timeout=3)

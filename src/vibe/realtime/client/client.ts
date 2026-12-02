@@ -280,6 +280,15 @@ let dropReported = false;
 let reconnectExhaustionReported = false;
 let dropReconnectCount = 0;
 let failedHandshakesDuringDrop = 0;
+let firstFailedRetry: {
+  requestId: string;
+  startedAtMs: number;
+  durationMs: number;
+  closeCode: number;
+  timedOut: boolean;
+  visibleAtStart: boolean;
+  onlineAtClose: boolean;
+} | null = null;
 let lastFailedHandshakeRequestId: string | null = null;
 let lastFailedHandshakeMs: number | null = null;
 let lastFailedHandshakeCode: number | null = null;
@@ -452,6 +461,7 @@ function reportDrop(
       noticeableDownMs: currentNoticeableDownMs(),
       attempts: dropReconnectCount,
       failedHandshakesDuringDrop,
+      firstFailedRetry,
       lastFailedHandshakeRequestId,
       lastFailedHandshakeMs,
       lastFailedHandshakeCode,
@@ -563,6 +573,7 @@ function handleOpen(
               : undefined,
           attempts: dropReconnectCount,
           failedHandshakesDuringDrop,
+          firstFailedRetry,
           lastFailedHandshakeRequestId,
           lastFailedHandshakeMs,
           lastFailedHandshakeCode,
@@ -586,6 +597,7 @@ function handleOpen(
   reconnectExhaustionReported = false;
   dropReconnectCount = 0;
   failedHandshakesDuringDrop = 0;
+  firstFailedRetry = null;
   lastFailedHandshakeRequestId = null;
   lastFailedHandshakeMs = null;
   lastFailedHandshakeCode = null;
@@ -964,6 +976,15 @@ function connect(logger: EndpointLogger): void {
       lastFailedHandshakeRequestId = requestId;
       lastFailedHandshakeMs = closedAt - connectStartedAt;
       lastFailedHandshakeCode = event.code;
+      firstFailedRetry ??= {
+        requestId,
+        startedAtMs: connectStartedAt,
+        durationMs: lastFailedHandshakeMs,
+        closeCode: event.code,
+        timedOut,
+        visibleAtStart: handshakeVisibleAtStart,
+        onlineAtClose,
+      };
       lastFailedHandshakeContext = {
         ...handshakeContext,
         timedOut,
@@ -1087,6 +1108,7 @@ function connect(logger: EndpointLogger): void {
           noticeableDownMs: currentNoticeableDownMs(),
           firstDropCode: pendingDrop?.code ?? null,
           failedHandshakesDuringDrop,
+          firstFailedRetry,
           lastFailedHandshakeRequestId,
           lastFailedHandshakeMs,
           lastFailedHandshakeCode,

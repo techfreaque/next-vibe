@@ -1,0 +1,20 @@
+# Import at the public site's top level. Ordinary access logging only keeps
+# 5xx. Keep completed upgrades and rejected or abandoned handshakes with the
+# same browser ID, without the request URL.
+log unbottled_websocket {
+	no_hostname
+	format filter {
+		wrap json
+		fields {
+			request delete
+			resp_headers delete
+			user_id delete
+		}
+	}
+}
+@browser_ws_trace {
+	path /ws
+	vars_regexp browser_ws_trace {http.request.uri.query.requestId} ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+}
+log_name @browser_ws_trace unbottled_websocket
+log_append @browser_ws_trace ws_request_id {re.browser_ws_trace.0}

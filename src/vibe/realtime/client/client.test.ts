@@ -186,6 +186,17 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         reason: "offline",
         attempts: 2,
         failedHandshakesDuringDrop: 1,
+        firstFailedRetry: {
+          requestId: new URL(
+            TestSocket.sockets[2]?.url ?? "",
+          ).searchParams.get("requestId"),
+          startedAtMs: expect.any(Number),
+          durationMs: 0,
+          closeCode: 1006,
+          timedOut: false,
+          visibleAtStart: false,
+          onlineAtClose: false,
+        },
         lastFailedHandshakeRequestId: new URL(
           TestSocket.sockets[2]?.url ?? "",
         ).searchParams.get("requestId"),
@@ -222,6 +233,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
     );
     droppedSocket?.drop(1006, "connection interrupted");
     expect(nearbyBrowserTransportFailure("http", Date.now())).toBeUndefined();
+    const failedRetryIds: (string | null)[] = [];
     for (const delay of [1000, 2000, 4000, 8000, 16000, 30000]) {
       jest.advanceTimersByTime(delay);
       const attempt = TestSocket.sockets.at(-1);
@@ -230,6 +242,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         originalDropId,
       );
       expect(attemptUrl.searchParams.get("requestId")).not.toBe(originalDropId);
+      failedRetryIds.push(attemptUrl.searchParams.get("requestId"));
       attempt?.drop(1006, "retry failed");
     }
     expect(errors).toHaveLength(3);
@@ -237,6 +250,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       message: "[WS Client] Connection lost",
       context: {
         requestId: originalDropId,
+        firstFailedRetry: { requestId: failedRetryIds[0] },
         dropReportTrigger: "deadline",
         visibleAtReport: true,
         onlineAtReport: true,
@@ -252,6 +266,8 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         ).searchParams.get("requestId"),
         attempts: 6,
         failedHandshakesDuringDrop: 6,
+        firstFailedRetry: { requestId: failedRetryIds[0] },
+        lastFailedHandshakeRequestId: failedRetryIds[5],
         noticeableDownMs: 61_000,
         nextRetryMs: 60_000,
       },
@@ -277,6 +293,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
       message: "[WS Client] Reconnected after disconnect",
       context: {
         requestId: originalDropId,
+        firstFailedRetry: { requestId: failedRetryIds[0] },
         noticeableDownMs: 121_000,
         offlineMs: 181_000,
         reconnectRequestId: new URL(
