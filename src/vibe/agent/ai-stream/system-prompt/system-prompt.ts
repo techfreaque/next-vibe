@@ -414,6 +414,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
             nativeOutputs: mc.nativeOutputs,
             genModelName: mc.imageGenModelName,
             isSameAsChatModel: mc.imageGenIsSameAsChatModel,
+            extraDetail: 'When calling the tool, send `{"prompt":"a description of the image"}` in `input`. Use `inputMediaUrl` for an existing image to edit.',
           }),
           buildMediaLine({
             label: "Music/audio",
@@ -436,7 +437,7 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
       : [];
 
     const inputLines = [
-      `- \`${DESCRIBE_IMAGE_ALIAS}\` — analyse/describe an image`,
+      `- \`${DESCRIBE_IMAGE_ALIAS}\` takes \`{"fileUrl":"<image address>"}\` in \`input\`.`,
       `- \`${DESCRIBE_VIDEO_ALIAS}\` — analyse/describe a video`,
       `- \`${TRANSCRIBE_AUDIO_ALIAS}\` — speech-to-text from audio`,
       `- \`${TEXT_TO_SPEECH_ALIAS}\` — convert text to spoken audio`,

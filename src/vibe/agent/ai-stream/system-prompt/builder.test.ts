@@ -73,6 +73,10 @@ describe("system prompt tool availability", () => {
     expect(systemPrompt).toContain("generate_image");
     expect(systemPrompt).toContain("tool-help");
     expect(systemPrompt).toContain("## Web");
+    expect(systemPrompt).toContain('{"query":"search terms"}');
+    expect(systemPrompt).toContain('{"url":"https://example.com/article"}');
+    expect(systemPrompt).toContain('{"prompt":"a description of the image"}');
+    expect(systemPrompt).toContain('{"fileUrl":"<image address>"}');
     expect(trailingSystemMessage).toContain("rename-thread");
   });
 

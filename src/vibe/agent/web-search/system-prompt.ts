@@ -40,9 +40,9 @@ export const webFragment: SystemPromptFragment = {
 
     lines.push(`## Web
 
-You can search the web and read URLs:
-- \`${WEB_SEARCH_ALIAS}\` - search query → results (engine hints and diverse mode are on the tool's parameters)
-- \`${FETCH_URL_SHORT_ALIAS}\` - any URL → markdown content`);
+Use these target arguments inside \`input\` when calling \`execute-tool\`:
+- \`${WEB_SEARCH_ALIAS}\` takes \`{"query":"search terms"}\`.
+- \`${FETCH_URL_SHORT_ALIAS}\` takes \`{"url":"https://example.com/article"}\`. The optional \`query\` filters that page after fetching. On a confirmed 403 or 404, use a different verified link or source.`);
 
     if (hasBrowser) {
       lines.push(`
