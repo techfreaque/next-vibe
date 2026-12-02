@@ -59,6 +59,7 @@ import { UserRepository } from "next-vibe/identity/user/repository";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import { Div } from "next-vibe/ui/components/div";
+import { headers } from "next-vibe/ui/lib/headers";
 import { notFound } from "next-vibe/ui/lib/not-found";
 import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
@@ -71,6 +72,7 @@ import {
 import type { CreditsGetResponseOutput } from "@/credits/definition";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
+import { REQUEST_ID_HEADER_NAME } from "@/env/constants";
 import { linkDeepLinkAttribution } from "@/referral/deep-link-attribution";
 
 import { ThreadsPageClient } from "./page-client";
@@ -152,7 +154,14 @@ export async function tanstackLoader({
     notFound();
   }
   const resolvedSearchParams = await searchParams;
-  const logger = createEndpointLogger(false, locale);
+  const requestId = (await headers()).get(REQUEST_ID_HEADER_NAME);
+  const logger = createEndpointLogger(
+    false,
+    locale,
+    requestId && /^[a-z0-9_-]{8,64}$/i.test(requestId)
+      ? { requestId }
+      : undefined,
+  );
   const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
 
   // Get authenticated user
@@ -395,7 +404,10 @@ export async function tanstackLoader({
         ),
         activeThreadIdForFetch
           ? MessagesRepository.listMessages(
-              { threadId: activeThreadIdForFetch },
+              {
+                threadId: activeThreadIdForFetch,
+                rootFolderId: initialRootFolderId,
+              },
               user,
               messagesT,
               logger,
