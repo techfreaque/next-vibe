@@ -6,7 +6,6 @@
 import "server-only";
 
 import { generateText as aiGenerateText } from "ai";
-import { eq } from "drizzle-orm";
 import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -16,7 +15,6 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
-import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
@@ -31,13 +29,9 @@ import {
   takeOpenUncensoredCharge,
 } from "../ai-stream/providers/openuncensored";
 import { ProviderFactory } from "../ai-stream/repository/core/infra";
-import {
-  type BridgeContext,
-  ModalityResolver,
-} from "../ai-stream/repository/core/modality-resolver";
+import { ModalityResolver } from "../ai-stream/repository/core/modality-resolver";
 import { describeWithVisionFallback } from "../ai-stream/repository/handlers/vision-describe";
 import { TokenAccumulator } from "../ai-stream/repository/loop/token-accumulator";
-import { chatSettings } from "../chat/settings/db";
 import { getEnvAvailability } from "../env-availability";
 import { VISION_MINIMUM_BALANCE } from "../shared/constants";
 import { createFixtureDownload } from "../shared/fixture-download";
@@ -49,8 +43,10 @@ import {
   extractLanguageModelRequestId,
   mergeProviderJobIds,
 } from "../shared/provider-job-id";
-import { chatFavorites, FAVORITE_CONFIG_COLUMNS } from "../skills/favorites/db";
-import { resolveFavoriteConfig } from "../skills/favorites/repository";
+import {
+  resolveActiveFavoriteConfig,
+  resolveFavoriteConfig,
+} from "../skills/favorites/repository";
 import type {
   DescribeVideoPostRequestOutput,
   DescribeVideoPostResponseOutput,
@@ -72,20 +68,13 @@ export class DescribeVideoRepository {
     const userId = !user.isPublic && "id" in user ? user.id : undefined;
 
     // Resolve favorite on demand from favoriteId - picks up latest DB state
-    const resolvedFavoriteConfig = await resolveFavoriteConfig(
-      favoriteId,
-      userId,
-    );
-    const bridgeContext = resolvedFavoriteConfig
-      ? ({
-          skill: null,
-          favorite: resolvedFavoriteConfig,
-        } satisfies BridgeContext)
-      : await DescribeVideoRepository.buildBridgeContext(userId);
+    const favorite =
+      (await resolveFavoriteConfig(favoriteId, userId)) ??
+      (await resolveActiveFavoriteConfig(userId));
 
     const availability = await getEnvAvailability();
     const visionModel = ModalityResolver.resolveVideoVisionModel(
-      bridgeContext,
+      { skill: null, favorite },
       user,
       availability,
     );
@@ -330,36 +319,5 @@ export class DescribeVideoRepository {
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
       });
     }
-  }
-
-  private static async buildBridgeContext(
-    userId: string | undefined,
-  ): Promise<BridgeContext> {
-    if (!userId) {
-      return { skill: null, favorite: null };
-    }
-
-    const [userSettingsRow] = await db
-      .select({
-        activeFavoriteId: chatSettings.activeFavoriteId,
-      })
-      .from(chatSettings)
-      .where(eq(chatSettings.userId, userId))
-      .limit(1);
-
-    if (!userSettingsRow?.activeFavoriteId) {
-      return { skill: null, favorite: null };
-    }
-
-    const [favRow] = await db
-      .select(FAVORITE_CONFIG_COLUMNS)
-      .from(chatFavorites)
-      .where(eq(chatFavorites.id, userSettingsRow.activeFavoriteId))
-      .limit(1);
-
-    return {
-      skill: null,
-      favorite: favRow ?? null,
-    };
   }
 }

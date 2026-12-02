@@ -123,6 +123,21 @@ export async function resolveFavoriteConfig(
   return row ?? null;
 }
 
+export async function resolveActiveFavoriteConfig(
+  userId: string | undefined,
+): Promise<FavoriteConfig | null> {
+  if (!userId) {
+    return null;
+  }
+  const [settings] = await db
+    .select({ activeFavoriteId: chatSettings.activeFavoriteId })
+    .from(chatSettings)
+    .where(eq(chatSettings.userId, userId))
+    .limit(1);
+
+  return resolveFavoriteConfig(settings?.activeFavoriteId ?? undefined, userId);
+}
+
 /** Chat Favorites Repository */
 export class ChatFavoritesRepository {
   /**
