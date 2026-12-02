@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
       item: {
         subscriptionId: "सब्सक्रिप्शन",
         userEmail: "यूज़र",
-        providerSubscriptionId: "Stripe id",
+        providerSubscriptionId: "Stripe ID",
         action: "कार्रवाई",
         statusBefore: "पहले की स्थिति",
         statusAfter: "बाद की स्थिति",
@@ -103,7 +103,7 @@ export const translations: typeof enTranslations = {
       preview: "प्रीव्यू: कुछ लिखा नहीं गया",
       applied: "लागू हुआ",
       empty: "सिंक करने को कुछ नहीं।",
-      none: "none",
+      none: "कोई नहीं",
     },
   },
   enums: {

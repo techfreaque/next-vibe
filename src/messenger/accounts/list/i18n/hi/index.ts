@@ -59,8 +59,8 @@ export const translations: typeof enTranslations = {
       lastUsedAt: "आख़िरी इस्तेमाल",
       createdAt: "बनाया गया",
       isDefault: "डिफ़ॉल्ट",
-      smtpFromEmail: "From ईमेल",
-      fromId: "From ID",
+      smtpFromEmail: "भेजने वाले का ईमेल",
+      fromId: "सेंडर ID",
     },
     pagination: {
       title: "पेजिनेशन",

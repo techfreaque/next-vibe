@@ -3,9 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "बिलिंग",
   tags: {
-    payment: "payment",
-    invoice: "invoice",
-    lines: "lines",
+    payment: "पेमेंट",
+    invoice: "इनवॉइस",
+    lines: "लाइनें",
   },
   post: {
     title: "इनवॉइस लाइन जोड़ें",
@@ -117,7 +117,7 @@ export const translations: typeof enTranslations = {
     noProductResults: "कोई मेल नहीं। आइटम का ब्योरा नीचे दर्ज करें।",
     orManual: "या ख़ुद दर्ज करें",
     multiplier: "×",
-    taxLabel: "tax",
+    taxLabel: "टैक्स",
     linePreview: "लाइन कुल",
     lineAdded: "लाइन जुड़ी",
     addAnotherLine: "एक और लाइन जोड़ें",

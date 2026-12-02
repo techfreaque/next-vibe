@@ -7,8 +7,8 @@ export const translations: typeof enTranslations = {
     category: "सब्सक्रिप्शन",
 
     tags: {
-      subscription: "subscription",
-      checkout: "checkout",
+      subscription: "सब्सक्रिप्शन",
+      checkout: "चेकआउट",
       stripe: "stripe",
     },
 
@@ -169,12 +169,12 @@ export const translations: typeof enTranslations = {
   category: "बिलिंग",
 
   tags: {
-    subscription: "subscription",
-    billing: "billing",
-    get: "get",
-    create: "create",
-    update: "update",
-    cancel: "cancel",
+    subscription: "सब्सक्रिप्शन",
+    billing: "बिलिंग",
+    get: "देखें",
+    create: "बनाएँ",
+    update: "अपडेट करें",
+    cancel: "रद्द करें",
   },
 
   plans: {
@@ -586,7 +586,7 @@ export const translations: typeof enTranslations = {
     success: {
       name: "सब्सक्रिप्शन सफलता ईमेल",
       description: "यूज़र के सब्सक्रिप्शन एक्टिवेट करने पर भेजा जाने वाला कन्फ़र्मेशन ईमेल",
-      category: "subscription",
+      category: "सब्सक्रिप्शन",
       preview: {
         privateName: {
           label: "यूज़र का नाम",

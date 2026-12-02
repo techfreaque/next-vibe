@@ -81,8 +81,8 @@ export const translations: typeof enTranslations = {
     },
   },
   tags: {
-    bank: "bank",
-    reconciliation: "reconciliation",
+    bank: "बैंक",
+    reconciliation: "बैंक मिलान",
   },
   fields: {
     exactAmount: "सटीक रकम",
@@ -100,7 +100,7 @@ export const translations: typeof enTranslations = {
     description: "विवरण",
     journalDate: "जर्नल की तारीख़",
     confirm: "इस मिलान की पुष्टि करें",
-    imported: "Imported",
+    imported: "इम्पोर्ट हुआ",
     skipped: "डुप्लिकेट छोड़े गए",
     matchedAt: "मिलान का समय",
     page: "पेज",
@@ -137,7 +137,7 @@ export const translations: typeof enTranslations = {
     noCandidates: "कोई मेल खाती जर्नल लाइन नहीं",
     noCandidatesHint: "पोस्ट की गई एंट्री का बैंक अकाउंट, करेंसी और रकम जाँचें।",
     alreadyMatched: "यह लाइन पहले से मिलाई जा चुकी है।",
-    importAction: "Import statement",
+    importAction: "स्टेटमेंट इम्पोर्ट करें",
     connectionsAction: "जुड़े बैंक",
     listAction: "बैंक लाइनें दिखाएँ",
     back: "वापस",

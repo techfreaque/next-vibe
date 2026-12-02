@@ -230,7 +230,7 @@ export const translations: typeof enTranslations = {
       placeholder: "मौजूदा रखने के लिए ख़ाली छोड़ें",
     },
     fromId: {
-      label: "From ID",
+      label: "सेंडर ID",
       description: "फ़ोन नंबर या सेंडर ID",
       placeholder: "+1234567890",
     },
@@ -332,7 +332,7 @@ export const translations: typeof enTranslations = {
       priority: "प्राथमिकता",
       smtpFromEmail: "भेजने वाले का ईमेल",
       smtpFromName: "भेजने वाले का नाम",
-      fromId: "From ID",
+      fromId: "सेंडर ID",
       smtpHost: "SMTP होस्ट",
       smtpPort: "SMTP पोर्ट",
       smtpSecurityType: "सिक्योरिटी",

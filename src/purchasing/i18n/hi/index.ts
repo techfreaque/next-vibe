@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
     addressLine2: {
       label: "पता लाइन 2",
       description: "सुइट, फ़्लोर आदि",
-      placeholder: "Floor 2",
+      placeholder: "मंज़िल 2",
     },
     city: { label: "शहर", description: "शहर", placeholder: "Berlin" },
     region: {
@@ -436,7 +436,7 @@ export const translations: typeof enTranslations = {
       addressLine2: {
         label: "पता लाइन 2",
         description: "सुइट, फ़्लोर आदि",
-        placeholder: "Floor 2",
+        placeholder: "मंज़िल 2",
       },
       city: { label: "शहर", description: "शहर", placeholder: "Berlin" },
       region: {
@@ -1201,7 +1201,7 @@ export const translations: typeof enTranslations = {
       notes: {
         label: "नोट्स",
         description: "इस डिलीवरी के बारे में नोट",
-        placeholder: "Delivery note #12345",
+        placeholder: "डिलीवरी नोट #12345",
       },
       lines: {
         label: "प्राप्त आइटम",

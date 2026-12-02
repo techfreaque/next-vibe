@@ -6,9 +6,9 @@ export const translations: typeof enTranslations = {
   ...analyticsTranslations,
   category: "रेफ़रल",
   tags: {
-    referral: "referral",
-    admin: "admin",
-    analytics: "analytics",
+    referral: "रेफ़रल",
+    admin: "एडमिन",
+    analytics: "एनालिटिक्स",
   },
   enums: {
     sort: {
@@ -113,8 +113,8 @@ export const translations: typeof enTranslations = {
         signupsChange: "साइनअप बनाम पिछली अवधि",
         ownerQueue: "मालिक कतार",
         ownerFree: "मालिक का चुकाने लायक़ बैलेंस",
-        inactive: "inactive",
-        overCommitted: "over-committed",
+        inactive: "निष्क्रिय",
+        overCommitted: "ओवर-कमिटेड",
         overCommittedOwners: "{{count}} मालिक ज़रूरत से ज़्यादा प्रतिबद्ध",
         empty: "इन फ़िल्टर से कोई कोड मेल नहीं खाता।",
         sort: "सॉर्ट",

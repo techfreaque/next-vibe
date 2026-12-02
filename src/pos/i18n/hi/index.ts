@@ -1106,7 +1106,7 @@ export const translations: typeof enTranslations = {
         sessionTotal: "सेशन का कुल",
         filterAll: "सभी",
         loading: "ऑर्डर लोड हो रहे हैं...",
-        ordersTotal: "orders",
+        ordersTotal: "ऑर्डर",
         tapToView: "देखने के लिए टैप करें",
       },
       companyId: {
@@ -1188,7 +1188,7 @@ export const translations: typeof enTranslations = {
         loading: "प्रोडक्ट लोड हो रहे हैं",
         emptyTitle: "अभी कोई प्रोडक्ट नहीं",
         emptyMessage: "कैटलॉग में आपके जोड़े प्रोडक्ट अपनी कीमत के साथ यहाँ दिखते हैं।",
-        noMatchTitle: 'Nothing matches "{{query}}"',
+        noMatchTitle: '"{{query}}" के लिए कुछ नहीं मिला',
         noMatchMessage: "स्पेलिंग जाँचें या SKU से खोजें।",
         vat: "VAT {{rate}}",
         noVat: "कोई VAT नहीं",

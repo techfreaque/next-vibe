@@ -3,8 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "पेमेंट",
   tags: {
-    payment: "payment",
-    admin: "admin",
+    payment: "पेमेंट",
+    admin: "एडमिन",
   },
   post: {
     title: "Whop कैटलॉग सिंक करें",

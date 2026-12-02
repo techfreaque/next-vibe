@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "एस्टिमेट",
-  tags: { payment: "payment", estimate: "estimate", lines: "lines" },
+  tags: { payment: "पेमेंट", estimate: "एस्टिमेट", lines: "लाइनें" },
   post: {
     title: "एस्टिमेट लाइन जोड़ें",
     titleShort: "लाइन जोड़ें",
@@ -104,7 +104,7 @@ export const translations: typeof enTranslations = {
     noProductResults: "कोई प्रोडक्ट नहीं मिला।",
     orManual: "या ख़ुद दर्ज करें",
     multiplier: "×",
-    taxLabel: "tax",
+    taxLabel: "टैक्स",
     linePreview: "लाइन कुल",
     addAnotherLine: "एक और लाइन जोड़ें",
     viewEstimate: "एस्टिमेट पर वापस",

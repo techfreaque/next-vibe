@@ -3,8 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "बिलिंग",
   tags: {
-    payment: "payment",
-    invoice: "invoice",
+    payment: "पेमेंट",
+    invoice: "इनवॉइस",
   },
   get: {
     title: "कस्टमर इनवॉइस",
@@ -128,8 +128,8 @@ export const translations: typeof enTranslations = {
     noInvoicesHint: "शुरू करने के लिए अपना पहला इनवॉइस बनाइए।",
     overdue: "बकाया",
     due: "देय",
-    lines: "lines",
-    line: "line",
+    lines: "लाइनें",
+    line: "लाइन",
     view: "देखें",
     back: "वापस",
     empty: {
