@@ -927,6 +927,17 @@ export class MessagesRepository {
     locale: CountryLanguage,
   ): Promise<ResponseType<MessageListResponseOutput>> {
     try {
+      if (data.rootFolderId === DefaultFolderId.INCOGNITO) {
+        logger.warn("[Chat] Incognito message list reached the server route", {
+          operation: "list-messages",
+          actor: user.isPublic ? "guest" : "authenticated",
+        });
+        return fail({
+          message: t("get.errors.forbidden.title"),
+          errorType: ErrorResponseTypes.FORBIDDEN,
+        });
+      }
+
       logger.debug("Listing messages", {
         threadId: data.threadId,
         userId: user.id,

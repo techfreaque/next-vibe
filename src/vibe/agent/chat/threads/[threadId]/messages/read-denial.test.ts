@@ -105,7 +105,7 @@ it("reports missing threads for HTTP reads and writes without logging request va
 
   try {
     const read = await MessagesRepository.listMessages(
-      { ...params, rootFolderId: DefaultFolderId.INCOGNITO },
+      { ...params, rootFolderId: DefaultFolderId.PRIVATE },
       user,
       t,
       logger,
@@ -139,7 +139,7 @@ it("reports missing threads for HTTP reads and writes without logging request va
         {
           operation: "list-messages",
           actor: "authenticated",
-          refusalDetail: { requestedRootFolder: DefaultFolderId.INCOGNITO },
+          refusalDetail: { requestedRootFolder: DefaultFolderId.PRIVATE },
         },
       ],
       [
@@ -151,6 +151,37 @@ it("reports missing threads for HTTP reads and writes without logging request va
         },
       ],
     ]);
+  } finally {
+    warn.mockRestore();
+  }
+});
+
+it("reports an incognito list received on the server before reading the database", async () => {
+  const { MessagesRepository } = await import("./repository");
+  select.mockClear();
+  const logger = createEndpointLogger(false, defaultLocale);
+  const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
+  try {
+    const result = await MessagesRepository.listMessages(
+      { threadId: thread.id, rootFolderId: DefaultFolderId.INCOGNITO },
+      {
+        isPublic: true,
+        leadId: crypto.randomUUID(),
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      scopedTranslation.scopedT(defaultLocale).t,
+      logger,
+      defaultLocale,
+    );
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.FORBIDDEN,
+    });
+    expect(select).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(
+      "[Chat] Incognito message list reached the server route",
+      { operation: "list-messages", actor: "guest" },
+    );
   } finally {
     warn.mockRestore();
   }

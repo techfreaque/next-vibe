@@ -948,7 +948,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     pathParams,
   });
 
-  let shouldUseClientRoute = false;
+  let requiresClientRoute = false;
 
   if (endpoint.useClientRoute) {
     const clientRouteCheck = endpoint.useClientRoute as (props: {
@@ -957,13 +957,15 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       locale: CountryLanguage;
       logger: EndpointLogger;
     }) => boolean | Promise<boolean>;
-    shouldUseClientRoute = await clientRouteCheck({
+    requiresClientRoute = await clientRouteCheck({
       data: requestData,
       urlPathParams: pathParams,
       locale,
       logger,
     });
   }
+
+  let shouldUseClientRoute = requiresClientRoute;
 
   if (!shouldUseClientRoute && endpoint.allowedClientRoles) {
     const { filterUserPermissionRoles, UserPermissionRole } =
@@ -996,6 +998,19 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         locale,
         logger,
         user,
+      });
+    }
+    if (requiresClientRoute) {
+      diag.transport = "client-route";
+      diag.alreadyLogged = true;
+      logger.error("Required client route handler is unavailable", {
+        routePath: pathKey,
+      });
+      return fail({
+        message: hooksTranslation
+          .scopedT(locale)
+          .t("widgets.recordState.serverError"),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
     logger.warn(
