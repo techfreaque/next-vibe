@@ -36,7 +36,7 @@ export const PAGE_CONTENT_REVISIONS: Readonly<Record<string, string>> = {
   "/story/blog/bedrock-alternatives": "792cf726",
   "/story/blog/best-uncensored-llm": "3b4704ae",
   "/story/blog/character-ai-alternatives": "4badb728",
-  "/story/blog/chatgpt-alternative-without-filters": "a776fffb",
+  "/story/blog/chatgpt-alternative-without-filters": "b188bfa0",
   "/story/blog/chatgpt-jailbreak-alternative": "ba068133",
   "/story/blog/chub-ai-alternatives": "01f69a19",
   "/story/blog/claude-alternatives": "d0b97ba2",
