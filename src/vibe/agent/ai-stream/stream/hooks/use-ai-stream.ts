@@ -478,29 +478,35 @@ export function useAIStream(): UseAIStreamReturn {
         ackMs: number | null;
         requestId: string | null;
         requestStartedAt: number | null;
+        requestStartedAtMonotonic: number | null;
         timedOut: boolean;
         resend: {
           postStarted: boolean;
           outcome: "pending" | "cancelled" | "idle" | "failed";
           ackMs: number | null;
           requestId: string | null;
+          requestStartedAtMonotonic: number | null;
+          timedOut: boolean;
         } | null;
       } = {
         outcome: "pending",
         ackMs: null,
         requestId: null,
         requestStartedAt: null,
+        requestStartedAtMonotonic: null,
         timedOut: false,
         resend: null,
       };
-      const readCancelTiming = (): Record<string, string | number | null> => {
-        if (attempt.requestStartedAt === null) {
+      const readCancelTiming = (
+        startedAt: number | null,
+      ): Record<string, string | number | null> => {
+        if (startedAt === null) {
           return {};
         }
         const cancelPath = cancelEndpoints.POST.path.join("/");
         const timing = resourceTiming(
           `/api/${locale}/${cancelPath}`,
-          attempt.requestStartedAt,
+          startedAt,
         );
         return {
           resourceTimingCandidateCount: timing.resourceTimingCandidateCount,
@@ -520,7 +526,12 @@ export function useAIStream(): UseAIStreamReturn {
         if (!streamState.isAborting(threadId)) {
           return;
         }
-        attempt.timedOut = true;
+        const resend = attempt.resend;
+        if (resend) {
+          resend.timedOut = true;
+        } else {
+          attempt.timedOut = true;
+        }
         const deliveryStage =
           attempt.ackMs === null
             ? attempt.requestStartedAt === null
@@ -537,7 +548,10 @@ export function useAIStream(): UseAIStreamReturn {
             threadId,
             cancelOutcome: attempt.outcome,
             cancelAckMs: attempt.ackMs,
-            requestId: attempt.requestId,
+            requestId:
+              deliveryStage === "awaiting-resend-ack"
+                ? (resend?.requestId ?? null)
+                : attempt.requestId,
             cancelDispatchMs:
               attempt.requestStartedAt === null
                 ? null
@@ -547,8 +561,10 @@ export function useAIStream(): UseAIStreamReturn {
             postInFlightAtCancel: postAtCancel !== null,
             cancelDeliveryStage: deliveryStage,
             ...(deliveryStage === "awaiting-http-ack"
-              ? readCancelTiming()
-              : {}),
+              ? readCancelTiming(attempt.requestStartedAtMonotonic)
+              : deliveryStage === "awaiting-resend-ack"
+                ? readCancelTiming(resend?.requestStartedAtMonotonic ?? null)
+                : {}),
             // The acknowledgement that never arrived: the cancel endpoint's
             // HTTP answer, or the stream-finished WS event that must follow a
             // "cancelled" answer (sent by the run's finalizer or the server's
@@ -595,6 +611,7 @@ export function useAIStream(): UseAIStreamReturn {
           onRequestId: (id) => {
             attempt.requestId = id;
             attempt.requestStartedAt = Date.now();
+            attempt.requestStartedAtMonotonic = performance.now();
           },
         });
         const elapsedMs = Date.now() - cancelStartedAt;
@@ -626,7 +643,7 @@ export function useAIStream(): UseAIStreamReturn {
         if (attempt.timedOut) {
           logger.warn("Cancel endpoint acknowledged after the safety timeout", {
             ...context,
-            ...readCancelTiming(),
+            ...readCancelTiming(attempt.requestStartedAtMonotonic),
           });
         } else {
           logger.info("Cancel endpoint called successfully", context);
@@ -666,6 +683,8 @@ export function useAIStream(): UseAIStreamReturn {
         outcome: "pending",
         ackMs: null,
         requestId: null,
+        requestStartedAtMonotonic: null,
+        timedOut: false,
       };
       attempt.resend = resend;
       if (!postStarted) {
@@ -684,6 +703,7 @@ export function useAIStream(): UseAIStreamReturn {
           requestData: { threadId },
           onRequestId: (id) => {
             resend.requestId = id;
+            resend.requestStartedAtMonotonic = performance.now();
           },
         });
         if (!second.success) {
@@ -701,14 +721,25 @@ export function useAIStream(): UseAIStreamReturn {
         }
         resend.ackMs = Date.now() - resendStartedAt;
         resend.outcome = second.data.cancelled ? "cancelled" : "idle";
-        logger.info("Cancel resent after the in-flight stream POST settled", {
+        const resendContext = {
           threadId,
           requestId: resend.requestId,
           firstRequestId: attempt.requestId,
           firstOutcome: attempt.outcome,
           resendOutcome: resend.outcome,
           resendAckMs: resend.ackMs,
-        });
+        };
+        if (resend.timedOut) {
+          logger.warn("Cancel resend acknowledged after the safety timeout", {
+            ...resendContext,
+            ...readCancelTiming(resend.requestStartedAtMonotonic),
+          });
+        } else {
+          logger.info(
+            "Cancel resent after the in-flight stream POST settled",
+            resendContext,
+          );
+        }
         if (!second.data.cancelled) {
           finish();
         }

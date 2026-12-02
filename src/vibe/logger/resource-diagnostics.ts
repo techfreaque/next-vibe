@@ -384,7 +384,7 @@ export function responseMediaType(
 /** Resource Timing records evidence that the generic browser error event lacks. */
 export function resourceTiming(
   raw: string | null | undefined,
-  fetchStartedAt?: number,
+  fetchStartedAtMonotonic?: number,
 ): ResourceTimingEvidence {
   const empty: ResourceTimingEvidence = {
     responseStatus: null,
@@ -427,20 +427,23 @@ export function resourceTiming(
     const candidates = entries.filter(
       (candidate) =>
         candidate.entryType === "resource" &&
-        (fetchStartedAt === undefined ||
+        (fetchStartedAtMonotonic === undefined ||
           (candidate instanceof PerformanceResourceTiming &&
             candidate.initiatorType === "fetch" &&
-            Math.floor(performance.timeOrigin + candidate.startTime) >=
-              fetchStartedAt)),
+            candidate.startTime >= fetchStartedAtMonotonic)),
     );
     // An earlier request for the same endpoint or concurrent fetches cannot
     // identify this attempt. Leave its timing unavailable in that case.
     const entry =
-      fetchStartedAt === undefined || candidates.length === 1
+      fetchStartedAtMonotonic === undefined || candidates.length === 1
         ? candidates.at(-1)
         : undefined;
     empty.resourceTimingCandidateCount = candidates.length;
-    if (!entry && candidates.length === 0 && fetchStartedAt === undefined) {
+    if (
+      !entry &&
+      candidates.length === 0 &&
+      fetchStartedAtMonotonic === undefined
+    ) {
       empty.otherResourceTimingsPresent =
         performance.getEntriesByType("resource").length > 0;
     }
@@ -451,12 +454,13 @@ export function resourceTiming(
       return empty;
     }
     empty.resourceTimingInitiator = entry.initiatorType || null;
+    const reportTimeMonotonic = performance.now();
     empty.resourceTimingAgeMs = Math.max(
       0,
-      Math.round(performance.now() - (entry.startTime + entry.duration)),
+      Math.round(reportTimeMonotonic - (entry.startTime + entry.duration)),
     );
     if (
-      fetchStartedAt === undefined &&
+      fetchStartedAtMonotonic === undefined &&
       empty.resourceTimingAgeMs > RECENT_RESOURCE_END_MS
     ) {
       return { ...empty, resourceFailureKind: "only-earlier-resource-timing" };
@@ -472,7 +476,7 @@ export function resourceTiming(
           ? entry.contentType
           : undefined,
       ),
-      ...(sameOrigin && fetchStartedAt === undefined
+      ...(sameOrigin && fetchStartedAtMonotonic === undefined
         ? nearbyAssetEvidence(entry, resource.origin)
         : {}),
       resourceTimingCandidateCount: empty.resourceTimingCandidateCount,
@@ -490,7 +494,11 @@ export function resourceTiming(
       durationMs: Math.round(entry.duration),
       ...describeResourceResponse(entry),
       ...describeConnectionTiming(entry),
-      resourceStartedAtMs: Math.round(performance.timeOrigin + entry.startTime),
+      // The navigation clock can diverge from wall time while a tab is
+      // suspended. Anchor the recorded start to the current wall-clock sample.
+      resourceStartedAtMs:
+        empty.resourceReportedAtMs -
+        Math.max(0, Math.round(reportTimeMonotonic - entry.startTime)),
       resourceReportedAtMs: empty.resourceReportedAtMs,
       resourceFailureKind: classifyResourceFailure(
         responseStatus,

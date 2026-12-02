@@ -270,6 +270,7 @@ interface CallDiagnostics {
   /** Kept in memory solely to find the browser timing for a failed fetch. */
   fetchUrl?: string;
   fetchStartedAt?: number;
+  fetchStartedAtMonotonic?: number;
   headersReceivedAt?: number;
   initiatingPage?: string;
   /**
@@ -470,7 +471,7 @@ function networkFailureContext(
     sincePrevious <= 2000
       ? previous
       : undefined;
-  const timing = resourceTiming(diag.fetchUrl, diag.fetchStartedAt);
+  const timing = resourceTiming(diag.fetchUrl, diag.fetchStartedAtMonotonic);
   const noRequestStart = timing.responseSource === "never-sent";
   const browser = typeof document !== "undefined";
   if (browser) {
@@ -1168,6 +1169,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
     const fetchWithAdmissionRetry = async (): Promise<Response> => {
       for (;;) {
         diag.fetchStartedAt = Date.now();
+        diag.fetchStartedAtMonotonic = performance.now();
         // oxlint-disable-next-line restricted/no-raw-fetch
         const response = await fetch(url, options);
         const timing = response.headers.get("server-timing");
@@ -1268,7 +1270,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       logger.error("callApi: non-JSON response", {
         ...requestProgress(diag),
         fetchTimingCandidate: {
-          ...resourceTiming(diag.fetchUrl, diag.fetchStartedAt),
+          ...resourceTiming(diag.fetchUrl, diag.fetchStartedAtMonotonic),
         },
         endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
         status: response.status,

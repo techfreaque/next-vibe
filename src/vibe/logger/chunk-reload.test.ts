@@ -247,9 +247,11 @@ describe("handleChunkLoadFailure", () => {
     Object.defineProperty(globalThis, "PerformanceResourceTiming", { configurable: true, value: Sample });
     const entries = spyOn(performance, "getEntriesByName");
     const now = spyOn(performance, "now").mockReturnValue(46 * 60_000);
+    const wall = Math.floor(performance.timeOrigin + 46 * 60_000 - 15_000);
+    const wallClock = spyOn(Date, "now").mockReturnValue(wall);
     try {
       const path = "/api/example";
-      const since = Math.floor(performance.timeOrigin + 50);
+      const since = 46 * 60_000 - 200;
       entries.mockReturnValue([new Sample(60, "script")]);
       expect(resourceTiming(path)).toMatchObject({
         responseStatus: null,
@@ -263,16 +265,31 @@ describe("handleChunkLoadFailure", () => {
         responseStatus: 504,
         resourceTimingAgeMs: 75,
       });
-      entries.mockReturnValue([new Sample(10, "fetch"), new Sample(60, "img")]);
+      entries.mockReturnValue([
+        new Sample(since - 10, "fetch"),
+        new Sample(since + 10, "img"),
+      ]);
       expect(resourceTiming(path, since).responseStatus).toBeNull();
-      entries.mockReturnValue([new Sample(10, "fetch"), new Sample(60, "fetch")]);
+      entries.mockReturnValue([
+        new Sample(since - 10, "fetch"),
+        new Sample(since + 10, "fetch"),
+      ]);
       expect(resourceTiming(path, since)).toMatchObject({
-        responseStatus: 504, nextHopProtocol: "h2", workerStartObserved: true,
-        resourceOrigin: "same-origin", deliveryType: "cache",
+        responseStatus: 504,
+        nextHopProtocol: "h2",
+        workerStartObserved: true,
+        resourceOrigin: "same-origin",
+        deliveryType: "cache",
+        resourceStartedAtMs: wall - 190,
+        resourceReportedAtMs: wall,
       });
-      entries.mockReturnValue([new Sample(55, "fetch"), new Sample(60, "fetch")]);
+      entries.mockReturnValue([
+        new Sample(since + 5, "fetch"),
+        new Sample(since + 10, "fetch"),
+      ]);
       expect(resourceTiming(path, since).responseStatus).toBeNull();
     } finally {
+      wallClock.mockRestore();
       now.mockRestore();
       entries.mockRestore();
       if (original) {
