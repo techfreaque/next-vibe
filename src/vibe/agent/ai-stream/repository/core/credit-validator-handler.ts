@@ -3,6 +3,7 @@ import "server-only";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { TranslatedKeyType } from "next-vibe/core/i18n/core/scoped-translation";
 import {
+  type AllowanceRefusal,
   ErrorResponseTypes,
   fail,
   type ResponseType,
@@ -24,6 +25,18 @@ import { calculateCreditCost } from "../../../models/models";
 import type { ChatModelOption } from "../../models";
 import type { AiStreamT } from "../../stream/i18n";
 
+export interface SetupCreditRefusal {
+  gate:
+    | "wallet-balance"
+    | "protected-balance"
+    | "daily-allowance"
+    | "prompt-input"
+    | "minimum-output";
+  requiredCredits: number;
+  spendableCredits?: number;
+  allowanceScope?: AllowanceRefusal["scope"];
+}
+
 export class CreditValidatorHandler {
   static async validateCredits(params: {
     user: JwtPayloadType;
@@ -32,6 +45,7 @@ export class CreditValidatorHandler {
     locale: CountryLanguage;
     logger: EndpointLogger;
     t: AiStreamT;
+    onCreditRefusal?: (evidence: SetupCreditRefusal) => void;
   }): Promise<
     ResponseType<{
       effectiveLeadId: string;
@@ -42,7 +56,8 @@ export class CreditValidatorHandler {
       freeTierReservationId?: string;
     }>
   > {
-    const { user, ipAddress, modelInfo, locale, logger, t } = params;
+    const { user, ipAddress, modelInfo, locale, logger, t, onCreditRefusal } =
+      params;
     const leadId = user.leadId;
     const { t: creditsT } = creditsScopedTranslation.scopedT(locale);
 
@@ -119,10 +134,19 @@ export class CreditValidatorHandler {
       locale,
     );
     if (!eligible.success) {
+      onCreditRefusal?.({
+        gate: "protected-balance",
+        requiredCredits: modelCost,
+      });
       return eligible;
     }
 
     if (!validationResult.data.canUseModel) {
+      onCreditRefusal?.({
+        gate: "wallet-balance",
+        requiredCredits: modelCost,
+        spendableCredits: eligible.data,
+      });
       // Keep numeric evidence beside the localized 402 without creating a
       // second error-log entry for the same refusal.
       logger.info("[AiStream] Wallet balance refused generation", {
@@ -156,6 +180,12 @@ export class CreditValidatorHandler {
       eligible.data,
     );
     if (!capGate.success) {
+      onCreditRefusal?.({
+        gate: "daily-allowance",
+        requiredCredits: modelCost,
+        spendableCredits: capGate.allowance?.remaining,
+        allowanceScope: capGate.allowance?.scope,
+      });
       logger.info("[AiStream] Daily free-tier gate refused generation", {
         walletKind: user.isPublic ? "lead" : "user",
         modelId: modelInfo.id,

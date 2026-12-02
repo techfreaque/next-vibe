@@ -85,6 +85,7 @@ import {
   isStreamAbort,
   StreamAbortError,
 } from "../core/constants";
+import type { SetupCreditRefusal } from "../core/credit-validator-handler";
 import { wireEscalateToTask } from "../core/escalation-handler";
 import { ProviderFactory as ProviderFactoryClass } from "../core/infra";
 import { checkInputCost } from "../core/input-cost-gate";
@@ -638,6 +639,7 @@ interface AiStreamSetupParams {
   /** Scheduled task running this stream: keys the spend ledger + budget guard. */
   cronTaskId?: string;
   resolvedRelayContext?: ResolvedRelayContext;
+  onCreditRefusal: (evidence: SetupCreditRefusal) => void;
 }
 
 export async function setupAiStream(
@@ -780,6 +782,7 @@ async function prepareAiStream(
     logger,
     aiStreamT,
     availability,
+    onCreditRefusal: params.onCreditRefusal,
   });
   if (!modelCreditResult.success) {
     return modelCreditResult;
@@ -1380,12 +1383,18 @@ async function prepareAiStream(
     inputTokens: inputGate.inputTokens,
   });
   if (!inputGate.allowed || outputCap.kind === "unaffordable") {
+    const gate = inputGate.allowed ? "minimum-output" : "prompt-input";
     const requiredCredits =
       outputCap.kind === "unaffordable"
         ? Math.max(outputCap.requiredCredits, inputGate.inputCredits)
         : inputGate.inputCredits;
+    params.onCreditRefusal({
+      gate,
+      requiredCredits,
+      spendableCredits: creditBalance,
+    });
     logger.info("[Setup] Prepared prompt exceeds spendable credits", {
-      gate: inputGate.allowed ? "minimum-output" : "prompt-input",
+      gate,
       refusalDetail: {
         model: modelConfig.id,
         inputTokens: inputGate.inputTokens,

@@ -91,6 +91,7 @@ import {
   StreamAbortError,
   StreamErrorType,
 } from "./core/constants";
+import type { SetupCreditRefusal } from "./core/credit-validator-handler";
 import { LocalStreamRuns } from "./core/local-stream-runs";
 import { resolveModelSkill } from "./core/modality-resolver";
 import {
@@ -1101,6 +1102,7 @@ export class AiStreamRepository {
       ? await RemoteEventBridgeRepository.resolveRemoteEventContext(userId)
       : undefined;
 
+    let creditRefusal: SetupCreditRefusal | undefined;
     const setupResult = await setupAiStream({
       data,
       locale,
@@ -1130,6 +1132,9 @@ export class AiStreamRepository {
       fixtureScopeId,
       cronTaskId,
       resolvedRelayContext,
+      onCreditRefusal: (evidence) => {
+        creditRefusal = evidence;
+      },
     });
 
     if (!setupResult.success) {
@@ -1166,6 +1171,7 @@ export class AiStreamRepository {
         rootFolderId: data.rootFolderId,
         userId: user.isPublic ? null : user.id,
         leadId: leadId ?? null,
+        creditRefusal: creditRefusal && { ...creditRefusal },
       };
       // A credit refusal is one class per error key + actor: the model,
       // thread and translated amounts go under refusalDetail (outside the

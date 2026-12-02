@@ -24,7 +24,10 @@ import { ApiProvider } from "../../../models/models";
 import { type ChatModelOption, getChatModelForUser } from "../../models";
 import { type AiStreamPostRequestOutput } from "../../stream/definition";
 import type { AiStreamT } from "../../stream/i18n";
-import { CreditValidatorHandler } from "../core/credit-validator-handler";
+import {
+  CreditValidatorHandler,
+  type SetupCreditRefusal,
+} from "../core/credit-validator-handler";
 
 /** Normalize DB tool config items - ensures requiresConfirmation is always boolean */
 interface ModelCreditPhaseResult {
@@ -109,6 +112,7 @@ export async function runModelCreditPhase(params: {
   logger: EndpointLogger;
   aiStreamT: AiStreamT;
   availability: AgentEnvAvailability;
+  onCreditRefusal: (evidence: SetupCreditRefusal) => void;
 }): Promise<ResponseType<ModelCreditPhaseResult>> {
   const {
     data,
@@ -121,6 +125,7 @@ export async function runModelCreditPhase(params: {
     logger,
     aiStreamT,
     availability,
+    onCreditRefusal,
   } = params;
 
   if (!userId && !leadId && !isIncognito) {
@@ -199,6 +204,7 @@ export async function runModelCreditPhase(params: {
     locale,
     logger,
     t: aiStreamT,
+    onCreditRefusal,
   });
   if (!creditValidation.success) {
     return creditValidation;
