@@ -96,7 +96,7 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     value: true,
   });
   try {
-    const { subscribeToChannel } = await import("./client");
+    const { preWarmChannel, subscribeToChannel } = await import("./client");
     // Subscribing before the socket opened used to read `null.send` when the
     // global had no OPEN constant.
     subscribeToChannel("idle", "__event__", () => undefined, "en-US", logger);
@@ -376,6 +376,31 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     hide();
     jest.advanceTimersByTime(3_000);
     expect(afterSilentSocket?.closeRequest).toEqual({
+      code: 1000,
+      reason: "background-park",
+    });
+
+    // A recent prewarm preserves quiet time for the request it admitted,
+    // but an old prewarm and a fresh subscription ack cannot extend it.
+    show();
+    jest.advanceTimersByTime(200);
+    const idleAfterWake = WrappedSocket.sockets.at(-1);
+    idleAfterWake?.open();
+    preWarmChannel("idle", "en-US", logger);
+    jest.advanceTimersByTime(24_000);
+    idleAfterWake?.frame(
+      JSON.stringify({
+        type: "subscribed",
+        channel: "idle",
+        cursor: 20,
+        complete: true,
+      }),
+    );
+    hide();
+    jest.advanceTimersByTime(5_999);
+    expect(idleAfterWake?.closeRequest).toBeNull();
+    jest.advanceTimersByTime(1);
+    expect(idleAfterWake?.closeRequest).toEqual({
       code: 1000,
       reason: "background-park",
     });

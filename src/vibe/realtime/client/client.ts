@@ -211,6 +211,7 @@ let pageUnloading = false;
 // the close code alone is 1006 for all of them.
 let openedAt: number | null = null;
 let lastFrameAt: number | null = null;
+let lastApplicationEventAt: number | null = null;
 let lastVisibilityChangeAt: number | null = null;
 let lastNetworkChangeAt: number | null = null;
 // Background park state: when the last stream request pre-warmed a channel,
@@ -252,6 +253,8 @@ interface DropInfo {
     /** Visible, online time before a parked socket's first upgrade failed. */
     wakeVisibleMs: number | null;
     browserHeartbeatAgeMs: number | null;
+    sinceLastApplicationEventMs: number | null;
+    backgroundActivityRemainingMs: number;
   };
   socketErrorPhase: "handshake" | "connected" | null;
   lastValidFrame:
@@ -528,6 +531,7 @@ function handleOpen(
 ): void {
   openedAt = Date.now();
   lastFrameAt = null;
+  lastApplicationEventAt = null;
   if (disconnectedAt !== null) {
     // Correlate the successful retry with its own edge and server records.
     const recovery = {
@@ -664,12 +668,18 @@ function clearVisibilityResumeTimer(): void {
   }
 }
 
-/** How long a hidden socket must be quiet before it is parked. */
-function backgroundParkQuietMs(now: number): number {
-  return lastPreWarmAt !== null &&
-    now - lastPreWarmAt < STREAM_ACTIVITY_WINDOW_MS
-    ? STREAM_PARK_QUIET_MS
-    : BACKGROUND_PARK_QUIET_MS;
+/** Subscriptions and heartbeats confirm transport, but carry no live updates. */
+function backgroundActivityUntil(now: number): number {
+  const recentStream =
+    lastPreWarmAt !== null && now - lastPreWarmAt < STREAM_ACTIVITY_WINDOW_MS;
+  return Math.max(
+    openedAt === null ? 0 : openedAt + BACKGROUND_PARK_QUIET_MS,
+    lastPreWarmAt === null ? 0 : lastPreWarmAt + STREAM_PARK_QUIET_MS,
+    lastApplicationEventAt === null
+      ? 0
+      : lastApplicationEventAt +
+          (recentStream ? STREAM_PARK_QUIET_MS : BACKGROUND_PARK_QUIET_MS),
+  );
 }
 
 /**
@@ -691,10 +701,9 @@ function scheduleBackgroundPark(): void {
     return;
   }
   const now = Date.now();
-  const quietMs = now - (lastFrameAt ?? openedAt ?? now);
-  const neededMs = backgroundParkQuietMs(now);
-  if (quietMs < neededMs) {
-    parkTimer = setTimeout(scheduleBackgroundPark, neededMs - quietMs);
+  const activityRemainingMs = backgroundActivityUntil(now) - now;
+  if (activityRemainingMs > 0) {
+    parkTimer = setTimeout(scheduleBackgroundPark, activityRemainingMs);
     return;
   }
   sharedWs = null;
@@ -703,6 +712,7 @@ function scheduleBackgroundPark(): void {
   refreshHandshakeDeadline();
   openedAt = null;
   lastFrameAt = null;
+  lastApplicationEventAt = null;
   backgroundParkedAt = now;
   reconnectAttempts = 0;
   reconnectPaused = false;
@@ -897,8 +907,12 @@ function connect(logger: EndpointLogger): void {
     }
     lastValidFrame = "type" in frame ? frame.type : "event";
     if (!("type" in frame)) {
+      lastApplicationEventAt = Date.now();
       dispatch(frame, logger);
     } else if (frame.type === "batch") {
+      if (frame.events.length > 0) {
+        lastApplicationEventAt = Date.now();
+      }
       for (const msg of frame.events) {
         dispatch(msg, logger);
       }
@@ -934,8 +948,14 @@ function connect(logger: EndpointLogger): void {
         : closedAt - lastVisibilityChangeAt;
     const socketOpenedAt = openedAt;
     const socketLastFrameAt = lastFrameAt;
+    const activityRemainingMs = backgroundActivityUntil(closedAt) - closedAt;
     openedAt = null;
     lastFrameAt = null;
+    const sinceLastApplicationEventMs =
+      lastApplicationEventAt === null
+        ? null
+        : closedAt - lastApplicationEventAt;
+    lastApplicationEventAt = null;
     if (channels.size === 0) {
       return;
     }
@@ -1012,6 +1032,8 @@ function connect(logger: EndpointLogger): void {
           wakeVisibleMs: handshake?.resumedFromBackgroundPark
             ? currentWakeVisibleMs(handshake, closedAt)
             : null,
+          sinceLastApplicationEventMs,
+          backgroundActivityRemainingMs: Math.max(0, activityRemainingMs),
         },
         socketErrorPhase,
         lastValidFrame,
@@ -1039,11 +1061,9 @@ function connect(logger: EndpointLogger): void {
     // suspends the network; the visibility handler reconnects right away and
     // the drop is reported then, with its visible downtime. An active stream
     // (recent frames) keeps retrying so a hidden tab still receives it.
-    const socketActiveSince = socketLastFrameAt ?? socketOpenedAt;
     if (
       !isTabVisible() &&
-      (socketActiveSince === null ||
-        closedAt - socketActiveSince >= backgroundParkQuietMs(closedAt))
+      (socketOpenedAt === null || activityRemainingMs <= 0)
     ) {
       reconnectHeldForVisibility = true;
       clearReconnectTimer();
@@ -1224,6 +1244,7 @@ if (typeof document !== "undefined") {
     refreshHandshakeDeadline();
     openedAt = null;
     lastFrameAt = null;
+    lastApplicationEventAt = null;
     socket?.close(1000, "pagehide");
   });
   addWindowListener("pageshow", (event) => {
@@ -1467,6 +1488,7 @@ export function reconnectForIdentityChange(logger: EndpointLogger): void {
   refreshHandshakeDeadline();
   openedAt = null;
   lastFrameAt = null;
+  lastApplicationEventAt = null;
   reconnectAttempts = 0;
   reconnectPaused = false;
   try {
