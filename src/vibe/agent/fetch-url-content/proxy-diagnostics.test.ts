@@ -602,6 +602,10 @@ describe("Scrappey proxy failures", () => {
     { statusCode: 404, detail: "could not find this page" },
     { statusCode: 500, detail: "Try again later or use another source" },
     { statusCode: 503, detail: "Try again later or use another source" },
+    { statusCode: 502, detail: "Try again later or use another source" },
+    { statusCode: 504, detail: "Try again later or use another source" },
+    { statusCode: 451, detail: "Try again later or use another source" },
+    { statusCode: 565, detail: "Try again later or use another source" },
     { statusCode: 522, detail: "timed out" },
   ])(
     "returns a verified fallback $statusCode and still reports the browser timeout",

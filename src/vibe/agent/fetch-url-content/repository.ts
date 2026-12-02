@@ -1037,13 +1037,15 @@ export class FetchUrlContentRepository {
         return t("get.errors.target.notFound");
       case 405:
         return t("get.errors.target.methodNotAllowed");
-      case 500:
-      case 503:
-        return t("get.errors.scraperUnavailable");
       case 522:
         return t("get.errors.timeout.detail", { url });
       default:
-        return undefined;
+        // Any other verified answer (451, 410, 429, 502, 504, 565 ...) is
+        // still the site's answer, not a fault of ours: same unbilled retry
+        // message, without naming a status the locale texts do not cover.
+        return statusCode !== undefined && statusCode >= 400 && statusCode < 600
+          ? t("get.errors.scraperUnavailable")
+          : undefined;
     }
   }
 }
