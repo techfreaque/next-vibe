@@ -29,6 +29,7 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { matchVerifiedCrawlerRule } from "next-vibe/identity/middleware/lead-id/verified-crawler";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
 import { userAgentFamily } from "next-vibe/logger/client-context";
@@ -1141,6 +1142,8 @@ export class SkillsRepository {
           /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|skill|tools)(?:\/|$)/,
         )?.[1];
         const fetchSite = requestHeaders?.get("sec-fetch-site");
+        const userAgent = requestHeaders?.get("user-agent") ?? null;
+        const previewSlugPrefix = generateSlug(TEST_SKILL_NAME_PREFIX);
         let reason = idShape === "other" ? "invalid-id-shape" : "missing";
         if (hidden) {
           reason =
@@ -1163,9 +1166,12 @@ export class SkillsRepository {
             edgeRequestId: readEdgeRequestId(
               requestHeaders?.get(REQUEST_ID_HEADER_NAME) ?? undefined,
             ),
-            userAgentFamily: userAgentFamily(
-              requestHeaders?.get("user-agent") ?? null,
-            ),
+            userAgentFamily: userAgentFamily(userAgent),
+            crawlerUserAgentClaim: matchVerifiedCrawlerRule(userAgent)?.id ?? null,
+            matchesPreviewSlugPrefix:
+              idShape === "slug" &&
+              (skillId === previewSlugPrefix ||
+                skillId.startsWith(`${previewSlugPrefix}-`)),
             fetchSite:
               ["same-origin", "same-site", "cross-site", "none"].find(
                 (value) => value === fetchSite,

@@ -17,7 +17,7 @@ const edgeRequestId = "e591ed87-f9b3-4f4f-b16f-992ad06ec725";
 const landingHeaders = new Headers({
   referer: "https://unbottled.ai/en-US/skill/private-referrer-landing",
   "sec-fetch-site": "same-origin",
-  "user-agent": "Chrome/146 private-user-agent-detail",
+  "user-agent": "Googlebot/2.1 private-user-agent-detail",
   "x-request-id": edgeRequestId,
 });
 const readCookies = mock(() => new Map<string, { value: string }>());
@@ -29,8 +29,8 @@ void mock.module("next-vibe/ui/lib/headers", () => ({
 
 it.each([
   {
-    id: "missing-skill",
-    loggedId: "missing-skill",
+    id: "test-skill-removed-fixture",
+    loggedId: "test-skill-removed-fixture",
     idShape: "slug",
     hidden: null,
     variant: null,
@@ -121,7 +121,9 @@ it.each([
     const warn = mock<EndpointLogger["warn"]>();
     const logger = { ...createEndpointLogger(false, defaultLocale), warn };
     const source =
-      id === "missing-skill" ? "skill-landing-page" : "single-skill-endpoint";
+      id === "test-skill-removed-fixture"
+        ? "skill-landing-page"
+        : "single-skill-endpoint";
     const result = await SkillsRepository.getSkillById(
       { id },
       {
@@ -153,7 +155,10 @@ it.each([
           reason,
           refererPage,
           edgeRequestId: source === "skill-landing-page" ? edgeRequestId : null,
-          userAgentFamily: source === "skill-landing-page" ? "chrome" : "none",
+          userAgentFamily: source === "skill-landing-page" ? "bot" : "none",
+          crawlerUserAgentClaim:
+            source === "skill-landing-page" ? "google" : null,
+          matchesPreviewSlugPrefix: source === "skill-landing-page",
           fetchSite: source === "skill-landing-page" ? "same-origin" : null,
           containsWhitespace: id.includes(" "),
           containsPathSeparator: id.includes("/"),
