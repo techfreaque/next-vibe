@@ -33,10 +33,12 @@ import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { ChatModelId, getChatModelById } from "../../ai-stream/models";
-import type { ChatFolder } from "../db";
 import { chatFolders, chatMessages, chatThreads } from "../db";
 import { ChatMessageRole, ThreadModerationStatus, ThreadStatus } from "../enum";
-import { canViewThread } from "../permissions/permissions";
+import {
+  canViewThread,
+  loadFolderPermissionMap,
+} from "../permissions/permissions";
 import type {
   PublicFeedGetRequestOutput,
   PublicFeedGetResponseOutput,
@@ -239,14 +241,9 @@ export class PublicFeedRepository {
 
       // Same visibility rules as the sidebar: a public thread (or its folder
       // chain) may restrict who can view it - never leak those into the feed
-      const publicFolders = await db
-        .select()
-        .from(chatFolders)
-        .where(eq(chatFolders.rootFolderId, DefaultFolderId.PUBLIC));
-      const folderMap: Record<string, ChatFolder> = {};
-      for (const folder of publicFolders) {
-        folderMap[folder.id] = folder;
-      }
+      const folderMap = await loadFolderPermissionMap(
+        dbThreads.map(({ thread }) => thread.folderId),
+      );
       const visibleThreads = [];
       for (const row of dbThreads) {
         const folder = row.thread.folderId

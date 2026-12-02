@@ -19,12 +19,7 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { EmitChannelDecision } from "next-vibe/realtime/core/structured-events";
 
-import {
-  type ChatFolder,
-  chatFolders,
-  chatThreads,
-  threadShareLinks,
-} from "../../db";
+import { chatFolders, chatThreads, threadShareLinks } from "../../db";
 import { ThreadStreamingState } from "../../enum";
 import {
   canCreateThreadInFolder,
@@ -39,6 +34,7 @@ import {
   canPostInThread,
   canViewFolder,
   canViewThread,
+  loadFolderPermissionMap,
 } from "../../permissions/permissions";
 import type {
   FolderContentsItem,
@@ -74,17 +70,33 @@ export class FolderContentsRepository {
   }
 
   /**
-   * resolveChannel for `folder-contents/[rootFolderId]`. The rootFolderId (a
-   * typed DefaultFolderId) names the folder whose contents stream; its trust
-   * class decides the channel.
+   * Resolve a folder contents subscription using the same subfolder visibility
+   * check as the contents request.
    */
-  static resolveSubscriptionChannel(ctx: {
+  static async resolveSubscriptionChannel(ctx: {
     user: JwtPayloadType;
     urlPathParams: { readonly rootFolderId: DefaultFolderId };
-  }): ChannelDecision {
-    return {
-      kind: folderIdToChannelKind(ctx.user, ctx.urlPathParams.rootFolderId),
-    };
+    requestData: { readonly subFolderId?: string | null };
+    logger: EndpointLogger;
+    locale: CountryLanguage;
+  }): Promise<ChannelDecision> {
+    const { user, urlPathParams, requestData, logger, locale } = ctx;
+    const { rootFolderId } = urlPathParams;
+    const kind = folderIdToChannelKind(user, rootFolderId);
+    if (kind === "deny" || !requestData.subFolderId) {
+      return { kind };
+    }
+
+    const folderMap = await loadFolderPermissionMap([requestData.subFolderId]);
+    const folder = folderMap[requestData.subFolderId];
+    if (
+      !folder ||
+      folder.rootFolderId !== rootFolderId ||
+      !(await canViewFolder(user, folder, logger, locale, folderMap))
+    ) {
+      return { kind: "deny" };
+    }
+    return { kind };
   }
 
   static async getFolderContents(
@@ -165,29 +177,25 @@ export class FolderContentsRepository {
 
       const dbFolders = await db.select().from(chatFolders).where(folderWhere);
 
-      // Build a flat folder map for permission checks (need ancestor chain)
-      const allFoldersForPermissions = await db
-        .select()
-        .from(chatFolders)
-        .where(
-          rootFolderId === DefaultFolderId.PUBLIC
-            ? eq(chatFolders.rootFolderId, rootFolderId)
-            : and(
-                eq(chatFolders.userId, userIdentifier),
-                eq(chatFolders.rootFolderId, rootFolderId),
-              ),
-        );
-
-      const folderMap: Record<string, (typeof allFoldersForPermissions)[0]> =
-        {};
-      for (const f of allFoldersForPermissions) {
-        folderMap[f.id] = f;
+      const folderMap = await loadFolderPermissionMap([subFolderId]);
+      if (subFolderId) {
+        const folder = folderMap[subFolderId];
+        if (
+          !folder ||
+          folder.rootFolderId !== rootFolderId ||
+          !(await canViewFolder(user, folder, logger, locale, folderMap))
+        ) {
+          return fail({
+            message: t("get.errors.forbidden.title"),
+            errorType: ErrorResponseTypes.FORBIDDEN,
+          });
+        }
       }
 
       // Filter and map folders
       const folderItems: FolderContentsItem[] = [];
       for (const folder of dbFolders) {
-        if (!(await canViewFolder(user, folder, logger, locale))) {
+        if (!(await canViewFolder(user, folder, logger, locale, folderMap))) {
           continue;
         }
 
@@ -318,37 +326,10 @@ export class FolderContentsRepository {
         }
       }
 
-      // Build folder map for thread permission checks
-      const threadFolderMap: Record<string, ChatFolder> = {};
-      if (subFolderId) {
-        const [parentFolder] = await db
-          .select()
-          .from(chatFolders)
-          .where(eq(chatFolders.id, subFolderId))
-          .limit(1);
-        if (parentFolder) {
-          threadFolderMap[parentFolder.id] = parentFolder;
-          // Also fetch parent's ancestors
-          let currentParentId = parentFolder.parentId;
-          while (currentParentId) {
-            const [ancestor] = await db
-              .select()
-              .from(chatFolders)
-              .where(eq(chatFolders.id, currentParentId))
-              .limit(1);
-            if (!ancestor) {
-              break;
-            }
-            threadFolderMap[ancestor.id] = ancestor;
-            currentParentId = ancestor.parentId;
-          }
-        }
-      }
-
       const threadItems: FolderContentsItem[] = [];
       for (const thread of dbThreads) {
         const folder = thread.folderId
-          ? (threadFolderMap[thread.folderId] ?? null)
+          ? (folderMap[thread.folderId] ?? null)
           : null;
 
         if (
@@ -358,7 +339,7 @@ export class FolderContentsRepository {
             folder,
             logger,
             locale,
-            threadFolderMap,
+            folderMap,
           ))
         ) {
           continue;
@@ -366,38 +347,17 @@ export class FolderContentsRepository {
 
         const [canEdit, canPost, canModerate, canDelete, canManagePerms] =
           await Promise.all([
-            canEditThread(
-              user,
-              thread,
-              folder,
-              logger,
-              locale,
-              threadFolderMap,
-            ),
-            canPostInThread(
-              user,
-              thread,
-              folder,
-              logger,
-              locale,
-              threadFolderMap,
-            ),
-            canHideThread(
-              user,
-              thread,
-              logger,
-              locale,
-              folder,
-              threadFolderMap,
-            ),
-            canDeleteThread(user, thread, logger, locale),
+            canEditThread(user, thread, folder, logger, locale, folderMap),
+            canPostInThread(user, thread, folder, logger, locale, folderMap),
+            canHideThread(user, thread, logger, locale, folder, folderMap),
+            canDeleteThread(user, thread, logger, locale, folder, folderMap),
             canManageThreadPermissions(
               user,
               thread,
               folder,
               logger,
               locale,
-              threadFolderMap,
+              folderMap,
             ),
           ]);
 
@@ -550,24 +510,9 @@ export class FolderContentsRepository {
         }
       }
 
-      // Build folder map for permission checks
-      const folderIds = [
-        ...new Set(
-          dbThreads
-            .map((thread) => thread.folderId)
-            .filter((id): id is string => id !== null),
-        ),
-      ];
-      const threadFolderMap: Record<string, ChatFolder> = {};
-      if (folderIds.length > 0) {
-        const folders = await db
-          .select()
-          .from(chatFolders)
-          .where(inArray(chatFolders.id, folderIds));
-        for (const f of folders) {
-          threadFolderMap[f.id] = f;
-        }
-      }
+      const threadFolderMap = await loadFolderPermissionMap(
+        dbThreads.map((thread) => thread.folderId),
+      );
 
       const threadItems: FolderContentsItem[] = [];
       for (const thread of dbThreads) {
@@ -614,7 +559,14 @@ export class FolderContentsRepository {
               folder,
               threadFolderMap,
             ),
-            canDeleteThread(user, thread, logger, locale),
+            canDeleteThread(
+              user,
+              thread,
+              logger,
+              locale,
+              folder,
+              threadFolderMap,
+            ),
             canManageThreadPermissions(
               user,
               thread,

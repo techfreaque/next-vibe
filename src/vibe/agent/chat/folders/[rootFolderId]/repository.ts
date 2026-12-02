@@ -107,18 +107,16 @@ export class ChatFoldersRepository {
         .where(whereConditions)
         .orderBy(desc(chatFolders.sortOrder), desc(chatFolders.createdAt));
 
-      // Filter folders based on user permissions using canViewFolder
-      const visibleFolders = [];
-      for (const folder of allFolders) {
-        if (await canViewFolder(user, folder, logger, locale)) {
-          visibleFolders.push(folder);
-        }
-      }
-
-      // Build folder map for permission checks
       const folderMap: Record<string, (typeof allFolders)[0]> = {};
       for (const folder of allFolders) {
         folderMap[folder.id] = folder;
+      }
+
+      const visibleFolders = [];
+      for (const folder of allFolders) {
+        if (await canViewFolder(user, folder, logger, locale, folderMap)) {
+          visibleFolders.push(folder);
+        }
       }
 
       // Map folders to response format with permission flags
@@ -323,9 +321,7 @@ export class ChatFoldersRepository {
 
       const nextSortOrder = existingFolders.length;
 
-      // DO NOT set permission fields - leave as empty arrays to inherit from parent
-      // Permission inheritance: empty array [] = inherit from parent folder
-      // Only set explicit permissions when user overrides via context menu
+      // Permission fields default to null and inherit from the parent folder.
 
       const [newFolder] = await db
         .insert(chatFolders)

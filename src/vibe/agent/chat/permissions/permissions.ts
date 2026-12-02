@@ -21,11 +21,13 @@
  * - null = inherit from parent folder
  * - [] (empty array) = no roles allowed (explicit deny)
  * - [roles...] = explicit roles allowed
- * - Inheritance chain: thread → folder → parent folder → root folder → DEFAULT_FOLDER_CONFIGS
+ * - Inheritance chain: root defaults → outermost folder → descendants → thread
+ * - Role-based access must pass every folder in the chain
  */
 
 import "server-only";
 
+import { inArray, sql } from "drizzle-orm";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type {
@@ -39,7 +41,7 @@ import {
 import { UserRolesRepository } from "next-vibe/identity/roles/repository";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { type DefaultFolderConfig, getDefaultFolderConfig } from "../config";
+import { getDefaultFolderConfig } from "../config";
 import type { ChatFolder, ChatMessage, ChatThread } from "../db";
 import { ThreadModerationStatus } from "../enum";
 
@@ -102,127 +104,165 @@ export function isForeignOwnerOnlyResource(
   return !resource.leadId || resource.leadId !== user.leadId;
 }
 
+type FolderPermission =
+  | "rolesView"
+  | "rolesManage"
+  | "rolesCreateThread"
+  | "rolesPost"
+  | "rolesModerate"
+  | "rolesAdmin";
+type Permission = FolderPermission | "rolesEdit";
+type PermissionDenial = "owner-only" | "view-role-required" | "folder-chain";
+
 /**
- * Get effective roles for a permission type with inheritance
- * - null = inherit from parent folder
- * - [] (empty array) = no roles allowed (explicit deny)
- * - [roles...] = explicit roles allowed
+ * Load the requested folders and all their ancestors in one query. UNION
+ * deduplicates rows shared by multiple paths and terminates on stored cycles.
  */
-function getFolderPermissionValue(
-  folder: ChatFolder,
-  permissionType:
-    | "rolesView"
-    | "rolesManage"
-    | "rolesCreateThread"
-    | "rolesPost"
-    | "rolesModerate"
-    | "rolesAdmin",
-): (typeof UserPermissionRoleValue)[] | null {
-  return folder[permissionType] ?? null;
+export async function loadFolderPermissionMap(
+  folderIds: readonly (string | null)[],
+): Promise<Record<string, ChatFolder>> {
+  const ids = [...new Set(folderIds.filter((id) => id !== null))];
+  if (ids.length === 0) {
+    return {};
+  }
+
+  const { chatFolders } = await import("../db");
+  const { db } = await import("next-vibe/database");
+  const folders = await db.select().from(chatFolders).where(sql`
+    ${chatFolders.id} IN (
+      WITH RECURSIVE ancestors AS (
+        SELECT id, parent_id FROM ${chatFolders}
+        WHERE ${inArray(chatFolders.id, ids)}
+        UNION
+        SELECT folder.id, folder.parent_id
+        FROM ${chatFolders} AS folder
+        INNER JOIN ancestors ON folder.id = ancestors.parent_id
+      )
+      SELECT id FROM ancestors
+    )
+  `);
+  const folderMap: Record<string, ChatFolder> = {};
+  for (const folder of folders) {
+    folderMap[folder.id] = folder;
+  }
+  return folderMap;
 }
 
-function getThreadPermissionValue(
-  thread: ChatThread,
-  permissionType:
-    | "rolesView"
-    | "rolesEdit"
-    | "rolesPost"
-    | "rolesModerate"
-    | "rolesAdmin",
-): (typeof UserPermissionRoleValue)[] | null {
-  return thread[permissionType] ?? null;
-}
-
-function getPermissionValue(
+/**
+ * Resolve permissions from the root down. A null value inherits the current
+ * roles. An explicit value sets the roles at that level and for descendants
+ * that inherit it. Access also requires visibility through the folder path.
+ */
+async function getRequiredRoles(
   resource: ChatFolder | ChatThread,
-  permissionType:
-    | "rolesView"
-    | "rolesManage"
-    | "rolesEdit"
-    | "rolesCreateThread"
-    | "rolesPost"
-    | "rolesModerate"
-    | "rolesAdmin",
-): (typeof UserPermissionRoleValue)[] | null {
-  if ("parentId" in resource) {
-    if (permissionType === "rolesEdit") {
+  permission: Permission,
+  allFolders: Record<string, ChatFolder>,
+  userId?: string,
+  directFolder?: ChatFolder | null,
+): Promise<Set<(typeof UserPermissionRoleValue)[]> | null> {
+  const chain: ChatFolder[] = [];
+  const seen = new Set<string>();
+  let folderId = "parentId" in resource ? resource.id : resource.folderId;
+  let loadedFolders: Record<string, ChatFolder> | undefined;
+  while (folderId !== null) {
+    if (seen.has(folderId)) {
       return null;
     }
-    return getFolderPermissionValue(resource, permissionType);
+    seen.add(folderId);
+
+    let folder =
+      "parentId" in resource && folderId === resource.id
+        ? resource
+        : directFolder?.id === folderId
+          ? directFolder
+          : allFolders[folderId];
+    if (!folder) {
+      loadedFolders ??= await loadFolderPermissionMap([folderId]);
+      folder = loadedFolders[folderId];
+    }
+    if (!folder || folder.rootFolderId !== resource.rootFolderId) {
+      return null;
+    }
+
+    chain.push(folder);
+    folderId = folder.parentId;
+  }
+
+  const config = getDefaultFolderConfig(resource.rootFolderId);
+  let viewRoles = config?.rolesView ?? [];
+  let actionRoles =
+    permission === "rolesEdit" ? [] : (config?.[permission] ?? []);
+  const requiredRoles = new Set<(typeof UserPermissionRoleValue)[]>();
+  for (const folder of chain.toReversed()) {
+    viewRoles = folder.rolesView ?? viewRoles;
+    if (permission !== "rolesEdit") {
+      actionRoles = folder[permission] ?? actionRoles;
+    }
+    const ownsFolder = userId && isOwner(userId, folder.userId);
+    if (!ownsFolder) {
+      requiredRoles.add(viewRoles);
+    }
+    // The caller handles resource ownership exceptions. Public subfolder
+    // creation still needs the target folder's moderation role.
+    if (
+      permission !== "rolesView" &&
+      permission !== "rolesEdit" &&
+      (!ownsFolder || folder === resource)
+    ) {
+      requiredRoles.add(actionRoles);
+    }
   }
 
   if (
-    permissionType === "rolesManage" ||
-    permissionType === "rolesCreateThread"
+    "folderId" in resource &&
+    permission !== "rolesManage" &&
+    permission !== "rolesCreateThread"
   ) {
-    return null;
+    requiredRoles.add(resource[permission] ?? actionRoles);
   }
-  return getThreadPermissionValue(resource, permissionType);
+
+  return requiredRoles;
 }
 
-function getDefaultConfigValue(
-  config: DefaultFolderConfig | undefined,
-  permissionType:
-    | "rolesView"
-    | "rolesManage"
-    | "rolesEdit"
-    | "rolesCreateThread"
-    | "rolesPost"
-    | "rolesModerate"
-    | "rolesAdmin",
-): (typeof UserPermissionRoleValue)[] {
-  if (!config) {
-    return [];
-  }
-
-  if (permissionType === "rolesEdit") {
-    return [];
-  }
-
-  return config[permissionType] ?? [];
-}
-
-export function getEffectiveRoles(
-  resource: ChatFolder | ChatThread,
-  permissionType:
-    | "rolesView"
-    | "rolesManage"
-    | "rolesEdit"
-    | "rolesCreateThread"
-    | "rolesPost"
-    | "rolesModerate"
-    | "rolesAdmin",
+/**
+ * Check whether a folder is visible to an anonymous visitor.
+ */
+export async function canGuestViewFolder(
+  folder: ChatFolder,
   allFolders: Record<string, ChatFolder>,
-): (typeof UserPermissionRoleValue)[] {
-  // Get the permission value
-  const roles = getPermissionValue(resource, permissionType);
+): Promise<boolean> {
+  const roleLists = await getRequiredRoles(folder, "rolesView", allFolders);
+  return (
+    roleLists !== null &&
+    [...roleLists].every((roles) => roles.includes(UserRole.PUBLIC))
+  );
+}
 
-  // If roles is an array (empty or not), use it directly (explicit override)
-  if (Array.isArray(roles)) {
-    return roles; // Could be [] (deny) or [roles...] (allow)
+async function getPermissionDenial(
+  user: JwtPayloadType,
+  resource: ChatFolder | ChatThread,
+  permission: Permission,
+  logger: EndpointLogger,
+  locale: CountryLanguage,
+  allFolders: Record<string, ChatFolder>,
+  directFolder?: ChatFolder | null,
+): Promise<PermissionDenial | null> {
+  const requiredRoles = await getRequiredRoles(
+    resource,
+    permission,
+    allFolders,
+    user.id,
+    directFolder,
+  );
+  if (!requiredRoles) {
+    return "folder-chain";
   }
-
-  // If roles is null, inherit from parent
-  // If resource is a thread, check its parent folder
-  if ("folderId" in resource && resource.folderId) {
-    const parentFolder = allFolders[resource.folderId];
-    if (parentFolder) {
-      return getEffectiveRoles(parentFolder, permissionType, allFolders);
+  for (const roles of requiredRoles) {
+    if (!(await hasRolePermission(user, roles, logger, locale))) {
+      return roles.length === 0 ? "owner-only" : "view-role-required";
     }
   }
-
-  // If resource is a folder, check its parent folder
-  if ("parentId" in resource && resource.parentId) {
-    const parentFolder = allFolders[resource.parentId];
-    if (parentFolder) {
-      return getEffectiveRoles(parentFolder, permissionType, allFolders);
-    }
-  }
-
-  // Reached root folder - use DEFAULT_FOLDER_CONFIGS
-  const rootFolderId = resource.rootFolderId;
-  const rootConfig = getDefaultFolderConfig(rootFolderId);
-  return getDefaultConfigValue(rootConfig, permissionType);
+  return null;
 }
 
 /**
@@ -302,19 +342,24 @@ export async function canViewFolder(
     return false;
   }
 
-  // Get effective rolesView (with inheritance)
-  const effectiveRoles = getEffectiveRoles(folder, "rolesView", allFolders);
-
-  // Check if user has required role
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
+  return (
+    (await getPermissionDenial(
+      user,
+      folder,
+      "rolesView",
+      logger,
+      locale,
+      allFolders,
+    )) === null
+  );
 }
 
 /**
  * Check if user can create a folder
- * - PRIVATE: Any authenticated user can create subfolders
- * - SHARED: Any authenticated user can create subfolders
- * - PUBLIC: Only ADMIN users can create subfolders in PUBLIC root (top-level)
- *           For subfolders within PUBLIC folders, check parent folder's allowedRoles
+ * - PRIVATE and SHARED: Any authenticated user can create a top-level folder.
+ *   Creating below an existing folder requires its manage permission.
+ * - PUBLIC: Admins can create top-level folders. Creating below an existing
+ *   folder requires its moderation permission.
  * - INCOGNITO: Not allowed on server
  *
  * Note: The 4 root folders (private, shared, public, incognito) are DEFAULT folders
@@ -350,49 +395,31 @@ export async function canCreateFolder(
     return await isAdmin(userId, logger, locale);
   }
 
-  // For PUBLIC subfolders (parentId is not null), only moderators can create subfolders
-  if (rootFolderId === "public" && parentId) {
-    // Get parent folder to check permissions
-    const { chatFolders } = await import("../db");
-    const { db } = await import("next-vibe/database");
-    const { eq } = await import("drizzle-orm");
-
-    const [parentFolder] = await db
-      .select()
-      .from(chatFolders)
-      .where(eq(chatFolders.id, parentId))
-      .limit(1);
-
-    if (!parentFolder) {
-      logger.error("Parent folder not found", { parentId });
-      return false;
-    }
-
-    // Only users with hide permission can create subfolders in PUBLIC folders
-    // This replaces the old moderator check
-    const allFolders = { [parentFolder.id]: parentFolder };
-    const effectiveHideRoles = getEffectiveRoles(
-      parentFolder,
-      "rolesModerate",
-      allFolders,
-    );
-    const hasHidePermission = await hasRolePermission(
-      user,
-      effectiveHideRoles,
-      logger,
-      locale,
-    );
-    logger.debug("PUBLIC subfolder creation permission check", {
-      userId,
-      parentFolderId: parentId,
-      hasHidePermission,
-    });
-    return hasHidePermission;
+  if (!parentId) {
+    return true;
   }
 
-  // All authenticated users can create subfolders in PRIVATE or SHARED root folders
-  // The 4 root folders themselves are default folders and cannot be created by users
-  return true;
+  const folderMap = await loadFolderPermissionMap([parentId]);
+  const parentFolder = folderMap[parentId];
+  if (!parentFolder || parentFolder.rootFolderId !== rootFolderId) {
+    return false;
+  }
+
+  if (rootFolderId === DefaultFolderId.PUBLIC) {
+    // Public subfolder creation requires the same permission as moderation.
+    return (
+      (await getPermissionDenial(
+        user,
+        parentFolder,
+        "rolesModerate",
+        logger,
+        locale,
+        folderMap,
+      )) === null
+    );
+  }
+
+  return await canManageFolder(user, parentFolder, logger, locale, folderMap);
 }
 
 /**
@@ -426,11 +453,16 @@ export async function canManageFolder(
     return true;
   }
 
-  // Get effective rolesManage (with inheritance)
-  const effectiveRoles = getEffectiveRoles(folder, "rolesManage", allFolders);
-
-  // Check if user has required role
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
+  return (
+    (await getPermissionDenial(
+      user,
+      folder,
+      "rolesManage",
+      logger,
+      locale,
+      allFolders,
+    )) === null
+  );
 }
 
 /**
@@ -468,15 +500,16 @@ export async function canCreateThreadInFolder(
     return false;
   }
 
-  // Get effective rolesCreateThread (with inheritance)
-  const effectiveRoles = getEffectiveRoles(
-    folder,
-    "rolesCreateThread",
-    allFolders,
+  return (
+    (await getPermissionDenial(
+      user,
+      folder,
+      "rolesCreateThread",
+      logger,
+      locale,
+      allFolders,
+    )) === null
   );
-
-  // Check if user has required role
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
 }
 
 /**
@@ -505,11 +538,16 @@ export async function canDeleteFolder(
     return true;
   }
 
-  // Get effective rolesAdmin (with inheritance)
-  const effectiveRoles = getEffectiveRoles(folder, "rolesAdmin", allFolders);
-
-  // Check if user has required role
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
+  return (
+    (await getPermissionDenial(
+      user,
+      folder,
+      "rolesAdmin",
+      logger,
+      locale,
+      allFolders,
+    )) === null
+  );
 }
 
 /**
@@ -538,11 +576,16 @@ export async function canHideFolder(
     return true;
   }
 
-  // Get effective rolesModerate (with inheritance)
-  const effectiveRoles = getEffectiveRoles(folder, "rolesModerate", allFolders);
-
-  // Check if user has required role
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
+  return (
+    (await getPermissionDenial(
+      user,
+      folder,
+      "rolesModerate",
+      logger,
+      locale,
+      allFolders,
+    )) === null
+  );
 }
 
 /**
@@ -576,9 +619,16 @@ export async function canManageFolderPermissions(
     return true;
   }
 
-  // Check rolesAdmin permission
-  const effectiveRoles = getEffectiveRoles(folder, "rolesAdmin", allFolders);
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
+  return (
+    (await getPermissionDenial(
+      user,
+      folder,
+      "rolesAdmin",
+      logger,
+      locale,
+      allFolders,
+    )) === null
+  );
 }
 
 // ============================================================================
@@ -603,9 +653,7 @@ export async function canViewThread(
 ): Promise<boolean> {
   const userId = user.id;
 
-  const deny = (
-    gate: "moderation" | "owner-only" | "view-role-required",
-  ): false => {
+  const deny = (gate: "moderation" | PermissionDenial): false => {
     if (messageRead) {
       // Both transports return their ordinary denial. Only server logs carry
       // the policy and ownership relationship, without thread or viewer IDs.
@@ -642,22 +690,16 @@ export async function canViewThread(
     return deny("owner-only");
   }
 
-  // Build folder map for inheritance
-  const folderMap: Record<string, ChatFolder> = { ...allFolders };
-  if (folder && folder.id) {
-    folderMap[folder.id] = folder;
-  }
-
-  // Get effective rolesView (with inheritance from folder)
-  const effectiveRoles = getEffectiveRoles(thread, "rolesView", folderMap);
-
-  // Check if user has required role
-  if (await hasRolePermission(user, effectiveRoles, logger, locale)) {
-    return true;
-  }
-  return deny(
-    effectiveRoles.length === 0 ? "owner-only" : "view-role-required",
+  const denial = await getPermissionDenial(
+    user,
+    thread,
+    "rolesView",
+    logger,
+    locale,
+    allFolders,
+    folder,
   );
+  return denial === null ? true : deny(denial);
 }
 
 /**
@@ -687,21 +729,21 @@ export async function canEditThread(
     return true;
   }
 
-  // Build folder map for inheritance
-  const folderMap: Record<string, ChatFolder> = { ...allFolders };
-  if (folder && folder.id) {
-    folderMap[folder.id] = folder;
-  }
-
   if (isForeignOwnerOnlyResource(user, thread)) {
     return false;
   }
 
-  // Get effective rolesEdit (with inheritance from folder)
-  const effectiveRoles = getEffectiveRoles(thread, "rolesEdit", folderMap);
-
-  // Check if user has required role
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
+  return (
+    (await getPermissionDenial(
+      user,
+      thread,
+      "rolesEdit",
+      logger,
+      locale,
+      allFolders,
+      folder,
+    )) === null
+  );
 }
 
 // Guest replies can only target their own lead-owned Background threads.
@@ -747,21 +789,21 @@ export async function canPostInThread(
     return true;
   }
 
-  // Build folder map for inheritance
-  const folderMap: Record<string, ChatFolder> = { ...allFolders };
-  if (folder && folder.id) {
-    folderMap[folder.id] = folder;
-  }
-
   if (isForeignOwnerOnlyResource(user, thread)) {
     return false;
   }
 
-  // Get effective rolesPost (with inheritance from folder)
-  const effectiveRoles = getEffectiveRoles(thread, "rolesPost", folderMap);
-
-  // Check if user has required role
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
+  return (
+    (await getPermissionDenial(
+      user,
+      thread,
+      "rolesPost",
+      logger,
+      locale,
+      allFolders,
+      folder,
+    )) === null
+  );
 }
 
 /**
@@ -791,17 +833,17 @@ export async function canDeleteThread(
     return true;
   }
 
-  // Build folder map for inheritance
-  const folderMap: Record<string, ChatFolder> = { ...allFolders };
-  if (folder && folder.id) {
-    folderMap[folder.id] = folder;
-  }
-
-  // Get effective rolesAdmin (with inheritance from folder)
-  const effectiveRoles = getEffectiveRoles(thread, "rolesAdmin", folderMap);
-
-  // Check if user has required role
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
+  return (
+    (await getPermissionDenial(
+      user,
+      thread,
+      "rolesAdmin",
+      logger,
+      locale,
+      allFolders,
+      folder,
+    )) === null
+  );
 }
 
 /**
@@ -831,17 +873,17 @@ export async function canHideThread(
     return true;
   }
 
-  // Build folder map for inheritance
-  const folderMap: Record<string, ChatFolder> = { ...allFolders };
-  if (folder && folder.id) {
-    folderMap[folder.id] = folder;
-  }
-
-  // Get effective rolesModerate (with inheritance from folder)
-  const effectiveRoles = getEffectiveRoles(thread, "rolesModerate", folderMap);
-
-  // Check if user has required role
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
+  return (
+    (await getPermissionDenial(
+      user,
+      thread,
+      "rolesModerate",
+      logger,
+      locale,
+      allFolders,
+      folder,
+    )) === null
+  );
 }
 
 /**
@@ -891,15 +933,17 @@ export async function canManageThreadPermissions(
     return true;
   }
 
-  // Build folder map for inheritance
-  const folderMap: Record<string, ChatFolder> = { ...allFolders };
-  if (folder && folder.id) {
-    folderMap[folder.id] = folder;
-  }
-
-  // Check rolesAdmin permission
-  const effectiveRoles = getEffectiveRoles(thread, "rolesAdmin", folderMap);
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
+  return (
+    (await getPermissionDenial(
+      user,
+      thread,
+      "rolesAdmin",
+      logger,
+      locale,
+      allFolders,
+      folder,
+    )) === null
+  );
 }
 
 // ============================================================================
@@ -975,17 +1019,17 @@ export async function canDeleteMessage(
     return true;
   }
 
-  // Build folder map for inheritance
-  const folderMap: Record<string, ChatFolder> = { ...allFolders };
-  if (folder && folder.id) {
-    folderMap[folder.id] = folder;
-  }
-
-  // Get effective rolesAdmin (with inheritance from folder)
-  const effectiveRoles = getEffectiveRoles(thread, "rolesAdmin", folderMap);
-
-  // Check if user has required role
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
+  return (
+    (await getPermissionDenial(
+      user,
+      thread,
+      "rolesAdmin",
+      logger,
+      locale,
+      allFolders,
+      folder,
+    )) === null
+  );
 }
 
 /**
@@ -1016,15 +1060,15 @@ export async function canHideMessage(
     return true;
   }
 
-  // Build folder map for inheritance
-  const folderMap: Record<string, ChatFolder> = { ...allFolders };
-  if (folder && folder.id) {
-    folderMap[folder.id] = folder;
-  }
-
-  // Get effective rolesModerate (with inheritance from folder)
-  const effectiveRoles = getEffectiveRoles(thread, "rolesModerate", folderMap);
-
-  // Check if user has required role
-  return await hasRolePermission(user, effectiveRoles, logger, locale);
+  return (
+    (await getPermissionDenial(
+      user,
+      thread,
+      "rolesModerate",
+      logger,
+      locale,
+      allFolders,
+      folder,
+    )) === null
+  );
 }

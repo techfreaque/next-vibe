@@ -12,7 +12,6 @@ import {
   eq,
   gte,
   ilike,
-  inArray,
   isNull,
   lte,
   or,
@@ -46,6 +45,7 @@ import {
   canManageThreadPermissions,
   canPostInThread,
   canViewThread,
+  loadFolderPermissionMap,
 } from "../permissions/permissions";
 import type {
   ThreadCreateRequestOutput,
@@ -692,39 +692,9 @@ export class ThreadsRepository {
         .limit(limit)
         .offset(offset);
 
-      // Build folder map for permission inheritance
-      // Fetch all folders that are referenced by threads
-      const folderIds = dbThreads
-        .map((row) => row.folderId)
-        .filter((id): id is string => id !== null);
-
-      const allFolders: Record<string, ChatFolder> = {};
-      if (folderIds.length > 0) {
-        const folders = await db
-          .select()
-          .from(chatFolders)
-          .where(inArray(chatFolders.id, folderIds));
-
-        for (const folder of folders) {
-          allFolders[folder.id] = folder;
-        }
-
-        // Also fetch parent folders for proper inheritance chain
-        const parentIds = folders
-          .map((f) => f.parentId)
-          .filter((id): id is string => id !== null);
-
-        if (parentIds.length > 0) {
-          const parentFolders = await db
-            .select()
-            .from(chatFolders)
-            .where(inArray(chatFolders.id, parentIds));
-
-          for (const folder of parentFolders) {
-            allFolders[folder.id] = folder;
-          }
-        }
-      }
+      const allFolders = await loadFolderPermissionMap(
+        dbThreads.map((thread) => thread.folderId),
+      );
 
       // Filter threads based on user permissions.
       // Skip per-thread canViewThread when the DB query already guarantees ownership —
@@ -773,7 +743,7 @@ export class ThreadsRepository {
             canEditThread(user, thread, folder, logger, locale, allFolders),
             canPostInThread(user, thread, folder, logger, locale, allFolders),
             canHideThread(user, thread, logger, locale, folder, allFolders),
-            canDeleteThread(user, thread, logger, locale),
+            canDeleteThread(user, thread, logger, locale, folder, allFolders),
             canManageThreadPermissions(
               user,
               thread,

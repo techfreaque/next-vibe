@@ -2,12 +2,15 @@ import "server-only";
 
 import { and, count, eq, max, ne } from "drizzle-orm";
 import { getDefaultFolderConfig } from "next-vibe/agent/chat/config";
-import { chatFolders, chatThreads } from "next-vibe/agent/chat/db";
+import { chatThreads } from "next-vibe/agent/chat/db";
 import {
   ThreadModerationStatus,
   ThreadStatus,
 } from "next-vibe/agent/chat/enum";
-import { getEffectiveRoles } from "next-vibe/agent/chat/permissions/permissions";
+import {
+  canGuestViewFolder,
+  loadFolderPermissionMap,
+} from "next-vibe/agent/chat/permissions/permissions";
 import { PUBLIC_FEED_ALIAS } from "next-vibe/agent/chat/public-feed/constants";
 import { platformKv } from "next-vibe/agent/cortex/db";
 import { DefaultFolderId } from "next-vibe/core/execution-context";
@@ -46,7 +49,7 @@ export class PublishingSummaryRepository {
     t: PublishingSummaryT,
   ): Promise<ResponseType<PublishingSummaryOutput>> {
     try {
-      const [visibilityGroups, publicFolders, [indexing]] = await Promise.all([
+      const [visibilityGroups, [indexing]] = await Promise.all([
         db
           .select({
             folderId: chatThreads.folderId,
@@ -64,17 +67,13 @@ export class PublishingSummaryRepository {
           )
           .groupBy(chatThreads.folderId, chatThreads.rolesView),
         db
-          .select()
-          .from(chatFolders)
-          .where(eq(chatFolders.rootFolderId, DefaultFolderId.PUBLIC)),
-        db
           .select({ value: platformKv.value, at: platformKv.updatedAt })
           .from(platformKv)
           .where(eq(platformKv.key, INDEXNOW_KV_KEY))
           .limit(1),
       ]);
-      const folderMap = Object.fromEntries(
-        publicFolders.map((folder) => [folder.id, folder]),
+      const folderMap = await loadFolderPermissionMap(
+        visibilityGroups.map((group) => group.folderId),
       );
       const rootRoles =
         getDefaultFolderConfig(DefaultFolderId.PUBLIC)?.rolesView ?? [];
@@ -83,16 +82,19 @@ export class PublishingSummaryRepository {
       // The feed's SQL total precedes access checks. Resolve anonymous view
       // roles here without selecting thread titles, IDs or message bodies.
       for (const group of visibilityGroups) {
-        const folder = group.folderId ? folderMap[group.folderId] : undefined;
-        if (group.folderId && !folder) {
+        if (group.rolesView && !group.rolesView.includes(UserRole.PUBLIC)) {
           continue;
         }
-        const roles =
-          group.rolesView ??
-          (folder
-            ? getEffectiveRoles(folder, "rolesView", folderMap)
-            : rootRoles);
-        if (!roles.includes(UserRole.PUBLIC)) {
+        if (group.folderId) {
+          const folder = folderMap[group.folderId];
+          if (
+            !folder ||
+            folder.rootFolderId !== DefaultFolderId.PUBLIC ||
+            !(await canGuestViewFolder(folder, folderMap))
+          ) {
+            continue;
+          }
+        } else if (!group.rolesView && !rootRoles.includes(UserRole.PUBLIC)) {
           continue;
         }
         total += group.total;
