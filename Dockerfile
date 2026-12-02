@@ -50,6 +50,8 @@ COPY . .
 # See runtime-env-placeholders.ts / server/server/start/runtime-env-patch.ts.
 # Keep the webpack cache between solves. Bound V8 old space and the native
 # Tailwind/SWC worker pools separately; the heap limit does not cover them.
+# Skip cache packs for the Node webpack compiler to reduce peak RSS.
+ARG VIBE_DISABLE_NEXT_SERVER_WEBPACK_CACHE=1
 ARG VIBE_IMAGE_REVISION
 ENV NEXT_DEPLOYMENT_ID=$VIBE_IMAGE_REVISION
 # Start with compact route-handler keys from the patched Next loader.

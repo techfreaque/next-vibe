@@ -169,9 +169,18 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
 
-  webpack(config, { buildId, dev, isServer }) {
+  webpack(config, { buildId, dev, isServer, nextRuntime }) {
     if (!dev) {
       config.parallelism = 2;
+    }
+
+    // Keep the client and edge caches while avoiding Node compiler cache packs.
+    if (
+      !dev &&
+      nextRuntime === "nodejs" &&
+      process.env["VIBE_DISABLE_NEXT_SERVER_WEBPACK_CACHE"] === "1"
+    ) {
+      config.cache = false;
     }
 
     // Webpack in Next.js 16 doesn't handle node: URI scheme.
