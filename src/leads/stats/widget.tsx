@@ -60,7 +60,9 @@ import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-f
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 
+import { AcquisitionSource } from "../growth/acquisition";
 import { AcquisitionFilterInputs } from "../growth/acquisition-filter-inputs";
+import { referrerLabel } from "../growth/referrer-label";
 import type definition from "./definition";
 
 interface CustomWidgetProps {
@@ -1055,7 +1057,12 @@ export function LeadsStatsContainer({
                         {t(row.sourceType)}
                       </TableCell>
                       <TableCell>{row.refCode}</TableCell>
-                      <TableCell>{row.referrerHost}</TableCell>
+                      <TableCell>
+                        {referrerLabel(row, locale) ??
+                          (row.sourceType === AcquisitionSource.DIRECT
+                            ? t(AcquisitionSource.DIRECT)
+                            : null)}
+                      </TableCell>
                       <TableCell>{row.source}</TableCell>
                       <TableCell>{row.medium}</TableCell>
                       <TableCell>{row.campaign}</TableCell>

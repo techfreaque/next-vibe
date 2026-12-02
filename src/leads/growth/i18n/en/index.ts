@@ -1,4 +1,7 @@
 export const translations = {
+  referrer: {
+    noneSentFrom: "none sent (source from {{source}})",
+  },
   acquisition: {
     title: "Lead acquisition",
     description:

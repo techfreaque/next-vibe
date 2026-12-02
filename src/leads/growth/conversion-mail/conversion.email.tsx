@@ -15,6 +15,8 @@ import { z } from "zod";
 import { EmailTemplate } from "@/messenger/providers/email/smtp-client/components/template.email";
 import type { TrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 
+import { hostOf } from "../attribution";
+import { missingReferrerLabel } from "../referrer-label";
 import type { ConversionMailT, ConversionMailTranslationKey } from "./i18n";
 
 export const ConversionKind = {
@@ -62,6 +64,8 @@ export const conversionMailPropsSchema = z.object({
   /** Clickable landing URL incl. the UTM / ref parameters it arrived with */
   landingUrl: z.string(),
   referrerUrl: z.string(),
+  /** Source marker for visits without an external referrer. */
+  referrerSource: z.string().optional(),
   lastCampaign: z.string(),
   /** Page the checkout was started from (full URL) */
   lastPageUrl: z.string(),
@@ -150,7 +154,14 @@ export function ConversionAdminMail({
 }): ReactElement {
   const unknown = t("value.unknown");
   const none = t("value.none");
-  const text = (value: string, fallback = unknown): ReactNode =>
+  const referrerHost = hostOf(props.referrerUrl);
+  const direct = t("value.direct");
+  const referrerNote = missingReferrerLabel(
+    props.referrerSource ??
+      (props.sourceShort === direct ? null : props.sourceShort),
+    locale,
+  );
+  const text = (value: string, fallback: string = unknown): ReactNode =>
     value || <span style={mutedStyle}>{fallback}</span>;
   const link = (href: string, label?: string): ReactNode =>
     href ? (
@@ -222,9 +233,9 @@ export function ConversionAdminMail({
                 : text(props.landingNote)}
             </Row>
             <Row label={t("row.referrer")}>
-              {props.referrerUrl
-                ? link(props.referrerUrl)
-                : text("", t("value.direct"))}
+              {referrerHost
+                ? link(props.referrerUrl, referrerHost)
+                : text("", referrerNote || direct)}
             </Row>
             {props.lastCampaign && (
               <Row label={t("row.lastCampaign")}>{props.lastCampaign}</Row>

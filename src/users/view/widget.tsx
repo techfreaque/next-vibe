@@ -109,6 +109,9 @@ import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-a
 import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/navigate-button/widget";
 import { Fragment, useCallback, useId, useMemo, useState } from "react";
 
+import { ChannelType } from "@/leads/growth/enum";
+import { scopedTranslation as growthTranslation } from "@/leads/growth/i18n";
+import { referrerLabel } from "@/leads/growth/referrer-label";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
 import cancelCryptoInvoice from "@/payment/providers/nowpayments/cancel-invoice/definition";
@@ -1163,7 +1166,19 @@ function OverviewTab({
             />
             <DetailField
               label={t("attribution.referrerHost")}
-              value={attribution.firstReferrerHost ?? "-"}
+              value={
+                referrerLabel(
+                  {
+                    referrerHost: attribution.firstReferrerHost,
+                    source: attribution.firstSource,
+                    medium: attribution.firstMedium,
+                    campaign: attribution.firstCampaign,
+                    refCode: attribution.firstRefCode,
+                    channel: attribution.firstChannel,
+                  },
+                  locale,
+                ) ?? growthTranslation.scopedT(locale).t(ChannelType.DIRECT)
+              }
             />
             <DetailField
               label={t("attribution.landingPath")}

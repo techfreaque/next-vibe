@@ -16,8 +16,10 @@ import { createTrackingContext } from "@/messenger/providers/email/smtp-client/c
 import { withPreviewEmailLogo } from "@/messenger/providers/email/smtp-client/email-logo";
 import { EMAIL_LOGO_BASE64 } from "@/messenger/providers/email/smtp-client/email-logo-data";
 
+import { referrerLabel } from "../referrer-label";
 import {
   describeMissingLanding,
+  describeReferrer,
   describeSource,
   formatDuration,
   formatMoney,
@@ -162,6 +164,8 @@ describe("rendering", () => {
       'href="https://unbottled.ai/en-US/story/blog/best-uncensored-llm"',
     );
     expect(body).toContain("google.com (search)");
+    expect(body).toContain('href="https://www.google.com/"');
+    expect(body).toContain(">www.google.com</a>");
     expect(body).toContain("ja***@gmail.com");
     expect(body).toContain("arg.userId=");
     expect(body).toContain("Most used model");
@@ -174,6 +178,7 @@ describe("rendering", () => {
     const body = await html(empty);
     preview("signup-no-attribution", body);
     expect(body).toContain("unknown");
+    expect(body).toContain(">Direct</span>");
     expect(body).not.toContain('href=""');
     expect(body).not.toContain("Prior purchases");
   });
@@ -210,9 +215,55 @@ describe("context formatting", () => {
     firstContent: null,
     firstTerm: null,
     firstReferrerHost: null,
+    firstReferrerUrl: null,
     firstRefCode: null,
+    firstChannel: "direct",
     firstLandingPath: "/en-US/story",
   };
+
+  it("explains the ChatGPT signup's missing referrer and preserves its subject", async () => {
+    const chatGpt = {
+      ...journey,
+      firstSource: "chatgpt",
+      firstChannel: "chatgpt",
+    };
+    const source = describeSource(chatGpt, t);
+    const props = {
+      ...empty,
+      sourceLabel: source.label,
+      sourceShort: source.short,
+      landingPath: chatGpt.firstLandingPath,
+      landingUrl: landingUrlOf(chatGpt, "https://unbottled.ai"),
+      signupFlow: "Chat",
+      country: "US",
+      ...describeReferrer(chatGpt),
+    };
+    expect(composeConversionSubject(props, t)).toBe(
+      "New signup: Chat | chatgpt -> /story | US",
+    );
+    const body = await html(props);
+    expect(body).toContain("none sent (source from utm_source=chatgpt)");
+    expect(body).toContain("chatgpt (AI assistant)");
+    expect(body).toContain("/en-US/story?utm_source=chatgpt");
+    expect(body).not.toContain(">Direct</span>");
+  });
+
+  it("keeps the recorded referrer link and falls back to its host", () => {
+    expect(
+      describeReferrer({
+        ...journey,
+        firstReferrerHost: "example.com",
+        firstReferrerUrl: "https://www.example.com/post",
+      }).referrerUrl,
+    ).toBe("https://www.example.com/post");
+    expect(
+      describeReferrer({
+        ...journey,
+        firstReferrerHost: "example.com",
+        firstReferrerUrl: "",
+      }).referrerUrl,
+    ).toBe("https://example.com/");
+  });
 
   it("classifies first-touch sources", () => {
     expect(
@@ -285,5 +336,34 @@ describe("context formatting", () => {
         t,
       ),
     ).toBe("signup 2026-11-29 13:42 UTC");
+  });
+});
+
+describe("shared referrer label", () => {
+  it.each([
+    [{ referrerHost: "chatgpt.com", source: "chatgpt" }, "chatgpt.com"],
+    [{ source: "chatgpt" }, "none sent (source from utm_source=chatgpt)"],
+    [{ refCode: "friend" }, "none sent (source from ref=friend)"],
+    [{ medium: "email" }, "none sent (source from utm_medium=email)"],
+    [{ campaign: "Launch" }, "none sent (source from utm_campaign=Launch)"],
+    [{ channel: "claude" }, "none sent (source from claude)"],
+    [{ channel: "direct" }, null],
+    [{}, null],
+  ])("labels %j as %s", (attribution, label) => {
+    expect(referrerLabel(attribution, defaultLocale)).toBe(label);
+  });
+
+  it.each([
+    ["de-DE", "Kein Referrer übermittelt"],
+    ["pl-PL", "Brak nagłówka Referer"],
+    ["es-ES", "Sin cabecera Referer"],
+    ["fr-FR", "En-tête Referer absent"],
+    ["it-IT", "Referrer non inviato"],
+    ["sk-SK", "Hlavička Referer nebola odoslaná"],
+    ["hi-IN", "रेफ़रर नहीं भेजा गया"],
+  ] as const)("uses the %s dictionary", (locale, intro) => {
+    const label = referrerLabel({ source: "chatgpt" }, locale);
+    expect(label).toContain(intro);
+    expect(label).toContain("utm_source=chatgpt");
   });
 });

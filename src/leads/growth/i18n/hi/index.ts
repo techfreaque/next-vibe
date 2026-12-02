@@ -1,6 +1,9 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
+  referrer: {
+    noneSentFrom: "रेफ़रर नहीं भेजा गया (स्रोत: {{source}})",
+  },
   acquisition: {
     title: "लीड एक्विज़िशन",
     description:

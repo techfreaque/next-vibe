@@ -88,7 +88,7 @@ function canonicalSource(source: string | null): string | null {
   return aiAssistantFor(source)?.id ?? source;
 }
 
-function hostOf(url: string | null | undefined): string | null {
+export function hostOf(url: string | null | undefined): string | null {
   if (!url) {
     return null;
   }

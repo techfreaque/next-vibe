@@ -127,6 +127,7 @@ import {
   useLeadAnalyticsT,
   useLeadDrill,
 } from "../analytics/widget-parts";
+import { referrerLabel } from "../growth/referrer-label";
 import type { LeadGetResponseOutput } from "./definition";
 import definition from "./definition";
 import { LeadLinkEvidence } from "./enum";
@@ -896,7 +897,12 @@ function TrafficSection({
         />
         <DetailField
           label={t("traffic.referrer")}
-          value={traffic.referrerHost}
+          value={
+            referrerLabel(traffic, locale) ??
+            (traffic.channelType === LeadChannelFilter.DIRECT
+              ? dimensionValueLabel(LeadChannelFilter.DIRECT, st)
+              : null)
+          }
         />
         <DetailField
           label={t("traffic.landingPath")}

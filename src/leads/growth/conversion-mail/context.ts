@@ -32,8 +32,10 @@ import { isDisposableEmail } from "@/user/public/signup/email-identity";
 import { USERS_VIEW_ALIAS } from "@/users/view/constants";
 
 import { aiAssistantFor } from "../ai-assistants";
+import { hostOf } from "../attribution";
 import { type GrowthJourney, growthJourneys } from "../db";
 import { scopedTranslation as growthScopedTranslation } from "../i18n";
+import { referrerSource } from "../referrer-label";
 import {
   ConversionKind,
   type ConversionKindValue,
@@ -122,6 +124,31 @@ export function describeSource(
     return { label: `${host} (${kind(sourceKind)})`, short: host };
   }
   return { label: direct, short: direct };
+}
+
+export function describeReferrer(
+  journey:
+    | (SourceFields & Pick<GrowthJourney, "firstReferrerUrl" | "firstChannel">)
+    | null,
+): Pick<ConversionMailProps, "referrerUrl" | "referrerSource"> {
+  const recordedUrl = journey?.firstReferrerUrl;
+  const referrerUrl =
+    recordedUrl && hostOf(recordedUrl)
+      ? recordedUrl
+      : journey?.firstReferrerHost
+        ? `https://${journey.firstReferrerHost}/`
+        : "";
+  return {
+    referrerUrl,
+    referrerSource:
+      referrerSource({
+        source: journey?.firstSource,
+        medium: journey?.firstMedium,
+        campaign: journey?.firstCampaign,
+        refCode: journey?.firstRefCode,
+        channel: journey?.firstChannel,
+      }) ?? "",
+  };
 }
 
 /**
@@ -570,11 +597,7 @@ export async function loadConversionContext(
     landingPath: journey?.firstLandingPath ?? "",
     landingNote: describeMissingLanding(journey, lead, t),
     landingUrl: journey ? landingUrlOf(journey, appUrl) : "",
-    referrerUrl:
-      journey?.firstReferrerUrl ??
-      (journey?.firstReferrerHost
-        ? `https://${journey.firstReferrerHost}/`
-        : ""),
+    ...describeReferrer(journey),
     lastCampaign,
     lastPageUrl: journey?.lastCheckoutPath
       ? `${appUrl}${journey.lastCheckoutPath}`
