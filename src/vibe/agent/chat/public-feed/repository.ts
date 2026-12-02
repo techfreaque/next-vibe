@@ -27,6 +27,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -311,11 +312,14 @@ export class PublicFeedRepository {
         pageSize: limit,
       });
     } catch (error) {
-      logger.error("Error fetching public feed", parseError(error));
+      logger.error("Error fetching public feed", {
+        ...databaseFailureDiagnostics(parseError(error)),
+        page: data.page,
+        limit: data.limit,
+        sortMode: data.sortMode,
+      });
       return fail({
-        message: t("get.errors.server.detail", {
-          error: parseError(error).message,
-        }),
+        message: t("get.errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }

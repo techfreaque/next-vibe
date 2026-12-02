@@ -19,3 +19,14 @@ it("normalizes plain public feed sort modes to the canonical values", () => {
   expect(requestSchema.parse({}).sortMode).toBe(FeedSortMode.HOT);
   expect(requestSchema.safeParse({ sortMode: "old" }).success).toBe(false);
 });
+
+it("rejects fractional pagination before building a public feed query", () => {
+  const { requestSchema } = definition.GET;
+  expect(requestSchema.safeParse({ page: "1.5" }).success).toBe(false);
+  expect(requestSchema.safeParse({ limit: "2.5" }).success).toBe(false);
+  expect(requestSchema.parse({ page: "2", limit: "3" })).toMatchObject({
+    page: 2,
+    limit: 3,
+  });
+  expect(requestSchema.parse({})).toMatchObject({ page: 1, limit: 20 });
+});
