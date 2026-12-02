@@ -1605,6 +1605,13 @@
       "when": 1796158660639,
       "tag": "20261201205740_silky_blue_blade",
       "breakpoints": true
+    },
+    {
+      "idx": 229,
+      "version": "7",
+      "when": 1796192605740,
+      "tag": "20261202062325_drop_legacy_credits_pool_balance",
+      "breakpoints": true
     }
   ]
 }
