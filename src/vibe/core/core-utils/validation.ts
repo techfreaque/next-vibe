@@ -123,6 +123,7 @@ export function validateData<TSchema extends z.ZodType>(
         locale,
         errorCount,
         errors: loggedIssues.map(summarizeIssueForLog),
+        validationIssueShapes: loggedIssues.map(describeIssueShape),
         formattedErrors,
         ...(unionAlternatives.length > 0 && { unionAlternatives }),
         ...logEvidence?.("rejected"),
@@ -209,6 +210,33 @@ function formatZodErrors(zodError: ZodError): string[] {
 
 /** Max issues summarized in the "Validation error details" log. */
 const MAX_LOGGED_ISSUES = 20;
+
+/** Stable schema evidence for comparing callers across localized error text. */
+function describeIssueShape(issue: ZodIssue): {
+  path: string[];
+  code: string;
+  inputType: string;
+  expectedType: string | null;
+} {
+  return {
+    path: issue.path.slice(0, 8).map((part) => {
+      if (typeof part === "number") {
+        return "[]";
+      }
+      return typeof part === "string" && /^[\w-]{1,64}$/.test(part)
+        ? part
+        : "[key]";
+    }),
+    code: issue.code,
+    inputType:
+      issue.input === null
+        ? "null"
+        : Array.isArray(issue.input)
+          ? "array"
+          : typeof issue.input,
+    expectedType: issue.code === "invalid_type" ? issue.expected : null,
+  };
+}
 
 /** A union's top-level message can hide whether a client sent the wrong
  * container or a correctly shaped container with invalid elements. */

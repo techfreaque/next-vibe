@@ -31,6 +31,14 @@ test("logs union branch types without including the submitted fields", () => {
   expect(error).toHaveBeenCalledWith(
     "Validation error details",
     expect.objectContaining({
+      validationIssueShapes: [
+        {
+          path: ["image"],
+          code: "invalid_union",
+          inputType: "array",
+          expectedType: null,
+        },
+      ],
       unionAlternatives: [
         {
           issueIndex: 0,

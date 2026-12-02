@@ -18,7 +18,10 @@ import {
   filterUserPermissionRoles,
   UserPermissionRole,
 } from "../../identity/roles/enum";
-import { setHttpRefusalIdentity } from "../../logger/security-event";
+import {
+  setHttpRefusalIdentity,
+  withHttpFailureSource,
+} from "../../logger/security-event";
 import type { EndpointLogger } from "../../logger/types";
 import { Platform } from "../../platforms/platforms";
 import {
@@ -315,12 +318,16 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           platform,
           reason: trusted.reason,
         });
-        return fail({
-          message: sharedScopedTranslation
-            .scopedT(locale)
-            .t("errors.authenticationFailed"),
-          errorType: ErrorResponseTypes.UNAUTHORIZED,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: sharedScopedTranslation
+              .scopedT(locale)
+              .t("errors.authenticationFailed"),
+            errorType: ErrorResponseTypes.UNAUTHORIZED,
+          }),
+          "authentication",
+        );
       }
       user = providedUser as InferJwtPayloadTypeFromRoles<T["allowedRoles"]>;
     } else {
@@ -334,12 +341,16 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
       if (!authUser) {
         // `errorTypes.unauthorized` is the generic ErrorResponseTypes label and
         // renders param-free, so the specific cause gets its own key.
-        return fail({
-          message: sharedScopedTranslation
-            .scopedT(locale)
-            .t("errors.authenticationFailed"),
-          errorType: ErrorResponseTypes.UNAUTHORIZED,
-        });
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: sharedScopedTranslation
+              .scopedT(locale)
+              .t("errors.authenticationFailed"),
+            errorType: ErrorResponseTypes.UNAUTHORIZED,
+          }),
+          "authentication",
+        );
       }
 
       user = authUser as InferJwtPayloadTypeFromRoles<T["allowedRoles"]>;
@@ -360,12 +371,18 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
     );
 
     if (!accessValidation.allowed) {
+      const denialCode = endpointAccessDenialCode(accessValidation.denial);
       logger.debug(`[Generic Handler] Endpoint access denied`, {
         routePath: `${endpoint.path.join("/")}/${endpoint.method}`,
         userId: user.isPublic ? "public" : user.id,
-        reason: endpointAccessDenialCode(accessValidation.denial),
+        reason: denialCode,
       });
-      return resolveEndpointAccessDenial(accessValidation.denial, locale);
+      return withHttpFailureSource(
+        logger,
+        resolveEndpointAccessDenial(accessValidation.denial, locale),
+        "endpoint-access",
+        denialCode,
+      );
     }
 
     // Audit trail for admin HTTP requests: admin GETs leave no DB row, so
@@ -524,13 +541,16 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           walletKind: user.isPublic ? "lead" : "account",
           checkStage: "balance-precheck",
         });
-        return {
-          success: false,
-          message: tCredits("errors.insufficientCredits", {
-            cost: endpointCredits,
+        return withHttpFailureSource(
+          logger,
+          fail({
+            message: tCredits("errors.insufficientCredits", {
+              cost: endpointCredits,
+            }),
+            errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
           }),
-          errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
-        };
+          "credit-precheck",
+        );
       }
     }
 
@@ -574,7 +594,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
           chargeErrorKey: deductResult.errorType.errorKey,
           reason: deductResult.message,
         });
-        return deductResult;
+        return withHttpFailureSource(logger, deductResult, "credit-settlement");
       }
       return success({ messageId: deductResult.data.messageId, feature });
     };
@@ -610,23 +630,26 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
 
     const result = await raced.catch((err: Error) => {
       const error = parseError(err);
+      const timedOut = err instanceof HandlerTimeoutError;
       logger.error("[Generic Handler] Handler timed out or threw", {
         routePath: `${endpoint.path.join("/")}/${endpoint.method}`,
         timeoutMs: effectiveTimeoutMs,
         elapsedMs: Math.round(performance.now() - handlerStartedAt),
-        failureStage:
-          err instanceof HandlerTimeoutError ? "deadline" : "handler",
+        failureStage: timedOut ? "deadline" : "handler",
         errorName: error.name,
         platform,
         error: error.message,
       });
-      return {
-        success: false as const,
-        message: sharedScopedTranslation
-          .scopedT(validationResult.data.locale)
-          .t("errorTypes.internal_error"),
-        errorType: ErrorResponseTypes.INTERNAL_ERROR,
-      };
+      return withHttpFailureSource(
+        logger,
+        fail({
+          message: sharedScopedTranslation
+            .scopedT(validationResult.data.locale)
+            .t("errorTypes.internal_error"),
+          errorType: ErrorResponseTypes.INTERNAL_ERROR,
+        }),
+        timedOut ? "handler-deadline" : "handler-exception",
+      );
     });
 
     // 5. File, streaming and content responses are delivered results: bill
@@ -663,7 +686,7 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
 
     // 7. Return errors without validation (errors are already validated)
     if (!result.success) {
-      return result;
+      return withHttpFailureSource(logger, result, "handler-result");
     }
 
     // 7. Validate response data using request validator
@@ -679,7 +702,11 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
     );
 
     if (!responseValidation.success) {
-      return responseValidation;
+      return withHttpFailureSource(
+        logger,
+        responseValidation,
+        "response-validation",
+      );
     }
 
     // 7b. Bill a validated success (an error-shaped success is not billed).

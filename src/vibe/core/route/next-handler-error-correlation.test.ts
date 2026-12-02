@@ -43,8 +43,10 @@ it.each([
   const leadId = "00000000-0000-4000-8000-000000000001";
   const { t } = scopedTranslation.scopedT(locale);
   const logger = serverLogger.createEndpointLogger(false, locale);
+  const warn = mock<typeof logger.warn>();
+  const error = mock<typeof logger.error>();
   const loggerMock = spyOn(serverLogger, "createEndpointLogger").mockReturnValue(
-    { ...logger, info: mock(), warn: mock(), error: mock() },
+    { ...logger, info: mock(), warn, error },
   );
   const authMock = spyOn(
     AuthRepository,
@@ -85,6 +87,15 @@ it.each([
       expect(loggerMock).toHaveBeenCalledWith(false, locale, { requestId: id });
     }
     expect(await response.json()).toMatchObject({ success: false, errorType });
+    expect(errorType.errorCode >= 500 ? error : warn).toHaveBeenCalledWith(
+      expect.stringMatching(/^API Error:/),
+      expect.objectContaining({
+        httpFailureDetail: {
+          stage: "handler-result",
+          denialCode: null,
+        },
+      }),
+    );
   } finally {
     authMock.mockRestore();
     loggerMock.mockRestore();

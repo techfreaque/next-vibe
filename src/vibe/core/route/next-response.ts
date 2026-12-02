@@ -24,6 +24,7 @@ import {
 } from "../../logger/page-build-header";
 import {
   hasReportedHttpRefusal,
+  httpFailureSource,
   httpRefusalForLogger,
   securityClientIp,
 } from "../../logger/security-event";
@@ -274,6 +275,7 @@ export function wrapErrorResponse(
       ? (httpRefusalForLogger(logger, refusalClass) ??
         httpRefusalMetadata(refusalClass, describeHttpCaller(request)))
       : undefined;
+  const source = httpFailureSource(error);
   const classMeta = {
     endpoint:
       endpoint?.aliases?.[0] ?? endpoint?.path.join("/") ?? requestMeta?.path,
@@ -282,6 +284,10 @@ export function wrapErrorResponse(
     errorCode,
     causeKey: causeKeys.at(-1),
     publicRoleDenial: error.publicRoleDenial === true,
+    httpFailureDetail: {
+      stage: source?.stage ?? null,
+      denialCode: source?.denialCode ?? null,
+    },
   };
   const toolRefusal = getToolRefusalEvidence(error);
   const refusalDetail = {

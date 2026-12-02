@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import type { CountryLanguage } from "../core/i18n/core/config";
@@ -66,6 +67,48 @@ const httpRejectionContext = new WeakMap<
   }
 >();
 const reportedRefusals = new WeakSet<ErrorResponseType>();
+
+interface HttpFailureSource {
+  stage:
+    | "authentication"
+    | "endpoint-access"
+    | "credit-precheck"
+    | "handler-result"
+    | "handler-deadline"
+    | "handler-exception"
+    | "response-validation"
+    | "credit-settlement";
+  denialCode?: string;
+}
+
+const httpFailureSources = new WeakMap<ErrorResponseType, HttpFailureSource>();
+
+export function withHttpFailureSource(
+  logger: EndpointLogger,
+  error: ErrorResponseType,
+  stage: HttpFailureSource["stage"],
+  denialCode?: string,
+): ErrorResponseType {
+  if (
+    !httpRejectionContext.get(logger)?.request ||
+    httpFailureSources.has(error)
+  ) {
+    return error;
+  }
+  // Copy the result so two requests can safely return the same error.
+  const result = { ...error };
+  httpFailureSources.set(result, { stage, denialCode });
+  if (reportedRefusals.has(error)) {
+    reportedRefusals.add(result);
+  }
+  return result;
+}
+
+export function httpFailureSource(
+  error: ErrorResponseType,
+): HttpFailureSource | undefined {
+  return httpFailureSources.get(error);
+}
 
 export function setHttpSecurityContext(
   logger: EndpointLogger,
