@@ -125,6 +125,26 @@ describe("generic handler credit billing", () => {
     expect(deductCalls).toHaveLength(0);
   });
 
+  it("preserves the fetch result and does not bill a verified site refusal", async () => {
+    mockWallet(true);
+    const refusal = {
+      message: "The site could not find this page. Check the link.",
+      fetchedUrl: call.data.url,
+      content: "",
+      statusCode: 404,
+    };
+    const handler = createGenericHandler<CreateApiEndpointAny>({
+      endpoint,
+      handler: () => success(refusal, { isErrorResponse: true }),
+    });
+    expect(await handler({ ...call })).toMatchObject({
+      success: true,
+      isErrorResponse: true,
+      data: refusal,
+    });
+    expect(deductCalls).toHaveLength(0);
+  });
+
   it("bills the endpoint price once for a delivered result", async () => {
     mockWallet(true);
     const handler = createGenericHandler<CreateApiEndpointAny>({

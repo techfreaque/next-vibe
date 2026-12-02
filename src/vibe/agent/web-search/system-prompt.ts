@@ -6,6 +6,7 @@ import { VibeMode } from "next-vibe/env/env-util";
 import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 
 import type { SystemPromptFragment } from "../ai-stream/system-prompt/types";
+import { DESCRIBE_IMAGE_ALIAS } from "../describe-image/constants";
 import { FETCH_URL_SHORT_ALIAS } from "../fetch-url-content/constants";
 import { WEB_SEARCH_ALIAS } from "./constants";
 
@@ -42,7 +43,8 @@ export const webFragment: SystemPromptFragment = {
 
 Use these target arguments inside \`input\` when calling \`execute-tool\`:
 - \`${WEB_SEARCH_ALIAS}\` takes \`{"query":"search terms"}\`.
-- \`${FETCH_URL_SHORT_ALIAS}\` takes \`{"url":"https://example.com/article"}\`. The optional \`query\` filters that page after fetching. On a confirmed 403 or 404, use a different verified link or source.`);
+- \`${FETCH_URL_SHORT_ALIAS}\` takes a public HTTP or HTTPS URL, such as \`{"url":"https://example.com/article"}\`. The optional \`query\` filters that page after fetching. On a confirmed 401, 403 or 404, use a different public link or source.
+- For a chat attachment, use the attachment in the conversation. To inspect an attached image, pass its file reference to \`${DESCRIBE_IMAGE_ALIAS}\` when available.`);
 
     if (hasBrowser) {
       lines.push(`

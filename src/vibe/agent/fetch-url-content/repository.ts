@@ -895,39 +895,63 @@ export class FetchUrlContentRepository {
     };
 
     if (!result.ok) {
-      // ONE row per failed tool call, after the fallback mode ran: the top
-      // level is the final attempt, `phases` lists every scraper call (mode,
-      // stage, status, elapsed, deadline). Deadline and caller-input failures
-      // stay warn, scraper failures (5xx, empty solution, conversion) error.
+      const targetStatusCode =
+        result.failureStage === "target-status" &&
+        result.solutionVerified === true
+          ? result.targetStatusCode
+          : undefined;
+      const targetMessage = this.targetRefusalMessage(targetStatusCode, url, t);
+      // Keep every attempt with the final outcome, including a failed browser
+      // attempt followed by a response from the site.
+      const evidence = {
+        urlRejection: result.urlRejection,
+        provider: "scrappey",
+        scraperMode: result.scraperAttempts?.at(-1)?.mode ?? null,
+        attemptCount: result.scraperAttempts?.length ?? 0,
+        phases,
+        cacheLookup: result.cacheLookup && { ...result.cacheLookup },
+        scrapeCallerContext,
+        error: result.error,
+        isTimeout: result.isTimeout ?? false,
+        isCallerError: result.isCallerError ?? false,
+        timeoutMs: fetchService.TIMEOUT,
+        proxyElapsedMs: result.proxyElapsedMs,
+        proxyBodyStatus: result.proxyBodyStatus,
+        proxyBodyRead: result.proxyBodyRead,
+        proxyPageIssues: result.proxyPageIssues,
+        invalidTargetStatusShape: result.invalidTargetStatusShape,
+        targetStatusCode: result.targetStatusCode,
+        solutionVerified: result.solutionVerified,
+        deadlineFired: result.deadlineFired,
+        elapsedMs: Date.now() - startedAt,
+        upstreamStatus: result.upstreamStatus,
+        failureStage: result.failureStage,
+        targetHost: result.urlRejection ? undefined : targetHost,
+        requestedPathTag: result.urlRejection ? undefined : requestedPathTag,
+      };
+
+      if (targetMessage && targetStatusCode !== undefined) {
+        if (phases.length > 1 || targetStatusCode >= 500) {
+          logger.warn("Fetch URL error", evidence);
+        } else {
+          logger.info("[Fetch URL] Site returned a refusal", evidence);
+        }
+        return success(
+          {
+            message: targetMessage,
+            content: "",
+            fetchedUrl: url,
+            statusCode: targetStatusCode,
+            timeElapsed: Date.now() - startedAt,
+          },
+          { isErrorResponse: true },
+        );
+      }
+
       const isWarn = result.isTimeout === true || result.isCallerError;
       (isWarn ? logger.warn : logger.error).bind(logger)(
         result.urlRejection ? "[Fetch URL] Target rejected" : "Fetch URL error",
-        {
-          urlRejection: result.urlRejection,
-          provider: "scrappey",
-          scraperMode: result.scraperAttempts?.at(-1)?.mode ?? null,
-          attemptCount: result.scraperAttempts?.length ?? 0,
-          phases,
-          cacheLookup: result.cacheLookup && { ...result.cacheLookup },
-          scrapeCallerContext,
-          error: result.error,
-          isTimeout: result.isTimeout ?? false,
-          isCallerError: result.isCallerError ?? false,
-          timeoutMs: fetchService.TIMEOUT,
-          proxyElapsedMs: result.proxyElapsedMs,
-          proxyBodyStatus: result.proxyBodyStatus,
-          proxyBodyRead: result.proxyBodyRead,
-          proxyPageIssues: result.proxyPageIssues,
-          invalidTargetStatusShape: result.invalidTargetStatusShape,
-          targetStatusCode: result.targetStatusCode,
-          solutionVerified: result.solutionVerified,
-          deadlineFired: result.deadlineFired,
-          elapsedMs: Date.now() - startedAt,
-          upstreamStatus: result.upstreamStatus,
-          failureStage: result.failureStage,
-          targetHost: result.urlRejection ? undefined : targetHost,
-          requestedPathTag: result.urlRejection ? undefined : requestedPathTag,
-        },
+        evidence,
       );
 
       if (result.isCallerError) {
@@ -951,32 +975,8 @@ export class FetchUrlContentRepository {
         });
       }
 
-      let message = t("get.errors.internal.detail", { message: result.error });
-      if (
-        result.failureStage === "target-status" &&
-        result.solutionVerified === true
-      ) {
-        switch (result.targetStatusCode) {
-          case 400:
-            message = t("get.errors.target.badRequest");
-            break;
-          case 401:
-            message = t("get.errors.target.authenticationRequired");
-            break;
-          case 403:
-            message = t("get.errors.target.accessDenied");
-            break;
-          case 404:
-            message = t("get.errors.target.notFound");
-            break;
-          case 405:
-            message = t("get.errors.target.methodNotAllowed");
-            break;
-        }
-      }
-
       return fail({
-        message,
+        message: t("get.errors.internal.detail", { message: result.error }),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
@@ -1019,5 +1019,31 @@ export class FetchUrlContentRepository {
       truncated: processed.truncated,
       truncatedNote: processed.truncatedNote,
     });
+  }
+
+  private static targetRefusalMessage(
+    statusCode: number | undefined,
+    url: string,
+    t: FetchUrlContentT,
+  ): string | undefined {
+    switch (statusCode) {
+      case 400:
+        return t("get.errors.target.badRequest");
+      case 401:
+        return t("get.errors.target.authenticationRequired");
+      case 403:
+        return t("get.errors.target.accessDenied");
+      case 404:
+        return t("get.errors.target.notFound");
+      case 405:
+        return t("get.errors.target.methodNotAllowed");
+      case 500:
+      case 503:
+        return t("get.errors.scraperUnavailable");
+      case 522:
+        return t("get.errors.timeout.detail", { url });
+      default:
+        return undefined;
+    }
   }
 }
