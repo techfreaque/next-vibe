@@ -476,10 +476,12 @@ describe("cortexFragment.build - structure and content", () => {
     expect(out).toContain("cortex-list");
   });
 
-  it("shows complete write and edit argument sets with the localized mount", () => {
+  it("shows the read, write and edit argument sets with the localized mount", () => {
     const out = buildFragment({
       localeRoots: { memories: "/erinnerungen", documents: "/dokumente" },
     });
+    expect(out).toContain('{"path":"/dokumente/notes.md","maxLines":100}');
+    expect(out).toContain("Use `startLine` only for line replacement");
     expect(out).toContain(
       '{"path":"/dokumente/notes.md","content":"New file text"}',
     );
