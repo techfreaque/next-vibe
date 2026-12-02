@@ -476,12 +476,20 @@ describe("cortexFragment.build - structure and content", () => {
     expect(out).toContain("cortex-list");
   });
 
-  it("shows the two valid edit argument sets", () => {
-    const out = buildFragment();
-    expect(out).toContain("`path`, `find`, and `replace` together");
+  it("shows complete write and edit argument sets with the localized mount", () => {
+    const out = buildFragment({
+      localeRoots: { memories: "/erinnerungen", documents: "/dokumente" },
+    });
+    expect(out).toContain(
+      '{"path":"/dokumente/notes.md","content":"New file text"}',
+    );
+    expect(out).toContain(
+      '{"path":"/dokumente/notes.md","find":"old text","replace":"new text"}',
+    );
     expect(out).toContain(
       "`path`, `startLine`, `endLine`, and `newContent` together",
     );
+    expect(out).toContain("put the complete file arguments in `input`");
   });
 
   it("embeds the rendered tree from renderCortexTree", () => {
