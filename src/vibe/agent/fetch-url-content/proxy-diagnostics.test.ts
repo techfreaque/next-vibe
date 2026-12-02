@@ -8,7 +8,7 @@ import { scopedTranslation } from "./i18n";
 import {
   FetchUrlContentRepository,
   type ScrapeAttempt,
-  shouldRetryInRequestMode,
+  shouldRetryScrapeMode,
 } from "./repository";
 
 /** A fresh Response per call: the fallback mode reads the body again. */
@@ -18,7 +18,57 @@ function proxyResponse(makeResponse: () => Response): typeof fetch {
   });
 }
 
+const rawDownloadCases: {
+  primaryStatus: number;
+  modes: ScrapeAttempt["mode"][];
+}[] = [
+  { primaryStatus: 200, modes: ["request"] },
+  { primaryStatus: 500, modes: ["request", "browser"] },
+  { primaryStatus: 429, modes: ["request"] },
+];
+
 describe("Scrappey proxy failures", () => {
+  it.each(rawDownloadCases)("starts raw GitHub downloads in request mode after HTTP $primaryStatus", async ({
+    primaryStatus,
+    modes,
+  }) => {
+    const requests: ScrapeAttempt["mode"][] = [];
+    const fixture = Object.assign(
+      async (
+        ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
+      ): Promise<Response> => {
+        requests.push(
+          typeof init?.body === "string" && init.body.includes('"requestType"')
+            ? "request"
+            : "browser",
+        );
+        const status = requests.length === 1 ? primaryStatus : 200;
+        return Response.json(
+          status === 200
+            ? {
+                solution: {
+                  response: "<pre>Saved raw file</pre>",
+                  statusCode: 200,
+                  verified: true,
+                },
+              }
+            : { data: "error", solution: { verified: false } },
+          { status },
+        );
+      },
+      { preconnect: fetch.preconnect },
+    );
+
+    const result =
+      await FetchUrlContentRepository.getFetchUrlService().fetchRawHtml(
+        "https://raw.githubusercontent.com/example/project/main/readme.md",
+        fixture,
+      );
+    expect(requests).toEqual(modes);
+    expect(result.ok).toBe(primaryStatus !== 429);
+    expect(result.scraperAttempts?.map(({ mode }) => mode) ?? []).toEqual(modes);
+  });
+
   it("decodes a large successful proxy envelope off the request thread", async () => {
     const html = "<p>Saved page</p>".repeat(8_000);
     const service = FetchUrlContentRepository.getFetchUrlService();
@@ -996,33 +1046,33 @@ describe("Scrappey proxy failures", () => {
 
   it("does not re-send a target refusal or our own key/quota failure", () => {
     expect(
-      shouldRetryInRequestMode({ upstreamStatus: 500, targetStatusCode: 404 }),
+      shouldRetryScrapeMode({ upstreamStatus: 500, targetStatusCode: 404 }),
     ).toBe(false);
     expect(
-      shouldRetryInRequestMode({ upstreamStatus: 500, targetStatusCode: 429 }),
+      shouldRetryScrapeMode({ upstreamStatus: 500, targetStatusCode: 429 }),
     ).toBe(false);
     expect(
-      shouldRetryInRequestMode({
+      shouldRetryScrapeMode({
         upstreamStatus: 429,
         targetStatusCode: 405,
         solutionVerified: false,
       }),
     ).toBe(false);
-    expect(shouldRetryInRequestMode({ upstreamStatus: 401 })).toBe(false);
-    expect(shouldRetryInRequestMode({ upstreamStatus: 402 })).toBe(false);
-    expect(shouldRetryInRequestMode({ upstreamStatus: 429 })).toBe(false);
+    expect(shouldRetryScrapeMode({ upstreamStatus: 401 })).toBe(false);
+    expect(shouldRetryScrapeMode({ upstreamStatus: 402 })).toBe(false);
+    expect(shouldRetryScrapeMode({ upstreamStatus: 429 })).toBe(false);
     expect(
-      shouldRetryInRequestMode({ upstreamStatus: 400, isCallerError: true }),
+      shouldRetryScrapeMode({ upstreamStatus: 400, isCallerError: true }),
     ).toBe(false);
-    expect(shouldRetryInRequestMode({})).toBe(true);
+    expect(shouldRetryScrapeMode({})).toBe(true);
     expect(
-      shouldRetryInRequestMode({ upstreamStatus: 500, targetStatusCode: 407 }),
+      shouldRetryScrapeMode({ upstreamStatus: 500, targetStatusCode: 407 }),
     ).toBe(true);
     expect(
-      shouldRetryInRequestMode({ upstreamStatus: 500, targetStatusCode: 307 }),
+      shouldRetryScrapeMode({ upstreamStatus: 500, targetStatusCode: 307 }),
     ).toBe(true);
-    expect(shouldRetryInRequestMode({ upstreamStatus: 502 })).toBe(true);
-    expect(shouldRetryInRequestMode({ upstreamStatus: 200 })).toBe(true);
+    expect(shouldRetryScrapeMode({ upstreamStatus: 502 })).toBe(true);
+    expect(shouldRetryScrapeMode({ upstreamStatus: 200 })).toBe(true);
   });
 
   it("reports a repeated unverified scrape without copying upstream location data", async () => {

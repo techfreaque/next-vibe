@@ -162,3 +162,21 @@ it("groups refused WebSocket upgrades by shape, not by request, retry link or ti
     ]),
   ).not.toBe(hash);
 });
+
+it("groups scraper recovery after a failed request-mode attempt", () => {
+  const message = "Fetch URL recovered via scraper browser mode";
+  const evidence = {
+    provider: "scrappey",
+    phases: [
+      { mode: "request", ok: false, failureStage: "proxy-headers" },
+      { mode: "browser", ok: true },
+    ],
+  };
+  const fingerprint = fingerprintFromEvidence("warn", null, message, [evidence]);
+  expect(fingerprint).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...evidence, elapsedMs: 28_000, requestedPathTag: "another-path" },
+    ]),
+  ).toBe(fingerprint);
+});

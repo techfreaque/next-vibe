@@ -216,11 +216,8 @@ async function writeToCache(url: string, content: string): Promise<void> {
 
 // ─── FetchUrlService ──────────────────────────────────────────────────────────
 
-/**
- * True when a failed browser-mode scrape can be fixed by Scrappey's
- * plain-request mode. Exported for tests.
- */
-export function shouldRetryInRequestMode(failure: {
+/** Whether trying the other Scrappey mode could recover this failure. */
+export function shouldRetryScrapeMode(failure: {
   isCallerError?: boolean;
   solutionVerified?: boolean;
   upstreamStatus?: number;
@@ -429,36 +426,31 @@ class FetchUrlService {
     };
   }
 
-  /**
-   * Browser mode first; ONE fallback in Scrappey's plain-request mode when the
-   * browser run gave no page for a reason another mode can fix: no response
-   * headers before the deadline (prod 11-25..27: github.com, mcreference.com,
-   * soulsmodding.com, labvolt.com, kink.com, two CORS proxies, all at 60 s),
-   * a proxy 5xx (unverified solution, target 307 redirect or 407 proxy auth),
-   * or an empty solution. Our key/balance/quota (401/402/403/429), a rejected
-   * URL and a real target refusal (target 4xx) are passed back unchanged.
-   */
+  /** Try the other mode once when the first mode could not verify the page. */
   private async fetchFromScrappey(
     url: string,
     fetchImpl: typeof globalThis.fetch,
     allowTargetErrorHtml: boolean,
   ): Promise<FetchResult<ScrappeyResponse>> {
+    // GitHub serves raw repository files from its download origin. The
+    // browser lane took 50 s to time out on a saved production sample that
+    // plain request mode fetched in 4 s. Keep the browser fallback.
+    const requestFirst =
+      URL.parse(url)?.hostname === "raw.githubusercontent.com";
     const attempts: ScrapeAttempt[] = [];
     const first = await this.timedScrappeyAttempt(
       url,
-      "browser",
-      this.BROWSER_DEADLINE_MS,
+      requestFirst ? "request" : "browser",
       fetchImpl,
       allowTargetErrorHtml,
       attempts,
     );
-    if (first.ok || !shouldRetryInRequestMode(first)) {
+    if (first.ok || !shouldRetryScrapeMode(first)) {
       return { ...first, scraperAttempts: attempts };
     }
     const second = await this.timedScrappeyAttempt(
       url,
-      "request",
-      this.REQUEST_MODE_DEADLINE_MS,
+      requestFirst ? "browser" : "request",
       fetchImpl,
       allowTargetErrorHtml,
       attempts,
@@ -469,11 +461,14 @@ class FetchUrlService {
   private async timedScrappeyAttempt(
     url: string,
     mode: ScrapeMode,
-    deadlineMs: number,
     fetchImpl: typeof globalThis.fetch,
     allowTargetErrorHtml: boolean,
     attempts: ScrapeAttempt[],
   ): Promise<FetchResult<ScrappeyResponse>> {
+    const deadlineMs =
+      mode === "browser"
+        ? this.BROWSER_DEADLINE_MS
+        : this.REQUEST_MODE_DEADLINE_MS;
     const startedAt = performance.now();
     const startedAtUtc = new Date().toISOString();
     const signal = AbortSignal.timeout(deadlineMs);
@@ -805,10 +800,10 @@ export class FetchUrlContentRepository {
     };
 
     if (!result.ok) {
-      const browserAttempt = phases[0];
-      const browserStatus = browserAttempt?.targetStatusCode;
-      // The request-mode retry may fail at the proxy after the browser
-      // received a verified site response. Keep that status for the caller.
+      const firstAttempt = phases[0];
+      const firstStatus = firstAttempt?.targetStatusCode;
+      // The fallback may fail at the proxy after the preferred mode received
+      // a verified site response. Keep that status for the caller.
       // A failure of our scraper key or quota still takes precedence.
       const priorVerifiedStatus =
         phases.length > 1 &&
@@ -816,11 +811,11 @@ export class FetchUrlContentRepository {
         (result.upstreamStatus === undefined ||
           (result.upstreamStatus >= 200 && result.upstreamStatus < 300) ||
           result.upstreamStatus >= 500) &&
-        browserStatus !== undefined &&
-        browserStatus >= 500 &&
-        browserAttempt?.failureStage === "target-status" &&
-        browserAttempt.solutionVerified === true
-          ? browserStatus
+        firstStatus !== undefined &&
+        firstStatus >= 500 &&
+        firstAttempt?.failureStage === "target-status" &&
+        firstAttempt.solutionVerified === true
+          ? firstStatus
           : undefined;
       const targetStatusCode =
         result.failureStage === "target-status" &&
@@ -919,21 +914,33 @@ export class FetchUrlContentRepository {
 
     const recoveredFrom = result.scraperAttempts?.find((a) => !a.ok);
     if (recoveredFrom) {
-      // The page arrived, but only through the fallback mode: the browser run
-      // still cost the user its full wait. One row per host keeps the
-      // evidence of which sites hang Scrappey's browser.
-      logger.warn("Fetch URL recovered via scraper request mode", {
-        provider: "scrappey",
-        targetHost,
-        requestedPathTag,
-        browserFailureStage: recoveredFrom.failureStage ?? null,
-        browserUpstreamStatus: recoveredFrom.upstreamStatus ?? null,
-        browserTargetStatus: recoveredFrom.targetStatusCode ?? null,
-        phases,
-        cacheLookup: result.cacheLookup && { ...result.cacheLookup },
-        scrapeCallerContext,
-        elapsedMs: Date.now() - startedAt,
-      });
+      // Keep the failed attempt visible even when the fallback delivered the page.
+      const browserFailed = recoveredFrom.mode === "browser";
+      logger.warn(
+        browserFailed
+          ? "Fetch URL recovered via scraper request mode"
+          : "Fetch URL recovered via scraper browser mode",
+        {
+          provider: "scrappey",
+          targetHost,
+          requestedPathTag,
+          ...(browserFailed
+            ? {
+                browserFailureStage: recoveredFrom.failureStage ?? null,
+                browserUpstreamStatus: recoveredFrom.upstreamStatus ?? null,
+                browserTargetStatus: recoveredFrom.targetStatusCode ?? null,
+              }
+            : {
+                requestFailureStage: recoveredFrom.failureStage ?? null,
+                requestUpstreamStatus: recoveredFrom.upstreamStatus ?? null,
+                requestTargetStatus: recoveredFrom.targetStatusCode ?? null,
+              }),
+          phases,
+          cacheLookup: result.cacheLookup && { ...result.cacheLookup },
+          scrapeCallerContext,
+          elapsedMs: Date.now() - startedAt,
+        },
+      );
     }
 
     const {

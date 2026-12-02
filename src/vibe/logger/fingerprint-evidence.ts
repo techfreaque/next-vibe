@@ -15,7 +15,10 @@ const DOM_GUARD_PREFIX = "[client] [dom-guard] ";
 const CHAT_ERROR_BUBBLE = "[client] Chat: Error message bubble shown to user";
 const SKILL_LOOKUP_REFUSAL = "Skill lookup found no skill visible to this user";
 const SCRAPER_FAILURE = "Fetch URL error";
-const SCRAPER_RECOVERY = "Fetch URL recovered via scraper request mode";
+const SCRAPER_RECOVERIES = new Set([
+  "Fetch URL recovered via scraper request mode",
+  "Fetch URL recovered via scraper browser mode",
+]);
 const CLIENT_UNCAUGHT_PREFIX = "[client] Uncaught error";
 const CLIENT_REJECTION_PREFIX = "[client] Unhandled promise rejection";
 const HUB_WS_ERROR = "[KeyedRemoteSignal] hub WS error";
@@ -164,7 +167,8 @@ function getEvidence(
     return [event, phase, kind, field("drainRequested")];
   }
 
-  if (message === SCRAPER_FAILURE || message === SCRAPER_RECOVERY) {
+  const scraperRecovered = SCRAPER_RECOVERIES.has(message);
+  if (message === SCRAPER_FAILURE || scraperRecovered) {
     const attempts = fields.get("phases");
     if (field("provider") !== "scrappey" || !Array.isArray(attempts)) {
       return undefined;
@@ -174,7 +178,7 @@ function getEvidence(
     if (
       !isEvidenceRecord(last) ||
       !("ok" in last) ||
-      last.ok !== (message === SCRAPER_RECOVERY)
+      last.ok !== scraperRecovered
     ) {
       return undefined;
     }
@@ -534,7 +538,7 @@ export function fingerprintFromEvidence(
     !EVENT_LOOP_REPORTS.has(message) &&
     message !== SKILL_LOOKUP_REFUSAL &&
     message !== SCRAPER_FAILURE &&
-    message !== SCRAPER_RECOVERY &&
+    !SCRAPER_RECOVERIES.has(message) &&
     message !== HUB_WS_ERROR &&
     message !== WS_UPGRADE_FAILED &&
     message !== OPENUNCENSORED_ATTEMPT_ESTIMATE &&
