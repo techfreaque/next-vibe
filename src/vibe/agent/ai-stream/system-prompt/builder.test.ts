@@ -79,6 +79,10 @@ describe("system prompt tool availability", () => {
       "For a chat attachment, use the attachment in the conversation.",
     );
     expect(systemPrompt).toContain('{"prompt":"a description of the image"}');
+    expect(systemPrompt).toContain(
+      "set `inputMediaUrl` to its exact returned `imageUrl`",
+    );
+    expect(systemPrompt).toContain('{"prompt":"a description of the video"}');
     expect(systemPrompt).toContain('{"fileUrl":"<image address>"}');
     expect(trailingSystemMessage).toContain("rename-thread");
   });

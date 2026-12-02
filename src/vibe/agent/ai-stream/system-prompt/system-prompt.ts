@@ -414,7 +414,8 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
             nativeOutputs: mc.nativeOutputs,
             genModelName: mc.imageGenModelName,
             isSameAsChatModel: mc.imageGenIsSameAsChatModel,
-            extraDetail: 'When calling the tool, send `{"prompt":"a description of the image"}` in `input`. Use `inputMediaUrl` for an existing image to edit.',
+            extraDetail:
+              'When calling the tool, send `{"prompt":"a description of the image"}` in `input`. To edit an image, set `inputMediaUrl` to its exact returned `imageUrl`, an absolute HTTP(S) image URL, or a storage or Cortex upload path.',
           }),
           buildMediaLine({
             label: "Music/audio",
@@ -431,7 +432,12 @@ export const mediaCapabilitiesFragment: SystemPromptFragment = {
             nativeOutputs: mc.nativeOutputs,
             genModelName: mc.videoGenModelName,
             isSameAsChatModel: mc.videoGenIsSameAsChatModel,
-            extraDetail: buildVideoCapabilityDetail(mc.videoGenCapabilities),
+            extraDetail: [
+              'When calling the tool, send `{"prompt":"a description of the video"}` in `input`.',
+              buildVideoCapabilityDetail(mc.videoGenCapabilities),
+            ]
+              .filter(Boolean)
+              .join(" "),
           }),
         ].filter((line): line is string => line !== null)
       : [];
