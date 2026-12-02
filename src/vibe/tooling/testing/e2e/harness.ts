@@ -34,6 +34,11 @@ import type { CreateApiEndpointAny } from "../../../core/definition/endpoint-bas
 import { FIXTURE_SCOPE_HEADER } from "../../../core/execution-context";
 import type { CountryLanguage } from "../../../core/i18n/core/config";
 import type { JwtPrivatePayloadType } from "../../../identity/auth/types";
+import { newTestBrowserPage } from "../playwright-test-guard.mjs";
+import {
+  chromiumProductionBlockArgs,
+  protectTestBrowserContext,
+} from "../production-guard.mjs";
 import { createTestSessionToken, E2E_AUTH_COOKIE_NAME } from "./auth";
 import {
   E2E_ARTIFACTS_DIR,
@@ -156,6 +161,7 @@ function randomTestIp(): string {
 
 function launchBrowser(): Promise<Browser> {
   return chromium.launch({
+    args: chromiumProductionBlockArgs,
     headless: process.env["E2E_HEADED"] !== "1",
     slowMo: Number(process.env["E2E_SLOWMO"] ?? 0),
   });
@@ -242,10 +248,12 @@ export function useE2E(
           // pool.
           const testIp = randomTestIp();
           const context = await browser.newContext({
+            serviceWorkers: "block",
             baseURL: baseUrl,
             userAgent: `${userAgent} vibe-e2e/${crypto.randomUUID()}`,
             extraHTTPHeaders: { "x-forwarded-for": testIp },
           });
+          await protectTestBrowserContext(context);
           const cleanups: Array<() => Promise<void>> = [];
           if (options.guestCredits !== undefined) {
             const guest = await createE2EFundedGuest(
@@ -278,7 +286,7 @@ export function useE2E(
             });
           }
           await context.tracing.start({ screenshots: true, snapshots: true });
-          const page = await context.newPage();
+          const page = await newTestBrowserPage(context);
 
           const pageErrors: string[] = [];
           const consoleLog: string[] = [];

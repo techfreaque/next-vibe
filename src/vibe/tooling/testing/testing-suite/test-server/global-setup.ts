@@ -8,6 +8,7 @@ import { closeDatabase } from "../../../../database/index";
 import { SeedRepository } from "../../../../database/seed/repository";
 import type { EndpointLogger } from "../../../../logger/types";
 import { loadEnvironment } from "../../../../platforms/cli/runtime/environment";
+import { assertTestEnvironment } from "../../production-guard.mjs";
 import teardown from "./global-teardown";
 import { startServer } from "./test-server";
 
@@ -16,6 +17,7 @@ export default async function setup(
 ): Promise<() => Promise<void>> {
   try {
     loadEnvironment();
+    assertTestEnvironment();
     await startServer(logger);
     await SeedRepository.seed("test", logger);
 

@@ -7,6 +7,7 @@ import {
   SEO_LOCALES,
   seoLanguageAlternates,
 } from "next-vibe/core/i18n/core/seo-locales";
+import { fetchSeoContractPage } from "next-vibe/tooling/testing/test-fetch-guard";
 import { z } from "zod";
 
 import { SITEMAP_STATIC_PATHS } from "./_root/sitemap.xml/build-sitemap";
@@ -295,11 +296,7 @@ async function fetchSitemapUrls(): Promise<Set<string>> {
 }
 
 function getPage(path: string): Promise<Response> {
-  // This exercises browser documents, including response codes and raw SEO metadata.
-  return fetch(new URL(path, origin), {
-    redirect: "manual",
-    signal: AbortSignal.timeout(30_000),
-  });
+  return fetchSeoContractPage(path);
 }
 
 async function checkIndexablePage(

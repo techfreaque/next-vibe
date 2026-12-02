@@ -18,7 +18,13 @@
 
 import "server-only";
 
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 import { pathToAliasMap } from "@/generated/endpoints/alias-map";
@@ -193,6 +199,7 @@ async function main(): Promise<void> {
   ];
   process.stdout.write(lines.join("\n"));
 
+  mkdirSync(join(E2E_COVERAGE_DIR, ".."), { recursive: true });
   writeFileSync(
     join(E2E_COVERAGE_DIR, "..", "coverage-report.json"),
     `${JSON.stringify({ endpoints: rows, fieldTypes: typeRows }, null, 2)}\n`,

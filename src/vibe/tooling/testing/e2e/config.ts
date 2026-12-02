@@ -4,6 +4,7 @@ import { join } from "node:path";
 
 import { defaultLocale } from "../../../core/i18n/core/config";
 import { ATLAS_PID_FILE, readPidFilePort } from "../../../platforms/web/pid";
+import { assertTestEnvironment } from "../production-guard.mjs";
 
 /** Locale every E2E page is opened under — translations resolve against it. */
 export const E2E_LOCALE = defaultLocale;
@@ -33,6 +34,7 @@ export const E2E_COVERAGE_DIR = join(process.cwd(), ".tmp", "e2e", "coverage");
  * `E2E_BASE_URL` overrides (e.g. Hermes dev, a CI container); default is Atlas dev.
  */
 export function resolveE2EBaseUrl(): string | null {
+  assertTestEnvironment();
   const override = process.env["E2E_BASE_URL"];
   if (override) {
     return override.replace(/\/$/, "");

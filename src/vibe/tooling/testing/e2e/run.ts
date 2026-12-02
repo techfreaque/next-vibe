@@ -14,6 +14,11 @@
 
 import { Glob } from "bun";
 
+import "../../../platforms/cli/runtime/environment";
+import { assertTestEnvironment } from "../production-guard.mjs";
+
+assertTestEnvironment();
+
 const args = process.argv.slice(2);
 const filters = args.filter((arg) => !arg.startsWith("--"));
 const reportArgs = args.filter((arg) => arg.startsWith("--min="));

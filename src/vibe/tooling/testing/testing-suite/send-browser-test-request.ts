@@ -9,6 +9,7 @@ import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 
 import {
   cdpNavigatePage,
+  getCDPPageWebSocketUrl,
   getSessionCDPTargetId,
   setCookiesViaCDP,
 } from "@/browser/repository";
@@ -24,6 +25,8 @@ import { parseError } from "../../../core/utils/parse-error";
 import type { JwtPayloadType } from "../../../identity/auth/types";
 import { UserPermissionRole } from "../../../identity/roles/enum";
 import { ATLAS_PID_FILE, readPidFilePort } from "../../../platforms/web/pid";
+import { protectTestCdpPage } from "../cdp-test-guard";
+import { abortTest, assertTestEnvironment } from "../production-guard.mjs";
 import { scopedTranslation } from "../test/i18n";
 
 // ---------------------------------------------------------------------------
@@ -84,6 +87,7 @@ export async function sendBrowserTestRequest<
   const { t } = scopedTranslation.scopedT(defaultLocale);
 
   try {
+    assertTestEnvironment();
     // ── 1. Resolve user ────────────────────────────────────────────────────
     let testUser: JwtPayloadType;
     if (user) {
@@ -162,6 +166,7 @@ export async function sendBrowserTestRequest<
       );
 
     let pageOpened = false;
+    let browserGuard: WebSocket | undefined;
     try {
       // ── 5. Open about:blank (instant — no load-event hang) ──────────────────
       const blankResult = await browserRun(newPageEndpoint, {
@@ -179,6 +184,15 @@ export async function sendBrowserTestRequest<
         });
       }
       pageOpened = true;
+      const cdpTargetId = await getSessionCDPTargetId(sessionId);
+      if (!cdpTargetId) {
+        abortTest("Could not locate the Chromium test page.");
+      }
+      const socketUrl = await getCDPPageWebSocketUrl(cdpTargetId);
+      if (!socketUrl) {
+        abortTest("Could not locate the Chromium test page socket.");
+      }
+      browserGuard = await protectTestCdpPage(socketUrl);
 
       // ── 5b. Create a real DB session + inject auth cookie before navigating ──
       if (!testUser.isPublic) {
@@ -186,29 +200,21 @@ export async function sendBrowserTestRequest<
           await import("../e2e/auth");
         const tokenResult = await createTestSessionToken(testUser);
         if (tokenResult.success) {
-          const cdpTargetId = await getSessionCDPTargetId(sessionId);
-          if (cdpTargetId) {
-            await setCookiesViaCDP(cdpTargetId, [
-              {
-                name: E2E_AUTH_COOKIE_NAME,
-                value: tokenResult.data,
-                domain: "localhost",
-                path: "/",
-                httpOnly: true,
-                secure: false,
-              },
-            ]);
-          }
+          await setCookiesViaCDP(cdpTargetId, [
+            {
+              name: E2E_AUTH_COOKIE_NAME,
+              value: tokenResult.data,
+              domain: "localhost",
+              path: "/",
+              httpOnly: true,
+              secure: false,
+            },
+          ]);
         }
       }
 
       // ── 5c. Navigate to widget via CDP Page.navigate (no load-event hang) ──
-      {
-        const cdpTargetId = await getSessionCDPTargetId(sessionId);
-        if (cdpTargetId) {
-          await cdpNavigatePage(cdpTargetId, widgetUrl, 30_000);
-        }
-      }
+      await cdpNavigatePage(cdpTargetId, widgetUrl, 30_000);
 
       // ── 5d. Wait for form inputs to appear (widget fully rendered) ───────────
       await waitForHydration(async () => {
@@ -414,8 +420,12 @@ export async function sendBrowserTestRequest<
 
       return cachedResponse;
     } finally {
-      if (pageOpened) {
-        await closePage();
+      try {
+        if (pageOpened) {
+          await closePage();
+        }
+      } finally {
+        browserGuard?.close();
       }
     }
   } catch (error) {

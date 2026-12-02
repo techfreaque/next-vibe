@@ -865,6 +865,11 @@ export async function getSessionCDPTargetId(
   return active?.cdpTargetId ?? null;
 }
 
+export async function getCDPPageWebSocketUrl(targetId: string): Promise<string | null> {
+  const targets = await listCDPTargets();
+  return targets.find((target) => target.id === targetId)?.webSocketDebuggerUrl ?? null;
+}
+
 /**
  * Navigate a tab to a URL via raw CDP Page.navigate (does not wait for load event).
  * Cookie injection must happen before calling this.

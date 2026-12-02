@@ -12,6 +12,28 @@ E2E_HEADED=1 E2E_SLOWMO=250 bun test ...   # watch it
 bun src/vibe/tooling/testing/e2e/coverage-report.ts [--min=80]
 ```
 
+## Production guard
+
+Bun loads the guard before importing any test. Use a local PGlite path or
+loopback PostgreSQL with an explicit test database, such as `atlas` or
+`hermes`. The guard checks both `DATABASE_URL` and `HERMES_DATABASE_URL`,
+rejects remote hosts, and rejects production database names even on loopback.
+
+Playwright suites, test HTTP requests and browser smoke helpers block
+`unbottled.ai`, its subdomains and the production edge IPs in
+`ha/README.md`. This includes redirected requests and signup forms. Set
+`E2E_BASE_URL` only to a disposable server backed by a test database. For
+production-mode behavior on a disposable instance, set
+`VIBE_TEST_ALLOW_PRODUCTION=1` with `NODE_ENV=production`. Database and
+network checks still apply.
+
+`scratchpad/ops-scripts/prod-browser-smoke.mjs` is the explicit production
+smoke monitor. The SEO contract suite can read public documents at
+`SEO_CONTRACT_ORIGIN` using same-origin GETs with manual redirects.
+The Stripe webhook self-test takes a loopback origin and the disposable
+app's `STRIPE_WEBHOOK_SECRET` from the environment. The snippet smoke
+runner uses local fixtures and a loopback `SNIPPET_TEST_BASE_URL`.
+
 ## Spec shape
 
 ```ts

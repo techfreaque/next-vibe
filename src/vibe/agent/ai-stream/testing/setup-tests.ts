@@ -18,8 +18,12 @@ import "server-only";
 // Load env vars (.env) and derive NEXT_PUBLIC_AGENT_* flags BEFORE any
 // module that reads agentEnvAvailability is imported.
 import { loadEnvironment } from "next-vibe/platforms/cli/runtime/environment";
+import { assertTestEnvironment } from "next-vibe/tooling/testing/production-guard.mjs";
+import { installTestFetchGuard } from "next-vibe/tooling/testing/test-fetch-guard";
 
 loadEnvironment();
+assertTestEnvironment();
+installTestFetchGuard();
 
 // No fixture-mode env flag exists anymore: fixture record/replay activates
 // solely when a `fixtures` table row exists for the stream's threadId (seeded

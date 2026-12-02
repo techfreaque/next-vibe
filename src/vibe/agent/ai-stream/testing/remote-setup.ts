@@ -35,6 +35,10 @@ import {
   type SyncScope,
 } from "next-vibe/remote-connection/db";
 import { RemoteTransport } from "next-vibe/remote-connection/transport";
+import {
+  assertTestDatabase,
+  assertTestTarget,
+} from "next-vibe/tooling/testing/production-guard.mjs";
 import { Pool } from "pg";
 import { describe, expect, it } from "vitest";
 
@@ -206,6 +210,7 @@ export function getProdDb(): ReturnType<
     // Atlas may run on PGlite (`file:` URL), so derive the Hermes URL the same
     // way the --hermes server does instead of swapping a port in place.
     const baseUrl = resolveHermesDatabaseUrl(databaseEnv.DATABASE_URL);
+    assertTestDatabase(baseUrl, "Hermes test database");
     prodPool = new Pool({
       connectionString: baseUrl,
       max: 3,
@@ -463,6 +468,7 @@ export async function connectToHermes(
     syncScope?: Partial<SyncScope>;
   },
 ): Promise<void> {
+  assertTestTarget(remoteUrl, "Hermes test server", true);
   const effectiveSyncScope: SyncScope = {
     memories: false,
     documents: false,

@@ -1,4 +1,4 @@
 [test]
-# Load env + set NEXT_PUBLIC_AGENT_* flags before any test module is imported.
-# This ensures agentEnvAvailability.unbottled is true when UNBOTTLED_CLOUD_CREDENTIALS is set.
+# Load and validate the test environment before importing tests, and install
+# the request guard before application code can capture fetch.
 preload = ["./src/vibe/agent/ai-stream/testing/setup-tests.ts"]
