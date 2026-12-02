@@ -114,6 +114,16 @@ export const translations: typeof enTranslations = {
             answer:
               "Oui. Le code est open source. Clonez le dépôt, lancez bun i puis vibe dev, et terminez la configuration dans le navigateur. Vous pouvez relier votre instance à votre compte {{appName}}.",
           },
+          q9: {
+            question: "L'IA peut-elle travailler seule, comme Codex ?",
+            answer:
+              "Oui. Dans le chat, elle enchaîne jusqu'à {{steps}} étapes d'outils par réponse sans vous redemander : elle cherche sur le web, lit des pages, enregistre dans vos mémoires et documents, et génère des images ou des vidéos. Réglez la limite entre {{minSteps}} et {{maxSteps}} dans les paramètres du chat. Autopilot fait avancer vos tâches en cours à heures fixes pendant votre absence. Pour le code, une instance auto-hébergée confie les tâches à Claude Code, Codex ou OpenCode sur votre propre machine.",
+          },
+          q10: {
+            question: "Pourquoi une réponse prend-elle parfois du temps ?",
+            answer:
+              "Certains modèles réfléchissent avant d'écrire, et les gros modèles chez des fournisseurs saturés répondent plus lentement. Si un modèle reste muet trop longtemps, nous relançons une fois quand cela aide. S'il se fige 2 minutes en pleine réponse, la réponse s'arrête avec un message clair et le choix de continuer, réessayer ou changer de modèle. Le travail déjà fait est conservé. Besoin de vitesse ? Prenez un modèle plus léger.",
+          },
         },
       },
     },

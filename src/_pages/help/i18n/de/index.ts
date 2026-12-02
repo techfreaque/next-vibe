@@ -114,6 +114,16 @@ export const translations: typeof enTranslations = {
             answer:
               "Ja. Der Code ist Open Source. Repository klonen, bun i und vibe dev ausführen, den Rest der Einrichtung erledigst du im Browser. Deine Instanz lässt sich mit deinem {{appName}}-Konto verbinden.",
           },
+          q9: {
+            question: "Kann die KI selbstständig arbeiten, so wie Codex?",
+            answer:
+              "Ja. Im Chat erledigt sie bis zu {{steps}} Tool-Schritte pro Antwort, ohne nachzufragen: Sie sucht im Web, liest Seiten, speichert in deine Erinnerungen und Dokumente und erzeugt Bilder oder Videos. Das Limit stellst du in den Chat-Einstellungen zwischen {{minSteps}} und {{maxSteps}} ein. Autopilot arbeitet zu festen Zeiten an deinen offenen Aufgaben weiter, während du weg bist. Für Code übergibt eine selbst gehostete Instanz Aufgaben an Claude Code, Codex oder OpenCode auf deinem eigenen Rechner.",
+          },
+          q10: {
+            question: "Warum dauert eine Antwort manchmal lange?",
+            answer:
+              "Manche Modelle denken erst nach, bevor sie schreiben, und große Modelle bei ausgelasteten Anbietern antworten langsamer. Bleibt ein Modell zu lange stumm, versuchen wir es einmal neu, wo das hilft. Hängt es mitten in der Antwort 2 Minuten fest, endet die Antwort mit einer klaren Meldung und der Wahl zwischen Fortsetzen, Neu versuchen und Modell wechseln. Bereits Erledigtes bleibt erhalten. Du willst Tempo? Nimm ein kleineres Modell.",
+          },
         },
       },
     },

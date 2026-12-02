@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  DEFAULT_TURN_STEP_LIMIT,
+  MAX_TURN_STEP_LIMIT,
+  MIN_TURN_STEP_LIMIT,
+} from "next-vibe/agent/chat/settings/constants";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { Platform } from "next-vibe/platforms/platforms";
@@ -158,6 +163,20 @@ export default function HelpPageClient({
       question: t("pages.help.faq.questions.q8.question", { appName }),
       answer: t("pages.help.faq.questions.q8.answer", { appName }),
       href: `/${locale}/story/self-host`,
+    },
+    {
+      question: t("pages.help.faq.questions.q9.question"),
+      answer: t("pages.help.faq.questions.q9.answer", {
+        steps: DEFAULT_TURN_STEP_LIMIT,
+        minSteps: MIN_TURN_STEP_LIMIT,
+        maxSteps: MAX_TURN_STEP_LIMIT,
+      }),
+      href: `/${locale}/story/blog/interactive-coding-agent`,
+    },
+    {
+      question: t("pages.help.faq.questions.q10.question"),
+      answer: t("pages.help.faq.questions.q10.answer"),
+      href: `/${locale}/models`,
     },
   ];
 

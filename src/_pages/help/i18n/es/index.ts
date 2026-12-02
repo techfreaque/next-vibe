@@ -113,6 +113,16 @@ export const translations: typeof enTranslations = {
             answer:
               "Sí. El código es abierto. Clona el repositorio, ejecuta bun i y vibe dev, y termina la configuración en el navegador. Puedes conectar tu instancia a tu cuenta de {{appName}}.",
           },
+          q9: {
+            question: "¿Puede la IA trabajar sola, como Codex?",
+            answer:
+              "Sí. En el chat ejecuta hasta {{steps}} pasos con herramientas por respuesta sin preguntarte: busca en la web, lee páginas, guarda en tus memorias y documentos y genera imágenes o vídeos. Ajusta el límite entre {{minSteps}} y {{maxSteps}} en los ajustes del chat. Autopilot avanza con tu trabajo pendiente a horas fijas mientras no estás. Para código, una instancia autoalojada pasa las tareas a Claude Code, Codex u OpenCode en tu propio equipo.",
+          },
+          q10: {
+            question: "¿Por qué una respuesta a veces tarda tanto?",
+            answer:
+              "Algunos modelos piensan antes de escribir, y los modelos grandes en proveedores saturados responden más lento. Si un modelo se queda callado demasiado tiempo, reintentamos una vez cuando sirve de algo. Si se congela a mitad de respuesta durante 2 minutos, la respuesta termina con un mensaje claro y la opción de continuar, reintentar o cambiar de modelo. Lo ya hecho se conserva. ¿Quieres velocidad? Elige un modelo más pequeño.",
+          },
         },
       },
     },

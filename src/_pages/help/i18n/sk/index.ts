@@ -113,6 +113,16 @@ export const translations: typeof enTranslations = {
             answer:
               "Áno. Zdrojový kód je otvorený. Naklonuj repozitár, spusti bun i a vibe dev a dokonči nastavenie v prehliadači. Vlastnú inštanciu môžeš prepojiť s účtom na {{appName}}.",
           },
+          q9: {
+            question: "Dokáže AI pracovať samostatne, ako Codex?",
+            answer:
+              "Áno. V chate zvládne až {{steps}} krokov s nástrojmi na jednu odpoveď bez dopytovania: hľadá na webe, číta stránky, ukladá do tvojich spomienok a dokumentov a generuje obrázky či videá. Limit nastavíš v nastaveniach chatu od {{minSteps}} do {{maxSteps}}. Autopilot v pravidelných časoch posúva tvoju rozrobenú prácu, kým si preč. Pri kóde odovzdá vlastná inštancia (self-hosted) úlohy nástrojom Claude Code, Codex alebo OpenCode na tvojom počítači.",
+          },
+          q10: {
+            question: "Prečo odpoveď niekedy trvá dlho?",
+            answer:
+              "Niektoré modely najprv premýšľajú a až potom píšu a veľké modely u vyťažených poskytovateľov odpovedajú pomalšie. Ak model mlčí príliš dlho, raz to skúsime znova, kde to pomôže. Ak sa zasekne uprostred odpovede na 2 minúty, odpoveď sa ukončí jasnou správou a možnosťou pokračovať, skúsiť znova alebo zmeniť model. Čo je už hotové, zostane. Chceš rýchlosť? Vyber menší model.",
+          },
         },
       },
     },

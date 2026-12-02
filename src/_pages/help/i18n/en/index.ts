@@ -111,6 +111,16 @@ export const translations = {
             answer:
               "Yes. The code is open source. Clone the repository, run bun i and vibe dev, then finish the setup in the browser. You can connect your instance to your {{appName}} account.",
           },
+          q9: {
+            question: "Can the AI work on its own, like Codex?",
+            answer:
+              "Yes. In chat it runs up to {{steps}} tool steps per turn without stopping to ask: it searches the web, reads pages, saves to your memories and documents, and generates images or video. Set the limit from {{minSteps}} to {{maxSteps}} in chat settings. Autopilot runs scheduled sessions on your open work while you are away. For code, a self-hosted instance hands tasks to Claude Code, Codex or OpenCode on your own machine.",
+          },
+          q10: {
+            question: "Why does a reply sometimes take long?",
+            answer:
+              "Some models think before they write, and big models on busy providers answer slower. If a model stays silent too long, we retry once where that helps. If it freezes mid-answer for 2 minutes, the turn ends with a clear message and options to continue, retry or switch models. Work already done is kept. Want speed? Pick a smaller model.",
+          },
         },
       },
     },

@@ -113,6 +113,16 @@ export const translations: typeof enTranslations = {
             answer:
               "Tak. Kod jest otwarty. Sklonuj repozytorium, uruchom bun i oraz vibe dev, a resztę konfiguracji dokończ w przeglądarce. Swoją instancję możesz połączyć z kontem {{appName}}.",
           },
+          q9: {
+            question: "Czy AI może pracować samodzielnie, jak Codex?",
+            answer:
+              "Tak. W czacie wykonuje do {{steps}} kroków z narzędziami na jedną odpowiedź, bez dopytywania: szuka w sieci, czyta strony, zapisuje do twoich wspomnień i dokumentów, generuje obrazy i wideo. Limit ustawisz w ustawieniach czatu, od {{minSteps}} do {{maxSteps}}. Autopilot o ustalonych porach pracuje nad twoimi otwartymi sprawami, kiedy cię nie ma. Przy kodzie instancja hostowana u siebie przekazuje zadania do Claude Code, Codex albo OpenCode na twoim komputerze.",
+          },
+          q10: {
+            question: "Dlaczego odpowiedź czasem trwa długo?",
+            answer:
+              "Niektóre modele najpierw myślą, potem piszą, a duże modele u obciążonych dostawców odpowiadają wolniej. Jeśli model milczy za długo, ponawiamy próbę raz, tam gdzie to pomaga. Jeśli zawiesi się w połowie odpowiedzi na 2 minuty, odpowiedź kończy się jasnym komunikatem i wyborem: kontynuuj, ponów albo zmień model. To, co już zrobione, zostaje. Zależy ci na szybkości? Wybierz mniejszy model.",
+          },
         },
       },
     },
