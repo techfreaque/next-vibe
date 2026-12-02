@@ -57,7 +57,10 @@ it("sends an explicitly requested edit ratio and leaves the source ratio automat
       expect(body.aspect_ratio).toBe(aspectRatio);
       sent = true;
       return new Response(new Uint8Array([1]), {
-        headers: { "content-type": "image/webp" },
+        headers: {
+          "content-type": "image/webp",
+          "cf-ray": "0123456789abcdef-FRA",
+        },
       });
     };
     const result = await generateWithVenice({
@@ -71,7 +74,10 @@ it("sends an explicitly requested edit ratio and leaves the source ratio automat
       logger: createEndpointLogger(false, "en-US"),
     });
     expect(sent).toBe(true);
-    expect(result.success).toBe(true);
+    expect(result).toMatchObject({
+      success: true,
+      data: { providerEdgeId: "0123456789abcdef-FRA" },
+    });
   }
 });
 

@@ -141,7 +141,15 @@ function logRatioMismatch(
   provider: ApiProvider,
   requested: string | undefined,
   dimensions: ImageDimensions | null,
-  generation: { operation: "create" | "edit"; configuredSize?: string },
+  generation: {
+    operation: "create" | "edit";
+    configuredSize?: string;
+    providerStepEvidence?: {
+      model: string;
+      providerJobId?: string;
+      providerEdgeId?: string;
+    };
+  },
 ): void {
   if (!requested || !dimensions) {
     return;
@@ -416,6 +424,7 @@ export class ImageGenerationRepository {
       upstreamCostUsd?: number;
       /** Provider request/job/generation ID for dashboard charge matching. */
       providerJobId?: string;
+      providerEdgeId?: string;
       refusal?: ImageGenerationPostResponseOutput["refusal"];
     }>;
     switch (imageModel.apiProvider) {
@@ -713,6 +722,11 @@ export class ImageGenerationRepository {
       {
         operation: data.inputMediaUrl ? "edit" : "create",
         configuredSize: size,
+        providerStepEvidence: {
+          model: imageModel.providerModel,
+          providerJobId: generationResult.data.providerJobId,
+          providerEdgeId: generationResult.data.providerEdgeId,
+        },
       },
     );
 
@@ -1014,7 +1028,10 @@ export class ImageGenerationRepository {
       modelConfig.apiProvider,
       data.aspectRatio,
       dimensions,
-      { operation: "edit" },
+      {
+        operation: "edit",
+        providerStepEvidence: { model: modelConfig.providerModel },
+      },
     );
     return success({ imageUrl, creditCost, ...deliveredSize(dimensions) });
   }

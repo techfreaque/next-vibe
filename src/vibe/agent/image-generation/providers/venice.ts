@@ -43,6 +43,12 @@ interface VeniceImageResponse {
   error?: string | { message?: string };
 }
 
+interface VeniceImageResult {
+  imageUrl: string;
+  providerJobId?: string;
+  providerEdgeId?: string;
+}
+
 /** Error body shape returned by the edit endpoint (JSON on failure only). */
 interface VeniceEditErrorResponse {
   error?: string | { message?: string };
@@ -118,7 +124,7 @@ export async function generateWithVenice(params: {
   locale: CountryLanguage;
   /** Fixture-aware fetch bound once per generation (see createFixtureFetch). */
   fetchImpl: typeof globalThis.fetch;
-}): Promise<ResponseType<{ imageUrl: string; providerJobId?: string }>> {
+}): Promise<ResponseType<VeniceImageResult>> {
   const {
     providerModel,
     prompt,
@@ -350,7 +356,7 @@ async function editWithVenice(params: {
   logger: EndpointLogger;
   locale: CountryLanguage;
   fetchImpl: typeof globalThis.fetch;
-}): Promise<ResponseType<{ imageUrl: string; providerJobId?: string }>> {
+}): Promise<ResponseType<VeniceImageResult>> {
   const {
     providerModel,
     prompt,
@@ -436,6 +442,22 @@ async function editWithVenice(params: {
         output_format: "webp",
       }),
     });
+    const providerJobId = extractHeaderRequestId(response.headers, [
+      "x-venice-request-id",
+      "x-request-id",
+      "request-id",
+    ]);
+    const providerEdgeId = response.headers
+      .get("cf-ray")
+      ?.match(/^[0-9a-f]{16,32}-[a-z]{3}$/i)?.[0];
+    const editResponseEvidence = {
+      providerStepEvidence: {
+        model: providerModel,
+        requestedAspectRatio: aspectRatio ?? null,
+        providerJobId: providerJobId ?? null,
+        providerEdgeId: providerEdgeId ?? null,
+      },
+    };
 
     if (!response.ok) {
       let errorMsg: string;
@@ -448,6 +470,7 @@ async function editWithVenice(params: {
       logger.error("[Venice Images] Edit API error", {
         error: errorMsg,
         status: response.status,
+        ...editResponseEvidence,
       });
       return fail({
         message: t("post.errors.externalServiceError", {
@@ -462,7 +485,10 @@ async function editWithVenice(params: {
     // into model context).
     const outArrayBuf = await response.arrayBuffer();
     if (outArrayBuf.byteLength === 0) {
-      logger.error("[Venice Images] Edit returned empty body");
+      logger.error(
+        "[Venice Images] Edit returned empty body",
+        editResponseEvidence,
+      );
       return fail({
         message: t("post.errors.noImageUrl"),
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
@@ -474,11 +500,6 @@ async function editWithVenice(params: {
     const mime = imageMimeFromContentType(response.headers.get("content-type"));
     const imageUrl = `data:${mime};base64,${outBase64}`;
 
-    const providerJobId = extractHeaderRequestId(response.headers, [
-      "x-venice-request-id",
-      "x-request-id",
-      "request-id",
-    ]);
     if (providerJobId) {
       onProviderJobId?.(providerJobId);
     }
@@ -486,7 +507,7 @@ async function editWithVenice(params: {
     logger.debug("[Venice Images] Image edited successfully", {
       providerJobId: providerJobId ?? null,
     });
-    return success({ imageUrl, providerJobId });
+    return success({ imageUrl, providerJobId, providerEdgeId });
   } catch (error) {
     const errorMessage = parseError(error).message;
     logger.error("[Venice Images] Edit request failed", {
