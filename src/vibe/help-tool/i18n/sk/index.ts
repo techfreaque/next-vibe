@@ -116,6 +116,8 @@ export const translations: typeof enTranslations = {
     },
   },
   catalog: {
+    openDestination: "Otvoriť „{{title}}“",
+    sectionLabel: "Správa sekcie „{{title}}“",
     navigation: "Navigácia nástrojov",
     breadcrumbs: "Umiestnenie nástroja",
     favorites: "Obľúbené",

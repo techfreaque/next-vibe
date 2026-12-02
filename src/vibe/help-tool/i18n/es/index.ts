@@ -117,6 +117,8 @@ export const translations: typeof enTranslations = {
     },
   },
   catalog: {
+    openDestination: "Abrir {{title}}",
+    sectionLabel: "Gestionar {{title}}",
     navigation: "Navegación de herramientas",
     breadcrumbs: "Ruta de la herramienta",
     favorites: "Favoritas",

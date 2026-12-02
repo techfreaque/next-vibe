@@ -1,3 +1,4 @@
+import { pathSegmentsToToolName } from "../core/core-utils/path";
 import type { EndpointMeta } from "../core/definition/endpoints-meta";
 import type { CountryLanguage } from "../core/i18n/core/config";
 import { getAdminToolRole } from "./admin-classification";
@@ -215,6 +216,60 @@ interface AdminLandingLink {
   alias: string;
   title: string;
   description?: string;
+}
+
+export interface SidebarTool {
+  route: string;
+  title: string;
+  category: string;
+  subCategory?: string;
+}
+
+export function sidebarToolRoute(tool: EndpointMeta): string {
+  // Generated metadata stores the preferred alias in toolName and the rest in aliases.
+  return tool.toolName === pathSegmentsToToolName(tool.path, tool.method)
+    ? [...tool.path, tool.method].join("/")
+    : tool.toolName;
+}
+
+/** Place curated shortcuts using the same classified endpoint metadata as the directory. */
+export function buildSidebarTools(
+  landings: Readonly<
+    Record<string, { destinations: readonly AdminLandingLink[] }>
+  >,
+  visibleTools: readonly EndpointMeta[],
+): SidebarTool[] {
+  const byAlias = new Map<string, EndpointMeta>();
+  for (const tool of visibleTools) {
+    for (const alias of [tool.toolName, ...tool.aliases]) {
+      byAlias.set(alias, tool);
+    }
+  }
+  const owned: SidebarTool[] = [];
+  const crossListed: SidebarTool[] = [];
+  for (const [category, { destinations }] of Object.entries(landings)) {
+    for (const { alias, title } of destinations) {
+      const tool = byAlias.get(alias);
+      if (!tool || tool.path.some((segment) => segment.startsWith("["))) {
+        continue;
+      }
+      const links = category === tool.category ? owned : crossListed;
+      links.push({
+        route: sidebarToolRoute(tool),
+        title,
+        category: tool.category,
+        subCategory: tool.subCategory || undefined,
+      });
+    }
+  }
+  const routes = new Set<string>();
+  return [...owned, ...crossListed].filter(({ route }) => {
+    if (routes.has(route)) {
+      return false;
+    }
+    routes.add(route);
+    return true;
+  });
 }
 
 export function humanCategoryName(value: string): string {

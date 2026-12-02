@@ -2841,10 +2841,8 @@ export function HelpToolsWidget(): JSX.Element {
           !isRestoringTool &&
           !unavailableSelection
         }
-        primaryTools={
-          scopeMatches && !showDirectory && navCategory
-            ? response?.adminCategoryLandings?.[navCategory]?.destinations
-            : undefined
+        shortcuts={
+          scopeMatches && !showDirectory ? response?.sidebarTools : undefined
         }
         selectedTool={
           displayedEndpoint

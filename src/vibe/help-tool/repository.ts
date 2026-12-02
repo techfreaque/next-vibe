@@ -55,6 +55,7 @@ import { RunningTaskRegistry } from "../tasks/watchdog/registry";
 import { generateSchemaForUsage } from "../unified-ui/_shared/utils";
 import {
   buildAdminCatalogDestinations,
+  buildSidebarTools,
   getAdminCategoryLandings,
 } from "./admin-catalog-model";
 import { classifyAdminCatalog, getAdminToolRole } from "./admin-classification";
@@ -561,6 +562,7 @@ export class HelpRepository {
             currentPlatform: platform,
             currentEnv,
             adminCategoryLandings: landings,
+            sidebarTools: landings && buildSidebarTools(landings, visibleWeb),
           }
         : {};
 

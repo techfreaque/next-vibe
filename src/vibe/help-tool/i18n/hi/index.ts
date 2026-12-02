@@ -107,6 +107,8 @@ export const translations: typeof enTranslations = {
     },
   },
   catalog: {
+    openDestination: "{{title}} खोलें",
+    sectionLabel: "{{title}} मैनेज करें",
     navigation: "टूल नेविगेशन",
     breadcrumbs: "टूल की जगह",
     favorites: "पसंदीदा",

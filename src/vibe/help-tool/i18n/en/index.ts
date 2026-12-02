@@ -110,6 +110,8 @@ export const translations = {
     },
   },
   catalog: {
+    openDestination: "Open {{title}}",
+    sectionLabel: "Manage {{title}}",
     navigation: "Tool navigation",
     breadcrumbs: "Tool location",
     favorites: "Favorites",

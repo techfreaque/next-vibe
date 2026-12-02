@@ -271,6 +271,7 @@ export const category: CategoryDefinition = {
     skillsManagement: {
       icon: "book-open",
       order: 8,
+      adminPaths: ["vibe/agent/skills"],
       label: {
         "en-US": "Skills",
         "en-GLOBAL": "Skills",
@@ -316,6 +317,7 @@ export const category: CategoryDefinition = {
     threadsManagement: {
       icon: "list",
       order: 11,
+      adminPaths: ["vibe/agent/chat/threads"],
       label: {
         "en-US": "Threads",
         "en-GLOBAL": "Threads",

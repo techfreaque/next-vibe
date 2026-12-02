@@ -118,6 +118,8 @@ export const translations: typeof enTranslations = {
     },
   },
   catalog: {
+    openDestination: "{{title}} öffnen",
+    sectionLabel: "{{title}} verwalten",
     navigation: "Werkzeugnavigation",
     breadcrumbs: "Navigationspfad",
     favorites: "Favoriten",

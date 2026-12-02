@@ -538,6 +538,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK": "Zručnosti",
           "hi-IN": "स्किल",
         },
+        adminPaths: ["vibe/agent/skills"],
       },
       skillsCommunity: {
         icon: "users",
@@ -586,6 +587,7 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK": "Konverzácie",
           "hi-IN": "थ्रेड",
         },
+        adminPaths: ["vibe/agent/chat/threads"],
       },
       threadsSharing: {
         icon: "share-2",

@@ -114,6 +114,8 @@ export const translations: typeof enTranslations = {
     },
   },
   catalog: {
+    openDestination: "Otwórz „{{title}}”",
+    sectionLabel: "Sekcja „{{title}}”",
     navigation: "Nawigacja po narzędziach",
     breadcrumbs: "Ścieżka narzędzia",
     favorites: "Ulubione",

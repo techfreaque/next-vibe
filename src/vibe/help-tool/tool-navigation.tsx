@@ -6,6 +6,7 @@ import { Div } from "next-vibe/ui/components/div";
 import { ChevronRight } from "next-vibe/ui/components/icons/ChevronRight";
 import { Home } from "next-vibe/ui/components/icons/Home";
 import { Nav } from "next-vibe/ui/components/nav";
+import { Section } from "next-vibe/ui/components/section";
 import { Span } from "next-vibe/ui/components/span";
 import type { JSX, ReactNode } from "react";
 import { createContext } from "react";
@@ -14,13 +15,14 @@ import { ADMIN_GROUPS } from "@/generated/categories/registry";
 
 import { cn } from "../unified-ui/_shared/cn";
 import { Icon } from "../unified-ui/widgets/form-fields/icon-field/icon-component";
-import {
-  groupVisibleCategories,
-  orderSubcategories,
-} from "./admin-catalog-model";
+import type { SidebarTool } from "./admin-catalog-model";
 import type { CategoryDefinitionSerialized } from "./category-types";
 import type { HelpGetResponseOutput } from "./definition";
 import type { HelpT } from "./i18n";
+import {
+  buildToolNavigation,
+  type ToolNavigationLink,
+} from "./tool-navigation-model";
 
 export const ChatToolNavigationContext = createContext(false);
 
@@ -35,7 +37,7 @@ export function ToolNavigation({
   onHome,
   onSelectCategory,
   controls,
-  primaryTools,
+  shortcuts,
   selectedTool,
   onOpenTool,
   instances,
@@ -51,18 +53,23 @@ export function ToolNavigation({
   onHome: () => void;
   onSelectCategory: (category: string, subCategory?: string) => void;
   controls?: ReactNode;
-  primaryTools?: readonly { alias: string; title: string }[];
+  shortcuts?: readonly SidebarTool[];
   selectedTool?: string;
-  onOpenTool?: (alias: string) => void;
+  onOpenTool?: (route: string) => void;
   instances?: ReactNode;
   id: string;
 }): JSX.Element {
-  const groups = groupVisibleCategories(
+  const groups = buildToolNavigation({
     summaries,
     registry,
-    ADMIN_GROUPS,
+    groupOrder: ADMIN_GROUPS,
     locale,
-  );
+    t,
+    shortcuts,
+    activeCategory,
+    activeSubCategory,
+    selectedTool,
+  });
   return (
     <Nav
       id={id}
@@ -92,100 +99,109 @@ export function ToolNavigation({
             <Span className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
               {group ? t(`groups.${group}`) : t("uncategorized")}
             </Span>
-            {categories.map(({ name, label, metadata }) => {
-              const active = activeCategory === name;
-              const subcategories = active
-                ? orderSubcategories(
-                    summaries
-                      .find((summary) => summary.name === name)
-                      ?.subCategories?.filter(
-                        (section) => section.name !== name,
-                      ) ?? [],
-                    metadata,
-                    locale,
-                  )
-                : [];
-              return (
-                <Div key={name} className="min-w-0">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    aria-current={
-                      active ? (activeSubCategory ? "true" : "page") : undefined
-                    }
-                    className={cn(
-                      "h-auto min-h-10 w-full min-w-0 justify-start gap-2 whitespace-normal px-2 text-start font-normal",
-                      active && "bg-accent font-semibold text-primary",
-                    )}
-                    onClick={() => onSelectCategory(name)}
-                  >
-                    {metadata?.icon && (
-                      <Icon
-                        icon={metadata.icon}
-                        className="size-4 shrink-0 text-muted-foreground"
-                      />
-                    )}
-                    <Span className="min-w-0 flex-1 break-words">{label}</Span>
-                    {subcategories.length > 0 && (
-                      <ChevronRight
-                        className="size-3.5 shrink-0 rotate-90"
-                        aria-hidden="true"
-                      />
-                    )}
-                  </Button>
-                  {active &&
-                    onOpenTool &&
-                    primaryTools &&
-                    primaryTools.length > 0 && (
-                      <Div className="ml-4 mt-1 border-l pl-2">
-                        {primaryTools.slice(0, 3).map(({ alias, title }) => (
-                          <Button
-                            key={alias}
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            aria-current={
-                              selectedTool === alias ? "page" : undefined
-                            }
-                            className={cn(
-                              "h-auto min-h-9 w-full justify-start whitespace-normal px-2 text-start text-xs font-normal",
-                              selectedTool === alias &&
-                                "bg-accent font-semibold text-primary",
-                            )}
-                            onClick={() => onOpenTool(alias)}
+            {categories.map(
+              ({
+                name,
+                label,
+                icon,
+                current,
+                containsActive,
+                sections,
+                tools,
+              }) => {
+                const expanded = current || containsActive;
+                return (
+                  <Div key={name} className="min-w-0">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-current={current ? "page" : undefined}
+                      data-contains-active={containsActive || undefined}
+                      className={cn(
+                        "h-auto min-h-10 w-full min-w-0 justify-start gap-2 whitespace-normal px-2 text-start font-normal",
+                        current && "bg-accent font-semibold text-primary",
+                        containsActive && "font-semibold text-foreground",
+                      )}
+                      onClick={() => onSelectCategory(name)}
+                    >
+                      {icon && (
+                        <Icon
+                          icon={icon}
+                          className="size-4 shrink-0 text-muted-foreground"
+                        />
+                      )}
+                      <Span className="min-w-0 flex-1 break-words">
+                        {label}
+                      </Span>
+                      {expanded &&
+                        (sections.length > 0 || tools.length > 0) && (
+                          <ChevronRight
+                            className="size-3.5 shrink-0 rotate-90 text-muted-foreground"
+                            aria-hidden="true"
+                          />
+                        )}
+                    </Button>
+                    {expanded && (sections.length > 0 || tools.length > 0) && (
+                      <Div className="mb-2 ml-4 mt-1 flex min-w-0 flex-col gap-1 border-l pl-2">
+                        {onOpenTool && (
+                          <ToolShortcuts
+                            tools={tools}
+                            onOpenTool={onOpenTool}
+                          />
+                        )}
+                        {sections.map((section) => (
+                          <Section
+                            key={section.name}
+                            aria-label={section.label}
                           >
-                            {title}
-                          </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              aria-current={
+                                section.current ? "page" : undefined
+                              }
+                              data-contains-active={
+                                section.containsActive || undefined
+                              }
+                              className={cn(
+                                "h-auto min-h-9 w-full min-w-0 justify-start gap-1.5 whitespace-normal px-2 text-start text-xs font-medium",
+                                section.current &&
+                                  "bg-accent font-semibold text-primary",
+                                section.containsActive &&
+                                  "font-semibold text-foreground",
+                              )}
+                              onClick={() =>
+                                onSelectCategory(name, section.name)
+                              }
+                            >
+                              {section.icon && (
+                                <Icon
+                                  icon={section.icon}
+                                  className="size-3.5 shrink-0 text-muted-foreground"
+                                />
+                              )}
+                              <Span className="min-w-0 flex-1 break-words">
+                                {section.label}
+                              </Span>
+                            </Button>
+                            {onOpenTool && section.tools.length > 0 && (
+                              <Div className="ml-3 border-l pl-2">
+                                <ToolShortcuts
+                                  tools={section.tools}
+                                  onOpenTool={onOpenTool}
+                                />
+                              </Div>
+                            )}
+                          </Section>
                         ))}
                       </Div>
                     )}
-                  {subcategories.length > 0 && (
-                    <Div className="mb-2 ml-4 mt-1 border-l pl-2">
-                      {subcategories.map(({ name: sub, label: subLabel }) => (
-                        <Button
-                          key={sub}
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          aria-current={
-                            activeSubCategory === sub ? "page" : undefined
-                          }
-                          className={cn(
-                            "h-auto min-h-9 w-full justify-start whitespace-normal px-2 text-start text-xs font-normal",
-                            activeSubCategory === sub &&
-                              "bg-accent font-semibold text-primary",
-                          )}
-                          onClick={() => onSelectCategory(name, sub)}
-                        >
-                          {subLabel}
-                        </Button>
-                      ))}
-                    </Div>
-                  )}
-                </Div>
-              );
-            })}
+                  </Div>
+                );
+              },
+            )}
           </Div>
         ))}
       </Div>
@@ -193,5 +209,35 @@ export function ToolNavigation({
         <Div className="shrink-0 border-t px-3 py-2">{instances}</Div>
       )}
     </Nav>
+  );
+}
+
+function ToolShortcuts({
+  tools,
+  onOpenTool,
+}: {
+  tools: readonly ToolNavigationLink[];
+  onOpenTool: (route: string) => void;
+}): JSX.Element {
+  return (
+    <>
+      {tools.map(({ route, label, current }) => (
+        <Button
+          key={route}
+          type="button"
+          variant="ghost"
+          size="sm"
+          aria-current={current ? "page" : undefined}
+          data-tool-route={route}
+          className={cn(
+            "h-auto min-h-9 w-full min-w-0 justify-start whitespace-normal px-2 text-start text-xs font-normal",
+            current && "bg-accent font-semibold text-primary",
+          )}
+          onClick={() => onOpenTool(route)}
+        >
+          <Span className="min-w-0 break-words">{label}</Span>
+        </Button>
+      ))}
+    </>
   );
 }

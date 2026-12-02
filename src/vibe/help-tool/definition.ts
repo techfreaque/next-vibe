@@ -411,6 +411,30 @@ const { GET } = createEndpoint({
         ],
       }),
 
+      sidebarTools: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "catalog.navigation",
+        schema: z
+          .array(
+            z.object({
+              route: z.string(),
+              title: z.string(),
+              category: z.string(),
+              subCategory: z.string().optional(),
+            }),
+          )
+          .optional(),
+        visibleFor: [UserPermissionRole.ADMIN],
+        hiddenForPlatforms: [
+          Platform.AI,
+          Platform.MCP,
+          Platform.CRON,
+          Platform.REMOTE_SKILL,
+          Platform.CLI,
+          Platform.CLI_PACKAGE,
+        ],
+      }),
+
       adminCategoryLandings: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "admin.workspaces",
