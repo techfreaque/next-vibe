@@ -9,6 +9,9 @@ reverse_proxy {args[0]} {args[1]} {
 	lb_retries 2
 	lb_try_interval 75ms
 	health_uri /_ha/admit
+	health_headers {
+		X-HA-Admission-Health 1
+	}
 	health_interval 2s
 	health_timeout 1500ms
 	health_status 200

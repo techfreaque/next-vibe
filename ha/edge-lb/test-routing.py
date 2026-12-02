@@ -141,6 +141,7 @@ http://:{s1_ingress} {{
 }}
 http://:{peer_ingress} {{
     bind 127.0.0.1
+    log
     import {work}/peer-ingress.caddy {address(peer.server_port)} 127.0.0.1 s1
 }}
 http://:{peer_lane} {{
@@ -359,6 +360,21 @@ http://:{peer_lane} {{
             response, _ = request("/payment", "POST", "never-dispatched")
             assert response.status == 503 and response.getheader("Retry-After") == "1"
             assert not warm.calls and not own.calls and not peer.calls
+            peer_drain = work / "s1"
+            peer_drain.touch()
+            relay = {"X-HA-Relay": "1", "Proxy-Authorization": "Bearer fixture"}
+            tagged_relay = {**relay, "X-HA-Admission-Health": "1"}
+            response, _ = request("/_ha/admit?fixture=health", port=peer_ingress, headers=tagged_relay)
+            assert response.status == 503
+            response, _ = request("/_ha/admit?fixture=selection", port=peer_ingress, headers=relay)
+            assert response.status == 503
+            response, _ = request("/payment?fixture=other-path", port=peer_ingress, headers=tagged_relay)
+            assert response.status == 503
+            response, _ = request("/_ha/admit?fixture=forged", port=peer_ingress, headers={
+                **tagged_relay, "Proxy-Authorization": "Bearer invalid",
+            })
+            assert response.status == 403
+            peer_drain.rename(work / "peer-drain-finished")
             access = [
                 event for event in map(json.loads, (work / "caddy.log").read_text().splitlines())
                 if event.get("logger", "").startswith("http.log.access")
@@ -390,11 +406,23 @@ http://:{peer_lane} {{
                 event.get("status") == 503 and str(event.get("edge_error_status")) == "502"
                 for event in access
             ), evidence
+            classified = {
+                event["request"]["uri"]: event.get("surface")
+                for event in access
+                if "?fixture=" in event.get("request", {}).get("uri", "")
+            }
+            assert classified == {
+                "/_ha/admit?fixture=health": "ha-admission-health",
+                "/_ha/admit?fixture=selection": None,
+                "/payment?fixture=other-path": None,
+                "/_ha/admit?fixture=forged": None,
+            }, classified
             print("PASS: paused POST waits across the origin switch and reaches the warm instance exactly once; readiness bypasses the pause; a missing gate returns retryable 503.")
             print("PASS: S1 forwards to the selected S2, released public document and immutable asset remain readable; RSC and writes keep admission.")
             print("PASS: original POST body, cookie and URI; local 503 GET replay; ambiguous POST delivered once; pre-dispatch 503 is JSON; drained ingress sends writes only to the peer.")
             print("PASS: a stream admitted before the drain finishes while new requests use the peer.")
             print("PASS: identical asset URLs resolve by release; cache misses fetch from the authenticated peer and an unknown release ends with a 404.")
+            print("PASS: only a tagged admission GET from the authenticated peer is marked as a scheduled health check.")
         finally:
             gate.terminate()
             gate.wait(timeout=3)
