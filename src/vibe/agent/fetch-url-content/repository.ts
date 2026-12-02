@@ -109,6 +109,11 @@ type FetchResult<T> =
       /** The caller's input was unfetchable (bad URL, scraper answered 4xx). */
       isCallerError?: boolean;
       urlRejection?: NonNullable<ReturnType<typeof fetchUrlRejection>>;
+      htmlConversionDetail?: {
+        status: "parser-failed" | "worker-failed" | "deadline";
+        elapsedMs: number;
+        inputChars: number;
+      };
     });
 
 type ScrappeyAttemptResult = FetchResult<ScrappeyResponse> &
@@ -366,15 +371,22 @@ class FetchUrlService {
 
     const scrappeyResponse = scrappeyResult.data;
 
+    const conversionStartedAt = performance.now();
     const markdownResult = await convertHtmlInWorker(
       scrappeyResponse.solution.response,
       scrappeyResponse.solution.currentUrl,
     );
     if (!markdownResult.ok) {
       return {
-        ...markdownResult,
+        ok: false,
+        error: markdownResult.error,
         cacheLookup,
         scraperAttempts: scrappeyResult.scraperAttempts,
+        htmlConversionDetail: {
+          status: markdownResult.conversionStatus,
+          elapsedMs: Math.round(performance.now() - conversionStartedAt),
+          inputChars: scrappeyResponse.solution.response.length,
+        },
       };
     }
 
@@ -843,6 +855,7 @@ export class FetchUrlContentRepository {
         bodyChars: result.bodyChars,
         decodeMs: result.decodeMs,
         decodeMode: result.decodeMode,
+        htmlConversionDetail: result.htmlConversionDetail,
         proxyPageIssues: result.proxyPageIssues,
         invalidTargetStatusShape: result.invalidTargetStatusShape,
         targetStatusCode: result.targetStatusCode,

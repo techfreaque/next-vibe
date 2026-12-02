@@ -6,7 +6,13 @@ const conversionResult = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true), data: z.string() }),
   z.object({ ok: z.literal(false), error: z.string() }),
 ]);
-type ConversionResult = z.infer<typeof conversionResult>;
+type ConversionResult =
+  | { ok: true; data: string }
+  | {
+      ok: false;
+      error: string;
+      conversionStatus: "parser-failed" | "worker-failed" | "deadline";
+    };
 
 // Scrappey can spend 75 seconds on its attempts. Keep conversion within the
 // remaining tool budget, including time queued behind another parser.
@@ -23,12 +29,20 @@ export async function convertHtmlInWorker(
     conversionResult,
     deadline,
   );
-  return (
-    result ?? {
-      ok: false,
-      error: deadline.aborted
+  if (result?.ok) {
+    return result;
+  }
+  return {
+    ok: false,
+    error:
+      result?.error ??
+      (deadline.aborted
         ? "HTML conversion timed out"
-        : "Failed to convert fetched HTML to Markdown",
-    }
-  );
+        : "Failed to convert fetched HTML to Markdown"),
+    conversionStatus: result
+      ? "parser-failed"
+      : deadline.aborted
+        ? "deadline"
+        : "worker-failed",
+  };
 }

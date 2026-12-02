@@ -4,6 +4,7 @@ import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { agentEnv } from "../env";
+import * as htmlConversion from "./html-conversion";
 import { scopedTranslation } from "./i18n";
 import {
   FetchUrlContentRepository,
@@ -1016,6 +1017,69 @@ describe("Scrappey proxy failures", () => {
       expect(evidence).not.toContain(context.currentToolMessageId);
     } finally {
       warn.mockRestore();
+      scrape.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+    }
+  });
+
+  it("reports conversion failure after a verified scraper response", async () => {
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+    const html = "<p>Private fixture page text</p>";
+    const target = `https://example.test/${crypto.randomUUID()}`;
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    const fixture = proxyResponse(() =>
+      Response.json({
+        data: "success",
+        solution: { response: html, verified: true, statusCode: 200 },
+      }),
+    );
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
+      fetchUrl(url, fixture),
+    );
+    const convert = spyOn(htmlConversion, "convertHtmlInWorker").mockResolvedValue({
+      ok: false,
+      conversionStatus: "worker-failed",
+      error: "Failed to convert fetched HTML to Markdown",
+    });
+    const logger = createEndpointLogger(false, "en-US");
+    const report = spyOn(logger, "error").mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        target,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+      expect(convert).toHaveBeenCalledWith(html, target);
+      expect(report).toHaveBeenCalledWith(
+        "Fetch URL error",
+        expect.objectContaining({
+          htmlConversionDetail: {
+            elapsedMs: expect.any(Number),
+            inputChars: html.length,
+            status: "worker-failed",
+          },
+          phases: [
+            expect.objectContaining({
+              ok: true,
+              solutionVerified: true,
+              targetStatusCode: 200,
+            }),
+          ],
+        }),
+      );
+      expect(JSON.stringify(report.mock.calls)).not.toContain(html);
+    } finally {
+      report.mockRestore();
+      convert.mockRestore();
       scrape.mockRestore();
       agentEnv.SCRAPPEY_API_KEY = apiKey;
     }

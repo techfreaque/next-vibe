@@ -143,6 +143,7 @@ const BASE_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   SECURITY_REJECTION_DETAIL_KEY,
   HTTP_VALIDATION_DETAIL_KEY,
   "httpCaller",
+  "htmlConversionDetail",
 ]);
 
 /**
