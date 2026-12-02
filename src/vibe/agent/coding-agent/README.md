@@ -1,43 +1,63 @@
-# Coding Agents
+# Coding agents
 
-One unified toolset for both human interactive coding sessions and named, persistent sub-agents.
-
-- **One-shot / interactive (Claude Code, OpenCode, Codex, Antigravity):** pass a prompt directly, or pass `--interactiveMode=true` to launch a live terminal window that reports back when finished.
-- **Named persistent agents (Codex, Antigravity):** pass an agent name and `--prompt` / `--promptFile`. Reuse the same name to resume the conversation; steer a running turn mid-flight with `coding-agent-say`; stop a turn with `coding-agent-interrupt`; inspect active and saved agents plus recent transcripts with `coding-agent-list`.
+Use `vibe coding-agent` to run a task with Claude Code, OpenCode, Codex or Antigravity. Give Claude Code, Codex or Antigravity a name to save and resume the conversation. Run long turns as background jobs in your harness.
 
 ```bash
-# One-shot or interactive session
-vibe coding-agent "Fix the failing login test and run the suite"
-vibe coding-agent "Refactor the billing module" --interactiveMode=true
-
-# Named persistent sub-agents (Codex default for new names, or --provider=antigravity)
+vibe coding-agent "Fix the failing login test"
 vibe coding-agent fix-login --promptFile=.tmp/briefs/fix-login.md
 vibe coding-agent review-login --provider=antigravity --prompt="Review the login flow"
-
-# Mid-turn steering, status + transcript tail, and interrupt
-vibe coding-agent-say fix-login --message="Also cover the logout path"
-vibe coding-agent-say review-login --message="Focus on OAuth callbacks only"
+vibe coding-agent check-auth --provider=claude-code --prompt="Check the auth tests"
+vibe coding-agent check-auth --prompt="Now cover the timeout path"
 vibe coding-agent-list
-vibe coding-agent-list review-login --lines=20
-vibe coding-agent-interrupt review-login
+vibe coding-agent-list --name=check-auth --lines=20
+vibe coding-agent-list --name=check-auth --lines=0 --output=json
+vibe coding-agent-interrupt check-auth
 ```
 
-Short aliases `subagent-run`, `agent-say`, `agent-list`, `agent-status` and `agent-interrupt` also point to these endpoints.
+With a name, `coding-agent-list` returns the agent’s status, most recent stored reply and error if present. Set `--lines=0` to retrieve `lastMessage` without reading the transcript. A running turn may still show the preceding reply. Wait for the launch command or an event for the current turn before reading the final reply.
 
-## Resuming and Fresh Starts
+Reusing a name carries over its provider, working directory, model, effort and sandbox. Pass `--fresh` to start another conversation or switch providers. New named conversations receive the [shared preamble](preamble.md).
 
-After a turn ends, run the same name with a new prompt to resume. The saved provider, model, effort, sandbox and working directory carry over. Pass `--fresh` to start a new conversation, including when switching providers.
+## Steering
 
-Put the task, file scope, constraints and verification in the brief. New Codex and Antigravity conversations receive [the shared preamble](preamble.md). Use `--cwd` to choose the working directory. Providers inherit the caller's environment and sign-in.
+```bash
+vibe coding-agent-say fix-login --message="Also cover logout"
+vibe coding-agent-say check-auth --messageFile=.tmp/briefs/extra-check.md
+```
 
-## Providers
+Codex and Antigravity accept messages during a turn. On an idle saved Codex or Antigravity session, `coding-agent-say` resumes the session and waits for that turn. Claude Code saves each message in order and includes it with the next `vibe coding-agent <name> --prompt=...` invocation. A queued reply reports `queued: true`, `delivered: false`. Interrupting the current turn does not clear the queue. The next accepted Claude Code session acknowledges the queued messages.
 
-- **Claude Code** (`claude-code`, default for unnamed calls): uses the `claude` CLI in batch (`-p`) or interactive terminal mode with automatic `complete-task` revival.
-- **OpenCode** (`open-code`): uses the `opencode` CLI in batch (`opencode run`) or interactive TUI mode.
-- **Codex** (`codex`, default for new named agents): starts `codex app-server` per turn over JSON-RPC stdio. Mid-turn `coding-agent-say` calls `turn/steer`; `coding-agent-interrupt` calls `turn/interrupt`. Defaults to `gpt-6.2-sol`, `high` reasoning effort and `workspace-write` sandbox. Override with `--model`, `--effort`, `--sandbox`, or env `CODEX_MODEL` / `CODEX_EFFORT`. Set `PCV_CODEX_BIN` to an absolute executable path to override discovery.
-- **Antigravity** (`antigravity`): uses `agy acp` (Agent Client Protocol JSON-RPC stdio server) and defaults to Gemini 4 Neon High (`gemini-4-neon-high`). Use `agy models` to list model IDs and `--model` / `--effort` to override. First-time sign-in is available via `agy acp --login`. Mid-turn `coding-agent-say` sends a concurrent `session/prompt` on the active ACP session without aborting an in-progress tool call or losing context. `coding-agent-interrupt` sends `session/cancel`, and subsequent runs resume via `session/resume`. The runner passes `--dangerously-skip-permissions`. Set `PCV_AGY_BIN` to an absolute executable path to override discovery.
-- **MCP:** `vibe setup` merges the shared Antigravity CLI config at `~/.gemini/config/mcp_config.json` alongside `.mcp.json`, `.codex/config.toml`, and `opencode.json`.
+## Monitor an agent or every agent
 
-## State & Transcripts
+```bash
+vibe coding-agent-follow --all
+vibe coding-agent-follow --name=check-auth --since=42
+vibe coding-agent-follow --all --poll --since=0 --output=json
+```
 
-Persistent agent state lives in `~/.cache/pcv-subagents` (override with `PCV_SUBAGENTS_HOME`). Each agent's folder under `agents/<name>/` stores `meta.json` and `transcript.md` (plus `codex.log` or `agy-usage.jsonl`). Running agents publish a loopback TCP control channel in `running/<name>.json` for the lifetime of the turn.
+A live local CLI follow prints JSON lines. The first is a checkpoint such as `{"cursor":42}`. Then it prints events with `cursor`, `name`, `provider`, `turnId`, `at`, `type` and `text`. Events record `start`, `message`, `tool`, `completed`, `failed` and `interrupted`. Antigravity agent text can arrive in multiple message events. A filtered stream can also emit a checkpoint with just `cursor` when other agents advance the journal. Save a cursor after handling each line. Reconnect with the saved `--since` value to receive all later matches in order. With no cursor a live stream starts at the current end. Use `--since=0` to replay the journal from the beginning. Press Ctrl+C to stop the follower.
+
+Web, MCP, AI tools and CLI `--poll` return up to 100 events per call with `nextCursor` and `hasMore`. Omit `since` to start from 0. Call again with `since=nextCursor`, even when `events` is empty. If `hasMore` is true, fetch another page immediately. Keep a separate cursor per filter, or restart at 0 when expanding a filter.
+
+The journal is shared by processes on the same host and writes each event durably before returning. A reader records a failed turn if its owner died before it could record an outcome. Headless runs of all four providers write to the journal. Native terminal windows opened with `--interactiveMode=true` use the provider’s own UI and task callbacks.
+
+## Quotas and routing
+
+```bash
+vibe coding-agent-usage --output=json
+vibe coding-agent-usage --refresh --output=json
+```
+
+Check `weekly` and `fiveHour` for `claude-code`, `codex`, `antigravity-google` and `antigravity-claude`. Each reported window has `usedPercent`, an ISO `resetsAt`, and `targetPercent` for pacing usage evenly through the window. An unavailable window, reset time or target is `null`. `capturedAt` shows when the provider snapshot was taken. `recommend` uses the most remaining weekly quota among reported windows that have not expired. It is independent of the even-pace target and the five-hour usage. Use `--provider=antigravity` with a Gemini model for `antigravity-google` or a Claude model for `antigravity-claude`.
+
+Claude Code reads its existing statusline snapshot at `~/.claude/usage-limits.json`. Codex reads recent rollouts in `${CODEX_HOME:-~/.codex}/sessions` and the most recent saved quota. Antigravity reads its saved quota and queries the signed-in CLI if none is available. Use `--refresh` to query Codex account limits and Antigravity `/usage` without starting an inference turn. If a provider refresh fails, the last readable snapshot is used. Older Codex and Antigravity quota files under `~/.claude` are accepted as input.
+
+## Providers and local state
+
+- **Claude Code** uses the Claude CLI’s structured output. An unnamed invocation returns the one-shot reply. Named turns resume with Claude’s saved session ID.
+- **OpenCode** uses the OpenCode CLI’s JSON events in batch mode.
+- **Codex** uses a per-turn `codex app-server`. Defaults are `gpt-6.2-sol`, high effort and `workspace-write`. Override with `--model`, `--effort`, `--sandbox`, `CODEX_MODEL` or `CODEX_EFFORT`. Set `PCV_CODEX_BIN` to an absolute executable to override discovery.
+- **Antigravity** uses a per-turn `agy acp` process. The default is `gemini-4-neon-high`. Use `agy models` for model IDs and `agy acp --login` to sign in. Set `PCV_AGY_BIN` to an absolute executable to override discovery.
+- **MCP** configuration from `vibe setup` covers the providers’ user or project settings. Both `coding-agent-follow` and `coding-agent-usage` are available as MCP and AI tools.
+
+State lives in `~/.cache/pcv-subagents`. Use `PCV_SUBAGENTS_HOME` to choose another local directory. Each named agent has `agents/<name>/meta.json` and `transcript.md`. The control channel lives in `running/<name>.json` during its turn. The shared `events.sqlite` stores events, pending Claude messages and quota snapshots. Use the same state directory for launchers and monitors. Each turn starts and cleans up its own provider process.
