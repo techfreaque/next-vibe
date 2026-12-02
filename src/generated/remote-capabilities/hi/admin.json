@@ -106791,7 +106791,7 @@
           "fieldType": "text",
           "label": "टेक्स्ट",
           "description": "फ़ोकस वाली विंडो में टाइप किया जाने वाला टेक्स्ट",
-          "placeholder": "Hello, World!",
+          "placeholder": "नमस्ते, दुनिया!",
           "columns": 12,
           "schema": {
             "def": {
@@ -107670,7 +107670,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "finance",
-    "tags": ["bank", "reconciliation"],
+    "tags": ["बैंक", "बैंक मिलान"],
     "aliases": ["bank-auto-match"],
     "credits": 0
   },
@@ -108957,7 +108957,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "finance",
-    "tags": ["bank", "reconciliation"],
+    "tags": ["बैंक", "बैंक मिलान"],
     "aliases": ["bank-match-candidates"],
     "credits": 0
   },
@@ -109286,7 +109286,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "finance",
-    "tags": ["bank", "reconciliation"],
+    "tags": ["बैंक", "बैंक मिलान"],
     "aliases": ["bank-statement-followup"],
     "credits": 0
   },
@@ -110765,7 +110765,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "finance",
-    "tags": ["bank", "reconciliation"],
+    "tags": ["बैंक", "बैंक मिलान"],
     "aliases": ["bank-statement-lines"],
     "credits": 0
   },
@@ -110981,7 +110981,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "finance",
-    "tags": ["bank", "reconciliation"],
+    "tags": ["बैंक", "बैंक मिलान"],
     "aliases": ["bank-confirm-match"],
     "credits": 0
   },
@@ -111262,7 +111262,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "finance",
-    "tags": ["bank", "reconciliation"],
+    "tags": ["बैंक", "बैंक मिलान"],
     "aliases": ["bank-reconciliation-settings"],
     "credits": 0
   },
@@ -111565,7 +111565,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "finance",
-    "tags": ["bank", "reconciliation"],
+    "tags": ["बैंक", "बैंक मिलान"],
     "aliases": ["bank-split-match"],
     "credits": 0
   },
@@ -139578,7 +139578,7 @@
         "source": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM source",
+          "label": "UTM सोर्स",
           "description": "पहले टच का utm_source, जैसे google",
           "columns": 3,
           "schema": {
@@ -139602,7 +139602,7 @@
         "medium": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM medium",
+          "label": "UTM मीडियम",
           "description": "पहले टच का utm_medium, जैसे cpc",
           "columns": 3,
           "schema": {
@@ -139626,7 +139626,7 @@
         "campaign": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM campaign",
+          "label": "UTM कैंपेन",
           "description": "पहले टच का utm_campaign",
           "columns": 3,
           "schema": {
@@ -140864,7 +140864,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "leads",
-    "tags": ["leads", "analytics"],
+    "tags": ["लीड्स", "एनालिटिक्स"],
     "aliases": ["abuse-report"],
     "credits": 0
   },
@@ -141354,7 +141354,7 @@
         "source": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM source",
+          "label": "UTM सोर्स",
           "description": "पहले टच का utm_source, जैसे google",
           "columns": 3,
           "schema": {
@@ -141378,7 +141378,7 @@
         "medium": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM medium",
+          "label": "UTM मीडियम",
           "description": "पहले टच का utm_medium, जैसे cpc",
           "columns": 3,
           "schema": {
@@ -141402,7 +141402,7 @@
         "campaign": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM campaign",
+          "label": "UTM कैंपेन",
           "description": "पहले टच का utm_campaign",
           "columns": 3,
           "schema": {
@@ -145714,7 +145714,7 @@
         "source": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM source",
+          "label": "UTM सोर्स",
           "description": "पहले टच का utm_source, जैसे google",
           "columns": 3,
           "schema": {
@@ -145738,7 +145738,7 @@
         "medium": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM medium",
+          "label": "UTM मीडियम",
           "description": "पहले टच का utm_medium, जैसे cpc",
           "columns": 3,
           "schema": {
@@ -145762,7 +145762,7 @@
         "campaign": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM campaign",
+          "label": "UTM कैंपेन",
           "description": "पहले टच का utm_campaign",
           "columns": 3,
           "schema": {
@@ -183723,7 +183723,7 @@
         "source": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM source",
+          "label": "UTM सोर्स",
           "schema": {
             "def": {
               "type": "optional",
@@ -183745,7 +183745,7 @@
         "medium": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM medium",
+          "label": "UTM मीडियम",
           "schema": {
             "def": {
               "type": "optional",
@@ -183767,7 +183767,7 @@
         "campaign": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM campaign",
+          "label": "UTM कैंपेन",
           "schema": {
             "def": {
               "type": "optional",
@@ -187375,7 +187375,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "leads",
-    "tags": ["growth", "campaigns"],
+    "tags": ["ग्रोथ", "कैंपेन"],
     "aliases": ["growth-campaign-links"],
     "credits": 0
   },
@@ -187494,7 +187494,7 @@
           "fieldType": "text",
           "label": "टर्म (utm_term)",
           "description": "वैकल्पिक। पेड कीवर्ड",
-          "placeholder": "uncensored ai",
+          "placeholder": "अनसेंसर्ड AI",
           "columns": 6,
           "schema": {
             "def": {
@@ -187605,7 +187605,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "leads",
-    "tags": ["growth", "campaigns"],
+    "tags": ["ग्रोथ", "कैंपेन"],
     "aliases": ["growth-campaign-link-create"],
     "credits": 0
   },
@@ -187889,7 +187889,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "leads",
-    "tags": ["growth", "spend"],
+    "tags": ["ग्रोथ", "खर्च"],
     "aliases": ["growth-channel-spend-list"],
     "credits": 0
   },
@@ -188307,7 +188307,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "leads",
-    "tags": ["growth", "spend"],
+    "tags": ["ग्रोथ", "खर्च"],
     "aliases": ["growth-channel-spend-log"],
     "credits": 0
   },
@@ -197340,7 +197340,7 @@
         "source": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM source",
+          "label": "UTM सोर्स",
           "description": "पहले टच का utm_source, जैसे google",
           "columns": 3,
           "schema": {
@@ -197364,7 +197364,7 @@
         "medium": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM medium",
+          "label": "UTM मीडियम",
           "description": "पहले टच का utm_medium, जैसे cpc",
           "columns": 3,
           "schema": {
@@ -197388,7 +197388,7 @@
         "campaign": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "UTM campaign",
+          "label": "UTM कैंपेन",
           "description": "पहले टच का utm_campaign",
           "columns": 3,
           "schema": {
@@ -201746,7 +201746,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "leads",
-    "tags": ["आउटरीच", "crm"],
+    "tags": ["आउटरीच", "CRM"],
     "aliases": ["outreach-contact-upsert"],
     "credits": 0
   },
@@ -203620,7 +203620,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "leads",
-    "tags": ["आउटरीच", "crm"],
+    "tags": ["आउटरीच", "CRM"],
     "aliases": ["outreach-crm"],
     "credits": 0
   },
@@ -204688,7 +204688,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "leads",
-    "tags": ["आउटरीच", "import"],
+    "tags": ["आउटरीच", "इम्पोर्ट"],
     "aliases": ["outreach-import"],
     "credits": 0
   },
@@ -213146,7 +213146,7 @@
             "source": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "UTM source",
+              "label": "UTM सोर्स",
               "schema": {
                 "def": {
                   "type": "optional",
@@ -213168,7 +213168,7 @@
             "medium": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "UTM medium",
+              "label": "UTM मीडियम",
               "schema": {
                 "def": {
                   "type": "optional",
@@ -213190,7 +213190,7 @@
             "campaign": {
               "type": "form_field",
               "fieldType": "text",
-              "label": "UTM campaign",
+              "label": "UTM कैंपेन",
               "schema": {
                 "def": {
                   "type": "optional",
@@ -214750,7 +214750,7 @@
         "fromId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "From ID",
+          "label": "सेंडर ID",
           "description": "फ़ोन नंबर, सेंडर ID या बॉट टोकन",
           "placeholder": "+1234567890",
           "columns": 6,
@@ -217529,7 +217529,7 @@
             },
             "smtpFromEmail": {
               "type": "text",
-              "label": "From ईमेल",
+              "label": "भेजने वाले का ईमेल",
               "schema": {
                 "def": {
                   "type": "nullable",
@@ -217549,7 +217549,7 @@
             },
             "fromId": {
               "type": "text",
-              "label": "From ID",
+              "label": "सेंडर ID",
               "schema": {
                 "def": {
                   "type": "nullable",
@@ -218367,7 +218367,7 @@
         },
         "fromId": {
           "type": "text",
-          "label": "From ID",
+          "label": "सेंडर ID",
           "schema": {
             "def": {
               "type": "nullable",
@@ -218387,7 +218387,7 @@
         },
         "webhookUrl": {
           "type": "text",
-          "label": "From ID",
+          "label": "सेंडर ID",
           "schema": {
             "def": {
               "type": "nullable",
@@ -221387,7 +221387,7 @@
         "fromId": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "From ID",
+          "label": "सेंडर ID",
           "description": "फ़ोन नंबर या सेंडर ID",
           "placeholder": "+1234567890",
           "columns": 6,
@@ -225402,7 +225402,7 @@
               },
               "smtpFromEmail": {
                 "type": "text",
-                "label": "From ईमेल",
+                "label": "भेजने वाले का ईमेल",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -225422,7 +225422,7 @@
               },
               "fromId": {
                 "type": "text",
-                "label": "From ID",
+                "label": "सेंडर ID",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -277397,7 +277397,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["payment", "estimate", "lines"],
+    "tags": ["पेमेंट", "एस्टिमेट", "लाइनें"],
     "credits": 0
   },
   {
@@ -278416,7 +278416,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["payment", "estimate", "list"],
+    "tags": ["पेमेंट", "एस्टिमेट", "सूची"],
     "aliases": ["payment-estimate-list"],
     "credits": 0
   },
@@ -286404,7 +286404,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["payment", "invoice", "lines"],
+    "tags": ["पेमेंट", "इनवॉइस", "लाइनें"],
     "credits": 0
   },
   {
@@ -287586,7 +287586,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["payment", "invoice"],
+    "tags": ["पेमेंट", "इनवॉइस"],
     "aliases": ["payment-invoice-list"],
     "credits": 0
   },
@@ -291382,7 +291382,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["payment", "admin"],
+    "tags": ["पेमेंट", "एडमिन"],
     "aliases": ["whop-catalog-sync"],
     "credits": 0
   },
@@ -302624,7 +302624,7 @@
           "fieldType": "textarea",
           "label": "नोट्स",
           "description": "इस डिलीवरी के बारे में नोट",
-          "placeholder": "Delivery note #12345",
+          "placeholder": "डिलीवरी नोट #12345",
           "columns": 12,
           "schema": {
             "def": {
@@ -305504,7 +305504,7 @@
           "fieldType": "text",
           "label": "पता लाइन 2",
           "description": "सुइट, फ़्लोर आदि",
-          "placeholder": "Floor 2",
+          "placeholder": "मंज़िल 2",
           "columns": 12,
           "schema": {
             "def": {
@@ -306073,7 +306073,7 @@
           "fieldType": "text",
           "label": "पता लाइन 2",
           "description": "सुइट, फ़्लोर आदि",
-          "placeholder": "Floor 2",
+          "placeholder": "मंज़िल 2",
           "columns": 12,
           "schema": {
             "def": {
@@ -309880,7 +309880,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "referral",
-    "tags": ["referral", "admin", "analytics"],
+    "tags": ["रेफ़रल", "एडमिन", "एनालिटिक्स"],
     "aliases": ["referral-overview"],
     "credits": 0
   },
@@ -329997,7 +329997,7 @@
               },
               "providerSubscriptionId": {
                 "type": "text",
-                "label": "Stripe id",
+                "label": "Stripe ID",
                 "schema": {
                   "def": {
                     "type": "nullable",
@@ -330403,7 +330403,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["subscription", "cancel"],
+    "tags": ["सब्सक्रिप्शन", "रद्द करें"],
     "aliases": ["subscription-cancel", "cancel-subscription"],
     "credits": 0
   },
@@ -332741,7 +332741,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["subscription", "create"],
+    "tags": ["सब्सक्रिप्शन", "बनाएँ"],
     "credits": 0
   },
   {
@@ -341751,7 +341751,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["subscription", "billing", "get"],
+    "tags": ["सब्सक्रिप्शन", "बिलिंग", "देखें"],
     "credits": 0
   },
   {
@@ -343309,7 +343309,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["subscription", "update"],
+    "tags": ["सब्सक्रिप्शन", "अपडेट करें"],
     "aliases": ["subscription-update", "update-subscription"],
     "credits": 0
   },
@@ -379043,7 +379043,7 @@
           "fieldType": "textarea",
           "label": "अतिरिक्त सिस्टम निर्देश",
           "description": "सिस्टम प्रॉम्प्ट में जुड़ने वाले वैकल्पिक अतिरिक्त निर्देश। फ़ॉर्मेट, लहजा या आउटपुट की लंबाई तय करने के लिए (जैसे 'Be concise. JSON only.')।",
-          "placeholder": "Be concise. One paragraph max.",
+          "placeholder": "संक्षिप्त रहें। अधिकतम एक पैराग्राफ़।",
           "columns": 12,
           "schema": {
             "def": {
@@ -432968,7 +432968,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "कंटेंट लेवल",
-          "description": "कंटेंट पॉलिसी से फ़िल्टर करें। Mainstream = स्टैंडर्ड सेफ़्टी फ़िल्टर। Open = कम पाबंदियाँ। Uncensored = प्लेटफ़ॉर्म पर शून्य सेंसरशिप।",
+          "description": "कंटेंट पॉलिसी से फ़िल्टर करें। मेनस्ट्रीम = स्टैंडर्ड सेफ़्टी फ़िल्टर। ओपन = कम पाबंदियाँ। अनसेंसर्ड = प्लेटफ़ॉर्म पर शून्य सेंसरशिप।",
           "placeholder": "सभी कंटेंट लेवल",
           "options": [
             {
@@ -692988,9 +692988,9 @@
         "fingerprint": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Fingerprint",
+          "label": "फ़िंगरप्रिंट",
           "description": "सिर्फ़ एक एरर क्लास दिखाएँ",
-          "placeholder": "Fingerprint",
+          "placeholder": "फ़िंगरप्रिंट",
           "schema": {
             "def": {
               "type": "optional",
@@ -694314,7 +694314,7 @@
         "fingerprint": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Fingerprint",
+          "label": "फ़िंगरप्रिंट",
           "description": "एरर लॉग का fingerprint (लिस्ट में `fingerprint` कॉलम)। ये या id दें।",
           "placeholder": "fingerprint डालें",
           "schema": {
@@ -694385,7 +694385,7 @@
         "fingerprints": {
           "type": "form_field",
           "fieldType": "tags",
-          "label": "Fingerprints",
+          "label": "फ़िंगरप्रिंट्स",
           "description": "एक साथ कई fingerprint (बल्क सुलझाना या दोबारा खोलना, ज़्यादा से ज़्यादा 200)",
           "schema": {
             "def": {
@@ -694740,7 +694740,7 @@
         },
         "responseFingerprint": {
           "type": "text",
-          "label": "Fingerprint",
+          "label": "फ़िंगरप्रिंट",
           "schema": {
             "def": {
               "type": "string"
@@ -694784,7 +694784,7 @@
         },
         "affectedFingerprints": {
           "type": "text",
-          "label": "Fingerprint",
+          "label": "फ़िंगरप्रिंट",
           "schema": {
             "def": {
               "type": "optional",
@@ -712366,7 +712366,7 @@
               },
               "routeId": {
                 "type": "text",
-                "label": "Route ID",
+                "label": "रूट ID",
                 "schema": {
                   "def": {
                     "type": "string"
@@ -713642,7 +713642,7 @@
           "fieldType": "text",
           "label": "एंडपॉइंट अलायस",
           "description": "हैंडलर की पहचान: टास्क का नाम, endpoint alias, या 'cron-steps'",
-          "placeholder": "Route ID डालें...",
+          "placeholder": "रूट ID डालें...",
           "columns": 12,
           "schema": {
             "def": {
@@ -714347,7 +714347,7 @@
             },
             "routeId": {
               "type": "text",
-              "label": "Route ID",
+              "label": "रूट ID",
               "schema": {
                 "def": {
                   "type": "string"

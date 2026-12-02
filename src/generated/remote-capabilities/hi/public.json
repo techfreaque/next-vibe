@@ -4569,7 +4569,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["subscription", "billing", "get"],
+    "tags": ["सब्सक्रिप्शन", "बिलिंग", "देखें"],
     "credits": 0
   },
   {
@@ -11061,7 +11061,7 @@
           "fieldType": "textarea",
           "label": "अतिरिक्त सिस्टम निर्देश",
           "description": "सिस्टम प्रॉम्प्ट में जुड़ने वाले वैकल्पिक अतिरिक्त निर्देश। फ़ॉर्मेट, लहजा या आउटपुट की लंबाई तय करने के लिए (जैसे 'Be concise. JSON only.')।",
-          "placeholder": "Be concise. One paragraph max.",
+          "placeholder": "संक्षिप्त रहें। अधिकतम एक पैराग्राफ़।",
           "columns": 12,
           "schema": {
             "def": {
@@ -32547,7 +32547,7 @@
           "type": "form_field",
           "fieldType": "select",
           "label": "कंटेंट लेवल",
-          "description": "कंटेंट पॉलिसी से फ़िल्टर करें। Mainstream = स्टैंडर्ड सेफ़्टी फ़िल्टर। Open = कम पाबंदियाँ। Uncensored = प्लेटफ़ॉर्म पर शून्य सेंसरशिप।",
+          "description": "कंटेंट पॉलिसी से फ़िल्टर करें। मेनस्ट्रीम = स्टैंडर्ड सेफ़्टी फ़िल्टर। ओपन = कम पाबंदियाँ। अनसेंसर्ड = प्लेटफ़ॉर्म पर शून्य सेंसरशिप।",
           "placeholder": "सभी कंटेंट लेवल",
           "options": [
             {
