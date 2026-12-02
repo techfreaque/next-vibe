@@ -216,6 +216,32 @@ http://:{peer_lane} {{
             assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app, (response.status, response.getheaders(), body, own.calls, peer.calls)
             assert json.loads(body) == ["POST", "/checkout?q=12", "signed-payload", "fixture=1"]
             assert own.calls == [("POST", "/checkout?q=12")] and not peer.calls
+            preference = work / "prefer-peer.s1"
+            preference.touch()
+            own.calls.clear()
+            response, body = request("/checkout?peer-first", "POST", "signed-once", port=s1_ingress)
+            assert response.status == 200 and response.getheader("X-HA-Upstream") == "peer"
+            assert json.loads(body)[2] == "signed-once"
+            assert not own.calls and peer.calls == [("POST", "/checkout?peer-first")]
+            for path in ("/api/en-US/credits", "/robots.txt"):
+                response, _ = request(path, port=s1_ingress)
+                assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app
+            peer.calls.clear()
+            own.calls.clear()
+            peer.ready = False
+            response, body = request("/checkout?peer-unavailable", "POST", "local-once", port=s1_ingress)
+            assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app
+            assert json.loads(body)[2] == "local-once"
+            assert own.calls == [("POST", "/checkout?peer-unavailable")] and not peer.calls
+            peer.ready = True
+            preference.rename(work / "disabled-prefer-peer.s1")
+            # Caddy shares upstream health across the two route fixtures.
+            time.sleep(2.2)
+            own.calls.clear()
+            response, _ = request("/peer-preference-disabled", port=s1_ingress)
+            assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app
+            own.calls.clear()
+            print("PASS: optional peer preference sends the write once, falls back to the local origin, and can be removed without reload.")
             own.ready, own.failure_status, own.reason = False, 503, "v1-renderer-not-listening"
             own.calls.clear()
             response, body = request("/checkout?renderer-starting", "POST", "signed-once")

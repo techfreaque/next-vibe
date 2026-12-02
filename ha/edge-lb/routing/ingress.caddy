@@ -196,6 +196,18 @@ route {
 			stream_close_delay 10m
 		}
 	}
+	@prefer_healthy_peer {
+		# DNS and deploy canaries also verify the local origin on these paths.
+		not path /api/en-US/credits /robots.txt
+		file {
+			root /data/ha-drain
+			try_files /prefer-peer.{args[2]}
+		}
+	}
+	handle @prefer_healthy_peer {
+		vars edge_phase peer-first-selection
+		import /data/ha-routing/select.caddy 127.0.0.1:19382 127.0.0.1:19381 {args[0]}
+	}
 	handle {
 		vars edge_phase local-first-selection
 		import /data/ha-routing/select.caddy 127.0.0.1:19381 127.0.0.1:19382 {args[0]}
