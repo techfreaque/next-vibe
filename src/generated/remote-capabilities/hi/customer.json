@@ -8883,7 +8883,7 @@
         },
         "userId": {
           "type": "text",
-          "label": "User ID",
+          "label": "यूज़र ID",
           "schema": {
             "def": {
               "type": "optional",
@@ -9430,7 +9430,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "notifications",
-    "tags": ["notifications", "list"],
+    "tags": ["नोटिफ़िकेशन", "सूची"],
     "aliases": ["notifications"],
     "credits": 0
   },
@@ -9540,7 +9540,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "notifications",
-    "tags": ["notifications", "read"],
+    "tags": ["नोटिफ़िकेशन", "रीड"],
     "aliases": ["notifications-read"],
     "credits": 0
   },
@@ -9579,7 +9579,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "notifications",
-    "tags": ["notifications", "unread"],
+    "tags": ["नोटिफ़िकेशन", "अनरीड"],
     "aliases": ["notifications-unread"],
     "credits": 0
   },
@@ -9877,7 +9877,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "payments",
-    "tags": ["subscription", "checkout", "stripe"],
+    "tags": ["सब्सक्रिप्शन", "चेकआउट", "stripe"],
     "credits": 0
   },
   {
@@ -10839,7 +10839,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "referral",
-    "tags": ["referral", "codes", "list"],
+    "tags": ["रेफ़रल", "कोड", "सूची"],
     "credits": 0
   },
   {
@@ -10966,7 +10966,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "referral",
-    "tags": ["referral", "create"],
+    "tags": ["रेफ़रल", "बनाएँ"],
     "credits": 0
   },
   {
@@ -11605,7 +11605,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "referral",
-    "tags": ["referral", "earnings", "list"],
+    "tags": ["रेफ़रल", "कमाई", "सूची"],
     "credits": 0
   },
   {
@@ -11874,7 +11874,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "referral",
-    "tags": ["referral", "links"],
+    "tags": ["रेफ़रल", "लिंक"],
     "aliases": ["referral-links"],
     "credits": 0
   },
@@ -12080,7 +12080,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "referral",
-    "tags": ["referral", "links"],
+    "tags": ["रेफ़रल", "लिंक"],
     "aliases": ["referral-link-create"],
     "credits": 0
   },
@@ -12411,7 +12411,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "referral",
-    "tags": ["referral", "get"],
+    "tags": ["रेफ़रल", "देखें"],
     "credits": 0
   },
   {
@@ -12548,7 +12548,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "referral",
-    "tags": ["referral"],
+    "tags": ["रेफ़रल"],
     "credits": 0
   },
   {
@@ -12816,7 +12816,7 @@
     "isAsync": true,
     "instanceId": "local",
     "category": "referral",
-    "tags": ["referral", "get"],
+    "tags": ["रेफ़रल", "देखें"],
     "aliases": ["referral-stats"],
     "credits": 0
   },
@@ -59424,7 +59424,7 @@
           "fieldType": "text",
           "label": "सर्च क्वेरी (वैकल्पिक)",
           "description": "कंटेंट लाने के बाद लगने वाला regex फ़िल्टर। सिर्फ़ पैटर्न से मेल खाते पैराग्राफ़ लौटते हैं, मैच की गिनती के हिसाब से क्रम में, अक्षर सीमा तक। पूरा पेज चाहिए तो खाली छोड़ें (बड़ा हो तो बीच से काटा जाता है)। सिंटैक्स: कोई भी JS regex - 'authentication', '(login|signup)', 'class\\s+\\w+'। गलत regex होने पर सीधा टेक्स्ट मैच होता है।",
-          "placeholder": "authentication",
+          "placeholder": "ऑथेंटिकेशन",
           "columns": 12,
           "schema": {
             "def": {

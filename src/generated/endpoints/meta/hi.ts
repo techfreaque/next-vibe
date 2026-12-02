@@ -2267,7 +2267,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "globe",
     category: "accounting",
     subCategory: "Ledger",
-    tags: ["ledger", "fx", "exchange-rates"],
+    tags: ["लेजर", "fx", "एक्सचेंज रेट"],
     examples: {
       inputs: { default: { limit: 50 } },
       responses: { default: { rates: [], latestDate: null } },
@@ -2286,7 +2286,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "plus",
     category: "accounting",
     subCategory: "Ledger",
-    tags: ["ledger", "fx", "exchange-rates"],
+    tags: ["लेजर", "fx", "एक्सचेंज रेट"],
     examples: {
       inputs: {
         default: {
@@ -2312,7 +2312,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "refresh-cw",
     category: "accounting",
     subCategory: "Ledger",
-    tags: ["ledger", "fx", "exchange-rates"],
+    tags: ["लेजर", "fx", "एक्सचेंज रेट"],
     examples: {
       responses: { default: { rateDate: "2026-11-27", upsertedCount: 30 } },
     },
@@ -3083,7 +3083,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "scale",
     category: "accounting",
     subCategory: "Ledger",
-    tags: ["ledger", "fx"],
+    tags: ["लेजर", "fx"],
     examples: {
       inputs: {
         default: {
@@ -3526,7 +3526,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "user",
     category: "credits",
     subCategory: "Management",
-    tags: ["admin"],
+    tags: ["एडमिन"],
     examples: {
       inputs: {
         default: { targetUserId: "123e4567-e89b-12d3-a456-426614174000" },
@@ -3571,7 +3571,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "coins",
     category: "credits",
     subCategory: "Management",
-    tags: ["admin"],
+    tags: ["एडमिन"],
     examples: {
       inputs: {
         default: {
@@ -3762,7 +3762,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "shield",
     category: "credits",
     subCategory: "Management",
-    tags: ["anti-farming", "admin"],
+    tags: ["एंटी-फ़ार्मिंग", "एडमिन"],
     examples: {
       inputs: { default: {}, week: { days: 7 } },
       responses: {
@@ -4556,7 +4556,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "clock",
     category: "credits",
     subCategory: "Management",
-    tags: ["expire"],
+    tags: ["एक्सपायर"],
     examples: { responses: { default: { expiredCount: 0 } } },
   },
   {
@@ -7844,7 +7844,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "trending-up",
     category: "leads",
     subCategory: "Analytics",
-    tags: ["leads", "analytics"],
+    tags: ["लीड्स", "एनालिटिक्स"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
       inputs: {
@@ -8072,7 +8072,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "filter",
     category: "leads",
     subCategory: "Analytics",
-    tags: ["leads", "analytics"],
+    tags: ["लीड्स", "एनालिटिक्स"],
     examples: {
       inputs: {
         default: { range: "analytics.range.last30Days" },
@@ -9111,7 +9111,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "users",
     category: "leads",
     subCategory: "Management",
-    tags: ["leads", "dashboard"],
+    tags: ["लीड्स", "डैशबोर्ड"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
       responses: {
@@ -13230,7 +13230,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "bell",
     category: "notifications",
     subCategory: "",
-    tags: ["notifications", "list"],
+    tags: ["नोटिफ़िकेशन", "सूची"],
     examples: {
       inputs: { default: { paginationInfo: { page: 1, limit: 20 } } },
       responses: {
@@ -13270,7 +13270,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "check",
     category: "notifications",
     subCategory: "",
-    tags: ["notifications", "read"],
+    tags: ["नोटिफ़िकेशन", "रीड"],
     examples: {
       inputs: {
         default: { id: "123e4567-e89b-12d3-a456-426614174000" },
@@ -13296,7 +13296,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "bell",
     category: "notifications",
     subCategory: "",
-    tags: ["notifications", "unread"],
+    tags: ["नोटिफ़िकेशन", "अनरीड"],
     examples: { responses: { default: { unreadCount: 3 } } },
   },
   {
@@ -13417,7 +13417,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "trending-up",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["revenue", "MRR"],
+    tags: ["रेवेन्यू", "MRR"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
       inputs: {
@@ -13549,7 +13549,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "check-circle",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "bill", "accounts-payable"],
+    tags: ["पेमेंट", "बिल", "देय खाते"],
     examples: {
       inputs: { default: { billId: "456e7890-e89b-12d3-a456-426614174000" } },
       responses: {
@@ -13652,7 +13652,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "file",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "bill", "accounts-payable"],
+    tags: ["पेमेंट", "बिल", "देय खाते"],
     examples: {
       inputs: {
         default: {
@@ -13702,7 +13702,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "trash",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "bill", "lines"],
+    tags: ["पेमेंट", "बिल", "लाइनें"],
     examples: {
       inputs: {
         default: {
@@ -13772,7 +13772,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "list",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "bill", "accounts-payable"],
+    tags: ["पेमेंट", "बिल", "देय खाते"],
     defaultWebPinned: ["enums.userRole.admin"],
     examples: {
       inputs: {
@@ -13874,7 +13874,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "credit-card",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["subscription", "checkout", "stripe"],
+    tags: ["सब्सक्रिप्शन", "चेकआउट", "stripe"],
     examples: {
       inputs: {
         default: {
@@ -13927,7 +13927,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "settings",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "settings"],
+    tags: ["पेमेंट", "सेटिंग्स"],
     examples: {
       inputs: {
         default: { companyId: "00000000-0000-4000-8000-000000000001" },
@@ -13960,7 +13960,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "save",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "settings"],
+    tags: ["पेमेंट", "सेटिंग्स"],
     examples: {
       inputs: {
         default: {
@@ -14028,7 +14028,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "minus",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "invoice", "ar", "credit-note"],
+    tags: ["पेमेंट", "इनवॉइस", "प्राप्य खाते", "क्रेडिट नोट"],
     examples: {
       inputs: {
         default: {
@@ -14413,7 +14413,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "credit-card",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "stripe", "जानकारी"],
+    tags: ["पेमेंट", "stripe", "जानकारी"],
     examples: {
       responses: {
         default: {
@@ -14446,7 +14446,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "shopping-cart",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "stripe", "चेकआउट"],
+    tags: ["पेमेंट", "stripe", "चेकआउट"],
     examples: {
       inputs: {
         default: {
@@ -14700,7 +14700,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "file-plus",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "estimate", "accounts-receivable"],
+    tags: ["पेमेंट", "एस्टिमेट", "प्राप्य खाते"],
     examples: {
       inputs: {
         default: {
@@ -14940,7 +14940,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "credit-card",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment"],
+    tags: ["पेमेंट"],
     examples: {
       inputs: {
         default: { invoiceId: "456e7890-e89b-12d3-a456-426614174000" },
@@ -15435,7 +15435,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "file-plus",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "invoice", "accounts-receivable"],
+    tags: ["पेमेंट", "इनवॉइस", "प्राप्य खाते"],
     examples: {
       inputs: {
         default: {
@@ -15479,7 +15479,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "receipt",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "invoice", "transactions"],
+    tags: ["पेमेंट", "इनवॉइस", "ट्रांज़ैक्शन"],
     examples: {
       inputs: {
         default: {
@@ -15707,7 +15707,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "refresh-cw",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "recurring"],
+    tags: ["पेमेंट", "आवर्ती"],
     examples: {
       inputs: {
         default: {
@@ -15730,7 +15730,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "plus",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "recurring"],
+    tags: ["पेमेंट", "आवर्ती"],
     examples: {
       inputs: {
         default: {
@@ -15769,7 +15769,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "repeat",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "recurring"],
+    tags: ["पेमेंट", "आवर्ती"],
     examples: {
       inputs: {
         default: { companyId: "00000000-0000-4000-8000-000000000001" },
@@ -15796,7 +15796,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "play",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["payment", "recurring"],
+    tags: ["पेमेंट", "आवर्ती"],
     examples: {
       inputs: { default: { dryRun: true } },
       responses: {
@@ -16097,7 +16097,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "refresh-ccw",
     category: "payments",
     subCategory: "Transactions",
-    tags: ["refund", "transaction"],
+    tags: ["रिफ़ंड", "ट्रांज़ैक्शन"],
     examples: {
       inputs: {
         default: {
@@ -17935,7 +17935,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "gift",
     category: "referral",
     subCategory: "Program",
-    tags: ["referral", "admin"],
+    tags: ["रेफ़रल", "एडमिन"],
     examples: {
       inputs: { default: { code: "krysalid", bonusCredits: 100 } },
       responses: {
@@ -17961,7 +17961,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "user-check",
     category: "referral",
     subCategory: "Program",
-    tags: ["referral", "admin"],
+    tags: ["रेफ़रल", "एडमिन"],
     examples: {
       inputs: {
         default: {
@@ -17999,7 +17999,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "bar-chart-2",
     category: "referral",
     subCategory: "Program",
-    tags: ["referral", "admin", "analytics"],
+    tags: ["रेफ़रल", "एडमिन", "एनालिटिक्स"],
     examples: {
       inputs: {
         default: { code: "moemoe" },
@@ -18429,7 +18429,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "wallet",
     category: "referral",
     subCategory: "Payouts",
-    tags: ["referral", "get"],
+    tags: ["रेफ़रल", "देखें"],
     examples: {
       inputs: {
         default: {},
@@ -18713,7 +18713,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "wallet",
     category: "referral",
     subCategory: "Payouts",
-    tags: ["referral"],
+    tags: ["रेफ़रल"],
     examples: {
       inputs: {
         default: {
@@ -18744,7 +18744,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "gift",
     category: "referral",
     subCategory: "Program",
-    tags: ["referral", "codes", "list"],
+    tags: ["रेफ़रल", "कोड", "सूची"],
     examples: {
       inputs: {
         default: {},
@@ -18966,7 +18966,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "share",
     category: "referral",
     subCategory: "Program",
-    tags: ["referral", "create"],
+    tags: ["रेफ़रल", "बनाएँ"],
     examples: {
       inputs: {
         default: {
@@ -18990,7 +18990,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "clock",
     category: "referral",
     subCategory: "Payouts",
-    tags: ["referral", "earnings"],
+    tags: ["रेफ़रल", "कमाई"],
     examples: { responses: { default: { confirmedCount: 3, failedCount: 0 } } },
   },
   {
@@ -19011,7 +19011,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "dollar-sign",
     category: "referral",
     subCategory: "Program",
-    tags: ["referral", "earnings", "list"],
+    tags: ["रेफ़रल", "कमाई", "सूची"],
     examples: {
       inputs: { default: {}, firstPage: { limit: 25, offset: 0 } },
       responses: {
@@ -19087,7 +19087,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "link",
     category: "referral",
     subCategory: "Program",
-    tags: ["referral", "links"],
+    tags: ["रेफ़रल", "लिंक"],
     examples: {
       responses: {
         default: {
@@ -19131,7 +19131,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "link",
     category: "referral",
     subCategory: "Program",
-    tags: ["referral", "links"],
+    tags: ["रेफ़रल", "लिंक"],
     examples: {
       inputs: {
         default: {
@@ -19179,7 +19179,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "wallet",
     category: "referral",
     subCategory: "Payouts",
-    tags: ["referral", "get"],
+    tags: ["रेफ़रल", "देखें"],
     examples: {
       responses: {
         default: {
@@ -19209,7 +19209,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "wallet",
     category: "referral",
     subCategory: "Payouts",
-    tags: ["referral"],
+    tags: ["रेफ़रल"],
     examples: {
       inputs: {
         default: {
@@ -19242,7 +19242,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "trending-up",
     category: "referral",
     subCategory: "Program",
-    tags: ["referral", "get"],
+    tags: ["रेफ़रल", "देखें"],
     defaultWebPinned: [
       "enums.userRole.customer",
       "enums.userRole.admin",
@@ -20813,7 +20813,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "trash",
     category: "tax",
     subCategory: "Tax Rates",
-    tags: ["tax", "rate", "delete"],
+    tags: ["टैक्स", "दर", "हटाएँ"],
     examples: {
       inputs: { default: { rateId: "550e8400-e29b-41d4-a716-446655440001" } },
       responses: { default: { deleted: true } },
@@ -20835,7 +20835,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "pencil",
     category: "tax",
     subCategory: "Tax Rates",
-    tags: ["tax", "rate", "update"],
+    tags: ["टैक्स", "दर", "अपडेट करें"],
     examples: {
       inputs: {
         default: {
@@ -20863,7 +20863,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "receipt",
     category: "tax",
     subCategory: "Tax Rates",
-    tags: ["tax", "rate", "create"],
+    tags: ["टैक्स", "दर", "बनाएँ"],
     examples: {
       inputs: {
         default: {
@@ -20901,7 +20901,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "list",
     category: "tax",
     subCategory: "Tax Rates",
-    tags: ["tax", "rate", "list"],
+    tags: ["टैक्स", "दर", "सूची"],
     defaultWebPinned: [
       "enums.userRole.admin",
       "enums.userRole.partnerAdmin",
@@ -21027,7 +21027,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "bar-chart",
     category: "tax",
     subCategory: "Tax Reports",
-    tags: ["tax", "report"],
+    tags: ["टैक्स", "रिपोर्ट"],
     defaultWebPinned: [
       "enums.userRole.admin",
       "enums.userRole.partnerAdmin",
@@ -30019,7 +30019,7 @@ export const endpointsMeta: EndpointMeta[] = [
     icon: "database",
     category: "database",
     subCategory: "Tools",
-    tags: ["database"],
+    tags: ["डेटाबेस"],
     examples: {
       inputs: {
         default: { silent: false, keepConnectionOpen: false },
@@ -31998,9 +31998,9 @@ export const endpointsMeta: EndpointMeta[] = [
       "enums.userRole.productionOff",
     ],
     aliases: ["d"],
-    title: "Dev",
+    title: "Dev सर्वर",
     titleShort: "Dev सर्वर",
-    description: "Dev endpoint",
+    description: "Dev सर्वर एंडपॉइंट",
     icon: "code",
     category: "devTools",
     subCategory: "serverManagement",
