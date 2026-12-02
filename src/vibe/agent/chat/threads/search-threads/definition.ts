@@ -14,6 +14,7 @@ import {
 import { UserRole } from "next-vibe/identity/roles/enum";
 import {
   objectField,
+  objectOptionalField,
   requestField,
   responseArrayField,
   responseField,
@@ -61,7 +62,7 @@ const { GET } = createEndpoint({
       }),
 
       // === PAGINATION ===
-      pagination: objectField(scopedTranslation, {
+      pagination: objectOptionalField(scopedTranslation, {
         type: WidgetType.CONTAINER,
         title: "search.get.sections.pagination.title" as const,
         description: "search.get.sections.pagination.description" as const,
@@ -75,7 +76,7 @@ const { GET } = createEndpoint({
             label: "search.get.page.label" as const,
             description: "search.get.page.description" as const,
             columns: 6,
-            schema: z.coerce.number().min(1).optional().default(1),
+            schema: z.coerce.number().int().min(1).optional().default(1),
           }),
           limit: requestField(scopedTranslation, {
             type: WidgetType.FORM_FIELD,
@@ -83,7 +84,7 @@ const { GET } = createEndpoint({
             label: "search.get.limit.label" as const,
             description: "search.get.limit.description" as const,
             columns: 6,
-            schema: z.coerce.number().min(1).max(100).optional().default(20),
+            schema: z.coerce.number().int().min(1).max(100).optional().default(20),
           }),
         },
       }),

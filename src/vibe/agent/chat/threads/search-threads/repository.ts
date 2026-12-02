@@ -38,12 +38,12 @@ export class SearchThreadsRepository {
     try {
       const {
         query,
-        pagination = { page: 1, limit: 20 },
+        pagination,
         sortBy = "relevance",
         includeArchived = false,
       } = params;
 
-      const { page, limit } = pagination;
+      const { page, limit } = pagination ?? { page: 1, limit: 20 };
       const offset = (page - 1) * limit;
 
       // Build the search query using websearch_to_tsquery for natural language search
