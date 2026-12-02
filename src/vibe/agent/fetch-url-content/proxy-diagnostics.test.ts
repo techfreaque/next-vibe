@@ -555,6 +555,8 @@ describe("Scrappey proxy failures", () => {
             scrapeCallerContext: {
               hasAssistantTurn: false,
               hasToolMessage: false,
+              assistantTurnTag: null,
+              toolMessageTag: null,
               headless: true,
               relayReceiver: false,
               subAgent: false,
@@ -623,6 +625,8 @@ describe("Scrappey proxy failures", () => {
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
     const { t } = scopedTranslation.scopedT("en-US");
     const context = rootlessToolExecutionContext();
+    context.aiMessageId = "fixture-assistant-turn";
+    context.currentToolMessageId = "fixture-first-tool";
     try {
       await FetchUrlContentRepository.fetchUrl(
         "https://example.test/fixture-recovery?value=first-fixture",
@@ -631,6 +635,7 @@ describe("Scrappey proxy failures", () => {
         t,
         context,
       );
+      context.currentToolMessageId = "fixture-second-tool";
       await FetchUrlContentRepository.fetchUrl(
         "https://example.test/fixture-recovery?value=second-fixture",
         undefined,
@@ -640,7 +645,16 @@ describe("Scrappey proxy failures", () => {
       );
       const requestedPathTag = "c5f91a7eb82428c9";
       expect(warn.mock.calls).toEqual([
-        ["Fetch URL error", expect.objectContaining({ requestedPathTag })],
+        [
+          "Fetch URL error",
+          expect.objectContaining({
+            requestedPathTag,
+            scrapeCallerContext: expect.objectContaining({
+              assistantTurnTag: expect.stringMatching(/^[0-9a-f]{16}$/),
+              toolMessageTag: expect.stringMatching(/^[0-9a-f]{16}$/),
+            }),
+          }),
+        ],
         [
           "Fetch URL recovered via scraper request mode",
           expect.objectContaining({ requestedPathTag }),
@@ -650,6 +664,8 @@ describe("Scrappey proxy failures", () => {
       expect(evidence).not.toContain("fixture-recovery");
       expect(evidence).not.toContain("first-fixture");
       expect(evidence).not.toContain("second-fixture");
+      expect(evidence).not.toContain(context.aiMessageId);
+      expect(evidence).not.toContain(context.currentToolMessageId);
     } finally {
       warn.mockRestore();
       scrape.mockRestore();

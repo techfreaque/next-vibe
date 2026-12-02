@@ -883,6 +883,12 @@ export class FetchUrlContentRepository {
     const scrapeCallerContext = {
       hasAssistantTurn: !!toolExecutionContext.aiMessageId,
       hasToolMessage: !!toolExecutionContext.currentToolMessageId,
+      assistantTurnTag: toolExecutionContext.aiMessageId
+        ? cacheKey(toolExecutionContext.aiMessageId)
+        : null,
+      toolMessageTag: toolExecutionContext.currentToolMessageId
+        ? cacheKey(toolExecutionContext.currentToolMessageId)
+        : null,
       headless: toolExecutionContext.headless === true,
       relayReceiver: toolExecutionContext.relayReceiver === true,
       subAgent: toolExecutionContext.subAgentDepth > 0,
