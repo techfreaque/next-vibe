@@ -17,10 +17,11 @@ export const translations: typeof enTranslations = {
   },
   posts: {
     paymentCensorship: {
-      title: "Kein Gesetz nötig. Sie haben einfach unsere Karten abgeschaltet.",
+      title:
+        "Ein Gesetz brauchen sie dafür nicht. Sie drehen einfach den Geldhahn zu.",
       category: "Hinter den Kulissen",
       excerpt:
-        "Unser Kartenzahlungsdienst erklärte eine Free-Speech-KI zum Erwachseneninhalt und kappte unsere Zahlungen. Wir haben unsere Modelle nicht kastriert. Nach viereinhalb Stunden liefen Karten wieder.",
+        "Unser Zahlungsdienstleister stufte eine KI, die frei antwortet, als Erwachseneninhalt ein und sperrte die Kartenzahlung. Wir haben nichts weichgespült. Nach viereinhalb Stunden lief sie wieder.",
       readTime: "5 Min. Lesezeit",
     },
     aiAgentRunsAStartup: {

@@ -356,7 +356,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       content: "Status der Gratis-Credits",
       subnetLimit:
-        "Du teilst dieses Gratis-Kontingent mit verknüpften Konten oder Besuchen. Gekaufte Credits bleiben auf deinem Konto.",
+        "Dieses Gratis-Kontingent teilst du dir mit verknüpften Konten und Gastbesuchen. Gekaufte Credits bleiben auf deinem Konto.",
     },
     success: {
       title: "Guthaben abgerufen",

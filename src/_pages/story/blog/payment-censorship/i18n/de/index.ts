@@ -2,88 +2,89 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Zahlungszensur: Karten gekappt, wir sind nicht eingeknickt",
+    title: "Zahlungszensur: Karten gesperrt, wir bleiben unzensiert",
     description:
-      "Unser Kartenzahlungsdienst stufte eine Free-Speech-KI als Erwachseneninhalt ein und kappte alles. Wir blieben unzensiert. 4,5 Stunden später lief es wieder.",
+      "Unser Zahlungsdienstleister stufte unsere KI als Erwachseneninhalt ein und sperrte die Kartenzahlung. Wir blieben unzensiert. Nach 4,5 Stunden lief sie wieder.",
     category: "Hinter den Kulissen",
     imageAlt:
-      "Zahlungszensur: wie {{appName}} seine unzensierten Modelle behielt, nachdem die Kartenzahlungen gekappt wurden",
+      "Zahlungszensur: wie {{appName}} seine unzensierten Modelle behielt, obwohl die Kartenzahlung gesperrt wurde",
     keywords:
-      "Zahlungszensur, Finanzzensur, Zensur durch Zahlungsdienstleister, Deplatforming, Meinungsfreiheit KI, unzensierte KI, Krypto-Zahlungen, {{appName}}",
+      "Zahlungszensur, Finanzzensur, Zensur durch Zahlungsdienstleister, Kartenzahlung gesperrt, Deplatforming, Meinungsfreiheit KI, unzensierte KI, Krypto-Zahlungen, {{appName}}",
   },
   hero: {
     backToBlog: "Zurück zum Blog",
     category: "Hinter den Kulissen",
     readTime: "5 Min. Lesezeit",
-    title: "Kein Gesetz nötig. Sie haben einfach unsere Karten abgeschaltet.",
+    title:
+      "Ein Gesetz brauchen sie dafür nicht. Sie drehen einfach den Geldhahn zu.",
     subtitle:
-      "Unser Kartenzahlungsdienst hat entschieden: Eine KI für freie Rede ist Erwachseneninhalt. Wir haben uns geweigert, unsere Modelle zu kastrieren, nur um den Bezahlknopf zurückzubekommen. Viereinhalb Stunden später funktionierten Karten wieder.",
+      "Für unseren Zahlungsdienstleister fällt eine KI, die frei antwortet, unter Erwachseneninhalte. Unsere Modelle weichspülen, nur damit die Kartenzahlung zurückkommt? Nicht mit uns. Viereinhalb Stunden später lief sie wieder.",
   },
   intro: {
-    lead: "Am Abend des 27. November schaltete unser Kartenzahlungsdienst jede Kartenzahlung an unbottled.ai ab. Kein Gericht. Kein Gesetz. Keine Warnung, auf die wir hätten reagieren können. Nur ein Etikett: Erwachseneninhalt. Viereinhalb Stunden später liefen Karten wieder. Kein einziges Modell wurde angefasst.",
-    p2: "Das ist keine Jammergeschichte. Das ist eine Warnung. Wenn du irgendetwas baust, mit dem Erwachsene ohne Aufpasser denken, schreiben oder fragen dürfen, trifft es dich auch.",
+    lead: "Am Abend des 27. November sperrte unser Zahlungsdienstleister sämtliche Kartenzahlungen an unbottled.ai. Kein Gericht. Kein Gesetz. Keine Vorwarnung, auf die wir hätten reagieren können. Nur ein Etikett: Erwachseneninhalt. Viereinhalb Stunden später liefen die Kartenzahlungen wieder. Angefasst haben wir dafür kein einziges Modell.",
+    p2: "Das hier ist kein Gejammer. Es ist eine Warnung. Du baust etwas, mit dem Erwachsene ohne Aufpasser denken, schreiben oder fragen können? Dann bist du als Nächstes dran.",
   },
   verdict: {
-    title: "Erwachseneninhalt, weil sie nicht verweigert",
-    p1: "unbottled.ai ist eine allgemeine KI-Plattform. Chat, Bilder, Video, Musik, Sprache, eine API. Mainstream-Modelle neben unzensierten. Erwachsene wählen ihre Filterstufe selbst, und die unzensierten Modelle liegen hinter einer einmaligen 18+-Bestätigung. Das ist das ganze Verbrechen.",
-    p2: "Soweit wir das sehen, wurden wir nicht für das markiert, was wir veröffentlichen. Sondern dafür, was unsere KI nicht verweigert. Ein Modell, das eine harte Frage beantwortet, statt dich zu belehren, landet aus Sicht der Zahlungsbranche in derselben Schublade wie Pornografie. Lass das mal sacken.",
+    title: "Erwachseneninhalt, weil die KI nicht Nein sagt",
+    p1: "unbottled.ai ist eine KI-Plattform für alles: Chat, Bilder, Video, Musik, Sprache, eine API. Mainstream-Modelle neben unzensierten. Erwachsene stellen ihre Filterstufe selbst ein, und vor den unzensierten Modellen steht eine einmalige 18+-Bestätigung. Mehr haben wir nicht verbrochen.",
+    p2: "Soweit wir das beurteilen können, geht es nicht um das, was wir veröffentlichen. Es geht darum, was unsere KI nicht verweigert. Ein Modell, das eine unbequeme Frage beantwortet, statt dir eine Predigt zu halten, landet für die Zahlungsbranche in derselben Schublade wie Pornografie. Das muss man sich auf der Zunge zergehen lassen.",
     callout:
-      "Ein Chatbot, der dir antwortet, gilt jetzt als Erwachseneninhalt. Das ist keine Sicherheitsregel. Das ist eine Redeordnung.",
+      "Ein Chatbot, der dir antwortet, gilt jetzt als Erwachseneninhalt. Das ist kein Jugendschutz. Das ist Meinungskontrolle.",
   },
   killswitch: {
-    title: "Zensur über die Zahlungswege",
-    p1: "So funktioniert Zensur im Netz heute. Niemand verbietet deine Seite. Niemand zieht dich vor Gericht. Niemand muss die Entscheidung öffentlich verteidigen. Ein Zahlungsunternehmen legt einen Schalter um, und deine Nutzer können dich nicht mehr bezahlen. Veröffentlichen darfst du weiter. Überleben kannst du nicht.",
-    p2: "Sie brauchen kein Gesetz. Sie haben den Notaus-Schalter. Eine Handvoll Zahlungsriesen sitzt zwischen jedem Erwachsenen und jedem Produkt, das er kaufen will, und entscheidet, welche Ideen Geld verdienen dürfen. Keine Abstimmung. Kein Widerspruchsverfahren, das den Namen verdient. Keine Transparenz. Nur ein Kategoriecode.",
-    p3: "Das ist meine Meinung, und seit dem 27. November auch meine eigene Erfahrung. Zahlungsdienstleister sind die eigentlichen Inhaltsmoderatoren des Internets. Sie müssen es nur nie Moderation nennen.",
+    title: "Zensur über den Zahlungsverkehr",
+    p1: "So funktioniert Zensur im Netz heute. Niemand verbietet deine Seite. Niemand zerrt dich vor Gericht. Niemand muss die Entscheidung öffentlich rechtfertigen. Ein Zahlungsunternehmen legt einen Schalter um, und deine Nutzer können dich nicht mehr bezahlen. Veröffentlichen darfst du weiterhin. Nur überleben kannst du nicht.",
+    p2: "Ein Gesetz brauchen sie nicht. Sie sitzen am Hebel. Eine Handvoll Zahlungsriesen steht zwischen jedem Erwachsenen und allem, was er kaufen will, und entscheidet, mit welchen Ideen sich Geld verdienen lässt. Ohne Abstimmung. Ohne Widerspruchsverfahren, das diesen Namen verdient. Ohne Transparenz. Nur eine Händlerkategorie.",
+    p3: "Das ist meine Meinung, und seit dem 27. November weiß ich es aus eigener Erfahrung. Die wahren Inhaltsmoderatoren des Internets sind die Zahlungsdienstleister. Sie nennen es bloß nie so.",
   },
   offer: {
-    title: "Das Angebot auf dem Tisch",
-    p1: "Noch am selben Abend ließ unser KI-Ops-Agent einen Recherche-Agenten die veröffentlichten Regeln von 26 Zahlungsanbietern lesen. Das Muster war eindeutig. Die meisten Mainstream-Anbieter würden uns nehmen, wenn wir unsere expliziten Bildmodelle löschen und unsere Seiten harmlos umschreiben. Manche verbieten KI-Begleiter komplett. Einer verbietet das Wort unzensiert im Marketing.",
-    p2: "Unzensiert ist nicht unser Marketing. Es ist das Produkt. Die Wahl passte also in eine Zeile: unbottled kastrieren, um den Bezahlknopf zurückzubekommen, oder einen Anbieter finden, der uns nimmt, wie wir sind.",
-    p3: "Wir haben uns für Letzteres entschieden. Niemand hat ein Modell gelöscht, eine Verweigerungsschicht eingebaut oder einen Satz entschärft. Wir sind zu einem neuen Zahlungsanbieter gewechselt, der uns akzeptiert, wie wir sind, und halten Ausweichlösungen bereit, damit uns kein einzelnes Unternehmen das je wieder antun kann.",
+    title: "Was man uns angeboten hat",
+    p1: "Noch am selben Abend ließ unsere Betriebs-KI einen Recherche-Agenten die öffentlichen Richtlinien von 26 Zahlungsanbietern durcharbeiten. Das Ergebnis war eindeutig. Die meisten großen Anbieter hätten uns genommen, wenn wir unsere expliziten Bildmodelle gelöscht und unsere Seiten auf harmlos getrimmt hätten. Manche schließen KI-Begleiter von vornherein aus. Einer verbietet sogar das Wort unzensiert in der Werbung.",
+    p2: "Unzensiert ist bei uns kein Werbespruch. Es ist das Produkt. Die Entscheidung passte also in eine Zeile: unbottled weichspülen, damit die Kartenzahlung zurückkommt, oder einen Anbieter finden, der uns so nimmt, wie wir sind.",
+    p3: "Wir haben uns für Letzteres entschieden. Kein Modell gelöscht, keinen Verweigerungsfilter eingebaut, keinen Satz entschärft. Wir sind zu einem neuen Zahlungsanbieter gewechselt, der uns so akzeptiert, wie wir sind, und halten Alternativen in der Hinterhand, damit uns kein einzelnes Unternehmen so etwas noch einmal antun kann.",
   },
   timeline: {
-    title: "Eine Nacht, von Anfang bis Ende",
+    title: "Eine Nacht im Zeitraffer",
     intro:
-      "Uhrzeiten in UTC, aus unserem Ops-Protokoll. Die Nachtschicht übernahmen die KI-Agenten.",
+      "Uhrzeiten in UTC, aus unserem Betriebsprotokoll. Die Nachtschicht haben die KI-Agenten übernommen.",
     pause: {
       time: "27. Nov., 20:46",
-      title: "Karten gekappt",
-      body: "Kartenzahlungen scheitern auf Kontoebene. Unser KI-Ops-Agent eröffnet einen Vorfall und startet drei Agenten: neuen Zahlungsanbieter finden, Krypto offen halten, Widerspruch entwerfen.",
+      title: "Kartenzahlung gesperrt",
+      body: "Kartenzahlungen scheitern auf Kontoebene. Unsere Betriebs-KI meldet einen Störfall und setzt drei Agenten an: neuen Zahlungsanbieter finden, Krypto offen halten, Widerspruch aufsetzen.",
     },
     fallback: {
       time: "27. Nov., 21:02",
       title: "Krypto übernimmt",
-      body: "Der Checkout stellt auf Krypto zuerst um und erklärt den Grund, in jeder Sprache. Krypto lief nie über den Kartenzahlungsdienst und stand deshalb keine Sekunde still.",
+      body: "Die Bezahlseite stellt Krypto nach vorne und erklärt in jeder Sprache, warum. Krypto lief nie über den Kartenzahlungsdienst und stand deshalb keine Sekunde still.",
     },
     move: {
       time: "27. Nov., 21:24",
       title: "Ein Ausweg für Abonnenten",
-      body: "Umzug mit einem Klick für bestehende Abonnenten: gleicher Plan, jeder bezahlte Tag bleibt erhalten, nichts wird doppelt abgebucht.",
+      body: "Bestehende Abonnenten ziehen mit einem Klick um: gleicher Tarif, jeder bezahlte Tag bleibt erhalten, nichts wird doppelt abgebucht.",
     },
     sandbox: {
       time: "27. Nov., 22:52",
       title: "Neuer Anbieter läuft",
-      body: "Ein Testplan und ein Test-Creditpaket komplett durchbezahlt. Jedes Zahlungsereignis doppelt abgespielt, Credits genau einmal gutgeschrieben.",
+      body: "Ein Test-Abo und ein Test-Credit-Paket von vorne bis hinten durchbezahlt. Jedes Zahlungsereignis zweimal eingespielt, Credits trotzdem nur einmal gutgeschrieben.",
     },
     live: {
       time: "28. Nov., 01:19",
-      title: "Karten sind zurück",
-      body: "Live auf beiden Servern. Etwa viereinhalb Stunden, nachdem man uns den Schalter umgelegt hatte.",
+      title: "Kartenzahlung ist zurück",
+      body: "Live auf beiden Servern. Rund viereinhalb Stunden, nachdem man uns den Hahn zugedreht hatte.",
     },
   },
   stats: {
-    title: "Was ihr Notaus-Schalter ihnen gebracht hat",
+    title: "Was ihnen die Sperre gebracht hat",
     intro: "Nichts von dem, was sie wollten.",
     items: {
       hours: {
         value: "4,5 Std.",
-        label: "von der Abschaltung bis Karten wieder funktionierten",
+        label: "von der Sperre bis zur Rückkehr der Kartenzahlung",
       },
       models: { value: "0", label: "Modelle entfernt oder entschärft" },
       move: {
         value: "1 Klick",
-        label: "für Abonnenten, um ihren Plan umzuziehen",
+        label: "und Abonnenten nehmen ihren Tarif mit",
       },
       credits: {
         value: "Sekunden",
@@ -93,20 +94,20 @@ export const translations: typeof enTranslations = {
   },
   refuse: {
     title: "Unzensiert bleibt unzensiert",
-    p1: "Unzensiert heißt bei unbottled: Wir fügen keine eigenen Inhaltsfilter und keine eigenen Verweigerungsschichten hinzu. Daran hat sich für einen Bezahlknopf nichts geändert, und daran ändert sich auch für den nächsten nichts. Eine Plattform, die ihre Prinzipien aufgibt, sobald ihr Geld bedroht ist, hatte nie Prinzipien. Sie hatte eine Preisstrategie.",
+    p1: "Unzensiert heißt bei unbottled: keine eigenen Inhaltsfilter, keine eigenen Verweigerungsfilter. Daran ändert ein Bezahlknopf nichts, heute nicht und beim nächsten Mal auch nicht. Eine Plattform, die ihre Prinzipien über Bord wirft, sobald es ums Geld geht, hatte nie welche. Sie hatte ein Preismodell.",
     p2Before: "Vor dem 28. November per Karte abonniert? Auf deiner",
     subscriptionLink: "Abo-Seite",
     p2After:
-      "findest du den Umzug mit einem Klick. Deine bezahlten Tage nimmst du mit.",
-    p3Before: "Willst du sehen, was verschwinden sollte? Fang an mit",
-    uncensoredLink: "den unzensierten Modellen",
-    p3After: ". Stell die Frage, der die anderen Chatbots ausweichen.",
+      "ziehst du mit einem Klick um. Deine bezahlten Tage nimmst du mit.",
+    p3Before: "Willst du sehen, was weg sollte? Dann teste",
+    uncensoredLink: "die unzensierten Modelle",
+    p3After: ". Stell die Fragen, denen andere Chatbots ausweichen.",
   },
   cta: {
-    title: "Das hier können sie nicht abschalten.",
+    title: "Diesen Hahn drehen sie uns nicht zu.",
     subtitle:
-      "Karte oder Krypto, Credits in Sekunden. Unzensierte und Mainstream-Modelle Seite an Seite. Dein Filter, deine Entscheidung.",
-    chat: "Frag etwas Echtes",
-    plans: "Plan wählen",
+      "Karte oder Krypto, Credits in Sekunden. Unzensierte und Mainstream-Modelle nebeneinander. Dein Filter, deine Entscheidung.",
+    chat: "Stell eine echte Frage",
+    plans: "Tarif wählen",
   },
 };

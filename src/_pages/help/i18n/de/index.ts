@@ -117,12 +117,12 @@ export const translations: typeof enTranslations = {
           q9: {
             question: "Kann die KI selbstständig arbeiten, so wie Codex?",
             answer:
-              "Ja. Im Chat erledigt sie bis zu {{steps}} Tool-Schritte pro Antwort, ohne nachzufragen: Sie sucht im Web, liest Seiten, speichert in deine Erinnerungen und Dokumente und erzeugt Bilder oder Videos. Das Limit stellst du in den Chat-Einstellungen zwischen {{minSteps}} und {{maxSteps}} ein. Autopilot arbeitet zu festen Zeiten an deinen offenen Aufgaben weiter, während du weg bist. Für Code übergibt eine selbst gehostete Instanz Aufgaben an Claude Code, Codex oder OpenCode auf deinem eigenen Rechner.",
+              "Ja. Im Chat erledigt sie bis zu {{steps}} Tool-Schritte pro Antwort, ohne nachzufragen: Sie sucht im Web, liest Seiten, legt Erinnerungen und Dokumente an und erzeugt Bilder oder Videos. Das Limit stellst du in den Chat-Einstellungen zwischen {{minSteps}} und {{maxSteps}} ein. Autopilot arbeitet zu festen Zeiten an deinen offenen Aufgaben weiter, während du weg bist. Für Code übergibt eine selbst gehostete Instanz Aufgaben an Claude Code, Codex oder OpenCode auf deinem eigenen Rechner.",
           },
           q10: {
-            question: "Warum dauert eine Antwort manchmal lange?",
+            question: "Warum dauert eine Antwort manchmal so lange?",
             answer:
-              "Manche Modelle denken erst nach, bevor sie schreiben, und große Modelle bei ausgelasteten Anbietern antworten langsamer. Bleibt ein Modell zu lange stumm, versuchen wir es einmal neu, wo das hilft. Hängt es mitten in der Antwort 2 Minuten fest, endet die Antwort mit einer klaren Meldung und der Wahl zwischen Fortsetzen, Neu versuchen und Modell wechseln. Bereits Erledigtes bleibt erhalten. Du willst Tempo? Nimm ein kleineres Modell.",
+              "Manche Modelle denken erst nach, bevor sie schreiben, und große Modelle antworten langsamer, wenn ihr Anbieter ausgelastet ist. Bleibt ein Modell zu lange stumm, starten wir die Anfrage einmal neu, wo das etwas bringt. Hängt es mitten in der Antwort zwei Minuten lang fest, endet die Antwort mit einer klaren Meldung und der Wahl zwischen Fortsetzen, Neu versuchen und Modell wechseln. Bereits Erledigtes bleibt erhalten. Es soll schneller gehen? Nimm ein kleineres Modell.",
           },
         },
       },
