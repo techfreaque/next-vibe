@@ -26,6 +26,9 @@ describe("IOREDIS_WARM_STEPS", () => {
       .toBeLessThan(IOREDIS_WARM_STEPS.indexOf("@ioredis/commands"));
     expect(IOREDIS_WARM_STEPS.indexOf("@ioredis/commands"))
       .toBeLessThan(IOREDIS_WARM_STEPS.indexOf("ioredis/built/Command.js"));
+    expect(IOREDIS_WARM_STEPS.indexOf("debug")).toBeLessThan(
+      IOREDIS_WARM_STEPS.indexOf("ioredis/built/utils/debug.js"),
+    );
     expect(IOREDIS_WARM_STEPS.indexOf("ioredis/built/resp/decoder.js"))
       .toBeLessThan(IOREDIS_WARM_STEPS.indexOf("ioredis/built/DataHandler.js"));
   });
@@ -41,6 +44,7 @@ describe("IOREDIS_WARM_STEPS", () => {
       "ioredis/built/tracing.js",
       "ioredis/built/utils/applyMixin.js",
       "ioredis/built/utils/Commander.js",
+      "ioredis/built/errors/ClusterAllFailedError.js",
       "ioredis/built/cluster/ClusterOptions.js",
       "ioredis/built/transaction.js",
     ]) {
