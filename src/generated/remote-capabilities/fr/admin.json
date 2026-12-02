@@ -59622,6 +59622,10 @@
             {
               "value": "PLN",
               "label": "currency.codes.PLN"
+            },
+            {
+              "value": "GBP",
+              "label": "currency.codes.GBP"
             }
           ],
           "schema": {
@@ -59633,16 +59637,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -63217,6 +63223,10 @@
             {
               "value": "PLN",
               "label": "receivablesAging.currencies.PLN"
+            },
+            {
+              "value": "GBP",
+              "label": "receivablesAging.currencies.GBP"
             }
           ],
           "schema": {
@@ -63228,16 +63238,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -119103,16 +119115,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -183872,16 +183886,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -185045,16 +185061,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "default"
@@ -187660,16 +187678,18 @@
                         "entries": {
                           "EUR": "EUR",
                           "USD": "USD",
-                          "PLN": "PLN"
+                          "PLN": "PLN",
+                          "GBP": "GBP"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "EUR": "EUR",
                         "USD": "USD",
-                        "PLN": "PLN"
+                        "PLN": "PLN",
+                        "GBP": "GBP"
                       },
-                      "options": ["EUR", "USD", "PLN"]
+                      "options": ["EUR", "USD", "PLN", "GBP"]
                     },
                     "note": {
                       "def": {
@@ -187784,16 +187804,18 @@
                       "entries": {
                         "EUR": "EUR",
                         "USD": "USD",
-                        "PLN": "PLN"
+                        "PLN": "PLN",
+                        "GBP": "GBP"
                       }
                     },
                     "type": "enum",
                     "enum": {
                       "EUR": "EUR",
                       "USD": "USD",
-                      "PLN": "PLN"
+                      "PLN": "PLN",
+                      "GBP": "GBP"
                     },
-                    "options": ["EUR", "USD", "PLN"]
+                    "options": ["EUR", "USD", "PLN", "GBP"]
                   },
                   "note": {
                     "def": {
@@ -188220,16 +188242,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "default"
@@ -197013,16 +197037,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -199725,16 +199751,18 @@
                                   "entries": {
                                     "EUR": "EUR",
                                     "USD": "USD",
-                                    "PLN": "PLN"
+                                    "PLN": "PLN",
+                                    "GBP": "GBP"
                                   }
                                 },
                                 "type": "enum",
                                 "enum": {
                                   "EUR": "EUR",
                                   "USD": "USD",
-                                  "PLN": "PLN"
+                                  "PLN": "PLN",
+                                  "GBP": "GBP"
                                 },
-                                "options": ["EUR", "USD", "PLN"]
+                                "options": ["EUR", "USD", "PLN", "GBP"]
                               }
                             },
                             "checks": []
@@ -202817,16 +202845,18 @@
                         "entries": {
                           "EUR": "EUR",
                           "USD": "USD",
-                          "PLN": "PLN"
+                          "PLN": "PLN",
+                          "GBP": "GBP"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "EUR": "EUR",
                         "USD": "USD",
-                        "PLN": "PLN"
+                        "PLN": "PLN",
+                        "GBP": "GBP"
                       },
-                      "options": ["EUR", "USD", "PLN"]
+                      "options": ["EUR", "USD", "PLN", "GBP"]
                     },
                     "status": {
                       "def": {
@@ -203018,16 +203048,18 @@
                                   "entries": {
                                     "EUR": "EUR",
                                     "USD": "USD",
-                                    "PLN": "PLN"
+                                    "PLN": "PLN",
+                                    "GBP": "GBP"
                                   }
                                 },
                                 "type": "enum",
                                 "enum": {
                                   "EUR": "EUR",
                                   "USD": "USD",
-                                  "PLN": "PLN"
+                                  "PLN": "PLN",
+                                  "GBP": "GBP"
                                 },
-                                "options": ["EUR", "USD", "PLN"]
+                                "options": ["EUR", "USD", "PLN", "GBP"]
                               },
                               "amountCents": {
                                 "def": {
@@ -203054,16 +203086,18 @@
                                 "entries": {
                                   "EUR": "EUR",
                                   "USD": "USD",
-                                  "PLN": "PLN"
+                                  "PLN": "PLN",
+                                  "GBP": "GBP"
                                 }
                               },
                               "type": "enum",
                               "enum": {
                                 "EUR": "EUR",
                                 "USD": "USD",
-                                "PLN": "PLN"
+                                "PLN": "PLN",
+                                "GBP": "GBP"
                               },
-                              "options": ["EUR", "USD", "PLN"]
+                              "options": ["EUR", "USD", "PLN", "GBP"]
                             },
                             "amountCents": {
                               "def": {
@@ -203172,16 +203206,18 @@
                       "entries": {
                         "EUR": "EUR",
                         "USD": "USD",
-                        "PLN": "PLN"
+                        "PLN": "PLN",
+                        "GBP": "GBP"
                       }
                     },
                     "type": "enum",
                     "enum": {
                       "EUR": "EUR",
                       "USD": "USD",
-                      "PLN": "PLN"
+                      "PLN": "PLN",
+                      "GBP": "GBP"
                     },
-                    "options": ["EUR", "USD", "PLN"]
+                    "options": ["EUR", "USD", "PLN", "GBP"]
                   },
                   "status": {
                     "def": {
@@ -203373,16 +203409,18 @@
                                 "entries": {
                                   "EUR": "EUR",
                                   "USD": "USD",
-                                  "PLN": "PLN"
+                                  "PLN": "PLN",
+                                  "GBP": "GBP"
                                 }
                               },
                               "type": "enum",
                               "enum": {
                                 "EUR": "EUR",
                                 "USD": "USD",
-                                "PLN": "PLN"
+                                "PLN": "PLN",
+                                "GBP": "GBP"
                               },
-                              "options": ["EUR", "USD", "PLN"]
+                              "options": ["EUR", "USD", "PLN", "GBP"]
                             },
                             "amountCents": {
                               "def": {
@@ -203409,16 +203447,18 @@
                               "entries": {
                                 "EUR": "EUR",
                                 "USD": "USD",
-                                "PLN": "PLN"
+                                "PLN": "PLN",
+                                "GBP": "GBP"
                               }
                             },
                             "type": "enum",
                             "enum": {
                               "EUR": "EUR",
                               "USD": "USD",
-                              "PLN": "PLN"
+                              "PLN": "PLN",
+                              "GBP": "GBP"
                             },
-                            "options": ["EUR", "USD", "PLN"]
+                            "options": ["EUR", "USD", "PLN", "GBP"]
                           },
                           "amountCents": {
                             "def": {
@@ -203490,16 +203530,18 @@
                         "entries": {
                           "EUR": "EUR",
                           "USD": "USD",
-                          "PLN": "PLN"
+                          "PLN": "PLN",
+                          "GBP": "GBP"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "EUR": "EUR",
                         "USD": "USD",
-                        "PLN": "PLN"
+                        "PLN": "PLN",
+                        "GBP": "GBP"
                       },
-                      "options": ["EUR", "USD", "PLN"]
+                      "options": ["EUR", "USD", "PLN", "GBP"]
                     },
                     "paidCents": {
                       "def": {
@@ -203535,16 +203577,18 @@
                       "entries": {
                         "EUR": "EUR",
                         "USD": "USD",
-                        "PLN": "PLN"
+                        "PLN": "PLN",
+                        "GBP": "GBP"
                       }
                     },
                     "type": "enum",
                     "enum": {
                       "EUR": "EUR",
                       "USD": "USD",
-                      "PLN": "PLN"
+                      "PLN": "PLN",
+                      "GBP": "GBP"
                     },
-                    "options": ["EUR", "USD", "PLN"]
+                    "options": ["EUR", "USD", "PLN", "GBP"]
                   },
                   "paidCents": {
                     "def": {
@@ -203787,16 +203831,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -213243,16 +213289,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -213706,16 +213754,18 @@
                         "entries": {
                           "EUR": "EUR",
                           "USD": "USD",
-                          "PLN": "PLN"
+                          "PLN": "PLN",
+                          "GBP": "GBP"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "EUR": "EUR",
                         "USD": "USD",
-                        "PLN": "PLN"
+                        "PLN": "PLN",
+                        "GBP": "GBP"
                       },
-                      "options": ["EUR", "USD", "PLN"]
+                      "options": ["EUR", "USD", "PLN", "GBP"]
                     }
                   }
                 },
@@ -252921,16 +252971,18 @@
               "entries": {
                 "EUR": "EUR",
                 "USD": "USD",
-                "PLN": "PLN"
+                "PLN": "PLN",
+                "GBP": "GBP"
               }
             },
             "type": "enum",
             "enum": {
               "EUR": "EUR",
               "USD": "USD",
-              "PLN": "PLN"
+              "PLN": "PLN",
+              "GBP": "GBP"
             },
-            "options": ["EUR", "USD", "PLN"]
+            "options": ["EUR", "USD", "PLN", "GBP"]
           },
           "options": [
             {
@@ -252944,6 +252996,10 @@
             {
               "value": "PLN",
               "label": "currencyPln"
+            },
+            {
+              "value": "GBP",
+              "label": "currencyGbp"
             }
           ],
           "usage": {
@@ -253856,16 +253912,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -254093,16 +254151,18 @@
                         "entries": {
                           "EUR": "EUR",
                           "USD": "USD",
-                          "PLN": "PLN"
+                          "PLN": "PLN",
+                          "GBP": "GBP"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "EUR": "EUR",
                         "USD": "USD",
-                        "PLN": "PLN"
+                        "PLN": "PLN",
+                        "GBP": "GBP"
                       },
-                      "options": ["EUR", "USD", "PLN"]
+                      "options": ["EUR", "USD", "PLN", "GBP"]
                     }
                   },
                   "type": "nullable"
@@ -255420,16 +255480,18 @@
                         "entries": {
                           "EUR": "EUR",
                           "USD": "USD",
-                          "PLN": "PLN"
+                          "PLN": "PLN",
+                          "GBP": "GBP"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "EUR": "EUR",
                         "USD": "USD",
-                        "PLN": "PLN"
+                        "PLN": "PLN",
+                        "GBP": "GBP"
                       },
-                      "options": ["EUR", "USD", "PLN"]
+                      "options": ["EUR", "USD", "PLN", "GBP"]
                     },
                     "usd": {
                       "def": {
@@ -255616,16 +255678,18 @@
                       "entries": {
                         "EUR": "EUR",
                         "USD": "USD",
-                        "PLN": "PLN"
+                        "PLN": "PLN",
+                        "GBP": "GBP"
                       }
                     },
                     "type": "enum",
                     "enum": {
                       "EUR": "EUR",
                       "USD": "USD",
-                      "PLN": "PLN"
+                      "PLN": "PLN",
+                      "GBP": "GBP"
                     },
-                    "options": ["EUR", "USD", "PLN"]
+                    "options": ["EUR", "USD", "PLN", "GBP"]
                   },
                   "usd": {
                     "def": {
@@ -257770,6 +257834,13 @@
               "labelParams": {
                 "code": "PLN"
               }
+            },
+            {
+              "value": "GBP",
+              "label": "currency.code",
+              "labelParams": {
+                "code": "GBP"
+              }
             }
           ],
           "label": "Devise",
@@ -257785,16 +257856,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "default"
@@ -258187,16 +258260,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -260619,16 +260694,18 @@
                             "entries": {
                               "EUR": "EUR",
                               "USD": "USD",
-                              "PLN": "PLN"
+                              "PLN": "PLN",
+                              "GBP": "GBP"
                             }
                           },
                           "type": "enum",
                           "enum": {
                             "EUR": "EUR",
                             "USD": "USD",
-                            "PLN": "PLN"
+                            "PLN": "PLN",
+                            "GBP": "GBP"
                           },
-                          "options": ["EUR", "USD", "PLN"]
+                          "options": ["EUR", "USD", "PLN", "GBP"]
                         }
                       },
                       "type": "optional"
@@ -260782,16 +260859,18 @@
                           "entries": {
                             "EUR": "EUR",
                             "USD": "USD",
-                            "PLN": "PLN"
+                            "PLN": "PLN",
+                            "GBP": "GBP"
                           }
                         },
                         "type": "enum",
                         "enum": {
                           "EUR": "EUR",
                           "USD": "USD",
-                          "PLN": "PLN"
+                          "PLN": "PLN",
+                          "GBP": "GBP"
                         },
-                        "options": ["EUR", "USD", "PLN"]
+                        "options": ["EUR", "USD", "PLN", "GBP"]
                       }
                     },
                     "type": "optional"
@@ -275621,6 +275700,13 @@
               "labelParams": {
                 "code": "PLN"
               }
+            },
+            {
+              "value": "GBP",
+              "label": "currency.code",
+              "labelParams": {
+                "code": "GBP"
+              }
             }
           ],
           "label": "Devise",
@@ -275636,16 +275722,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -284782,6 +284870,13 @@
               "labelParams": {
                 "code": "PLN"
               }
+            },
+            {
+              "value": "GBP",
+              "label": "currency.code",
+              "labelParams": {
+                "code": "GBP"
+              }
             }
           ],
           "label": "Devise",
@@ -284797,16 +284892,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -286695,16 +286792,18 @@
                       "entries": {
                         "EUR": "EUR",
                         "USD": "USD",
-                        "PLN": "PLN"
+                        "PLN": "PLN",
+                        "GBP": "GBP"
                       }
                     },
                     "type": "enum",
                     "enum": {
                       "EUR": "EUR",
                       "USD": "USD",
-                      "PLN": "PLN"
+                      "PLN": "PLN",
+                      "GBP": "GBP"
                     },
-                    "options": ["EUR", "USD", "PLN"]
+                    "options": ["EUR", "USD", "PLN", "GBP"]
                   }
                 },
                 "type": "nullable"
@@ -287825,16 +287924,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "default"
@@ -289223,16 +289324,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -289517,16 +289620,18 @@
                     "entries": {
                       "EUR": "EUR",
                       "USD": "USD",
-                      "PLN": "PLN"
+                      "PLN": "PLN",
+                      "GBP": "GBP"
                     }
                   },
                   "type": "enum",
                   "enum": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   },
-                  "options": ["EUR", "USD", "PLN"]
+                  "options": ["EUR", "USD", "PLN", "GBP"]
                 },
                 "usage": {
                   "response": true
@@ -290538,16 +290643,18 @@
                     "entries": {
                       "EUR": "EUR",
                       "USD": "USD",
-                      "PLN": "PLN"
+                      "PLN": "PLN",
+                      "GBP": "GBP"
                     }
                   },
                   "type": "enum",
                   "enum": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   },
-                  "options": ["EUR", "USD", "PLN"]
+                  "options": ["EUR", "USD", "PLN", "GBP"]
                 },
                 "usage": {
                   "response": true
@@ -325516,16 +325623,18 @@
                             "entries": {
                               "EUR": "EUR",
                               "USD": "USD",
-                              "PLN": "PLN"
+                              "PLN": "PLN",
+                              "GBP": "GBP"
                             }
                           },
                           "type": "enum",
                           "enum": {
                             "EUR": "EUR",
                             "USD": "USD",
-                            "PLN": "PLN"
+                            "PLN": "PLN",
+                            "GBP": "GBP"
                           },
-                          "options": ["EUR", "USD", "PLN"]
+                          "options": ["EUR", "USD", "PLN", "GBP"]
                         }
                       },
                       "type": "nullable"
@@ -325806,16 +325915,18 @@
                                   "entries": {
                                     "EUR": "EUR",
                                     "USD": "USD",
-                                    "PLN": "PLN"
+                                    "PLN": "PLN",
+                                    "GBP": "GBP"
                                   }
                                 },
                                 "type": "enum",
                                 "enum": {
                                   "EUR": "EUR",
                                   "USD": "USD",
-                                  "PLN": "PLN"
+                                  "PLN": "PLN",
+                                  "GBP": "GBP"
                                 },
-                                "options": ["EUR", "USD", "PLN"]
+                                "options": ["EUR", "USD", "PLN", "GBP"]
                               },
                               "amount": {
                                 "def": {
@@ -325841,16 +325952,18 @@
                                 "entries": {
                                   "EUR": "EUR",
                                   "USD": "USD",
-                                  "PLN": "PLN"
+                                  "PLN": "PLN",
+                                  "GBP": "GBP"
                                 }
                               },
                               "type": "enum",
                               "enum": {
                                 "EUR": "EUR",
                                 "USD": "USD",
-                                "PLN": "PLN"
+                                "PLN": "PLN",
+                                "GBP": "GBP"
                               },
-                              "options": ["EUR", "USD", "PLN"]
+                              "options": ["EUR", "USD", "PLN", "GBP"]
                             },
                             "amount": {
                               "def": {
@@ -326924,16 +327037,18 @@
                             "entries": {
                               "EUR": "EUR",
                               "USD": "USD",
-                              "PLN": "PLN"
+                              "PLN": "PLN",
+                              "GBP": "GBP"
                             }
                           },
                           "type": "enum",
                           "enum": {
                             "EUR": "EUR",
                             "USD": "USD",
-                            "PLN": "PLN"
+                            "PLN": "PLN",
+                            "GBP": "GBP"
                           },
-                          "options": ["EUR", "USD", "PLN"]
+                          "options": ["EUR", "USD", "PLN", "GBP"]
                         }
                       },
                       "type": "nullable"
@@ -327053,16 +327168,18 @@
                                   "entries": {
                                     "EUR": "EUR",
                                     "USD": "USD",
-                                    "PLN": "PLN"
+                                    "PLN": "PLN",
+                                    "GBP": "GBP"
                                   }
                                 },
                                 "type": "enum",
                                 "enum": {
                                   "EUR": "EUR",
                                   "USD": "USD",
-                                  "PLN": "PLN"
+                                  "PLN": "PLN",
+                                  "GBP": "GBP"
                                 },
-                                "options": ["EUR", "USD", "PLN"]
+                                "options": ["EUR", "USD", "PLN", "GBP"]
                               },
                               "amount": {
                                 "def": {
@@ -327088,16 +327205,18 @@
                                 "entries": {
                                   "EUR": "EUR",
                                   "USD": "USD",
-                                  "PLN": "PLN"
+                                  "PLN": "PLN",
+                                  "GBP": "GBP"
                                 }
                               },
                               "type": "enum",
                               "enum": {
                                 "EUR": "EUR",
                                 "USD": "USD",
-                                "PLN": "PLN"
+                                "PLN": "PLN",
+                                "GBP": "GBP"
                               },
-                              "options": ["EUR", "USD", "PLN"]
+                              "options": ["EUR", "USD", "PLN", "GBP"]
                             },
                             "amount": {
                               "def": {
@@ -327125,16 +327244,18 @@
                                   "entries": {
                                     "EUR": "EUR",
                                     "USD": "USD",
-                                    "PLN": "PLN"
+                                    "PLN": "PLN",
+                                    "GBP": "GBP"
                                   }
                                 },
                                 "type": "enum",
                                 "enum": {
                                   "EUR": "EUR",
                                   "USD": "USD",
-                                  "PLN": "PLN"
+                                  "PLN": "PLN",
+                                  "GBP": "GBP"
                                 },
-                                "options": ["EUR", "USD", "PLN"]
+                                "options": ["EUR", "USD", "PLN", "GBP"]
                               },
                               "amount": {
                                 "def": {
@@ -327160,16 +327281,18 @@
                                 "entries": {
                                   "EUR": "EUR",
                                   "USD": "USD",
-                                  "PLN": "PLN"
+                                  "PLN": "PLN",
+                                  "GBP": "GBP"
                                 }
                               },
                               "type": "enum",
                               "enum": {
                                 "EUR": "EUR",
                                 "USD": "USD",
-                                "PLN": "PLN"
+                                "PLN": "PLN",
+                                "GBP": "GBP"
                               },
-                              "options": ["EUR", "USD", "PLN"]
+                              "options": ["EUR", "USD", "PLN", "GBP"]
                             },
                             "amount": {
                               "def": {
@@ -327197,16 +327320,18 @@
                                   "entries": {
                                     "EUR": "EUR",
                                     "USD": "USD",
-                                    "PLN": "PLN"
+                                    "PLN": "PLN",
+                                    "GBP": "GBP"
                                   }
                                 },
                                 "type": "enum",
                                 "enum": {
                                   "EUR": "EUR",
                                   "USD": "USD",
-                                  "PLN": "PLN"
+                                  "PLN": "PLN",
+                                  "GBP": "GBP"
                                 },
-                                "options": ["EUR", "USD", "PLN"]
+                                "options": ["EUR", "USD", "PLN", "GBP"]
                               },
                               "amount": {
                                 "def": {
@@ -327232,16 +327357,18 @@
                                 "entries": {
                                   "EUR": "EUR",
                                   "USD": "USD",
-                                  "PLN": "PLN"
+                                  "PLN": "PLN",
+                                  "GBP": "GBP"
                                 }
                               },
                               "type": "enum",
                               "enum": {
                                 "EUR": "EUR",
                                 "USD": "USD",
-                                "PLN": "PLN"
+                                "PLN": "PLN",
+                                "GBP": "GBP"
                               },
-                              "options": ["EUR", "USD", "PLN"]
+                              "options": ["EUR", "USD", "PLN", "GBP"]
                             },
                             "amount": {
                               "def": {
@@ -327441,16 +327568,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -327987,16 +328116,18 @@
                                   "entries": {
                                     "EUR": "EUR",
                                     "USD": "USD",
-                                    "PLN": "PLN"
+                                    "PLN": "PLN",
+                                    "GBP": "GBP"
                                   }
                                 },
                                 "type": "enum",
                                 "enum": {
                                   "EUR": "EUR",
                                   "USD": "USD",
-                                  "PLN": "PLN"
+                                  "PLN": "PLN",
+                                  "GBP": "GBP"
                                 },
-                                "options": ["EUR", "USD", "PLN"]
+                                "options": ["EUR", "USD", "PLN", "GBP"]
                               }
                             },
                             "checks": []
@@ -346072,6 +346203,10 @@
             {
               "value": "PLN",
               "label": "report.currencies.PLN"
+            },
+            {
+              "value": "GBP",
+              "label": "report.currencies.GBP"
             }
           ],
           "schema": {
@@ -346083,16 +346218,18 @@
                   "entries": {
                     "EUR": "EUR",
                     "USD": "USD",
-                    "PLN": "PLN"
+                    "PLN": "PLN",
+                    "GBP": "GBP"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "EUR": "EUR",
                   "USD": "USD",
-                  "PLN": "PLN"
+                  "PLN": "PLN",
+                  "GBP": "GBP"
                 },
-                "options": ["EUR", "USD", "PLN"]
+                "options": ["EUR", "USD", "PLN", "GBP"]
               }
             },
             "type": "optional"
@@ -346417,16 +346554,18 @@
               "entries": {
                 "EUR": "EUR",
                 "USD": "USD",
-                "PLN": "PLN"
+                "PLN": "PLN",
+                "GBP": "GBP"
               }
             },
             "type": "enum",
             "enum": {
               "EUR": "EUR",
               "USD": "USD",
-              "PLN": "PLN"
+              "PLN": "PLN",
+              "GBP": "GBP"
             },
-            "options": ["EUR", "USD", "PLN"]
+            "options": ["EUR", "USD", "PLN", "GBP"]
           },
           "usage": {
             "response": true
