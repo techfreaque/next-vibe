@@ -48,7 +48,7 @@ describe("invoice line settlement", () => {
   });
 
   it("requires the validated marker and a supported currency", () => {
-    for (const currency of ["EUR", "USD", "PLN"]) {
+    for (const currency of ["EUR", "USD", "PLN", "GBP"]) {
       expect(
         getLineSettlementPolicy(currency, {
           lineSettlement: LINE_SETTLEMENT_V1,

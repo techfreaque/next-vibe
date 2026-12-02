@@ -130,6 +130,7 @@ export type WhopProduct = z.infer<typeof whopProductSchema>;
 
 export const whopVariantSchema = z.object({
   id: z.string(),
+  adaptive_pricing_enabled: z.boolean().optional(),
   product: z.object({ id: z.string() }).nullable().optional(),
   billing_type: z.string().nullable().optional(),
   billing_period: z.number().nullable().optional(),

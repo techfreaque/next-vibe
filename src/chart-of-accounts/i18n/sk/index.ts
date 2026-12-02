@@ -795,6 +795,7 @@ export const translations: typeof enTranslations = {
       EUR: "EUR",
       USD: "USD",
       PLN: "PLN",
+      GBP: "GBP",
     },
     widget: {
       asOf: "Stav k dátumu",

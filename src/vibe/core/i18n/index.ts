@@ -187,7 +187,7 @@ export const languageNames = {
   sk: "Slovenčina",
   hi: "हिन्दी",
 };
-const currencySymbols = { USD: "$", EUR: "€", PLN: "zł" };
+const currencySymbols = { USD: "$", EUR: "€", PLN: "zł", GBP: "£" };
 type Language = keyof typeof languageNames;
 
 function region<const Code extends (typeof countries)[number]>(
@@ -292,7 +292,7 @@ const countryInfo = {
   FK: region("FK", "en", "USD", "Atlantic/Stanley"),
   FM: region("FM", "en", "USD", "Pacific/Chuuk"),
   GA: region("GA", "fr", "USD", "Africa/Libreville"),
-  GB: region("GB", "en", "USD", "Europe/London"),
+  GB: region("GB", "en", "GBP", "Europe/London"),
   GD: region("GD", "en", "USD", "America/Grenada"),
   GF: region("GF", "fr", "EUR", "America/Cayenne"),
   GG: region("GG", "en", "USD", "Europe/Guernsey"),
@@ -403,8 +403,8 @@ export const languageConfig = {
   debug: false,
   countries: z.enum(countries).enum,
   countriesArr: countries,
-  currencies: { EUR: "EUR", USD: "USD", PLN: "PLN" } as const,
-  currenciesArr: ["EUR", "USD", "PLN"] as const,
+  currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" } as const,
+  currenciesArr: ["EUR", "USD", "PLN", "GBP"] as const,
   languages,
   languagesArr: ["de", "pl", "fr", "it", "es", "sk", "hi", "en"] as const,
   mappings: {

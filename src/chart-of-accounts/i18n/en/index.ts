@@ -720,7 +720,7 @@ export const translations = {
     },
   },
   receivablesAging: {
-    currencies: { EUR: "EUR", USD: "USD", PLN: "PLN" },
+    currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" },
     widget: {
       asOf: "Aging date",
       noData: "No outstanding invoices in this currency.",

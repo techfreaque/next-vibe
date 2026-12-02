@@ -34,11 +34,7 @@ import {
   VideoGenModelId,
   type VideoGenModelOption,
 } from "next-vibe/agent/video-generation/models";
-import type {
-  CountryLanguage,
-  Currencies,
-} from "next-vibe/core/i18n/core/config";
-import { getCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -66,10 +62,13 @@ import { formatNumber } from "@/_pages/models/_shared/model-format";
 import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
 import {
-  CREDIT_VALUE_USD,
   FREE_CREDIT_ALLOWANCE,
   STANDARD_MARKUP_PERCENTAGE,
 } from "@/products/constants";
+import {
+  formatCreditUnitPrice,
+  getCreditUnitPrice,
+} from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
 
 import {
@@ -308,7 +307,7 @@ function secondsRange(
 function buildRow(
   id: VideoGenModelId,
   locale: CountryLanguage,
-  currency: Currencies,
+  unitPrice: ReturnType<typeof getCreditUnitPrice>,
   availability: AgentEnvAvailability,
 ): VideoModelRow | null {
   const def = videoGenModelDefinitions[id];
@@ -364,13 +363,12 @@ function buildRow(
     ),
     clipSeconds,
     clipCredits,
-    clipPrice: formatCurrency(clipCredits * CREDIT_VALUE_USD, currency, locale),
+    clipPrice: formatCurrency(
+      clipCredits * unitPrice.amount,
+      unitPrice.currency,
+      locale,
+    ),
   };
-}
-
-/** Same rule as the model pages: 1 credit = 0.01 EUR in DE, else 0.01 USD. */
-function creditCurrency(locale: CountryLanguage): Currencies {
-  return getCountryFromLocale(locale) === "DE" ? "EUR" : "USD";
 }
 
 export async function tanstackLoader({
@@ -381,9 +379,10 @@ export async function tanstackLoader({
   const products = productsRepository.getProducts(locale);
   const subscription = products[ProductIds.SUBSCRIPTION];
   const pack = products[ProductIds.CREDIT_PACK];
+  const unitPrice = getCreditUnitPrice(locale);
   const rows = Object.values(VideoGenModelId)
     .flatMap((id) => {
-      const row = buildRow(id, locale, creditCurrency(locale), availability);
+      const row = buildRow(id, locale, unitPrice, availability);
       return row ? [row] : [];
     })
     .toSorted((a, b) => a.creditsPerSecond - b.creditsPerSecond);
@@ -516,11 +515,7 @@ export function TanstackPage({
     longestSeconds: longest?.maxSeconds ?? 0,
     seconds: DEFAULT_VIDEO_DURATION_SECONDS,
     markup: Math.round(STANDARD_MARKUP_PERCENTAGE * 100),
-    creditValue: formatCurrency(
-      CREDIT_VALUE_USD,
-      creditCurrency(locale),
-      locale,
-    ),
+    creditValue: formatCreditUnitPrice(locale),
     defaultModel: defaultModelName,
     subPrice,
     subCredits,

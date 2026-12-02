@@ -419,7 +419,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Moneda de la empresa",
       description: "Por defecto se usa la moneda de la empresa.",
     },
-    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD" },
+    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD", GBP: "GBP" },
     companyId: {
       label: "Company",
       description: "Empresa para generar el informe de impuestos",

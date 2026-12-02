@@ -45,7 +45,9 @@ export const FINANCE_CONFIG = {
    * Static FX to USD for non-USD revenue. Rough on purpose: monitoring, not
    * accounting. A currency missing here is counted as unconvertible, not guessed.
    */
-  fxToUsd: { usd: 1, eur: 1.08, pln: 0.25 } as Readonly<Record<string, number>>,
+  fxToUsd: { usd: 1, eur: 1.08, pln: 0.25, gbp: 1.31 } as Readonly<
+    Record<string, number>
+  >,
 
   /** Internal credit value (1 credit = $0.01), mirrors products CREDIT_VALUE_USD. */
   creditValueUsd: 0.01,

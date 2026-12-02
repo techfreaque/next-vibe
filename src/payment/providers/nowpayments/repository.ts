@@ -323,7 +323,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
 
     const invoiceData = {
       price_amount: totalAmount,
-      price_currency: product.currency,
+      price_currency: product.currency.toLowerCase(),
       order_id: `${params.userId}_${Date.now()}`,
       order_description: `${params.productId} - ${totalCredits} credits`,
       ipn_callback_url: `${webhookBase}/api/${params.locale}/payment/providers/nowpayments/webhook`,

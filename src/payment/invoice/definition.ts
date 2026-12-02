@@ -12,6 +12,7 @@ import {
   Methods,
   WidgetType,
 } from "next-vibe/core/definition/enums";
+import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
 import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
@@ -98,9 +99,13 @@ const { POST } = createEndpoint({
             value: "PLN",
             label: "currency.pln" as const,
           },
+          {
+            value: "GBP",
+            label: "currency.gbp" as const,
+          },
         ],
         columns: 12,
-        schema: z.enum(["USD", "EUR", "PLN"]),
+        schema: z.enum(CurrenciesArr),
       }),
 
       description: requestField(scopedTranslation, {

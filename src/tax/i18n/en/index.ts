@@ -388,7 +388,7 @@ export const translations = {
       placeholder: "Company currency",
       description: "Defaults to the company currency.",
     },
-    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD" },
+    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD", GBP: "GBP" },
     companyId: {
       label: "Company",
       description: "Company to generate the tax report for",

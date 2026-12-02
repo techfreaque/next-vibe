@@ -8,6 +8,7 @@
 import { describe, expect, test } from "bun:test";
 import { availableCountries, type CountryLanguage } from "next-vibe/core/i18n/core/config";
 
+import { formatCreditUnitPrice } from "../credit-money";
 import {
   CREDIT_PACK_PRODUCT_IDS,
   getPricingParams,
@@ -16,6 +17,7 @@ import {
 
 const LOCALES: readonly CountryLanguage[] = [
   "en-US",
+  "en-GB",
   "en-GLOBAL",
   "de-DE",
   "pl-PL",
@@ -61,6 +63,8 @@ describe("credit pack price", () => {
   test("pricing params show the Polish pack as 19 zł", () => {
     expect(getPricingParams("pl-PL").packPrice).toBe("19 zł");
     expect(getPricingParams("en-US").packPrice).toBe("$5");
+    expect(getPricingParams("en-GB").packPrice).toBe("£5");
+    expect(formatCreditUnitPrice("en-GB")).toBe("£0.01");
     expect(getPricingParams("de-DE").packPrice).toBe("5 €");
     expect(getPricingParams("fr-FR").packPrice).toBe("5 €");
     expect(getPricingParams("es-ES").packPrice).toBe("5 €");

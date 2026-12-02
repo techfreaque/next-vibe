@@ -1,3 +1,4 @@
+import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { z } from "zod";
 
 import { TaxCalculator } from "./calculator";
@@ -9,7 +10,7 @@ const settlementMetadata = z.object({
 });
 
 export function supportsLineCentSettlement(currency: string): boolean {
-  return currency === "EUR" || currency === "USD" || currency === "PLN";
+  return CurrenciesArr.some((code) => code === currency);
 }
 
 export function getLineSettlementPolicy(

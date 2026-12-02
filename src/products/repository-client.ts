@@ -168,10 +168,20 @@ export const FEATURE_COSTS = {
 /**
  * Product definition with pricing per country
  */
-type PriceMarket = "DE" | "FR" | "PL" | "US" | "GLOBAL";
+type PriceMarket = "DE" | "FR" | "PL" | "US" | "GB" | "GLOBAL";
+type PriceTable = Record<PriceMarket, { price: number; currency: Currencies }>;
+
+function priceTable(prices: Omit<PriceTable, "GB">): PriceTable {
+  return { ...prices, GB: { price: prices.US.price, currency: "GBP" } };
+}
 
 function priceMarket(country: Countries): PriceMarket {
-  if (country === "US" || country === "FR" || country === "PL") {
+  if (
+    country === "US" ||
+    country === "FR" ||
+    country === "PL" ||
+    country === "GB"
+  ) {
     return country;
   }
   return languageConfig.countryInfo[country].currency === "EUR"
@@ -182,24 +192,9 @@ function priceMarket(country: Countries): PriceMarket {
 export interface ProductDefinition {
   name: ProductsTranslationKey;
   description: ProductsTranslationKey;
-  priceByCountry: {
-    [key in PriceMarket]: {
-      price: number;
-      currency: Currencies;
-    };
-  };
-  yearlyPriceByCountry?: {
-    [key in PriceMarket]: {
-      price: number;
-      currency: Currencies;
-    };
-  };
-  oneTimePriceByCountry?: {
-    [key in PriceMarket]: {
-      price: number;
-      currency: Currencies;
-    };
-  };
+  priceByCountry: PriceTable;
+  yearlyPriceByCountry?: PriceTable;
+  oneTimePriceByCountry?: PriceTable;
   isSubscription: boolean;
   allowedIntervals: PaymentInterval[];
   credits: number;
@@ -308,13 +303,13 @@ const productDefinitions: Record<ProductIds, ProductDefinition> = {
   free_tier: {
     name: "free.name",
     description: "free.description",
-    priceByCountry: {
+    priceByCountry: priceTable({
       DE: { price: 0, currency: "EUR" as const },
       FR: { price: 0, currency: "EUR" as const },
       PL: { price: 0, currency: "PLN" as const },
       US: { price: 0, currency: "USD" as const },
       GLOBAL: { price: 0, currency: "USD" as const },
-    },
+    }),
     credits: FREE_CREDIT_ALLOWANCE.guest,
     isSubscription: true,
     allowedIntervals: ["month" as const],
@@ -323,20 +318,20 @@ const productDefinitions: Record<ProductIds, ProductDefinition> = {
   subscription: {
     name: "subscription.name",
     description: "subscription.description",
-    priceByCountry: {
+    priceByCountry: priceTable({
       DE: { price: 8, currency: "EUR" as const },
       FR: { price: 8, currency: "EUR" as const },
       PL: { price: 30, currency: "PLN" as const },
       US: { price: 8, currency: "USD" as const },
       GLOBAL: { price: 8, currency: "USD" as const },
-    },
-    yearlyPriceByCountry: {
+    }),
+    yearlyPriceByCountry: priceTable({
       DE: { price: 88, currency: "EUR" as const },
       FR: { price: 88, currency: "EUR" as const },
       PL: { price: 330, currency: "PLN" as const },
       US: { price: 88, currency: "USD" as const },
       GLOBAL: { price: 88, currency: "USD" as const },
-    },
+    }),
     credits: 800,
     isSubscription: true,
     allowedIntervals: ["month" as const, "year" as const],
@@ -346,20 +341,20 @@ const productDefinitions: Record<ProductIds, ProductDefinition> = {
   subscription_plus: {
     name: "subscriptionPlus.name",
     description: "subscription.description",
-    priceByCountry: {
+    priceByCountry: priceTable({
       DE: { price: 20, currency: "EUR" as const },
       FR: { price: 20, currency: "EUR" as const },
       PL: { price: 75, currency: "PLN" as const },
       US: { price: 20, currency: "USD" as const },
       GLOBAL: { price: 20, currency: "USD" as const },
-    },
-    yearlyPriceByCountry: {
+    }),
+    yearlyPriceByCountry: priceTable({
       DE: { price: 220, currency: "EUR" as const },
       FR: { price: 220, currency: "EUR" as const },
       PL: { price: 825, currency: "PLN" as const },
       US: { price: 220, currency: "USD" as const },
       GLOBAL: { price: 220, currency: "USD" as const },
-    },
+    }),
     credits: 2050,
     isSubscription: true,
     allowedIntervals: ["month" as const, "year" as const],
@@ -368,20 +363,20 @@ const productDefinitions: Record<ProductIds, ProductDefinition> = {
   subscription_pro: {
     name: "subscriptionPro.name",
     description: "subscription.description",
-    priceByCountry: {
+    priceByCountry: priceTable({
       DE: { price: 100, currency: "EUR" as const },
       FR: { price: 100, currency: "EUR" as const },
       PL: { price: 375, currency: "PLN" as const },
       US: { price: 100, currency: "USD" as const },
       GLOBAL: { price: 100, currency: "USD" as const },
-    },
-    yearlyPriceByCountry: {
+    }),
+    yearlyPriceByCountry: priceTable({
       DE: { price: 1100, currency: "EUR" as const },
       FR: { price: 1100, currency: "EUR" as const },
       PL: { price: 4125, currency: "PLN" as const },
       US: { price: 1100, currency: "USD" as const },
       GLOBAL: { price: 1100, currency: "USD" as const },
-    },
+    }),
     credits: 10500,
     isSubscription: true,
     allowedIntervals: ["month" as const, "year" as const],
@@ -390,20 +385,20 @@ const productDefinitions: Record<ProductIds, ProductDefinition> = {
   subscription_ultra: {
     name: "subscriptionUltra.name",
     description: "subscription.description",
-    priceByCountry: {
+    priceByCountry: priceTable({
       DE: { price: 200, currency: "EUR" as const },
       FR: { price: 200, currency: "EUR" as const },
       PL: { price: 750, currency: "PLN" as const },
       US: { price: 200, currency: "USD" as const },
       GLOBAL: { price: 200, currency: "USD" as const },
-    },
-    yearlyPriceByCountry: {
+    }),
+    yearlyPriceByCountry: priceTable({
       DE: { price: 2200, currency: "EUR" as const },
       FR: { price: 2200, currency: "EUR" as const },
       PL: { price: 8250, currency: "PLN" as const },
       US: { price: 2200, currency: "USD" as const },
       GLOBAL: { price: 2200, currency: "USD" as const },
-    },
+    }),
     credits: 22000,
     isSubscription: true,
     allowedIntervals: ["month" as const, "year" as const],
@@ -414,20 +409,20 @@ const productDefinitions: Record<ProductIds, ProductDefinition> = {
     description: "creditPack.description",
     // Must equal oneTimePriceByCountry (what checkout charges): a pack has no
     // other interval, and some surfaces read the default price.
-    priceByCountry: {
+    priceByCountry: priceTable({
       DE: { price: 5, currency: "EUR" as const },
       FR: { price: 5, currency: "EUR" as const },
       PL: { price: 19, currency: "PLN" as const },
       US: { price: 5, currency: "USD" as const },
       GLOBAL: { price: 5, currency: "USD" as const },
-    },
-    oneTimePriceByCountry: {
+    }),
+    oneTimePriceByCountry: priceTable({
       DE: { price: 5, currency: "EUR" as const },
       FR: { price: 5, currency: "EUR" as const },
       PL: { price: 19, currency: "PLN" as const },
       US: { price: 5, currency: "USD" as const },
       GLOBAL: { price: 5, currency: "USD" as const },
-    },
+    }),
     credits: 500,
     isSubscription: false,
     allowedIntervals: ["one_time" as const],
@@ -438,20 +433,20 @@ const productDefinitions: Record<ProductIds, ProductDefinition> = {
   credit_pack_large: {
     name: "creditPackLarge.name",
     description: "creditPackLarge.description",
-    priceByCountry: {
+    priceByCountry: priceTable({
       DE: { price: 20, currency: "EUR" as const },
       FR: { price: 20, currency: "EUR" as const },
       PL: { price: 160, currency: "PLN" as const },
       US: { price: 20, currency: "USD" as const },
       GLOBAL: { price: 20, currency: "USD" as const },
-    },
-    oneTimePriceByCountry: {
+    }),
+    oneTimePriceByCountry: priceTable({
       DE: { price: 20, currency: "EUR" as const },
       FR: { price: 20, currency: "EUR" as const },
       PL: { price: 160, currency: "PLN" as const },
       US: { price: 20, currency: "USD" as const },
       GLOBAL: { price: 20, currency: "USD" as const },
-    },
+    }),
     credits: 2500,
     isSubscription: false,
     allowedIntervals: ["one_time" as const],
@@ -659,14 +654,20 @@ function currencySymbol(c: string): string {
  */
 function formatPriceLabel(
   price: number,
-  currency: string,
-  locale?: CountryLanguage,
+  currency: Currencies,
+  locale: CountryLanguage,
 ): string {
+  if (currency === "GBP") {
+    return new Intl.NumberFormat(toIntlLocale(locale), {
+      style: "currency",
+      currency,
+      currencyDisplay: "narrowSymbol",
+      minimumFractionDigits: 0,
+    }).format(price);
+  }
   const symbolAfter =
     currency === "PLN" ||
-    (currency === "EUR" &&
-      locale !== undefined &&
-      /^(de|fr|it|es|sk)-/.test(locale));
+    (currency === "EUR" && /^(de|fr|it|es|sk)-/.test(locale));
   return symbolAfter
     ? `${price} ${currencySymbol(currency)}`
     : `${currencySymbol(currency)}${price}`;

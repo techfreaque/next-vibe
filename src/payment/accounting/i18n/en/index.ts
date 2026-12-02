@@ -13,6 +13,7 @@ export const translations = {
   currencyEur: "EUR",
   currencyUsd: "USD",
   currencyPln: "PLN",
+  currencyGbp: "GBP",
   provider: "Provider",
   merchant: "Verified merchant identity",
   offer: "Provider offer or price ID",

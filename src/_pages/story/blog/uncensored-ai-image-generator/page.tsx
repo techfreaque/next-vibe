@@ -28,11 +28,7 @@ import {
   type ContentLevelValue,
   ModelSelectionType,
 } from "next-vibe/agent/skills/enum";
-import type {
-  CountryLanguage,
-  Currencies,
-} from "next-vibe/core/i18n/core/config";
-import { getCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -60,12 +56,15 @@ import { formatNumber, tierName } from "@/_pages/models/_shared/model-format";
 import { listMediaFacts } from "@/_pages/models/_shared/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
 import {
-  CREDIT_VALUE_USD,
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
   STANDARD_MARKUP_PERCENTAGE,
 } from "@/products/constants";
+import {
+  formatCreditUnitPrice,
+  getCreditUnitPrice,
+} from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
 
 import {
@@ -226,16 +225,11 @@ const TIER_RANK: Record<typeof ContentLevelValue, number> = {
   [ContentLevel.MAINSTREAM]: 2,
 };
 
-/** Same rule as the model pages: 1 credit = 0.01 EUR in DE, else 0.01 USD. */
-function creditCurrency(locale: CountryLanguage): Currencies {
-  return getCountryFromLocale(locale) === "DE" ? "EUR" : "USD";
-}
-
 function buildRows(
   locale: CountryLanguage,
   availability: AgentEnvAvailability,
 ): ImageModelRow[] {
-  const currency = creditCurrency(locale);
+  const { amount: creditPrice, currency } = getCreditUnitPrice(locale);
   return listMediaFacts(availability)
     .filter((facts) => facts.type === "image" && !facts.isLegacy)
     .flatMap((facts) => {
@@ -267,8 +261,8 @@ function buildRows(
           content: facts.content,
           edits: facts.inputs.includes("image"),
           credits,
-          price: formatCurrency(credits * CREDIT_VALUE_USD, currency, locale),
-          perUnit: Math.floor(1 / (credits * CREDIT_VALUE_USD)),
+          price: formatCurrency(credits * creditPrice, currency, locale),
+          perUnit: Math.floor(1 / (credits * creditPrice)),
         },
       ];
     })
@@ -296,7 +290,7 @@ export async function tanstackLoader({
     locale,
     rows,
     labCount: new Set(rows.map((r) => r.lab)).size,
-    unit: formatCurrency(1, creditCurrency(locale), locale),
+    unit: formatCurrency(1, pack.currency, locale),
     defaultModelName:
       listMediaFacts(availability).find(
         (facts) => facts.type === "image" && facts.modelId === defaultId,
@@ -407,11 +401,7 @@ export function TanstackPage({
         : 0,
     ),
     markup: Math.round(STANDARD_MARKUP_PERCENTAGE * 100),
-    creditValue: formatCurrency(
-      CREDIT_VALUE_USD,
-      creditCurrency(locale),
-      locale,
-    ),
+    creditValue: formatCreditUnitPrice(locale),
     defaultModel: defaultModelName,
     guestCredits: FREE_CREDIT_ALLOWANCE.guest,
     freeCredits: FREE_CREDIT_SIGNED_IN_TOTAL,

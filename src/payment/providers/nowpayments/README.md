@@ -16,7 +16,7 @@ NOWPayments is a crypto payment gateway that supports Bitcoin, Ethereum, and 150
 - **Subscription Management**: Create, retrieve, cancel, and list subscriptions
 - **Webhook Verification**: Secure HMAC-SHA512 signature verification
 - **Payment Status Tracking**: Real-time payment status updates via IPN webhooks
-- **Multi-Currency Support**: Accepts payments in USD, EUR, PLN
+- **Multi-Currency Support**: Accepts payments in USD, EUR, PLN and GBP
 - **Email-Based Subscriptions**: Customers receive payment links via email
 - **Constant-Time Signature Comparison**: Prevents timing attacks
 - **Error Handling**: Comprehensive error handling with i18n support

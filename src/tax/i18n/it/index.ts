@@ -412,7 +412,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Valuta aziendale",
       description: "Per impostazione predefinita si usa la valuta aziendale.",
     },
-    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD" },
+    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD", GBP: "GBP" },
     companyId: {
       label: "Società",
       description: "Società di generare il rapporto fiscale per",

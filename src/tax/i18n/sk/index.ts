@@ -395,7 +395,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Mena spoločnosti",
       description: "Predvolene sa použije mena spoločnosti.",
     },
-    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD" },
+    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD", GBP: "GBP" },
     companyId: {
       label: "Firma",
       description:

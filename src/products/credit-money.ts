@@ -4,7 +4,10 @@
  * price), so "≈ $0.03" in the model selector matches the checkout page.
  */
 
-import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import type {
+  CountryLanguage,
+  Currencies,
+} from "next-vibe/core/i18n/core/config";
 import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 
 import { FREE_CREDIT_SIGNED_IN_TOTAL } from "./constants";
@@ -13,7 +16,7 @@ import { ProductIds, productsRepository } from "./repository-client";
 /** Price of a single credit in the locale's checkout currency. */
 export function getCreditUnitPrice(locale: CountryLanguage): {
   amount: number;
-  currency: string;
+  currency: Currencies;
 } {
   const pack = productsRepository.getProduct(
     ProductIds.CREDIT_PACK,

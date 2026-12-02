@@ -40,7 +40,7 @@ import type {
   CountryLanguage,
   Currencies,
 } from "next-vibe/core/i18n/core/config";
-import { getCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -73,12 +73,15 @@ import {
 } from "@/_pages/models/_shared/model-media-facts";
 import { configScopedTranslation } from "@/env/i18n";
 import {
-  CREDIT_VALUE_USD,
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
   STANDARD_MARKUP_PERCENTAGE,
 } from "@/products/constants";
+import {
+  formatCreditUnitPrice,
+  getCreditUnitPrice,
+} from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
 
 import {
@@ -218,11 +221,6 @@ function charged(providerCredits: number): number {
   return providerCredits * (1 + STANDARD_MARKUP_PERCENTAGE);
 }
 
-/** Same rule as the model pages: 1 credit = 0.01 EUR in DE, else 0.01 USD. */
-function creditCurrency(locale: CountryLanguage): Currencies {
-  return getCountryFromLocale(locale) === "DE" ? "EUR" : "USD";
-}
-
 /** Currency with enough decimals for sub-cent amounts (0.0021 instead of 0.00). */
 function formatSmallCurrency(
   amount: number,
@@ -232,7 +230,7 @@ function formatSmallCurrency(
   if (amount >= 0.1) {
     return formatCurrency(amount, currency, locale);
   }
-  return new Intl.NumberFormat(locale, {
+  return new Intl.NumberFormat(toIntlLocale(locale), {
     style: "currency",
     currency,
     minimumFractionDigits: 2,
@@ -260,7 +258,7 @@ function facts(
 function buildMusicRow(
   id: MusicGenModelId,
   locale: CountryLanguage,
-  currency: Currencies,
+  unitPrice: ReturnType<typeof getCreditUnitPrice>,
   availability: AgentEnvAvailability,
 ): MusicModelRow | null {
   const fact = facts("audio", id, availability);
@@ -289,14 +287,18 @@ function buildMusicRow(
     tier: tierOf(musicGenModelDefinitions[id].content),
     lengths,
     clipCredits,
-    clipPrice: formatCurrency(clipCredits * CREDIT_VALUE_USD, currency, locale),
+    clipPrice: formatCurrency(
+      clipCredits * unitPrice.amount,
+      unitPrice.currency,
+      locale,
+    ),
   };
 }
 
 function buildVoiceRow(
   id: TtsModelId,
   locale: CountryLanguage,
-  currency: Currencies,
+  unitPrice: ReturnType<typeof getCreditUnitPrice>,
   availability: AgentEnvAvailability,
 ): VoiceRow | null {
   const fact = facts("tts", id, availability);
@@ -317,8 +319,8 @@ function buildVoiceRow(
     style: isVoiceStyle(style) ? style : null,
     creditsPer1k: perChar * 1000,
     minutePrice: formatSmallCurrency(
-      perChar * SPOKEN_CHARS_PER_MINUTE * CREDIT_VALUE_USD,
-      currency,
+      perChar * SPOKEN_CHARS_PER_MINUTE * unitPrice.amount,
+      unitPrice.currency,
       locale,
     ),
   };
@@ -327,7 +329,7 @@ function buildVoiceRow(
 function buildSttRow(
   id: SttModelId,
   locale: CountryLanguage,
-  currency: Currencies,
+  unitPrice: ReturnType<typeof getCreditUnitPrice>,
   availability: AgentEnvAvailability,
 ): SttRow | null {
   const fact = facts("stt", id, availability);
@@ -346,8 +348,8 @@ function buildSttRow(
     tier: tierOf(def.content),
     creditsPerMinute: perSecond * 60,
     hourPrice: formatSmallCurrency(
-      perSecond * 3600 * CREDIT_VALUE_USD,
-      currency,
+      perSecond * 3600 * unitPrice.amount,
+      unitPrice.currency,
       locale,
     ),
   };
@@ -357,26 +359,26 @@ export async function tanstackLoader({
   params,
 }: Props): Promise<AudioPostPageData> {
   const { locale } = await params;
-  const currency = creditCurrency(locale);
+  const unitPrice = getCreditUnitPrice(locale);
   const availability = await getEnvAvailability();
   const products = productsRepository.getProducts(locale);
   const subscription = products[ProductIds.SUBSCRIPTION];
   const pack = products[ProductIds.CREDIT_PACK];
   const music = Object.values(MusicGenModelId)
     .flatMap((id) => {
-      const row = buildMusicRow(id, locale, currency, availability);
+      const row = buildMusicRow(id, locale, unitPrice, availability);
       return row ? [row] : [];
     })
     .toSorted((a, b) => a.clipCredits - b.clipCredits);
   const voices = Object.values(TtsModelId)
     .flatMap((id) => {
-      const row = buildVoiceRow(id, locale, currency, availability);
+      const row = buildVoiceRow(id, locale, unitPrice, availability);
       return row ? [row] : [];
     })
     .toSorted((a, b) => a.creditsPer1k - b.creditsPer1k);
   const stt = Object.values(SttModelId)
     .flatMap((id) => {
-      const row = buildSttRow(id, locale, currency, availability);
+      const row = buildSttRow(id, locale, unitPrice, availability);
       return row ? [row] : [];
     })
     .toSorted((a, b) => a.creditsPerMinute - b.creditsPerMinute);
@@ -618,9 +620,9 @@ export function TanstackPage({
   const back = { href: `/${locale}/story/blog`, label: t("hero.backToBlog") };
   const num = (value: number): string => formatNumber(value, locale);
   const fine = (value: number): string =>
-    new Intl.NumberFormat(locale, { maximumSignificantDigits: 2 }).format(
-      value,
-    );
+    new Intl.NumberFormat(toIntlLocale(locale), {
+      maximumSignificantDigits: 2,
+    }).format(value);
 
   const musicById = new Map(music.map((row) => [row.id, row]));
   const voiceById = new Map(voices.map((row) => [row.id, row]));
@@ -661,11 +663,7 @@ export function TanstackPage({
     labCount,
     uncensoredVoiceCount,
     markup: Math.round(STANDARD_MARKUP_PERCENTAGE * 100),
-    creditValue: formatCurrency(
-      CREDIT_VALUE_USD,
-      creditCurrency(locale),
-      locale,
-    ),
+    creditValue: formatCreditUnitPrice(locale),
     defaultMusic: defaultMusicName,
     defaultVoice: defaultVoiceName,
     defaultStt: defaultSttName,

@@ -232,6 +232,7 @@ describe("minorToUsd", () => {
   it("converts cents and applies the FX rate", () => {
     expect(minorToUsd(1000, "usd")).toBe(10);
     expect(minorToUsd(1000, "EUR")).toBe(10.8);
+    expect(minorToUsd(800, "GBP")).toBe(10.48);
   });
   it("returns null for a currency without a rate", () => {
     expect(minorToUsd(1000, "xyz")).toBeNull();

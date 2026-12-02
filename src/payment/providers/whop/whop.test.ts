@@ -9,9 +9,9 @@
 import { describe, expect, it } from "vitest";
 
 import { PROVIDER_SUBSCRIPTION_STATE_EVENT, mapWhopWebhook, whopEnvelopeSchema, whopRelatedLookups } from "./events";
-import { ProductIds } from "../../../products/repository-client";
+import { ProductIds, productsRepository } from "../../../products/repository-client";
 import { whopMoneyToMinor } from "./api";
-import { allWhopVariantSpecs, whopVariantKey } from "./catalog";
+import { allWhopVariantSpecs, whopVariantKey, whopVariantSpec } from "./catalog";
 import { whopRedirectUrl } from "./repository";
 import {
   decodeWhopSignatureHeaders,
@@ -435,6 +435,30 @@ describe("Whop helpers", () => {
     expect(keys).toContain("ub_subscription_year_eur_8800");
     expect(keys).toContain("ub_subscription_ultra_month_pln_75000");
     expect(keys).toContain("ub_credit_pack_one_time_usd_500");
+    expect(keys.filter((key) => key.includes("_gbp_"))).toHaveLength(9);
+    expect(keys).toContain("ub_subscription_year_gbp_8800");
+    expect(keys).toContain("ub_subscription_ultra_month_gbp_20000");
+    expect(keys).toContain("ub_credit_pack_one_time_gbp_500");
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("uses the British checkout amount and a separate GBP variant key", () => {
+    const starter = productsRepository.getProduct(
+      ProductIds.SUBSCRIPTION,
+      "en-GB",
+      "month",
+    );
+    expect(
+      whopVariantSpec({
+        productId: starter.id,
+        interval: "month",
+        price: starter.price,
+        currency: starter.currency,
+      }),
+    ).toMatchObject({
+      key: "ub_subscription_month_gbp_800",
+      amount: 8,
+      currency: "gbp",
+    });
   });
 });

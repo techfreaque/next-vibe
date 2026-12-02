@@ -106,6 +106,7 @@ export const translations: typeof enTranslations = {
     usd: "US-Dollar (USD)",
     eur: "Euro (EUR)",
     pln: "Polnischer Zloty (PLN)",
+    gbp: "Britisches Pfund (GBP)",
   },
   description: {
     label: "Beschreibung",

@@ -340,7 +340,26 @@ export async function ensureWhopVariant(
       currency: spec.currency,
       amount: spec.amount,
     };
-    const existing = state.variants.get(spec.key);
+    const fixedCurrency = spec.currency === "gbp";
+    let existing = state.variants.get(spec.key);
+    if (
+      existing &&
+      options.create &&
+      fixedCurrency &&
+      existing.adaptive_pricing_enabled !== false
+    ) {
+      const updated = await whopRequest({
+        method: "PATCH",
+        path: `/variants/${existing.id}`,
+        schema: whopVariantSchema,
+        body: { adaptive_pricing_enabled: false },
+      });
+      if (!updated.ok) {
+        return updated;
+      }
+      existing = updated.data;
+      state.variants.set(spec.key, existing);
+    }
     if (existing) {
       return {
         ok: true,
@@ -384,6 +403,8 @@ export async function ensureWhopVariant(
             }
           : { initial_price: spec.amount }),
         currency: spec.currency,
+        // The shop already selected the billing currency for UK visitors.
+        ...(fixedCurrency ? { adaptive_pricing_enabled: false } : {}),
         visibility: WHOP_VARIANT_VISIBILITY,
         unlimited_stock: true,
         metadata: { ubKey: spec.key, ubProductId: spec.productId },

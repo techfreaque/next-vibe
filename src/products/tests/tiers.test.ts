@@ -27,7 +27,7 @@ describe("subscription tiers", () => {
     expect(getTierCredits(ProductIds.SUBSCRIPTION_ULTRA)).toBe(22000);
   });
 
-  test("monthly prices: same number in USD and EUR, PLN x3.75", () => {
+  test("monthly prices: same number in USD, EUR and GBP, PLN x3.75", () => {
     const expected: Record<string, [number, number]> = {
       [ProductIds.SUBSCRIPTION]: [8, 30],
       [ProductIds.SUBSCRIPTION_PLUS]: [20, 75],
@@ -37,10 +37,16 @@ describe("subscription tiers", () => {
     for (const id of SUBSCRIPTION_TIER_PRODUCT_IDS) {
       const [usd, pln] = expected[id];
       const us = productsRepository.getProduct(id, "en-US", "month");
+      const gb = productsRepository.getProduct(id, "en-GB", "month");
       const de = productsRepository.getProduct(id, "de-DE", "month");
       const fr = productsRepository.getProduct(id, "fr-FR", "month");
       const pl = productsRepository.getProduct(id, "pl-PL", "month");
       expect([us.price, us.currency]).toEqual([usd, "USD"]);
+      expect([gb.price, gb.currency, gb.credits]).toEqual([
+        usd,
+        "GBP",
+        us.credits,
+      ]);
       expect([de.price, de.currency]).toEqual([usd, "EUR"]);
       expect([fr.price, fr.currency]).toEqual([usd, "EUR"]);
       expect([pl.price, pl.currency]).toEqual([pln, "PLN"]);
@@ -69,6 +75,10 @@ describe("subscription tiers", () => {
       const [usd, pln] = expected[id];
       expect(defs[id].allowedIntervals).toEqual(["month", "year"]);
       expect(productsRepository.getProduct(id, "en-US", "year").price).toBe(usd);
+      expect(productsRepository.getProduct(id, "en-GB", "year")).toMatchObject({
+        price: usd,
+        currency: "GBP",
+      });
       expect(productsRepository.getProduct(id, "de-DE", "year").price).toBe(usd);
       expect(productsRepository.getProduct(id, "pl-PL", "year").price).toBe(pln);
       const monthly = productsRepository.getProduct(id, "en-US", "month").price;
@@ -90,6 +100,19 @@ describe("subscription tiers", () => {
     expect(tiers[3].creditsLabel).toBe("22,000");
     expect(tiers[0].yearlyPriceLabel).toBe("$88");
     expect(tiers[1].yearlyPriceLabel).toBe("$220");
+    const britishTiers = getSubscriptionTiers("en-GB");
+    expect(britishTiers.map((tier) => tier.priceLabel)).toEqual([
+      "£8",
+      "£20",
+      "£100",
+      "£200",
+    ]);
+    expect(britishTiers.map((tier) => tier.yearlyPriceLabel)).toEqual([
+      "£88",
+      "£220",
+      "£1,100",
+      "£2,200",
+    ]);
     expect(getSubscriptionTiers("pl-PL")[2].priceLabel).toBe("375 zł");
     expect(getSubscriptionTiers("fr-FR")[1].priceLabel).toBe("20 €");
   });

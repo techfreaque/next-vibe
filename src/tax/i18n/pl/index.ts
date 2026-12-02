@@ -392,7 +392,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Waluta firmy",
       description: "Domyślnie używamy waluty firmy.",
     },
-    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD" },
+    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD", GBP: "GBP" },
     companyId: {
       label: "Firma",
       description: "Firma, dla której ma zostać wygenerowany raport",

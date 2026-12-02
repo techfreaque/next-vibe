@@ -103,6 +103,7 @@ export const translations = {
     usd: "US Dollar (USD)",
     eur: "Euro (EUR)",
     pln: "Polish Zloty (PLN)",
+    gbp: "British Pound (GBP)",
   },
   description: {
     label: "Description",

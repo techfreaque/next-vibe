@@ -70,6 +70,20 @@ describe("locale redirect mapping", () => {
     expect(target("/story", { "cf-ipcountry": "MX" })).toBe("/es-MX/story");
   });
 
+  it("keeps the British locale and selects it for UK visitors", () => {
+    expect(target("/en-GB/pricing")).toBe("(none)");
+    expect(target("/pricing", { "cf-ipcountry": "GB" })).toBe("/en-GB/pricing");
+    expect(
+      target("/pricing", {
+        "accept-language": "en-US,en;q=0.9",
+        "x-vercel-ip-country": "GB",
+      }),
+    ).toBe("/en-GB/pricing");
+    expect(
+      target("/pricing", { "cf-ipcountry": "GB", cookie: "locale=en-US" }),
+    ).toBe("/en-US/pricing");
+  });
+
   it("negotiates Slovak from the URL, browser, cookie, or country", () => {
     expect(target("/sk-SK/story")).toBe("(none)");
     expect(target("/sk-sk/story")).toBe("/sk-SK/story");
@@ -215,6 +229,7 @@ describe("middleware locale redirect", () => {
       ["/en-US/story/compare", 308, "/en-GLOBAL/story/compare/uncensored-ai-platforms"],
       ["/de-DE/story/compare/", 308, "/de-DE/story/compare/uncensored-ai-platforms"],
       ["/en-US/pricing", 308, "/en-GLOBAL/subscription/overview"],
+      ["/en-GB/pricing", 308, "/en-GB/subscription/overview"],
       ["/de-US/subscription", 308, "/de-DE/subscription/overview"],
       ["/en-US/login?next=x", 308, "/en-US/user/login?next=x"],
       ["/login", 307, "/en-GLOBAL/user/login"],

@@ -150,6 +150,16 @@ describe("llms.txt", () => {
     expect(text).not.toContain("/llms-full.txt");
   });
 
+  it("publishes GBP prices for the British locale", async () => {
+    const locale = resolveLlmsLocale("en-gb");
+    expect(locale).toBe("en-GB");
+    const text = await buildLlmsTxt(locale, "short");
+    expect(text).toContain("Starter £8");
+    expect(text).toContain("£200");
+    expect(text).toContain("£5");
+    expect(text).toContain("£0.01");
+  });
+
   it("only accepts site locales from ?locale=", () => {
     expect(resolveLlmsLocale("de-DE")).toBe("de-DE");
     expect(resolveLlmsLocale("es-MX")).toBe("es-ES");

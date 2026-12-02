@@ -19,7 +19,7 @@ import type { CountryLanguage } from "./config";
  * the hreflang cluster: it really differs (lakh/crore digit grouping in every
  * price, credit and context number, India defaults, sibling of hi-IN), and
  * hreflang lets Google serve it to Indian searchers while en-GLOBAL keeps the
- * rest of the English signals.
+ * rest of the English signals. en-GB has its own GBP pricing.
  */
 export const SEO_LOCALES: readonly CountryLanguage[] = [
   "de-DE",
@@ -29,6 +29,7 @@ export const SEO_LOCALES: readonly CountryLanguage[] = [
   "es-ES",
   "sk-SK",
   "en-GLOBAL",
+  "en-GB",
   "en-IN",
   "hi-IN",
 ];

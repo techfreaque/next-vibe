@@ -1,12 +1,21 @@
 import { createHmac } from "node:crypto";
 
-import { expect, it, mock } from "bun:test";
+import { expect, it, mock, spyOn } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
+
+import { ProductIds } from "../../../products/repository-client";
+import type { CheckoutSessionParams } from "../types";
+
+const recordCheckout = mock();
+void mock.module("../../checkout/transaction", () => ({
+  ensureCheckoutTransaction: recordCheckout,
+}));
 
 const ipnSecret = "test-ipn-secret";
 void mock.module("../../env", () => ({
   paymentEnv: {
     NOWPAYMENTS_API_KEY: "test-api-key",
+    NOWPAYMENTS_FIAT_ENABLED: "true",
     NOWPAYMENTS_API_URL: "https://example.test",
     NOWPAYMENTS_IPN_SECRET: ipnSecret,
   },
@@ -23,6 +32,81 @@ void mock.module("next-vibe/database", () => ({
 
 const locale = "en-GLOBAL";
 const logger = createEndpointLogger(false, locale);
+
+it("creates GBP invoices for the selected plan or pack quantity", async () => {
+  const { NOWPaymentsProvider } = await import("./repository");
+  const fetchInvoice = spyOn(globalThis, "fetch").mockImplementation(
+    Object.assign(
+      async () =>
+        Response.json({
+          id: "gbp_fixture",
+          invoice_url: "https://example.test/gbp",
+        }),
+      { preconnect: globalThis.fetch.preconnect },
+    ),
+  );
+  const provider = new NOWPaymentsProvider();
+  const common = {
+    userId: "user-fixture",
+    country: "GB",
+    locale: "en-GB",
+    successUrl: "https://example.test/success",
+    cancelUrl: "https://example.test/cancel",
+  } satisfies Omit<CheckoutSessionParams, "productId" | "interval" | "metadata">;
+  try {
+    const monthly = await provider.createCheckoutSession(
+      {
+        ...common,
+        productId: ProductIds.SUBSCRIPTION,
+        interval: "month",
+        metadata: {},
+      },
+      common.userId,
+      logger,
+      "",
+      common.locale,
+    );
+    expect(monthly.success).toBe(true);
+    const packs = await provider.createCheckoutSession(
+      {
+        ...common,
+        productId: ProductIds.CREDIT_PACK,
+        interval: "one_time",
+        metadata: { quantity: "3" },
+      },
+      common.userId,
+      logger,
+      "",
+      common.locale,
+    );
+    expect(packs.success).toBe(true);
+    expect(
+      fetchInvoice.mock.calls.map(([url, init]) => [
+        url,
+        typeof init?.body === "string" ? JSON.parse(init.body) : null,
+      ]),
+    ).toMatchObject([
+      [
+        "https://example.test/invoice",
+        { price_amount: 8, price_currency: "gbp" },
+      ],
+      [
+        "https://example.test/invoice",
+        {
+          price_amount: 15,
+          price_currency: "gbp",
+          order_description: "credit_pack - 1500 credits",
+        },
+      ],
+    ]);
+    expect(recordCheckout.mock.calls).toMatchObject([
+      [{ amount: "8.00", currency: "GBP" }],
+      [{ amount: "15.00", currency: "GBP" }],
+    ]);
+  } finally {
+    fetchInvoice.mockRestore();
+  }
+});
 
 it("reports the rejected signature shape without recording the signature or payload", async () => {
   const { NOWPaymentsProvider } = await import("./repository");

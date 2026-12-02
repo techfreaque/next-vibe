@@ -52,6 +52,7 @@ describe("seo-locales", () => {
         "es",
         "sk-SK",
         "sk",
+        "en-GB",
         "en-IN",
         "hi-IN",
         "hi",
@@ -63,6 +64,7 @@ describe("seo-locales", () => {
     expect(alternates["de"]).toBe("https://example.com/de-DE/models");
     expect(alternates["es"]).toBe("https://example.com/es-ES/models");
     expect(alternates["sk"]).toBe("https://example.com/sk-SK/models");
+    expect(alternates["en-GB"]).toBe("https://example.com/en-GB/models");
     expect(alternates["en-IN"]).toBe("https://example.com/en-IN/models");
     expect(alternates["hi-IN"]).toBe("https://example.com/hi-IN/models");
     expect(alternates["hi"]).toBe("https://example.com/hi-IN/models");

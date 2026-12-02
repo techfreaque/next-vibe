@@ -719,7 +719,7 @@ export const translations: typeof enTranslations = {
     },
   },
   receivablesAging: {
-    currencies: { EUR: "EUR", USD: "USD", PLN: "PLN" },
+    currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" },
     widget: {
       asOf: "एजिंग की तारीख",
       noData: "इस करेंसी में कोई बकाया इनवॉइस नहीं।",

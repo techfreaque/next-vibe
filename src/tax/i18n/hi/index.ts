@@ -389,7 +389,7 @@ export const translations: typeof enTranslations = {
       placeholder: "कंपनी की करेंसी",
       description: "डिफ़ॉल्ट रूप से कंपनी की करेंसी।",
     },
-    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD" },
+    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD", GBP: "GBP" },
     companyId: {
       label: "कंपनी",
       description: "जिस कंपनी की टैक्स रिपोर्ट बनानी है",

@@ -15,6 +15,7 @@ export const translations: typeof enTranslations = {
   currencyEur: "EUR",
   currencyUsd: "USD",
   currencyPln: "PLN",
+  currencyGbp: "GBP",
   provider: "Operator",
   merchant: "Zweryfikowany identyfikator sprzedawcy",
   offer: "Identyfikator oferty lub ceny",

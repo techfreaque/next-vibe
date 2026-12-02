@@ -373,7 +373,7 @@ export const graphSeeds: GraphSeedEntry[] = [
     slug: "revenue-payments",
     name: "Revenue & Payments",
     description:
-      "Money collected in approx. USD (EUR and PLN at static rates, admin accounts excluded): total with 7-day trend, split by credit packs vs new subscriptions vs renewals and by Stripe vs NOWPayments. Below: new paying customers, checkouts started/paid/abandoned, and the 7-day share of checkouts that got paid. Alerts when no payment came in for 7 days.",
+      "Money collected in approx. USD (foreign currencies converted at static rates, admin accounts excluded): total with 7-day trend, split by credit packs vs new subscriptions vs renewals and by Stripe vs NOWPayments. Below: new paying customers, checkouts started/paid/abandoned, and the 7-day share of checkouts that got paid. Alerts when no payment came in for 7 days.",
     config: revenuePaymentsConfig,
   },
   {

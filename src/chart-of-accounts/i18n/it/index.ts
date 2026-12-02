@@ -764,7 +764,7 @@ export const translations: typeof enTranslations = {
     },
   },
   receivablesAging: {
-    currencies: { EUR: "EUR", USD: "USD", PLN: "PLN" },
+    currencies: { EUR: "EUR", USD: "USD", PLN: "PLN", GBP: "GBP" },
     widget: {
       asOf: "Data di riferimento",
       noData: "Nessuna fattura da incassare in questa valuta.",

@@ -413,7 +413,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Unternehmenswährung",
       description: "Standardmäßig gilt die Unternehmenswährung.",
     },
-    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD" },
+    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD", GBP: "GBP" },
     companyId: {
       label: "Unternehmen",
       description: "Unternehmen, für das der Bericht erstellt wird",

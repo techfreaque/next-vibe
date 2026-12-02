@@ -405,7 +405,7 @@ export const translations: typeof enTranslations = {
       placeholder: "Devise de l’entreprise",
       description: "La devise de l’entreprise est utilisée par défaut.",
     },
-    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD" },
+    currencies: { EUR: "EUR", PLN: "PLN", USD: "USD", GBP: "GBP" },
     companyId: {
       label: "Entreprise",
       description: "Entreprise pour laquelle générer le rapport fiscal",

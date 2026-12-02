@@ -19,6 +19,7 @@ export const translations: typeof enTranslations = {
       EUR: "EUR",
       USD: "USD",
       PLN: "PLN",
+      GBP: "GBP",
     },
   },
   agingDate: {

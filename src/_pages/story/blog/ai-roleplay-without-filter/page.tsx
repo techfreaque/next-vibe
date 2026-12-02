@@ -21,11 +21,7 @@ import {
   type ContentLevelValue,
   ModelSelectionType,
 } from "next-vibe/agent/skills/enum";
-import type {
-  CountryLanguage,
-  Currencies,
-} from "next-vibe/core/i18n/core/config";
-import { getCountryFromLocale } from "next-vibe/core/i18n/core/language-utils";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { formatCurrency } from "next-vibe/core/i18n/core/localization-utils";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
 import { Div } from "next-vibe/ui/components/div";
@@ -58,11 +54,14 @@ import {
 import { formatNumber, tierName } from "@/_pages/models/_shared/model-format";
 import { configScopedTranslation } from "@/env/i18n";
 import {
-  CREDIT_VALUE_USD,
   FREE_CREDIT_ALLOWANCE,
   FREE_CREDIT_MAX_TOTAL,
   FREE_CREDIT_SIGNED_IN_TOTAL,
 } from "@/products/constants";
+import {
+  formatCreditUnitPrice,
+  getCreditUnitPrice,
+} from "@/products/credit-money";
 import { ProductIds, productsRepository } from "@/products/platform-products";
 
 import {
@@ -190,11 +189,6 @@ export interface RoleplayPostPageData {
   packCredits: number;
 }
 
-/** Same rule as the model pages: 1 credit = 0.01 EUR in DE, else 0.01 USD. */
-function creditCurrency(locale: CountryLanguage): Currencies {
-  return getCountryFromLocale(locale) === "DE" ? "EUR" : "USD";
-}
-
 function isVariantKey(id: string): id is VariantKey {
   return id === "creative" || id === "deep" || id === "uncensored";
 }
@@ -203,7 +197,7 @@ export async function tanstackLoader({
   params,
 }: Props): Promise<RoleplayPostPageData> {
   const { locale } = await params;
-  const currency = creditCurrency(locale);
+  const { amount: creditPrice, currency } = getCreditUnitPrice(locale);
   const products = productsRepository.getProducts(locale);
   const subscription = products[ProductIds.SUBSCRIPTION];
   const pack = products[ProductIds.CREDIT_PACK];
@@ -225,13 +219,13 @@ export async function tanstackLoader({
         readsImages: facts.inputs.includes("image"),
         creditsPerMessage: facts.creditsPerMessage,
         messagePrice: formatCurrency(
-          facts.creditsPerMessage * CREDIT_VALUE_USD,
+          facts.creditsPerMessage * creditPrice,
           currency,
           locale,
         ),
         perUnit:
           facts.creditsPerMessage > 0
-            ? Math.floor(1 / CREDIT_VALUE_USD / facts.creditsPerMessage)
+            ? Math.floor(1 / creditPrice / facts.creditsPerMessage)
             : null,
       },
     ];
@@ -356,11 +350,7 @@ export function TanstackPage({
     modelCount: rows.length,
     uncensoredCount: uncensoredRows.length,
     unit,
-    creditValue: formatCurrency(
-      CREDIT_VALUE_USD,
-      creditCurrency(locale),
-      locale,
-    ),
+    creditValue: formatCreditUnitPrice(locale),
     cheapestName: cheapest?.name ?? "",
     cheapestCredits: num(cheapest?.creditsPerMessage ?? 0),
     cheapestPrice: cheapest?.messagePrice ?? "",

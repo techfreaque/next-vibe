@@ -100,6 +100,7 @@ const { POST } = createEndpoint({
           { value: "EUR", label: "currencyEur" },
           { value: "USD", label: "currencyUsd" },
           { value: "PLN", label: "currencyPln" },
+          { value: "GBP", label: "currencyGbp" },
         ],
       }),
       recognition: requestField(scopedTranslation, {
