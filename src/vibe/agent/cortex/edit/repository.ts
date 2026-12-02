@@ -41,6 +41,7 @@ import {
   parseFrontmatter,
 } from "../repository";
 import editDefinitions from "./definition";
+import { resolveEditReplacement } from "./edit-params";
 import { type CortexEditT, scopedTranslation } from "./i18n";
 
 /**
@@ -73,10 +74,10 @@ export class CortexEditRepository {
     locale,
     path: rawPath,
     find,
-    replace,
+    replace: replaceInput,
     startLine,
     endLine,
-    newContent,
+    newContent: newContentInput,
     logger,
     t,
     relayed = false,
@@ -110,6 +111,15 @@ export class CortexEditRepository {
     }>
   > {
     const path = normalizeToCanonicalPath(normalizePath(rawPath), locale);
+    const aliased = resolveEditReplacement({
+      find,
+      replace: replaceInput,
+      startLine,
+      endLine,
+      newContent: newContentInput,
+    });
+    const replace = aliased.replace;
+    const newContent = aliased.newContent;
 
     if (!isValidPath(path)) {
       return fail({
