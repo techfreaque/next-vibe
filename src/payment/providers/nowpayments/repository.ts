@@ -8,7 +8,7 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { coreEnv } from "next-vibe/core/env";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
@@ -27,7 +27,7 @@ import { z } from "zod";
 import { type Product, productsRepository } from "@/products/repository-client";
 
 import { ensureCheckoutTransaction } from "../../checkout/transaction";
-import { paymentInvoices } from "../../db";
+import { paymentInvoices, paymentTransactions } from "../../db";
 import {
   CheckoutMode,
   InvoiceStatus,
@@ -141,7 +141,6 @@ type NOWPaymentsWebhookPayload = z.infer<typeof webhookPayloadSchema>;
 
 export class NOWPaymentsProvider implements PaymentProvider {
   private static readonly webhookJson = z.json();
-
 
   name = PaymentProviderEnum.NOWPAYMENTS;
   private apiUrl: string;
@@ -382,6 +381,10 @@ export class NOWPaymentsProvider implements PaymentProvider {
     }
 
     const invoice: NOWPaymentsInvoiceResponse = await response.json();
+    const checkoutMetadata = {
+      ...params.metadata,
+      nowpaymentsOrderId: invoiceData.order_id,
+    };
 
     logger.debug("Created NOWPayments invoice - FULL RESPONSE");
 
@@ -396,7 +399,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
           status: InvoiceStatus.DRAFT,
           invoiceUrl: invoice.invoice_url,
           callbackToken,
-          metadata: params.metadata,
+          metadata: checkoutMetadata,
         });
 
         logger.debug("Stored invoice in database", {
@@ -422,7 +425,7 @@ export class NOWPaymentsProvider implements PaymentProvider {
         currency: product.currency,
         provider: PaymentProviderEnum.NOWPAYMENTS,
         mode: CheckoutMode.PAYMENT,
-        metadata: params.metadata,
+        metadata: checkoutMetadata,
       });
 
       logger.debug("Created payment transaction for NowPayments", {
@@ -480,7 +483,9 @@ export class NOWPaymentsProvider implements PaymentProvider {
         parsed === undefined
           ? null
           : createHmac("sha512", paymentEnv.NOWPAYMENTS_IPN_SECRET ?? "")
-              .update(JSON.stringify(NOWPaymentsProvider.sortWebhookJson(parsed)))
+              .update(
+                JSON.stringify(NOWPaymentsProvider.sortWebhookJson(parsed)),
+              )
               .digest();
       if (
         !signatureBytes ||
@@ -716,7 +721,9 @@ export class NOWPaymentsProvider implements PaymentProvider {
     body: string,
   ): z.output<typeof NOWPaymentsProvider.webhookJson> | undefined {
     try {
-      const parsed = NOWPaymentsProvider.webhookJson.safeParse(JSON.parse(body));
+      const parsed = NOWPaymentsProvider.webhookJson.safeParse(
+        JSON.parse(body),
+      );
       return parsed.success ? parsed.data : undefined;
     } catch {
       return undefined;
@@ -734,10 +741,12 @@ export class NOWPaymentsProvider implements PaymentProvider {
       return value;
     }
     return Object.fromEntries(
-      Object.keys(value).toSorted().map((key) => [
-        key,
-        NOWPaymentsProvider.sortWebhookJson(value[key] ?? null),
-      ]),
+      Object.keys(value)
+        .toSorted()
+        .map((key) => [
+          key,
+          NOWPaymentsProvider.sortWebhookJson(value[key] ?? null),
+        ]),
     );
   }
 
@@ -753,9 +762,22 @@ export class NOWPaymentsProvider implements PaymentProvider {
     logger: EndpointLogger,
   ): Promise<WebhookEvent> {
     const paymentId = payload.payment_id.toString();
-    const invoiceId = payload.invoice_id
+    let invoiceId = payload.invoice_id
       ? payload.invoice_id.toString()
       : fallbackInvoiceId;
+    if (!invoiceId) {
+      const [checkout] = await db
+        .select({ invoiceId: paymentTransactions.providerSessionId })
+        .from(paymentTransactions)
+        .where(
+          and(
+            eq(paymentTransactions.provider, PaymentProviderEnum.NOWPAYMENTS),
+            sql`${paymentTransactions.metadata}->>'nowpaymentsOrderId' = ${payload.order_id}`,
+          ),
+        )
+        .limit(1);
+      invoiceId = checkout?.invoiceId ?? undefined;
+    }
 
     logger.debug("NOWPayments webhook verified", {
       paymentId,

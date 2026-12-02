@@ -37,7 +37,8 @@ import { growthJourneys } from "@/leads/growth/db";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { paymentRefunds, paymentTransactions } from "@/payment/db";
-import { PaymentStatus, RefundStatus } from "@/payment/enum";
+import { PaymentProvider, PaymentStatus, RefundStatus } from "@/payment/enum";
+import { NOWPAYMENTS_REFUND_REVIEW_CODE } from "@/payment/providers/nowpayments/checkout-policy";
 import { canStartStripeRefund } from "@/payment/refund/eligibility";
 import { referralCodes, referralEarnings, userReferrals } from "@/referral/db";
 import { ReferralEarningStatus } from "@/referral/enum";
@@ -441,6 +442,7 @@ export class UserViewRepository {
         provider: paymentTransactions.provider,
         providerPaymentIntentId: paymentTransactions.providerPaymentIntentId,
         providerSessionId: paymentTransactions.providerSessionId,
+        failureCode: paymentTransactions.failureCode,
         mode: paymentTransactions.mode,
       })
       .from(paymentTransactions)
@@ -457,6 +459,11 @@ export class UserViewRepository {
       provider: r.provider,
       mode: r.mode,
       refundEligible: canStartStripeRefund(r),
+      cancelCryptoEligible:
+        r.provider === PaymentProvider.NOWPAYMENTS &&
+        r.status === PaymentStatus.PENDING &&
+        Boolean(r.providerSessionId),
+      cryptoRefundReview: r.failureCode === NOWPAYMENTS_REFUND_REVIEW_CODE,
     }));
   }
 

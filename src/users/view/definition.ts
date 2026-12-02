@@ -183,6 +183,8 @@ export const { GET } = createEndpoint({
             provider: z.string(),
             mode: z.string(),
             refundEligible: z.boolean().optional(),
+            cancelCryptoEligible: z.boolean().optional(),
+            cryptoRefundReview: z.boolean().optional(),
           }),
         ),
       }),

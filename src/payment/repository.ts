@@ -501,10 +501,17 @@ export class PaymentRepository {
         }
       }
 
+      const withheld =
+        provider === PaymentProvider.NOWPAYMENTS &&
+        (await (
+          await import("./providers/nowpayments/checkout-policy")
+        ).withholdNowPaymentsEvent(event, logger));
+
       let accountingEvidenceId: string | undefined;
       try {
         const { paymentAccountingEnv } = await import("./accounting/env");
         if (
+          !withheld &&
           paymentAccountingEnv.PAYMENT_ACCOUNTING_WEBHOOK_CAPTURE === "true"
         ) {
           const { captureVerifiedAccountingEvidence } =
@@ -562,7 +569,9 @@ export class PaymentRepository {
       // Provider already extracted the data object (e.g., Stripe's event.data.object)
       const eventData = event.data;
 
-      switch (event.type) {
+      switch (withheld ? "nowpayments.withheld" : event.type) {
+        case "nowpayments.withheld":
+          break;
         case "checkout.session.completed":
         case "checkout.session.async_payment_succeeded": {
           if (

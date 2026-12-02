@@ -15,6 +15,13 @@ import { UserPermissionRoleOptions } from "next-vibe/identity/roles/enum";
 import { isCliPlatform, Platform } from "next-vibe/platforms/platforms";
 import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "next-vibe/ui/components/dialog";
 import { Div } from "next-vibe/ui/components/div";
 import {
   DropdownMenu,
@@ -94,6 +101,7 @@ import {
   useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import { EndpointsPage } from "next-vibe/unified-ui/renderers/web/EndpointsPage";
@@ -103,6 +111,8 @@ import { Fragment, useCallback, useId, useMemo, useState } from "react";
 
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "@/payment/enum";
 import { scopedTranslation as paymentTranslation } from "@/payment/i18n";
+import cancelCryptoInvoice from "@/payment/providers/nowpayments/cancel-invoice/definition";
+import { scopedTranslation as cryptoCancelTranslation } from "@/payment/providers/nowpayments/cancel-invoice/i18n";
 import { BillingInterval } from "@/subscription/enum";
 import { scopedTranslation as subscriptionTranslation } from "@/subscription/i18n";
 
@@ -1240,8 +1250,50 @@ function BillingTab({
   const openRelated = useRelatedEntityNavigation();
   const isInteractive = useWidgetIsInteractive();
   const { t: tPayment } = paymentTranslation.scopedT(locale);
+  const { t: tCryptoCancel } = cryptoCancelTranslation.scopedT(locale);
+  const [cancelTransactionId, setCancelTransactionId] = useState<string | null>(
+    null,
+  );
+  const logger = useWidgetLogger();
+  const user = useWidgetUser();
+  const platform = useWidgetPlatform();
   return (
     <Div className="flex flex-col gap-4">
+      {cancelTransactionId !== null && (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) {
+              setCancelTransactionId(null);
+            }
+          }}
+        >
+          <DialogContent className="sm:max-w-lg">
+            <DialogHeader className="sr-only">
+              <DialogTitle>{tCryptoCancel("title")}</DialogTitle>
+              <DialogDescription>
+                {tCryptoCancel("description")}
+              </DialogDescription>
+            </DialogHeader>
+            <EndpointsPage
+              endpoint={cancelCryptoInvoice}
+              endpointOptions={{
+                create: {
+                  autoPrefillData: { transactionId: cancelTransactionId },
+                  formOptions: { persistForm: false },
+                  mutationOptions: {
+                    onSuccess: () => setCancelTransactionId(null),
+                  },
+                },
+              }}
+              logger={logger}
+              locale={locale}
+              user={user}
+              platform={platform}
+            />
+          </DialogContent>
+        </Dialog>
+      )}
       <MetricGrid columns={4}>
         <MetricCard
           label={t("kpi.paid")}
@@ -1321,6 +1373,11 @@ function BillingTab({
                       {payment.currency.toUpperCase() !== "USD" && (
                         <Span>{formatUsd(payment.amountUsd, locale)}</Span>
                       )}
+                      {payment.cryptoRefundReview && (
+                        <Span className="text-warning">
+                          {tCryptoCancel("refundReview")}
+                        </Span>
+                      )}
                       {isInteractive && (
                         <Div className="flex flex-wrap gap-2">
                           <Button
@@ -1374,6 +1431,17 @@ function BillingTab({
                               }
                             >
                               {t("billing.refund")}
+                            </Button>
+                          )}
+                          {payment.cancelCryptoEligible && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-auto min-h-9 whitespace-normal"
+                              onClick={() => setCancelTransactionId(payment.id)}
+                            >
+                              {tCryptoCancel("action")}
                             </Button>
                           )}
                         </Div>
