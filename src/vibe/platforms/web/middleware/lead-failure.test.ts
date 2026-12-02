@@ -311,6 +311,12 @@ it("throttles distinct API refusals at one address and still serves a second add
       (await middleware(apiRequestFromAddress("repeated"), options)).status,
     ).toBe(401);
   }
+  expect(warn.mock.calls[0]?.[1]).toMatchObject({
+    refusalGuardEvidence: { priorDistinctRoutes: 0, repeatedRoute: false },
+  });
+  expect(warn.mock.calls[1]?.[1]).toMatchObject({
+    refusalGuardEvidence: { priorDistinctRoutes: 1, repeatedRoute: true },
+  });
   for (let i = 0; i < 15; i++) {
     expect(
       (
@@ -348,6 +354,10 @@ it("throttles distinct API refusals at one address and still serves a second add
         "API caller temporarily rate limited after repeated refusals",
     ),
   ).toHaveLength(1);
+  expect(warn).toHaveBeenCalledWith(
+    "API caller temporarily rate limited after repeated refusals",
+    expect.objectContaining({ requestId, decisionScope: "local" }),
+  );
 });
 
 it("identifies a leadless attachment retrieval without logging the range", async () => {

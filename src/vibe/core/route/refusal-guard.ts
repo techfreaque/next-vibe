@@ -55,14 +55,17 @@ local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
 return {now, redis.call('ZRANGEBYSCORE', KEYS[1], '(' .. now, '+inf', 'WITHSCORES')}
 `;
 
-type Source = { expiresAt: number; routes: Set<string> };
-type GuardState = {
+interface Source {
+  expiresAt: number;
+  routes: Set<string>;
+}
+interface GuardState {
   sources: Map<string, Source>;
   blocked: Map<string, number>;
   refreshAfter: number;
   pendingRecords: number;
   redis?: Promise<Redis>;
-};
+}
 
 declare global {
   var __vibeHttpRefusalGuard: GuardState | undefined;
@@ -166,6 +169,22 @@ export function refusalGuardRetryAfter(ip: string | null): number {
   return Math.ceil(remaining / 1000);
 }
 
+/** Snapshot the local window before recording this refusal. */
+export function refusalGuardEvidence(
+  ip: string | null,
+  route: string,
+): { priorDistinctRoutes: number; repeatedRoute: boolean } | null {
+  if (!ip || route.length > 200) {
+    return null;
+  }
+  const source = globalThis.__vibeHttpRefusalGuard?.sources.get(ip);
+  const current = source && source.expiresAt > Date.now() ? source : undefined;
+  return {
+    priorDistinctRoutes: current?.routes.size ?? 0,
+    repeatedRoute: current?.routes.has(route) ?? false,
+  };
+}
+
 async function sharedBlock(
   guard: GuardState,
   ip: string,
@@ -207,6 +226,7 @@ export async function recordHttpRefusal(
   route: string,
   caller: HttpCaller,
   logger: EndpointLogger,
+  requestId?: string | null,
 ): Promise<void> {
   if (!ip || route.length > 200) {
     return;
@@ -246,6 +266,8 @@ export async function recordHttpRefusal(
     logger.warn("API caller temporarily rate limited after repeated refusals", {
       ...httpRefusalMetadata("refusal-rate-limit", caller, "source-ip"),
       route,
+      ...(requestId ? { requestId } : {}),
+      decisionScope: shared === null ? "local" : "shared",
       distinctRouteThreshold: ROUTE_LIMIT,
       windowSeconds: WINDOW_MS / 1000,
       retryAfterSeconds: BLOCK_MS / 1000,

@@ -23,6 +23,7 @@ import { canonicalSeoLocale } from "../../../core/i18n/core/seo-locales";
 import { matchesAppOrigin } from "../../../core/route/csrf";
 import {
   recordHttpRefusal,
+  refusalGuardEvidence,
   refusalGuardIp,
   refusalGuardResponse,
   refusalGuardRetryAfter,
@@ -528,6 +529,7 @@ export async function middleware(
         (browserAutomation !== null ||
           caller.userAgentFamily.startsWith("bot"));
       const safePath = sanitizeRoutePath(path);
+      const route = safePath.split("/").slice(3).join("/");
       logger.warn("API identity rejected in middleware", {
         ...httpRefusalMetadata(
           "middleware-identity",
@@ -557,6 +559,9 @@ export async function middleware(
         ),
         refererMatchesPublicApp,
         browserAutomation,
+        refusalGuardEvidence: isTelemetryEndpoint
+          ? null
+          : refusalGuardEvidence(guardIp, route),
         refusalDetail: {
           client: userAgentFamily(userAgent),
           fetchDestination:
@@ -583,8 +588,7 @@ export async function middleware(
         },
       });
       if (!isTelemetryEndpoint) {
-        const route = safePath.split("/").slice(3).join("/");
-        void recordHttpRefusal(guardIp, route, caller, logger);
+        void recordHttpRefusal(guardIp, route, caller, logger, requestId);
       }
       const origin = request.headers.get("origin") ?? "*";
       return NextResponseClass.json(
