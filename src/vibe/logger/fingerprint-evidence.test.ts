@@ -2,6 +2,58 @@ import { expect, it } from "bun:test";
 
 import { fingerprintFromEvidence } from "./fingerprint-evidence";
 
+it("keeps high-volume tool fingerprints stable across samples", () => {
+  const scraper = "Fetch URL error";
+  const local = { failureStage: "html-conversion", failureKind: "worker-failed" };
+  const first = fingerprintFromEvidence("error", null, scraper, [
+    { ...local, targetHost: "first.test", requestedPathTag: "1" },
+  ]);
+  expect(first).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, scraper, [
+      { ...local, targetHost: "second.test", requestedPathTag: "2" },
+    ]),
+  ).toBe(first);
+  expect(
+    fingerprintFromEvidence("error", null, scraper, [{ ...local, failureKind: "parser-failed" }]),
+  ).not.toBe(first);
+
+  const image = "[OpenRouter Image] API error";
+  const outage = fingerprintFromEvidence("error", null, image, [
+    { failureKind: "outage", status: 502, model: "first" },
+  ]);
+  expect(outage).toBeDefined();
+  expect(
+    fingerprintFromEvidence("error", null, image, [
+      {
+        failureKind: "outage",
+        status: 502,
+        providerErrorCode: 502,
+        model: "second",
+        providerJobId: "next",
+      },
+    ]),
+  ).toBe(outage);
+  expect(
+    fingerprintFromEvidence("error", null, image, [{ failureKind: "outage", status: 429 }]),
+  ).not.toBe(outage);
+
+  const args = "[AI Stream] Invalid model tool arguments";
+  const calls = { targetToolName: "cortex-edit", modelFamily: "glm" };
+  const edits = fingerprintFromEvidence("warn", null, args, [
+    { ...calls, issueKind: "missing-path", model: "glm-5.3" },
+  ]);
+  expect(edits).toBeDefined();
+  expect(
+    fingerprintFromEvidence("warn", null, args, [
+      { ...calls, issueKind: "bad-input", model: "glm-5.3-flash" },
+    ]),
+  ).toBe(edits);
+  expect(
+    fingerprintFromEvidence("warn", null, args, [{ ...calls, modelFamily: "minimax" }]),
+  ).not.toBe(edits);
+});
+
 it("groups loopback hub errors by signal and failure without splitting on connections", () => {
   const message = "[KeyedRemoteSignal] hub WS error";
   const legacy = {

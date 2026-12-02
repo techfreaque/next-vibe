@@ -15,6 +15,10 @@ const DOM_GUARD_PREFIX = "[client] [dom-guard] ";
 const CHAT_ERROR_BUBBLE = "[client] Chat: Error message bubble shown to user";
 const SKILL_LOOKUP_REFUSAL = "Skill lookup found no skill visible to this user";
 const SCRAPER_FAILURE = "Fetch URL error";
+const SCRAPER_SITE_REFUSAL = "[Fetch URL] Site returned a refusal";
+const OPENROUTER_IMAGE_FAILURE = "[OpenRouter Image] API error";
+const OPENROUTER_IMAGE_REFUSAL = "[OpenRouter Image] Request refused";
+const INVALID_MODEL_TOOL_ARGS = "[AI Stream] Invalid model tool arguments";
 const SCRAPER_RECOVERIES = new Set([
   "Fetch URL recovered via scraper request mode",
   "Fetch URL recovered via scraper browser mode",
@@ -90,6 +94,24 @@ function getEvidence(
     metadata.filter(isEvidenceRecord).flatMap((entry) => Object.entries(entry)),
   );
   const field = (key: string): EvidenceValue => evidenceValue(fields.get(key));
+
+  if (message === INVALID_MODEL_TOOL_ARGS) {
+    const tool = field("targetToolName") ?? field("toolName");
+    const family = field("modelFamily");
+    return typeof tool === "string" && typeof family === "string" ? [tool, family] : undefined;
+  }
+
+  if (message === OPENROUTER_IMAGE_FAILURE || message === OPENROUTER_IMAGE_REFUSAL) {
+    return [field("failureKind"), field("providerErrorCode") ?? field("status")];
+  }
+
+  if (message === SCRAPER_FAILURE || message === SCRAPER_SITE_REFUSAL) {
+    const stage = field("failureStage");
+    const kind = field("failureKind");
+    if (typeof stage === "string" && typeof kind === "string") {
+      return [stage, kind];
+    }
+  }
 
   if (message === OPENUNCENSORED_ATTEMPT_ESTIMATE) {
     const model = field("model");
@@ -538,6 +560,10 @@ export function fingerprintFromEvidence(
     !EVENT_LOOP_REPORTS.has(message) &&
     message !== SKILL_LOOKUP_REFUSAL &&
     message !== SCRAPER_FAILURE &&
+    message !== SCRAPER_SITE_REFUSAL &&
+    message !== OPENROUTER_IMAGE_FAILURE &&
+    message !== OPENROUTER_IMAGE_REFUSAL &&
+    message !== INVALID_MODEL_TOOL_ARGS &&
     !SCRAPER_RECOVERIES.has(message) &&
     message !== HUB_WS_ERROR &&
     message !== WS_UPGRADE_FAILED &&

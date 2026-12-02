@@ -42,6 +42,30 @@ describe("describeToolArgShape", () => {
 });
 
 describe("normalizeExecuteToolArgs", () => {
+  it("decodes a single structured string inside MiniMax's nested input array", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        input: { toolName: "cortex-read", input: ['{"path":"/a.md"}'] },
+      }),
+    ).toEqual({ toolName: "cortex-read", input: { path: "/a.md" } });
+    expect(
+      normalizeExecuteToolArgs({
+        input: { toolName: "cortex-read", input: ["plain text"] },
+      }),
+    ).toEqual({ toolName: "cortex-read", input: ["plain text"] });
+  });
+
+  it("moves GLM's sibling target field into nested AI run arguments", () => {
+    expect(
+      normalizeExecuteToolArgs({
+        input: { toolName: "ai-run", skill: "assistant", input: { prompt: "Check the file" } },
+      }),
+    ).toEqual({ toolName: "ai-run", input: { skill: "assistant", prompt: "Check the file" } });
+    const conflicting = {
+      input: { toolName: "ai-run", skill: "assistant", input: { skill: "other" } },
+    };
+    expect(normalizeExecuteToolArgs(conflicting)).toEqual(conflicting);
+  });
   it("unwraps a call nested one level too deep", () => {
     expect(
       normalizeExecuteToolArgs({

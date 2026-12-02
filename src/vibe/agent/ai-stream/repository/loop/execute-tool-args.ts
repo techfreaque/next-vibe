@@ -122,6 +122,15 @@ function parseTaggedRecord(value: string): ArgsRecord | null {
   return Object.keys(out).length > 0 ? out : null;
 }
 
+/** Recover a single structured input without accepting an ambiguous array. */
+function parseWrappedInput(value: WidgetData): ArgsRecord | null {
+  const input = Array.isArray(value) && value.length === 1 ? value[0] : value;
+  if (typeof input === "string") {
+    return parseRecordString(input) ?? parseTaggedRecord(input);
+  }
+  return isRecord(input) ? input : null;
+}
+
 const DISPATCH_CONTROL_LIKE =
   /^(?:end[_-]?loop|callback[_-]?mode|instance[_-]?id)$/i;
 
@@ -190,9 +199,8 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
   let out: ArgsRecord = args;
 
   const encodedInput = out["input"];
-  if (typeof encodedInput === "string") {
-    const decoded =
-      parseRecordString(encodedInput) ?? parseTaggedRecord(encodedInput);
+  if (typeof encodedInput === "string" || Array.isArray(encodedInput)) {
+    const decoded = parseWrappedInput(encodedInput);
     if (decoded) {
       out = { ...out, input: decoded };
     }
@@ -216,16 +224,14 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     } = nested;
     // Both mistakes at once (minimax-m3.1-flash, prod 2026-11-19): nested
     // one level too deep AND the inner input JSON-encoded.
-    const innerInput =
-      typeof rawInner === "string"
-        ? (parseRecordString(rawInner) ?? rawInner)
-        : rawInner;
+    const innerInput = parseWrappedInput(rawInner) ?? rawInner;
+    const targetFields = Object.keys(fields);
     // A repair must account for every field. Ambiguous envelopes need a retry.
     if (
-      (rawInner !== undefined && Object.keys(fields).length > 0) ||
-      (!redundantWrapper &&
-        Object.hasOwn(out, "toolName") &&
-        out["toolName"] !== toolName) ||
+      (rawInner !== undefined &&
+        targetFields.length > 0 &&
+        (!isRecord(innerInput) || targetFields.some((key) => Object.hasOwn(innerInput, key)))) ||
+      (!redundantWrapper && Object.hasOwn(out, "toolName") && out["toolName"] !== toolName) ||
       (out["instanceId"] !== undefined &&
         instanceId !== undefined &&
         out["instanceId"] !== instanceId) ||
@@ -238,7 +244,11 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
     out = {
       ...without(out, "input"),
       toolName,
-      input: innerInput === undefined ? fields : innerInput,
+      input: isRecord(innerInput)
+        ? { ...fields, ...innerInput }
+        : innerInput === undefined
+          ? fields
+          : innerInput,
     };
     if (out["callbackMode"] === undefined && callbackMode !== undefined) {
       out["callbackMode"] = callbackMode;

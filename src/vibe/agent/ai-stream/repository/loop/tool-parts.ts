@@ -31,6 +31,7 @@ import { getEndpoint } from "@/generated/endpoints/endpoint";
 import type { ToolCall } from "../../../chat/db";
 import { takeToolCallWireEvidence } from "../../providers/shared/tool-call-delta-buffer";
 import type { PendingToolData } from "../core/stream";
+import { modelFamily } from "../handlers/vision-fallback";
 import { resolveToolParentId } from "./chain-tip";
 import {
   describeExecuteToolInputEncoding,
@@ -229,6 +230,7 @@ function logValidationFailure(
       : undefined;
   state.p.logger.warn("[AI Stream] Invalid model tool arguments", {
     model: state.p.model,
+    modelFamily: modelFamily(state.p.model),
     toolName: loggedToolName(call.toolName),
     targetToolName: target ? loggedToolName(target) : undefined,
     issueKind: invalidJson
