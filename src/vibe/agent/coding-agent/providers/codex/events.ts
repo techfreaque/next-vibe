@@ -33,3 +33,23 @@ export function transcriptEntry(item: ThreadItem): string | undefined {
       return undefined;
   }
 }
+
+/** Tool classes and outcomes stay useful in the feed without exposing arguments or tool output. */
+export function toolSummary(item: ThreadItem): string | undefined {
+  switch (item.type) {
+    case "commandExecution":
+      return item.exitCode === null || item.exitCode === undefined
+        ? "commandExecution"
+        : `commandExecution: exit ${item.exitCode}`;
+    case "fileChange":
+    case "mcpToolCall":
+    case "dynamicToolCall":
+    case "collabAgentToolCall":
+    case "webSearch":
+    case "imageView":
+    case "imageGeneration":
+      return item.status ? `${item.type}: ${item.status}` : item.type;
+    default:
+      return undefined;
+  }
+}

@@ -14,7 +14,51 @@ export const translations: typeof enTranslations = {
   "read-only": "Iba na čítanie",
   "workspace-write": "Zápis v pracovnom priestore",
   "danger-full-access": "Plný prístup",
+  start: "Spustenie",
+  message: "Správa",
+  tool: "Činnosť nástroja",
+  "antigravity-google": "Antigravity (Google)",
+  "antigravity-claude": "Antigravity (Claude)",
   codingAgent: {
+    follow: {
+      title: "Sledovať programovacích agentov",
+      description:
+        "Terminál priebežne vypisuje udalosti po riadkoch JSON. V každom rozhraní môžeš pokračovať od zadaného kurzora.",
+      all: "Všetci agenti",
+      since: "Po kurzore",
+      sinceDescription:
+        "Na pokračovanie použi posledný vrátený kurzor. Hodnota 0 načíta udalosti od začiatku.",
+      poll: "Načítať jednu stranu",
+      pollDescription:
+        "Vráti jednu stranu a ďalší kurzor, potom sa príkaz ukončí.",
+      events: "Udalosti",
+      cursor: "Kurzor",
+      nextCursor: "Ďalší kurzor",
+      more: "K dispozícii sú ďalšie udalosti",
+      turnId: "ID kola",
+      at: "Čas",
+      type: "Udalosť",
+      text: "Správa alebo činnosť nástroja",
+      invalidFilter: "Vyber jedného agenta alebo všetkých.",
+      readFailed: "Denník programovacích agentov sa nepodarilo načítať.",
+    },
+    usage: {
+      title: "Limity programovacích agentov",
+      description:
+        "Skontroluj týždenné a päťhodinové limity, čas obnovenia a plán čerpania. Zisti, komu zostáva najviac z týždenného limitu.",
+      refresh: "Aktualizovať limity",
+      refreshDescription:
+        "Vyžiada aktuálne limity Codexu a Antigravity. Claude Code používa posledný údaj zo stavového riadka.",
+      weekly: "Týždeň",
+      fiveHour: "Päť hodín",
+      capturedAt: "Čas záznamu",
+      recommend: "Odporúčaný poskytovateľ",
+      unavailable: "Nedostupné",
+      windowSummary:
+        "{{title}} · vyčerpané {{used}} % · cieľ {{target}} · obnovenie {{reset}}",
+      snapshot: "Zaznamenané {{at}}",
+      recommended: "Najviac z týždenného limitu zostáva: {{provider}}",
+    },
     tags: {
       tasks: "Úlohy",
     },
@@ -24,7 +68,7 @@ export const translations: typeof enTranslations = {
         titleShort: "Programátorský agent",
         dynamicTitle: "Programátorský agent: {{prompt}}",
         description:
-          "Spustí úlohu cez Claude Code, OpenCode, Codex alebo Antigravity. Zadaj názov, ak chceš konverzáciu uložiť, neskôr v nej pokračovať a usmerňovať ju za behu, alebo zapni interactiveMode=true pre živý terminál.",
+          "Spusti Claude Code, OpenCode, Codex alebo Antigravity. Použi rovnaký názov na pokračovanie v Claude Code, Codexe alebo Antigravity. interactiveMode=true otvorí terminál.",
         fields: {
           name: {
             label: "Názov agenta",
@@ -210,7 +254,7 @@ export const translations: typeof enTranslations = {
         title: "Usmerniť programátorského agenta",
         titleShort: "Usmerniť agenta",
         description:
-          "Pošle správu do prebiehajúceho ťahu agenta Codex alebo Antigravity. Po skončení pokračuj cez coding-agent pod rovnakým názvom.",
+          "Pošli pokyn bežiacemu agentovi. Codex a Antigravity ho dostanú počas kola. Claude Code ho prevezme pri ďalšom spustení pod rovnakým názvom.",
         success: {
           title: "Správa doručená",
           description: "Správa bola doručená bežiacemu agentovi.",
@@ -225,6 +269,7 @@ export const translations: typeof enTranslations = {
             description:
               "Cesta k súboru so správou vzhľadom na aktuálny pracovný priečinok.",
           },
+          queued: { label: "Čaká na ďalšie kolo" },
           delivered: {
             label: "Doručené",
           },
@@ -236,7 +281,7 @@ export const translations: typeof enTranslations = {
         title: "Prerušiť programátorského agenta",
         titleShort: "Prerušiť agenta",
         description:
-          "Zastaví prebiehajúci ťah agenta Codex alebo Antigravity. Neskôr môžeš v konverzácii pokračovať pod rovnakým názvom.",
+          "Preruš prebiehajúce kolo v Codexe, Antigravity alebo Claude Code. Rozhovor obnovíš pod rovnakým názvom.",
         success: {
           title: "Prerušenie vyžiadané",
           description: "Požiadavka na prerušenie bola spracovaná.",
@@ -256,7 +301,7 @@ export const translations: typeof enTranslations = {
         title: "Zobraziť programátorských agentov",
         titleShort: "Zoznam agentov",
         description:
-          "Zobrazí aktívnych a uložených programátorských agentov. Zadaj názov na zobrazenie stavu, posledných riadkov záznamu a poslednej odpovede.",
+          "Zobraz aktívnych a uložených agentov. Príkaz --name=<name> --lines=0 vráti poslednú záverečnú odpoveď bez denníka.",
         success: {
           title: "Zoznam agentov je pripravený",
           description: "Načítaní aktívni aj uložení agenti.",
@@ -272,7 +317,7 @@ export const translations: typeof enTranslations = {
           lines: {
             label: "Riadky záznamu",
             description:
-              "Počet posledných riadkov záznamu pri zobrazení jedného agenta.",
+              "Zadaj 0 spolu s názvom agenta a dostaneš poslednú záverečnú odpoveď bez denníka.",
           },
           tail: {
             label: "Posledné riadky záznamu",

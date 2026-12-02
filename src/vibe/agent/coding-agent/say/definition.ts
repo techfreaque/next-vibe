@@ -57,6 +57,11 @@ const { POST } = createEndpoint({
         description: "codingAgent.say.post.fields.messageFile.description",
         schema: z.string().optional(),
       }),
+      queued: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "codingAgent.say.post.fields.queued.label",
+        schema: z.boolean().optional(),
+      }),
       delivered: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "codingAgent.say.post.fields.delivered.label",

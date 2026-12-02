@@ -14,7 +14,50 @@ export const translations: typeof enTranslations = {
   "read-only": "Tylko odczyt",
   "workspace-write": "Zapis w obszarze roboczym",
   "danger-full-access": "Pełny dostęp",
+  start: "Start",
+  message: "Wiadomość",
+  tool: "Działanie narzędzia",
+  "antigravity-google": "Antigravity (Google)",
+  "antigravity-claude": "Antigravity (Claude)",
   codingAgent: {
+    follow: {
+      title: "Śledź agentów programistycznych",
+      description:
+        "CLI przesyła zdarzenia w wierszach JSON. Każdy interfejs pozwala odczytać kolejne zdarzenia od kursora.",
+      all: "Wszyscy agenci",
+      since: "Po kursorze",
+      sinceDescription:
+        "Aby wznowić odczyt, podaj ostatni zwrócony kursor. Wpisz 0, aby zacząć od początku.",
+      poll: "Odczytaj jedną stronę",
+      pollDescription: "Zwróć jedną stronę i kursor do następnego odczytu.",
+      events: "Zdarzenia",
+      cursor: "Kursor",
+      nextCursor: "Następny kursor",
+      more: "Są kolejne zdarzenia",
+      turnId: "ID tury",
+      at: "Czas",
+      type: "Zdarzenie",
+      text: "Wiadomość lub działanie narzędzia",
+      invalidFilter: "Wybierz agenta lub wszystkich agentów.",
+      readFailed: "Nie udało się odczytać dziennika agentów.",
+    },
+    usage: {
+      title: "Limity agentów programistycznych",
+      description:
+        "Sprawdź limity tygodniowe i pięciogodzinne, terminy odnowienia i plan zużycia. Zobacz, gdzie zostało najwięcej limitu tygodniowego.",
+      refresh: "Odśwież limity dostawców",
+      refreshDescription:
+        "Pobierz bieżące limity Codex i Antigravity. Claude Code korzysta z ostatniego zapisu paska stanu.",
+      weekly: "Tydzień",
+      fiveHour: "Pięć godzin",
+      capturedAt: "Czas zapisu",
+      recommend: "Polecany dostawca",
+      unavailable: "Brak danych",
+      windowSummary:
+        "{{title}} · zużyto {{used}}% · cel {{target}} · odnowienie {{reset}}",
+      snapshot: "Zapisano {{at}}",
+      recommended: "Najwięcej limitu tygodniowego ma {{provider}}",
+    },
     tags: {
       tasks: "Zadania",
     },
@@ -24,7 +67,7 @@ export const translations: typeof enTranslations = {
         titleShort: "Agent kodowania",
         dynamicTitle: "Agent kodowania: {{prompt}}",
         description:
-          "Uruchamia zadanie agenta kodowania przez Claude Code, OpenCode, Codex lub Antigravity. Podaj nazwę, aby zachować rozmowę i kierować nią w trakcie pracy, albo ustaw interactiveMode=true dla sesji w terminalu.",
+          "Uruchom Claude Code, OpenCode, Codex lub Antigravity. Podaj tę samą nazwę, aby wznowić sesję Claude Code, Codex lub Antigravity. Flaga interactiveMode=true otwiera terminal.",
         fields: {
           name: {
             label: "Nazwa agenta",
@@ -212,7 +255,7 @@ export const translations: typeof enTranslations = {
         title: "Pokieruj agentem kodowania",
         titleShort: "Pokieruj agentem",
         description:
-          "Wyślij wiadomość sterującą do działającego agenta Codex lub Antigravity. Po zakończeniu tury kontynuuj w coding-agent z tą samą nazwą.",
+          "Wyślij wskazówki do działającego agenta. Codex i Antigravity odbiorą je w trakcie tury. Claude Code odczyta je przy następnym uruchomieniu pod tą samą nazwą.",
         success: {
           title: "Wiadomość dostarczona",
           description: "Wiadomość została przekazana do uruchomionego agenta.",
@@ -227,6 +270,7 @@ export const translations: typeof enTranslations = {
             description:
               "Ścieżka do pliku z wiadomością względem bieżącego katalogu roboczego.",
           },
+          queued: { label: "Zapisano na następną turę" },
           delivered: {
             label: "Dostarczono",
           },
@@ -238,7 +282,7 @@ export const translations: typeof enTranslations = {
         title: "Przerwij pracę agenta kodowania",
         titleShort: "Przerwij agenta",
         description:
-          "Zatrzymuje bieżącą turę agenta Codex lub Antigravity. Później możesz wznowić rozmowę pod tą samą nazwą.",
+          "Przerwij turę w Codex, Antigravity lub Claude Code. Aby wznowić rozmowę, użyj tej samej nazwy agenta.",
         success: {
           title: "Zlecono przerwanie",
           description: "Wysłano sygnał przerwania do agenta kodowania.",
@@ -258,7 +302,7 @@ export const translations: typeof enTranslations = {
         title: "Pokaż agentów kodowania",
         titleShort: "Lista agentów",
         description:
-          "Pokazuje aktywnych i zapisanych agentów kodowania. Podaj nazwę, aby zobaczyć stan agenta, ostatnie wpisy dziennika i ostatnią odpowiedź.",
+          "Wyświetl aktywnych i zapisanych agentów. Podaj --name=<name> --lines=0, aby pobrać ostatnią odpowiedź końcową bez dziennika.",
         success: {
           title: "Lista agentów gotowa",
           description: "Wczytano aktywnych i zapisanych agentów kodowania.",
@@ -274,7 +318,7 @@ export const translations: typeof enTranslations = {
           lines: {
             label: "Wiersze dziennika",
             description:
-              "Liczba ostatnich wierszy dziennika do zwrócenia dla wybranego agenta.",
+              "Ustaw 0 i podaj nazwę agenta, aby pobrać ostatnią odpowiedź końcową bez dziennika.",
           },
           tail: {
             label: "Ostatnie wpisy",

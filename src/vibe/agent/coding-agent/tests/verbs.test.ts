@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { after, before, describe, it } from "node:test";
 
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -8,10 +8,12 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { scopedTranslation } from "../i18n";
 import { CodingAgentRepository, mcpConfig } from "../repository";
 import { findRunning, listRunning } from "../runtime/control";
+import { readJournal } from "../runtime/journal";
 import { stateDir } from "../runtime/paths";
 import { removeTestDirs, testDir, testRoot } from "./test-paths.fixture";
 
 const FIXTURE = join(import.meta.dirname, "fake-codex.fixture.mjs");
+const CLAUDE_FIXTURE = join(import.meta.dirname, "fake-claude.fixture.mjs");
 const AGY_FIXTURE = join(import.meta.dirname, "fake-agy.fixture.mjs");
 const never = new AbortController().signal;
 const { t } = scopedTranslation.scopedT(defaultLocale);
@@ -19,19 +21,26 @@ const { t } = scopedTranslation.scopedT(defaultLocale);
 const runPersistent = (
   data: Parameters<typeof CodingAgentRepository.runPersistent>[0],
   signal: AbortSignal = never,
-) => CodingAgentRepository.runPersistent(data, signal, t);
+): ReturnType<typeof CodingAgentRepository.runPersistent> =>
+  CodingAgentRepository.runPersistent(data, signal, t);
 const interrupt = (
   data: Parameters<typeof CodingAgentRepository.interrupt>[0],
-) => CodingAgentRepository.interrupt(data, t);
-const say = (data: Parameters<typeof CodingAgentRepository.say>[0]) =>
+): ReturnType<typeof CodingAgentRepository.interrupt> =>
+  CodingAgentRepository.interrupt(data, t);
+const say = (
+  data: Parameters<typeof CodingAgentRepository.say>[0],
+): ReturnType<typeof CodingAgentRepository.say> =>
   CodingAgentRepository.say(data, t);
-const list = (data: Parameters<typeof CodingAgentRepository.list>[0]) =>
+const list = (
+  data: Parameters<typeof CodingAgentRepository.list>[0],
+): ReturnType<typeof CodingAgentRepository.list> =>
   CodingAgentRepository.list(data, t);
 
 const saved = {
   codex: process.env.PCV_CODEX_BIN,
   agy: process.env.PCV_AGY_BIN,
   home: process.env.PCV_SUBAGENTS_HOME,
+  path: process.env.PATH,
 };
 
 /** An executable that starts a fake provider server, the way the real binary is started. */
@@ -66,6 +75,8 @@ async function waitRunning(name: string): Promise<void> {
 before(() => {
   process.env.PCV_CODEX_BIN = fakeBinary(FIXTURE, "fake-codex");
   process.env.PCV_AGY_BIN = fakeBinary(AGY_FIXTURE, "fake-agy");
+  const claude = fakeBinary(CLAUDE_FIXTURE, "claude");
+  process.env.PATH = [dirname(claude), process.env.PATH].join(delimiter);
   process.env.PCV_SUBAGENTS_HOME = testDir("coding-agent-home-");
 });
 
@@ -74,6 +85,7 @@ after(() => {
     ["PCV_CODEX_BIN", saved.codex],
     ["PCV_AGY_BIN", saved.agy],
     ["PCV_SUBAGENTS_HOME", saved.home],
+    ["PATH", saved.path],
   ] as const) {
     if (value === undefined) {
       delete process.env[key];
@@ -104,10 +116,7 @@ describe("coding-agent persistent verbs", () => {
       prompt: "two",
       cwd: testRoot(),
     });
-    assert.equal(
-      second.success && second.data.output,
-      `resumed:${thread}:two`,
-    );
+    assert.equal(second.success && second.data.output, `resumed:${thread}:two`);
 
     const fresh = await runPersistent({
       name,
@@ -128,7 +137,10 @@ describe("coding-agent persistent verbs", () => {
     assert.equal(result.success, false);
     assert.match(result.message, /usage limit reached.*thread-/);
     const inspected = await list({ name });
-    assert.equal(inspected.success && inspected.data.agents[0]?.status, "failed");
+    assert.equal(
+      inspected.success && inspected.data.agents[0]?.status,
+      "failed",
+    );
     assert.equal(
       inspected.success && inspected.data.lastError,
       "usage limit reached",
@@ -231,12 +243,17 @@ describe("coding-agent persistent verbs", () => {
     assert.deepEqual(delivered.data, { delivered: true });
     const result = await running;
     assert.equal(result.success && result.data.output, "steered:go on");
-    assert.equal((await say({ name, message: "late" })).success, false);
     assert.equal((await listRunning(stateDir())).length, 0);
     const ended = await list({ name, lines: 8 });
     assert.equal(ended.success && ended.data.agents[0]?.status, "completed");
     assert.equal(ended.success && ended.data.lastMessage, "steered:go on");
     assert.equal(ended.success && ended.data.tail?.includes("go on"), true);
+    assert.equal((await say({ name, message: "late" })).success, true);
+    const later = await list({ name, lines: 0 });
+    assert.match(
+      String(later.success && later.data.lastMessage),
+      /^resumed:.*:late$/,
+    );
   });
 
   it("interrupts a running Codex agent", async () => {
@@ -253,6 +270,72 @@ describe("coding-agent persistent verbs", () => {
     const result = await running;
     assert.equal(result.success, true);
     assert.equal(result.data.status, "interrupted");
+  });
+
+  it("names and resumes Claude Code, queues steering across interruption, and emits events", async () => {
+    const name = nextName("claude-stop");
+    const running = runPersistent({
+      name,
+      provider: "claude-code",
+      prompt: "HOLD",
+      cwd: testRoot(),
+    });
+    let session: string | undefined;
+    try {
+      await waitRunning(name);
+      const during = await list({});
+      assert.equal(during.success, true);
+      const active = during.data.agents.find((agent) => agent.name === name);
+      assert.equal(active?.provider, "claude-code");
+      assert.equal(active?.status, "running");
+      session = active?.threadId;
+      assert.ok(session);
+      const sent = await say({ name, message: "include the status" });
+      assert.equal(sent.success, true);
+      assert.deepEqual(sent.data, { delivered: false, queued: true });
+    } finally {
+      const stopped = await interrupt({ name });
+      assert.equal(stopped.success && stopped.data.interrupted, true);
+    }
+    const interrupted = await running;
+    assert.equal(interrupted.success && interrupted.data.status, "interrupted");
+
+    const resumed = await runPersistent({ name, prompt: "finish" });
+    assert.equal(resumed.success, true);
+    assert.equal(resumed.data.threadId, session);
+    assert.equal(
+      resumed.data.output,
+      `resumed:${session}:Queued messages from the orchestrator:\n\ninclude the status\n\nCurrent request:\n\nfinish`,
+    );
+    const status = await list({ name, lines: 0 });
+    assert.equal(
+      status.success && status.data.lastMessage,
+      resumed.data.output,
+    );
+    assert.equal(status.success && status.data.tail, "");
+    const followUp = await runPersistent({ name, prompt: "one more" });
+    assert.equal(
+      followUp.success && followUp.data.output,
+      `resumed:${session}:one more`,
+    );
+
+    const replay = readJournal(stateDir(), 0, name);
+    assert.deepEqual(
+      replay.events.map((event) => event.type),
+      [
+        "start",
+        "tool",
+        "interrupted",
+        "start",
+        "tool",
+        "message",
+        "completed",
+        "start",
+        "tool",
+        "message",
+        "completed",
+      ],
+    );
   });
 
   it("steers, lists, interrupts and resumes an Antigravity agent via ACP", async () => {

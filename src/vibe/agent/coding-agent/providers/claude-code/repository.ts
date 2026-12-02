@@ -5,6 +5,7 @@
 import "server-only";
 
 import type { ProviderConfig } from "../../repository";
+import type { RunInput } from "../codex/run";
 
 export const claudeCodeConfig: ProviderConfig = {
   bin: "claude",
@@ -13,7 +14,9 @@ export const claudeCodeConfig: ProviderConfig = {
     "-p",
     data.prompt,
     "--output-format",
-    "text",
+    "stream-json",
+    "--verbose",
+    "--no-session-persistence",
     "--dangerously-skip-permissions",
     ...(data.model ? ["--model", data.model] : []),
   ],
@@ -30,3 +33,24 @@ export const claudeCodeConfig: ProviderConfig = {
   },
   spawnEnv: { CLAUDECODE: undefined },
 };
+
+export function claudeSessionArgs(input: RunInput, preamble: string): string[] {
+  return [
+    "-p",
+    input.prompt,
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--dangerously-skip-permissions",
+    ...(input.resume
+      ? ["--resume", input.resume]
+      : [
+          "--session-id",
+          crypto.randomUUID(),
+          "--append-system-prompt",
+          preamble,
+        ]),
+    ...(input.model ? ["--model", input.model] : []),
+    ...(input.effort ? ["--effort", input.effort] : []),
+  ];
+}

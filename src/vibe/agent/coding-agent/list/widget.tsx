@@ -71,14 +71,12 @@ export function ListWidget({
           <Span className="whitespace-pre-wrap">{value.lastMessage}</Span>
         </Div>
       )}
-      {value?.tail !== undefined && (
+      {value?.tail && (
         <Div className="flex flex-col gap-2">
           <Span className="font-semibold">
             {t("codingAgent.list.post.fields.tail.label")}
           </Span>
-          <Span className="whitespace-pre-wrap font-mono">
-            {value.tail || t("codingAgent.list.post.fields.emptyTail.label")}
-          </Span>
+          <Span className="whitespace-pre-wrap font-mono">{value.tail}</Span>
         </Div>
       )}
     </Div>

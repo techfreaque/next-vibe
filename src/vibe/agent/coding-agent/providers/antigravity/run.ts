@@ -6,6 +6,7 @@ import { createInterface } from "node:readline";
 
 import { z } from "zod";
 
+import { AgentEventType, type AgentProgress } from "../../follow/schema";
 import { agentDir } from "../../runtime/paths";
 import { AgentError, type RunResult } from "../../types";
 import { oneLine } from "../codex/events";
@@ -109,7 +110,7 @@ function isExecutableFile(path: string): boolean {
   }
 }
 
-function resolveAgyBinary(): string | AgentError {
+export function resolveAgyBinary(): string | AgentError {
   const override = process.env.PCV_AGY_BIN;
   if (override) {
     if (!isAbsolute(override) || !isExecutableFile(override)) {
@@ -126,9 +127,10 @@ function resolveAgyBinary(): string | AgentError {
   if (process.platform !== "win32") {
     searchPath.push(join(homedir(), ".local", "bin"));
   }
-  const binary = Bun.which(process.platform === "win32" ? "agy.exe" : "agy", {
-    PATH: searchPath.join(delimiter),
-  });
+  const executable = process.platform === "win32" ? "agy.exe" : "agy";
+  const binary = searchPath
+    .map((dir) => join(dir, executable))
+    .find(isExecutableFile);
   return (
     binary ??
     new AgentError(
@@ -200,6 +202,7 @@ export class AntigravityRun {
     private readonly input: RunInput,
     private readonly onThread: (thread: string) => void,
     private readonly preamble = "",
+    private readonly progress?: AgentProgress,
   ) {
     const folder = agentDir(dir, input.name);
     this.transcript = join(folder, "transcript.md");
@@ -678,12 +681,14 @@ export class AntigravityRun {
         }
         this.append(text);
         this.output += text;
+        this.progress?.(AgentEventType.MESSAGE, text);
         if (this.output.trim()) {
           this.lastNonEmptyOutput = this.output;
         }
         break;
       }
       case "tool_call": {
+        this.progress?.(AgentEventType.TOOL, "tool_call");
         if (this.output.trim()) {
           this.lastNonEmptyOutput = this.output;
           this.sawToolSinceText = true;
@@ -697,6 +702,9 @@ export class AntigravityRun {
         break;
       }
       case "tool_call_update": {
+        if (update.status === "completed" || update.status === "failed") {
+          this.progress?.(AgentEventType.TOOL, `tool_call: ${update.status}`);
+        }
         if (update.title && update.status && update.status !== "in_progress") {
           this.append(
             `- \`${oneLine(update.title, 200)}\` -> ${update.status}\n`,

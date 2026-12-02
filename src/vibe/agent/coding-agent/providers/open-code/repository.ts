@@ -15,6 +15,8 @@ export const openCodeConfig: ProviderConfig = {
   batchArgs: (data) => [
     "run",
     data.prompt,
+    "--format",
+    "json",
     ...(data.model ? ["--model", data.model] : []),
   ],
   interactiveArgs: (data) => (data.model ? ["--model", data.model] : []),

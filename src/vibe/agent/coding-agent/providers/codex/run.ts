@@ -1,9 +1,10 @@
 import { appendFileSync, mkdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import { AgentEventType, type AgentProgress } from "../../follow/schema";
 import { agentDir, transcriptTail } from "../../runtime/paths";
 import { AgentError, type RunResult, type Sandbox } from "../../types";
-import { isFinalAnswer, transcriptEntry } from "./events";
+import { isFinalAnswer, toolSummary, transcriptEntry } from "./events";
 import {
   errorNotificationSchema,
   itemCompletedSchema,
@@ -26,6 +27,7 @@ export interface RunPorts {
   /** Extra Codex configuration for the thread, such as the approval mode of the MCP servers. */
   config?(): JsonObject | undefined;
   onThread?(threadId: string): void;
+  progress?: AgentProgress;
 }
 
 export interface RunInput {
@@ -269,7 +271,12 @@ export class AgentRun {
         if (entry) {
           this.transcript(entry);
         }
+        const summary = toolSummary(item);
+        if (summary) {
+          this.ports.progress?.(AgentEventType.TOOL, summary);
+        }
         if (item.type === "agentMessage" && item.text) {
+          this.ports.progress?.(AgentEventType.MESSAGE, item.text);
           this.lastText = item.text;
           if (isFinalAnswer(item)) {
             this.finalText = item.text;
@@ -309,6 +316,7 @@ export class AgentRun {
     if (final && final !== this.finalText) {
       this.finalText = final;
       if (final !== this.lastText) {
+        this.ports.progress?.(AgentEventType.MESSAGE, final);
         this.transcript(`## agent\n\n${final}\n`);
       }
     }

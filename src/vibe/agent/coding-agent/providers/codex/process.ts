@@ -127,7 +127,7 @@ function findBinary(env: Environment): string | AgentError {
  * through the OS cmd.exe with AutoRun and delayed expansion disabled. Stopping needs taskkill /T.
  */
 export function spawnCodexAppServer(
-  logFd: number,
+  logFd: number | undefined,
   env: Environment = process.env,
   cwd = process.cwd(),
 ): RpcTransport | AgentError {
@@ -218,7 +218,9 @@ export function spawnCodexAppServer(
     });
   child.stderr.on("data", (chunk: Buffer) => {
     try {
-      writeSync(logFd, chunk);
+      if (logFd !== undefined) {
+        writeSync(logFd, chunk);
+      }
     } catch {
       // The log is gone; the agent work goes on.
     }

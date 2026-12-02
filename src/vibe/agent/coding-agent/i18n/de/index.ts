@@ -14,7 +14,50 @@ export const translations: typeof enTranslations = {
   "read-only": "Schreibgeschützt",
   "workspace-write": "Schreibzugriff im Projekt",
   "danger-full-access": "Vollzugriff",
+  start: "Gestartet",
+  message: "Nachricht",
+  tool: "Werkzeugaktivität",
+  "antigravity-google": "Antigravity (Google)",
+  "antigravity-claude": "Antigravity (Claude)",
   codingAgent: {
+    follow: {
+      title: "Coding-Agenten verfolgen",
+      description:
+        "Die CLI streamt Agentenereignisse als JSON-Zeilen. Mit einer Cursor-Abfrage lassen sich Ereignisse auf jeder Oberfläche nachlesen.",
+      all: "Alle Agenten",
+      since: "Nach Cursor",
+      sinceDescription:
+        "Letzten zurückgegebenen Cursor zum Fortsetzen verwenden. Mit 0 beginnt die Abfrage beim ersten Ereignis.",
+      poll: "Einmal abfragen",
+      pollDescription: "Eine Seite mit Folgecursor abrufen und beenden.",
+      events: "Ereignisse",
+      cursor: "Cursor",
+      nextCursor: "Folgecursor",
+      more: "Weitere Ereignisse verfügbar",
+      turnId: "Runden-ID",
+      at: "Zeitpunkt",
+      type: "Ereignis",
+      text: "Nachricht oder Werkzeugaktivität",
+      invalidFilter: "Wähle einen Agentennamen oder alle Agenten.",
+      readFailed: "Das Ereignisprotokoll der Coding-Agenten ist nicht lesbar.",
+    },
+    usage: {
+      title: "Kontingente der Coding-Agenten",
+      description:
+        "Prüfe Wochen- und Fünf-Stunden-Kontingente, Rücksetzzeiten und Sollwerte. Die Empfehlung zeigt das größte verbleibende Wochenkontingent.",
+      refresh: "Kontingente aktualisieren",
+      refreshDescription:
+        "Aktuelle Kontingente von Codex und Antigravity abfragen. Für Claude Code gilt der letzte Stand aus der Statuszeile.",
+      weekly: "Woche",
+      fiveHour: "Fünf Stunden",
+      capturedAt: "Erfasst am",
+      recommend: "Empfohlener Anbieter",
+      unavailable: "Nicht verfügbar",
+      windowSummary:
+        "{{title}} · {{used}} % verbraucht · Soll {{target}} · Rücksetzung {{reset}}",
+      snapshot: "Erfasst am {{at}}",
+      recommended: "Größtes verbleibendes Wochenkontingent: {{provider}}",
+    },
     tags: {
       tasks: "Aufgaben",
     },
@@ -24,7 +67,7 @@ export const translations: typeof enTranslations = {
         titleShort: "Coding-Agent",
         dynamicTitle: "Coding-Agent: {{prompt}}",
         description:
-          "Führt eine Coding-Agent-Aufgabe über Claude Code, OpenCode, Codex oder Antigravity aus. Mit einem Namen bleiben Gespräche erhalten und lassen sich im Lauf steuern; mit interactiveMode=true öffnet sich ein Live-Terminal.",
+          "Starte Claude Code, OpenCode, Codex oder Antigravity. Claude Code, Codex und Antigravity setzen ihre Sitzung unter demselben Namen fort. interactiveMode=true öffnet ein Terminal.",
         fields: {
           name: {
             label: "Agentenname",
@@ -211,7 +254,7 @@ export const translations: typeof enTranslations = {
         title: "Coding-Agent steuern",
         titleShort: "Agent steuern",
         description:
-          "Sendet eine Nachricht direkt an einen laufenden Codex- oder Antigravity-Agenten. Nach Abschluss mit demselben Namen in coding-agent fortfahren.",
+          "Gib einem laufenden Agenten neue Anweisungen. Codex und Antigravity erhalten sie sofort. Claude Code übernimmt sie beim nächsten Lauf unter demselben Namen.",
         success: {
           title: "Nachricht zugestellt",
           description:
@@ -227,6 +270,7 @@ export const translations: typeof enTranslations = {
             description:
               "Pfad zu einer Datei mit der Nachricht, relativ zum Arbeitsverzeichnis.",
           },
+          queued: { label: "Für die nächste Runde gespeichert" },
           delivered: {
             label: "Zugestellt",
           },
@@ -238,7 +282,7 @@ export const translations: typeof enTranslations = {
         title: "Coding-Agent unterbrechen",
         titleShort: "Agent unterbrechen",
         description:
-          "Stoppt den aktiven Durchlauf eines Codex- oder Antigravity-Agenten. Mit demselben Namen lässt sich das Gespräch später fortsetzen.",
+          "Brich eine laufende Runde in Codex, Antigravity oder Claude Code ab. Unter demselben Namen kannst du sie später fortsetzen.",
         success: {
           title: "Unterbrechung angefordert",
           description: "Unterbrechungssignal an den Coding-Agent übermittelt.",
@@ -258,7 +302,7 @@ export const translations: typeof enTranslations = {
         title: "Coding-Agenten anzeigen",
         titleShort: "Agenten anzeigen",
         description:
-          "Zeigt laufende und gespeicherte Coding-Agenten an. Mit einem Namen erscheinen Status, letzte Protokollzeilen und letzte Antwort.",
+          "Zeige laufende und gespeicherte Agenten. Mit --name=<name> --lines=0 rufst du die letzte Abschlussantwort ohne Protokoll ab.",
         success: {
           title: "Agenten geladen",
           description: "Aktive und gespeicherte Coding-Agenten geladen.",
@@ -274,7 +318,7 @@ export const translations: typeof enTranslations = {
           lines: {
             label: "Protokollzeilen",
             description:
-              "Anzahl der letzten Protokollzeilen bei der Abfrage eines einzelnen Agenten.",
+              "Mit einem Agentennamen und dem Wert 0 erhältst du die letzte Abschlussantwort ohne Protokoll.",
           },
           tail: {
             label: "Letzte Protokollzeilen",

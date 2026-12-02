@@ -9,6 +9,7 @@ import endpoints from "./definition";
 export const { POST, tools } = endpointsHandler({
   endpoint: endpoints,
   [Methods.POST]: {
-    handler: ({ data, t }) => CodingAgentRepository.say(data, t),
+    handler: ({ data, t, toolExecutionContext }) =>
+      CodingAgentRepository.say(data, t, toolExecutionContext.abortSignal),
   },
 });

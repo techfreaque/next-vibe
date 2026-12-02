@@ -12,7 +12,50 @@ export const translations = {
   "read-only": "Read only",
   "workspace-write": "Workspace write",
   "danger-full-access": "Full access",
+  start: "Started",
+  message: "Message",
+  tool: "Tool activity",
+  "antigravity-google": "Antigravity (Google)",
+  "antigravity-claude": "Antigravity (Claude)",
   codingAgent: {
+    follow: {
+      title: "Follow Coding Agents",
+      description:
+        "Stream agent events as JSON lines in the CLI. Use poll mode to replay events by cursor on any surface.",
+      all: "All agents",
+      since: "After cursor",
+      sinceDescription:
+        "Use the last returned cursor to resume. Use 0 to replay from the beginning.",
+      poll: "Poll once",
+      pollDescription: "Return one page and its next cursor, then exit.",
+      events: "Events",
+      cursor: "Cursor",
+      nextCursor: "Next cursor",
+      more: "More events available",
+      turnId: "Turn ID",
+      at: "Time",
+      type: "Event",
+      text: "Message or tool summary",
+      invalidFilter: "Choose an agent name or all agents.",
+      readFailed: "Could not read the coding-agent event journal.",
+    },
+    usage: {
+      title: "Coding Agent Usage",
+      description:
+        "Check weekly and five-hour quotas, reset times and even-pace targets. See which provider has the most weekly quota left.",
+      refresh: "Refresh provider quotas",
+      refreshDescription:
+        "Request current Codex and Antigravity quotas. Claude Code uses the latest statusline snapshot.",
+      weekly: "Weekly",
+      fiveHour: "Five hours",
+      capturedAt: "Snapshot time",
+      recommend: "Recommended provider",
+      unavailable: "Unavailable",
+      windowSummary:
+        "{{title}} · {{used}}% used · target {{target}} · resets {{reset}}",
+      snapshot: "Captured {{at}}",
+      recommended: "Most weekly quota left: {{provider}}",
+    },
     tags: {
       tasks: "Tasks",
     },
@@ -22,7 +65,7 @@ export const translations = {
         titleShort: "Coding Agent",
         dynamicTitle: "Coding Agent: {{prompt}}",
         description:
-          "Run a coding agent task across Claude Code, OpenCode, Codex or Antigravity. Pass a name to persist and resume conversations with mid-turn steering, or set interactiveMode=true to open a live terminal session.",
+          "Run Claude Code, OpenCode, Codex or Antigravity. Reuse a name to resume Claude Code, Codex or Antigravity. Use interactiveMode=true to open a terminal.",
         fields: {
           name: {
             label: "Agent Name",
@@ -209,7 +252,7 @@ export const translations = {
         title: "Steer Coding Agent",
         titleShort: "Steer Agent",
         description:
-          "Send a mid-turn steering message to a running Codex or Antigravity coding agent. Once a turn finishes, reuse the name with coding-agent to continue.",
+          "Send guidance to a running agent. Codex and Antigravity receive it during the turn. Claude Code queues it for the next run of that name.",
         success: {
           title: "Message Delivered",
           description: "Steering message delivered to the running agent.",
@@ -224,6 +267,7 @@ export const translations = {
             description:
               "Path to a file containing the steering message, relative to the current working directory.",
           },
+          queued: { label: "Queued for the next turn" },
           delivered: {
             label: "Delivered",
           },
@@ -235,7 +279,7 @@ export const translations = {
         title: "Interrupt Coding Agent",
         titleShort: "Interrupt Agent",
         description:
-          "Stop the active turn of a running Codex or Antigravity coding agent. Reuse the agent name later to resume.",
+          "Interrupt a running Codex, Antigravity or Claude Code turn. Reuse the name to resume.",
         success: {
           title: "Interrupt Requested",
           description: "Interrupt signal processed for the coding agent.",
@@ -255,7 +299,7 @@ export const translations = {
         title: "List Coding Agents",
         titleShort: "List Agents",
         description:
-          "List running and saved persistent coding agents. Pass a name to inspect one agent with its recent transcript tail and latest reply.",
+          "List active and saved agents. Use --name=<name> --lines=0 to retrieve the latest final reply without the transcript.",
         success: {
           title: "Agents Listed",
           description: "Loaded active and saved coding agents.",
@@ -271,7 +315,7 @@ export const translations = {
           lines: {
             label: "Transcript Lines",
             description:
-              "Number of trailing transcript lines to include when inspecting a single agent.",
+              "Set to 0 with an agent name to retrieve its latest final reply without the transcript.",
           },
           tail: {
             label: "Recent Transcript",

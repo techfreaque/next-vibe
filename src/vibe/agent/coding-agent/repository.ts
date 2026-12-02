@@ -10,7 +10,6 @@
 import "server-only";
 
 import { execSync, spawn } from "node:child_process";
-import { once } from "node:events";
 import {
   closeSync,
   existsSync,
@@ -54,7 +53,10 @@ import {
   AntigravityRun,
   DEFAULT_ANTIGRAVITY_MODEL,
 } from "./providers/antigravity/run";
-import { claudeCodeConfig } from "./providers/claude-code/repository";
+import {
+  claudeCodeConfig,
+  claudeSessionArgs,
+} from "./providers/claude-code/repository";
 import { spawnCodexAppServer } from "./providers/codex/process";
 import type { JsonObject } from "./providers/codex/protocol";
 import { codexConfig } from "./providers/codex/repository";
@@ -67,6 +69,12 @@ import {
   listRunning,
   serveControl,
 } from "./runtime/control";
+import {
+  acknowledgeClaudeMessages,
+  queueClaudeMessage,
+  readClaudeMessages,
+  startJournalTurn,
+} from "./runtime/journal";
 import { type AgentMeta, readMeta, writeMeta } from "./runtime/meta";
 import {
   agentDir,
@@ -74,6 +82,7 @@ import {
   stateDir,
   transcriptTail,
 } from "./runtime/paths";
+import { StructuredRun } from "./runtime/structured-run";
 import type { CodingAgentSayRequest } from "./say/definition";
 import {
   AgentError,
@@ -261,85 +270,55 @@ async function runBatch(
   provider: ProviderConfig,
   args: string[],
   cwd: string,
-  timeoutMs: number,
-  logger: EndpointLogger,
+  name: string | undefined,
+  signal: AbortSignal,
   t: CodingAgentT,
 ): Promise<ResponseType<CodingAgentResponse>> {
   const start = Date.now();
-  const stdoutChunks: Buffer[] = [];
-  const stderrChunks: Buffer[] = [];
-
-  const child = spawn(provider.bin, args, {
-    cwd,
-    env: { ...process.env, ...provider.spawnEnv },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-
-  child.stdout?.on("data", (chunk: Buffer) => {
-    stdoutChunks.push(chunk);
-  });
-  child.stderr?.on("data", (chunk: Buffer) => {
-    stderrChunks.push(chunk);
-  });
-
-  const timer = setTimeout(() => {
-    child.kill("SIGTERM");
-  }, timeoutMs);
-
-  try {
-    await once(child, "close");
-  } catch (err) {
-    clearTimeout(timer);
-    const isMissingBinary =
-      err instanceof Error && "code" in err && err.code === "ENOENT";
-    if (isMissingBinary) {
-      logger.warn(`${provider.bin} CLI not installed`, { bin: provider.bin });
-      return fail({
-        message: t("codingAgent.run.post.errors.binaryMissing.title", {
-          bin: provider.bin,
-        }),
-        errorType: ErrorResponseTypes.BAD_REQUEST,
-      });
+  const id =
+    provider === openCodeConfig
+      ? CodingAgentProvider.OPEN_CODE
+      : CodingAgentProvider.CLAUDE_CODE;
+  const agentName = name ?? automaticName(id);
+  return guard(t, async () => {
+    const turn = startJournalTurn(stateDir(), agentName, id);
+    const run = new StructuredRun(
+      { provider: id, bin: provider.bin, args, progress: turn.progress },
+      { name: agentName, cwd, prompt: "" },
+    );
+    let status: RunResult["status"] = AgentStatus.FAILED;
+    const stop = (): void => run.cancel();
+    signal.addEventListener("abort", stop, { once: true });
+    process.once("SIGTERM", stop);
+    try {
+      if (signal.aborted) {
+        stop();
+      }
+      run.start();
+      const result = await run.result();
+      status = result.status;
+      if (status === AgentStatus.FAILED) {
+        return new AgentError(
+          "unavailable",
+          result.error ?? "Agent turn failed.",
+        );
+      }
+      return { output: result.message, durationMs: Date.now() - start };
+    } finally {
+      signal.removeEventListener("abort", stop);
+      process.removeListener("SIGTERM", stop);
+      run.close();
+      try {
+        turn.finish(status);
+      } finally {
+        turn.close();
+      }
     }
-    logger.error(`${provider.bin} CLI failed to spawn`, parseError(err));
-    return fail({
-      message: t("codingAgent.run.post.errors.internal.title"),
-      errorType: ErrorResponseTypes.INTERNAL_ERROR,
-    });
-  }
-
-  clearTimeout(timer);
-  const durationMs = Date.now() - start;
-  const exitCode = child.exitCode ?? 1;
-  const stdout = Buffer.concat(stdoutChunks).toString("utf8");
-  const stderr = Buffer.concat(stderrChunks).toString("utf8");
-
-  logger.debug(`${provider.bin} batch finished`, {
-    exitCode,
-    durationMs,
-    stdoutLength: stdout.length,
-    stderrLength: stderr.length,
   });
+}
 
-  if (exitCode !== 0) {
-    const errOutput = stderr
-      ? `${stdout}\n\n--- stderr ---\n${stderr}`
-      : stdout;
-    logger.warn(`${provider.bin} exited with non-zero code`, {
-      exitCode,
-      errOutput: errOutput.slice(0, 200),
-    });
-    return fail({
-      message: t("codingAgent.run.post.errors.internalExitCode.title", {
-        exitCode: String(exitCode),
-      }),
-      errorType: ErrorResponseTypes.INTERNAL_ERROR,
-    });
-  }
-
-  const output = stderr ? `${stdout}\n\n--- stderr ---\n${stderr}` : stdout;
-  // Keep exact {output, durationMs} shape for batch mode callers and integration tests.
-  return success({ output: output || "", durationMs });
+function automaticName(provider: RunRequestOutput["provider"]): string {
+  return `${provider}-${crypto.randomUUID().slice(0, 12)}`;
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
@@ -361,7 +340,6 @@ export async function runCodingAgent(
   cronTaskId: string | undefined,
   toolExecutionContext: ToolExecutionContext,
 ): Promise<ResponseType<CodingAgentResponse>> {
-  const timeoutMs = 30 * 60 * 1000;
   const start = Date.now();
   const isInteractive = data.interactiveMode ?? false;
   const cwd = data.cwd ? resolve(data.cwd) : process.cwd();
@@ -381,15 +359,20 @@ export async function runCodingAgent(
 
   logger.debug(`Running ${provider.bin}`, {
     mode: isInteractive ? "interactive" : "batch",
-    prompt: data.prompt.slice(0, 200),
     model: data.model,
-    timeoutMs,
     taskId: cronTaskId,
   });
 
   // ── Batch mode ──────────────────────────────────────────────────────────────
   if (!isInteractive) {
-    return runBatch(provider, args, cwd, timeoutMs, logger, t);
+    return runBatch(
+      provider,
+      args,
+      cwd,
+      data.name,
+      toolExecutionContext.abortSignal,
+      t,
+    );
   }
 
   // ── Interactive mode ────────────────────────────────────────────────────────
@@ -510,8 +493,8 @@ export async function runCodingAgent(
       provider,
       provider.batchArgs(data),
       cwd,
-      timeoutMs,
-      logger,
+      data.name,
+      toolExecutionContext.abortSignal,
       t,
     );
   }
@@ -640,7 +623,7 @@ export function mcpConfig(cwd: string): JsonObject | undefined {
     : { mcp_servers: servers };
 }
 
-const emptySchema = z.object({});
+const sayReplySchema = z.object({ queued: z.boolean().optional() });
 const interruptedSchema = z.object({ interrupted: z.boolean() });
 
 function missingAgent(name: string): AgentError {
@@ -674,7 +657,8 @@ async function runPersistentTurn(
     );
   }
   // Claim the name before loading saved settings or launching a process.
-  let run: AgentRun | AntigravityRun | undefined;
+  let run: AgentRun | AntigravityRun | StructuredRun | undefined;
+  let selectedProvider: RunRequestOutput["provider"];
   let cancelled = signal.aborted;
   const stop = (): void => {
     cancelled = true;
@@ -684,12 +668,24 @@ async function runPersistentTurn(
     dir,
     { name, cwd: invoked, threadId: "" },
     {
-      say: (message) =>
-        run?.say(message) ??
-        Promise.reject(
-          new AgentError("conflict", `Agent "${name}" is starting.`),
-        ),
-      interrupt: () => run?.interrupt() ?? Promise.resolve(false),
+      say: async (message) => {
+        if (selectedProvider === CodingAgentProvider.CLAUDE_CODE) {
+          queueClaudeMessage(dir, name, message);
+          return { queued: true };
+        }
+        await (run?.say(message) ??
+          Promise.reject(
+            new AgentError("conflict", `Agent "${name}" is starting.`),
+          ));
+        return undefined;
+      },
+      interrupt: () => {
+        if (run) {
+          return run.interrupt();
+        }
+        stop();
+        return Promise.resolve(true);
+      },
       tail: (lines) => transcriptTail(dir, name, lines),
     },
   );
@@ -702,6 +698,9 @@ async function runPersistentTurn(
       saved && (saved.provider ?? CodingAgentProvider.CODEX);
     const provider =
       options.provider ?? savedProvider ?? CodingAgentProvider.CODEX;
+    if (provider === CodingAgentProvider.OPEN_CODE) {
+      return new AgentError("invalid", "OpenCode uses one-shot runs.");
+    }
     if (!options.fresh && savedProvider && savedProvider !== provider) {
       return new AgentError(
         "conflict",
@@ -709,7 +708,7 @@ async function runPersistentTurn(
       );
     }
     if (
-      provider === CodingAgentProvider.ANTIGRAVITY &&
+      provider !== CodingAgentProvider.CODEX &&
       options.sandbox &&
       options.sandbox !== Sandbox.FULL_ACCESS
     ) {
@@ -728,7 +727,9 @@ async function runPersistentTurn(
       );
     }
 
+    selectedProvider = provider;
     const codex = provider === CodingAgentProvider.CODEX;
+    const claude = provider === CodingAgentProvider.CLAUDE_CODE;
     const input: RunInput = {
       name,
       prompt,
@@ -738,7 +739,9 @@ async function runPersistentTurn(
         ongoing?.model ||
         (codex
           ? process.env.CODEX_MODEL || "gpt-6.2-sol"
-          : DEFAULT_ANTIGRAVITY_MODEL),
+          : claude
+            ? undefined
+            : DEFAULT_ANTIGRAVITY_MODEL),
       effort:
         options.effort ||
         ongoing?.effort ||
@@ -766,76 +769,117 @@ async function runPersistentTurn(
     };
 
     mkdirSync(agentDir(dir, name), { recursive: true, mode: 0o700 });
-    let result: RunResult;
+    const turn = startJournalTurn(dir, name, provider);
+    let status: RunResult["status"] = AgentStatus.FAILED;
     try {
-      if (codex) {
-        const logFd = openSync(
-          join(agentDir(dir, name), "codex.log"),
-          "a",
-          0o600,
-        );
-        log = logFd;
-        run = new AgentRun(
-          {
+      let result: RunResult;
+      try {
+        if (codex) {
+          const logFd = openSync(
+            join(agentDir(dir, name), "codex.log"),
+            "a",
+            0o600,
+          );
+          log = logFd;
+          run = new AgentRun(
+            {
+              dir,
+              connect: (): RpcTransport | AgentError =>
+                spawnCodexAppServer(logFd, process.env, cwd),
+              preamble: (): string => readFileSync(PREAMBLE, "utf8"),
+              config: (): JsonObject | undefined => mcpConfig(cwd),
+              onThread,
+              progress: turn.progress,
+            },
+            input,
+          );
+        } else if (claude) {
+          const queued = readClaudeMessages(dir, name);
+          const through = queued.at(-1)?.id;
+          const claudeInput = {
+            ...input,
+            prompt: queued.length
+              ? `Queued messages from the orchestrator:\n\n${queued.map((entry) => entry.message).join("\n\n")}\n\nCurrent request:\n\n${prompt}`
+              : prompt,
+          };
+          run = new StructuredRun(
+            {
+              bin: claudeCodeConfig.bin,
+              provider,
+              dir,
+              args: claudeSessionArgs(
+                claudeInput,
+                input.resume ? "" : readFileSync(PREAMBLE, "utf8"),
+              ),
+              progress: turn.progress,
+              onThread: (threadId): void => {
+                onThread(threadId);
+                if (through !== undefined) {
+                  acknowledgeClaudeMessages(dir, name, through);
+                }
+              },
+            },
+            claudeInput,
+          );
+        } else {
+          run = new AntigravityRun(
             dir,
-            connect: (): RpcTransport | AgentError =>
-              spawnCodexAppServer(logFd, process.env, cwd),
-            preamble: (): string => readFileSync(PREAMBLE, "utf8"),
-            config: (): JsonObject | undefined => mcpConfig(cwd),
+            input,
             onThread,
-          },
-          input,
-        );
-      } else {
-        run = new AntigravityRun(
-          dir,
-          input,
-          onThread,
-          input.resume ? "" : readFileSync(PREAMBLE, "utf8"),
+            input.resume ? "" : readFileSync(PREAMBLE, "utf8"),
+            turn.progress,
+          );
+        }
+        if (cancelled || signal.aborted) {
+          run.cancel();
+        }
+        await run.start();
+        result = await run.result();
+      } catch (error) {
+        result = {
+          name,
+          threadId: run?.thread || meta.threadId,
+          status: AgentStatus.FAILED,
+          message: "",
+          error: error instanceof Error ? error.message : String(error),
+        };
+      } finally {
+        await run?.close();
+      }
+
+      status = result.status;
+      // A failed fresh start can leave the previous conversation available to resume.
+      const session = result.threadId || !saved ? meta : saved;
+      writeMeta(dir, name, {
+        ...session,
+        threadId: result.threadId || session.threadId,
+        last: {
+          status: result.status,
+          message: result.message,
+          finishedAt: new Date().toISOString(),
+          error: result.error,
+        },
+      });
+      if (result.status === AgentStatus.FAILED) {
+        return new AgentError(
+          "unavailable",
+          `Agent "${name}" failed: ${result.error ?? "unknown error"} (thread ${result.threadId || "not opened"})`,
         );
       }
-      if (cancelled || signal.aborted) {
-        run.cancel();
-      }
-      await run.start();
-      result = await run.result();
-    } catch (error) {
-      result = {
-        name,
-        threadId: run?.thread || meta.threadId,
-        status: AgentStatus.FAILED,
-        message: "",
-        error: error instanceof Error ? error.message : String(error),
+      return {
+        output: result.message,
+        durationMs: Date.now() - start,
+        nameOut: name,
+        threadId: result.threadId,
+        status: result.status,
       };
     } finally {
-      await run?.close();
+      try {
+        turn.finish(status);
+      } finally {
+        turn.close();
+      }
     }
-
-    // A failed fresh start can leave the previous conversation available to resume.
-    const session = result.threadId || !saved ? meta : saved;
-    writeMeta(dir, name, {
-      ...session,
-      threadId: result.threadId || session.threadId,
-      last: {
-        status: result.status,
-        message: result.message,
-        finishedAt: new Date().toISOString(),
-        error: result.error,
-      },
-    });
-    if (result.status === AgentStatus.FAILED) {
-      return new AgentError(
-        "unavailable",
-        `Agent "${name}" failed: ${result.error ?? "unknown error"} (thread ${result.threadId || "not opened"})`,
-      );
-    }
-    return {
-      output: result.message,
-      durationMs: Date.now() - start,
-      nameOut: name,
-      threadId: result.threadId,
-      status: result.status,
-    };
   } finally {
     try {
       if (log !== undefined) {
@@ -939,14 +983,45 @@ export const CodingAgentRepository = {
   say: (
     data: CodingAgentSayRequest,
     t: CodingAgentT,
-  ): Promise<ResponseType<{ delivered: boolean }>> =>
+    signal: AbortSignal = new AbortController().signal,
+  ): Promise<ResponseType<{ delivered: boolean; queued?: boolean }>> =>
     guard(t, async () => {
       const message = textOf(data.message, data.messageFile, "message");
       if (message instanceof AgentError) {
         return message;
       }
-      await callAgent(stateDir(), data.name, "say", { message }, emptySchema);
-      return { delivered: true };
+      const dir = stateDir();
+      try {
+        const { queued } = await callAgent(
+          dir,
+          data.name,
+          "say",
+          { message },
+          sayReplySchema,
+        );
+        return queued
+          ? { delivered: false, queued: true }
+          : { delivered: true };
+      } catch (error) {
+        if (!(error instanceof AgentError) || error.code !== "not_found") {
+          return Promise.reject(error);
+        }
+        const saved = readMeta(dir, data.name);
+        if (!saved) {
+          return error;
+        }
+        if (saved.provider === CodingAgentProvider.CLAUDE_CODE) {
+          queueClaudeMessage(dir, data.name, message);
+          return { delivered: false, queued: true };
+        }
+        const result = await runPersistentTurn(
+          dir,
+          { name: data.name },
+          message,
+          signal,
+        );
+        return result instanceof AgentError ? result : { delivered: true };
+      }
     }),
 
   interrupt: (
@@ -1037,6 +1112,18 @@ export async function dispatchCodingAgent(
     savedProvider ??
     (data.name ? CodingAgentProvider.CODEX : CodingAgentProvider.CLAUDE_CODE);
 
+  if (
+    provider === CodingAgentProvider.CLAUDE_CODE &&
+    data.name &&
+    !data.interactiveMode
+  ) {
+    return CodingAgentRepository.runPersistent(
+      { ...data, name: data.name },
+      toolExecutionContext.abortSignal,
+      t,
+    );
+  }
+
   // Batch or interactive Claude Code / OpenCode
   if (
     provider === CodingAgentProvider.CLAUDE_CODE ||
@@ -1060,6 +1147,7 @@ export async function dispatchCodingAgent(
         ? openCodeConfig
         : claudeCodeConfig,
       {
+        name: data.name,
         prompt,
         model: data.model,
         interactiveMode: data.interactiveMode,
@@ -1081,6 +1169,7 @@ export async function dispatchCodingAgent(
         ? antigravityConfig
         : codexConfig,
       {
+        name: data.name,
         prompt,
         model: data.model,
         interactiveMode: true,
@@ -1096,7 +1185,7 @@ export async function dispatchCodingAgent(
   }
 
   // Persistent named turn for Codex or Antigravity (auto-name if called unnamed from web UI)
-  const agentName = data.name ?? `${provider}-${Date.now().toString(36)}`;
+  const agentName = data.name ?? automaticName(provider);
   return guard<RunResponseOutput>(t, () =>
     runPersistentTurn(
       stateDir(),

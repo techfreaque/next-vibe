@@ -15,6 +15,7 @@ export type RunStatus = z.infer<typeof finishedStatusSchema>;
 export type SuccessfulRunStatus = z.infer<typeof successfulStatusSchema>;
 
 export interface CodingAgentRequest {
+  name?: string;
   prompt: string;
   model?: string;
   interactiveMode?: boolean;

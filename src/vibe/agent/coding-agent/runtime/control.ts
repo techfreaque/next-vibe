@@ -41,7 +41,7 @@ import {
 import { isValidName, runningDir, runningFile } from "./paths";
 
 export interface ControlHandlers {
-  say(message: string): Promise<void>;
+  say(message: string): Promise<{ queued?: boolean } | void>;
   interrupt(): Promise<boolean>;
   tail(lines: number): string;
 }
@@ -209,11 +209,12 @@ async function answer(
     switch (request.op) {
       case "ping":
         return { ok: true, data: current };
-      case "say":
-        await handlers.say(
+      case "say": {
+        const result = await handlers.say(
           typeof args.message === "string" ? args.message : "",
         );
-        return { ok: true, data: {} };
+        return { ok: true, data: result ?? {} };
+      }
       case "interrupt":
         return { ok: true, data: { interrupted: await handlers.interrupt() } };
       case "status":

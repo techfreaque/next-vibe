@@ -1,0 +1,116 @@
+import { createEndpoint } from "next-vibe/core/definition/create-i18n";
+import {
+  FieldDataType,
+  Methods,
+  WidgetType,
+} from "next-vibe/core/definition/enums";
+import { lazyWidget } from "next-vibe/unified-ui/_shared/lazy-widget";
+import { customWidgetObject } from "next-vibe/unified-ui/_shared/utils";
+import {
+  objectField,
+  requestField,
+  responseArrayField,
+  responseField,
+} from "next-vibe/unified-ui/_shared/utils-i18n";
+import { z } from "zod";
+
+import { codingAgentErrorTypes, codingAgentRoles } from "../fields";
+import { scopedTranslation } from "../i18n";
+import { quotaProviderSchema, quotaWindowSchema } from "./schema";
+
+const UsageWidget = lazyWidget(() =>
+  import("./widget").then((module) => ({ default: module.UsageWidget })),
+);
+
+const { POST } = createEndpoint({
+  scopedTranslation,
+  method: Methods.POST,
+  path: ["vibe", "agent", "coding-agent", "usage"],
+  aliases: ["coding-agent-usage"],
+  title: "codingAgent.usage.title",
+  titleShort: "codingAgent.usage.title",
+  description: "codingAgent.usage.description",
+  category: "ai",
+  subCategory: "Tools",
+  tags: ["codingAgent.tags.tasks"],
+  icon: "activity",
+  allowedRoles: codingAgentRoles,
+  streamTimeoutMs: 65_000,
+  fields: customWidgetObject({
+    render: UsageWidget,
+    usage: { request: "data", response: true },
+    children: {
+      refresh: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.BOOLEAN,
+        label: "codingAgent.usage.refresh",
+        description: "codingAgent.usage.refreshDescription",
+        schema: z.boolean().optional(),
+      }),
+      providers: responseArrayField(scopedTranslation, {
+        type: WidgetType.CONTAINER,
+        label: "codingAgent.usage.title",
+        child: objectField(scopedTranslation, {
+          type: WidgetType.CONTAINER,
+          usage: { response: true },
+          children: {
+            provider: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "codingAgent.run.post.fields.provider.label",
+              schema: quotaProviderSchema,
+            }),
+            capturedAt: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "codingAgent.usage.capturedAt",
+              schema: z.string().nullable(),
+            }),
+            weekly: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "codingAgent.usage.weekly",
+              schema: quotaWindowSchema.nullable(),
+            }),
+            fiveHour: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "codingAgent.usage.fiveHour",
+              schema: quotaWindowSchema.nullable(),
+            }),
+          },
+        }),
+      }),
+      recommend: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "codingAgent.usage.recommend",
+        schema: quotaProviderSchema.nullable(),
+      }),
+    },
+  }),
+  errorTypes: codingAgentErrorTypes,
+  successTypes: {
+    title: "codingAgent.usage.title",
+    description: "codingAgent.usage.description",
+  },
+  examples: {
+    requests: { default: {}, refresh: { refresh: true } },
+    responses: {
+      default: {
+        providers: [
+          {
+            provider: "codex",
+            capturedAt: "2026-12-02T18:00:00Z",
+            weekly: {
+              usedPercent: 20,
+              resetsAt: "2026-12-08T18:00:00Z",
+              targetPercent: 14.29,
+            },
+            fiveHour: null,
+          },
+        ],
+        recommend: "codex",
+      },
+    },
+  },
+});
+
+export type UsageRequest = typeof POST.types.RequestOutput;
+export type UsageResponse = typeof POST.types.ResponseOutput;
+export default { POST };

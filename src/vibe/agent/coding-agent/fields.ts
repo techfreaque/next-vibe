@@ -13,7 +13,7 @@ import { z } from "zod";
 import { isValidAgentName } from "./constants";
 import { scopedTranslation } from "./i18n";
 
-export const codingAgentRoles = [UserRole.ADMIN] as const;
+export const codingAgentRoles = [UserRole.ADMIN, UserRole.MCP_VISIBLE] as const;
 
 const nameSchema = z.string().refine(isValidAgentName);
 

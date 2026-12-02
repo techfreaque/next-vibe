@@ -14,7 +14,51 @@ export const translations: typeof enTranslations = {
   "read-only": "Solo lectura",
   "workspace-write": "Escritura en el espacio de trabajo",
   "danger-full-access": "Acceso completo",
+  start: "Inicio",
+  message: "Mensaje",
+  tool: "Actividad de herramienta",
+  "antigravity-google": "Antigravity (Google)",
+  "antigravity-claude": "Antigravity (Claude)",
   codingAgent: {
+    follow: {
+      title: "Sigue a los agentes de código",
+      description:
+        "La terminal transmite los eventos en líneas JSON. Puedes retomar la lectura desde un cursor en cualquier interfaz.",
+      all: "Todos los agentes",
+      since: "Después del cursor",
+      sinceDescription:
+        "Usa el último cursor recibido para continuar. Indica 0 para leer desde el principio.",
+      poll: "Consultar una página",
+      pollDescription:
+        "Devuelve una página y el siguiente cursor antes de salir.",
+      events: "Eventos",
+      cursor: "Cursor",
+      nextCursor: "Siguiente cursor",
+      more: "Hay más eventos",
+      turnId: "ID del turno",
+      at: "Hora",
+      type: "Evento",
+      text: "Mensaje o actividad de herramienta",
+      invalidFilter: "Elige un agente o selecciona todos.",
+      readFailed: "No se pudo leer el registro de los agentes de código.",
+    },
+    usage: {
+      title: "Cuotas de los agentes de código",
+      description:
+        "Consulta las cuotas semanales y de cinco horas, cuándo se renuevan y el objetivo de consumo. Identifica el proveedor con más cuota semanal disponible.",
+      refresh: "Actualizar cuotas",
+      refreshDescription:
+        "Solicita a Codex y Antigravity sus cuotas actuales. Claude Code usa el último dato de la barra de estado.",
+      weekly: "Semana",
+      fiveHour: "Cinco horas",
+      capturedAt: "Hora de la consulta",
+      recommend: "Proveedor recomendado",
+      unavailable: "Sin datos",
+      windowSummary:
+        "{{title}} · {{used}}% usado · objetivo {{target}} · renovación {{reset}}",
+      snapshot: "Registrado a las {{at}}",
+      recommended: "Mayor cuota semanal disponible: {{provider}}",
+    },
     tags: {
       tasks: "Tareas",
     },
@@ -24,7 +68,7 @@ export const translations: typeof enTranslations = {
         titleShort: "Agente de programación",
         dynamicTitle: "Agente de programación: {{prompt}}",
         description:
-          "Ejecuta una tarea con Claude Code, OpenCode, Codex o Antigravity. Indica un nombre para guardar y retomar conversaciones con dirección en vivo, o activa interactiveMode=true para abrir una terminal.",
+          "Inicia Claude Code, OpenCode, Codex o Antigravity. Reutiliza el nombre para retomar una sesión de Claude Code, Codex o Antigravity. interactiveMode=true abre una terminal.",
         fields: {
           name: {
             label: "Nombre del agente",
@@ -213,7 +257,7 @@ export const translations: typeof enTranslations = {
         title: "Dirigir agente de programación",
         titleShort: "Dirigir agente",
         description:
-          "Envía un mensaje durante el turno a un agente Codex o Antigravity activo. Cuando termine el turno, usa el mismo nombre en coding-agent para continuar.",
+          "Envía instrucciones a un agente activo. Codex y Antigravity las reciben en el turno actual. Claude Code las recoge la próxima vez que inicies un turno con ese nombre.",
         success: {
           title: "Mensaje entregado",
           description: "Mensaje enviado al agente en ejecución.",
@@ -228,6 +272,7 @@ export const translations: typeof enTranslations = {
             description:
               "Ruta de un archivo con el mensaje, relativa al directorio actual.",
           },
+          queued: { label: "En cola para el próximo turno" },
           delivered: {
             label: "Entregado",
           },
@@ -239,7 +284,7 @@ export const translations: typeof enTranslations = {
         title: "Interrumpir agente de programación",
         titleShort: "Interrumpir agente",
         description:
-          "Detiene el turno actual de un agente Codex o Antigravity. Reutiliza su nombre más tarde para retomar la conversación.",
+          "Interrumpe un turno activo de Codex, Antigravity o Claude Code. Vuelve a usar el mismo nombre para retomar la conversación.",
         success: {
           title: "Interrupción solicitada",
           description: "Señal de interrupción procesada para el agente.",
@@ -259,7 +304,7 @@ export const translations: typeof enTranslations = {
         title: "Listar agentes de programación",
         titleShort: "Listar agentes",
         description:
-          "Lista los agentes activos y guardados. Indica un nombre para ver su estado, registro reciente y última respuesta.",
+          "Consulta los agentes activos y guardados. Usa --name=<name> --lines=0 para obtener la última respuesta final sin el registro.",
         success: {
           title: "Agentes cargados",
           description: "Lista de agentes activos y guardados disponible.",
@@ -275,7 +320,7 @@ export const translations: typeof enTranslations = {
           lines: {
             label: "Líneas del registro",
             description:
-              "Número de últimas líneas del registro a incluir al consultar un agente.",
+              "Indica 0 junto con el nombre del agente para obtener la última respuesta final sin el registro.",
           },
           tail: {
             label: "Entradas recientes",

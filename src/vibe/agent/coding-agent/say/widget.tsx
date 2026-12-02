@@ -42,6 +42,9 @@ export function SayWidget({
           />
         </>
       )}
+      {value?.queued && (
+        <Span>{t("codingAgent.say.post.fields.queued.label")}</Span>
+      )}
       {value?.delivered && (
         <Span>{t("codingAgent.say.post.fields.delivered.label")}</Span>
       )}

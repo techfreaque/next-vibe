@@ -14,7 +14,50 @@ export const translations: typeof enTranslations = {
   "read-only": "सिर्फ़ पढ़ना",
   "workspace-write": "वर्कस्पेस में लिखना",
   "danger-full-access": "पूरा एक्सेस",
+  start: "शुरू हुआ",
+  message: "संदेश",
+  tool: "टूल की गतिविधि",
+  "antigravity-google": "Antigravity (Google)",
+  "antigravity-claude": "Antigravity (Claude)",
   codingAgent: {
+    follow: {
+      title: "कोडिंग एजेंट की गतिविधि देखें",
+      description:
+        "टर्मिनल हर इवेंट को अलग JSON लाइन में दिखाता है। किसी भी इंटरफ़ेस में कर्सर देकर वहीं से पढ़ें।",
+      all: "सभी एजेंट",
+      since: "इस कर्सर के बाद",
+      sinceDescription:
+        "जहाँ रुके थे, वहाँ से पढ़ने के लिए पिछला कर्सर डालें। शुरुआत से पढ़ने के लिए 0 डालें।",
+      poll: "एक पेज पढ़ें",
+      pollDescription: "एक पेज और अगला कर्सर देकर कमांड बंद हो जाती है।",
+      events: "इवेंट",
+      cursor: "कर्सर",
+      nextCursor: "अगला कर्सर",
+      more: "और इवेंट उपलब्ध हैं",
+      turnId: "टर्न आईडी",
+      at: "समय",
+      type: "इवेंट",
+      text: "संदेश या टूल की गतिविधि",
+      invalidFilter: "एक एजेंट चुनें या सभी एजेंट देखें।",
+      readFailed: "कोडिंग एजेंट का इवेंट लॉग नहीं पढ़ा जा सका।",
+    },
+    usage: {
+      title: "कोडिंग एजेंट के कोटे",
+      description:
+        "साप्ताहिक और पाँच घंटे के कोटे, रीसेट का समय और खपत का लक्ष्य देखें। पता करें कि किस प्रदाता का सबसे ज़्यादा साप्ताहिक कोटा बचा है।",
+      refresh: "कोटे अपडेट करें",
+      refreshDescription:
+        "Codex और Antigravity से मौजूदा कोटे माँगें। Claude Code स्टेटस लाइन का आखिरी रिकॉर्ड इस्तेमाल करता है।",
+      weekly: "साप्ताहिक",
+      fiveHour: "पाँच घंटे",
+      capturedAt: "रिकॉर्ड का समय",
+      recommend: "सुझाया गया प्रदाता",
+      unavailable: "उपलब्ध नहीं",
+      windowSummary:
+        "{{title}} · {{used}}% खर्च · लक्ष्य {{target}} · रीसेट {{reset}}",
+      snapshot: "रिकॉर्ड का समय {{at}}",
+      recommended: "सबसे ज़्यादा साप्ताहिक कोटा बचा है: {{provider}}",
+    },
     tags: {
       tasks: "टास्क",
     },
@@ -24,7 +67,7 @@ export const translations: typeof enTranslations = {
         titleShort: "कोडिंग एजेंट",
         dynamicTitle: "कोडिंग एजेंट: {{prompt}}",
         description:
-          "Claude Code, OpenCode, Codex या Antigravity पर कोडिंग एजेंट टास्क चलाएँ। बातचीत सेव करने और बीच टर्न में स्टीयर करके दोबारा शुरू करने के लिए नाम दें, या लाइव टर्मिनल सेशन खोलने के लिए interactiveMode=true रखें।",
+          "Claude Code, OpenCode, Codex या Antigravity चलाएँ। Claude Code, Codex या Antigravity की बातचीत जारी रखने के लिए वही नाम दें। interactiveMode=true टर्मिनल खोलता है।",
         fields: {
           name: {
             label: "एजेंट का नाम",
@@ -203,7 +246,7 @@ export const translations: typeof enTranslations = {
         title: "कोडिंग एजेंट को स्टीयर करें",
         titleShort: "एजेंट स्टीयर करें",
         description:
-          "चल रहे Codex या Antigravity कोडिंग एजेंट को बीच टर्न में स्टीयरिंग मैसेज भेजें। टर्न ख़त्म होने पर जारी रखने के लिए coding-agent के साथ वही नाम दोबारा इस्तेमाल करें।",
+          "चल रहे एजेंट को निर्देश भेजें। Codex और Antigravity उन्हें इसी टर्न में पाते हैं। Claude Code उसी नाम से अगली बार चलने पर उन्हें पढ़ता है।",
         success: {
           title: "मैसेज पहुँच गया",
           description: "स्टीयरिंग मैसेज चल रहे एजेंट तक पहुँच गया।",
@@ -218,6 +261,7 @@ export const translations: typeof enTranslations = {
             description:
               "स्टीयरिंग मैसेज वाली फ़ाइल का पाथ, मौजूदा वर्किंग डायरेक्टरी के सापेक्ष।",
           },
+          queued: { label: "अगले टर्न के लिए कतार में" },
           delivered: {
             label: "पहुँच गया",
           },
@@ -229,7 +273,7 @@ export const translations: typeof enTranslations = {
         title: "कोडिंग एजेंट को रोकें",
         titleShort: "एजेंट रोकें",
         description:
-          "चल रहे Codex या Antigravity कोडिंग एजेंट का चालू टर्न रोकें। बाद में एजेंट नाम दोबारा इस्तेमाल करके जारी रखें।",
+          "Codex, Antigravity या Claude Code का मौजूदा टर्न रोकें। बातचीत आगे बढ़ाने के लिए वही नाम दें।",
         success: {
           title: "रोकने का अनुरोध भेजा गया",
           description: "कोडिंग एजेंट के लिए इंटरप्ट सिग्नल प्रोसेस हो गया।",
@@ -249,7 +293,7 @@ export const translations: typeof enTranslations = {
         title: "कोडिंग एजेंट की लिस्ट",
         titleShort: "एजेंट की लिस्ट",
         description:
-          "चल रहे और सेव किए परसिस्टेंट कोडिंग एजेंट की लिस्ट देखें। किसी एजेंट का हाल का ट्रांसक्रिप्ट और ताज़ा जवाब देखने के लिए नाम दें।",
+          "चल रहे और सहेजे गए एजेंट देखें। लॉग के बिना पिछला अंतिम जवाब पाने के लिए --name=<name> --lines=0 इस्तेमाल करें।",
         success: {
           title: "एजेंट लिस्ट हो गए",
           description: "चालू और सेव किए कोडिंग एजेंट लोड हो गए।",
@@ -265,7 +309,7 @@ export const translations: typeof enTranslations = {
           lines: {
             label: "ट्रांसक्रिप्ट लाइनें",
             description:
-              "एक एजेंट देखते समय आख़िर की कितनी ट्रांसक्रिप्ट लाइनें शामिल करनी हैं।",
+              "एजेंट के नाम के साथ 0 दें और लॉग के बिना पिछला अंतिम जवाब पाएँ।",
           },
           tail: {
             label: "हाल का ट्रांसक्रिप्ट",

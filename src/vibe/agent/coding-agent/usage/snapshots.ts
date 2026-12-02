@@ -1,0 +1,304 @@
+import { createReadStream, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { createInterface } from "node:readline";
+
+import { z } from "zod";
+
+import { type Json, jsonSchema } from "../providers/codex/protocol";
+import type { QuotaWindow } from "./schema";
+
+export const WEEKLY_MINUTES = 10080;
+export const FIVE_HOUR_MINUTES = 300;
+
+const rawTimestamp = z.union([z.number(), z.string()]).nullish();
+type RawTimestamp = z.infer<typeof rawTimestamp>;
+const percent = z.number().min(0).max(100);
+const savedWindow = z.object({
+  used_percentage: percent,
+  resets_at: rawTimestamp,
+  window_minutes: z.number().int().positive().optional(),
+});
+type SavedWindow = z.infer<typeof savedWindow>;
+
+const windowsSchema = z.record(z.string(), jsonSchema).transform((entries) => {
+  const quotas: Record<string, SavedWindow> = {};
+  for (const [name, raw] of Object.entries(entries)) {
+    const parsed = savedWindow.safeParse(raw);
+    if (parsed.success) {
+      quotas[name] = parsed.data;
+    }
+  }
+  return quotas;
+});
+const savedSnapshot = z.object({
+  captured_at: rawTimestamp,
+  snapshot_ts: rawTimestamp,
+  rate_limits: windowsSchema.optional(),
+  windows: windowsSchema.optional(),
+});
+type Snapshot = z.infer<typeof savedSnapshot>;
+
+const codexWindow = z.object({
+  used_percent: percent,
+  resets_at: rawTimestamp,
+  window_minutes: z.number().int().positive(),
+});
+const accountWindow = z.object({
+  usedPercent: percent,
+  resetsAt: rawTimestamp,
+  windowDurationMins: z.number().int().positive().nullable(),
+});
+
+const accountLimits = z.object({
+  primary: accountWindow.nullish(),
+  secondary: accountWindow.nullish(),
+});
+
+export const codexAccountSchema = z.object({
+  rateLimits: accountLimits,
+  rateLimitsByLimitId: z.record(z.string(), accountLimits).nullish(),
+});
+
+export function parseCodexAccount(
+  account: z.infer<typeof codexAccountSchema>,
+  now: number,
+): Snapshot | undefined {
+  const limits = account.rateLimitsByLimitId?.codex ?? account.rateLimits;
+  const windows: Record<string, SavedWindow> = {};
+  for (const quota of [limits.primary, limits.secondary]) {
+    const name = windowName(quota?.windowDurationMins);
+    if (quota && name && quota.windowDurationMins !== null) {
+      windows[name] = {
+        used_percentage: quota.usedPercent,
+        resets_at: quota.resetsAt,
+        window_minutes: quota.windowDurationMins,
+      };
+    }
+  }
+  return Object.keys(windows).length
+    ? { captured_at: now, rate_limits: windows }
+    : undefined;
+}
+
+function windowName(minutes: number | null | undefined): string | undefined {
+  if (minutes === WEEKLY_MINUTES) {
+    return "seven_day";
+  }
+  return minutes === FIVE_HOUR_MINUTES ? "five_hour" : undefined;
+}
+
+const codexLimits = z.object({
+  primary: codexWindow.nullish(),
+  secondary: codexWindow.nullish(),
+});
+
+const agyPayload = z.object({
+  status: z.literal("SUCCESS"),
+  command: z.object({
+    name: z.enum(["usage", "quota"]),
+    data: z.object({
+      groups: z.array(z.object({ buckets: z.array(jsonSchema) })),
+    }),
+  }),
+});
+const agyBucket = z.object({
+  id: z.string(),
+  window: z.enum(["weekly", "5h"]),
+  remaining_fraction: z.number().min(0).max(1),
+  reset_time: rawTimestamp,
+  disabled: z.boolean().optional(),
+});
+
+function seconds(value: RawTimestamp): number | undefined {
+  const numeric =
+    typeof value === "number"
+      ? value
+      : typeof value === "string"
+        ? Date.parse(value) / 1000
+        : NaN;
+  return Number.isFinite(numeric) && numeric > 0 && numeric <= 8.64e12
+    ? numeric
+    : undefined;
+}
+
+export function asIso(value: RawTimestamp): string | null {
+  const sec = seconds(value);
+  return sec === undefined ? null : new Date(sec * 1000).toISOString();
+}
+
+export function normalizeWindow(
+  quota: SavedWindow | undefined,
+  minutes: number,
+  now: number,
+): QuotaWindow | null {
+  if (!quota) {
+    return null;
+  }
+  const reset = seconds(quota.resets_at);
+  const target =
+    reset === undefined || reset <= now
+      ? null
+      : Math.max(0, Math.min(100, 100 * (1 - (reset - now) / (minutes * 60))));
+  return {
+    usedPercent: quota.used_percentage,
+    resetsAt: asIso(quota.resets_at),
+    targetPercent: target === null ? null : Math.round(target * 100) / 100,
+  };
+}
+
+export function snapshotTime(snapshot: Snapshot | undefined): number {
+  return seconds(snapshot?.snapshot_ts) ?? seconds(snapshot?.captured_at) ?? 0;
+}
+
+export function parseSnapshot(text: string): Snapshot | undefined {
+  try {
+    const parsed = savedSnapshot.safeParse(JSON.parse(text));
+    return parsed.success ? parsed.data : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function findRateLimits(value: Json): z.infer<typeof codexLimits> | undefined {
+  if (value === null || typeof value !== "object") {
+    return undefined;
+  }
+  if (!Array.isArray(value)) {
+    const parsed = codexLimits.safeParse(value.rate_limits);
+    if (parsed.success && (parsed.data.primary || parsed.data.secondary)) {
+      return parsed.data;
+    }
+  }
+  for (const child of Object.values(value)) {
+    if (child !== undefined) {
+      const limits = findRateLimits(child);
+      if (limits) {
+        return limits;
+      }
+    }
+  }
+  return undefined;
+}
+
+export function parseCodexRolloutLine(
+  line: string,
+  capturedAt: number,
+): Snapshot | undefined {
+  if (!line.includes('"rate_limits"')) {
+    return undefined;
+  }
+  try {
+    const parsed = jsonSchema.safeParse(JSON.parse(line));
+    if (!parsed.success) {
+      return undefined;
+    }
+    const limits = findRateLimits(parsed.data);
+    if (!limits) {
+      return undefined;
+    }
+    const time = z.object({ timestamp: rawTimestamp }).safeParse(parsed.data);
+    const windows: Record<string, SavedWindow> = {};
+    for (const quota of [limits.primary, limits.secondary]) {
+      const name =
+        quota?.window_minutes === WEEKLY_MINUTES
+          ? "seven_day"
+          : quota?.window_minutes === FIVE_HOUR_MINUTES
+            ? "five_hour"
+            : undefined;
+      if (quota && name) {
+        windows[name] = {
+          used_percentage: quota.used_percent,
+          resets_at: quota.resets_at,
+          window_minutes: quota.window_minutes,
+        };
+      }
+    }
+    return Object.keys(windows).length
+      ? {
+          captured_at: capturedAt,
+          snapshot_ts: time.data?.timestamp,
+          rate_limits: windows,
+        }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export async function readCodexRollouts(
+  home: string,
+): Promise<Snapshot | undefined> {
+  const root = join(home, "sessions");
+  if (!statSync(root, { throwIfNoEntry: false })?.isDirectory()) {
+    return undefined;
+  }
+  const files = readdirSync(root, { recursive: true, encoding: "utf8" })
+    .filter((name) => name.endsWith(".jsonl"))
+    .map((name) => join(root, name))
+    .map((path) => ({
+      path,
+      modified:
+        (statSync(path, { throwIfNoEntry: false })?.mtimeMs ?? 0) / 1000,
+    }))
+    .toSorted((left, right) => right.modified - left.modified);
+  let latest: Snapshot | undefined;
+  for (const file of files.slice(0, 40)) {
+    // Rollout event timestamps precede the file's last modification in normal use.
+    if (file.modified < snapshotTime(latest)) {
+      break;
+    }
+    const input = createReadStream(file.path);
+    const reader = createInterface({ input, crlfDelay: Infinity });
+    try {
+      for await (const line of reader) {
+        const snapshot = parseCodexRolloutLine(line, file.modified);
+        if (snapshot && snapshotTime(snapshot) >= snapshotTime(latest)) {
+          latest = snapshot;
+        }
+      }
+    } catch {
+      // A rollout can disappear while the CLI rotates its session files.
+    } finally {
+      reader.close();
+      input.destroy();
+    }
+  }
+  return latest;
+}
+
+export function parseAgyUsage(
+  report: string,
+  now: number,
+): Snapshot | undefined {
+  try {
+    const payload = agyPayload.safeParse(JSON.parse(report));
+    if (!payload.success) {
+      return undefined;
+    }
+    const windows: Record<string, SavedWindow> = {};
+    for (const group of payload.data.command.data.groups) {
+      for (const raw of group.buckets) {
+        const bucket = agyBucket.safeParse(raw);
+        if (bucket.success && !bucket.data.disabled) {
+          const {
+            id,
+            window: period,
+            remaining_fraction: remaining,
+            reset_time: reset,
+          } = bucket.data;
+          windows[id] = {
+            used_percentage: Math.round(1_000_000 * (1 - remaining)) / 10_000,
+            resets_at: seconds(reset) ?? null,
+            window_minutes:
+              period === "weekly" ? WEEKLY_MINUTES : FIVE_HOUR_MINUTES,
+          };
+        }
+      }
+    }
+    return Object.keys(windows).length
+      ? { captured_at: now, windows }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
