@@ -6,6 +6,7 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 import { ApiProvider, upstreamCostToCredits } from "../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../models";
 import { AbortReason, StreamAbortError } from "../repository/core/constants";
+import { readStepUpstreamCost } from "../repository/loop/token-accumulator";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
 import {
   createOpenUncensored,
@@ -145,6 +146,32 @@ describe("OpenUncensored attempt settlement", () => {
     'data: {"choices":[],"usage":{"completion_tokens":3,"prompt_tokens_details":{"cache_write_tokens":1,"cached_tokens":null},"completion_tokens_details":{"reasoning_tokens":null}}}',
     "data: [DONE]",
   ];
+
+  it("uses split wire counts when the SDK's last usage frame is incomplete", async () => {
+    const warn = mock<typeof logger.warn>();
+    const model = createOpenUncensored(
+      { ...logger, warn },
+      fakeFetch((url) =>
+        url.includes("/models/") ? catalog() : sse("req_split", finished),
+      ),
+      undefined,
+      BILLING_ROUTE,
+    ).chat("glm-5.3-uncensored");
+
+    const result = streamText({ model, prompt });
+    expect(await result.text).toBe("hi");
+    expect(await result.usage).toMatchObject({
+      inputTokens: 12,
+      outputTokens: 3,
+      inputTokenDetails: { cacheReadTokens: 4, cacheWriteTokens: 1 },
+      outputTokenDetails: { reasoningTokens: 2 },
+    });
+    expect(readStepUpstreamCost(await result.providerMetadata).reportedUsage)
+      .toMatchObject({ usageComplete: true, estimatedInput: false });
+    expect(warn).not.toHaveBeenCalled();
+    expect((await takeOpenUncensoredCharge(model, "chat-turn"))?.requestCount)
+      .toBe(1);
+  });
 
   it("adds a replaced busy attempt and merged usage from its successful retry", async () => {
     let attempts = 0;

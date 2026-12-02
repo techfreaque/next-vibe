@@ -188,6 +188,18 @@ export class OpenUncensoredAttempts {
     this.attemptNumber = 0;
   }
 
+  singleStreamAttempt(): Readonly<OpenUncensoredAttempt> | undefined {
+    const attempt = this.attempts.at(-1);
+    if (
+      this.attemptNumber === 1 &&
+      attempt?.attempt === 1 &&
+      attempt.bodyKind === "sse"
+    ) {
+      return attempt;
+    }
+    return undefined;
+  }
+
   take(): OpenUncensoredAttempt[] {
     return this.attempts.splice(0).map((attempt) => ({
       ...attempt,

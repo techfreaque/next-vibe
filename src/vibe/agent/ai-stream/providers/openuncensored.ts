@@ -247,6 +247,41 @@ function wireTokenCount(value: JSONValue | undefined): number | undefined {
     : undefined;
 }
 
+function mergeSingleAttemptStreamUsage(
+  sdkUsage: ModelUsage,
+  attempt: Readonly<OpenUncensoredAttempt> | undefined,
+): ModelUsage {
+  if (!attempt || attempt.usagePayloadCount < 2 || attempt.usageEstimated) {
+    return sdkUsage;
+  }
+  const raw = attempt.usage;
+  const input = wireTokenCount(raw.prompt_tokens);
+  const output = wireTokenCount(raw.completion_tokens);
+  if (input === undefined || output === undefined) {
+    return sdkUsage;
+  }
+  const cache = readCacheUsage({ raw });
+  const cacheRead = Math.min(input, cache.cachedInputTokens);
+  const cacheWrite = Math.min(input - cacheRead, cache.cacheWriteTokens);
+  const details = isJsonRecord(raw.completion_tokens_details)
+    ? raw.completion_tokens_details
+    : undefined;
+  const reasoning = wireTokenCount(details?.reasoning_tokens) ?? 0;
+  if (reasoning > output) {
+    return sdkUsage;
+  }
+  return {
+    inputTokens: {
+      total: input,
+      noCache: input - cacheRead - cacheWrite,
+      cacheRead,
+      cacheWrite,
+    },
+    outputTokens: { total: output, text: output - reasoning, reasoning },
+    raw,
+  };
+}
+
 function streamErrorKind(
   error: Extract<StreamPart, { type: "error" }>["error"],
 ): "read-timeout" | "eof-before-finish" | "invalid-chunk" | "error-part" {
@@ -847,6 +882,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     let outputChars = 0;
     let lastOutputAt: number | null = null;
     let firstErrorKind: ReturnType<typeof streamErrorKind> | undefined;
+    const { attempts } = this;
 
     return {
       ...result,
@@ -888,8 +924,12 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
 
             const reportedCost =
               part.providerMetadata?.[ApiProvider.OPENUNCENSORED]?.reportedCost;
+            // The SDK retains the last usage payload. The wire observer
+            // merges fragments, but only one attempt is safe to match here.
+            const attempt = attempts.singleStreamAttempt();
+            const streamUsage = mergeSingleAttemptStreamUsage(part.usage, attempt);
             const tokens = readBillableUsage(
-              part.usage,
+              streamUsage,
               outputChars,
               estimatePromptTokens(options),
             );
@@ -923,6 +963,19 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                       typeof rawUsage?.completion_tokens === "number"
                         ? rawUsage.completion_tokens
                         : null,
+                    wireUsage: attempt
+                      ? {
+                          usagePayloadCount: attempt.usagePayloadCount,
+                          invalidDataEventCount: attempt.invalidDataEventCount,
+                          sawSseDone: attempt.sawSseDone ?? false,
+                          endedBy: attempt.endedBy,
+                          providerMarkedEstimated: attempt.usageEstimated,
+                          inputTokens:
+                            wireTokenCount(attempt.usage.prompt_tokens) ?? null,
+                          outputTokens:
+                            wireTokenCount(attempt.usage.completion_tokens) ?? null,
+                        }
+                      : null,
                   }
                 : null;
             const lookup =
@@ -1015,15 +1068,15 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               usage:
                 estimatedOutput || estimatedInput
                   ? {
-                      ...part.usage,
+                      ...streamUsage,
                       inputTokens: estimatedInput
-                        ? { ...part.usage.inputTokens, total: inputTokens }
-                        : part.usage.inputTokens,
+                        ? { ...streamUsage.inputTokens, total: inputTokens }
+                        : streamUsage.inputTokens,
                       outputTokens: estimatedOutput
-                        ? { ...part.usage.outputTokens, total: outputTokens }
-                        : part.usage.outputTokens,
+                        ? { ...streamUsage.outputTokens, total: outputTokens }
+                        : streamUsage.outputTokens,
                     }
-                  : part.usage,
+                  : streamUsage,
               providerMetadata: {
                 ...part.providerMetadata,
                 [ApiProvider.OPENUNCENSORED]: {

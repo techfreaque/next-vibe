@@ -1084,6 +1084,15 @@ describe("OpenUncensored chat model", () => {
       receivedUsage: false,
       reportedInputTokens: null,
       reportedOutputTokens: null,
+      wireUsage: {
+        usagePayloadCount: 0,
+        invalidDataEventCount: 0,
+        sawSseDone: true,
+        endedBy: "body",
+        providerMarkedEstimated: false,
+        inputTokens: null,
+        outputTokens: null,
+      },
     };
     expect(providerWarn).toHaveBeenCalledWith(
       "[OpenUncensored] Stream missing output usage",
