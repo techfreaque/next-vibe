@@ -525,8 +525,10 @@ export class VideoGenerationRepository {
     if (!generationResult.success) {
       if (
         videoModel.apiProvider === ApiProvider.OPENROUTER &&
-        generationResult.errorType?.errorKey ===
-          ErrorResponseTypes.NOT_FOUND.errorKey
+        (generationResult.errorType?.errorKey ===
+          ErrorResponseTypes.NOT_FOUND.errorKey ||
+          generationResult.errorType?.errorKey ===
+            ErrorResponseTypes.VALIDATION_ERROR.errorKey)
       ) {
         return generationResult;
       }

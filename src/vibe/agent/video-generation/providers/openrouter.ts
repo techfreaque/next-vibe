@@ -457,9 +457,23 @@ export async function generateVideoWithOpenRouter(params: {
         statusData.status === "expired"
       ) {
         const reason = providerErrorMessage(statusData.error);
+        const referenceDownloadBlocked =
+          reason !== undefined &&
+          /\bfailed\s+to\s+download\b.{0,25}\bimage\b/i.test(reason) &&
+          /\bhttp\s+status\D{0,12}403\b/i.test(reason);
+        const loggedReason = referenceDownloadBlocked
+          ? "Image download blocked by the reference host (HTTP 403)"
+          : reason;
+        const submittedImageUrls = [...frameImageParts, ...inputReferenceParts]
+          .filter((part) => part.type === "image_url")
+          .map((part) => part.image_url.url);
+        const remoteImages = submittedImageUrls.filter(
+          (url) => /^https?:\/\//i.test(url),
+        );
         logger.error("[OpenRouter Video] Job terminal failure", {
           status: statusData.status,
-          error: reason,
+          error: loggedReason,
+          referenceDownloadStatus: referenceDownloadBlocked ? 403 : null,
           providerErrorCode:
             statusData.error && typeof statusData.error === "object"
               ? (statusData.error.code ?? null)
@@ -468,12 +482,18 @@ export async function generateVideoWithOpenRouter(params: {
             statusData.error !== undefined && statusData.error !== null,
           submittedMedia: {
             frameCount: frameReferences?.length ?? 0,
+            remoteImageCount: remoteImages.length,
+            inlineImageCount: submittedImageUrls.filter(
+              (url) => url.startsWith("data:"),
+            ).length,
             hasNegativePrompt: Boolean(negativePrompt),
             generateAudio: generateAudio ?? null,
           },
           // contentPolicy = the provider's filter refused the prompt or the
           // output (user sees the refusal text, is not charged).
-          failureKind: classifyImageProviderError(reason ?? statusData.status),
+          failureKind: referenceDownloadBlocked
+            ? "reference-download-blocked"
+            : classifyImageProviderError(reason ?? statusData.status),
           // Which upstream model failed and after how long (outage vs. a
           // model-specific rejection); the user is not charged on this path.
           providerModel,
@@ -481,9 +501,22 @@ export async function generateVideoWithOpenRouter(params: {
           pollAttempts: attempt + 1,
           elapsedMs: Date.now() - pollStartedAt,
         });
+        const blockedImage =
+          submittedImageUrls.length === 1 && remoteImages[0]
+            ? URL.parse(remoteImages[0])
+            : null;
+        if (referenceDownloadBlocked && blockedImage) {
+          return fail({
+            message: t("post.errors.referenceUnreachable", {
+              host: blockedImage.hostname,
+              status: "403",
+            }),
+            errorType: ErrorResponseTypes.VALIDATION_ERROR,
+          });
+        }
         return fail({
-          message: reason
-            ? t("post.errors.providerError", { error: reason })
+          message: loggedReason
+            ? t("post.errors.providerError", { error: loggedReason })
             : t("post.errors.jobFailedStatus", { status: statusData.status }),
           errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
         });

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, mock, spyOn } from "bun:test";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import sharp from "sharp";
 
@@ -22,7 +23,8 @@ it("submits WebP bookends as PNG, preserves audio references and returns a struc
     .toBuffer();
   const detail = "Unsupported reference video duration";
   const handler = mock(
-    async (_input: RequestInfo | URL, init?: RequestInit) => {
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      expect(String(input)).toBe("https://openrouter.ai/api/v1/videos");
       const body: {
         frame_images: { image_url: { url: string } }[];
         input_references: { type: string }[];
@@ -62,7 +64,9 @@ it("submits WebP bookends as PNG, preserves audio references and returns a struc
   });
   expect(handler).toHaveBeenCalledTimes(1);
   expect(result.success).toBe(false);
-  if (!result.success) expect(result.message).toContain(detail);
+  if (!result.success) {
+    expect(result.message).toContain(detail);
+  }
 });
 
 it("stops retrying a BYOK-only model on the same unconfigured account", async () => {
@@ -96,7 +100,9 @@ it("stops retrying a BYOK-only model on the same unconfigured account", async ()
   } satisfies Parameters<typeof generateVideoWithOpenRouter>[0];
   const result = await generateVideoWithOpenRouter(params);
   expect(result.success).toBe(false);
-  if (!result.success) expect(result.message).toContain("minimax/hailuo-3");
+  if (!result.success) {
+    expect(result.message).toContain("minimax/hailuo-3");
+  }
   await generateVideoWithOpenRouter(params);
   expect(handler).toHaveBeenCalledTimes(1);
   const clock = spyOn(Date, "now").mockReturnValue(Date.now() + 300_001);
@@ -109,4 +115,54 @@ it("stops retrying a BYOK-only model on the same unconfigured account", async ()
   agentEnv.OPENROUTER_API_KEY = "another-local-provider-fixture";
   await generateVideoWithOpenRouter(params);
   expect(handler).toHaveBeenCalledTimes(3);
+});
+
+it("names an external frame the serving model could not download", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const error = spyOn(logger, "error").mockImplementation(() => undefined);
+  const frame = "https://images.example.test/frame.png?signed=fixture";
+  const fetchFixture = mock(async (input: RequestInfo | URL) =>
+    String(input).endsWith("/videos")
+      ? Response.json(
+          { id: "fixture-job", status: "pending" },
+          { headers: { "x-vibe-fixture-replay": "true" } },
+        )
+      : Response.json({
+          status: "failed",
+          error: {
+            message: `Failed to download the image (HTTP status: 403) from ${frame}`,
+          },
+        }),
+  );
+  const result = await generateVideoWithOpenRouter({
+    providerModel: "fixture",
+    prompt: "fixture",
+    frameReferences: [{ url: frame, role: "first" }],
+    fetchImpl: Object.assign(fetchFixture, { preconnect: fetch.preconnect }),
+    logger,
+    locale: "en-US",
+  });
+  expect(fetchFixture).toHaveBeenCalledTimes(2);
+  expect(result).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+  if (!result.success) {
+    expect(result.message).toContain(
+      "The image link on images.example.test does not load (HTTP 403).",
+    );
+    expect(result.message).toContain("upload the image");
+  }
+  expect(error).toHaveBeenCalledWith(
+    "[OpenRouter Video] Job terminal failure",
+    expect.objectContaining({
+      failureKind: "reference-download-blocked",
+      referenceDownloadStatus: 403,
+      submittedMedia: expect.objectContaining({
+        remoteImageCount: 1,
+        inlineImageCount: 0,
+      }),
+    }),
+  );
+  expect(JSON.stringify(error.mock.calls)).not.toContain("signed=fixture");
 });
