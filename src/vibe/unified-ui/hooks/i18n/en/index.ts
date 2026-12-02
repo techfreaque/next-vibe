@@ -75,8 +75,8 @@ export const translations = {
     },
     pagination: {
       itemsPerPage: "Items per page",
-      page: "Page",
-      showing: "Showing",
+      page: "Page {{current}} of {{total}}",
+      showing: "Showing {{start}} to {{end}} of {{total}}",
     },
     rangeSlider: {
       max: "Max",

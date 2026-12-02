@@ -78,8 +78,8 @@ export const translations: typeof enTranslations = {
     },
     pagination: {
       itemsPerPage: "Položiek na stránku",
-      page: "Strana",
-      showing: "Zobrazené",
+      page: "Strana {{current}} z {{total}}",
+      showing: "Zobrazené položky {{start}} až {{end}} z {{total}}",
     },
     rangeSlider: {
       max: "Maximum",

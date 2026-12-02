@@ -79,8 +79,8 @@ export const translations: typeof enTranslations = {
     },
     pagination: {
       itemsPerPage: "Éléments par page",
-      page: "Page",
-      showing: "Affichage",
+      page: "Page {{current}} sur {{total}}",
+      showing: "{{start}} à {{end}} sur {{total}}",
     },
     rangeSlider: {
       max: "Max",

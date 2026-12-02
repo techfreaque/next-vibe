@@ -76,8 +76,8 @@ export const translations: typeof enTranslations = {
     },
     pagination: {
       itemsPerPage: "प्रति पेज आइटम",
-      page: "पेज",
-      showing: "दिखा रहे हैं",
+      page: "कुल {{total}} पेजों में से पेज {{current}}",
+      showing: "कुल {{total}} में से {{start}} से {{end}} तक",
     },
     rangeSlider: {
       max: "अधिकतम",
