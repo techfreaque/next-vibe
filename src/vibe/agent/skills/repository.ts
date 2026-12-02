@@ -1142,6 +1142,7 @@ export class SkillsRepository {
           /^\/(?:[a-z]{2}-(?:[A-Z]{2}|GLOBAL)\/)?(threads|skill|tools)(?:\/|$)/,
         )?.[1];
         const fetchSite = requestHeaders?.get("sec-fetch-site");
+        const purpose = requestHeaders?.get("sec-purpose")?.split(";", 1)[0];
         const userAgent = requestHeaders?.get("user-agent") ?? null;
         const previewSlugPrefix = generateSlug(TEST_SKILL_NAME_PREFIX);
         let reason = idShape === "other" ? "invalid-id-shape" : "missing";
@@ -1163,6 +1164,19 @@ export class SkillsRepository {
           refusalDetail: {
             source: source ?? null,
             refererPage: refererPage ?? (refererPath ? "other" : null),
+            requestMode: requestHeaders
+              ? {
+                  documentNavigation:
+                    requestHeaders.get("sec-fetch-mode") === "navigate",
+                  flight: requestHeaders.get("rsc") === "1",
+                  routerPrefetch:
+                    requestHeaders.get("next-router-prefetch") === "1" ||
+                    requestHeaders.get("next-router-segment-prefetch") !== null,
+                  browserPrefetch:
+                    purpose === "prefetch" ||
+                    requestHeaders.get("purpose") === "prefetch",
+                }
+              : null,
             edgeRequestId: readEdgeRequestId(
               requestHeaders?.get(REQUEST_ID_HEADER_NAME) ?? undefined,
             ),

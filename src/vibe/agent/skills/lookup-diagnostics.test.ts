@@ -16,7 +16,10 @@ void mock.module("next-vibe/database", () => ({ db: { select } }));
 const edgeRequestId = "e591ed87-f9b3-4f4f-b16f-992ad06ec725";
 const landingHeaders = new Headers({
   referer: "https://unbottled.ai/en-US/skill/private-referrer-landing",
+  rsc: "1",
   "sec-fetch-site": "same-origin",
+  "next-router-segment-prefetch": "private-referrer-segment",
+  "sec-purpose": "prefetch;anonymous-client-ip",
   "user-agent": "Googlebot/2.1 private-user-agent-detail",
   "x-request-id": edgeRequestId,
 });
@@ -134,7 +137,9 @@ it.each([
       logger,
       defaultLocale,
       source,
-      referer ? { headers: new Headers({ referer }) } : undefined,
+      referer
+        ? { headers: new Headers({ referer, "sec-fetch-mode": "navigate" }) }
+        : undefined,
     );
 
     expect(result).toMatchObject({
@@ -154,6 +159,22 @@ it.each([
           source,
           reason,
           refererPage,
+          requestMode:
+            source === "skill-landing-page"
+              ? {
+                  documentNavigation: false,
+                  flight: true,
+                  routerPrefetch: true,
+                  browserPrefetch: true,
+                }
+              : referer
+                ? {
+                    documentNavigation: true,
+                    flight: false,
+                    routerPrefetch: false,
+                    browserPrefetch: false,
+                  }
+                : null,
           edgeRequestId: source === "skill-landing-page" ? edgeRequestId : null,
           userAgentFamily: source === "skill-landing-page" ? "bot" : "none",
           crawlerUserAgentClaim:
