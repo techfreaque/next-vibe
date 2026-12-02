@@ -34,11 +34,14 @@ import { creditPacks, creditTransactions, creditWallets } from "@/credits/db";
 import { CreditPackType, CreditTransactionType } from "@/credits/enum";
 import { ReferralRepository } from "@/referral/repository";
 import { subscriptions } from "@/subscription/db";
-import { subscriptionRenewalSessionKeyPrefix } from "@/subscription/renewal-key";
+import {
+  nowPaymentsInvoiceGrantId,
+  subscriptionRenewalSessionKeyPrefix,
+} from "@/subscription/renewal-key";
 
 import { withTransaction } from "../../vibe/database/utils/repository-helpers";
 import { paymentTransactions } from "../db";
-import { CheckoutMode, PaymentStatus } from "../enum";
+import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
 
 /** How far a subscription pack may be from an unmapped charge to be matched */
@@ -510,6 +513,8 @@ export class PaymentClawbackRepository {
    *    payment of a Whop / Stripe plan is stored under its checkout id, so
    *    the key never matches. The period grant of THAT subscription nearest
    *    to the charge, that no other payment owns, is what it bought.
+   * 3b. NOWPayments plan period: invoice id == session id == subscription
+   *    id; receipt `nowpayments-<invoice>` or the `renewal_<invoice>_` grant.
    * 4. Legacy invoice-keyed payment of an unknown subscription: the nearest
    *    subscription grant (previous behavior).
    */
@@ -529,25 +534,37 @@ export class PaymentClawbackRepository {
     }
 
     if (transaction.providerInvoiceId) {
-      const [receipt] = await db
-        .select({
-          amount: creditTransactions.amount,
-          packId: creditTransactions.packId,
-          sessionId: sql<
-            string | null
-          >`${creditTransactions.metadata}->>'sessionId'`,
-        })
-        .from(creditTransactions)
-        .where(
-          and(
-            eq(creditTransactions.walletId, walletId),
-            eq(creditTransactions.type, CreditTransactionType.SUBSCRIPTION),
-            sql`${creditTransactions.metadata}->>'grantKey' = ${paidInvoiceGrantKey(transaction.providerInvoiceId)}`,
-          ),
-        )
-        .limit(1);
+      const receipt = await PaymentClawbackRepository.receiptGrant(
+        walletId,
+        transaction.providerInvoiceId,
+      );
       if (receipt) {
         return PaymentClawbackRepository.ledgerGrant(walletId, receipt);
+      }
+    }
+
+    // NOWPayments: the invoice id IS the payment's session id and the
+    // subscription id, so a plan period is keyed `renewal_<invoice>_<end>`
+    // (or carries the `nowpayments-<invoice>` receipt) while the payment is
+    // a plain `payment`-mode row without invoice column.
+    if (
+      transaction.provider === PaymentProvider.NOWPAYMENTS &&
+      transaction.providerSessionId
+    ) {
+      const receipt = await PaymentClawbackRepository.receiptGrant(
+        walletId,
+        nowPaymentsInvoiceGrantId(transaction.providerSessionId),
+      );
+      const period =
+        receipt ??
+        (await PaymentClawbackRepository.nearestPeriodGrant(
+          walletId,
+          transaction.id,
+          [transaction.providerSessionId],
+          at,
+        ));
+      if (period) {
+        return PaymentClawbackRepository.ledgerGrant(walletId, period);
       }
     }
 
@@ -583,6 +600,35 @@ export class PaymentClawbackRepository {
           grantedCredits: nearest.amount,
         }
       : null;
+  }
+
+  /** The subscription grant carrying the paid-invoice receipt of `invoiceId`. */
+  private static async receiptGrant(
+    walletId: string,
+    invoiceId: string,
+  ): Promise<{
+    amount: number;
+    packId: string | null;
+    sessionId: string | null;
+  } | null> {
+    const [receipt] = await db
+      .select({
+        amount: creditTransactions.amount,
+        packId: creditTransactions.packId,
+        sessionId: sql<
+          string | null
+        >`${creditTransactions.metadata}->>'sessionId'`,
+      })
+      .from(creditTransactions)
+      .where(
+        and(
+          eq(creditTransactions.walletId, walletId),
+          eq(creditTransactions.type, CreditTransactionType.SUBSCRIPTION),
+          sql`${creditTransactions.metadata}->>'grantKey' = ${paidInvoiceGrantKey(invoiceId)}`,
+        ),
+      )
+      .limit(1);
+    return receipt ?? null;
   }
 
   /** Total granted under one grant key and the packs that still hold it. */

@@ -33,7 +33,10 @@ import { ReferralRepository } from "@/referral/repository";
 
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionPlan } from "@/subscription/enum";
-import { subscriptionRenewalSessionKey } from "@/subscription/renewal-key";
+import {
+  nowPaymentsInvoiceGrantId,
+  subscriptionRenewalSessionKey,
+} from "@/subscription/renewal-key";
 
 import { paymentTransactions } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
@@ -608,5 +611,140 @@ describe("PaymentClawbackRepository - Whop subscription payments", () => {
     expect(result.success && result.data.mapped).toBe(true);
     expect(result.success && result.data.revokedCredits).toBe(0);
     expect(await packRemaining(renewalKey)).toBe(800);
+  });
+});
+
+describe("PaymentClawbackRepository - NOWPayments and Whop packs", () => {
+  let payer: TestUser;
+  const periodEnd = Date.now() + 30 * 24 * 60 * 60 * 1000;
+
+  async function packRemaining(sessionId: string): Promise<number> {
+    const [pack] = await db
+      .select({ remaining: creditPacks.remaining })
+      .from(creditPacks)
+      .where(sql`${creditPacks.metadata}->>'sessionId' = ${sessionId}`);
+    return pack?.remaining ?? -1;
+  }
+
+  async function payment(
+    provider: (typeof paymentTransactions.$inferInsert)["provider"],
+    mode: (typeof paymentTransactions.$inferInsert)["mode"],
+    sessionId: string,
+    paymentRef: string | null,
+  ): Promise<void> {
+    await db.insert(paymentTransactions).values({
+      userId: payer.user.id,
+      provider,
+      mode,
+      providerSessionId: sessionId,
+      providerPaymentIntentId: paymentRef,
+      amount: "8.00",
+      currency: "USD",
+      status: PaymentStatus.SUCCEEDED,
+    });
+  }
+
+  function byInvoice(
+    invoiceId: string,
+    fraction: number,
+  ): Parameters<typeof PaymentClawbackRepository.reverseCharge>[0] {
+    return { ...refundOf("unused", fraction), paymentIntentId: null, providerSessionId: invoiceId };
+  }
+
+  beforeAll(async () => {
+    const created = await createTestUser(`clawback-now-${stamp}@example.com`);
+    expect(created.success).toBe(true);
+    if (created.success) {
+      payer = created.data;
+    }
+  });
+
+  afterAll(async () => {
+    await deleteTestUser(payer.user.id);
+  });
+
+  it("NOWPayments plan payment (mode payment, no invoice column) revokes its period grant, partial then full, idempotent", async () => {
+    const invoiceId = `now${stamp}1`;
+    const key = subscriptionRenewalSessionKey(invoiceId, periodEnd);
+    const granted = await CreditRepository.addUserCredits(
+      payer.user.id,
+      800,
+      "subscription",
+      logger,
+      creditsT,
+      new Date(periodEnd),
+      key,
+    );
+    expect(granted.success).toBe(true);
+    await payment(PaymentProvider.NOWPAYMENTS, CheckoutMode.PAYMENT, invoiceId, null);
+
+    const half = await PaymentClawbackRepository.reverseCharge(byInvoice(invoiceId, 0.5), logger);
+    expect(half.success && half.data.revokedCredits).toBe(400);
+    expect(await packRemaining(key)).toBe(400);
+    const replay = await PaymentClawbackRepository.reverseCharge(byInvoice(invoiceId, 0.5), logger);
+    expect(replay.success && replay.data.revokedCredits).toBe(0);
+    const rest = await PaymentClawbackRepository.reverseCharge(byInvoice(invoiceId, 1), logger);
+    expect(rest.success && rest.data.revokedCredits).toBe(400);
+    expect(await packRemaining(key)).toBe(0);
+  });
+
+  it("NOWPayments plan payment resolves the nowpayments-<invoice> receipt", async () => {
+    const invoiceId = `now${stamp}2`;
+    const key = subscriptionRenewalSessionKey(invoiceId, periodEnd);
+    const granted = await CreditRepository.addUserCredits(
+      payer.user.id,
+      800,
+      "subscription",
+      logger,
+      creditsT,
+      new Date(periodEnd),
+      key,
+      nowPaymentsInvoiceGrantId(invoiceId),
+    );
+    expect(granted.success).toBe(true);
+    await payment(PaymentProvider.NOWPAYMENTS, CheckoutMode.PAYMENT, invoiceId, null);
+    const result = await PaymentClawbackRepository.reverseCharge(byInvoice(invoiceId, 1), logger);
+    expect(result.success && result.data.revokedCredits).toBe(800);
+    expect(await packRemaining(key)).toBe(0);
+  });
+
+  it("NOWPayments pack and Whop pack revoke their pack by session id", async () => {
+    for (const [provider, sessionId, ref] of [
+      [PaymentProvider.NOWPAYMENTS, `now${stamp}pack`, null],
+      [PaymentProvider.WHOP, `ch_test_pack_${stamp}`, `pay_test_pack_${stamp}`],
+    ] as const) {
+      const granted = await CreditRepository.addUserCredits(
+        payer.user.id,
+        500,
+        "permanent",
+        logger,
+        creditsT,
+        undefined,
+        sessionId,
+      );
+      expect(granted.success).toBe(true);
+      await payment(provider, CheckoutMode.PAYMENT, sessionId, ref);
+      const result = await PaymentClawbackRepository.reverseCharge(
+        ref ? refundOf(ref, 1) : byInvoice(sessionId, 1),
+        logger,
+      );
+      expect(result.success && result.data.revokedCredits).toBe(500);
+      expect(await packRemaining(sessionId)).toBe(0);
+    }
+  });
+
+  it("already-spent NOWPayments plan credits are flagged unrecovered", async () => {
+    const invoiceId = `now${stamp}3`;
+    const key = subscriptionRenewalSessionKey(invoiceId, periodEnd);
+    await CreditRepository.addUserCredits(payer.user.id, 800, "subscription", logger, creditsT, new Date(periodEnd), key);
+    await db
+      .update(creditPacks)
+      .set({ remaining: 300 })
+      .where(sql`${creditPacks.metadata}->>'sessionId' = ${key}`);
+    await payment(PaymentProvider.NOWPAYMENTS, CheckoutMode.PAYMENT, invoiceId, null);
+    const result = await PaymentClawbackRepository.reverseCharge(byInvoice(invoiceId, 1), logger);
+    expect(result.success && result.data.revokedCredits).toBe(800);
+    expect(result.success && result.data.recoveredCredits).toBe(300);
+    expect(result.success && result.data.unrecoveredCredits).toBe(500);
   });
 });
