@@ -63,29 +63,33 @@ const VENICE_SIZES = [
 ] as const;
 
 function mapSizeToVenice(
+  model: string,
   size: string,
   aspectRatio: string | undefined,
 ): string {
-  const target = aspectRatio ? parseAspectRatio(aspectRatio) : null;
-  if (target !== null) {
-    let best: string = VENICE_SIZES[0].size;
-    let bestDistance = Number.POSITIVE_INFINITY;
-    for (const entry of VENICE_SIZES) {
-      const distance = Math.abs(Math.log(entry.ratio) - Math.log(target));
-      if (distance < bestDistance) {
-        best = entry.size;
-        bestDistance = distance;
-      }
+  const legacyRatio =
+    size === ImageSize.LANDSCAPE_1792
+      ? 1792 / 1024
+      : size === ImageSize.PORTRAIT_1792
+        ? 1024 / 1792
+        : 1;
+  const target =
+    (aspectRatio ? parseAspectRatio(aspectRatio) : null) ?? legacyRatio;
+  let best: string = VENICE_SIZES[0].size;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (const entry of VENICE_SIZES) {
+    // Chroma returned a generic 400 for the tall preset. Choose the next
+    // closest portrait size from the endpoint's accepted presets.
+    if (model === "chroma" && entry.size === "1024x1792") {
+      continue;
     }
-    return best;
+    const distance = Math.abs(Math.log(entry.ratio) - Math.log(target));
+    if (distance < bestDistance) {
+      best = entry.size;
+      bestDistance = distance;
+    }
   }
-  if (size === ImageSize.LANDSCAPE_1792) {
-    return "1792x1024";
-  }
-  if (size === ImageSize.PORTRAIT_1792) {
-    return "1024x1792";
-  }
-  return "1024x1024";
+  return best;
 }
 
 function errorMessageOf(data: VeniceImageResponse, status: number): string {
@@ -147,7 +151,7 @@ export async function generateWithVenice(params: {
     });
   }
 
-  const apiSize = mapSizeToVenice(size, aspectRatio);
+  const apiSize = mapSizeToVenice(providerModel, size, aspectRatio);
   logger.debug("[Venice Images] Generating image", {
     model: providerModel,
     size: apiSize,
@@ -230,6 +234,9 @@ export async function generateWithVenice(params: {
         status: response.status,
         model: providerModel,
         size: apiSize,
+        requestedSize: size,
+        requestedAspectRatio: aspectRatio ?? null,
+        promptLength: prompt.length,
         attempts,
         retryAfter: response.headers.get("retry-after"),
         providerJobId:

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { agentEnv } from "../../env";
+import { ImageSize } from "../enum";
 import { generateWithVenice } from "./venice";
 
 let originalKey: typeof agentEnv.VENICE_AI_API_KEY;
@@ -13,13 +14,44 @@ afterEach(() => {
   agentEnv.VENICE_AI_API_KEY = originalKey;
 });
 
+it.each([
+  ["chroma", "9:16", "1024x1536"],
+  ["chroma", undefined, "1024x1536"],
+  ["lustify-v8", "9:16", "1024x1792"],
+  ["lustify-v8", undefined, "1024x1792"],
+])("maps %s portrait preset (%s) before dispatch", async (model, aspectRatio, expectedSize) => {
+  const handler = async (
+    input: RequestInfo | URL,
+    init?: RequestInit,
+  ): Promise<Response> => {
+    expect(String(input)).toBe("https://api.venice.ai/api/v1/images/generations");
+    const body: { size: string } = JSON.parse(String(init?.body));
+    expect(body.size).toBe(expectedSize);
+    if (model === "chroma" && body.size === "1024x1792") {
+      return Response.json({ error: "Bad Request" }, { status: 400 });
+    }
+    return Response.json({ data: [{ b64_json: "AAAA" }] });
+  };
+  const result = await generateWithVenice({
+    providerModel: model,
+    prompt: "fixture",
+    size: ImageSize.PORTRAIT_1792,
+    aspectRatio,
+    fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
+    locale: "en-US",
+    logger: createEndpointLogger(false, "en-US"),
+  });
+  expect(result.success).toBe(true);
+});
+
 it("sends an explicitly requested edit ratio and leaves the source ratio automatic otherwise", async () => {
   for (const aspectRatio of ["9:16", undefined]) {
     let sent = false;
     const handler = async (
-      _input: RequestInfo | URL,
+      input: RequestInfo | URL,
       init?: RequestInit,
     ): Promise<Response> => {
+      expect(String(input)).toBe("https://api.venice.ai/api/v1/image/edit");
       const body: { aspect_ratio?: string } = JSON.parse(String(init?.body));
       expect(body.aspect_ratio).toBe(aspectRatio);
       sent = true;
@@ -95,13 +127,16 @@ it.each([
 });
 
 it("names an unloadable reference link instead of a provider error", async () => {
-  const handler = async (): Promise<Response> =>
-    new Response("missing", { status: 404 });
+  const reference = "https://93.184.215.14/missing.png";
+  const handler = async (input: RequestInfo | URL): Promise<Response> => {
+    expect(String(input)).toBe(reference);
+    return new Response("missing", { status: 404 });
+  };
   const result = await generateWithVenice({
     providerModel: "firered-image-edit",
     prompt: "fixture",
     size: "1024x1024",
-    inputMediaUrl: "https://93.184.215.14/missing.png",
+    inputMediaUrl: reference,
     fetchImpl: Object.assign(handler, { preconnect: fetch.preconnect }),
     locale: "en-US",
     logger: createEndpointLogger(false, "en-US"),
