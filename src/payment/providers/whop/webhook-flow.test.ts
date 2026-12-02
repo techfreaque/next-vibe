@@ -331,6 +331,14 @@ it.skipIf(!secret)(
         metadata,
       });
       expect(first.success, JSON.stringify(first)).toBe(true);
+      const [checkout] = await db
+        .select({ metadata: paymentTransactions.metadata })
+        .from(paymentTransactions)
+        .where(eq(paymentTransactions.providerSessionId, checkoutId));
+      expect(checkout?.metadata).toMatchObject({
+        subscriptionId: membershipId,
+        creditGrantPeriod: { startMs: start.getTime(), endMs: end.getTime() },
+      });
 
       const [row] = await db
         .select()
@@ -411,6 +419,9 @@ it.skipIf(!secret)(
         provider: PaymentProvider.WHOP,
         amount: "8.00",
         providerPaymentIntentId: renewalId,
+        metadata: {
+          creditGrantPeriod: { startMs: end.getTime(), endMs: nextEnd.getTime() },
+        },
       });
 
       // Refunds arrive with the Whop payment id only. The first payment's

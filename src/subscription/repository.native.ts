@@ -134,7 +134,7 @@ export class SubscriptionRepository {
     _logger: EndpointLogger,
     // oxlint-disable-next-line no-unused-vars
     _locale: CountryLanguage,
-  ): Promise<void> {
+  ): Promise<{ startMs: number; endMs: number } | undefined> {
     // oxlint-disable-next-line restricted-syntax
     throw new Error("handleSubscriptionCheckout is not implemented on native");
   }

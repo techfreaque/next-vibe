@@ -77,6 +77,7 @@ export interface PaidRenewalInvoice {
    * default the subscription's current period end
    */
   periodEnd?: Date;
+  periodStart?: Date;
 }
 
 export interface RenewalRecordResult {
@@ -211,6 +212,14 @@ export class PaymentRenewalRepository {
             subscriptionId: invoice.subscriptionId,
             invoiceId: invoice.invoiceId,
             billingReason: invoice.billingReason ?? "",
+            ...(subscription?.provider === PaymentProvider.WHOP &&
+              invoice.periodStart &&
+              invoice.periodEnd && {
+                creditGrantPeriod: {
+                  startMs: invoice.periodStart.getTime(),
+                  endMs: invoice.periodEnd.getTime(),
+                },
+              }),
           },
           ...(invoice.paidAt
             ? { createdAt: invoice.paidAt, updatedAt: invoice.paidAt }

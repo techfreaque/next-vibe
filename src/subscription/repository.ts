@@ -1356,7 +1356,7 @@ export class SubscriptionRepository {
     session: WebhookData,
     logger: EndpointLogger,
     locale: CountryLanguage,
-  ): Promise<void> {
+  ): Promise<{ startMs: number; endMs: number } | undefined> {
     try {
       const userId = session.metadata?.userId;
       const planId = session.metadata?.planId;
@@ -1696,6 +1696,13 @@ export class SubscriptionRepository {
         }
       }
 
+      const grantPeriod = currentPeriodEnd
+        ? {
+            startMs: currentPeriodStart.getTime(),
+            endMs: currentPeriodEnd.getTime(),
+          }
+        : undefined;
+
       // Add subscription credits with expiration date
       const { CreditRepository } = await import("../credits/repository");
       const { scopedTranslation: creditsScopedTranslation } =
@@ -1738,7 +1745,7 @@ export class SubscriptionRepository {
           packId: existingPack.id,
           userId,
         });
-        return; // Idempotent - already processed
+        return grantPeriod; // Idempotent - already processed
       }
 
       const grant = await CreditRepository.addUserCredits(
@@ -1763,7 +1770,7 @@ export class SubscriptionRepository {
           packId: grant.data.packId,
           userId,
         });
-        return;
+        return grantPeriod;
       }
       logger.debug("Added subscription credits", {
         userId,
@@ -1775,7 +1782,7 @@ export class SubscriptionRepository {
       // A provider switch continues the same plan: no referral signup
       // bonus, no "subscription active" welcome mail.
       if (switched) {
-        return;
+        return grantPeriod;
       }
 
       // Referral code bonus: one-time credits for the first paid plan.
@@ -1874,6 +1881,7 @@ export class SubscriptionRepository {
         userId,
         providerSubscriptionId,
       });
+      return grantPeriod;
     } catch (error) {
       logger.error("Failed to process subscription checkout", {
         error: parseError(error),

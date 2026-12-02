@@ -981,6 +981,9 @@ export class PaymentRepository {
         paidAt: data.invoicePaidAt
           ? new Date(data.invoicePaidAt * 1000)
           : undefined,
+        periodStart: data.billingPeriod
+          ? new Date(data.billingPeriod.start * 1000)
+          : undefined,
         periodEnd: data.billingPeriod
           ? new Date(data.billingPeriod.end * 1000)
           : undefined,
@@ -1374,6 +1377,7 @@ export class PaymentRepository {
         };
       }
 
+      let creditGrantPeriod: { startMs: number; endMs: number } | undefined;
       // Route to appropriate module based on purchase type
       if (type === "credit_pack") {
         const { CreditRepository } = await import("../credits/repository");
@@ -1395,11 +1399,17 @@ export class PaymentRepository {
       } else if (type === "subscription") {
         const { SubscriptionRepository } =
           await import("../subscription/repository");
-        await SubscriptionRepository.handleSubscriptionCheckout(
+        const period = await SubscriptionRepository.handleSubscriptionCheckout(
           data,
           logger,
           userLocale,
         );
+        if (
+          transaction.provider === PaymentProvider.WHOP &&
+          metadata?.userId === transactionUserId
+        ) {
+          creditGrantPeriod = period;
+        }
       } else {
         logger.debug("Unhandled checkout session type", {
           sessionId,
@@ -1416,7 +1426,12 @@ export class PaymentRepository {
         .set({
           ...settlement,
           ...(data.subscription && {
-            metadata: sql`COALESCE(${paymentTransactions.metadata}, '{}'::jsonb) || jsonb_build_object('subscriptionId', ${data.subscription}::text)`,
+            metadata: sql`COALESCE(${paymentTransactions.metadata}, '{}'::jsonb) || ${JSON.stringify(
+              {
+                subscriptionId: data.subscription,
+                ...(creditGrantPeriod && { creditGrantPeriod }),
+              },
+            )}::jsonb`,
           }),
           status: PaymentStatus.SUCCEEDED,
           providerPaymentIntentId: data.payment_intent,
