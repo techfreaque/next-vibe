@@ -5,7 +5,11 @@
 
 import "server-only";
 
-import type { JSONValue, streamText as aiStreamText } from "ai";
+import type {
+  GenerateTextEndEvent,
+  JSONValue,
+  streamText as aiStreamText,
+} from "ai";
 import { ErrorResponseTypes, fail } from "next-vibe/core/route/response.schema";
 
 import { repairMangledStorageUrlsInText } from "../../../chat/storage/storage-url";
@@ -236,15 +240,19 @@ export async function runAbortHandler(
 export async function complete(
   state: StreamLoopState,
   streamResult: ReturnType<typeof aiStreamText>,
+  completion?: GenerateTextEndEvent,
 ): Promise<void> {
   const { modelConfig, messages, model, threadId, logger } = state.p;
 
+  // The fullStream iterator already consumed the response. Reading the SDK's
+  // result getters starts another consumeStream() over its buffered parts
+  // for every getter, including when all pieces of the result are ready.
   const [usageData, providerMeta, generatedFiles, responseMeta] =
     await Promise.all([
-      streamResult.usage,
-      streamResult.providerMetadata,
-      streamResult.files,
-      streamResult.response,
+      completion ? completion.totalUsage : streamResult.usage,
+      completion ? completion.providerMetadata : streamResult.providerMetadata,
+      completion ? completion.files : streamResult.files,
+      completion ? completion.response : streamResult.response,
     ]);
   const aggregateProviderJobId = extractLanguageModelRequestId(responseMeta);
   if (
@@ -420,8 +428,8 @@ export async function complete(
   });
 
   const [finishReason, streamWarnings] = await Promise.all([
-    streamResult.finishReason,
-    streamResult.warnings,
+    completion ? completion.finishReason : streamResult.finishReason,
+    completion ? completion.warnings : streamResult.warnings,
   ]);
   state.p.ctx.providerFinishReason = finishReason;
 
@@ -487,9 +495,9 @@ export async function complete(
     // The provider's error part (if any) was already logged where it arrived,
     // classified transient (warn) vs real (error). Only a finishReason=error
     // with NO error part is unexplained - that one stays an error.
-    const rawFinishReason = await Promise.resolve(
-      streamResult.rawFinishReason,
-    ).catch(() => null);
+    const rawFinishReason = completion
+      ? completion.rawFinishReason
+      : await Promise.resolve(streamResult.rawFinishReason).catch(() => null);
     (providerErrorText === null ? logger.error : logger.warn).bind(logger)(
       "[AI Stream] Provider returned finishReason=error",
       {
@@ -526,8 +534,12 @@ export async function complete(
     // below and the client bubble (CONTENT_FILTERED) do not report the same
     // event again (prod 2026-11-26: 3 rows per refusal).
     const [filterRawFinishReason, filterStep] = await Promise.all([
-      Promise.resolve(streamResult.rawFinishReason).catch(() => null),
-      Promise.resolve(streamResult.finalStep).catch(() => null),
+      completion
+        ? completion.rawFinishReason
+        : Promise.resolve(streamResult.rawFinishReason).catch(() => null),
+      completion
+        ? completion.finalStep
+        : Promise.resolve(streamResult.finalStep).catch(() => null),
     ]);
     const filterUsage = filterStep?.usage;
     const servingProvider =
@@ -771,8 +783,8 @@ export async function complete(
       const errorMessageId = crypto.randomUUID();
       if (isEmptyAnswer) {
         const [rawFinishReason, toolCalls] = await Promise.all([
-          streamResult.rawFinishReason,
-          streamResult.toolCalls,
+          completion ? completion.rawFinishReason : streamResult.rawFinishReason,
+          completion ? completion.toolCalls : streamResult.toolCalls,
         ]);
         logger.warn("[AI Stream] Turn ended without answer text", {
           threadId,

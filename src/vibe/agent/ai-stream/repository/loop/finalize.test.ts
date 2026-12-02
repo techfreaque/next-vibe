@@ -1,5 +1,5 @@
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { streamText } from "ai";
+import { type GenerateTextEndEvent, streamText } from "ai";
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
@@ -155,7 +155,21 @@ it.each([
       },
     });
 
-    await complete(loop, streamText({ model: providerModel, prompt: "fixture" }));
+    let completion: GenerateTextEndEvent | undefined;
+    const result = streamText({
+      model: providerModel,
+      prompt: "fixture",
+      onEnd: (event): void => {
+        completion = event;
+      },
+    });
+    for await (const part of result.fullStream) {
+      expect(part.type).not.toBe("error");
+    }
+    expect(completion).toBeDefined();
+    const replayStream = spyOn(result, "consumeStream");
+    await complete(loop, result, completion);
+    expect(replayStream).not.toHaveBeenCalled();
 
     expect(reportedError).toHaveBeenCalledTimes(1);
     expect(reportedError).toHaveBeenCalledWith(expect.objectContaining({ content: t(errorKey) }));

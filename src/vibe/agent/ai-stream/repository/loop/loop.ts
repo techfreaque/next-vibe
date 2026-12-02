@@ -22,6 +22,7 @@ import "server-only";
 
 import type {
   GeneratedFile,
+  GenerateTextEndEvent,
   JSONValue,
   LanguageModel,
   ModelMessage,
@@ -744,9 +745,13 @@ export class StreamLoop implements StreamLoopState {
     if (modelConfig.apiProvider === ApiProvider.OPENUNCENSORED) {
       this.wireBillingModel = languageModel;
     }
+    let completion: GenerateTextEndEvent | undefined;
     const streamResult = aiStreamText({
       model: languageModel,
       messages,
+      onEnd: (event): void => {
+        completion = event;
+      },
       ...garbledGuardParams,
       ...temperatureParam,
       ...(initialMaxOutputTokens !== undefined
@@ -866,6 +871,7 @@ export class StreamLoop implements StreamLoopState {
       outerFirstPartMs,
     );
 
+    let sawFinish = false;
     try {
       for await (const part of streamResult.fullStream) {
         // Eagerly bail out if the stream was cancelled — do not drain buffered
@@ -875,6 +881,7 @@ export class StreamLoop implements StreamLoopState {
           // oxlint-disable-next-line restricted/restricted-syntax -- Throw is required here to escape the for-await loop cleanly and reach the catch block that calls runAbortHandler
           throw new DOMException("Stream aborted", "AbortError");
         }
+        sawFinish ||= part.type === "finish";
         if (part.type === "start-step") {
           FirstPartWatchdog.arm(
             this.p.ctx,
@@ -996,7 +1003,9 @@ export class StreamLoop implements StreamLoopState {
       return;
     }
 
-    await this.complete(streamResult);
+    // A provider can fail to start another step after completing an earlier
+    // one. Without a finish part, the end callback describes the earlier step.
+    await complete(this, streamResult, sawFinish ? completion : undefined);
   }
 
   // ─── part pump ──────────────────────────────────────────────────────────────
@@ -2005,12 +2014,6 @@ export class StreamLoop implements StreamLoopState {
     error: Error,
   ): Promise<{ wasHandled: boolean }> {
     return runAbortHandler(this, error);
-  }
-
-  private async complete(
-    streamResult: ReturnType<typeof aiStreamText>,
-  ): Promise<void> {
-    return complete(this, streamResult);
   }
 
   // ─── helpers ────────────────────────────────────────────────────────────────
