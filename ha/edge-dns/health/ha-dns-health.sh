@@ -96,13 +96,30 @@ probe_cookie(){
   return 0
 }
 
-# check_body <curl output with trailing "\n<http_code>"> <label> → 0 if 200 + expect
-check_body(){
-  code="$(printf '%s' "$1" | tail -n1)"
-  if [ "$code" != "200" ]; then REASON="$2 http ${code:-none}"; return 1; fi
+# curl_probe <label> <URL> <curl options...> → 0 if the complete response is ready.
+curl_probe(){
+  probe_label="$1"; probe_url="$2"; shift 2
+  curl_exit=0
+  probe_output="$(curl -s -w '\n%{http_code} %{time_connect} %{time_appconnect} %{time_starttransfer}' \
+    "$@" "$probe_url" 2>/dev/null)" || curl_exit=$?
+  read -r code connected tls_ready first_byte <<EOF
+$(printf '%s' "$probe_output" | tail -n1)
+EOF
+  case "$code" in [0-9][0-9][0-9]) ;; *) code=none ;; esac
+  if [ "$curl_exit" != 0 ]; then
+    phase=connect
+    case "$connected" in ""|0|0.000000) ;; *)
+      phase=response-headers
+      case "$probe_url:$tls_ready" in https://*:|https://*:0|https://*:0.000000) phase=tls ;; esac
+    esac
+    case "$first_byte" in ""|0|0.000000) ;; *) phase=response-transfer ;; esac
+    REASON="$probe_label http $code (curl_exit=$curl_exit phase=$phase)"
+    return 1
+  fi
+  if [ "$code" != "200" ]; then REASON="$probe_label http $code"; return 1; fi
   [ -z "${HEALTH_EXPECT:-}" ] && return 0
-  printf '%s' "$1" | grep -qF "$HEALTH_EXPECT" && return 0
-  REASON="$2 body lacks expected marker"; return 1
+  printf '%s' "$probe_output" | sed '$d' | grep -qF "$HEALTH_EXPECT" && return 0
+  REASON="$probe_label body lacks expected marker"; return 1
 }
 
 probe(){ # probe <node> → 0 if healthy; REASON set on failure
@@ -120,10 +137,9 @@ direct_probe(){ # direct_probe <node>: DB-backed request straight to the app ove
   url="$(kv_get "$DIRECT_URLS" "$1")"
   [ -z "$url" ] && return 0
   cookie="$(probe_cookie)"
-  set -- -s -w '\n%{http_code}' --max-time "$DIRECT_TIMEOUT" -A "unbottled-ha-probe/1"
+  set -- --max-time "$DIRECT_TIMEOUT" -A "unbottled-ha-probe/1"
   [ -n "$cookie" ] && set -- "$@" -H "Cookie: $cookie"
-  body="$(curl "$@" "${url}${HEALTH_PATH}" 2>/dev/null)"
-  check_body "$body" "direct ${url}"
+  curl_probe "direct ${url}" "${url}${HEALTH_PATH}" "$@"
 }
 
 public_probe(){ # public_probe <node> <ip> → 0 if 200 (+ expect, + own upstream)
@@ -142,11 +158,10 @@ public_probe(){ # public_probe <node> <ip> → 0 if 200 (+ expect, + own upstrea
   # of passing on the static /robots.txt while every real page hangs.
   pn="$1"; ip="$2"; cookie="$(probe_cookie)"
   hdr="$STATE_DIR/$pn.hdr"; : > "$hdr"
-  set -- -s $insec -D "$hdr" -w '\n%{http_code}' --max-time "$PROBE_TIMEOUT" \
+  set -- $insec -D "$hdr" --max-time "$PROBE_TIMEOUT" \
     -A "unbottled-ha-probe/1" --resolve "${HEALTH_HOST}:443:$ip"
   [ -n "$cookie" ] && set -- "$@" -H "Cookie: $cookie"
-  body="$(curl "$@" "https://${HEALTH_HOST}${HEALTH_PATH}" 2>/dev/null)"
-  check_body "$body" "public" || return 1
+  curl_probe "public" "https://${HEALTH_HOST}${HEALTH_PATH}" "$@" || return 1
   # Served-by: the response must come from THIS node's local upstream, not
   # from the peer via Caddy's fallback.
   want="$(kv_get "$SERVED_BY" "$pn")"

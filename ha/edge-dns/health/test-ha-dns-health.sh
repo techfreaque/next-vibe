@@ -22,14 +22,16 @@ done
 [ -z "$key" ] && { key="${url#http://}"; key="${key%%/*}"; }
 echo "$key $url" >> "$SCEN/calls"
 f="$SCEN/$key"
-[ -f "$f" ] || { printf '\n000'; exit 7; }
+[ -f "$f" ] || { printf '\n000 0.000000 0.000000 0.000000'; exit 7; }
 code="$(sed -n 1p "$f")"; up="$(sed -n 2p "$f")"; body="$(sed -n 3p "$f")"
-[ "$code" = "000" ] && { printf '\n000'; exit 28; }
+curl_exit="$(sed -n 4p "$f")"; timings="$(sed -n 5p "$f")"
+[ "$code" = "000" ] && [ -z "$curl_exit" ] && curl_exit=28
 if [ -n "$hdr" ]; then
   { printf 'HTTP/2 %s\r\n' "$code"; printf 'content-type: application/json\r\n'
     [ "$up" != "-" ] && printf 'X-Ha-Upstream: %s\r\n' "$up"; printf '\r\n'; } > "$hdr"
 fi
-printf '%s\n%s' "$body" "$code"
+printf '%s\n%s %s' "$body" "$code" "${timings:-0.000000 0.000000 0.000000}"
+exit "${curl_exit:-0}"
 STUB
 chmod +x "$W/bin/curl"
 printf '$TTL 300\n@ 300 IN SOA ns1 hostmaster @@SERIAL@@ 1 1 1 1\n;;APEX_A_RECORDS;;\n;;WWW_A_RECORDS;;\n' > "$W/tmpl"
@@ -114,5 +116,26 @@ setup $S1 "SERVED_BY=s1=next-vibe-app:3000,next-vibe-app-2:3000 s2=unbottled-app
 
 echo "== K: SELF_NODE explicit overrides SELF_IP"
 setup "" SELF_NODE=s1; resp 10.88.0.1:3000 000 - ""; sweeps 2; expect "self=s1 direct fail" "$S2 "
+
+echo "== L: transport failures record curl exit and stage"
+setup "$S1" DIRECT_SCOPE=off; sweeps 1
+printf '000\n-\n\n7\n0.000000 0.000000 0.000000\n' > "$SCEN/$S2"
+sweeps 2; expect "connection refused drops S2" "$S1 "
+grep -q 'public http 000 (curl_exit=7 phase=connect)' "$W/run/log" &&
+  ok "refused connection classified" || bad "missing curl connect failure"
+printf '000\n-\n\n28\n0.001000 0.000000 0.000000\n' > "$SCEN/$S2"
+sweeps 1
+grep -q 'public http 000 (curl_exit=28 phase=tls)' "$W/run/log" &&
+  ok "TLS timeout classified" || bad "missing TLS timeout"
+printf '000\n-\n\n28\n0.001000 0.005000 0.000000\n' > "$SCEN/$S2"
+sweeps 2
+[ "$(grep -c 'public http 000 (curl_exit=28 phase=response-headers)' "$W/run/log")" = 1 ] &&
+  ok "header timeout classified and logged once" || bad "wrong header timeout log count"
+printf '200\nunbottled-app:3000\n%s\n18\n0.001000 0.005000 0.010000\n' "$good" > "$SCEN/$S2"
+sweeps 2; expect "partial HTTP 200 cannot restore S2" "$S1 "
+grep -q 'public http 200 (curl_exit=18 phase=response-transfer)' "$W/run/log" &&
+  ok "partial body classified" || bad "missing partial body failure"
+resp "$S2" 200 unbottled-app:3000 "$good"
+sweeps 2; expect "complete response restores S2" "$S2 $S1 "
 
 echo; [ $fails = 0 ] && echo "ALL PASSED" || { echo "$fails FAILED"; exit 1; }
