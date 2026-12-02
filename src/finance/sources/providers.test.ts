@@ -50,6 +50,8 @@ async function readBalance(
   source:
     | typeof FinanceSource.MODELSLAB
     | typeof FinanceSource.EDEN_AI
+    | typeof FinanceSource.MOJEEK
+    | typeof FinanceSource.YEP
     | typeof FinanceSource.KAGI
     | typeof FinanceSource.OPEN_UNCENSORED,
   http: FinanceHttp,
@@ -110,8 +112,8 @@ describe("USD low-balance floor", () => {
     const alert = detectCreditLowBalance({
       provider: FinanceSource.MODELSLAB,
       providerLabel: "ModelsLab",
-      balanceCredits: 2,
-      warningCredits: 5,
+      balance: 2,
+      warningFloor: 5,
       unit: "usd",
     });
     expect(alert?.message).toContain("$2.00 remaining, below $2.50");
@@ -136,17 +138,6 @@ describe("Mojeek / Yep ledger-tracked balance", () => {
     },
   });
   const spendQueries: string[][] = [];
-
-  async function read(
-    source: typeof FinanceSource.MOJEEK | typeof FinanceSource.YEP,
-    usageLedger: UsageLedgerPort,
-  ): Promise<ProviderResult> {
-    const found = PROVIDER_ADAPTERS.find((a) => a.source === source);
-    expect(found).toBeDefined();
-    return found
-      ? await found.fetchBalance(fakeHttp(200, {}).http, "k", usageLedger)
-      : { status: "failed", reason: "no adapter" };
-  }
 
   it("converts a GBP balance to USD and subtracts ledger spend", () => {
     expect(
@@ -202,8 +193,13 @@ describe("Mojeek / Yep ledger-tracked balance", () => {
     expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.MOJEEK)).toBe(true);
     expect(USD_BALANCE_FLOOR_SOURCES.has(FinanceSource.YEP)).toBe(true);
     // Unconfigured env in tests: registered adapters skip, never fail.
-    expect((await read(FinanceSource.MOJEEK, ledger)).status).toBe("skipped");
-    expect((await read(FinanceSource.YEP, ledger)).status).toBe("skipped");
+    const { http } = fakeHttp(200, {});
+    expect((await readBalance(FinanceSource.MOJEEK, http, "k")).status).toBe(
+      "skipped",
+    );
+    expect((await readBalance(FinanceSource.YEP, http, "k")).status).toBe(
+      "skipped",
+    );
   });
 });
 

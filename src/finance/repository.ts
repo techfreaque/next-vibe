@@ -110,6 +110,7 @@ import {
 import {
   type DashboardCredentials,
   UNCENSORED_CREDIT_UNIT,
+  UNCENSORED_CREDIT_USD,
 } from "./sources/dashboard";
 import { type FinanceHttp, liveHttp } from "./sources/http";
 import {
@@ -375,6 +376,7 @@ type AlertReport = FinanceIngestResponseOutput["alerts"][number];
 interface LowBalanceObservation {
   provider: typeof FinanceSourceValue;
   candidate: AlertCandidate | null;
+  floorUsd?: number;
   autoTopUp?: { balanceUsd: number; floorUsd: number; graceHours: number };
 }
 
@@ -911,10 +913,27 @@ export class FinanceRepository {
             graceHours: thresholds[autoTopUp.graceHours],
           },
         });
+      } else if (provider === FinanceSource.UNCENSORED_AI) {
+        const activeKeyCredits = account?.spendableNative;
+        if (activeKeyCredits !== undefined) {
+          const floorUsd = thresholds.uncensoredAiLowBalanceUsd;
+          balances.push({
+            provider,
+            floorUsd,
+            candidate: detectCreditLowBalance({
+              provider,
+              providerLabel: adapter.label,
+              balance: activeKeyCredits * UNCENSORED_CREDIT_USD,
+              warningFloor: floorUsd,
+              unit: "usd",
+              activeKeyCredits,
+              criticalFraction:
+                FINANCE_CONFIG.uncensoredAiLowBalanceCriticalFraction,
+            }),
+          });
+        }
       } else {
         const creditFloor = CREDIT_BALANCE_THRESHOLDS[provider];
-        // Judge what the API key can spend (assigned credits), not the account
-        // total: 200 unassigned wallet credits hid an exhausted key on 11-30.
         const judgedNative = account?.spendableNative ?? balanceNative;
         if (creditFloor && judgedNative !== null) {
           balances.push({
@@ -922,8 +941,8 @@ export class FinanceRepository {
             candidate: detectCreditLowBalance({
               provider,
               providerLabel: adapter.label,
-              balanceCredits: judgedNative,
-              warningCredits: thresholds[creditFloor],
+              balance: judgedNative,
+              warningFloor: thresholds[creditFloor],
               unit: USD_BALANCE_FLOOR_SOURCES.has(provider) ? "usd" : "credits",
             }),
           });
@@ -1793,6 +1812,7 @@ export class FinanceRepository {
     locale: CountryLanguage,
   ): Promise<AlertReport | null> {
     const { provider, autoTopUp } = observation;
+    const floorUsd = autoTopUp?.floorUsd ?? observation.floorUsd ?? null;
     const claim = await db.transaction(async (tx) => {
       const query = tx
         .select({
@@ -1816,10 +1836,9 @@ export class FinanceRepository {
 
       let candidate = observation.candidate;
       let since: Date | null = null;
-      let previous = state?.severity;
+      const sameFloor = state?.floorUsd === floorUsd;
+      const previous = sameFloor ? state.severity : null;
       if (autoTopUp) {
-        const sameFloor = state?.floorUsd === autoTopUp.floorUsd;
-        previous = sameFloor ? previous : null;
         if (
           autoTopUp.floorUsd > 0 &&
           autoTopUp.balanceUsd < autoTopUp.floorUsd
@@ -1849,7 +1868,7 @@ export class FinanceRepository {
               candidate?.severity ?? (since ? previous : null) ?? null,
             lowBalanceObservedAt: now,
             lowBalanceSince: since,
-            lowBalanceFloorUsd: autoTopUp?.floorUsd ?? null,
+            lowBalanceFloorUsd: floorUsd,
           })
           .where(eq(financeSourceStatus.source, provider));
       }

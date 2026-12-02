@@ -60,6 +60,8 @@ export const FINANCE_CONFIG = {
 
   /** Native-credit balances reach critical at half the warning threshold. */
   creditLowBalanceCriticalFraction: 0.5,
+  /** uncensored.ai reaches critical at $3 with the default $10 warning floor. */
+  uncensoredAiLowBalanceCriticalFraction: 0.3,
   /** A provider reading failing for longer than this raises a stale-reading alert. */
   staleReadingHours: 2,
 
@@ -108,7 +110,7 @@ export const FINANCE_CONFIG = {
     openrouterAutoTopUpFloorUsd: 5,
     openrouterAutoTopUpGraceHours: 1,
     gabLowBalanceCredits: 100,
-    uncensoredAiLowBalanceCredits: 100,
+    uncensoredAiLowBalanceUsd: 10,
     freedomGptLowBalanceCredits: 100,
     nanoGptAutoTopUpFloorUsd: 5,
     nanoGptAutoTopUpGraceHours: 1,

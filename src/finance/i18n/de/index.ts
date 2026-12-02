@@ -259,7 +259,8 @@ export const translations: typeof enTranslations = {
       openrouterAutoTopUpGraceHours:
         "OpenRouter: Wartezeit für automatische Aufladung (Stunden)",
       gabLowBalanceCredits: "Gab AI: Mindestguthaben (Credits)",
-      uncensoredAiLowBalanceCredits: "uncensored.ai: Mindestguthaben (Credits)",
+      uncensoredAiLowBalanceUsd:
+        "uncensored.ai: Mindestguthaben der API-Schlüssel (USD)",
       freedomGptLowBalanceCredits: "FreedomGPT: Mindestguthaben (Credits)",
       nanoGptAutoTopUpFloorUsd:
         "NanoGPT Alarmschwelle bei automatischer Aufladung (USD)",

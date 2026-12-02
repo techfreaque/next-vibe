@@ -257,7 +257,8 @@ export const translations: typeof enTranslations = {
       openrouterAutoTopUpGraceHours:
         "OpenRouter : délai de recharge automatique (heures)",
       gabLowBalanceCredits: "Gab AI : solde minimum (crédits)",
-      uncensoredAiLowBalanceCredits: "uncensored.ai : solde minimum (crédits)",
+      uncensoredAiLowBalanceUsd:
+        "Solde minimum des clés API uncensored.ai (USD)",
       freedomGptLowBalanceCredits: "FreedomGPT : solde minimum (crédits)",
       nanoGptAutoTopUpFloorUsd:
         "NanoGPT seuil d’alerte de recharge automatique (USD)",

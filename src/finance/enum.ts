@@ -199,8 +199,7 @@ export const {
   OPENROUTER_AUTO_TOP_UP_GRACE_HOURS:
     "enums.threshold.openrouterAutoTopUpGraceHours",
   GAB_LOW_BALANCE_CREDITS: "enums.threshold.gabLowBalanceCredits",
-  UNCENSORED_AI_LOW_BALANCE_CREDITS:
-    "enums.threshold.uncensoredAiLowBalanceCredits",
+  UNCENSORED_AI_LOW_BALANCE_USD: "enums.threshold.uncensoredAiLowBalanceUsd",
   FREEDOM_GPT_LOW_BALANCE_CREDITS:
     "enums.threshold.freedomGptLowBalanceCredits",
   NANO_GPT_AUTO_TOP_UP_FLOOR_USD: "enums.threshold.nanoGptAutoTopUpFloorUsd",
@@ -234,7 +233,7 @@ export const ThresholdKeyDB = [
   ThresholdKey.OPENROUTER_AUTO_TOP_UP_FLOOR_USD,
   ThresholdKey.OPENROUTER_AUTO_TOP_UP_GRACE_HOURS,
   ThresholdKey.GAB_LOW_BALANCE_CREDITS,
-  ThresholdKey.UNCENSORED_AI_LOW_BALANCE_CREDITS,
+  ThresholdKey.UNCENSORED_AI_LOW_BALANCE_USD,
   ThresholdKey.FREEDOM_GPT_LOW_BALANCE_CREDITS,
   ThresholdKey.NANO_GPT_AUTO_TOP_UP_FLOOR_USD,
   ThresholdKey.NANO_GPT_AUTO_TOP_UP_GRACE_HOURS,

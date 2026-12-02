@@ -260,8 +260,8 @@ export const translations: typeof enTranslations = {
       openrouterAutoTopUpGraceHours:
         "Lehota na automatické dobitie OpenRouter (hodiny)",
       gabLowBalanceCredits: "Minimálny zostatok Gab AI (kredity)",
-      uncensoredAiLowBalanceCredits:
-        "Minimálny zostatok uncensored.ai (kredity)",
+      uncensoredAiLowBalanceUsd:
+        "Minimálny zostatok na API kľúčoch uncensored.ai (USD)",
       freedomGptLowBalanceCredits: "Minimálny zostatok FreedomGPT (kredity)",
       nanoGptAutoTopUpFloorUsd:
         "Prah upozornenia na automatické dobitie NanoGPT (USD)",

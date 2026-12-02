@@ -242,7 +242,7 @@ export const translations: typeof enTranslations = {
       openrouterAutoTopUpFloorUsd: "OpenRouter ऑटो टॉप-अप अलर्ट सीमा (USD)",
       openrouterAutoTopUpGraceHours: "OpenRouter ऑटो टॉप-अप ग्रेस पीरियड (घंटे)",
       gabLowBalanceCredits: "Gab AI बैलेंस सीमा (क्रेडिट)",
-      uncensoredAiLowBalanceCredits: "uncensored.ai बैलेंस सीमा (क्रेडिट)",
+      uncensoredAiLowBalanceUsd: "uncensored.ai API कुंजियों का न्यूनतम बैलेंस (USD)",
       freedomGptLowBalanceCredits: "FreedomGPT बैलेंस सीमा (क्रेडिट)",
       nanoGptAutoTopUpFloorUsd: "NanoGPT ऑटो टॉप-अप अलर्ट सीमा (USD)",
       nanoGptAutoTopUpGraceHours: "NanoGPT ऑटो टॉप-अप ग्रेस पीरियड (घंटे)",

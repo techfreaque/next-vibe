@@ -43,7 +43,7 @@ export interface Thresholds {
   openrouterAutoTopUpFloorUsd: number;
   openrouterAutoTopUpGraceHours: number;
   gabLowBalanceCredits: number;
-  uncensoredAiLowBalanceCredits: number;
+  uncensoredAiLowBalanceUsd: number;
   freedomGptLowBalanceCredits: number;
   nanoGptAutoTopUpFloorUsd: number;
   nanoGptAutoTopUpGraceHours: number;
@@ -83,8 +83,7 @@ export const THRESHOLD_FIELD: Readonly<
   [ThresholdKey.OPENROUTER_AUTO_TOP_UP_GRACE_HOURS]:
     "openrouterAutoTopUpGraceHours",
   [ThresholdKey.GAB_LOW_BALANCE_CREDITS]: "gabLowBalanceCredits",
-  [ThresholdKey.UNCENSORED_AI_LOW_BALANCE_CREDITS]:
-    "uncensoredAiLowBalanceCredits",
+  [ThresholdKey.UNCENSORED_AI_LOW_BALANCE_USD]: "uncensoredAiLowBalanceUsd",
   [ThresholdKey.FREEDOM_GPT_LOW_BALANCE_CREDITS]: "freedomGptLowBalanceCredits",
   [ThresholdKey.NANO_GPT_AUTO_TOP_UP_FLOOR_USD]: "nanoGptAutoTopUpFloorUsd",
   [ThresholdKey.NANO_GPT_AUTO_TOP_UP_GRACE_HOURS]: "nanoGptAutoTopUpGraceHours",
@@ -468,7 +467,6 @@ export const CREDIT_BALANCE_THRESHOLDS: Partial<
   Record<typeof FinanceSourceValue, keyof Thresholds>
 > = {
   [FinanceSource.GAB]: "gabLowBalanceCredits",
-  [FinanceSource.UNCENSORED_AI]: "uncensoredAiLowBalanceCredits",
   [FinanceSource.FREEDOM_GPT]: "freedomGptLowBalanceCredits",
   // USD wallets without auto top-up: same floor logic, the unit is dollars.
   [FinanceSource.MODELSLAB]: "modelsLabLowBalanceUsd",
@@ -495,28 +493,43 @@ export const USD_BALANCE_FLOOR_SOURCES: ReadonlySet<typeof FinanceSourceValue> =
 export function detectCreditLowBalance(input: {
   provider: typeof FinanceSourceValue;
   providerLabel: string;
-  balanceCredits: number;
-  warningCredits: number;
+  balance: number;
+  warningFloor: number;
   /** "usd" for a dollar wallet; credits otherwise */
   unit?: "usd" | "credits";
+  activeKeyCredits?: number;
+  criticalFraction?: number;
 }): AlertCandidate | null {
-  const { provider, providerLabel, balanceCredits, warningCredits } = input;
+  const { provider, providerLabel, balance, warningFloor, activeKeyCredits } =
+    input;
   const amount = (value: number): string =>
     input.unit === "usd" ? money(value) : `${value} credits`;
-  if (warningCredits <= 0 || balanceCredits >= warningCredits) {
+  if (warningFloor <= 0 || balance >= warningFloor) {
     return null;
   }
-  const criticalCredits =
-    warningCredits * FINANCE_CONFIG.creditLowBalanceCriticalFraction;
-  const critical = balanceCredits < criticalCredits;
-  const thresholdCredits = critical ? criticalCredits : warningCredits;
+  const criticalFloor =
+    warningFloor *
+    (input.criticalFraction ?? FINANCE_CONFIG.creditLowBalanceCriticalFraction);
+  const critical = balance < criticalFloor;
+  const threshold = critical ? criticalFloor : warningFloor;
+  const remaining =
+    activeKeyCredits === undefined
+      ? `${amount(balance)} remaining`
+      : `${activeKeyCredits} credits (${amount(balance)}) remaining on active API keys`;
   return {
     type: FinanceAlertType.LOW_BALANCE,
     severity: critical ? AlertSeverity.CRITICAL : AlertSeverity.WARNING,
     subject: provider,
     dedupKey: `low-balance:${provider}:${critical ? "critical" : "warning"}`,
-    message: `Low ${providerLabel} balance: ${amount(balanceCredits)} remaining, below ${amount(thresholdCredits)}. Check the account's credits and top-up settings.`,
-    metadata: { balanceCredits, thresholdCredits },
+    message: `Low ${providerLabel} balance: ${remaining}, below ${amount(threshold)}. Check the account's credits and top-up settings.`,
+    metadata:
+      activeKeyCredits === undefined
+        ? { balanceCredits: balance, thresholdCredits: threshold }
+        : {
+            balanceCredits: activeKeyCredits,
+            balanceUsd: round2(balance),
+            thresholdUsd: round2(threshold),
+          },
   };
 }
 

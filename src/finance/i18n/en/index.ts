@@ -251,7 +251,7 @@ export const translations = {
       openrouterAutoTopUpGraceHours:
         "OpenRouter auto top-up grace period (hours)",
       gabLowBalanceCredits: "Gab AI balance floor (credits)",
-      uncensoredAiLowBalanceCredits: "uncensored.ai balance floor (credits)",
+      uncensoredAiLowBalanceUsd: "uncensored.ai API key balance floor (USD)",
       freedomGptLowBalanceCredits: "FreedomGPT balance floor (credits)",
       nanoGptAutoTopUpFloorUsd: "NanoGPT auto top-up alert floor (USD)",
       nanoGptAutoTopUpGraceHours: "NanoGPT auto top-up grace period (hours)",

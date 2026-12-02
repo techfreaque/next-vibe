@@ -153,6 +153,7 @@ function loginFailure(status: number): SessionResult {
 const UNCENSORED_BASE = "https://mkstqjtsujvcaobdksxs.supabase.co";
 const UNCENSORED_PROJECT_KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1rc3RxanRzdWp2Y2FvYmRrc3hzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTI3NzQyNjksImV4cCI6MjA2ODM1MDI2OX0.suu2A2fAcdJfAG0dOjOjWLfU6BXxNSn5GrbiSSmUiw0";
+/** Each uncensored.ai credit is worth $0.05 USD (20 credits per dollar). */
 export const UNCENSORED_CREDIT_USD = 0.05;
 export const UNCENSORED_CREDIT_UNIT = "uncensored.ai credits";
 const uncensoredBalanceUrl = `${UNCENSORED_BASE}/rest/v1/rpc/get_user_credit_balance`;

@@ -18,7 +18,7 @@ import {
   expect,
   it,
 } from "bun:test";
-import { and, eq, gte, inArray, like } from "drizzle-orm";
+import { and, eq, gte, inArray, like, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
@@ -759,7 +759,7 @@ let ledgerBreakdown: LedgerUsageBreakdown = {
 };
 const ledgerWindows: { from: Date; to: Date }[] = [];
 const httpCalls: string[] = [];
-const mails: { to: string; subject: string }[] = [];
+const mails: { to: string; subject: string; text: string }[] = [];
 
 const mockHttp: FinanceHttp = async (
   request: HttpRequest,
@@ -884,10 +884,53 @@ const testDeps: FinanceDeps = {
   },
   recipients: () => ["ops@example.com"],
   async sendMail(input) {
-    mails.push({ to: input.to, subject: input.subject });
+    mails.push(input);
     return { ok: true, detail: "sent" };
   },
 };
+
+function uncensoredDashboardDeps(
+  readCredits: () => { wallet: number; remaining: number; allocated: number },
+): Pick<FinanceDeps, "dashboardCredentials" | "http"> {
+  return {
+    dashboardCredentials: (source): DashboardCredentials | null =>
+      source === FinanceSource.UNCENSORED_AI
+        ? { email: "finance@example.test", password: "fixture-password" }
+        : null,
+    async http(request): Promise<HttpResult> {
+      const url = new URL(request.url);
+      if (url.hostname !== "mkstqjtsujvcaobdksxs.supabase.co") {
+        return await mockHttp(request);
+      }
+      switch (url.pathname) {
+        case "/auth/v1/token":
+          return {
+            status: 200,
+            json: {
+              access_token: "fixture-session",
+              expires_in: 3600,
+              user: { id: "70dd4cc6-9269-4eb9-8c07-49d1ff541f3c" },
+            },
+          };
+        case "/rest/v1/rpc/get_user_credit_balance":
+          return { status: 200, json: readCredits().wallet };
+        default: {
+          const { allocated, remaining } = readCredits();
+          return {
+            status: 200,
+            json: [
+              {
+                status: "active",
+                total_credits: allocated,
+                credits_remaining: remaining,
+              },
+            ],
+          };
+        }
+      }
+    },
+  };
+}
 
 async function purge(): Promise<void> {
   await db.delete(financeAlerts).where(gte(financeAlerts.createdAt, FUTURE));
@@ -1148,10 +1191,83 @@ describe("finance ingest (mocked externals)", () => {
     expect(stored?.cumulativeUsageUsd).toBe(1.5);
   });
 
+  it("mails the uncensored.ai API key balance below $10 and escalates below $3", async () => {
+    // A legacy credit override must not be interpreted as a USD floor.
+    await db.execute(sql`
+      insert into ${financeThresholds} (key, value, enabled)
+      values ('enums.threshold.uncensoredAiLowBalanceCredits', 100, true)
+    `);
+    let remaining = 200;
+    FinanceRepository.deps = {
+      ...testDeps,
+      apiKey: (): undefined => undefined,
+      ...uncensoredDashboardDeps(() => ({
+        wallet: 250,
+        remaining,
+        allocated: 200,
+      })),
+      recipients: (): string[] => [...FINANCE_CONFIG.alertRecipients],
+    };
+
+    expect((await ingest(IngestScope.BALANCES)).alerts).toEqual([]);
+    // An alert under the retired credit floor must not suppress the new policy.
+    await db
+      .update(financeSourceStatus)
+      .set({
+        lowBalanceSeverity: AlertSeverity.WARNING,
+        lowBalanceFloorUsd: null,
+      })
+      .where(eq(financeSourceStatus.source, FinanceSource.UNCENSORED_AI));
+    remaining = 199;
+    expect((await ingest(IngestScope.BALANCES)).alerts).toEqual([
+      expect.objectContaining({
+        subject: FinanceSource.UNCENSORED_AI,
+        severity: AlertSeverity.WARNING,
+        delivery: "sent",
+      }),
+    ]);
+    expect(mails.map((mail) => mail.to)).toEqual([
+      "hi@unbottled.ai",
+      "thea@unbottled.ai",
+    ]);
+    for (const mail of mails) {
+      expect(mail.subject).toStartWith("[finance] WARNING:");
+      expect(mail.text).toContain(
+        "199 credits ($9.95) remaining on active API keys, below $10.00",
+      );
+    }
+
+    remaining = 60;
+    expect((await ingest(IngestScope.BALANCES)).alerts).toEqual([
+      expect.objectContaining({
+        severity: AlertSeverity.WARNING,
+        delivery: "suppressed",
+      }),
+    ]);
+    remaining = 59;
+    expect((await ingest(IngestScope.BALANCES)).alerts).toEqual([
+      expect.objectContaining({
+        severity: AlertSeverity.CRITICAL,
+        delivery: "sent",
+      }),
+    ]);
+    expect(mails).toHaveLength(4);
+    for (const mail of mails.slice(2)) {
+      expect(mail.subject).toStartWith("[finance] CRITICAL:");
+      expect(mail.text).toContain(
+        "59 credits ($2.95) remaining on active API keys, below $3.00",
+      );
+    }
+    expect((await ingest(IngestScope.BALANCES)).alerts).toEqual([
+      expect.objectContaining({ delivery: "suppressed" }),
+    ]);
+    expect(mails).toHaveLength(4);
+  });
+
   it("uses uncensored.ai's credit counter and falls back across a counter reset", async () => {
     await db.insert(financeThresholds).values({
-      key: ThresholdKey.UNCENSORED_AI_LOW_BALANCE_CREDITS,
-      value: 40,
+      key: ThresholdKey.UNCENSORED_AI_LOW_BALANCE_USD,
+      value: 2,
     });
     const previousCapture = new Date(Date.UTC(2031, 2, 4, 11, 30));
     await db.insert(financeProviderSnapshots).values({
@@ -1166,14 +1282,15 @@ describe("finance ingest (mocked externals)", () => {
     let allocatedCredits = 80;
     FinanceRepository.deps = {
       ...testDeps,
+      ...uncensoredDashboardDeps(() => ({
+        wallet: 5,
+        remaining: 10,
+        allocated: allocatedCredits,
+      })),
       apiKey: (source): string | undefined =>
         source === FinanceSource.UNCENSORED_AI
           ? undefined
           : testDeps.apiKey(source),
-      dashboardCredentials: (source): DashboardCredentials | null =>
-        source === FinanceSource.UNCENSORED_AI
-          ? { email: "finance@example.test", password: "fixture-password" }
-          : null,
       usageLedger: {
         ...testDeps.usageLedger,
         async billedCalls(models, dateRange): Promise<number> {
@@ -1184,36 +1301,6 @@ describe("finance ingest (mocked externals)", () => {
           }
           return 100;
         },
-      },
-      async http(request): Promise<HttpResult> {
-        const url = new URL(request.url);
-        if (url.hostname !== "mkstqjtsujvcaobdksxs.supabase.co") {
-          return await mockHttp(request);
-        }
-        switch (url.pathname) {
-          case "/auth/v1/token":
-            return {
-              status: 200,
-              json: {
-                access_token: "fixture-session",
-                expires_in: 3600,
-                user: { id: "70dd4cc6-9269-4eb9-8c07-49d1ff541f3c" },
-              },
-            };
-          case "/rest/v1/rpc/get_user_credit_balance":
-            return { status: 200, json: 5 };
-          default:
-            return {
-              status: 200,
-              json: [
-                {
-                  status: "active",
-                  total_credits: allocatedCredits,
-                  credits_remaining: 10,
-                },
-              ],
-            };
-        }
       },
     };
     const result = await ingest(IngestScope.BALANCES);
@@ -1227,6 +1314,9 @@ describe("finance ingest (mocked externals)", () => {
         subject: FinanceSource.UNCENSORED_AI,
         severity: AlertSeverity.CRITICAL,
         type: FinanceAlertType.LOW_BALANCE,
+        message: expect.stringContaining(
+          "10 credits ($0.50) remaining on active API keys, below $0.60",
+        ),
       }),
     );
     const status = await FinanceRepository.status(t, logger);

@@ -259,8 +259,8 @@ export const translations: typeof enTranslations = {
         "OpenRouter auto piano di allarme superiore (USD)",
       openrouterAutoTopUpGraceHours:
         "OpenRouter auto top-up periodo di grazia (ore)",
-      uncensoredAiLowBalanceCredits:
-        "Soglia minima del saldo uncensored.ai (crediti)",
+      uncensoredAiLowBalanceUsd:
+        "Saldo minimo delle chiavi API di uncensored.ai (USD)",
       freedomGptLowBalanceCredits:
         "Soglia minima del saldo FreedomGPT (crediti)",
       gabLowBalanceCredits: "Soglia minima del saldo Gab AI (crediti)",
