@@ -37,6 +37,11 @@ interface CompactingCheckResult {
   failedCompactingMessage: ChatMessage | null;
 }
 
+export function estimateLatestUserMessageTokens(messages: ModelMessage[]): number {
+  const latestUser = messages.findLast((message) => message.role === "user");
+  return latestUser ? estimateModelMessageTokens([latestUser]) : 0;
+}
+
 // ─── Stage: budget (token estimate, compacting decision/partition, truncate) ───
 // Token estimation + compacting decision/partition live in shouldTriggerCompacting
 // (orchestrator below). This stage owns the last-resort hard truncation.

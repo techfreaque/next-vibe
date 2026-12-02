@@ -86,6 +86,7 @@ import { buildSystemPrompt } from "../system-prompt/builder";
 import { CompactingHandler } from "./compacting/pre-stream";
 import { rebuildWithCompactedHistory } from "./context/history";
 import {
+  estimateLatestUserMessageTokens,
   shouldTriggerCompacting,
   truncateToContextWindow,
 } from "./context/token-budget";
@@ -1649,9 +1650,21 @@ export class AiStreamRepository {
               : effectiveCompactTrigger,
             toolExecutionContext: toolExecutionContext,
           });
+          // Compacting can shorten older turns, never the protected newest
+          // user input. Skip the provider compaction call if that input alone
+          // will still trigger the hard refusal below.
+          const latestUserTokens = estimateLatestUserMessageTokens(messages);
+          const latestUserFarOverBudget =
+            latestUserTokens >
+            compactingCheck.modelContextWindow * CONTEXT_REFUSAL_FACTOR;
+          const currentUserCannotFit =
+            compactingCheck.currentUserMessage?.role === ChatMessageRole.USER &&
+            latestUserFarOverBudget;
+          const shouldCompact =
+            compactingCheck.shouldCompact && !currentUserCannotFit;
 
           logger.debug("[Compacting] Check result", {
-            shouldCompact: compactingCheck.shouldCompact,
+            shouldCompact,
             totalTokens: compactingCheck.totalTokens,
             messagesToCompactCount: compactingCheck.messagesToCompact.length,
             lastCompactingMessage: compactingCheck.lastCompactingMessage?.id,
@@ -1670,7 +1683,7 @@ export class AiStreamRepository {
             userMessageId &&
             data.operation !== "answer-as-ai" &&
             toolConfirmationResults.length === 0 &&
-            !compactingCheck.shouldCompact
+            !shouldCompact
           ) {
             InitialEventsHandler.emitUserMessage({
               userMessageId,
@@ -1689,7 +1702,7 @@ export class AiStreamRepository {
             });
           }
 
-          if (compactingCheck.shouldCompact) {
+          if (shouldCompact) {
             logger.debug("[Compacting] Starting compacting operation", {
               isRetry: !!compactingCheck.failedCompactingMessage,
               failedCompactingMessageId:
@@ -1927,18 +1940,28 @@ export class AiStreamRepository {
                 model: data.model,
                 modelContextWindow: compactingCheck.modelContextWindow,
                 estimatedTokens: contextEstimate,
+                latestUserTokens,
+                currentUserTextLength: effectiveContent?.length ?? 0,
+                currentUserAttachmentCount:
+                  userMessageMetadata?.attachments?.length ?? 0,
+                skippedCompactionForProtectedInput:
+                  compactingCheck.shouldCompact && currentUserCannotFit,
                 refusalFactor: CONTEXT_REFUSAL_FACTOR,
                 messageCount: messages.length,
               },
             );
+            const contextTooLong =
+              latestUserFarOverBudget && userMessageMetadata?.attachments?.length
+                ? aiStreamT("errors.providerRequestTooLarge")
+                : aiStreamT("errors.contextTooLong");
             await ctx.dbWriter.emitErrorMessage({
               threadId: threadResultThreadId,
               errorType: StreamErrorType.STREAM_ERROR,
               error: fail({
-                message: aiStreamT("errors.contextTooLong"),
+                message: contextTooLong,
                 errorType: ErrorResponseTypes.INVALID_REQUEST_ERROR,
               }),
-              content: aiStreamT("errors.contextTooLong"),
+              content: contextTooLong,
               parentId: ctx.lastParentId,
               sequenceId: ctx.lastSequenceId,
               user,
