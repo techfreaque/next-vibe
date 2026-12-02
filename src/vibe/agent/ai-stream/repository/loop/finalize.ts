@@ -525,9 +525,13 @@ export async function complete(
     // request id and the empty-stream fields, so the empty-stream branch
     // below and the client bubble (CONTENT_FILTERED) do not report the same
     // event again (prod 2026-11-26: 3 rows per refusal).
-    const filterRawFinishReason = await Promise.resolve(
-      streamResult.rawFinishReason,
-    ).catch(() => null);
+    const [filterRawFinishReason, filterStep] = await Promise.all([
+      Promise.resolve(streamResult.rawFinishReason).catch(() => null),
+      Promise.resolve(streamResult.finalStep).catch(() => null),
+    ]);
+    const filterUsage = filterStep?.usage;
+    const servingProvider =
+      filterStep?.providerMetadata?.[modelConfig.apiProvider]?.provider;
     logger.warn("[AI Stream] Provider content filter triggered", {
       model,
       threadId,
@@ -541,6 +545,18 @@ export async function complete(
           : null,
       providerRequestIds: state.p.ctx.providerJobIds.join(","),
       providerStepEvidence,
+      terminalFilterEvidence: {
+        upstreamProvider:
+          typeof servingProvider === "string" &&
+          /^[a-z0-9][a-z0-9 /_.-]{0,79}$/i.test(servingProvider)
+            ? servingProvider
+            : null,
+        inputTokens: filterUsage?.inputTokens ?? null,
+        outputTokens: filterUsage?.outputTokens ?? null,
+        reasoningTokens: filterUsage?.outputTokenDetails?.reasoningTokens ?? null,
+        rawUsagePresent:
+          filterUsage?.raw !== undefined && filterUsage.raw !== null,
+      },
       providerError: state.p.ctx.lastProviderErrorText,
       partialOutputChars: state.p.ctx.currentAssistantContent.length,
       emptyStream: !(

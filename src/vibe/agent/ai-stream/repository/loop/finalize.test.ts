@@ -1,3 +1,4 @@
+import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { streamText } from "ai";
 import { afterEach, expect, it, mock, spyOn } from "bun:test";
 import { DefaultFolderId, rootlessToolExecutionContext } from "next-vibe/core/execution-context";
@@ -65,7 +66,8 @@ it.each([
     const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
     const { t } = scopedTranslation.scopedT(defaultLocale);
     const threadId = crypto.randomUUID();
-    const model = ChatModelId.GROK_4_7;
+    const filtered = finishReason === "content_filter";
+    const model = filtered ? ChatModelId.GPT_6_1_TERRA : ChatModelId.GROK_4_7;
     const user: JWTPublicPayloadType = {
       isPublic: true,
       leadId: crypto.randomUUID(),
@@ -103,16 +105,18 @@ it.each([
     spyOn(ctx.dbWriter, "deductAndEmitCredits").mockResolvedValue(undefined);
     const chunk = {
       id: "filter-fixture",
+      provider: "OpenAI",
       choices: [{ index: 0, delta: {}, finish_reason: finishReason }],
-      usage: { prompt_tokens: 10, completion_tokens: 3 },
+      usage: { prompt_tokens: 10, completion_tokens: 3, total_tokens: 13 },
     };
-    const provider = createNanoGPT(
-      logger,
-      Object.assign(
-        async () => new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`),
-        { preconnect: fetch.preconnect },
-      ),
+    const replay = Object.assign(
+      async (): Promise<Response> =>
+        new Response(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`),
+      { preconnect: fetch.preconnect },
     );
+    const provider = filtered
+      ? createOpenRouter({ apiKey: "test", fetch: replay })
+      : createNanoGPT(logger, replay);
     const providerModel = provider.chat("fixture");
     const loop = new StreamLoop({
       provider,
@@ -163,6 +167,11 @@ it.each([
       expect(warn).toHaveBeenCalledWith(
         "[AI Stream] Provider content filter triggered",
         expect.objectContaining({
+          terminalFilterEvidence: expect.objectContaining({
+            upstreamProvider: "OpenAI",
+            inputTokens: 10,
+            outputTokens: 3,
+          }),
           providerStepEvidence: expect.objectContaining({
             terminalStep: {
               requestId: "fixture-terminal-attempt",
