@@ -282,6 +282,18 @@ export interface ToolExecutionContext {
    */
   cronTaskId?: string;
   /**
+   * HTTP correlation id of the request that started this execution (web
+   * transport only). Audit rows (e.g. admin credit grants) record it so a
+   * grant can be matched to its request log lines.
+   */
+  requestId?: string;
+  /**
+   * Set when a REMOTE instance dispatched this call (vibe --remote/--thea):
+   * the calling instance's id. The executing user is the connection owner on
+   * this side; this names the instance behind it for audit rows.
+   */
+  remoteOriginInstanceId?: string;
+  /**
    * The AI SDK toolCallId for the current tool call being executed.
    * Set by tools-loader execute() wrapper from options.toolCallId before calling execute().
    * Used by execute-tool to look up the correct toolMessageId for parallel tool calls.

@@ -11,14 +11,24 @@ import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
+import { Platform } from "next-vibe/platforms/platforms";
 import {
   createTestUser,
   deleteTestUser,
 } from "next-vibe/tooling/testing/testing-suite/test-users";
 import { expect, it } from "vitest";
 
-import { creditPacks, creditTransactions, creditWallets } from "../db";
-import { CreditFundingType, CreditGrantReason } from "../enum";
+import {
+  creditGrantAudit,
+  creditPacks,
+  creditTransactions,
+  creditWallets,
+} from "../db";
+import {
+  CreditFundingType,
+  CreditGrantReason,
+  CreditGrantSurface,
+} from "../enum";
 import { scopedTranslation as creditsScopedTranslation } from "../i18n";
 import { CreditRepository } from "../repository";
 import { AdminAddCreditsRepository } from "./repository";
@@ -36,20 +46,69 @@ it("stores the grant reason on pack, grant row and pack-funded usage", async () 
   }
   const { user } = created.data;
   try {
+    const sent: Array<{ to: string; subject: string; text: string }> = [];
     const granted = await AdminAddCreditsRepository.addCredits(
       {
         targetUserId: user.id,
         amount: 50,
         reason: CreditGrantReason.COMPENSATION,
       },
+      {
+        actorUserId: user.id,
+        actorLeadId: user.leadId,
+        actorRoles: [...user.roles],
+        surface: CreditGrantSurface.CLI,
+        platform: Platform.CLI,
+        remoteInstanceId: "hermes",
+        remoteUserId: null,
+        threadId: null,
+        toolCallId: null,
+        aiMessageId: null,
+        cronTaskId: null,
+        requestId: "req-grant-reason-test",
+        ip: null,
+      },
       logger,
       defaultLocale,
+      {
+        enabled: () => true,
+        send: async (mail) => {
+          sent.push(mail);
+          return { ok: true, detail: "sent" };
+        },
+      },
     );
     expect(granted.success).toBe(true);
     if (!granted.success || !granted.data.packId) {
       return expect.unreachable("Expected a granted pack");
     }
     const packId = granted.data.packId;
+
+    // Who granted: one audit row in the grant's transaction, linked to the
+    // ledger row, plus one alert per ops inbox.
+    const audit = await db
+      .select()
+      .from(creditGrantAudit)
+      .where(eq(creditGrantAudit.packId, packId));
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({
+      targetUserId: user.id,
+      amount: 50,
+      grantReason: CreditGrantReason.COMPENSATION,
+      actorUserId: user.id,
+      surface: CreditGrantSurface.CLI,
+      platform: Platform.CLI,
+      remoteInstanceId: "hermes",
+      requestId: "req-grant-reason-test",
+    });
+    expect(audit[0]?.transactionId).not.toBeNull();
+    expect(sent.map((mail) => mail.to)).toEqual([
+      "hi@unbottled.ai",
+      "thea@unbottled.ai",
+    ]);
+    expect(sent[0]?.text).toContain(user.id);
+    expect(sent[0]?.text).toContain("Surface: cli");
+    expect(sent[0]?.text).not.toContain(created.data.email);
 
     const [pack] = await db
       .select({ grantReason: creditPacks.grantReason })

@@ -30,6 +30,7 @@ import type { AnyModelId, ApiProvider } from "../vibe/agent/models/models";
 import {
   CreditFundingTypeDB,
   CreditGrantReasonDB,
+  CreditGrantSurfaceDB,
   CreditPackTypeDB,
   CreditTransactionTypeDB,
 } from "./enum";
@@ -541,6 +542,58 @@ export const creditHolds = pgTable(
 );
 
 /**
+ * Credit Grant Audit
+ * One row per ADMIN credit grant (grant-credits from web, CLI, MCP, a remote
+ * instance or any other surface): who granted, from where, for whom. Written
+ * in the grant's own transaction, so a grant without an actor never commits.
+ * Survives the wallet and the ledger row (no cascades): the actor and target
+ * ids are plain columns, the ledger link turns NULL if that row is removed.
+ */
+export const creditGrantAudit = pgTable(
+  "credit_grant_audit",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    transactionId: uuid("transaction_id").references(
+      () => creditTransactions.id,
+      { onDelete: "set null" },
+    ),
+    packId: uuid("pack_id"),
+    targetUserId: uuid("target_user_id").notNull(),
+    amount: numericNumber("amount").notNull(),
+    grantReason: text("grant_reason", { enum: CreditGrantReasonDB }).notNull(),
+    // Granting actor: the authenticated account (or its lead when signed out)
+    actorUserId: uuid("actor_user_id"),
+    actorLeadId: uuid("actor_lead_id"),
+    actorRoles: jsonb("actor_roles").$type<string[]>().notNull().default([]),
+    surface: text("surface", { enum: CreditGrantSurfaceDB }).notNull(),
+    platform: text("platform").notNull(),
+    // Remote calls (vibe --remote/--thea): the calling instance and the
+    // account on that instance the connection belongs to
+    remoteInstanceId: text("remote_instance_id"),
+    remoteUserId: text("remote_user_id"),
+    // AI / chat context when a tool call issued the grant
+    threadId: uuid("thread_id"),
+    toolCallId: text("tool_call_id"),
+    aiMessageId: text("ai_message_id"),
+    cronTaskId: text("cron_task_id"),
+    requestId: text("request_id"),
+    ip: text("ip"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    index("idx_credit_grant_audit_target").on(
+      table.targetUserId,
+      table.createdAt,
+    ),
+    index("idx_credit_grant_audit_actor").on(
+      table.actorUserId,
+      table.createdAt,
+    ),
+    index("idx_credit_grant_audit_transaction").on(table.transactionId),
+  ],
+);
+
+/**
  * Relations
  */
 export const creditWalletsRelations = relations(
@@ -604,6 +657,7 @@ export type CreditTransaction = z.infer<typeof selectCreditTransactionSchema>;
 export type NewCreditTransaction = z.infer<
   typeof insertCreditTransactionSchema
 >;
+export type CreditGrantAuditRow = typeof creditGrantAudit.$inferSelect;
 
 /**
  * Credits relational client — the only client carrying the credit schema, so

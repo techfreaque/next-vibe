@@ -73817,494 +73817,6 @@
     "credits": 0
   },
   {
-    "toolName": "grant-credits",
-    "title": "Aggiungere crediti",
-    "titleShort": "Aggiungere crediti",
-    "description": "Aggiungere pacchetti di credito a un account utente (solo admin)",
-    "fields": {
-      "usage": {
-        "request": "data",
-        "response": true
-      },
-      "children": {
-        "targetUserId": {
-          "type": "form_field",
-          "fieldType": "entity_picker",
-          "labelField": "email",
-          "label": "Recipiente",
-          "description": "Scegli un cliente dalla directory dell'account.",
-          "columns": 12,
-          "hidden": true,
-          "schema": {
-            "def": {
-              "type": "string",
-              "checks": [
-                {
-                  "def": {
-                    "type": "string",
-                    "format": "uuid",
-                    "check": "string_format",
-                    "abort": false,
-                    "pattern": {}
-                  },
-                  "type": "string"
-                }
-              ]
-            },
-            "type": "string"
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "amount": {
-          "type": "form_field",
-          "fieldType": "number",
-          "label": "Importo dei crediti",
-          "description": "Inserisca almeno 1 credito. Usi un numero intero.",
-          "placeholder": "es. 25",
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "union",
-              "options": [
-                {
-                  "def": {
-                    "type": "number",
-                    "checks": [
-                      {
-                        "def": {
-                          "type": "number",
-                          "check": "number_format",
-                          "abort": false,
-                          "format": "safeint"
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      },
-                      {},
-                      {}
-                    ]
-                  },
-                  "type": "number",
-                  "isFinite": true
-                },
-                {
-                  "def": {
-                    "type": "pipe",
-                    "in": {
-                      "def": {
-                        "type": "pipe",
-                        "in": {
-                          "def": {
-                            "type": "string",
-                            "checks": [{}]
-                          },
-                          "type": "string"
-                        },
-                        "out": {
-                          "def": {
-                            "type": "transform"
-                          },
-                          "type": "transform"
-                        }
-                      },
-                      "type": "pipe",
-                      "in": {
-                        "def": {
-                          "type": "string",
-                          "checks": [{}]
-                        },
-                        "type": "string"
-                      },
-                      "out": {
-                        "def": {
-                          "type": "transform"
-                        },
-                        "type": "transform"
-                      }
-                    },
-                    "out": {
-                      "def": {
-                        "type": "number",
-                        "checks": [
-                          {
-                            "def": {
-                              "type": "number",
-                              "check": "number_format",
-                              "abort": false,
-                              "format": "safeint"
-                            },
-                            "type": "number",
-                            "isFinite": true
-                          },
-                          {},
-                          {}
-                        ]
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    }
-                  },
-                  "type": "pipe",
-                  "in": {
-                    "def": {
-                      "type": "pipe",
-                      "in": {
-                        "def": {
-                          "type": "string",
-                          "checks": [{}]
-                        },
-                        "type": "string"
-                      },
-                      "out": {
-                        "def": {
-                          "type": "transform"
-                        },
-                        "type": "transform"
-                      }
-                    },
-                    "type": "pipe",
-                    "in": {
-                      "def": {
-                        "type": "string",
-                        "checks": [{}]
-                      },
-                      "type": "string"
-                    },
-                    "out": {
-                      "def": {
-                        "type": "transform"
-                      },
-                      "type": "transform"
-                    }
-                  },
-                  "out": {
-                    "def": {
-                      "type": "number",
-                      "checks": [
-                        {
-                          "def": {
-                            "type": "number",
-                            "check": "number_format",
-                            "abort": false,
-                            "format": "safeint"
-                          },
-                          "type": "number",
-                          "isFinite": true
-                        },
-                        {},
-                        {}
-                      ]
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
-                }
-              ]
-            },
-            "type": "union",
-            "options": [
-              {
-                "def": {
-                  "type": "number",
-                  "checks": [
-                    {
-                      "def": {
-                        "type": "number",
-                        "check": "number_format",
-                        "abort": false,
-                        "format": "safeint"
-                      },
-                      "type": "number",
-                      "isFinite": true
-                    },
-                    {},
-                    {}
-                  ]
-                },
-                "type": "number",
-                "isFinite": true
-              },
-              {
-                "def": {
-                  "type": "pipe",
-                  "in": {
-                    "def": {
-                      "type": "pipe",
-                      "in": {
-                        "def": {
-                          "type": "string",
-                          "checks": [{}]
-                        },
-                        "type": "string"
-                      },
-                      "out": {
-                        "def": {
-                          "type": "transform"
-                        },
-                        "type": "transform"
-                      }
-                    },
-                    "type": "pipe",
-                    "in": {
-                      "def": {
-                        "type": "string",
-                        "checks": [{}]
-                      },
-                      "type": "string"
-                    },
-                    "out": {
-                      "def": {
-                        "type": "transform"
-                      },
-                      "type": "transform"
-                    }
-                  },
-                  "out": {
-                    "def": {
-                      "type": "number",
-                      "checks": [
-                        {
-                          "def": {
-                            "type": "number",
-                            "check": "number_format",
-                            "abort": false,
-                            "format": "safeint"
-                          },
-                          "type": "number",
-                          "isFinite": true
-                        },
-                        {},
-                        {}
-                      ]
-                    },
-                    "type": "number",
-                    "isFinite": true
-                  }
-                },
-                "type": "pipe",
-                "in": {
-                  "def": {
-                    "type": "pipe",
-                    "in": {
-                      "def": {
-                        "type": "string",
-                        "checks": [{}]
-                      },
-                      "type": "string"
-                    },
-                    "out": {
-                      "def": {
-                        "type": "transform"
-                      },
-                      "type": "transform"
-                    }
-                  },
-                  "type": "pipe",
-                  "in": {
-                    "def": {
-                      "type": "string",
-                      "checks": [{}]
-                    },
-                    "type": "string"
-                  },
-                  "out": {
-                    "def": {
-                      "type": "transform"
-                    },
-                    "type": "transform"
-                  }
-                },
-                "out": {
-                  "def": {
-                    "type": "number",
-                    "checks": [
-                      {
-                        "def": {
-                          "type": "number",
-                          "check": "number_format",
-                          "abort": false,
-                          "format": "safeint"
-                        },
-                        "type": "number",
-                        "isFinite": true
-                      },
-                      {},
-                      {}
-                    ]
-                  },
-                  "type": "number",
-                  "isFinite": true
-                }
-              }
-            ]
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "reason": {
-          "type": "form_field",
-          "fieldType": "select",
-          "label": "Motivo",
-          "description": "Perché vengono dati questi crediti. I report separano così rimborsi e compensazioni dai regali.",
-          "options": [
-            {
-              "value": "enums.grantReason.giftCreator",
-              "label": "enums.grantReason.giftCreator"
-            },
-            {
-              "value": "enums.grantReason.tester",
-              "label": "enums.grantReason.tester"
-            },
-            {
-              "value": "enums.grantReason.compensation",
-              "label": "enums.grantReason.compensation"
-            },
-            {
-              "value": "enums.grantReason.goodwill",
-              "label": "enums.grantReason.goodwill"
-            },
-            {
-              "value": "enums.grantReason.feedback",
-              "label": "enums.grantReason.feedback"
-            }
-          ],
-          "columns": 12,
-          "schema": {
-            "def": {
-              "type": "enum",
-              "entries": {
-                "GIFT_CREATOR": "enums.grantReason.giftCreator",
-                "TESTER": "enums.grantReason.tester",
-                "COMPENSATION": "enums.grantReason.compensation",
-                "GOODWILL": "enums.grantReason.goodwill",
-                "FEEDBACK": "enums.grantReason.feedback"
-              }
-            },
-            "type": "enum",
-            "enum": {
-              "GIFT_CREATOR": "enums.grantReason.giftCreator",
-              "TESTER": "enums.grantReason.tester",
-              "COMPENSATION": "enums.grantReason.compensation",
-              "GOODWILL": "enums.grantReason.goodwill",
-              "FEEDBACK": "enums.grantReason.feedback"
-            },
-            "options": [
-              "enums.grantReason.giftCreator",
-              "enums.grantReason.tester",
-              "enums.grantReason.compensation",
-              "enums.grantReason.goodwill",
-              "enums.grantReason.feedback"
-            ]
-          },
-          "usage": {
-            "request": "data"
-          },
-          "schemaType": "primitive"
-        },
-        "recipientId": {
-          "type": "text",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "format": "uuid",
-                  "check": "string_format",
-                  "abort": false,
-                  "pattern": {}
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "packId": {
-          "type": "text",
-          "label": "Pacchetto crediti",
-          "schema": {
-            "def": {
-              "type": "optional",
-              "innerType": {
-                "def": {
-                  "type": "string",
-                  "format": "uuid",
-                  "check": "string_format",
-                  "abort": false,
-                  "pattern": {}
-                },
-                "type": "string"
-              }
-            },
-            "type": "optional"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "message": {
-          "type": "text",
-          "label": "Risultato",
-          "schema": {
-            "def": {
-              "type": "string"
-            },
-            "type": "string"
-          },
-          "usage": {
-            "response": true
-          },
-          "schemaType": "primitive"
-        },
-        "backButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data"
-          },
-          "type": "navigate_button",
-          "label": "Indietro",
-          "icon": "arrow-left",
-          "variant": "outline",
-          "prefillFromGet": false,
-          "renderInModal": false
-        },
-        "submitButton": {
-          "schemaType": "widget",
-          "usage": {
-            "request": "data"
-          },
-          "type": "submit_button",
-          "text": "adminAdd.post.submitButton.label",
-          "loadingText": "adminAdd.post.submitButton.loadingText",
-          "icon": "send",
-          "variant": "primary",
-          "size": "default",
-          "className": "w-full"
-        }
-      },
-      "type": "custom-widget",
-      "schemaType": "object"
-    },
-    "executionMode": "via-execute-route",
-    "isAsync": true,
-    "instanceId": "local",
-    "category": "credits",
-    "tags": ["admin"],
-    "aliases": ["grant-credits"],
-    "credits": 0
-  },
-  {
     "toolName": "credit-usage-report",
     "title": "Consumo crediti",
     "titleShort": "Consumo",
@@ -103198,6 +102710,103 @@
                     }
                   },
                   "type": "nullable"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
+              "grantedBy": {
+                "type": "text",
+                "label": "account sconosciuto",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "actorUserId": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "actorEmail": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "surface": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "WEB": "enums.grantSurface.web",
+                                    "CLI": "enums.grantSurface.cli",
+                                    "MCP": "enums.grantSurface.mcp",
+                                    "REMOTE": "enums.grantSurface.remote",
+                                    "AI_TOOL": "enums.grantSurface.aiTool",
+                                    "CRON": "enums.grantSurface.cron",
+                                    "OTHER": "enums.grantSurface.other"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "WEB": "enums.grantSurface.web",
+                                  "CLI": "enums.grantSurface.cli",
+                                  "MCP": "enums.grantSurface.mcp",
+                                  "REMOTE": "enums.grantSurface.remote",
+                                  "AI_TOOL": "enums.grantSurface.aiTool",
+                                  "CRON": "enums.grantSurface.cron",
+                                  "OTHER": "enums.grantSurface.other"
+                                },
+                                "options": [
+                                  "enums.grantSurface.web",
+                                  "enums.grantSurface.cli",
+                                  "enums.grantSurface.mcp",
+                                  "enums.grantSurface.remote",
+                                  "enums.grantSurface.aiTool",
+                                  "enums.grantSurface.cron",
+                                  "enums.grantSurface.other"
+                                ]
+                              },
+                              "remoteInstanceId": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
                 },
                 "usage": {
                   "response": true

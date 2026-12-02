@@ -19,7 +19,20 @@ export const { GET, POST, tools } = endpointsHandler({
   },
   [Methods.POST]: {
     email: undefined,
-    handler: ({ data, logger, locale }) =>
-      AdminAddCreditsRepository.addCredits(data, logger, locale),
+    handler: ({
+      data,
+      logger,
+      locale,
+      user,
+      platform,
+      request,
+      toolExecutionContext,
+    }) =>
+      AdminAddCreditsRepository.grantFromCall(
+        data,
+        { user, platform, request, toolExecutionContext },
+        logger,
+        locale,
+      ),
   },
 });

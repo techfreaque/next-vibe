@@ -179,3 +179,30 @@ export const CreditGrantReasonDB = [
 ] as const;
 
 export type CreditGrantReasonValue = (typeof CreditGrantReasonDB)[number];
+
+/**
+ * Where an admin credit grant was issued from (credit_grant_audit.surface).
+ * Every admin grant records its surface; a grant without one is refused.
+ */
+export const { enum: CreditGrantSurface, options: CreditGrantSurfaceOptions } =
+  createEnumOptions(scopedTranslation, {
+    WEB: "enums.grantSurface.web",
+    CLI: "enums.grantSurface.cli",
+    MCP: "enums.grantSurface.mcp",
+    REMOTE: "enums.grantSurface.remote",
+    AI_TOOL: "enums.grantSurface.aiTool",
+    CRON: "enums.grantSurface.cron",
+    OTHER: "enums.grantSurface.other",
+  });
+
+export const CreditGrantSurfaceDB = [
+  CreditGrantSurface.WEB,
+  CreditGrantSurface.CLI,
+  CreditGrantSurface.MCP,
+  CreditGrantSurface.REMOTE,
+  CreditGrantSurface.AI_TOOL,
+  CreditGrantSurface.CRON,
+  CreditGrantSurface.OTHER,
+] as const;
+
+export type CreditGrantSurfaceValue = (typeof CreditGrantSurfaceDB)[number];

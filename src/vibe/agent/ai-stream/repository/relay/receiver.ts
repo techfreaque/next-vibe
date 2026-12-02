@@ -23,7 +23,6 @@ import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
 } from "next-vibe/identity/auth/types";
-import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
 import { remoteConnections } from "next-vibe/remote-connection/db";
@@ -194,6 +193,45 @@ export async function runWsProviderStream(params: {
         errorType: ErrorResponseTypes.UNAUTHORIZED,
       });
     }
+    // 2b. The relay surface belongs to remote CONNECTIONS only. A plain web
+    //     session that posts executionContext {mode: relay|inference-provider}
+    //     must not reach this branch: the caller has to own an ACTIVE
+    //     connection row for the instance it claims to be (written by
+    //     connect-reverse when the peer registered). Incident 2026-12-01: a
+    //     customer cookie session used this branch to run admin tools.
+    const [callerConnection] = await db
+      .select({ id: remoteConnections.id })
+      .from(remoteConnections)
+      .where(
+        and(
+          eq(remoteConnections.userId, dbOwnerUser.id),
+          eq(remoteConnections.instanceId, callerInstanceId),
+          eq(remoteConnections.isActive, true),
+        ),
+      )
+      .limit(1);
+    if (!callerConnection) {
+      logger.warn("[WsProvider] Relay request without an active connection", {
+        userId: dbOwnerUser.id,
+        claimedInstanceId: callerInstanceId,
+        mode: ctx.mode,
+        hasToolConfirmations: (data.toolConfirmations?.length ?? 0) > 0,
+      });
+      const { recordRemoteAudit } =
+        await import("next-vibe/remote-connection/customer-access/access");
+      recordRemoteAudit({
+        userId: dbOwnerUser.id,
+        instanceId: callerInstanceId || null,
+        action: "denied",
+        reason: `relay:noConnection:${ctx.mode}`,
+        logger,
+      });
+      return fail({
+        message: t("post.errors.unauthorized.title"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+
     // A relay receiver hosts the whole loop, so it needs the provider key
     // for the model. Without it, tell the caller to run the loop itself
     // rather than failing the turn (inference-provider mode never needs it:
@@ -211,11 +249,22 @@ export async function runWsProviderStream(params: {
         });
       }
     }
+    logger.info("[WsProvider] Relay request accepted", {
+      userId: dbOwnerUser.id,
+      roles: dbOwnerUser.roles,
+      instanceId: callerInstanceId,
+      mode: ctx.mode,
+      toolConfirmations: data.toolConfirmations?.length ?? 0,
+    });
+
+    // The loop runs with the connection owner's OWN roles. Never elevate:
+    // a hard-coded ADMIN here let any connected (or, before 2b, any signed-in)
+    // account run admin-only tools such as grant-credits.
     const loopUser: JwtPrivatePayloadType = {
       id: dbOwnerUser.id,
       leadId: dbOwnerUser.leadId ?? dbOwnerUser.id,
       isPublic: false,
-      roles: [UserPermissionRole.ADMIN],
+      roles: dbOwnerUser.roles,
     };
 
     // 3. Build single execute-tool override from client-provided specs.

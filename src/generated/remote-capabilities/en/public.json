@@ -1661,6 +1661,103 @@
                 },
                 "schemaType": "primitive"
               },
+              "grantedBy": {
+                "type": "text",
+                "label": "unknown account",
+                "schema": {
+                  "def": {
+                    "type": "optional",
+                    "innerType": {
+                      "def": {
+                        "type": "nullable",
+                        "innerType": {
+                          "def": {
+                            "type": "object",
+                            "shape": {
+                              "actorUserId": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "actorEmail": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              },
+                              "surface": {
+                                "def": {
+                                  "type": "enum",
+                                  "entries": {
+                                    "WEB": "enums.grantSurface.web",
+                                    "CLI": "enums.grantSurface.cli",
+                                    "MCP": "enums.grantSurface.mcp",
+                                    "REMOTE": "enums.grantSurface.remote",
+                                    "AI_TOOL": "enums.grantSurface.aiTool",
+                                    "CRON": "enums.grantSurface.cron",
+                                    "OTHER": "enums.grantSurface.other"
+                                  }
+                                },
+                                "type": "enum",
+                                "enum": {
+                                  "WEB": "enums.grantSurface.web",
+                                  "CLI": "enums.grantSurface.cli",
+                                  "MCP": "enums.grantSurface.mcp",
+                                  "REMOTE": "enums.grantSurface.remote",
+                                  "AI_TOOL": "enums.grantSurface.aiTool",
+                                  "CRON": "enums.grantSurface.cron",
+                                  "OTHER": "enums.grantSurface.other"
+                                },
+                                "options": [
+                                  "enums.grantSurface.web",
+                                  "enums.grantSurface.cli",
+                                  "enums.grantSurface.mcp",
+                                  "enums.grantSurface.remote",
+                                  "enums.grantSurface.aiTool",
+                                  "enums.grantSurface.cron",
+                                  "enums.grantSurface.other"
+                                ]
+                              },
+                              "remoteInstanceId": {
+                                "def": {
+                                  "type": "nullable",
+                                  "innerType": {
+                                    "def": {
+                                      "type": "string"
+                                    },
+                                    "type": "string"
+                                  }
+                                },
+                                "type": "nullable"
+                              }
+                            }
+                          },
+                          "type": "object"
+                        }
+                      },
+                      "type": "nullable"
+                    }
+                  },
+                  "type": "optional"
+                },
+                "usage": {
+                  "response": true
+                },
+                "schemaType": "primitive"
+              },
               "createdAt": {
                 "type": "form_field",
                 "fieldType": "date",

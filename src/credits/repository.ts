@@ -98,6 +98,10 @@ import type {
 } from "../vibe/agent/ai-stream/vision-models";
 import { withTransaction } from "../vibe/database/utils/repository-helpers";
 import { createEndpointEmitter } from "../vibe/realtime/core/emitter";
+import {
+  type AdminCreditGrant,
+  isCompleteGrantActor,
+} from "./admin-add/grant-actor";
 import { SIGNUP_GUEST_SPEND_LOOKBACK_HOURS } from "./anti-farming/config";
 import { protectionEnv } from "./anti-farming/env";
 import { recordAntiFarmingEvent } from "./anti-farming/events";
@@ -119,6 +123,7 @@ import {
   restrictedModel,
 } from "./anti-farming/spending";
 import {
+  creditGrantAudit,
   creditHolds,
   creditPacks,
   type CreditTransactionMetadata,
@@ -138,6 +143,7 @@ import {
   CreditFeature,
   CreditFundingType,
   type CreditGrantReasonValue,
+  type CreditGrantSurfaceValue,
   CreditPackType,
   type CreditPackTypeValue,
   CreditTransactionType,
@@ -254,6 +260,13 @@ export interface CreditTransactionOutput {
   modelId?: string | null;
   messageId: string | null;
   createdAt: Date;
+  /** Admin ledger only: who issued an admin grant (credit_grant_audit) */
+  grantedBy?: {
+    actorUserId: string | null;
+    actorEmail: string | null;
+    surface: CreditGrantSurfaceValue;
+    remoteInstanceId: string | null;
+  } | null;
 }
 
 /** Admin ledger filters (type + inclusive UTC day range). */
@@ -2626,9 +2639,26 @@ export class CreditRepository {
     expiresAt?: Date,
     sessionId?: string,
     paidInvoiceId?: string,
-    /** Admin grants only: why the credits were given (stored on pack + ledger). */
-    grantReason?: CreditGrantReasonValue,
+    /**
+     * Admin grants only: why the credits were given (stored on pack + ledger)
+     * and who issued them (credit_grant_audit, same transaction). A grant
+     * whose actor is incomplete is refused.
+     */
+    adminGrant?: AdminCreditGrant,
   ): Promise<ResponseType<AddUserCreditsResult>> {
+    const grantReason: CreditGrantReasonValue | undefined = adminGrant?.reason;
+    if (adminGrant && !isCompleteGrantActor(adminGrant.actor)) {
+      logger.error("Admin credit grant refused: no granting actor", {
+        userId,
+        amount,
+        surface: adminGrant.actor.surface,
+        platform: adminGrant.actor.platform,
+      });
+      return fail({
+        message: t("errors.addCreditsFailed"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
     try {
       // Add to user wallet (credits are pooled across user + linked leads)
       const walletResult = await CreditRepository.getOrCreateUserWallet(
@@ -2761,21 +2791,48 @@ export class CreditRepository {
             ...(type === "bonus" && { bonusGrant: true }),
           };
 
-          await tx.insert(creditTransactions).values({
-            walletId: wallet.id,
-            amount: creditAmount,
-            balanceAfter: updated.balance,
-            type:
-              type === "subscription"
-                ? CreditTransactionType.SUBSCRIPTION
-                : type === "free"
-                  ? CreditTransactionType.FREE_GRANT
-                  : CreditTransactionType.PURCHASE,
-            packId: newPack.id,
-            freePeriodId: wallet.freePeriodId,
-            grantReason: grantReason ?? null,
-            metadata: purchaseMetadata,
-          });
+          const [ledgerRow] = await tx
+            .insert(creditTransactions)
+            .values({
+              walletId: wallet.id,
+              amount: creditAmount,
+              balanceAfter: updated.balance,
+              type:
+                type === "subscription"
+                  ? CreditTransactionType.SUBSCRIPTION
+                  : type === "free"
+                    ? CreditTransactionType.FREE_GRANT
+                    : CreditTransactionType.PURCHASE,
+              packId: newPack.id,
+              freePeriodId: wallet.freePeriodId,
+              grantReason: grantReason ?? null,
+              metadata: purchaseMetadata,
+            })
+            .returning({ id: creditTransactions.id });
+
+          if (adminGrant) {
+            const { actor } = adminGrant;
+            await tx.insert(creditGrantAudit).values({
+              transactionId: ledgerRow?.id ?? null,
+              packId: newPack.id,
+              targetUserId: userId,
+              amount: creditAmount,
+              grantReason: adminGrant.reason,
+              actorUserId: actor.actorUserId,
+              actorLeadId: actor.actorLeadId,
+              actorRoles: actor.actorRoles,
+              surface: actor.surface,
+              platform: actor.platform,
+              remoteInstanceId: actor.remoteInstanceId,
+              remoteUserId: actor.remoteUserId,
+              threadId: actor.threadId,
+              toolCallId: actor.toolCallId,
+              aiMessageId: actor.aiMessageId,
+              cronTaskId: actor.cronTaskId,
+              requestId: actor.requestId,
+              ip: actor.ip,
+            });
+          }
           return { packId: newPack.id, granted: true };
         },
       );
@@ -4472,6 +4529,14 @@ export class CreditRepository {
       .select({
         transaction: creditTransactions,
         packSource: creditPacks.source,
+        grantActorUserId: creditGrantAudit.actorUserId,
+        grantSurface: creditGrantAudit.surface,
+        grantRemoteInstanceId: creditGrantAudit.remoteInstanceId,
+        grantActorEmail: sql<string | null>`(
+          select ${users.email} from ${users}
+          where ${users.id} = ${creditGrantAudit.actorUserId}
+          limit 1
+        )`,
         // Processor payment behind a pack-backed entry (matched by its key)
         paymentId: sql<string | null>`(
           select ${paymentTransactions.id} from ${paymentTransactions}
@@ -4483,6 +4548,10 @@ export class CreditRepository {
       })
       .from(creditTransactions)
       .leftJoin(creditPacks, eq(creditPacks.id, creditTransactions.packId))
+      .leftJoin(
+        creditGrantAudit,
+        eq(creditGrantAudit.transactionId, creditTransactions.id),
+      )
       .where(visible)
       .orderBy(desc(creditTransactions.createdAt), desc(creditTransactions.id))
       .limit(adjustedLimit)
@@ -4504,7 +4573,15 @@ export class CreditRepository {
       locale,
     );
     const result: CreditTransactionOutput[] = transactions.map(
-      ({ transaction, packSource, paymentId }) => {
+      ({
+        transaction,
+        packSource,
+        paymentId,
+        grantActorUserId,
+        grantSurface,
+        grantRemoteInstanceId,
+        grantActorEmail,
+      }) => {
         const isBonusGrant =
           transaction.type === CreditTransactionType.PURCHASE &&
           (packSource === "bonus" ||
@@ -4541,6 +4618,16 @@ export class CreditRepository {
           modelId: transaction.modelId,
           messageId: transaction.messageId,
           createdAt: transaction.createdAt,
+          // Admin reads only (the ledger filter is set for admin views)
+          grantedBy:
+            filter !== undefined && grantSurface !== null
+              ? {
+                  actorUserId: grantActorUserId,
+                  actorEmail: grantActorEmail,
+                  surface: grantSurface,
+                  remoteInstanceId: grantRemoteInstanceId,
+                }
+              : null,
         };
       },
     );

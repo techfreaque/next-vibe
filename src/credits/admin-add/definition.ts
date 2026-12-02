@@ -225,7 +225,10 @@ const { POST } = createEndpoint({
   subCategory: "Management",
   icon: "coins" as const,
   tags: ["adminAdd.post.tag" as const],
-  allowedRoles: [UserRole.ADMIN] as const,
+  // Never an AI tool: a model can be talked into granting credits (prompt
+  // injection) and a forged tool confirmation replays any tool call. Admins
+  // grant from the web UI, CLI or MCP, where a person issues the call.
+  allowedRoles: [UserRole.ADMIN, UserRole.AI_TOOL_OFF] as const,
 
   options: {
     mutationOptions: {

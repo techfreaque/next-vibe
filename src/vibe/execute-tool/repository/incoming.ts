@@ -258,6 +258,8 @@ export async function handleIncomingToolRequest(
     // no user context — UTC (dates not user-facing here); wire payload carries
     // only the fixture-scope threadId, not the caller's timezone.
     ...makeHeadlessContext(abortController.signal, callerThreadId, "UTC"),
+    // Audit: the instance that dispatched this call (never trusted for auth)
+    remoteOriginInstanceId: props.originInstanceId ?? undefined,
     skillId: callerSkillId,
     favoriteId: roundtrip.callerFavoriteId ?? undefined,
     ...(isAsyncMode

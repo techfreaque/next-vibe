@@ -131,6 +131,15 @@ export const translations: typeof enTranslations = {
       goodwill: "Kulanz",
       feedback: "Feedback-Belohnung",
     },
+    grantSurface: {
+      web: "Web-App",
+      cli: "CLI",
+      mcp: "MCP",
+      remote: "Remote-Instanz",
+      aiTool: "KI-Tool",
+      cron: "Geplanter Task",
+      other: "Sonstiges",
+    },
     fundingType: {
       freeAllowance: "Monatliches Gratiskontingent",
       freeBonus: "Bonus für Konto / Newsletter",
@@ -413,6 +422,10 @@ export const translations: typeof enTranslations = {
       kindAccount: "Konto",
       kindLead: "Lead ohne Konto",
       openPayment: "Zahlung öffnen",
+      grantedBy: "Vergeben von {{actor}} über {{surface}}",
+      grantedByRemote:
+        "Vergeben von {{actor}} über {{surface}} von {{instance}}",
+      grantedByUnknown: "unbekanntes Konto",
       currentBalance: "Aktueller Stand",
       currentBalanceHint: "{{paid}} aus Paketen · {{free}} gratis",
       showingRange: "{{from}} bis {{to}} von {{total}}",

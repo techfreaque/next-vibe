@@ -3574,7 +3574,7 @@ export const endpointsMeta: EndpointMeta[] = [
     toolName: "grant-credits",
     method: "POST",
     path: ["credits", "admin-add"],
-    allowedRoles: ["enums.userRole.admin"],
+    allowedRoles: ["enums.userRole.admin", "enums.userRole.aiToolOff"],
     aliases: [],
     title: "Pridať kredity",
     titleShort: "Pridať kredity",

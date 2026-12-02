@@ -6,6 +6,7 @@
 import "server-only";
 
 import { and, count, desc, eq, inArray, sql } from "drizzle-orm";
+import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
@@ -16,9 +17,12 @@ import {
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
+import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import type { Platform } from "next-vibe/platforms/platforms";
+import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { paymentTransactions } from "@/payment/db";
 import { CheckoutMode, PaymentStatus } from "@/payment/enum";
@@ -33,6 +37,13 @@ import type {
   AdminAddCreditsPostResponseOutput,
   GrantRecipientGetResponseOutput,
 } from "./definition";
+import type { CreditGrantActor } from "./grant-actor";
+import {
+  buildCreditGrantActor,
+  type CreditGrantAlertDeps,
+  defaultCreditGrantAlertDeps,
+  sendCreditGrantAlert,
+} from "./grant-audit";
 
 export class AdminAddCreditsRepository {
   static async getRecipient(
@@ -187,10 +198,31 @@ export class AdminAddCreditsRepository {
     }
   }
 
-  static async addCredits(
+  /**
+   * Grant-credits entry point: builds the granting actor from the call's own
+   * identity and surface (never from request data), then grants.
+   */
+  static async grantFromCall(
     data: AdminAddCreditsPostRequestOutput,
+    call: {
+      user: JwtPayloadType;
+      platform: Platform;
+      request: NextRequest | undefined;
+      toolExecutionContext: ToolExecutionContext;
+    },
     logger: EndpointLogger,
     locale: CountryLanguage,
+  ): Promise<ResponseType<AdminAddCreditsPostResponseOutput>> {
+    const actor = await buildCreditGrantActor({ ...call, logger });
+    return AdminAddCreditsRepository.addCredits(data, actor, logger, locale);
+  }
+
+  static async addCredits(
+    data: AdminAddCreditsPostRequestOutput,
+    actor: CreditGrantActor,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+    alertDeps: CreditGrantAlertDeps = defaultCreditGrantAlertDeps,
   ): Promise<ResponseType<AdminAddCreditsPostResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     const recipient = await AdminAddCreditsRepository.getRecipient(
@@ -211,11 +243,38 @@ export class AdminAddCreditsRepository {
       undefined,
       undefined,
       undefined,
-      data.reason,
+      { reason: data.reason, actor },
     );
     if (!result.success) {
       return result;
     }
+    logger.info("[Audit] Admin credit grant", {
+      targetUserId: recipient.data.id,
+      amount: data.amount,
+      reason: data.reason,
+      packId: result.data.packId,
+      actorUserId: actor.actorUserId,
+      surface: actor.surface,
+      platform: actor.platform,
+      remoteInstanceId: actor.remoteInstanceId,
+      requestId: actor.requestId,
+      ip: actor.ip,
+    });
+    // After the commit; a failed alert is logged and never undoes the grant.
+    await sendCreditGrantAlert(
+      {
+        targetUserId: recipient.data.id,
+        targetEmail: recipient.data.email,
+        amount: data.amount,
+        reason: data.reason,
+        packId: result.data.packId ?? null,
+        actor,
+        grantedAt: new Date(),
+      },
+      logger,
+      locale,
+      alertDeps,
+    );
     return success({
       recipientId: recipient.data.id,
       packId: result.data.packId ?? undefined,

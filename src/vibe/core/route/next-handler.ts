@@ -494,6 +494,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         platform: Platform.NEXT_API,
         request, // Pass NextRequest for auth context
         toolExecutionContext: {
+          requestId,
           // Live web request — under fixtures only when a dev/test browser
           // E2E run opts in via FIXTURE_SCOPE_HEADER (ignored in prod).
           fixtureScopeId:

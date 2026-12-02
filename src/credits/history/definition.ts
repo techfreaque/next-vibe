@@ -25,7 +25,11 @@ import {
 import { paginationField } from "next-vibe/unified-ui/widgets/containers/pagination/types";
 import { z } from "zod";
 
-import { CreditTransactionType, CreditTransactionTypeOptions } from "../enum";
+import {
+  CreditGrantSurface,
+  CreditTransactionType,
+  CreditTransactionTypeOptions,
+} from "../enum";
 import { scopedTranslation } from "../i18n";
 import { CREDITS_HISTORY_ALIAS } from "./constants";
 
@@ -237,6 +241,20 @@ const { GET } = createEndpoint({
               type: WidgetType.TEXT,
               label: "history.get.messageId" as const,
               schema: z.string().nullable(),
+            }),
+            // Admin ledger: who issued an admin grant (credit_grant_audit)
+            grantedBy: responseField(scopedTranslation, {
+              type: WidgetType.TEXT,
+              label: "history.get.grantedByUnknown" as const,
+              schema: z
+                .object({
+                  actorUserId: z.string().nullable(),
+                  actorEmail: z.string().nullable(),
+                  surface: z.enum(CreditGrantSurface),
+                  remoteInstanceId: z.string().nullable(),
+                })
+                .nullable()
+                .optional(),
             }),
             createdAt: responseField(scopedTranslation, {
               type: WidgetType.FORM_FIELD,

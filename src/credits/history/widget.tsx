@@ -131,6 +131,21 @@ export function CreditHistoryContainer({
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
+  const grantedByLabel = (
+    grantedBy: NonNullable<(typeof transactions)[number]["grantedBy"]>,
+  ): string => {
+    const actor =
+      grantedBy.actorEmail ??
+      grantedBy.actorUserId ??
+      t("history.get.grantedByUnknown");
+    return grantedBy.remoteInstanceId
+      ? t("history.get.grantedByRemote", {
+          actor,
+          surface: t(grantedBy.surface),
+          instance: grantedBy.remoteInstanceId,
+        })
+      : t("history.get.grantedBy", { actor, surface: t(grantedBy.surface) });
+  };
 
   const pageNumber = Number(form?.watch("paginationInfo.page")) || 1;
   const pageLimit =
@@ -626,6 +641,9 @@ export function CreditHistoryContainer({
                   formatUtc(transaction.createdAt, locale),
                   transaction.label ?? transaction.type ?? "",
                   ...(transaction.detail ? [transaction.detail] : []),
+                  ...(transaction.grantedBy
+                    ? [grantedByLabel(transaction.grantedBy)]
+                    : []),
                   signedNumbers.format(transaction.amount),
                   `${t("history.get.colBalance")} ${numbers.format(transaction.balanceAfter)}`,
                 ].join(" · ")}
@@ -668,6 +686,11 @@ export function CreditHistoryContainer({
                   </Div>
                   <Span className="order-5 col-span-2 min-w-0 text-xs text-muted-foreground [overflow-wrap:anywhere] @2xl:order-none @2xl:col-span-1 @2xl:text-sm">
                     {transaction.detail ?? ""}
+                    {transaction.grantedBy && (
+                      <Span className="block text-xs text-muted-foreground">
+                        {grantedByLabel(transaction.grantedBy)}
+                      </Span>
+                    )}
                     {transaction.paymentId && interactive && !responseOnly && (
                       <Button
                         type="button"

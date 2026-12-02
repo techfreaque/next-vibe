@@ -1626,6 +1626,13 @@
       "when": 1796212800000,
       "tag": "20261202120000_ai_assistant_attribution",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1796213400000,
+      "tag": "20261202121000_credit_grant_audit",
+      "breakpoints": true
     }
   ]
 }
