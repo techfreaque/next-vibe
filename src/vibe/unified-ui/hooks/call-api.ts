@@ -1323,6 +1323,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
       if (isJsonObject(json.data) && "isContentResponse" in json.data) {
         return { success: true, data: json.data };
       }
+      let responseValidationDetail: Record<string, LoggerMetadata> | undefined;
       const validationResponse = validateData(
         json.data,
         endpoint.responseSchema,
@@ -1330,6 +1331,27 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         Platform.NEXT_API,
         `${endpoint.path.join("/")}/${endpoint.method}`,
         locale,
+        undefined,
+        (phase) => {
+          const timing = diag.responseServerTiming ?? null;
+          responseValidationDetail = {
+            ...requestProgress(diag),
+            phase,
+            status: response.status,
+            responseRequestId: diag.responseRequestId ?? null,
+            edgeRequestId: readEdgeRequestTimingHeader(timing),
+            edgeTimingNode: readEdgeTimingHeader(timing),
+            proxyTimingStage: readProxyTimingHeader(timing),
+            reportedPageBuildId: diag.reportedPageBuildId ?? null,
+            bodyKind:
+              json.data === null
+                ? "null"
+                : Array.isArray(json.data)
+                  ? "array"
+                  : typeof json.data,
+          };
+          return { responseValidationDetail };
+        },
       );
       if (!validationResponse.success) {
         // validateData logged the failing paths; add the HTTP side + route
@@ -1339,6 +1361,7 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
             endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
             status: response.status,
             errorMessage: String(validationResponse.message).slice(0, 500),
+            responseValidationDetail,
           },
         );
         diag.alreadyLogged = true;

@@ -247,6 +247,60 @@ describe("request id propagation", () => {
     globalThis.fetch = originalFetch;
   });
 
+  it("joins a failed HTTP response validation to the responding request", async () => {
+    const { callApi } = await import("./call-api");
+    const rows: LogRow[] = [];
+    const responseRequestId = "e591ed87-f9b3-4f4f-b16f-992ad06ec725";
+    queuedResponses.push(
+      Response.json(
+        { success: true, data: null },
+        { headers: { [REQUEST_ID_HEADER_NAME]: responseRequestId } },
+      ),
+    );
+
+    try {
+      const result = await callApi<CreateApiEndpointAny>(
+        creditsDefinition.GET,
+        recordingLogger(rows),
+        {
+          isPublic: true,
+          leadId: "00000000-0000-4000-8000-000000000002",
+          roles: [],
+        },
+        "en-GLOBAL",
+        undefined,
+        undefined,
+      );
+      expect(result).toMatchObject({
+        success: false,
+        errorType: { errorKey: "errorTypes.validation_error" },
+      });
+      for (const message of [
+        "Validation error details",
+        "callApi: response failed schema validation: credits/GET",
+      ]) {
+        expect(rows).toContainEqual(
+          expect.objectContaining({
+            level: "error",
+            message,
+            metadata: expect.arrayContaining([
+              expect.objectContaining({
+                responseValidationDetail: expect.objectContaining({
+                  bodyKind: "null",
+                  phase: "rejected",
+                  responseRequestId,
+                  status: 200,
+                }),
+              }),
+            ]),
+          }),
+        );
+      }
+    } finally {
+      queuedResponses.length = 0;
+    }
+  });
+
   it("reports an edge upload rejection with the request body size", async () => {
     const { callApi } = await import("./call-api");
     const rows: LogRow[] = [];

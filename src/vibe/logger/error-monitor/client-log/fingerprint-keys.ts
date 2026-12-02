@@ -21,6 +21,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "requestId",
   "firstRequestId",
   "responseRequestId",
+  "responseValidationDetail",
   "edgeRequestId",
   "csrfInitialResponseRequestId",
   "csrfInitialEdgeRequestId",
