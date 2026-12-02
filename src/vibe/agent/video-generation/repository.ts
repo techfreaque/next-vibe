@@ -282,6 +282,17 @@ export class VideoGenerationRepository {
     // Image-to-video only models (every route animates a first frame): reject
     // before any credit check or provider call, with the model named.
     if (!seedImageUrl && videoGenModelRequiresImage(videoModel.id)) {
+      logger.warn("[VideoGen] Model requires a start image", {
+        model: videoModel.id,
+        provider: videoModel.apiProvider,
+        refusalDetail: {
+          reason: "missing-start-image",
+          stage: "before-provider-request",
+          frameRoles: data.frameReferences?.map(
+            (frame) => frame.role ?? "reference",
+          ),
+        },
+      });
       return fail({
         message: t("post.errors.imageRequiredForModel", {
           model: videoModel.name,

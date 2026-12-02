@@ -71,13 +71,17 @@ describe("image-to-video only models", () => {
     }
     spyOn(models, "getVideoGenModelById").mockReturnValue(model);
     const { t } = scopedTranslation.scopedT("en-US");
+    const logger = createEndpointLogger(false, "en-US");
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
     const balance = spyOn(media, "checkMediaBalance").mockResolvedValue(
       fail({
         message: t("post.errors.modelUnavailable"),
         errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
       }),
     );
-    const generate = (frameReferences?: { role: "first" | "last"; url: string }[]) =>
+    const generate = (
+      frameReferences?: { role: "first" | "last"; url: string }[],
+    ): ReturnType<typeof VideoGenerationRepository.generateVideo> =>
       VideoGenerationRepository.generateVideo(
         definition.POST.requestSchema.parse({
           prompt: "Animate the lighthouse",
@@ -90,7 +94,7 @@ describe("image-to-video only models", () => {
           roles: [UserPermissionRole.PUBLIC],
         },
         "en-US",
-        createEndpointLogger(false, "en-US"),
+        logger,
         t,
         rootlessToolExecutionContext(),
         Platform.NEXT_API,
@@ -104,9 +108,36 @@ describe("image-to-video only models", () => {
       });
     }
     expect(balance).not.toHaveBeenCalled();
+    expect(warn.mock.calls).toEqual([
+      [
+        "[VideoGen] Model requires a start image",
+        {
+          model: model.id,
+          provider: model.apiProvider,
+          refusalDetail: {
+            reason: "missing-start-image",
+            stage: "before-provider-request",
+            frameRoles: undefined,
+          },
+        },
+      ],
+      [
+        "[VideoGen] Model requires a start image",
+        {
+          model: model.id,
+          provider: model.apiProvider,
+          refusalDetail: {
+            reason: "missing-start-image",
+            stage: "before-provider-request",
+            frameRoles: ["last"],
+          },
+        },
+      ],
+    ]);
 
     // With a start image the request reaches the balance check.
     await generate([{ role: "first", url: "https://example.test/start.png" }]);
     expect(balance).toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(2);
   });
 });
