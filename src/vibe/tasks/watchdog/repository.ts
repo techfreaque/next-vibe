@@ -68,6 +68,7 @@ const FAILED_STATUSES = [
 
 const HEALTH_FAILURE_WINDOW_MS = 24 * 60 * 60 * 1000;
 const HEALTH_LIST_LIMIT = 25;
+const SWEEP_ACTION_SAMPLE_LIMIT = 8;
 
 export class TaskWatchdogRepository {
   // ─── Stop one task ────────────────────────────────────────────────────────
@@ -89,7 +90,11 @@ export class TaskWatchdogRepository {
     user: JwtPayloadType,
     logger: EndpointLogger,
     now: Date,
-  ): Promise<{ hadLocalRun: boolean }> {
+  ): Promise<{
+    hadLocalRun: boolean;
+    executionStatusChanged: boolean;
+    threadsCancelled: number;
+  }> {
     const since = row.runStartedAt ?? row.updatedAt;
     const hadLocalRun = RunningTaskRegistry.cancel(row.id, params.reason);
 
@@ -173,15 +178,19 @@ export class TaskWatchdogRepository {
       );
     }
 
+    const outcome = {
+      hadLocalRun,
+      executionStatusChanged: updated.length > 0,
+      threadsCancelled: threadIds.length,
+    };
     logger.warn("[TaskWatchdog] Task stopped", {
       taskId: row.id,
       taskName: row.routeId,
       status: params.status,
       reason: params.reason,
-      hadLocalRun,
-      threadsCancelled: threadIds.length,
+      ...outcome,
     });
-    return { hadLocalRun };
+    return outcome;
   }
 
   // ─── Sweep ────────────────────────────────────────────────────────────────
@@ -198,6 +207,15 @@ export class TaskWatchdogRepository {
       loops: 0,
       incidents: 0,
     };
+    const stopped: {
+      taskId: string;
+      routeId: string;
+      incidentType: typeof TaskIncidentTypeValue;
+      hadLocalRun: boolean;
+      executionStatusChanged: boolean;
+      threadsCancelled: number;
+    }[] = [];
+    const disabledRoutes: string[] = [];
     try {
       const running = await db
         .select()
@@ -224,7 +242,7 @@ export class TaskWatchdogRepository {
           continue;
         }
         const isTimeout = verdict.incidentType === TaskIncidentType.TIMEOUT;
-        const { hadLocalRun } = await TaskWatchdogRepository.stopTask(
+        const outcome = await TaskWatchdogRepository.stopTask(
           row,
           {
             status: isTimeout
@@ -243,21 +261,33 @@ export class TaskWatchdogRepository {
         );
         result.cancelled++;
         result.incidents++;
-        if (!hadLocalRun) {
+        if (!outcome.hadLocalRun) {
           result.orphaned++;
+        }
+        if (stopped.length < SWEEP_ACTION_SAMPLE_LIMIT) {
+          stopped.push({
+            taskId: row.id,
+            routeId: row.routeId,
+            incidentType: verdict.incidentType,
+            ...outcome,
+          });
         }
       }
 
       result.loops = await TaskWatchdogRepository.disableErrorLoops(
         logger,
         now,
+        disabledRoutes,
       );
       result.incidents += result.loops;
 
       await TaskWatchdogRepository.purgeOld(logger, now);
 
       if (result.cancelled > 0 || result.loops > 0) {
-        logger.warn("[TaskWatchdog] Sweep acted", result);
+        logger.warn("[TaskWatchdog] Sweep acted", {
+          ...result,
+          watchdogSweepActions: { stopped, disabledRoutes },
+        });
       } else {
         logger.debug("[TaskWatchdog] Sweep clean", result);
       }
@@ -278,6 +308,7 @@ export class TaskWatchdogRepository {
   private static async disableErrorLoops(
     logger: EndpointLogger,
     now: Date,
+    sampledRoutes: string[],
   ): Promise<number> {
     const { consecutiveSameError } = TASK_WATCHDOG_CONFIG.errorLoop;
     const candidates = await db
@@ -338,6 +369,9 @@ export class TaskWatchdogRepository {
         logger,
       );
       disabled++;
+      if (sampledRoutes.length < SWEEP_ACTION_SAMPLE_LIMIT) {
+        sampledRoutes.push(task.routeId);
+      }
     }
     return disabled;
   }
