@@ -311,11 +311,6 @@ export const translations: typeof enTranslations = {
       detail:
         "Wegwerf-Postfächer gehen nicht. Nutz eine E-Mail-Adresse, die bleibt.",
     },
-    subnetSignupLimit: {
-      title: "Zu viele Registrierungen aus deinem Netzwerk",
-      detail:
-        "Aus deinem Netzwerk wurden heute schon zu viele Konten angelegt. Versuch es morgen noch mal oder melde dich mit einem bestehenden Konto an.",
-    },
     userNotFound: "Kein Konto für {{email}} gefunden",
     forbidden: {
       title: "Zugriff verweigert",

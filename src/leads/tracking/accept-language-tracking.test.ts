@@ -44,7 +44,7 @@ mock.module("@/leads/geo/lookup", () => ({
   geoCountryForIp: async (): Promise<string | null> => "IN",
 }));
 mock.module("@/credits/anti-farming/crawler", () => ({
-  skipCrawlerLead: async (): Promise<boolean> => false,
+  recordCrawlerLeadSignal: async (): Promise<void> => undefined,
 }));
 
 const logger = createEndpointLogger(false, defaultLocale);

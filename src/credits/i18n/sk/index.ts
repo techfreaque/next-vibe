@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       active: "Bezplatné kredity sú aktívne",
       verifyEmail: "Over si e-mail a odomkni kredity na účte",
-      subnetLimit: "Bezplatné kredity sú pre túto sieť pozastavené",
+      subnetLimit: "Zdieľané bezplatné kredity",
     },
     creditType: {
       userSubscription: "Kredity z predplatného používateľa",
@@ -280,7 +280,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       content: "Stav bezplatných kreditov",
       subnetLimit:
-        "Iný účet na tvojom pripojení alebo v tvojej sieti už dostáva bezplatné kredity, preto tento účet zatiaľ nedostane žiadne. Akýkoľvek nákup kreditov ich hneď odomkne. Inak sa spustia, keď bude mať tvoja sieť znova voľný limit, najneskôr pri mesačnom doplnení.",
+        "Tento balík bezplatných kreditov zdieľaš s prepojenými účtami alebo návštevami. Kúpené kredity zostávajú na tvojom účte.",
     },
     success: {
       title: "Zostatok načítaný",

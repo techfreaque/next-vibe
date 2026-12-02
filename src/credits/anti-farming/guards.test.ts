@@ -1,17 +1,4 @@
-/**
- * Anti-farming guards added after the 2026-11-27 signup farm
- * (scratchpad/abuse/signup-farm-2026-11-27.md), thresholds in ./config.ts:
- * - hosting/VPN ASN: daily account-pool budget per ASN on top of the /24 one
- * - exact IP of an account granted in the last 7 days (any browser by
- *   default, same browser only with FREE_IP_LINK_RULES=ip_ua): one shared pool
- * - newsletter bonus: one new bonus per network per month
- * - admin-revoked pools stay empty until a purchase
- * - log-only signals (random plus-tag, name + UA cluster) and the burst alert
- * - every guard has an env switch (FreePoolGuards)
- * Normal users stay unaffected: home IP, other IPs in the same /24, a paying
- * user, a paying VPN user. Requires the dev DB, like the other anti-farming
- * tests.
- */
+/** Free-credit sharing, network data, observability and newsletter eligibility. */
 
 import { gzipSync } from "node:zlib";
 
@@ -51,20 +38,19 @@ import { scopedTranslation } from "../i18n";
 import { CreditRepository } from "../repository";
 import { shouldSendBurstAlert } from "./alerts";
 import {
-  ACCOUNT_POOLS_PER_HOSTING_ASN_PER_DAY,
   BURST_ALERT_COOLDOWN_HOURS,
   BURST_ALERT_THRESHOLD,
   FREE_POOL_CLAIMS_START,
   NEWSLETTER_BONUS_CLAIMS_START,
 } from "./config";
 import { antiFarmingEvents, freePoolClaims } from "./db";
-import { ipSubnetKey } from "./ip";
 import {
   type FreePoolGuards,
   isNewsletterBonusNetworkLimited,
   resolveAccountFreeAccess,
   resolveNewsletterBonus,
 } from "./quota";
+import { resolveRelatedFreePool } from "./related-pool";
 import { hasRandomPlusTag } from "./signup-signals";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -77,7 +63,6 @@ const ALL_GUARDS: FreePoolGuards = {
   ipLink: "ip",
   newsletterNetwork: true,
 };
-const HOUSEHOLD_RULES: FreePoolGuards = { ...ALL_GUARDS, ipLink: "ip_ua" };
 
 /** Test hosting ASN (private-use range) and its fixture network */
 const TEST_ASN = 4_200_000_123;
@@ -191,7 +176,7 @@ async function confirmNewsletter(
 }
 
 async function eventCount(
-  kind: "ip_link_limit" | "asn_account_limit" | "newsletter_network_limit",
+  kind: "related_pool_link" | "newsletter_network_limit",
   subnet: string,
 ): Promise<number> {
   const rows = await db
@@ -353,219 +338,92 @@ describe("log-only signals and alert decision", () => {
   });
 });
 
-describe("normal users", () => {
+describe("related accounts", () => {
   it(
-    "a home-IP user gets the account tier",
-    async () => {
-      const user = await account("home", `${homeNet()}.7`, "home-browser");
-      expect(await resolveAccountFreeAccess(user.id, logger)).toBe("active");
-      expect(await freeBalance(user)).toBe(accountBase);
-    },
-    TIMEOUT_MS,
-  );
-
-  it(
-    "with FREE_IP_LINK_RULES=ip_ua a family on one IP with different devices keeps 3 pools per /24",
+    "shares the remaining free allowance and keeps purchased credits private",
     async () => {
       const net = homeNet();
-      const ip = `${net}.20`;
-      const parent = await account("family-a", ip, "family-laptop");
-      const teen = await account("family-b", ip, "family-phone");
-      const other = await account("family-c", `${net}.21`, "family-laptop");
-      for (const member of [parent, teen, other]) {
-        expect(
-          await resolveAccountFreeAccess(member.id, logger, HOUSEHOLD_RULES),
-        ).toBe("active");
-      }
-      // The per-/24 allowance is unchanged: a 4th account in the month waits
-      const fourth = await account("family-d", `${net}.22`, "family-tablet");
-      expect(
-        await resolveAccountFreeAccess(fourth.id, logger, HOUSEHOLD_RULES),
-      ).toBe("subnetLimit");
-    },
-    TIMEOUT_MS,
-  );
-
-  it(
-    "other IPs in the same /24 are never linked",
-    async () => {
-      const net = homeNet();
-      const a = await account("neighbour-a", `${net}.24`, "same-ua");
-      const b = await account("neighbour-b", `${net}.25`, "same-ua");
-      expect(await resolveAccountFreeAccess(a.id, logger, ALL_GUARDS)).toBe(
-        "active",
-      );
-      expect(await resolveAccountFreeAccess(b.id, logger, ALL_GUARDS)).toBe(
-        "active",
-      );
-    },
-    TIMEOUT_MS,
-  );
-});
-
-describe("exact IP link", () => {
-  it(
-    "a second account from the same IP and browser shares the first pool",
-    async () => {
-      const net = homeNet();
-      const ip = `${net}.30`;
-      const first = await account("link-a", ip, "same-browser-ua");
-      expect(await resolveAccountFreeAccess(first.id, logger)).toBe("active");
-      const second = await account("link-b", ip, "same-browser-ua");
-      expect(await resolveAccountFreeAccess(second.id, logger)).toBe(
-        "subnetLimit",
-      );
-      // Sticky for the month, one event
-      expect(await resolveAccountFreeAccess(second.id, logger)).toBe(
-        "subnetLimit",
-      );
-      expect(await freeBalance(second)).toBe(0);
-      expect(await eventCount("ip_link_limit", `${net}.0/24`)).toBe(1);
-      // The first account keeps its pool
+      const first = await account("link-first", `${net}.20`, "firefox-ua");
       expect(await freeBalance(first)).toBe(accountBase);
-    },
-    TIMEOUT_MS,
-  );
-
-  it(
-    "another browser on the same exact IP shares the pool too (default rule); a purchase lifts it",
-    async () => {
-      const net = homeNet();
-      const ip = `${net}.32`;
-      const first = await account("link-c", ip, "firefox-ua");
-      expect(await resolveAccountFreeAccess(first.id, logger, ALL_GUARDS)).toBe(
-        "active",
+      const second = await account("link-second", `${net}.20`, "chrome-ua");
+      expect(await resolveAccountFreeAccess(second.id)).toBe("active");
+      expect(await freeBalance(second)).toBe(accountBase);
+      const firstDebit = await CreditRepository.deductCreditsForFeature(
+        first,
+        7,
+        "related-free-test",
+        logger,
+        t,
+        defaultLocale,
       );
-      const second = await account("link-d", ip, "chrome-ua");
-      expect(
-        await resolveAccountFreeAccess(second.id, logger, ALL_GUARDS),
-      ).toBe("subnetLimit");
-      expect(await eventCount("ip_link_limit", `${net}.0/24`)).toBe(1);
-      // Paying users are never budgeted
+      expect(firstDebit.success).toBe(true);
+      expect(await freeBalance(second)).toBe(accountBase - 7);
+      const secondDebit = await CreditRepository.deductCreditsForFeature(
+        second,
+        4,
+        "related-free-test",
+        logger,
+        t,
+        defaultLocale,
+      );
+      expect(secondDebit.success).toBe(true);
+      expect(await freeBalance(first)).toBe(accountBase - 11);
+      expect(await eventCount("related_pool_link", `${net}.0/24`)).toBe(1);
       await buyPack(second);
-      expect(
-        await resolveAccountFreeAccess(second.id, logger, ALL_GUARDS),
-      ).toBe("active");
+      const buyer = await CreditRepository.getBalance(
+        second,
+        logger,
+        t,
+        defaultLocale,
+      );
+      const peer = await CreditRepository.getBalance(
+        first,
+        logger,
+        t,
+        defaultLocale,
+      );
+      expect(buyer.success && buyer.data.permanent).toBe(100);
+      expect(peer.success && peer.data.permanent).toBe(0);
     },
     TIMEOUT_MS,
   );
 
   it(
-    "an account created after the 7-day window gets its own pool",
+    "shares related signups across hosting subnets and leaves unrelated residential signups independent",
     async () => {
-      const net = homeNet();
-      const ip = `${net}.34`;
-      const first = await account("link-e", ip, "old-ua");
-      expect(await resolveAccountFreeAccess(first.id, logger, ALL_GUARDS)).toBe(
-        "active",
+      const first = await account(
+        "asn-first",
+        `${hostingNet()}.10`,
+        "same-vpn-browser",
       );
-      await db
-        .update(users)
-        .set({ createdAt: new Date(postCutoff().getTime() - 8 * 86_400_000) })
-        .where(eq(users.id, first.id));
-      const later = await account("link-f", ip, "new-ua");
-      expect(await resolveAccountFreeAccess(later.id, logger, ALL_GUARDS)).toBe(
-        "active",
+      const second = await account(
+        "asn-second",
+        `${hostingNet()}.20`,
+        "same-vpn-browser",
       );
+      const unrelated = await account(
+        "residential",
+        `${homeNet()}.40`,
+        "different-browser",
+      );
+      const a = await resolveRelatedFreePool(`user:${first.id}`, logger);
+      const b = await resolveRelatedFreePool(`user:${second.id}`, logger);
+      const c = await resolveRelatedFreePool(`user:${unrelated.id}`, logger);
+      expect(a?.anchor).toBe(`user:${first.id}`);
+      expect(b?.anchor).toBe(a?.anchor);
+      expect(c?.anchor).toBe(`user:${unrelated.id}`);
     },
     TIMEOUT_MS,
   );
 
   it(
-    "a linked account gets its own pool from the next calendar month",
+    "does not inherit old refusals or rollover membership at the next monthly refill",
     async () => {
-      const ip = `${homeNet()}.38`;
-      const now = new Date();
-      const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 20);
-      const first = await account("link-i", ip, "month-a");
-      const second = await account("link-j", ip, "month-b");
-      await db
-        .update(users)
-        .set({ createdAt: new Date(lastMonth.getTime() - 86_400_000) })
-        .where(eq(users.id, first.id));
-      expect(await resolveAccountFreeAccess(first.id, logger, ALL_GUARDS)).toBe(
-        "active",
+      const user = await account(
+        "old-refusal",
+        `${homeNet()}.41`,
+        "legacy-browser",
       );
-      await db
-        .update(users)
-        .set({ createdAt: lastMonth })
-        .where(eq(users.id, second.id));
-      expect(
-        await resolveAccountFreeAccess(second.id, logger, ALL_GUARDS),
-      ).toBe("active");
-    },
-    TIMEOUT_MS,
-  );
-
-  it(
-    "FREE_IP_LINK_MODE=off never links",
-    async () => {
-      const ip = `${homeNet()}.36`;
-      const first = await account("link-g", ip, "off-ua");
-      const off: FreePoolGuards = { ...ALL_GUARDS, ipLink: "off" };
-      expect(await resolveAccountFreeAccess(first.id, logger, off)).toBe(
-        "active",
-      );
-      const second = await account("link-h", ip, "off-ua");
-      expect(await resolveAccountFreeAccess(second.id, logger, off)).toBe(
-        "active",
-      );
-    },
-    TIMEOUT_MS,
-  );
-});
-
-describe("hosting / VPN ASN budget", () => {
-  it(
-    "rotating /24s inside one provider stops at the daily ASN budget; a paying VPN user still gets free tiers",
-    async () => {
-      await clearAsnClaims();
-      const granted: JwtPrivatePayloadType[] = [];
-      for (let i = 0; i < ACCOUNT_POOLS_PER_HOSTING_ASN_PER_DAY; i++) {
-        const user = await account(
-          `asn-${String(i)}`,
-          `${hostingNet()}.${String(10 + i)}`,
-          `vpn-browser-${String(i)}`,
-        );
-        expect(await resolveAccountFreeAccess(user.id, logger)).toBe("active");
-        granted.push(user);
-      }
-      const net = hostingNet();
-      const farmed = await account("asn-over", `${net}.50`, "vpn-browser-x");
-      expect(await resolveAccountFreeAccess(farmed.id, logger)).toBe(
-        "subnetLimit",
-      );
-      expect(await eventCount("asn_account_limit", ASN_KEY)).toBe(1);
-      // The refused account used no slot of its own /24
-      const subnetClaims = await db
-        .select({ id: freePoolClaims.id })
-        .from(freePoolClaims)
-        .where(eq(freePoolClaims.subnet, `${net}.0/24`));
-      expect(subnetClaims).toHaveLength(0);
-
-      // A privacy user on the same VPN who pays: free tiers on top
-      const payer = await account("asn-payer", `${hostingNet()}.60`, "vpn-pay");
-      await buyPack(payer);
-      expect(await resolveAccountFreeAccess(payer.id, logger)).toBe("active");
-      expect(ipSubnetKey(`${net}.50`)).toBe(`${net}.0/24`);
-
-      // FREE_ASN_BUDGET_MODE=off: only the /24 budget applies
-      const off: FreePoolGuards = { ...ALL_GUARDS, asnBudget: false };
-      const unbudgeted = await account("asn-off", `${hostingNet()}.70`, "vpn-off");
-      expect(await resolveAccountFreeAccess(unbudgeted.id, logger, off)).toBe(
-        "active",
-      );
-    },
-    TIMEOUT_MS,
-  );
-});
-
-describe("revoked pools", () => {
-  it(
-    "stay empty until the account buys credits",
-    async () => {
-      const user = await account("revoked", `${homeNet()}.40`, "revoked-ua");
-      expect(await resolveAccountFreeAccess(user.id, logger)).toBe("active");
       await db.insert(freePoolClaims).values({
         kind: "account_revoked",
         subnet: "test",
@@ -573,11 +431,16 @@ describe("revoked pools", () => {
         poolKey: `user:${user.id}`,
         granted: false,
       });
-      expect(await resolveAccountFreeAccess(user.id, logger)).toBe(
-        "subnetLimit",
-      );
-      await buyPack(user);
-      expect(await resolveAccountFreeAccess(user.id, logger)).toBe("active");
+      expect(await resolveAccountFreeAccess(user.id)).toBe("active");
+      expect(await freeBalance(user)).toBe(accountBase);
+      const now = new Date();
+      expect(
+        await resolveRelatedFreePool(
+          `user:${user.id}`,
+          logger,
+          new Date(now.getFullYear(), now.getMonth() + 1, 15),
+        ),
+      ).toBeNull();
     },
     TIMEOUT_MS,
   );

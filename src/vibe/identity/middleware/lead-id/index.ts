@@ -8,7 +8,7 @@ import { and, DrizzleQueryError, eq, gt, isNull } from "drizzle-orm";
 import type { NextRequest, NextResponse } from "next-vibe/ui/lib/request";
 import { NextResponse as NextResponseClass } from "next-vibe/ui/lib/request";
 
-import { skipCrawlerLead } from "@/credits/anti-farming/crawler";
+import { recordCrawlerLeadSignal } from "@/credits/anti-farming/crawler";
 import {
   AUTH_TOKEN_COOKIE_NAME,
   LEAD_ID_COOKIE_NAME,
@@ -430,11 +430,8 @@ export async function createLeadId(
   let leadId: string;
   let stage: LeadCreationStage = "crawler-policy";
   try {
-    if (
-      anonymousRead &&
-      (await withinGuestBudget(skipCrawlerLead(userAgent, logger), deadlineMs))
-    ) {
-      return NextResponseClass.next();
+    if (anonymousRead) {
+      void recordCrawlerLeadSignal(userAgent, logger);
     }
 
     stage = "geo";

@@ -1,0 +1,44 @@
+import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+
+import credits from "../definition";
+import { FreeCreditsStatus } from "../enum";
+import { scopedTranslation } from "../i18n";
+
+const locale = "en-US";
+const { t } = scopedTranslation.scopedT(locale);
+const e2e = useE2E("credits/related-pool");
+
+e2e.it(
+  "shows shared free credits while a guest still has credits available",
+  async ({ page, goto }) => {
+    const sample = credits.GET.responseSchema.parse(
+      credits.GET.examples.responses?.default,
+    );
+    await page.route(
+      (url) => url.pathname === `/api/${locale}/credits`,
+      (route) =>
+        route.fulfill({
+          json: {
+            success: true,
+            data: {
+              ...sample,
+              total: 12,
+              free: 12,
+              expiring: 0,
+              permanent: 0,
+              earned: 0,
+              freeStatus: FreeCreditsStatus.SUBNET_LIMIT,
+            },
+          },
+        }),
+    );
+    await goto("/tools/credits-balance", locale);
+    const note = page.getByTestId("free-credits-status");
+    await note
+      .getByText(t(FreeCreditsStatus.SUBNET_LIMIT), { exact: true })
+      .waitFor();
+    await note
+      .getByText(t("get.freeStatus.subnetLimit"), { exact: true })
+      .waitFor();
+  },
+);

@@ -306,11 +306,6 @@ export const translations: typeof enTranslations = {
       detail:
         "Pri registrácii použi trvalú e-mailovú adresu. Jednorazové schránky nepodporujeme.",
     },
-    subnetSignupLimit: {
-      title: "Príliš veľa registrácií z tvojej siete",
-      detail:
-        "Z tvojej siete dnes vzniklo príliš veľa účtov. Skús to zajtra alebo sa prihlás do existujúceho účtu.",
-    },
     userNotFound: "K adrese {{email}} sa nenašiel žiadny účet",
     forbidden: {
       title: "Prístup zamietnutý",

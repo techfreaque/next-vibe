@@ -314,11 +314,6 @@ export const translations: typeof enTranslations = {
       detail:
         "Les adresses jetables ne permettent pas de s'inscrire. Utilisez une adresse e-mail permanente.",
     },
-    subnetSignupLimit: {
-      title: "Trop d'inscriptions depuis votre réseau",
-      detail:
-        "Trop de comptes ont été créés depuis votre réseau aujourd'hui. Réessayez demain ou connectez-vous à un compte existant.",
-    },
     userNotFound: "Aucun compte trouvé pour {{email}}",
     forbidden: {
       title: "Accès interdit",

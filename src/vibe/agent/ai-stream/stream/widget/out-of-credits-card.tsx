@@ -9,6 +9,7 @@ import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
 import { Clock } from "next-vibe/ui/components/icons/Clock";
 import { Coins } from "next-vibe/ui/components/icons/Coins";
 import { Gift } from "next-vibe/ui/components/icons/Gift";
+import { Info } from "next-vibe/ui/components/icons/Info";
 import { Layers } from "next-vibe/ui/components/icons/Layers";
 import { Loader2 } from "next-vibe/ui/components/icons/Loader2";
 import { Lock } from "next-vibe/ui/components/icons/Lock";
@@ -441,15 +442,12 @@ function MemberBody({ locale }: { locale: CountryLanguage }): JSX.Element {
     );
   }
 
-  // Anti-farming held this account's free credits back (another account on
-  // the same connection or network has them): say why, never a bare
-  // "out of credits", then the ways forward.
   if (freeStatus === FreeCreditsStatus.SUBNET_LIMIT && !hasPlan) {
     const { t: creditT } = creditMessages.scopedT(locale);
     return (
-      <Div className="flex flex-col" data-testid="free-credits-paused">
+      <Div className="flex flex-col" data-testid="free-credits-shared">
         <CardHead
-          icon={<Lock className="h-4 w-4" />}
+          icon={<Info className="h-4 w-4" />}
           title={creditT(FreeCreditsStatus.SUBNET_LIMIT)}
           description={creditT("get.freeStatus.subnetLimit")}
         />

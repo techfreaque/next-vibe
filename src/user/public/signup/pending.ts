@@ -25,12 +25,11 @@ import { db, isPglite } from "next-vibe/database";
 import { identityEnv } from "next-vibe/identity/env";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
 import { LeadSource, LeadStatus } from "next-vibe/identity/lead/enum";
-import { ipPoolKey, ipSubnetKey } from "next-vibe/identity/lead/ip-key";
+import { ipPoolKey } from "next-vibe/identity/lead/ip-key";
 import { UserRole } from "next-vibe/identity/roles/enum";
 import { userRoles, users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { signupSubnetLimitHit } from "@/credits/anti-farming/signup-limit";
 import { growthJourneys } from "@/leads/growth/db";
 
 import { SignupBounceReason } from "./bounce-reason";
@@ -501,18 +500,6 @@ export async function consumeSignupChallenge(
         return invalid(SignupChallengeRejectReason.MISMATCH, row);
       }
     }
-    const subnet = ipSubnetKey(row.signupIp);
-    if (subnet) {
-      await tx.execute(
-        sql`SELECT pg_advisory_xact_lock(hashtextextended(${`signup:subnet:${subnet}`}, 0))`,
-      );
-      if (await signupSubnetLimitHit(row.signupIp, new Date(), tx)) {
-        return fail({
-          message: t("errors.subnetSignupLimit.detail"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
-      }
-    }
     const normalized = normalizeEmailForUniqueness(row.email);
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtextextended(${`signup:account:${normalized}`}, 0))`,
@@ -550,7 +537,8 @@ export async function consumeSignupChallenge(
       ), visitor_lead AS (
         UPDATE ${leads} AS l
         SET converted_user_id = account.id, converted_at = now(), signed_up_at = now(),
-          status = ${LeadStatus.SIGNED_UP}, updated_at = now()
+          status = ${LeadStatus.SIGNED_UP}, updated_at = now(),
+          metadata = l.metadata || jsonb_build_object('signupIp', ${row.signupIp}::text)
         FROM account
         WHERE l.id = ${row.leadId}::uuid AND l.converted_user_id IS NULL
           AND NOT EXISTS (SELECT 1 FROM ${userLeadLinks} AS ll WHERE ll.lead_id = l.id)

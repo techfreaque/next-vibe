@@ -19,7 +19,7 @@ export const translations = {
     freeStatus: {
       active: "Free credits active",
       verifyEmail: "Verify your email to unlock account credits",
-      subnetLimit: "Free credits paused for this network",
+      subnetLimit: "Shared free credits",
     },
     creditType: {
       userSubscription: "User Subscription Credits",
@@ -271,7 +271,7 @@ export const translations = {
     freeStatus: {
       content: "Free credits status",
       subnetLimit:
-        "Another account on your connection or network already gets free credits, so this account gets none for now. Buying any credits unlocks them right away. Otherwise they start once your network has room again, at the latest with a monthly refill.",
+        "This allowance is shared with related accounts or visits. Paid credits stay with your account.",
     },
     success: {
       title: "Balance Retrieved",

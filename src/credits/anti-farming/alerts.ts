@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { and, count, desc, gte, inArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
@@ -31,6 +31,7 @@ export const BURST_EVENT_KINDS = [
   "subnet_signup_limit",
   "asn_account_limit",
   "ip_link_limit",
+  "related_pool_link",
 ] as const satisfies readonly AntiFarmingEventKind[];
 
 export function isBurstEventKind(kind: AntiFarmingEventKind): boolean {
@@ -88,25 +89,40 @@ export async function maybeSendBurstAlert(
     if (eventsInWindow < BURST_ALERT_THRESHOLD) {
       return false;
     }
-    const [last] = await db
-      .select({ at: sql<Date>`max(${antiFarmingEvents.createdAt})` })
-      .from(antiFarmingEvents)
-      .where(sql`${antiFarmingEvents.kind} = 'burst_alert'`);
-    const lastAlertAt = last?.at ? new Date(last.at) : null;
-    if (!shouldSendBurstAlert({ eventsInWindow, lastAlertAt, now })) {
+    const claimed = await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtextextended('anti-farming:burst-alert', 0))`,
+      );
+      const [last] = await tx
+        .select({ at: sql<Date>`max(${antiFarmingEvents.createdAt})` })
+        .from(antiFarmingEvents)
+        .where(eq(antiFarmingEvents.kind, "burst_alert"));
+      if (
+        !shouldSendBurstAlert({
+          eventsInWindow,
+          lastAlertAt: last?.at ? new Date(last.at) : null,
+          now,
+        })
+      ) {
+        return false;
+      }
+      await tx
+        .insert(antiFarmingEvents)
+        .values({ kind: "burst_alert", createdAt: now });
+      return true;
+    });
+    if (!claimed) {
       return false;
     }
-    // Marker first: concurrent requests see it and skip
-    await db.insert(antiFarmingEvents).values({ kind: "burst_alert" });
 
-    const subject = `[unbottled anti-farming] ${String(eventsInWindow)} limit events in ${String(BURST_ALERT_WINDOW_MINUTES)} min`;
+    const subject = `[unbottled anti-farming] ${String(eventsInWindow)} free-credit signals in ${String(BURST_ALERT_WINDOW_MINUTES)} min`;
     const lines = rows.map(
       (r) =>
         `${String(r.events).padStart(4)}  ${r.kind.padEnd(22)} ${r.subnet ?? "-"}`,
     );
     const body = [
-      `${String(eventsInWindow)} enforced subnet/ASN limit events since ${windowStart.toISOString()} (threshold ${String(BURST_ALERT_THRESHOLD)}).`,
-      "Free pools and signups were refused as designed. A burst usually means one actor rotating proxies.",
+      `${String(eventsInWindow)} free-credit signals since ${windowStart.toISOString()} (threshold ${String(BURST_ALERT_THRESHOLD)}).`,
+      "Related signups and visits share free credits. Accounts can sign up, use the product and buy credits.",
       "",
       "count  kind                   network",
       ...lines,

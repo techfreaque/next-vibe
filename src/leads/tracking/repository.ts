@@ -43,7 +43,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
-import { skipCrawlerLead } from "@/credits/anti-farming/crawler";
+import { recordCrawlerLeadSignal } from "@/credits/anti-farming/crawler";
 import { geoCountryForIp } from "@/leads/geo/lookup";
 import { emails } from "@/messenger/messages/db";
 import { ReferralRepository } from "@/referral/repository";
@@ -789,14 +789,8 @@ export class LeadTrackingRepository {
       // Create anonymous lead if leadId is missing or invalid
       // This should rarely happen since leadAuthService ensures leadId in JWT
       if (!leadId) {
-        if (
-          user.isPublic &&
-          (await skipCrawlerLead(clientInfo.userAgent, logger))
-        ) {
-          return fail({
-            message: t("tracking.errors.default"),
-            errorType: ErrorResponseTypes.FORBIDDEN,
-          });
+        if (user.isPublic) {
+          void recordCrawlerLeadSignal(clientInfo.userAgent, logger);
         }
         const anonymousLeadResult = await this.createAnonymousLead(
           clientInfo,

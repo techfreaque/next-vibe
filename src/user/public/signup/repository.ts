@@ -35,7 +35,6 @@ import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { recordAntiFarmingEvent } from "@/credits/anti-farming/events";
 import { ipSubnetKey } from "@/credits/anti-farming/ip";
-import { signupSubnetLimitHit } from "@/credits/anti-farming/signup-limit";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS } from "@/env/constants";
 
@@ -151,30 +150,6 @@ export class SignupRepository {
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           });
         }
-      }
-
-      // Per-subnet signup rate limit (scripted account farms on one network)
-      stage = "checkSubnetLimit";
-      const limitedSubnet = await signupSubnetLimitHit(
-        SignupRepository.requestIp(request),
-      );
-      if (limitedSubnet) {
-        logger.info("Signup blocked: subnet signup limit", {
-          subnet: limitedSubnet,
-          emailDomain: emailDomain(email),
-        });
-        await recordAntiFarmingEvent(
-          {
-            kind: "subnet_signup_limit",
-            emailDomain: emailDomain(email),
-            subnet: limitedSubnet,
-          },
-          logger,
-        );
-        return fail({
-          message: t("errors.subnetSignupLimit.detail"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
-        });
       }
 
       // Growth funnel: which page / flow this signup started from
@@ -604,6 +579,18 @@ export class SignupRepository {
     const { recordSignupSignals } =
       await import("@/credits/anti-farming/signup-signals");
     await recordSignupSignals({ userId, email }, logger);
+    if (data.signupIp) {
+      void import("@/credits/anti-farming/related-pool")
+        .then(({ resolveRelatedFreePool }) =>
+          resolveRelatedFreePool(`user:${userId}`, logger),
+        )
+        .catch((error: Error) => {
+          logger.warn(
+            "Could not resolve free-credit sharing at signup",
+            parseError(error),
+          );
+        });
+    }
 
     // Link referral code if provided manually in form
     const { ReferralRepository } = await import("../../../referral/repository");

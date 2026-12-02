@@ -310,11 +310,6 @@ export const translations: typeof enTranslations = {
       detail:
         "Non puoi registrarti con un indirizzo temporaneo. Usa un indirizzo email permanente.",
     },
-    subnetSignupLimit: {
-      title: "Troppe registrazioni dalla tua rete",
-      detail:
-        "Oggi sono stati creati troppi account dalla tua rete. Riprova domani o accedi a un account esistente.",
-    },
     userNotFound: "Nessun account trovato per {{email}}",
     forbidden: {
       title: "Accesso negato",

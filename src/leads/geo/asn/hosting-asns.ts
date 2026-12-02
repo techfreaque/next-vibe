@@ -113,6 +113,8 @@ const CURATED_HOSTING_ASNS: readonly number[] = [
   215540,
   // GTHost (dedicated servers): proxy exit of the 2026-11-27 farm
   63023,
+  // G-Core Labs: both exit subnets in the 2026-12-01 lead and signup burst
+  199524,
 ];
 
 /** iCloud Private Relay and WARP egress: shared by ordinary consumers */

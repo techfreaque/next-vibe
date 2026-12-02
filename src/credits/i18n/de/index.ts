@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       active: "Gratis-Credits aktiv",
       verifyEmail: "E-Mail bestätigen, um die Konto-Credits freizuschalten",
-      subnetLimit: "Gratis-Credits für dieses Netzwerk pausiert",
+      subnetLimit: "Geteilte Gratis-Credits",
     },
     creditType: {
       userSubscription: "Benutzer-Abonnement-Credits",
@@ -356,7 +356,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       content: "Status der Gratis-Credits",
       subnetLimit:
-        "Ein anderes Konto auf deinem Anschluss oder in deinem Netzwerk bekommt schon Gratis-Credits. Dieses Konto bekommt deshalb vorerst keine. Ein beliebiger Credit-Kauf schaltet sie sofort frei. Sonst starten sie, sobald dein Netzwerk wieder Platz hat, spätestens mit einer monatlichen Auffüllung.",
+        "Du teilst dieses Gratis-Kontingent mit verknüpften Konten oder Besuchen. Gekaufte Credits bleiben auf deinem Konto.",
     },
     success: {
       title: "Guthaben abgerufen",

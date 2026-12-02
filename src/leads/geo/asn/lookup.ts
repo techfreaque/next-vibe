@@ -15,6 +15,7 @@ import { gunzip } from "node:zlib";
 import { eq } from "drizzle-orm";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { ipSubnetKey } from "next-vibe/identity/lead/ip-key";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { geoIpDatabases } from "../db";
@@ -118,4 +119,33 @@ export async function hostingAsnForIp(
   }
   const table = await asnTableNow(logger);
   return table ? lookupHostingAsn(table, ip) : null;
+}
+
+/**
+ * Take one ASN cache snapshot for the current address and any historical
+ * addresses it will be counted against. The incident prefixes are recognized
+ * until the stored DB-IP table has been rebuilt with the G-Core entry.
+ */
+export async function hostingIdentityLookup(
+  logger: EndpointLogger,
+  allowStale: boolean,
+): Promise<(ip: string | null | undefined) => number | null> {
+  const pendingTable = asnTableNow(logger);
+  const table = allowStale ? cache().table : await pendingTable;
+  return (ip) => {
+    if (!ip) {
+      return null;
+    }
+    const asn = table ? lookupHostingAsn(table, ip) : null;
+    if (asn !== null) {
+      return asn;
+    }
+    switch (ipSubnetKey(ip)) {
+      case "92.223.71.0/24":
+      case "95.85.94.0/24":
+        return 199524;
+      default:
+        return null;
+    }
+  };
 }

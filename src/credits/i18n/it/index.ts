@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       active: "Crediti gratuiti attivi",
       verifyEmail: "Verifica la tua email per sbloccare i crediti dell'account",
-      subnetLimit: "Crediti gratuiti sospesi per questa rete",
+      subnetLimit: "Crediti gratuiti condivisi",
     },
     creditType: {
       userSubscription: "Crediti per l'abbonamento utente",
@@ -284,7 +284,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       content: "Stato dei crediti gratuiti",
       subnetLimit:
-        "Un altro account sulla tua connessione o sulla tua rete riceve già crediti gratuiti, quindi per ora questo account non ne riceve. Qualsiasi acquisto di crediti li sblocca subito. Altrimenti partono quando la tua rete avrà di nuovo disponibilità, al più tardi con una ricarica mensile.",
+        "Condividi questa disponibilità con account o visite collegati. I crediti acquistati restano sul tuo account.",
     },
     success: {
       title: "Saldo caricato",

@@ -29,6 +29,7 @@ export const FreePoolClaimKindDB = [
   "account_asn",
   "newsletter",
   "account_revoked",
+  "related",
 ] as const;
 
 /** Observed, not enforced (yet) */
@@ -40,6 +41,7 @@ export const shadowEventKinds = [
   "shadow_random_alias",
   /** same name + UA, 3+ signups in 24 h across 2+ subnets (signup-signals.ts) */
   "shadow_signup_cluster",
+  "related_pool_link",
 ] as const;
 
 /** Enforced limits: each one is a free pool or signup that was refused */

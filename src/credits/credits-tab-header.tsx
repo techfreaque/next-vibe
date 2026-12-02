@@ -298,7 +298,7 @@ export function CreditsTabHeaderContent({
       {!isAdmin && data?.freeStatus === FreeCreditsStatus.SUBNET_LIMIT && (
         <Div className="px-5 pb-5 sm:px-6">
           <Div
-            className="rounded-lg border border-warning/30 bg-warning/5 px-4 py-3.5 text-sm"
+            className="rounded-lg border border-primary/25 bg-primary/5 px-4 py-3.5 text-sm"
             data-testid="free-credits-status"
           >
             <Span className="font-semibold">{t(data.freeStatus)}</Span>

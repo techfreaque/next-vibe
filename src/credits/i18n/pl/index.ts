@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       active: "Darmowe kredyty aktywne",
       verifyEmail: "Potwierdź e-mail, aby odblokować kredyty konta",
-      subnetLimit: "Darmowe kredyty wstrzymane dla tej sieci",
+      subnetLimit: "Wspólne darmowe kredyty",
     },
     creditType: {
       userSubscription: "Kredyty subskrypcji użytkownika",
@@ -354,7 +354,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       content: "Status darmowych kredytów",
       subnetLimit:
-        "Inne konto z Twojego łącza lub sieci już korzysta z darmowych kredytów, więc to konto na razie ich nie dostaje. Dowolny zakup kredytów od razu je odblokuje. W przeciwnym razie ruszą, gdy w sieci zwolni się miejsce, najpóźniej przy comiesięcznym odnowieniu.",
+        "Dzielisz pulę darmowych kredytów z powiązanymi kontami lub wizytami. Kupione kredyty zostają na Twoim koncie.",
     },
     success: {
       title: "Saldo pobrane",

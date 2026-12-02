@@ -148,7 +148,7 @@ it("matches the incident browser strings and known crawler families without matc
   expect(crawlerUserAgent("curl/8.11")).toBe(false);
 });
 
-it("creates an anonymous crawler identity off and in shadow, and skips the insert and cookie in enforcement", async () => {
+it("keeps creating guest identities in every crawler signal mode", async () => {
   const before = await report();
   for (const mode of ["off", "shadow", "enforce"] as const) {
     protectionEnv.FREE_CRAWLER_MODE = mode;
@@ -167,12 +167,10 @@ it("creates an anonymous crawler identity off and in shadow, and skips the inser
       .select({ id: leads.id })
       .from(leads)
       .where(eq(leads.userAgent, ua));
-    expect(matching.map((row) => row.id)).toEqual(
-      mode === "enforce" ? [] : [cookie],
-    );
-    expect(Boolean(cookie)).toBe(mode !== "enforce");
+    expect(matching.map((row) => row.id)).toEqual([cookie]);
+    expect(Boolean(cookie)).toBe(true);
   }
-  expect((await report()).crawler - before.crawler).toBe(1);
+  expect((await report()).crawler - before.crawler).toBe(2);
 });
 
 it("shares a single allowance by IPv6 /48 or fingerprint across wallets and charges only covered free credits", async () => {

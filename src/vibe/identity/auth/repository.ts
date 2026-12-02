@@ -28,8 +28,6 @@ import {
 import type { UserRoleValue } from "next-vibe/identity/roles/enum";
 import { cookies, headers } from "next-vibe/ui/lib/headers";
 
-import { crawlerUserAgent } from "@/credits/anti-farming/crawler";
-import { protectionEnv } from "@/credits/anti-farming/env";
 import {
   AUTH_TOKEN_COOKIE_MAX_AGE_SECONDS,
   AUTH_TOKEN_COOKIE_NAME,
@@ -284,9 +282,7 @@ export class AuthRepository {
     // not mint a replacement when the page resolves its public auth context.
     if (
       platform === Platform.NEXT_PAGE &&
-      ((await isVerifiedCrawlerDocument()) ||
-        (protectionEnv.FREE_CRAWLER_MODE === "enforce" &&
-          crawlerUserAgent((await headers()).get("user-agent"))))
+      (await isVerifiedCrawlerDocument())
     ) {
       return { leadId: null, shouldUpdateCookie: false };
     }

@@ -16,7 +16,8 @@ export const {
     schema: mode,
     example: "off",
     commented: true,
-    comment: "Skip anonymous crawler lead creation. off, shadow or enforce.",
+    comment:
+      "Log crawler signals during guest lead creation. off, shadow or enforce (logging only).",
   },
   FREE_CLUSTER_MODE: {
     schema: mode,
@@ -56,14 +57,21 @@ export const {
     example: "enforce",
     commented: true,
     comment:
-      "Daily free account pools per hosting/VPN ASN (ACCOUNT_POOLS_PER_HOSTING_ASN_PER_DAY). off or enforce.",
+      "Share free credits for related signups and guests across hosting/VPN subnets in the same ASN. off or enforce.",
+  },
+  FREE_RELATED_POOL_MODE: {
+    schema: guard,
+    example: "enforce",
+    commented: true,
+    comment:
+      "Share free credits for rapid signups and guest creation on the same subnet or with matching signup and device signals. off or enforce.",
   },
   FREE_IP_LINK_MODE: {
     schema: guard,
     example: "enforce",
     commented: true,
     comment:
-      "A new account on the exact IP of an account granted free credits in the last 7 days shares that pool. off or enforce.",
+      "Share free credits between accounts created within 7 days on the same exact public IP. off or enforce.",
   },
   FREE_IP_LINK_RULES: {
     schema: z.enum(["ip", "ip_ua"]).default("ip"),

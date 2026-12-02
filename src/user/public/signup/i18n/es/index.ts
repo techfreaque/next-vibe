@@ -311,11 +311,6 @@ export const translations: typeof enTranslations = {
       detail:
         "No puedes registrarte con un correo temporal. Usa una dirección permanente.",
     },
-    subnetSignupLimit: {
-      title: "Demasiados registros desde tu red",
-      detail:
-        "Hoy se crearon demasiadas cuentas desde tu red. Intenta mañana o inicia sesión en una cuenta existente.",
-    },
     userNotFound: "No se ha encontrado ninguna cuenta para {{email}}",
     forbidden: {
       title: "Acceso denegado",

@@ -110,13 +110,18 @@ import {
   claimGuestPool,
   grandfatheredUnverifiedCap,
   isBudgetedAccount,
-  isGuestPoolBlocked,
   resolveAccountFreeAccess,
   resolveNewsletterBonus,
   signupCarryoverGrantKey,
   signupGuestCarryover,
 } from "./anti-farming/quota";
 import { creditPolicyReason } from "./anti-farming/reason";
+import {
+  lockRelatedFreePool,
+  readRelatedFreeUsage,
+  type RelatedFreePool,
+  resolveRelatedFreePool,
+} from "./anti-farming/related-pool";
 import {
   deductionClusterBudget,
   purchasedPack,
@@ -191,13 +196,14 @@ export interface CreditPool {
   leadWallets: CreditWallet[];
   poolId: string;
   poolType: string;
+  relatedFreePool?: RelatedFreePool;
 }
 
 /** Stable key of a pool for free-tier reservations (same in gate and deduction). */
 export function freeTierPoolKey(
-  pool: Pick<CreditPool, "poolId" | "poolType">,
+  pool: Pick<CreditPool, "poolId" | "poolType" | "relatedFreePool">,
 ): string {
-  return `${pool.poolType}:${pool.poolId}`;
+  return `${pool.poolType}:${pool.relatedFreePool?.member.slice(5) ?? pool.poolId}`;
 }
 
 /**
@@ -1433,19 +1439,20 @@ export class CreditRepository {
       .filter((id): id is string => id !== null);
 
     if (!isUserPool || !userId) {
-      // Guest pool started beyond its subnet's daily quota: no free credits
-      const blocked = await isGuestPoolBlocked(leadIds);
+      const ownerLeadId = leadIds[0];
+      const eligible = ownerLeadId
+        ? await claimGuestPool(ownerLeadId, undefined)
+        : true;
       const input = { isUserPool: false, hasConfirmedNewsletter: false };
       return {
-        allowance: blocked ? 0 : computeFreeAllowance(input),
-        legacyAllowance: blocked ? 0 : computeLegacyFreeAllowance(input),
+        allowance: eligible ? computeFreeAllowance(input) : 0,
+        legacyAllowance: eligible ? computeLegacyFreeAllowance(input) : 0,
         tier: "guest",
-        access: blocked ? "subnetLimit" : "active",
+        access: "active",
       };
     }
 
-    // Account tiers need a verified email and a slot in the subnet's budget
-    const access = await resolveAccountFreeAccess(userId, logger);
+    const access = await resolveAccountFreeAccess(userId);
     // Newsletter bonus is account-only, one new bonus per network per month
     const hasConfirmedNewsletter =
       access === "active"
@@ -1454,9 +1461,6 @@ export class CreditRepository {
     const accountInput = { isUserPool: true, hasConfirmedNewsletter };
     // What the pre-2026-11 rules granted stays until the next refill
     const legacyAllowance = computeLegacyFreeAllowance(accountInput);
-    if (access === "subnetLimit") {
-      return { allowance: 0, legacyAllowance: 0, tier: "account", access };
-    }
     if (access === "verifyEmail") {
       // Accounts created under the anti-farming rules get NO free credits
       // until the email is verified: every account is its own pool, so a
@@ -1511,7 +1515,7 @@ export class CreditRepository {
     switch (access) {
       case "verifyEmail":
         return FreeCreditsStatus.VERIFY_EMAIL;
-      case "subnetLimit":
+      case "sharedPool":
         return FreeCreditsStatus.SUBNET_LIMIT;
       default:
         return FreeCreditsStatus.ACTIVE;
@@ -1696,7 +1700,32 @@ export class CreditRepository {
       });
     }
     await CreditRepository.topUpFreeAllowanceForPool(pool, cap, tier, logger);
+    if (access === "active" && cap > 0) {
+      pool.relatedFreePool =
+        (await resolveRelatedFreePool(
+          CreditRepository.poolGrantKey(pool),
+          logger,
+        )) ?? undefined;
+    }
     return { cap, access };
+  }
+
+  /** Convert the shared budget into a cap for this account's private wallets. */
+  private static async relatedFreeCap(
+    pool: CreditPool,
+    allowance: number,
+    tx?: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  ): Promise<{ cap: number; shared: boolean }> {
+    if (!pool.relatedFreePool) {
+      return { cap: allowance, shared: false };
+    }
+    const { spent, held, shared } = await readRelatedFreeUsage(
+      pool.relatedFreePool,
+      pool.leadWallets.map((wallet) => wallet.id),
+      tx,
+      tx !== undefined,
+    );
+    return { cap: Math.max(0, allowance - spent - held), shared };
   }
 
   /**
@@ -2082,13 +2111,14 @@ export class CreditRepository {
     pool: CreditPool,
     leadId: string,
     freeAllowance: number,
+    effectiveCap: number,
     logger: EndpointLogger,
   ): Promise<CreditsGetResponseOutput> {
     const result = await getPoolBalance.call(
       {
         p_user_id: pool.poolId,
         p_lead_id: leadId,
-        p_free_cap: freeAllowance,
+        p_free_cap: effectiveCap,
       },
       logger,
     );
@@ -2149,7 +2179,13 @@ export class CreditRepository {
           logger,
           locale,
         );
-      const freeStatus = CreditRepository.toFreeStatus(access);
+      const { cap, shared } = await CreditRepository.relatedFreeCap(
+        poolResult.data,
+        freeAllowance,
+      );
+      const freeStatus = CreditRepository.toFreeStatus(
+        shared ? "sharedPool" : access,
+      );
 
       if (user.isPublic && poolResult.data.poolType === "USER_POOL") {
         return success({
@@ -2157,6 +2193,7 @@ export class CreditRepository {
             poolResult.data,
             user.leadId,
             freeAllowance,
+            cap,
             logger,
           )),
           freeStatus,
@@ -2168,7 +2205,7 @@ export class CreditRepository {
         {
           p_user_id: user.isPublic ? null : user.id,
           p_lead_id: user.leadId ?? null,
-          p_free_cap: freeAllowance,
+          p_free_cap: cap,
         },
         logger,
       );
@@ -2180,7 +2217,7 @@ export class CreditRepository {
         permanent: result.permanent,
         earned: result.earned,
         expiresAt: result.expires_at ? new Date(result.expires_at) : null,
-        capacity: result.capacity,
+        capacity: result.capacity + (freeAllowance - cap),
         freeStatus,
       });
     } catch (error) {
@@ -2222,10 +2259,14 @@ export class CreditRepository {
           logger,
           locale,
         );
+      const { cap } = await CreditRepository.relatedFreeCap(
+        poolResult.data,
+        freeAllowance,
+      );
 
       // Atomic balance calc in one PG call
       const result = await getPoolBalance.call(
-        { p_user_id: null, p_lead_id: leadId, p_free_cap: freeAllowance },
+        { p_user_id: null, p_lead_id: leadId, p_free_cap: cap },
         logger,
       );
       return success(result.total);
@@ -2297,7 +2338,13 @@ export class CreditRepository {
           logger,
           locale,
         );
-      const freeStatus = CreditRepository.toFreeStatus(access);
+      const { cap, shared } = await CreditRepository.relatedFreeCap(
+        poolResult.data,
+        freeAllowance,
+      );
+      const freeStatus = CreditRepository.toFreeStatus(
+        shared ? "sharedPool" : access,
+      );
 
       if (user.isPublic && poolResult.data.poolType === "USER_POOL") {
         stage = "read-linked-lead-balance";
@@ -2306,6 +2353,7 @@ export class CreditRepository {
             poolResult.data,
             user.leadId,
             freeAllowance,
+            cap,
             logger,
           )),
           freeStatus,
@@ -2318,7 +2366,7 @@ export class CreditRepository {
         {
           p_user_id: user.isPublic ? null : user.id,
           p_lead_id: user.isPublic ? user.leadId : null,
-          p_free_cap: freeAllowance,
+          p_free_cap: cap,
         },
         logger,
       );
@@ -2330,7 +2378,7 @@ export class CreditRepository {
         permanent: result.permanent,
         earned: result.earned,
         expiresAt: result.expires_at ? new Date(result.expires_at) : null,
-        capacity: result.capacity,
+        capacity: result.capacity + (freeAllowance - cap),
         freeStatus,
       });
     } catch (error) {
@@ -2389,7 +2437,12 @@ export class CreditRepository {
         // Calculate total credits across pool
         const balance = await CreditRepository.calculatePoolBalance(
           poolResult.data,
-          freeAllowance,
+          (
+            await CreditRepository.relatedFreeCap(
+              poolResult.data,
+              freeAllowance,
+            )
+          ).cap,
           logger,
         );
 
@@ -2415,20 +2468,17 @@ export class CreditRepository {
         })
         .returning();
 
-      // Create wallet for new lead
-      const walletResult = await CreditRepository.getOrCreateLeadWallet(
+      const balance = await CreditRepository.getLeadBalance(
         newLead.id,
         logger,
         t,
         locale,
       );
-      if (!walletResult.success) {
-        return walletResult;
+      if (!balance.success) {
+        return balance;
       }
 
-      // New lead has just one wallet, so credits = wallet balance
-      const credits =
-        walletResult.data.freeCreditsRemaining + walletResult.data.balance;
+      const credits = balance.data;
 
       logger.debug("Created new lead with wallet", {
         leadId: newLead.id,
@@ -3074,11 +3124,16 @@ export class CreditRepository {
     const leadWalletIds = pool.leadWallets.map((w) => w.id);
     if (leadWalletIds.length > 0 && !paidOnly) {
       const periodId = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      const { cap } = await CreditRepository.relatedFreeCap(
+        pool,
+        freeAllowance,
+        tx,
+      );
       free = (
         await CreditRepository.poolFreeAvailableInTx(
           tx,
           leadWalletIds,
-          freeAllowance,
+          cap,
           periodId,
           false,
         )
@@ -3185,6 +3240,13 @@ export class CreditRepository {
       const expiresAt = new Date(now.getTime() + CREDIT_HOLD_TTL_MS);
       const outcome = await db.transaction(async (tx) => {
         await CreditRepository.lockPoolHolds(tx, poolKey);
+        if (pool.relatedFreePool) {
+          await lockRelatedFreePool(
+            tx,
+            pool.relatedFreePool.anchor,
+            pool.relatedFreePool.period,
+          );
+        }
         if (settle) {
           await tx
             .update(creditHolds)
@@ -3556,6 +3618,13 @@ export class CreditRepository {
             .delete(creditHolds)
             .where(inArray(creditHolds.id, [...holdIds]));
         }
+        if (pool.relatedFreePool) {
+          await lockRelatedFreePool(
+            tx,
+            pool.relatedFreePool.anchor,
+            pool.relatedFreePool.period,
+          );
+        }
         let remaining = amount;
         // One provider call can debit several wallets, packs and free buckets.
         // Attribute its indivisible cache counts once, inside the same transaction.
@@ -3615,6 +3684,11 @@ export class CreditRepository {
 
         const leadWalletIds = pool.leadWallets.map((w) => w.id);
         if (leadWalletIds.length > 0) {
+          const { cap, shared } = await CreditRepository.relatedFreeCap(
+            pool,
+            freeAllowance,
+            tx,
+          );
           // FOR UPDATE: concurrent deductions cannot over-spend the pool's
           // free credits.
           const {
@@ -3623,7 +3697,7 @@ export class CreditRepository {
           } = await CreditRepository.poolFreeAvailableInTx(
             tx,
             leadWalletIds,
-            freeAllowance,
+            cap,
             currentPeriodId,
             true,
           );
@@ -3641,6 +3715,13 @@ export class CreditRepository {
             remaining,
             freeCreditsAvailableInPool,
           );
+          if (
+            shared &&
+            cap < freeAllowance &&
+            freeCreditsToDeduct < remaining
+          ) {
+            clusterLimited = true;
+          }
 
           if (cluster && freeCreditsToDeduct > clusterRemaining) {
             clusterLimited = protectionEnv.FREE_CLUSTER_MODE === "enforce";

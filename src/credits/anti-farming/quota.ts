@@ -1,25 +1,4 @@
-/**
- * Free-credit access rules against farming (thresholds in ./config.ts):
- * - accounts created since FREE_POOL_CLAIMS_START get no free credits at all
- *   until their email is verified; account tiers need a verified email
- * - each subnet (IPv4 /24, IPv6 /64) gets ACCOUNT_POOLS_PER_SUBNET_PER_MONTH
- *   new free account pools per month and GUEST_POOLS_PER_SUBNET_PER_DAY new
- *   guest pools per day; pools beyond that get no free credits (accounts keep
- *   trying each month, a purchase lifts the block)
- * - guest free spend from the signup IP in the 24 h before signup counts once
- *   against the new account
- * - hosting/VPN networks (DB-IP ASN, src/leads/geo/asn) additionally get
- *   ACCOUNT_POOLS_PER_HOSTING_ASN_PER_DAY new account pools per ASN per day,
- *   so rotating /24s inside one provider does not reset the budget
- * - an account sharing an exact IP (and, with FREE_IP_LINK_RULES=ip_ua, the
- *   user agent) with an account granted in the IP_LINK_WINDOW_DAYS before it
- *   shares that account's pool (gets none)
- * - the newsletter bonus needs a slot in its network's monthly newsletter
- *   budget (NEWSLETTER_BONUSES_PER_NETWORK_PER_MONTH)
- * - an admin-revoked pool (farm cleanup, kind account_revoked) gets no free
- *   tiers until the account buys credits
- * Each guard can be switched off by env (./env.ts, FreePoolGuards below).
- */
+/** Email verification, newsletter eligibility and signup guest-spend carryover. */
 
 import "server-only";
 
@@ -31,7 +10,6 @@ import {
   inArray,
   isNotNull,
   lte,
-  ne,
   notInArray,
   or,
   sql,
@@ -51,25 +29,17 @@ import { creditPacks, creditTransactions, creditWallets } from "../db";
 import { CreditPackType, CreditTransactionType } from "../enum";
 import { poolNewsletterConfirmedAt } from "../free-allowance";
 import {
-  ACCOUNT_POOLS_PER_HOSTING_ASN_PER_DAY,
-  ACCOUNT_POOLS_PER_SUBNET_PER_MONTH,
   FREE_POOL_CLAIMS_START,
-  GUEST_POOLS_PER_SUBNET_PER_DAY,
-  IP_LINK_WINDOW_DAYS,
   NEWSLETTER_BONUS_CLAIMS_START,
   NEWSLETTER_BONUSES_PER_NETWORK_PER_MONTH,
   SIGNUP_GUEST_SPEND_LOOKBACK_HOURS,
 } from "./config";
-import {
-  type AntiFarmingEventKind,
-  type FreePoolClaimKind,
-  freePoolClaims,
-} from "./db";
+import { type FreePoolClaimKind, freePoolClaims } from "./db";
 import { protectionEnv } from "./env";
 import { recordAntiFarmingEvent } from "./events";
 
 /** Why an account pool gets (or does not get) its free tiers */
-export type AccountFreeAccess = "active" | "verifyEmail" | "subnetLimit";
+export type AccountFreeAccess = "active" | "verifyEmail" | "sharedPool";
 
 /** Which free-pool guards run (env toggles in ./env.ts) */
 export interface FreePoolGuards {
@@ -100,10 +70,6 @@ function monthPeriod(now: Date): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function dayPeriod(now: Date): string {
-  return now.toISOString().slice(0, 10);
-}
-
 /** The IP the account signed up from (its signup lead, else its first lead) */
 async function accountSignupIp(userId: string): Promise<string | null> {
   const [row] = await db
@@ -131,7 +97,7 @@ async function claimSlot(
     poolKey,
     limit,
   }: {
-    kind: FreePoolClaimKind;
+    kind: "newsletter";
     subnet: string;
     period: string;
     poolKey: string;
@@ -187,21 +153,12 @@ async function claimSlot(
   }
   if (!granted) {
     await recordAntiFarmingEvent(
-      { kind: CLAIM_LIMIT_EVENT[kind], subnet },
+      { kind: "newsletter_network_limit", subnet },
       logger,
     );
   }
   return granted;
 }
-
-/** Event recorded when a claim of this kind is refused */
-const CLAIM_LIMIT_EVENT: Record<FreePoolClaimKind, AntiFarmingEventKind> = {
-  account: "subnet_account_limit",
-  account_asn: "asn_account_limit",
-  guest: "subnet_guest_limit",
-  newsletter: "newsletter_network_limit",
-  account_revoked: "subnet_account_limit",
-};
 
 /** Budget key of a hosting/VPN network, or null for any other network */
 async function hostingNetworkKey(
@@ -273,214 +230,16 @@ async function hasPurchased(userId: string): Promise<boolean> {
   return purchase !== undefined;
 }
 
-/**
- * Another account, created in the IP_LINK_WINDOW_DAYS before this one and
- * already granted its free pool, that shares an exact IP (IPv4 /32, IPv6 /64)
- * with any of this account's leads. With `matchUserAgent` the user agent must
- * match too (leads without one then never link).
- * Loopback/private IPs never link.
- *
- * Prod 2026-11-28..12-02: once exact IP + same user agent was enforced, the
- * same people came back with another browser: 16 second accounts on an exact
- * IP within 7 days of a granted one, all with a different user agent, most
- * 1-3 h after the first account had spent its 40 free credits (2 such cases
- * in the 24 days before). So the exact IP alone links by default.
- */
-export async function findIpLinkedGrantedAccount(
-  userId: string,
-  createdAt: Date,
-  matchUserAgent = false,
-): Promise<string | null> {
-  const mine = await db
-    .selectDistinct({ ip: leadIp, userAgent: leads.userAgent })
-    .from(userLeadLinks)
-    .innerJoin(leads, eq(leads.id, userLeadLinks.leadId))
-    .where(
-      and(
-        eq(userLeadLinks.userId, userId),
-        isNotNull(leadIp),
-        matchUserAgent ? isNotNull(leads.userAgent) : undefined,
-      ),
-    );
-  const since = new Date(
-    createdAt.getTime() - IP_LINK_WINDOW_DAYS * 24 * 3_600_000,
-  );
-  const checked = new Set<string>();
-  for (const { ip, userAgent } of mine) {
-    const key = ipPoolKey(ip);
-    if (!ip || !key || isPrivateAddress(ip)) {
-      continue;
-    }
-    if (matchUserAgent && !userAgent) {
-      continue;
-    }
-    // Without the user agent rule, one query per IP is enough
-    const probe = matchUserAgent ? `${ip}\n${userAgent ?? ""}` : ip;
-    if (checked.has(probe)) {
-      continue;
-    }
-    checked.add(probe);
-    const [hit] = await db
-      .select({ userId: users.id })
-      .from(userLeadLinks)
-      .innerJoin(leads, eq(leads.id, userLeadLinks.leadId))
-      .innerJoin(users, eq(users.id, userLeadLinks.userId))
-      .where(
-        and(
-          ne(userLeadLinks.userId, userId),
-          gte(users.createdAt, since),
-          lte(users.createdAt, createdAt),
-          matchUserAgent && userAgent
-            ? eq(leads.userAgent, userAgent)
-            : undefined,
-          or(sql`${leads.metadata}->>'ipKey' = ${key}`, eq(leadIp, ip)),
-          sql`EXISTS (
-            SELECT 1 FROM ${freePoolClaims}
-            WHERE ${freePoolClaims.kind} = 'account'
-              AND ${freePoolClaims.granted}
-              AND ${freePoolClaims.poolKey} = 'user:' || ${users.id}::text
-          )`,
-        ),
-      )
-      .limit(1);
-    if (hit) {
-      return hit.userId;
-    }
-  }
-  return null;
-}
-
-/**
- * Account free access, in order: verified email; accounts created before
- * FREE_POOL_CLAIMS_START are never budgeted (while unverified they keep only
- * what they were already granted this period, see
- * {@link grandfatheredUnverifiedCap}); an admin-revoked pool stays empty until
- * a purchase; a granted slot is kept for good; buyers are never budgeted.
- * A new pool then needs: no exact IP link (FREE_IP_LINK_RULES) to an account
- * granted in the IP_LINK_WINDOW_DAYS before it (checked in the account's
- * creation month only), a slot in its hosting ASN's
- * daily budget (hosting/VPN networks only; a refused account retries the next
- * day), and a slot in its subnet's monthly budget (retried each month).
- */
+/** A verified account can use its free credits or its related pool's share. */
 export async function resolveAccountFreeAccess(
   userId: string,
-  logger: EndpointLogger,
-  guards: FreePoolGuards = freePoolGuardsFromEnv(),
 ): Promise<AccountFreeAccess> {
   const [user] = await db
-    .select({ emailVerified: users.emailVerified, createdAt: users.createdAt })
+    .select({ emailVerified: users.emailVerified })
     .from(users)
     .where(eq(users.id, userId))
     .limit(1);
-  if (!user) {
-    return "verifyEmail";
-  }
-  if (!user.emailVerified) {
-    return "verifyEmail";
-  }
-  // Accounts from before the subnet budget existed are never budgeted
-  if (user.createdAt < FREE_POOL_CLAIMS_START) {
-    return "active";
-  }
-  const poolKey = `user:${userId}`;
-  // Farm cleanup: a revoked pool has no free tiers until the account buys
-  if (await everRevoked(poolKey)) {
-    return (await hasPurchased(userId)) ? "active" : "subnetLimit";
-  }
-  if (await everGrantedClaim("account", poolKey)) {
-    return "active";
-  }
-  if (await hasPurchased(userId)) {
-    return "active";
-  }
-  const signupIp = await accountSignupIp(userId);
-  const subnet = ipSubnetKey(signupIp);
-  if (!subnet) {
-    // No IP on record: nothing to budget against
-    return "active";
-  }
-  const now = new Date();
-  const month = monthPeriod(now);
-  // This month's verdict stands (cheap path for every later balance read)
-  const decided = await existingClaim("account", month, poolKey);
-  if (decided) {
-    return decided.granted ? "active" : "subnetLimit";
-  }
-  // Same person, second account: exact IP of a recently granted account.
-  // Only in the account's first calendar month: from the next refill on it
-  // gets its own pool like any account (the subnet budget still applies).
-  const linkedTo =
-    guards.ipLink === "off" || monthPeriod(user.createdAt) !== month
-      ? null
-      : await findIpLinkedGrantedAccount(
-          userId,
-          user.createdAt,
-          guards.ipLink === "ip_ua",
-        );
-  if (linkedTo) {
-    await db
-      .insert(freePoolClaims)
-      .values({
-        kind: "account",
-        subnet,
-        period: month,
-        poolKey,
-        granted: false,
-      })
-      .onConflictDoNothing();
-    await recordAntiFarmingEvent({ kind: "ip_link_limit", subnet }, logger);
-    logger.info("Free pool shared with an IP-linked account", {
-      userId,
-      linkedTo,
-    });
-    return "subnetLimit";
-  }
-  // Hosting/VPN networks: a daily budget for the whole ASN comes first, so a
-  // refusal there never uses up a slot of the subnet budget
-  const asnKey = guards.asnBudget
-    ? await hostingNetworkKey(signupIp, logger)
-    : null;
-  if (asnKey) {
-    const asnGranted = await claimSlot(
-      {
-        kind: "account_asn",
-        subnet: asnKey,
-        period: dayPeriod(now),
-        poolKey,
-        limit: ACCOUNT_POOLS_PER_HOSTING_ASN_PER_DAY,
-      },
-      logger,
-    );
-    if (!asnGranted) {
-      return "subnetLimit";
-    }
-  }
-  const granted = await claimSlot(
-    {
-      kind: "account",
-      subnet,
-      period: month,
-      poolKey,
-      limit: ACCOUNT_POOLS_PER_SUBNET_PER_MONTH,
-    },
-    logger,
-  );
-  return granted ? "active" : "subnetLimit";
-}
-
-/** Was the account's free pool revoked by an admin (farm cleanup)? */
-async function everRevoked(poolKey: string): Promise<boolean> {
-  const [row] = await db
-    .select({ id: freePoolClaims.id })
-    .from(freePoolClaims)
-    .where(
-      and(
-        eq(freePoolClaims.kind, "account_revoked"),
-        eq(freePoolClaims.poolKey, poolKey),
-      ),
-    )
-    .limit(1);
-  return row !== undefined;
+  return user?.emailVerified ? "active" : "verifyEmail";
 }
 
 /**
@@ -625,20 +384,10 @@ export async function grandfatheredUnverifiedCap({
   return Math.max(0, Number(row?.cap ?? 0));
 }
 
-/**
- * Claim today's guest budget for a NEW guest pool (its first lead).
- * Returns false when the subnet already started its daily quota of guest pools.
- *
- * In production every real guest arrives through the edge proxy with a client
- * IP. A guest lead without one was minted outside the middleware (the route
- * handler replacing a well-formed but unknown lead cookie) and has no subnet
- * budget and no IP pool, so it gets no free credits. On 2026-11-29 a scripted
- * client sent a fresh random lead cookie per request and got 20 free credits
- * per call (68 pools, 1,360 credits granted in 40 minutes).
- */
+/** Production guests need a real client identity to receive free credits. */
 export async function claimGuestPool(
   leadId: string,
-  logger: EndpointLogger,
+  logger: EndpointLogger | undefined,
   production: boolean = coreEnv.NODE_ENV === Environment.PRODUCTION &&
     !coreEnv.IS_PREVIEW_MODE,
 ): Promise<boolean> {
@@ -650,52 +399,16 @@ export async function claimGuestPool(
   if (lead?.isBot) {
     return false;
   }
-  const subnet = ipSubnetKey(lead?.ip ?? null);
-  if (!subnet) {
-    if (!production) {
-      // Local runs have no proxy, so dev guests never carry an IP
-      return true;
-    }
-    logger.warn("Guest pool without a client IP gets no free credits", {
+  if (production && !ipSubnetKey(lead?.ip)) {
+    logger?.warn("Guest pool without a client IP gets no free credits", {
       leadId,
     });
-    await recordAntiFarmingEvent({ kind: "subnet_guest_limit" }, logger);
+    if (logger) {
+      await recordAntiFarmingEvent({ kind: "subnet_guest_limit" }, logger);
+    }
     return false;
   }
-  return await claimSlot(
-    {
-      kind: "guest",
-      subnet,
-      period: dayPeriod(new Date()),
-      poolKey: `lead:${leadId}`,
-      limit: GUEST_POOLS_PER_SUBNET_PER_DAY,
-    },
-    logger,
-  );
-}
-
-/**
- * A guest pool is blocked when its leads only hold refused claims (the pool
- * was started beyond the subnet's daily guest quota). Pools without claims
- * (older pools, unknown IPs) are never blocked.
- */
-export async function isGuestPoolBlocked(leadIds: string[]): Promise<boolean> {
-  if (leadIds.length === 0) {
-    return false;
-  }
-  const claims = await db
-    .select({ granted: freePoolClaims.granted })
-    .from(freePoolClaims)
-    .where(
-      and(
-        eq(freePoolClaims.kind, "guest"),
-        inArray(
-          freePoolClaims.poolKey,
-          leadIds.map((id) => `lead:${id}`),
-        ),
-      ),
-    );
-  return claims.length > 0 && claims.every((c) => !c.granted);
+  return true;
 }
 
 /**

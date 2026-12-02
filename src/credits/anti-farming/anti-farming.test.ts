@@ -1,10 +1,10 @@
 /**
  * Anti-farming for free credits (thresholds in ./config.ts):
  * - guests behind one IP share one guest pool (rolling 24 h)
- * - accounts never share through IP alone
+ * - related accounts share only the free allowance
  * - guest spend from the signup IP counts once against the new account
  * - new accounts get no free credits until their email is verified
- * - per-subnet budgets for new account and guest pools
+ * - rapid guest creation shares a free allowance without refusing leads
  * Requires the dev DB, like the other credits repository tests.
  */
 
@@ -35,11 +35,7 @@ import { FreeCreditsStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { publicFreeTierDailyCap } from "../public-cap/db";
 import { CreditRepository } from "../repository";
-import {
-  ACCOUNT_POOLS_PER_SUBNET_PER_MONTH,
-  FREE_POOL_CLAIMS_START,
-  GUEST_POOLS_PER_SUBNET_PER_DAY,
-} from "./config";
+import { FREE_POOL_CLAIMS_START } from "./config";
 import { antiFarmingEvents, freePoolClaims } from "./db";
 import { ipPoolKey, ipSubnetKey } from "./ip";
 import { claimGuestPool, signupCarryoverGrantKey } from "./quota";
@@ -582,59 +578,48 @@ describe("guest leads without a client IP", () => {
   );
 });
 
-describe("subnet budgets", () => {
+describe("related signup and guest pools", () => {
   it(
-    `at most ${String(ACCOUNT_POOLS_PER_SUBNET_PER_MONTH)} new free accounts per /24 per month, then 0 free`,
+    "leaves private networks outside the related pool rules",
     async () => {
       const net = freshNet();
-      const statuses: string[] = [];
-      const frees: number[] = [];
-      for (let i = 0; i <= ACCOUNT_POOLS_PER_SUBNET_PER_MONTH; i++) {
-        const user = await account(
-          `subnet-${String(i)}`,
-          `${net}.${String(40 + i)}`,
-        );
-        if (!user) {
-          return;
-        }
-        const now = await balance(user);
-        frees.push(now.free);
-        statuses.push(now.status ?? "");
-      }
-      expect(frees.slice(0, ACCOUNT_POOLS_PER_SUBNET_PER_MONTH)).toEqual(
-        Array.from(
-          { length: ACCOUNT_POOLS_PER_SUBNET_PER_MONTH },
-          () => accountBase,
+      const accounts = await Promise.all(
+        Array.from({ length: 5 }, (_, i) =>
+          account(`private-${String(i)}`, `${net}.${String(40 + i)}`),
         ),
       );
-      expect(frees.at(-1)).toBe(0);
-      expect(statuses.at(-1)).toBe(FreeCreditsStatus.SUBNET_LIMIT);
-
-      const events = await db
-        .select({ kind: antiFarmingEvents.kind })
-        .from(antiFarmingEvents)
-        .where(eq(antiFarmingEvents.subnet, `${net}.0/24`));
-      expect(events.map((e) => e.kind)).toContain("subnet_account_limit");
+      for (const user of accounts) {
+        expect(user).not.toBeNull();
+        if (user) {
+          expect(await balance(user)).toEqual({
+            free: accountBase,
+            status: FreeCreditsStatus.ACTIVE,
+          });
+        }
+      }
     },
-    TIMEOUT_MS * 2,
+    TIMEOUT_MS,
   );
 
   it(
-    `at most ${String(GUEST_POOLS_PER_SUBNET_PER_DAY)} new guest pools per /24 per day`,
+    "shares guest free spend after rapid visits on the same public subnet",
     async () => {
-      const net = freshNet();
-      const frees: number[] = [];
-      for (let i = 0; i <= GUEST_POOLS_PER_SUBNET_PER_DAY; i++) {
-        const lead = await visit(
-          `${net}.${String(100 + i)}`,
-          `guest-${String(i)}`,
-        );
-        frees.push((await balance(guestUser(lead))).free);
-      }
-      expect(frees.slice(0, GUEST_POOLS_PER_SUBNET_PER_DAY)).toEqual(
-        Array.from({ length: GUEST_POOLS_PER_SUBNET_PER_DAY }, () => guest),
-      );
-      expect(frees.at(-1)).toBe(0);
+      const net = `203.0.${String(1 + Math.floor(Math.random() * 200))}`;
+      subnets.push(`${net}.0/24`);
+      const first = guestUser(await visit(`${net}.100`, "shared-a"));
+      const second = guestUser(await visit(`${net}.101`, "shared-b"));
+      expect(first.leadId).not.toBe(second.leadId);
+      expect((await balance(first)).free).toBe(guest);
+      await spend(first, 3);
+      expect(await balance(second)).toEqual({
+        free: guest - 3,
+        status: FreeCreditsStatus.SUBNET_LIMIT,
+      });
+      await spend(second, 2);
+      expect(await balance(first)).toEqual({
+        free: guest - 5,
+        status: FreeCreditsStatus.SUBNET_LIMIT,
+      });
     },
     TIMEOUT_MS,
   );

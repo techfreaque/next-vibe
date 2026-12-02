@@ -22,17 +22,11 @@ export function crawlerUserAgent(ua: string | null): boolean {
 }
 
 /** Called only when a request would otherwise create an anonymous identity. */
-export async function skipCrawlerLead(
+export async function recordCrawlerLeadSignal(
   ua: string | null,
   logger: EndpointLogger,
-): Promise<boolean> {
-  const mode = protectionEnv.FREE_CRAWLER_MODE;
-  if (mode === "off" || !crawlerUserAgent(ua)) {
-    return false;
-  }
-  if (mode === "shadow") {
+): Promise<void> {
+  if (protectionEnv.FREE_CRAWLER_MODE !== "off" && crawlerUserAgent(ua)) {
     await recordAntiFarmingEvent({ kind: "shadow_crawler" }, logger);
-    return false;
   }
-  return true;
 }
