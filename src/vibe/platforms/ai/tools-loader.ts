@@ -23,9 +23,12 @@ import {
   FOLDER_BLOCKED_CALLBACK_MODES,
 } from "../../agent/chat/config";
 import { withMediaMarkdownLink } from "../../agent/chat/storage/storage-url";
+import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
+import { CORTEX_WRITE_ALIAS } from "../../agent/cortex/constants";
 import { getEnvAvailability } from "../../agent/env-availability";
 import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
 import { publicFetchUrlSchema } from "../../agent/fetch-url-content/public-url";
+import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
 import { viewImageToolReferenceSchema } from "../../agent/view-image/reference";
@@ -827,6 +830,19 @@ function buildToolCatalog(
     lines.push(
       `${e.preferredName}${confirm} — ${e.description}${sourceHint} | input: ${e.schemaSummary}${credits}`,
     );
+    if (e.preferredName === CORTEX_WRITE_ALIAS) {
+      lines.push(
+        'Cortex write needs both the destination path and the complete file text as a JSON string. Example arguments: {"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}}',
+      );
+    } else if (e.preferredName === THREAD_RENAME_ALIAS) {
+      lines.push(
+        'Example arguments: {"toolName":"rename-thread","input":{"title":"Trip plans"}}',
+      );
+    } else if (e.preferredName === IMAGE_GEN_ALIAS) {
+      lines.push(
+        'Example arguments: {"toolName":"generate_image","input":{"prompt":"A goldfinch on a garden fence"}}',
+      );
+    }
   }
   if (remoteEntries.length > 0) {
     lines.push("");

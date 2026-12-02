@@ -194,7 +194,21 @@ export function unknownToolFields(
     ) {
       unknown.push(`'${key}'`);
       if (path === "input" && key === "input" && isRecord(entry)) {
-        hints.push("Put the target fields directly inside the first input object");
+        hints.push(
+          "Put the target fields directly inside the first input object",
+        );
+      } else if (
+        key === "toolIds" &&
+        properties &&
+        Object.hasOwn(properties, "toolName")
+      ) {
+        hints.push("Use toolName with one exact tool name per call");
+      } else if (
+        key === "startLine" &&
+        properties &&
+        Object.hasOwn(properties, "maxLines")
+      ) {
+        hints.push("Use maxLines to limit the result. Omit startLine");
       } else if (/^end[_-]?loop$/i.test(key)) {
         hints.push(
           callbackModes.includes(CallbackMode.END_LOOP)

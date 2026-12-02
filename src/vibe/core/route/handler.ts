@@ -472,16 +472,21 @@ export function createGenericHandler<T extends CreateApiEndpointAny>(
         validationResult.errorType.errorKey ===
           ErrorResponseTypes.VALIDATION_ERROR.errorKey
       ) {
-        const [{ toolSchemaSummary }, { toolInputToJsonSchema }] =
-          await Promise.all([
-            import("../../platforms/ai/tool-arguments"),
-            import("../../platforms/ai/tool-json-schema"),
-          ]);
+        const [
+          { toolSchemaSummary },
+          { toolInputToJsonSchema },
+          { generateInputSchema },
+        ] = await Promise.all([
+          import("../../platforms/ai/tool-arguments"),
+          import("../../platforms/ai/tool-json-schema"),
+          import("../../platforms/ai/tools-loader"),
+        ]);
+        const modelSchema = generateInputSchema(endpoint, permissionRoles);
         return fail({
           message: sharedScopedTranslation
             .scopedT(locale)
             .t("errors.invalidRequestDataDetail", {
-              error: `${validationResult.message}. Expected input ${toolSchemaSummary(toolInputToJsonSchema(roleFilteredRequestSchema))}`,
+              error: `${validationResult.message}. Expected input ${toolSchemaSummary(toolInputToJsonSchema(modelSchema))}`,
             }),
           errorType: validationResult.errorType,
         });

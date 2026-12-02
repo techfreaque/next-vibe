@@ -190,7 +190,7 @@ describe("model tool arguments", () => {
     const toolExecutionContext = rootlessToolExecutionContext();
     toolExecutionContext.rootFolderId = DefaultFolderId.INCOGNITO;
     const options = {
-      requestedTools: ["rename-thread", "ai-run"],
+      requestedTools: ["rename-thread", "ai-run", "cortex-write"],
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
       systemPrompt: "offline fixture",
@@ -239,6 +239,10 @@ describe("model tool arguments", () => {
     expect(accountTools.systemPrompt).toContain(
       "availableTools?: Array<{ toolId: string, requiresConfirmation?: boolean }>",
     );
+    expect(accountTools.systemPrompt).toContain(
+      '{"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}}',
+    );
+    expect(guestTools.systemPrompt).not.toContain('{"toolName":"cortex-write"');
     expect(accountTools.systemPrompt).toContain("endLoop (stop the turn");
     expect(accountTools.systemPrompt).not.toContain("detach (");
     expect(accountTools.systemPrompt).not.toContain("wakeUp (");
