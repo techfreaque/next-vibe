@@ -557,15 +557,14 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
             target instanceof HTMLLinkElement ? "href" : "src",
           ),
         ),
-        imageUsesSrcset: image
-          ? Boolean(
-              image.getAttribute("srcset") ||
-              image.parentElement?.tagName === "PICTURE",
-            )
-          : null,
-        ...(image
-          ? { imageHadLayoutBox: image.getClientRects().length > 0 }
-          : {}),
+        imageUsesSrcset:
+          image
+            ? Boolean(
+                image.getAttribute("srcset") ||
+                image.parentElement?.tagName === "PICTURE",
+              )
+            : null,
+        ...(image ? { imageHadLayoutBox: image.getClientRects().length > 0 } : {}),
         // ids are redacted from `resource`; a missing extension on a file URL
         // means the src was cut short (e.g. a markdown image mid-stream)
         resourceExt: urlExtension(src),
@@ -1162,7 +1161,14 @@ function handleUnhandledRejection(
 export function describeCspViolation(
   event: Pick<
     SecurityPolicyViolationEvent,
-    "blockedURI" | "sourceFile" | "lineNumber" | "columnNumber" | "disposition"
+    | "blockedURI"
+    | "sourceFile"
+    | "lineNumber"
+    | "columnNumber"
+    | "disposition"
+    | "effectiveDirective"
+    | "originalPolicy"
+    | "statusCode"
   >,
 ): {
   blocked: string | null;
@@ -1172,6 +1178,12 @@ export function describeCspViolation(
   policyDisposition: SecurityPolicyViolationEvent["disposition"];
   blockedApplicationBundle: boolean;
   sourceApplicationBundle: boolean;
+  policySourceDirective: string | null;
+  policyListsSelf: boolean;
+  policyBlocksAllSources: boolean;
+  policyHasNonceOrHash: boolean;
+  policyUsesStrictDynamic: boolean;
+  documentStatus: number | null;
 } {
   const keyword = [
     "inline",
@@ -1190,6 +1202,20 @@ export function describeCspViolation(
       ? describeUrl(event.blockedURI)
       : scheme);
   const file = describeUrl(event.sourceFile);
+  const directives = event.originalPolicy
+    .split(";")
+    .map((directive) => directive.trim().toLowerCase().split(/\s+/));
+  const sourceDirectives =
+    event.effectiveDirective === "script-src-elem" ||
+    event.effectiveDirective === "script-src-attr"
+      ? [event.effectiveDirective, "script-src", "default-src"]
+      : event.effectiveDirective === "script-src"
+        ? ["script-src", "default-src"]
+        : [];
+  const matched = sourceDirectives
+    .map((name) => directives.find(([directive]) => directive === name))
+    .find((directive) => directive !== undefined);
+  const [policySourceDirective = null, ...sources] = matched ?? [];
   return {
     blocked,
     file,
@@ -1198,6 +1224,16 @@ export function describeCspViolation(
     policyDisposition: event.disposition,
     blockedApplicationBundle: isApplicationBundlePath(blocked),
     sourceApplicationBundle: isApplicationBundlePath(file),
+    policySourceDirective,
+    policyListsSelf: sources.includes("'self'"),
+    policyBlocksAllSources:
+      matched !== undefined &&
+      (sources.length === 0 || (sources.length === 1 && sources[0] === "'none'")),
+    policyHasNonceOrHash: sources.some((source) =>
+      /^'(?:nonce|sha256|sha384|sha512)-/.test(source),
+    ),
+    policyUsesStrictDynamic: sources.includes("'strict-dynamic'"),
+    documentStatus: event.statusCode > 0 ? event.statusCode : null,
   };
 }
 

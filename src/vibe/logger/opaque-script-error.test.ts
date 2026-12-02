@@ -95,6 +95,9 @@ describe("describeCspViolation", () => {
     lineNumber: 1,
     columnNumber: 10,
     disposition: "report" as const,
+    effectiveDirective: "script-src-elem",
+    originalPolicy: "",
+    statusCode: 0,
   };
 
   it("keeps the directive disposition and reports keywords without resolving a URL", () => {
@@ -114,6 +117,41 @@ describe("describeCspViolation", () => {
     });
     expect(evidence).toMatchObject({ blocked: "data:", policyDisposition: "enforce" });
     expect(JSON.stringify(evidence)).not.toContain("private-payload");
+  });
+
+  it("reports the script policy branch without copying secret source expressions", () => {
+    const evidence = describeCspViolation({
+      ...event,
+      blockedURI: "/_next/static/chunks/12345678.js",
+      originalPolicy:
+        "default-src 'none'; script-src 'self' 'nonce-abc123' 'strict-dynamic'; report-uri /private-report-target",
+      statusCode: 200,
+    });
+    expect(evidence).toMatchObject({
+      policySourceDirective: "script-src",
+      policyListsSelf: true,
+      policyHasNonceOrHash: true,
+      policyUsesStrictDynamic: true,
+      policyBlocksAllSources: false,
+      documentStatus: 200,
+    });
+    expect(JSON.stringify(evidence)).not.toContain("abc123");
+    expect(JSON.stringify(evidence)).not.toContain("private-report-target");
+  });
+
+  it("uses the explicit element policy before inherited script or default rules", () => {
+    expect(
+      describeCspViolation({
+        ...event,
+        blockedURI: "inline",
+        originalPolicy:
+          "default-src 'none'; script-src 'self'; script-src-elem 'none'",
+      }),
+    ).toMatchObject({
+      policySourceDirective: "script-src-elem",
+      policyListsSelf: false,
+      policyBlocksAllSources: true,
+    });
   });
 });
 
