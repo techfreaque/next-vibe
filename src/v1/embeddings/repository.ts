@@ -24,6 +24,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
 
 import { API_KEY_UPSTREAM_RATE_LIMIT_RETRY_AFTER_SECONDS } from "@/api-keys/constants";
+import { recordKeySpend } from "@/api-keys/spend";
 import { protectedBalance } from "@/credits/anti-farming/spending";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
@@ -308,6 +309,8 @@ export class V1EmbeddingsRepository {
         credits,
         reason: charged.message,
       });
+    } else {
+      await recordKeySpend(gate.key.id, credits, logger);
     }
 
     const promptTokens = body.usage?.prompt_tokens ?? checked.estimatedTokens;

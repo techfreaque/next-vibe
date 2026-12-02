@@ -24,6 +24,8 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { recordKeySpend } from "@/api-keys/spend";
+
 import type { V1T } from "../../i18n";
 import { v1Error } from "../../shared/errors";
 import { gateApiKeyRequest } from "../../shared/gate";
@@ -132,6 +134,7 @@ export class V1AudioSpeechRepository {
     if (!result.success) {
       return openAiErrorResponse(v1ErrorFromToolFailure(result));
     }
+    await recordKeySpend(gate.key.id, result.data.creditCost ?? 0, logger);
     const audio =
       decodeDataUri(result.data.audioUrl) ??
       (await readStoredMediaUrl(result.data.audioUrl));

@@ -245,6 +245,8 @@ export const translations: typeof enTranslations = {
       real: "Ak poskytovateľ nahlási skutočnú cenu, pripočítame k nej našu prirážku. Inak použijeme príslušné sadzby za tokeny. Konečnú zaokrúhlenú sumu nájdeš v `usage.credits_charged`.",
       media:
         "Mediálne volania účtujeme rovnako. Ak poskytovateľ nahlási skutočnú cenu, pripočítame prirážku. Inak použijeme cenníkovú cenu modelu. Obrázky účtujeme za kus, reč za znak, prepis za sekundu zvuku, video po dokončení a hudbu za klip.",
+      keyCap:
+        "Na stránke API kľúčov môže mať každý kľúč mesačný limit výdavkov. Na limite kľúč odpovedá HTTP 402 `key_spend_limit_reached` do 1. dňa nasledujúceho mesiaca (UTC). Limit obmedzuje aj dĺžku výstupu, takže jedna dlhá odpoveď ho výrazne neprekročí. Ostatné kľúče fungujú ďalej.",
       topup:
         "Minuli sa ti kredity? Dokúp balík, obnov predplatné alebo prejdi na vyšší plán. Ďalšiu požiadavku môžeš odoslať hneď.",
     },
@@ -269,6 +271,8 @@ export const translations: typeof enTranslations = {
       paid: "Účet ešte nemá oprávnenie na API. Získaš ho napríklad s ľubovoľným plateným predplatným.",
       credits: "Zostatok na toto volanie nestačí. Dobi si kredity.",
       cap: "Zostatok zakúpených kreditov je vyčerpaný a dosiahol si denný limit bezplatných kreditov. Dobi si kredity.",
+      keyCap:
+        "Tento kľúč minul svoj mesačný limit. Zvýš ho na stránke API kľúčov alebo počkaj do 1. dňa (UTC).",
       notFound: "Model neexistuje alebo k nemu nemáš prístup.",
       invalid:
         "Chybná požiadavka: nepodporovaný parameter, neplatné `tool_choice` alebo neplatná adresa URL obrázka.",

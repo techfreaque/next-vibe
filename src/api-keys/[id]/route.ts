@@ -6,8 +6,19 @@ import { endpointsHandler } from "next-vibe/core/route/multi";
 import { ApiKeysRepository } from "../repository";
 import apiKeyRevokeEndpoints from "./definition";
 
-export const { DELETE, tools } = endpointsHandler({
+export const { PATCH, DELETE, tools } = endpointsHandler({
   endpoint: apiKeyRevokeEndpoints,
+  [Methods.PATCH]: {
+    email: undefined,
+    handler: ({ data, user, urlPathParams, logger, t }) =>
+      ApiKeysRepository.setSpendLimit(
+        user,
+        urlPathParams.id,
+        data.monthlySpendLimit,
+        logger,
+        t,
+      ),
+  },
   [Methods.DELETE]: {
     email: undefined,
     handler: ({ user, urlPathParams, logger, t }) =>

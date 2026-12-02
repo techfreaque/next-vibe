@@ -56,6 +56,7 @@ import { z } from "zod";
 import { ApiKeyAuth } from "@/api-keys/auth";
 import { userApiKeys } from "@/api-keys/db";
 import apiKeysEndpoints from "@/api-keys/definition";
+import { apiKeysEnv } from "@/api-keys/env";
 import { generateApiKey } from "@/api-keys/keys";
 import { creditTransactions, creditWallets } from "@/credits/db";
 
@@ -460,14 +461,22 @@ describe("OpenAI-compatible media API", () => {
     });
 
     it("429 once the key's per-minute budget is spent", async () => {
-      const key = await createKey(alice.user);
+      // The paid burst ceiling is ~1,200/min: lower it so the guard trips
+      // inside the loop. A key stores the ceiling it was created with.
+      const ceiling = apiKeysEnv.API_KEY_BURST_LIMIT_PER_MINUTE;
+      apiKeysEnv.API_KEY_BURST_LIMIT_PER_MINUTE = 10;
       let limited = false;
-      for (let i = 0; i < 70 && !limited; i++) {
-        const out = await V1ImagesRepository.generate({
-          ...(await call("/images/generations", key)),
-          data: { model: "no-such-model", prompt: "x" },
-        });
-        limited = out.response.status === 429;
+      try {
+        const key = await createKey(alice.user);
+        for (let i = 0; i < 70 && !limited; i++) {
+          const out = await V1ImagesRepository.generate({
+            ...(await call("/images/generations", key)),
+            data: { model: "no-such-model", prompt: "x" },
+          });
+          limited = out.response.status === 429;
+        }
+      } finally {
+        apiKeysEnv.API_KEY_BURST_LIMIT_PER_MINUTE = ceiling;
       }
       expect(limited).toBe(true);
     }, 60_000);

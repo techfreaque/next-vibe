@@ -17,6 +17,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { recordKeySpend } from "@/api-keys/spend";
+
 import {
   type NewV1MediaJob,
   type V1MediaJob,
@@ -95,6 +97,9 @@ export function startMediaJob(
         .where(eq(v1MediaJobs.id, job.id));
       const result = await generate(onProviderJobId);
       if (result.success) {
+        if (job.apiKeyId) {
+          await recordKeySpend(job.apiKeyId, result.data.creditCost, logger);
+        }
         const providerJobId =
           result.data.providerJobId ?? recordedProviderJobId;
         await db

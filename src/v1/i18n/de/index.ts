@@ -42,6 +42,8 @@ export const translations: typeof enTranslations = {
       "Zu viele Anfragen in kurzer Folge für diesen Schlüssel. Neuer Versuch in {{seconds}} s.",
     tooManyStreams:
       "Zu viele gleichzeitige Streams für diesen Schlüssel (Limit {{limit}}). Schließe einen laufenden Stream oder versuch es in {{seconds}} s erneut.",
+    keySpendLimitReached:
+      "Dieser Schlüssel hat sein Monatslimit von {{limit}} Credits erreicht (verbraucht: {{spent}}). Ab {{resetsAt}} läuft er wieder, oder du erhöhst das Limit unter {{url}}.",
     upstreamRateLimited:
       "Der Modellanbieter drosselt Anfragen vorübergehend: {{error}}",
     upstreamFailed: "Der Modellanbieter ist fehlgeschlagen: {{error}}",

@@ -19,7 +19,10 @@ import { db } from "next-vibe/database";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import type { ApiKeyDeleteResponseOutput } from "./[id]/definition";
+import type {
+  ApiKeyDeleteResponseOutput,
+  ApiKeyPatchResponseOutput,
+} from "./[id]/definition";
 import { buildApiUnlockUrl, getApiAccessPrices } from "./access";
 import { API_KEY_MAX_ACTIVE } from "./constants";
 import { userApiKeys } from "./db";
@@ -31,6 +34,7 @@ import { apiKeysEnv } from "./env";
 import type { ApiKeysT } from "./i18n";
 import { effectiveBurstLimit, generateApiKey, resetRateLimit } from "./keys";
 import { isPaidUser } from "./paid";
+import { spendPeriodResetsAt, spentThisPeriod } from "./spend";
 
 /** Public base URL of the OpenAI-compatible API, derived from the request. */
 export function buildApiBaseUrl(
@@ -71,18 +75,25 @@ export class ApiKeysRepository {
           createdAt: userApiKeys.createdAt,
           revokedAt: userApiKeys.revokedAt,
           rateLimitPerMinute: userApiKeys.rateLimitPerMinute,
+          monthlySpendLimit: userApiKeys.monthlySpendLimit,
+          spendPeriod: userApiKeys.spendPeriod,
+          spendInPeriod: userApiKeys.spendInPeriod,
+          spentTotal: userApiKeys.spentTotal,
         })
         .from(userApiKeys)
         .where(
           and(eq(userApiKeys.userId, user.id), isNull(userApiKeys.revokedAt)),
         )
         .orderBy(desc(userApiKeys.createdAt));
+      const now = new Date();
       return success({
         baseUrl: buildApiBaseUrl(request, locale),
         isPaid: await isPaidUser(user.id),
-        keys: rows.map((row) => ({
+        spendResetsAt: spendPeriodResetsAt(now),
+        keys: rows.map(({ spendPeriod, spendInPeriod, ...row }) => ({
           ...row,
           rateLimitPerMinute: effectiveBurstLimit(row.rateLimitPerMinute),
+          spentThisMonth: spentThisPeriod({ spendPeriod, spendInPeriod }, now),
         })),
       });
     } catch (error) {
@@ -100,6 +111,7 @@ export class ApiKeysRepository {
   static async create(
     user: JwtPrivatePayloadType,
     name: string,
+    monthlySpendLimit: number | null,
     locale: CountryLanguage,
     logger: EndpointLogger,
     request: Request | undefined,
@@ -138,6 +150,7 @@ export class ApiKeysRepository {
           keyPrefix: generated.keyPrefix,
           hashedKey: generated.hashedKey,
           rateLimitPerMinute: apiKeysEnv.API_KEY_BURST_LIMIT_PER_MINUTE,
+          monthlySpendLimit,
         })
         .returning({ id: userApiKeys.id });
       if (!row) {
@@ -146,7 +159,11 @@ export class ApiKeysRepository {
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
       }
-      logger.info("API key created", { userId: user.id, keyId: row.id });
+      logger.info("API key created", {
+        userId: user.id,
+        keyId: row.id,
+        monthlySpendLimit,
+      });
       return success({
         key: generated.plaintext,
         id: row.id,
@@ -154,6 +171,58 @@ export class ApiKeysRepository {
       });
     } catch (error) {
       logger.error("Failed to create API key", parseError(error));
+      return fail({
+        message: t("errors.server.detail", {
+          error: parseError(error).message,
+        }),
+        errorType: ErrorResponseTypes.INTERNAL_ERROR,
+      });
+    }
+  }
+
+  /**
+   * Sets (or with null, removes) a key's monthly spend cap. Only the owner
+   * can; unknown, foreign or revoked ids are 404. Takes effect on the next
+   * call: the gate reads the key row on every request.
+   */
+  static async setSpendLimit(
+    user: JwtPrivatePayloadType,
+    keyId: string,
+    monthlySpendLimit: number | null,
+    logger: EndpointLogger,
+    t: ApiKeysT,
+  ): Promise<ResponseType<ApiKeyPatchResponseOutput>> {
+    try {
+      const updated = await db
+        .update(userApiKeys)
+        .set({ monthlySpendLimit })
+        .where(
+          and(
+            eq(userApiKeys.id, keyId),
+            eq(userApiKeys.userId, user.id),
+            isNull(userApiKeys.revokedAt),
+          ),
+        )
+        .returning({ id: userApiKeys.id });
+      if (updated.length === 0) {
+        return fail({
+          message: t("limit.errors.notFound.detail"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+      logger.info("API key spend cap set", {
+        userId: user.id,
+        keyId,
+        monthlySpendLimit,
+      });
+      return success({
+        message:
+          monthlySpendLimit === null
+            ? t("limit.response.cleared")
+            : t("limit.response.set"),
+      });
+    } catch (error) {
+      logger.error("Failed to set API key spend cap", parseError(error));
       return fail({
         message: t("errors.server.detail", {
           error: parseError(error).message,

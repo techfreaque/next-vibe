@@ -29,6 +29,7 @@ import { Label } from "next-vibe/ui/components/label";
 import { Link } from "next-vibe/ui/components/link";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { CodeSnippet } from "next-vibe/ui/components/markdown";
+import { Progress } from "next-vibe/ui/components/progress";
 import { Span } from "next-vibe/ui/components/span";
 import {
   Tabs,
@@ -55,6 +56,11 @@ import { apiClient } from "next-vibe/unified-ui/hooks/store";
 import type { JSX } from "react";
 import { useContext, useState } from "react";
 
+import {
+  formatCreditAmount,
+  formatCreditsAsMoney,
+} from "@/products/credit-money";
+
 import revokeEndpoints from "./[id]/definition";
 import { API_UNLOCK_PATH, getApiAccessPrices } from "./access";
 import {
@@ -65,7 +71,11 @@ import {
   CODING_TOOL_MODEL,
   type SnippetBlock,
 } from "./coding-tools";
-import { API_DOCS_PATH } from "./constants";
+import {
+  API_DOCS_PATH,
+  API_KEY_SPEND_LIMIT_MAX,
+  API_KEY_SPEND_LIMIT_MIN,
+} from "./constants";
 import apiKeysEndpoints from "./definition";
 
 const COPIED_RESET_MS = 2000;
@@ -219,6 +229,202 @@ function ApiKeysConsent({
   );
 }
 
+type ApiKeyRow = NonNullable<
+  ReturnType<typeof useWidgetValue<typeof apiKeysEndpoints.GET>>
+>["keys"][number];
+
+/** Parses a cap input: "" = no cap, a number in range, or undefined (invalid). */
+function parseCapInput(raw: string): number | null | undefined {
+  const trimmed = raw.trim().replace(",", ".");
+  if (trimmed === "") {
+    return null;
+  }
+  const value = Number(trimmed);
+  if (
+    !Number.isFinite(value) ||
+    value < API_KEY_SPEND_LIMIT_MIN ||
+    value > API_KEY_SPEND_LIMIT_MAX
+  ) {
+    return undefined;
+  }
+  return value;
+}
+
+/** This month's spend of one key, its cap and an inline cap editor. */
+function KeySpend({
+  apiKey,
+  resetsAt,
+  onSaved,
+  onError,
+}: {
+  apiKey: ApiKeyRow;
+  resetsAt: Date;
+  onSaved: () => void;
+  onError: (message: string | null) => void;
+}): JSX.Element {
+  const t = useWidgetTranslation<typeof apiKeysEndpoints.GET>();
+  const locale = useWidgetLocale();
+  const user = useWidgetUser();
+  const logger = useWidgetLogger();
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [draft, setDraft] = useState("");
+  const limit = apiKey.monthlySpendLimit;
+  const spent = apiKey.spentThisMonth;
+  const date = new Date(resetsAt).toLocaleDateString(locale, {
+    dateStyle: "medium",
+    timeZone: "UTC",
+  });
+  const reached = limit !== null && spent >= limit;
+  const parsed = parseCapInput(draft);
+  const draftMoney =
+    typeof parsed === "number" ? formatCreditsAsMoney(parsed, locale) : null;
+
+  const save = (value: number | null): void => {
+    setSaving(true);
+    onError(null);
+    void (async (): Promise<void> => {
+      const result = await apiClient.mutate(
+        revokeEndpoints.PATCH,
+        logger,
+        user,
+        { monthlySpendLimit: value },
+        { id: apiKey.id },
+        locale,
+      );
+      setSaving(false);
+      if (!result.success) {
+        onError(result.message ?? t("widget.limitFailed"));
+        return;
+      }
+      setEditing(false);
+      onSaved();
+    })();
+  };
+
+  return (
+    <Div className="mt-1.5 flex flex-col gap-1.5">
+      <Div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <Span
+          className={
+            reached ? "font-medium text-destructive" : "text-foreground"
+          }
+        >
+          {limit === null
+            ? t("widget.spendUncapped", {
+                spent: formatCreditAmount(spent, locale),
+              })
+            : t("widget.spendCapped", {
+                spent: formatCreditAmount(spent, locale),
+                limit: formatCreditAmount(limit, locale),
+              })}
+        </Span>
+        {limit !== null && !reached ? (
+          <Span className="text-muted-foreground">
+            {t("widget.spendResets", { date })}
+          </Span>
+        ) : undefined}
+        <Span className="text-muted-foreground">
+          {t("widget.spendTotal", {
+            total: formatCreditAmount(apiKey.spentTotal, locale),
+          })}
+        </Span>
+      </Div>
+      {limit === null ? undefined : (
+        <Progress
+          value={Math.min(100, limit > 0 ? (spent / limit) * 100 : 100)}
+          className="h-1.5 max-w-xs"
+          aria-label={t("widget.limitNamed", { name: apiKey.name })}
+        />
+      )}
+      {reached ? (
+        <Span className="text-xs text-destructive">
+          {t("widget.spendCapReached", { date })}
+        </Span>
+      ) : undefined}
+      {editing ? (
+        <Div className="flex flex-col gap-1.5 rounded-lg border bg-muted/30 p-2">
+          <Label
+            htmlFor={`api-key-cap-${apiKey.id}`}
+            className="text-xs font-medium"
+          >
+            {t("widget.limitNamed", { name: apiKey.name })}
+          </Label>
+          <Div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Input
+              id={`api-key-cap-${apiKey.id}`}
+              name="monthlySpendLimit"
+              keyboardType="decimal-pad"
+              value={draft}
+              onChange={(e): void => setDraft(e.target.value)}
+              onKeyDown={(e): void => {
+                if (e.key === "Enter" && parsed !== undefined) {
+                  e.preventDefault();
+                  save(parsed);
+                }
+              }}
+              placeholder={t("widget.limitPlaceholder")}
+              aria-label={t("widget.limitLabel")}
+              aria-invalid={parsed === undefined}
+              disabled={saving}
+              className="h-10 sm:w-40"
+            />
+            <Div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                className="h-10"
+                disabled={saving || parsed === undefined}
+                onClick={(): void => save(parsed ?? null)}
+              >
+                {saving ? t("widget.limitSaving") : t("widget.limitSave")}
+              </Button>
+              {limit === null ? undefined : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-10"
+                  disabled={saving}
+                  onClick={(): void => save(null)}
+                >
+                  {t("widget.limitRemove")}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-10"
+                disabled={saving}
+                onClick={(): void => setEditing(false)}
+              >
+                {t("widget.cancel")}
+              </Button>
+            </Div>
+          </Div>
+          <Span className="text-xs text-muted-foreground">
+            {draftMoney
+              ? `${t("widget.limitMoney", { money: draftMoney })}. `
+              : ""}
+            {t("widget.limitHint")}
+          </Span>
+        </Div>
+      ) : (
+        <Button
+          type="button"
+          variant="link"
+          className="h-9 self-start px-0 text-xs"
+          aria-label={t("widget.limitNamed", { name: apiKey.name })}
+          onClick={(): void => {
+            setDraft(limit === null ? "" : String(limit));
+            setEditing(true);
+          }}
+        >
+          {limit === null ? t("widget.limitSet") : t("widget.limitEdit")}
+        </Button>
+      )}
+    </Div>
+  );
+}
+
 export function ApiKeysContainer(): JSX.Element {
   const data = useWidgetValue<typeof apiKeysEndpoints.GET>();
   const response = useWidgetResponse();
@@ -230,6 +436,7 @@ export function ApiKeysContainer(): JSX.Element {
   const user = useWidgetUser();
   const logger = useWidgetLogger();
   const [name, setName] = useState("");
+  const [capDraft, setCapDraft] = useState("");
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -239,7 +446,8 @@ export function ApiKeysContainer(): JSX.Element {
 
   const handleCreate = (): void => {
     const trimmed = name.trim();
-    if (!trimmed || !data?.isPaid) {
+    const cap = parseCapInput(capDraft);
+    if (!trimmed || !data?.isPaid || cap === undefined) {
       return;
     }
     setCreating(true);
@@ -249,7 +457,9 @@ export function ApiKeysContainer(): JSX.Element {
         apiKeysEndpoints.POST,
         logger,
         user,
-        { name: trimmed },
+        cap === null
+          ? { name: trimmed }
+          : { name: trimmed, monthlySpendLimit: cap },
         undefined,
         locale,
       );
@@ -260,6 +470,7 @@ export function ApiKeysContainer(): JSX.Element {
       }
       setNewKey({ id: result.data.id, text: result.data.key });
       setName("");
+      setCapDraft("");
       endpointMutations?.read?.refetch?.();
     })();
   };
@@ -399,10 +610,40 @@ export function ApiKeysContainer(): JSX.Element {
             disabled={creating || !data.isPaid}
             className="h-10 flex-1"
           />
+        </Div>
+        <Div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
+          <Label
+            htmlFor="api-key-create-cap"
+            className="text-xs font-medium text-muted-foreground sm:w-44"
+          >
+            {t("widget.createLimitLabel")}
+          </Label>
+          <Input
+            id="api-key-create-cap"
+            name="apiKeyMonthlySpendLimit"
+            keyboardType="decimal-pad"
+            value={capDraft}
+            onChange={(e): void => setCapDraft(e.target.value)}
+            onKeyDown={(e): void => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleCreate();
+              }
+            }}
+            placeholder={t("widget.limitPlaceholder")}
+            aria-invalid={parseCapInput(capDraft) === undefined}
+            disabled={creating || !data.isPaid}
+            className="h-10 sm:w-40"
+          />
           <Button
             type="button"
-            className="h-10 shrink-0"
-            disabled={creating || !data.isPaid || name.trim().length === 0}
+            className="h-10 shrink-0 sm:ml-auto"
+            disabled={
+              creating ||
+              !data.isPaid ||
+              name.trim().length === 0 ||
+              parseCapInput(capDraft) === undefined
+            }
             onClick={handleCreate}
           >
             {creating ? t("widget.creating") : t("widget.create")}
@@ -456,7 +697,7 @@ export function ApiKeysContainer(): JSX.Element {
           {data.keys.map((k) => (
             <Div
               key={k.id}
-              className="flex min-h-16 items-center gap-3 px-4 py-3"
+              className="flex min-h-16 items-start gap-3 px-4 py-3"
             >
               <Span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                 <Key className="h-4 w-4" />
@@ -476,6 +717,14 @@ export function ApiKeysContainer(): JSX.Element {
                     created: new Date(k.createdAt).toLocaleDateString(locale),
                   })}
                 </Span>
+                <KeySpend
+                  apiKey={k}
+                  resetsAt={data.spendResetsAt}
+                  onSaved={(): void => {
+                    endpointMutations?.read?.refetch?.();
+                  }}
+                  onError={setError}
+                />
               </Div>
               {admin ? (
                 <AlertDialog>
@@ -632,7 +881,7 @@ export function ApiKeysContainer(): JSX.Element {
             })}
           </Tabs>
           <P className="m-0 text-xs text-muted-foreground">
-            {t("widget.billingNote")}
+            {t("widget.billingNote")} {t("widget.capNote")}
           </P>
           <Link
             href={`/${locale}/${API_DOCS_PATH}`}

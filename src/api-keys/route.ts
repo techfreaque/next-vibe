@@ -16,6 +16,14 @@ export const { GET, POST, tools } = endpointsHandler({
   [Methods.POST]: {
     email: undefined,
     handler: ({ data, user, locale, logger, request, t }) =>
-      ApiKeysRepository.create(user, data.name, locale, logger, request, t),
+      ApiKeysRepository.create(
+        user,
+        data.name,
+        data.monthlySpendLimit ?? null,
+        locale,
+        logger,
+        request,
+        t,
+      ),
   },
 });

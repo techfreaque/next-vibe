@@ -59,6 +59,27 @@ export const translations: typeof enTranslations = {
     uncensoredHint:
       "J'ai 18 ans ou plus et j'accepte que les modèles non censurés puissent produire, sans censure, des contenus choquants, faux, dangereux, illégaux ou malveillants. Je suis responsable de l'usage que j'en fais. Sans cette option, les IDs de modèles non censurés renvoient HTTP 403.",
     uncensoredFailed: "Échec de l'enregistrement. Réessayez.",
+    spendCapped: "Ce mois-ci : {{spent}} sur {{limit}} crédits",
+    spendUncapped: "Ce mois-ci : {{spent}} crédits · sans plafond",
+    spendTotal: "{{total}} crédits depuis sa création",
+    spendResets: "Remise à zéro le {{date}}",
+    spendCapReached:
+      "Plafond atteint. Les appels renvoient HTTP 402 jusqu'au {{date}}.",
+    limitSet: "Fixer un plafond",
+    limitEdit: "Modifier le plafond",
+    limitLabel: "Plafond mensuel en crédits",
+    limitPlaceholder: "Sans plafond",
+    limitSave: "Enregistrer",
+    limitSaving: "Enregistrement…",
+    limitRemove: "Retirer le plafond",
+    limitFailed: "Impossible d'enregistrer le plafond. Réessayez.",
+    limitHint:
+      "Au plafond, les appels s'arrêtent avec HTTP 402. Le compteur repart le 1er de chaque mois (UTC). Votre solde reste la limite absolue.",
+    limitMoney: "{{money}} au prix du pack",
+    limitNamed: "Plafond de dépense pour {{name}}",
+    createLimitLabel: "Plafond mensuel (facultatif)",
+    capNote:
+      "Une clé par app, chacune avec son plafond mensuel. Une boucle qui s'emballe s'arrête au plafond, pas quand votre solde est vide.",
     billingNote:
       "Aucune limite de débit fixe. Facturation à la requête sur votre solde de crédits, avec une protection anti-abus généreuse. Sans crédits, la réponse est HTTP 402. Le streaming fonctionne sur tous les endpoints.",
   },
@@ -113,6 +134,7 @@ export const translations: typeof enTranslations = {
       baseUrl: "URL de base",
       isPaid: "Formule payante",
       keys: "Clés",
+      spendResetsAt: "Remise à zéro des plafonds",
     },
     success: {
       title: "Clés API chargées",
@@ -129,6 +151,9 @@ export const translations: typeof enTranslations = {
     form: {
       name: "Nom de la clé",
       namePlaceholder: "À quoi sert cette clé ?",
+      monthlySpendLimit: "Plafond de dépense mensuel (crédits)",
+      monthlySpendLimitDescription:
+        "Facultatif. Les appels s'arrêtent avec HTTP 402 dès que la clé a dépensé ce montant dans le mois UTC en cours. Vide signifie sans plafond.",
     },
     response: {
       key: "Clé API (affichée une seule fois)",
@@ -158,6 +183,35 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Clé révoquée",
       description: "La clé API ne peut plus être utilisée",
+    },
+    errors: {
+      notFound: {
+        detail: "Aucune clé active avec cet ID sur votre compte.",
+      },
+    },
+  },
+
+  limit: {
+    title: "Plafond de dépense d'une clé API",
+    titleShort: "Plafond",
+    description:
+      "Fixe ou retire le plafond de dépense mensuel d'une clé, en crédits. Au plafond, les appels renvoient HTTP 402 jusqu'au 1er du mois suivant (UTC).",
+    tag: "API",
+    form: {
+      id: "ID de la clé",
+      idDescription: "La clé à plafonner",
+      monthlySpendLimit: "Plafond mensuel (crédits)",
+      monthlySpendLimitDescription:
+        "Crédits par mois UTC. Envoyez null pour retirer le plafond.",
+    },
+    response: {
+      message: "Résultat",
+      set: "Plafond enregistré.",
+      cleared: "Plafond retiré. La clé peut dépenser jusqu'à votre solde.",
+    },
+    success: {
+      title: "Plafond enregistré",
+      description: "Le plafond mensuel de la clé est à jour",
     },
     errors: {
       notFound: {

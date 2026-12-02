@@ -60,6 +60,27 @@ export const translations: typeof enTranslations = {
     uncensoredHint:
       "Ho almeno 18 anni e accetto che i modelli senza censura possano produrre contenuti offensivi, falsi, pericolosi, illegali o dannosi. Sono responsabile di come li uso. Senza questa conferma, gli ID dei modelli senza censura restituiscono HTTP 403.",
     uncensoredFailed: "Impossibile salvare. Riprova.",
+    spendCapped: "Questo mese: {{spent}} di {{limit}} crediti",
+    spendUncapped: "Questo mese: {{spent}} crediti · nessun tetto",
+    spendTotal: "{{total}} crediti dalla creazione",
+    spendResets: "Si azzera il {{date}}",
+    spendCapReached:
+      "Tetto raggiunto. Le chiamate restituiscono HTTP 402 fino al {{date}}.",
+    limitSet: "Imposta tetto",
+    limitEdit: "Modifica tetto",
+    limitLabel: "Tetto mensile in crediti",
+    limitPlaceholder: "Nessun tetto",
+    limitSave: "Salva",
+    limitSaving: "Salvataggio…",
+    limitRemove: "Rimuovi tetto",
+    limitFailed: "Impossibile salvare il tetto. Riprova.",
+    limitHint:
+      "Al tetto le chiamate si fermano con HTTP 402. Il contatore riparte il 1° di ogni mese (UTC). Il tuo saldo resta il limite massimo.",
+    limitMoney: "{{money}} a prezzo pacchetto",
+    limitNamed: "Tetto di spesa per {{name}}",
+    createLimitLabel: "Tetto mensile (facoltativo)",
+    capNote:
+      "Dai a ogni app la sua chiave con un tetto mensile. Un loop fuori controllo si ferma al tetto, non quando il saldo è a zero.",
     billingNote:
       "Nessun limite fisso di richieste. Ogni chiamata scala i crediti dal tuo saldo, con un'ampia protezione anti-abuso. A crediti esauriti ricevi HTTP 402. Lo streaming funziona su ogni endpoint.",
   },
@@ -114,6 +135,7 @@ export const translations: typeof enTranslations = {
       baseUrl: "Base URL",
       isPaid: "Piano a pagamento",
       keys: "Chiavi",
+      spendResetsAt: "Azzeramento dei tetti di spesa",
     },
     success: {
       title: "Tasti API caricati",
@@ -130,6 +152,9 @@ export const translations: typeof enTranslations = {
     form: {
       name: "Nome chiave",
       namePlaceholder: "A cosa serve questa chiave?",
+      monthlySpendLimit: "Tetto di spesa mensile (crediti)",
+      monthlySpendLimitDescription:
+        "Facoltativo. Le chiamate si fermano con HTTP 402 quando la chiave ha speso questa cifra nel mese UTC in corso. Vuoto significa nessun tetto.",
     },
     response: {
       key: "Chiave API (mostra una volta)",
@@ -164,6 +189,36 @@ export const translations: typeof enTranslations = {
     errors: {
       notFound: {
         detail: "Non c'è una chiave attiva con quella ID sul tuo account.",
+      },
+    },
+  },
+
+  limit: {
+    title: "Tetto di spesa della chiave API",
+    titleShort: "Tetto di spesa",
+    description:
+      "Imposta o rimuovi il tetto di spesa mensile di una chiave, in crediti. Al tetto le chiamate restituiscono HTTP 402 fino al 1° del mese successivo (UTC).",
+    tag: "API",
+    form: {
+      id: "ID della chiave",
+      idDescription: "La chiave da limitare",
+      monthlySpendLimit: "Tetto mensile (crediti)",
+      monthlySpendLimitDescription:
+        "Crediti per mese UTC. Invia null per rimuovere il tetto.",
+    },
+    response: {
+      message: "Risultato",
+      set: "Tetto di spesa salvato.",
+      cleared:
+        "Tetto di spesa rimosso. La chiave può spendere fino al tuo saldo.",
+    },
+    success: {
+      title: "Tetto di spesa salvato",
+      description: "Il tetto mensile della chiave è aggiornato",
+    },
+    errors: {
+      notFound: {
+        detail: "Nessuna chiave attiva con questo ID nel tuo account.",
       },
     },
   },

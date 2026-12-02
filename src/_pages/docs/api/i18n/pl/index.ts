@@ -244,6 +244,8 @@ export const translations: typeof enTranslations = {
       real: "Jeśli dostawca poda koszt, doliczamy do niego marżę. W pozostałych przypadkach stosujemy odpowiednie stawki za tokeny. Zaokrągloną opłatę znajdziesz w usage.credits_charged.",
       media:
         "Wywołania multimedialne rozliczają się tak samo: realny koszt dostawcy plus nasza marża, gdy dostawca go podaje, w innym wypadku cena z listy. Obrazy za sztukę, mowa za znaki, transkrypcja za sekundę nagrania, wideo gdy klip jest gotowy, muzyka za klip.",
+      keyCap:
+        "Na stronie kluczy API każdy klucz może mieć miesięczny limit wydatków. Po jego osiągnięciu klucz odpowiada HTTP 402 `key_spend_limit_reached` do 1. dnia kolejnego miesiąca (UTC). Limit ogranicza też długość odpowiedzi, więc jedna długa odpowiedź nie przekroczy go znacząco. Pozostałe klucze działają dalej.",
       topup:
         "Skończyły się kredyty? Dokup pakiet, odnów albo podnieś plan. Następne wywołanie działa od razu.",
     },
@@ -268,6 +270,8 @@ export const translations: typeof enTranslations = {
       paid: "Na koncie nie ma jeszcze żadnego zakupu. Odblokuje je dowolny plan.",
       credits: "Saldo za niskie na to wywołanie. Doładuj.",
       cap: "Płatne saldo puste i dzienny limit darmowych kredytów osiągnięty. Doładuj.",
+      keyCap:
+        "Ten klucz wykorzystał miesięczny limit. Podnieś limit na stronie kluczy API albo poczekaj do 1. dnia miesiąca (UTC).",
       notFound: "Model nie istnieje albo nie jest dla ciebie dostępny.",
       invalid:
         "Błędne zapytanie: nieobsługiwany parametr, zły `tool_choice`, zły adres obrazu.",

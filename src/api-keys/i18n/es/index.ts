@@ -59,6 +59,27 @@ export const translations: typeof enTranslations = {
     uncensoredHint:
       "Tengo 18+ años y acepto que los modelos sin censura pueden generar contenido ofensivo, falso, peligroso, ilegal o malicioso. Soy responsable de cómo lo uso. Sin esto, los IDs de modelos sin censura devuelven HTTP 403.",
     uncensoredFailed: "No se pudo guardar. Inténtalo de nuevo.",
+    spendCapped: "Este mes: {{spent}} de {{limit}} créditos",
+    spendUncapped: "Este mes: {{spent}} créditos · sin límite",
+    spendTotal: "{{total}} créditos desde su creación",
+    spendResets: "Se reinicia el {{date}}",
+    spendCapReached:
+      "Límite alcanzado. Las llamadas devuelven HTTP 402 hasta el {{date}}.",
+    limitSet: "Poner límite",
+    limitEdit: "Cambiar límite",
+    limitLabel: "Límite mensual en créditos",
+    limitPlaceholder: "Sin límite",
+    limitSave: "Guardar",
+    limitSaving: "Guardando…",
+    limitRemove: "Quitar límite",
+    limitFailed: "No se pudo guardar el límite. Inténtalo de nuevo.",
+    limitHint:
+      "Al llegar al límite, las llamadas se detienen con HTTP 402. El contador se reinicia el día 1 de cada mes (UTC). Tu saldo sigue siendo el tope real.",
+    limitMoney: "{{money}} a precio de paquete",
+    limitNamed: "Límite de gasto de {{name}}",
+    createLimitLabel: "Límite mensual (opcional)",
+    capNote:
+      "Dale a cada app su propia clave con un límite mensual. Un bucle descontrolado se para en el límite, no cuando tu saldo llega a cero.",
     billingNote:
       "Sin límite fijo de peticiones. El consumo se descuenta por solicitud de tus créditos, con una protección antiabuso generosa. Sin créditos devuelve HTTP 402. El streaming funciona en todos los endpoints.",
   },
@@ -113,6 +134,7 @@ export const translations: typeof enTranslations = {
       baseUrl: "Base URL",
       isPaid: "Plan de pago",
       keys: "Claves",
+      spendResetsAt: "Reinicio de los límites de gasto",
     },
     success: {
       title: "Llaves API cargadas",
@@ -129,6 +151,9 @@ export const translations: typeof enTranslations = {
     form: {
       name: "Nombre clave",
       namePlaceholder: "¿Para qué es esta llave?",
+      monthlySpendLimit: "Límite de gasto mensual (créditos)",
+      monthlySpendLimitDescription:
+        "Opcional. Las llamadas se detienen con HTTP 402 cuando la clave gasta esta cantidad en el mes UTC en curso. Vacío significa sin límite.",
     },
     response: {
       key: "Llave API (mostrada una vez)",
@@ -162,6 +187,36 @@ export const translations: typeof enTranslations = {
     errors: {
       notFound: {
         detail: "No hay clave activa con ese ID en su cuenta.",
+      },
+    },
+  },
+
+  limit: {
+    title: "Límite de gasto de la clave API",
+    titleShort: "Límite de gasto",
+    description:
+      "Pon o quita el límite de gasto mensual de una clave, en créditos. Al alcanzarlo, las llamadas devuelven HTTP 402 hasta el día 1 del mes siguiente (UTC).",
+    tag: "API",
+    form: {
+      id: "ID de la clave",
+      idDescription: "La clave a limitar",
+      monthlySpendLimit: "Límite mensual (créditos)",
+      monthlySpendLimitDescription:
+        "Créditos por mes UTC. Envía null para quitar el límite.",
+    },
+    response: {
+      message: "Resultado",
+      set: "Límite de gasto guardado.",
+      cleared:
+        "Límite de gasto eliminado. La clave puede gastar hasta tu saldo.",
+    },
+    success: {
+      title: "Límite de gasto guardado",
+      description: "El límite mensual de la clave está actualizado",
+    },
+    errors: {
+      notFound: {
+        detail: "No hay ninguna clave activa con ese ID en tu cuenta.",
       },
     },
   },

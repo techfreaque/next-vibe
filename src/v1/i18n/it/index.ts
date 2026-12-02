@@ -41,6 +41,8 @@ export const translations: typeof enTranslations = {
       "Troppe richieste ravvicinate per questa chiave. Riprova tra {{seconds}} s.",
     tooManyStreams:
       "Troppi stream simultanei aperti per questa chiave (limite {{limit}}). Chiudi uno stream attivo o riprova tra {{seconds}} s.",
+    keySpendLimitReached:
+      "Questa chiave ha raggiunto il tetto di spesa mensile di {{limit}} crediti (spesi: {{spent}}). Torna attiva il {{resetsAt}}, oppure alza il tetto su {{url}}.",
     upstreamRateLimited:
       "Il fornitore del modello sta limitando temporaneamente le richieste: {{error}}",
     upstreamFailed: "Il fornitore del modello ha fallito: {{error}}",

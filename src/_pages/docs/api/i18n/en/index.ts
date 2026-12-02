@@ -239,6 +239,8 @@ export const translations = {
       real: "When the provider reports a charge, billing uses that charge plus markup. Otherwise it uses the applicable token rates. The final rounded charge is in usage.credits_charged.",
       media:
         "Media calls bill the same way: the provider's real cost plus our markup where the provider reports it, the listed per-model price otherwise. Images bill per image, speech per character, transcription per second of audio, video when the clip is ready, music per clip.",
+      keyCap:
+        "Give each key a monthly spend cap on the API keys page. At the cap the key answers HTTP 402 `key_spend_limit_reached` until the 1st of next month (UTC). The cap also bounds output length, so one long reply cannot run far past it. Your other keys keep working.",
       topup:
         "Out of credits? Top up with a pack, renew or upgrade your plan. The next call works immediately.",
     },
@@ -263,6 +265,8 @@ export const translations = {
       paid: "No purchase on the account yet. Any plan unlocks it.",
       credits: "Balance too low for this call. Top up.",
       cap: "Paid balance is empty and today's free-credit cap is hit. Top up.",
+      keyCap:
+        "This key spent its monthly cap. Raise the cap on the API keys page or wait for the 1st (UTC).",
       notFound: "Model does not exist or is not available to you.",
       invalid:
         "Bad request: unsupported parameter, bad `tool_choice`, bad image URL.",

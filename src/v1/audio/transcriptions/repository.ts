@@ -24,6 +24,8 @@ import {
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { recordKeySpend } from "@/api-keys/spend";
+
 import type { V1T } from "../../i18n";
 import { V1_MAX_AUDIO_BYTES } from "../../shared/constants";
 import { v1Error } from "../../shared/errors";
@@ -197,6 +199,7 @@ export class V1AudioTranscriptionsRepository {
     }
     const transcript = result.data;
     const credits = transcript.creditCost;
+    await recordKeySpend(gate.key.id, credits, logger);
     switch (data.response_format ?? "json") {
       case "text":
         return textResponse(transcript.text, "text/plain", credits);

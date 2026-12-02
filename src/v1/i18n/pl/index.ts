@@ -41,6 +41,8 @@ export const translations: typeof enTranslations = {
       "Zbyt wiele zapytań w krótkim czasie dla tego klucza. Spróbuj za {{seconds}} s.",
     tooManyStreams:
       "Zbyt wiele jednoczesnych streamów dla tego klucza (limit {{limit}}). Zamknij aktywny stream lub spróbuj za {{seconds}} s.",
+    keySpendLimitReached:
+      "Ten klucz osiągnął miesięczny limit wydatków {{limit}} kredytów (wydano {{spent}}). Zadziała znowu {{resetsAt}}. Możesz też podnieść limit tutaj: {{url}}.",
     upstreamRateLimited:
       "Dostawca modelu tymczasowo ogranicza liczbę zapytań: {{error}}",
     upstreamFailed: "Dostawca modelu zawiódł: {{error}}",

@@ -58,6 +58,27 @@ export const translations: typeof enTranslations = {
     uncensoredHint:
       "Mam 18+ i akceptuję, że modele bez cenzury mogą generować obraźliwe, fałszywe, niebezpieczne, nielegalne lub złośliwe treści. Biorę odpowiedzialność za to, jak je wykorzystam. Bez tego identyfikatory modeli bez cenzury zwracają HTTP 403.",
     uncensoredFailed: "Nie udało się zapisać. Spróbuj ponownie.",
+    spendCapped: "W tym miesiącu: {{spent}} z {{limit}} kredytów",
+    spendUncapped: "W tym miesiącu: {{spent}} kredytów · bez limitu",
+    spendTotal: "{{total}} kredytów od utworzenia",
+    spendResets: "Reset {{date}}",
+    spendCapReached:
+      "Limit osiągnięty. Wywołania zwracają HTTP 402 do {{date}}.",
+    limitSet: "Ustaw limit",
+    limitEdit: "Zmień limit",
+    limitLabel: "Miesięczny limit w kredytach",
+    limitPlaceholder: "Bez limitu",
+    limitSave: "Zapisz",
+    limitSaving: "Zapisywanie…",
+    limitRemove: "Usuń limit",
+    limitFailed: "Nie udało się zapisać limitu. Spróbuj ponownie.",
+    limitHint:
+      "Po osiągnięciu limitu wywołania kończą się błędem HTTP 402. Licznik startuje od nowa 1. dnia każdego miesiąca (UTC). Twoje saldo nadal jest twardą granicą.",
+    limitMoney: "{{money}} w cenie pakietu",
+    limitNamed: "Limit wydatków dla {{name}}",
+    createLimitLabel: "Miesięczny limit (opcjonalnie)",
+    capNote:
+      "Daj każdej aplikacji osobny klucz z miesięcznym limitem. Zapętlony skrypt zatrzyma się na limicie, a nie na pustym saldzie.",
     billingNote:
       "Brak sztywnego limitu zapytań. Rozliczenie za każde wywołanie z Twojego salda kredytów, z wysoką ochroną przed nadużyciami. Brak kredytów zwraca HTTP 402. Streaming działa na każdym endpoincie.",
   },
@@ -112,6 +133,7 @@ export const translations: typeof enTranslations = {
       baseUrl: "Adres bazowy",
       isPaid: "Plan płatny",
       keys: "Klucze",
+      spendResetsAt: "Reset limitów wydatków",
     },
     success: {
       title: "Klucze API wczytane",
@@ -128,6 +150,9 @@ export const translations: typeof enTranslations = {
     form: {
       name: "Nazwa klucza",
       namePlaceholder: "Do czego służy ten klucz?",
+      monthlySpendLimit: "Miesięczny limit wydatków (kredyty)",
+      monthlySpendLimitDescription:
+        "Opcjonalnie. Gdy klucz wyda tyle w bieżącym miesiącu (UTC), wywołania zwracają HTTP 402. Puste pole oznacza brak limitu.",
     },
     response: {
       key: "Klucz API (widoczny raz)",
@@ -161,6 +186,36 @@ export const translations: typeof enTranslations = {
     errors: {
       notFound: {
         detail: "Brak aktywnego klucza o tym ID na Twoim koncie.",
+      },
+    },
+  },
+
+  limit: {
+    title: "Limit wydatków klucza API",
+    titleShort: "Limit wydatków",
+    description:
+      "Ustaw lub usuń miesięczny limit wydatków klucza w kredytach. Po jego osiągnięciu wywołania zwracają HTTP 402 do 1. dnia kolejnego miesiąca (UTC).",
+    tag: "API",
+    form: {
+      id: "ID klucza",
+      idDescription: "Klucz, który dostaje limit",
+      monthlySpendLimit: "Miesięczny limit (kredyty)",
+      monthlySpendLimitDescription:
+        "Kredyty na miesiąc (UTC). Wyślij null, aby usunąć limit.",
+    },
+    response: {
+      message: "Wynik",
+      set: "Limit wydatków zapisany.",
+      cleared:
+        "Limit wydatków usunięty. Klucz może wydawać do wysokości twojego salda.",
+    },
+    success: {
+      title: "Limit wydatków zapisany",
+      description: "Miesięczny limit klucza został zaktualizowany",
+    },
+    errors: {
+      notFound: {
+        detail: "Na twoim koncie nie ma aktywnego klucza o tym ID.",
       },
     },
   },

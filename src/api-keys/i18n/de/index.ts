@@ -59,6 +59,26 @@ export const translations: typeof enTranslations = {
     uncensoredHint:
       "Ich bin 18+ und akzeptiere, dass unzensierte Modelle beleidigende, falsche, gefährliche, illegale oder bösartige Inhalte erzeugen können. Für die Nutzung trage ich die Verantwortung. Ohne Haken liefern unzensierte Modell-IDs HTTP 403.",
     uncensoredFailed: "Speichern fehlgeschlagen. Versuch es erneut.",
+    spendCapped: "Diesen Monat: {{spent}} von {{limit}} Credits",
+    spendUncapped: "Diesen Monat: {{spent}} Credits · kein Limit",
+    spendTotal: "{{total}} Credits seit Erstellung",
+    spendResets: "Neustart am {{date}}",
+    spendCapReached: "Limit erreicht. Aufrufe liefern HTTP 402 bis {{date}}.",
+    limitSet: "Limit setzen",
+    limitEdit: "Limit ändern",
+    limitLabel: "Monatslimit in Credits",
+    limitPlaceholder: "Kein Limit",
+    limitSave: "Speichern",
+    limitSaving: "Speichert…",
+    limitRemove: "Limit entfernen",
+    limitFailed: "Limit konnte nicht gespeichert werden. Versuch es noch mal.",
+    limitHint:
+      "Am Limit stoppen Aufrufe mit HTTP 402. Der Zähler startet am 1. jedes Monats neu (UTC). Dein Guthaben bleibt die harte Grenze.",
+    limitMoney: "{{money}} zum Paketpreis",
+    limitNamed: "Ausgabenlimit für {{name}}",
+    createLimitLabel: "Monatslimit (optional)",
+    capNote:
+      "Gib jeder App einen eigenen Schlüssel mit Monatslimit. Eine Endlosschleife stoppt am Limit, nicht erst bei leerem Guthaben.",
     billingNote:
       "Kein festes Ratenlimit. Abrechnung pro Anfrage aus deinem Guthaben, mit großzügigem Missbrauchsschutz. Leere Credits liefern HTTP 402. Streaming funktioniert auf jedem Endpunkt.",
   },
@@ -113,6 +133,7 @@ export const translations: typeof enTranslations = {
       baseUrl: "Basis-URL",
       isPaid: "Bezahlter Tarif",
       keys: "Schlüssel",
+      spendResetsAt: "Ausgabenlimits starten neu",
     },
     success: {
       title: "API-Schlüssel geladen",
@@ -129,6 +150,9 @@ export const translations: typeof enTranslations = {
     form: {
       name: "Name des Schlüssels",
       namePlaceholder: "Wofür ist dieser Schlüssel?",
+      monthlySpendLimit: "Monatliches Ausgabenlimit (Credits)",
+      monthlySpendLimitDescription:
+        "Optional. Aufrufe stoppen mit HTTP 402, sobald der Schlüssel im laufenden UTC-Monat so viel verbraucht hat. Leer heißt kein Limit.",
     },
     response: {
       key: "API-Schlüssel (nur einmal sichtbar)",
@@ -159,6 +183,36 @@ export const translations: typeof enTranslations = {
     success: {
       title: "Schlüssel widerrufen",
       description: "Der API-Schlüssel ist nicht mehr nutzbar",
+    },
+    errors: {
+      notFound: {
+        detail: "Kein aktiver Schlüssel mit dieser ID in deinem Konto.",
+      },
+    },
+  },
+
+  limit: {
+    title: "Ausgabenlimit für API-Schlüssel",
+    titleShort: "Ausgabenlimit",
+    description:
+      "Setzt oder entfernt das monatliche Ausgabenlimit eines Schlüssels in Credits. Am Limit liefern Aufrufe HTTP 402 bis zum 1. des Folgemonats (UTC).",
+    tag: "API",
+    form: {
+      id: "Schlüssel-ID",
+      idDescription: "Der Schlüssel, der ein Limit bekommt",
+      monthlySpendLimit: "Monatslimit (Credits)",
+      monthlySpendLimitDescription:
+        "Credits pro UTC-Monat. null entfernt das Limit.",
+    },
+    response: {
+      message: "Ergebnis",
+      set: "Ausgabenlimit gespeichert.",
+      cleared:
+        "Ausgabenlimit entfernt. Der Schlüssel darf bis zu deinem Guthaben ausgeben.",
+    },
+    success: {
+      title: "Ausgabenlimit gespeichert",
+      description: "Das Monatslimit des Schlüssels ist aktualisiert",
     },
     errors: {
       notFound: {

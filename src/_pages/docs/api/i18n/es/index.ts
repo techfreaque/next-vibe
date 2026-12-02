@@ -243,6 +243,8 @@ export const translations: typeof enTranslations = {
       real: "Si el proveedor comunica el coste, aplicamos nuestro margen a ese importe. En caso contrario, se usan las tarifas por token correspondientes. El cargo final redondeado figura en usage.credits_charged.",
       media:
         "Los medios de comunicación llaman la factura de la misma manera: el costo real del proveedor más nuestra marcación donde el proveedor lo reporta, el precio por modelo enumerado de otra manera. Imágenes factura por imagen, discurso por personaje, transcripción por segundo de audio, vídeo cuando el clip está listo, música por clip.",
+      keyCap:
+        "Pon a cada clave un límite de gasto mensual en la página de claves API. Al alcanzarlo, la clave responde HTTP 402 `key_spend_limit_reached` hasta el día 1 del mes siguiente (UTC). El límite también acota la longitud de la salida, así que una respuesta larga no lo supera de lejos. Tus otras claves siguen funcionando.",
       topup:
         "¿Te quedaste sin créditos? Recarga con un paquete, renueva tu suscripción o pasa a un plan superior. Puedes hacer otra llamada de inmediato.",
     },
@@ -267,6 +269,8 @@ export const translations: typeof enTranslations = {
       paid: "Todavía no hay compra en la cuenta. Cualquier plan lo desbloquea.",
       credits: "Saldo insuficiente para esta llamada. Recarga tus créditos.",
       cap: "Agotaste los créditos de pago y alcanzaste el límite diario de créditos gratis. Recarga tus créditos.",
+      keyCap:
+        "Esta clave agotó su límite mensual. Súbelo en la página de claves API o espera al día 1 (UTC).",
       notFound: "El modelo no existe o no está disponible para usted.",
       invalid:
         "Mala solicitud: parámetro sin soporte, mal `tool_choice`, mala imagen URL.",

@@ -41,6 +41,8 @@ export const translations: typeof enTranslations = {
       "Demasiadas solicitudes en ráfaga para esta clave. Reintenta en {{seconds}} s.",
     tooManyStreams:
       "Demasiados streams simultáneos abiertos para esta clave (límite {{limit}}). Cierra un stream activo o reintenta en {{seconds}} s.",
+    keySpendLimitReached:
+      "Esta clave alcanzó su límite de gasto mensual de {{limit}} créditos (gastado: {{spent}}). Vuelve a funcionar el {{resetsAt}}, o sube el límite en {{url}}.",
     upstreamRateLimited:
       "El proveedor del modelo está limitando temporalmente las solicitudes: {{error}}",
     upstreamFailed: "El proveedor de modelos falló: {{error}}",

@@ -33,6 +33,8 @@ import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { Platform } from "next-vibe/platforms/platforms";
 
+import { recordKeySpend } from "@/api-keys/spend";
+
 import type { V1T } from "../i18n";
 import { V1_MAX_IMAGE_BYTES } from "../shared/constants";
 import { v1Error } from "../shared/errors";
@@ -400,6 +402,12 @@ export class V1ImagesRepository {
         creditCost: result.data.creditCost,
       });
     }
+
+    await recordKeySpend(
+      gate.key.id,
+      images.reduce((sum, image) => sum + image.creditCost, 0),
+      logger,
+    );
 
     const data: Array<{ url: string } | { b64_json: string }> = [];
     for (const image of images) {

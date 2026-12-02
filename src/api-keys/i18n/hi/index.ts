@@ -55,6 +55,26 @@ export const translations: typeof enTranslations = {
     uncensoredHint:
       "मेरी उम्र 18+ है और मैं मानता/मानती हूँ कि अनसेंसर्ड मॉडल बिना किसी सेंसरशिप के आपत्तिजनक, झूठा, ख़तरनाक, अवैध या दुर्भावनापूर्ण कंटेंट दे सकते हैं। इसका इस्तेमाल कैसे करना है, यह मेरी ज़िम्मेदारी है। इसके बिना अनसेंसर्ड मॉडल ID पर HTTP 403 आता है।",
     uncensoredFailed: "सेव नहीं हो पाया। दोबारा कोशिश करें।",
+    spendCapped: "इस महीने: {{limit}} में से {{spent}} क्रेडिट",
+    spendUncapped: "इस महीने: {{spent}} क्रेडिट · कोई सीमा नहीं",
+    spendTotal: "बनने के बाद से {{total}} क्रेडिट",
+    spendResets: "{{date}} को रीसेट",
+    spendCapReached: "सीमा पूरी हो गई। {{date}} तक कॉल पर HTTP 402 मिलेगा।",
+    limitSet: "सीमा तय करें",
+    limitEdit: "सीमा बदलें",
+    limitLabel: "क्रेडिट में मासिक सीमा",
+    limitPlaceholder: "कोई सीमा नहीं",
+    limitSave: "सेव करें",
+    limitSaving: "सेव हो रहा है…",
+    limitRemove: "सीमा हटाएं",
+    limitFailed: "सीमा सेव नहीं हुई। फिर से कोशिश करें।",
+    limitHint:
+      "सीमा पर पहुंचते ही कॉल HTTP 402 के साथ रुक जाती हैं। गिनती हर महीने की 1 तारीख (UTC) को फिर से शुरू होती है। आपका बैलेंस ही आखिरी सीमा रहता है।",
+    limitMoney: "पैक कीमत पर {{money}}",
+    limitNamed: "{{name}} की खर्च सीमा",
+    createLimitLabel: "मासिक सीमा (वैकल्पिक)",
+    capNote:
+      "हर ऐप को अपनी key और मासिक सीमा दें। बेकाबू लूप सीमा पर रुक जाता है, बैलेंस खत्म होने तक नहीं चलता।",
     billingNote:
       "कोई तय रेट लिमिट नहीं। यूसेज हर रिक्वेस्ट पर आपके क्रेडिट से बिल होता है, साथ में दुरुपयोग से सुरक्षा। क्रेडिट ख़त्म होने पर HTTP 402 आता है। हर एंडपॉइंट पर स्ट्रीमिंग काम करती है।",
   },
@@ -109,6 +129,7 @@ export const translations: typeof enTranslations = {
       baseUrl: "बेस URL",
       isPaid: "पेड प्लान",
       keys: "कीज़",
+      spendResetsAt: "खर्च सीमाओं का रीसेट",
     },
     success: {
       title: "API कीज़ लोड हो गईं",
@@ -125,6 +146,9 @@ export const translations: typeof enTranslations = {
     form: {
       name: "की का नाम",
       namePlaceholder: "यह की किसलिए है?",
+      monthlySpendLimit: "मासिक खर्च सीमा (क्रेडिट)",
+      monthlySpendLimitDescription:
+        "वैकल्पिक। मौजूदा UTC महीने में key इतना खर्च कर ले, तो कॉल HTTP 402 के साथ रुक जाती हैं। खाली छोड़ने का मतलब कोई सीमा नहीं।",
     },
     response: {
       key: "API की (सिर्फ़ एक बार दिखेगी)",
@@ -157,6 +181,35 @@ export const translations: typeof enTranslations = {
     errors: {
       notFound: {
         detail: "आपके अकाउंट में उस ID की कोई सक्रिय की नहीं है।",
+      },
+    },
+  },
+
+  limit: {
+    title: "API key की खर्च सीमा",
+    titleShort: "खर्च सीमा",
+    description:
+      "किसी key की मासिक खर्च सीमा क्रेडिट में तय करें या हटाएं। सीमा पर पहुंचने पर अगले महीने की 1 तारीख (UTC) तक कॉल पर HTTP 402 मिलता है।",
+    tag: "API",
+    form: {
+      id: "Key ID",
+      idDescription: "जिस key पर सीमा लगानी है",
+      monthlySpendLimit: "मासिक सीमा (क्रेडिट)",
+      monthlySpendLimitDescription:
+        "हर UTC महीने के क्रेडिट। सीमा हटाने के लिए null भेजें।",
+    },
+    response: {
+      message: "नतीजा",
+      set: "खर्च सीमा सेव हो गई।",
+      cleared: "खर्च सीमा हटा दी गई। Key आपके बैलेंस तक खर्च कर सकती है।",
+    },
+    success: {
+      title: "खर्च सीमा सेव हो गई",
+      description: "Key की मासिक सीमा अपडेट हो गई",
+    },
+    errors: {
+      notFound: {
+        detail: "आपके खाते में इस ID वाली कोई एक्टिव key नहीं है।",
       },
     },
   },

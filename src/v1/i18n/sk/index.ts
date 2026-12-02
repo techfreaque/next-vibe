@@ -41,6 +41,8 @@ export const translations: typeof enTranslations = {
       "Príliš veľa požiadaviek v krátkom slede pre tento kľúč. Skús znova o {{seconds}} s.",
     tooManyStreams:
       "Príliš veľa súbežných streamov pre tento kľúč (limit {{limit}}). Zatvor aktívny stream alebo skús znova o {{seconds}} s.",
+    keySpendLimitReached:
+      "Tento kľúč dosiahol mesačný limit výdavkov {{limit}} kreditov (minuté: {{spent}}). Znova funguje od {{resetsAt}}, alebo si limit zvýš na {{url}}.",
     upstreamRateLimited:
       "Poskytovateľ modelu dočasne obmedzuje požiadavky: {{error}}",
     upstreamFailed: "Poskytovateľ modelu vrátil chybu: {{error}}",

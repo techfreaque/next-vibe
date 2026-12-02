@@ -41,7 +41,9 @@ export class V1ModelsRepository {
     t: V1T,
     logger: EndpointLogger,
   ): Promise<StreamingResponse> {
-    const gate = await gateApiKeyRequest(user, request, locale, t, logger);
+    const gate = await gateApiKeyRequest(user, request, locale, t, logger, {
+      chargeable: false,
+    });
     if (!gate.ok) {
       return openAiErrorResponse(gate.error);
     }

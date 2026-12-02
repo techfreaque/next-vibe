@@ -23,7 +23,11 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
-import { API_KEYS_ALIAS } from "./constants";
+import {
+  API_KEY_SPEND_LIMIT_MAX,
+  API_KEY_SPEND_LIMIT_MIN,
+  API_KEYS_ALIAS,
+} from "./constants";
 import { scopedTranslation } from "./i18n";
 
 const ApiKeysContainer = lazyWidget(() =>
@@ -38,6 +42,13 @@ const ALLOWED_ROLES = [
   // A key must be created by a human in the UI, never by an agent session.
   UserRole.AI_TOOL_OFF,
 ] as const;
+
+/** Monthly per-key spend cap in credits; null clears it (no cap). */
+export const apiKeySpendLimitSchema = z.coerce
+  .number()
+  .min(API_KEY_SPEND_LIMIT_MIN)
+  .max(API_KEY_SPEND_LIMIT_MAX)
+  .nullable();
 
 export const API_KEY_ERROR_TYPES = {
   [EndpointErrorTypes.VALIDATION_FAILED]: {
@@ -104,6 +115,11 @@ const { GET } = createEndpoint({
         label: "list.response.isPaid",
         schema: z.boolean(),
       }),
+      spendResetsAt: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "list.response.spendResetsAt",
+        schema: dateSchema,
+      }),
       keys: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "list.response.keys",
@@ -116,6 +132,12 @@ const { GET } = createEndpoint({
             createdAt: dateSchema,
             revokedAt: dateSchema.nullable(),
             rateLimitPerMinute: z.number(),
+            /** Monthly cap in credits; null = no cap. */
+            monthlySpendLimit: z.number().nullable(),
+            /** Credits billed through the key this UTC month. */
+            spentThisMonth: z.number(),
+            /** Credits billed through the key since creation. */
+            spentTotal: z.number(),
           }),
         ),
       }),
@@ -131,7 +153,21 @@ const { GET } = createEndpoint({
       default: {
         baseUrl: "https://example.com/api/en-US/v1",
         isPaid: true,
-        keys: [],
+        spendResetsAt: "2026-12-01T00:00:00.000Z",
+        keys: [
+          {
+            id: "00000000-0000-0000-0000-000000000000",
+            name: "My app",
+            keyPrefix: "sk-unb-exampl",
+            lastUsedAt: "2026-11-20T10:00:00.000Z",
+            createdAt: "2026-11-01T10:00:00.000Z",
+            revokedAt: null,
+            rateLimitPerMinute: 1200,
+            monthlySpendLimit: 500,
+            spentThisMonth: 125.5,
+            spentTotal: 980.25,
+          },
+        ],
       },
     },
   },
@@ -162,6 +198,13 @@ const { POST } = createEndpoint({
         description: "create.form.namePlaceholder",
         schema: z.string().trim().min(1).max(100),
       }),
+      monthlySpendLimit: requestField(scopedTranslation, {
+        type: WidgetType.FORM_FIELD,
+        fieldType: FieldDataType.NUMBER,
+        label: "create.form.monthlySpendLimit",
+        description: "create.form.monthlySpendLimitDescription",
+        schema: apiKeySpendLimitSchema.optional(),
+      }),
       key: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "create.response.key",
@@ -185,7 +228,10 @@ const { POST } = createEndpoint({
     description: "create.success.description",
   },
   examples: {
-    requests: { default: { name: "My app" } },
+    requests: {
+      default: { name: "My app" },
+      capped: { name: "Nightly batch", monthlySpendLimit: 500 },
+    },
     responses: {
       default: {
         key: "sk-unb-example",

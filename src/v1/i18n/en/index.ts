@@ -37,6 +37,8 @@ export const translations = {
       "Too many requests in a short burst for this key. Retry in {{seconds}}s.",
     tooManyStreams:
       "Too many concurrent streams open for this key (limit {{limit}}). Close an active stream or retry in {{seconds}}s.",
+    keySpendLimitReached:
+      "This key reached its monthly spend cap of {{limit}} credits (spent {{spent}}). It works again on {{resetsAt}}, or raise the cap at {{url}}.",
     upstreamRateLimited:
       "The model provider is temporarily rate-limiting requests: {{error}}",
     upstreamFailed: "The model provider failed: {{error}}",

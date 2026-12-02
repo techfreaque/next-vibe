@@ -37,6 +37,8 @@ export const translations: typeof enTranslations = {
       "इस key पर थोड़े समय में बहुत ज़्यादा रिक्वेस्ट आईं। {{seconds}} सेकंड में दोबारा कोशिश करें।",
     tooManyStreams:
       "इस key पर बहुत ज़्यादा कंकरेंट स्ट्रीम खुली हैं (सीमा {{limit}})। कोई एक्टिव स्ट्रीम बंद करें या {{seconds}} सेकंड में दोबारा कोशिश करें।",
+    keySpendLimitReached:
+      "इस key ने अपनी मासिक खर्च सीमा {{limit}} क्रेडिट पूरी कर ली है ({{spent}} खर्च हुए)। यह {{resetsAt}} को फिर से चलेगी, या {{url}} पर सीमा बढ़ाएं।",
     upstreamRateLimited:
       "मॉडल प्रोवाइडर अभी अस्थायी रूप से रिक्वेस्ट सीमित कर रहा है: {{error}}",
     upstreamFailed: "मॉडल प्रोवाइडर फ़ेल हुआ: {{error}}",

@@ -33,6 +33,8 @@ import { parseError } from "next-vibe/core/utils/parse-error";
 import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { ApiKeyAuth } from "@/api-keys/auth";
+import { recordRequestKeySpend, remainingKeyBudget } from "@/api-keys/spend";
 import { protectedBalance } from "@/credits/anti-farming/spending";
 import { scopedTranslation as creditsScopedTranslation } from "@/credits/i18n";
 import { CreditRepository } from "@/credits/repository";
@@ -49,6 +51,7 @@ import {
   v1Error,
   type V1ErrorRenderer,
 } from "./errors";
+import { keySpendLimitError } from "./gate";
 import type {
   InferenceRequest,
   InferenceResult,
@@ -272,14 +275,34 @@ export async function prepareV1Call(
   if ("error" in preflightResult) {
     return { ok: false, error: preflightResult.error };
   }
+  // A key with a monthly spend cap may spend at most what is left of it, so
+  // one long reply cannot run far past the cap.
+  const keyResolution = input.request
+    ? await ApiKeyAuth.keyForRequest(input.request, logger)
+    : undefined;
+  const keyBudget =
+    keyResolution?.status === "ok"
+      ? remainingKeyBudget(keyResolution.key)
+      : null;
+  const keyBound = keyBudget !== null && keyBudget < preflightResult.balance;
   // Billing deducts model usage partially (to 0), so output past the wallet
   // was free. Bound it to what the balance pays after the worst-case input.
   const outputCap = computeOutputCap({
     model,
     modelCost: estimatedCost,
-    remainingCredits: preflightResult.balance,
+    remainingCredits: keyBound ? keyBudget : preflightResult.balance,
     inputTokens: input.estimatedInputTokens,
   });
+  if (
+    outputCap.kind === "unaffordable" &&
+    keyBound &&
+    keyResolution?.status === "ok"
+  ) {
+    return {
+      ok: false,
+      error: keySpendLimitError(keyResolution.key, input.request, locale, t),
+    };
+  }
   if (outputCap.kind === "unaffordable") {
     return {
       ok: false,
@@ -339,6 +362,7 @@ export async function prepareV1Call(
         const take = takeOpenUncensoredUsage;
         takeOpenUncensoredUsage = undefined;
         return bill({
+          request: input.request,
           user: payer,
           model,
           usage,
@@ -460,6 +484,7 @@ export function v1CallDeliveredOutput(
 }
 
 async function bill(params: {
+  request: Request | undefined;
   requestStartedAt: number;
   user: JwtPrivatePayloadType;
   model: ChatModelOption;
@@ -550,6 +575,8 @@ async function bill(params: {
         cost,
       },
     );
+  } else {
+    await recordRequestKeySpend(params.request, cost, logger);
   }
   return {
     inputTokens,

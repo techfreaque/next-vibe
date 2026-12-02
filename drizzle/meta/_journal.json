@@ -1612,6 +1612,13 @@
       "when": 1796192605740,
       "tag": "20261202062325_drop_legacy_credits_pool_balance",
       "breakpoints": true
+    },
+    {
+      "idx": 230,
+      "version": "7",
+      "when": 1796202325099,
+      "tag": "20261202090525_api_key_spend_caps",
+      "breakpoints": true
     }
   ]
 }

@@ -57,6 +57,26 @@ export const translations: typeof enTranslations = {
     uncensoredHint:
       "Mám aspoň 18 rokov a beriem na vedomie, že modely bez cenzúry môžu vytvárať urážlivý, nepravdivý, nebezpečný, nezákonný alebo škodlivý obsah. Zodpovedám za jeho použitie. Bez potvrdenia vrátia ID modelov bez cenzúry HTTP 403.",
     uncensoredFailed: "Uloženie zlyhalo. Skús znova.",
+    spendCapped: "Tento mesiac: {{spent}} z {{limit}} kreditov",
+    spendUncapped: "Tento mesiac: {{spent}} kreditov · bez limitu",
+    spendTotal: "{{total}} kreditov od vytvorenia",
+    spendResets: "Vynuluje sa {{date}}",
+    spendCapReached: "Limit dosiahnutý. Volania vracajú HTTP 402 do {{date}}.",
+    limitSet: "Nastaviť limit",
+    limitEdit: "Zmeniť limit",
+    limitLabel: "Mesačný limit v kreditoch",
+    limitPlaceholder: "Bez limitu",
+    limitSave: "Uložiť",
+    limitSaving: "Ukladá sa…",
+    limitRemove: "Zrušiť limit",
+    limitFailed: "Limit sa nepodarilo uložiť. Skús to znova.",
+    limitHint:
+      "Na limite sa volania zastavia s HTTP 402. Počítadlo sa nuluje 1. dňa každého mesiaca (UTC). Tvoj zostatok zostáva pevnou hranicou.",
+    limitMoney: "{{money}} v cene balíka",
+    limitNamed: "Limit výdavkov pre {{name}}",
+    createLimitLabel: "Mesačný limit (voliteľné)",
+    capNote:
+      "Daj každej aplikácii vlastný kľúč s mesačným limitom. Zacyklený skript sa zastaví na limite, nie až pri prázdnom zostatku.",
     billingNote:
       "Bez pevného limitu požiadaviek. Platíš za každé volanie zo svojich kreditov, s veľkorysou ochranou proti zneužitiu. Ak nemáš kredity, API vráti HTTP 402. Streamovanie funguje vo všetkých koncových bodoch.",
   },
@@ -111,6 +131,7 @@ export const translations: typeof enTranslations = {
       baseUrl: "Základná adresa URL",
       isPaid: "Platený plán",
       keys: "Kľúče",
+      spendResetsAt: "Nulovanie limitov výdavkov",
     },
     success: {
       title: "Kľúče API načítané",
@@ -127,6 +148,9 @@ export const translations: typeof enTranslations = {
     form: {
       name: "Názov kľúča",
       namePlaceholder: "Na čo budeš kľúč používať?",
+      monthlySpendLimit: "Mesačný limit výdavkov (kredity)",
+      monthlySpendLimitDescription:
+        "Voliteľné. Keď kľúč v aktuálnom mesiaci (UTC) minie túto sumu, volania vracajú HTTP 402. Prázdne pole znamená bez limitu.",
     },
     response: {
       key: "Kľúč API (zobrazí sa iba raz)",
@@ -162,6 +186,36 @@ export const translations: typeof enTranslations = {
     errors: {
       notFound: {
         detail: "Na tvojom účte sa nenašiel aktívny kľúč s týmto ID.",
+      },
+    },
+  },
+
+  limit: {
+    title: "Limit výdavkov API kľúča",
+    titleShort: "Limit výdavkov",
+    description:
+      "Nastav alebo zruš mesačný limit výdavkov kľúča v kreditoch. Na limite volania vracajú HTTP 402 do 1. dňa nasledujúceho mesiaca (UTC).",
+    tag: "API",
+    form: {
+      id: "ID kľúča",
+      idDescription: "Kľúč, ktorý dostane limit",
+      monthlySpendLimit: "Mesačný limit (kredity)",
+      monthlySpendLimitDescription:
+        "Kredity za mesiac (UTC). Pošli null na zrušenie limitu.",
+    },
+    response: {
+      message: "Výsledok",
+      set: "Limit výdavkov uložený.",
+      cleared:
+        "Limit výdavkov zrušený. Kľúč môže míňať až do výšky tvojho zostatku.",
+    },
+    success: {
+      title: "Limit výdavkov uložený",
+      description: "Mesačný limit kľúča je aktualizovaný",
+    },
+    errors: {
+      notFound: {
+        detail: "V tvojom účte nie je aktívny kľúč s týmto ID.",
       },
     },
   },

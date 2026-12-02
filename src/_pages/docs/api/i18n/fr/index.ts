@@ -243,6 +243,8 @@ export const translations: typeof enTranslations = {
       real: "Si le fournisseur communique le coût de l’appel, nous y ajoutons notre marge. Sinon, les tarifs par token s’appliquent. Le montant final arrondi figure dans usage.credits_charged.",
       media:
         "Les appels média se facturent de la même façon : le coût réel du fournisseur plus notre marge quand il le communique, sinon le prix listé du modèle. Images à l'unité, voix au caractère, transcription à la seconde d'audio, vidéo une fois le clip prêt, musique au clip.",
+      keyCap:
+        "Donnez à chaque clé un plafond de dépense mensuel sur la page des clés API. Au plafond, la clé répond HTTP 402 `key_spend_limit_reached` jusqu'au 1er du mois suivant (UTC). Le plafond borne aussi la longueur de la sortie : une longue réponse ne le dépasse pas de beaucoup. Vos autres clés continuent de fonctionner.",
       topup:
         "Plus de crédits ? Rechargez avec un pack, renouvelez ou passez à une formule supérieure. L'appel suivant fonctionne immédiatement.",
     },
@@ -267,6 +269,8 @@ export const translations: typeof enTranslations = {
       paid: "Aucun achat sur le compte pour l'instant. N'importe quelle formule débloque l'accès.",
       credits: "Solde insuffisant pour cet appel. Rechargez.",
       cap: "Le solde payant est vide et le plafond quotidien de crédits gratuits est atteint. Rechargez.",
+      keyCap:
+        "Cette clé a épuisé son plafond mensuel. Relevez-le sur la page des clés API ou attendez le 1er (UTC).",
       notFound: "Le modèle n'existe pas ou ne vous est pas accessible.",
       invalid:
         "Requête invalide : paramètre non pris en charge, `tool_choice` incorrect, URL d'image invalide.",

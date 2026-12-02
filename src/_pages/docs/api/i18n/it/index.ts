@@ -246,6 +246,8 @@ export const translations: typeof enTranslations = {
       real: "Se il fornitore comunica il costo, applichiamo il nostro margine a quell’importo. Altrimenti valgono le tariffe per token applicabili. L’addebito finale arrotondato è indicato in usage.credits_charged.",
       media:
         "Media chiama fattura allo stesso modo: il costo reale del fornitore più il nostro markup dove il fornitore lo riferisce, il prezzo per modello indicato altrimenti. Immagini fattura per immagine, discorso per carattere, trascrizione al secondo di audio, video quando la clip è pronta, musica per clip.",
+      keyCap:
+        "Assegna a ogni chiave un tetto di spesa mensile nella pagina delle chiavi API. Al tetto la chiave risponde HTTP 402 `key_spend_limit_reached` fino al 1° del mese successivo (UTC). Il tetto limita anche la lunghezza dell'output, così una risposta lunga non lo supera di molto. Le altre chiavi continuano a funzionare.",
       topup:
         "Hai finito i crediti? Ricarica con un pacchetto, rinnova l’abbonamento o passa a un piano superiore. Puoi fare subito un’altra chiamata.",
     },
@@ -270,6 +272,8 @@ export const translations: typeof enTranslations = {
       paid: "Nessun acquisto sul conto ancora. Qualsiasi piano lo sblocca.",
       credits: "Saldo insufficiente per questa chiamata. Ricarica i crediti.",
       cap: "Hai esaurito i crediti a pagamento e raggiunto il limite giornaliero di crediti gratuiti. Ricarica i crediti.",
+      keyCap:
+        "Questa chiave ha esaurito il tetto mensile. Alzalo nella pagina delle chiavi API o aspetta il 1° (UTC).",
       notFound: "Il modello non esiste o non è disponibile per voi.",
       invalid:
         "Bad richiesta: parametro non supportato, cattivo `tool_choice`, cattiva immagine URL.",

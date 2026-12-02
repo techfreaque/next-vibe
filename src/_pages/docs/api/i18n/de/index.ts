@@ -243,6 +243,8 @@ export const translations: typeof enTranslations = {
       real: "Meldet der Anbieter Kosten, berechnen wir diese zuzüglich Aufschlag. Sonst gelten die jeweiligen Tokentarife. Den gerundeten Endbetrag enthält usage.credits_charged.",
       media:
         "Medienaufrufe rechnen genauso ab: echte Anbieterkosten plus unser Aufschlag, wo der Anbieter sie meldet, sonst der gelistete Modellpreis. Bilder pro Bild, Sprachausgabe pro Zeichen, Transkription pro Audiosekunde, Video sobald der Clip fertig ist, Musik pro Clip.",
+      keyCap:
+        "Gib jedem Schlüssel auf der Seite API-Schlüssel ein monatliches Ausgabenlimit. Am Limit antwortet der Schlüssel mit HTTP 402 `key_spend_limit_reached` bis zum 1. des Folgemonats (UTC). Das Limit begrenzt auch die Ausgabelänge, damit eine lange Antwort es nicht weit überschreitet. Deine anderen Schlüssel laufen weiter.",
       topup:
         "Credits leer? Leg ein Paket nach, verlängere oder erweitere deinen Tarif. Der nächste Aufruf läuft sofort.",
     },
@@ -267,6 +269,8 @@ export const translations: typeof enTranslations = {
       paid: "Auf dem Konto gibt es noch keinen Kauf. Jeder Tarif schaltet die API frei.",
       credits: "Guthaben reicht für diesen Aufruf nicht. Auffüllen.",
       cap: "Bezahltes Guthaben leer und Tageslimit für Gratis-Credits erreicht. Auffüllen.",
+      keyCap:
+        "Dieser Schlüssel hat sein Monatslimit verbraucht. Erhöhe das Limit auf der Seite API-Schlüssel oder warte bis zum 1. (UTC).",
       notFound:
         "Das Modell existiert nicht oder steht dir nicht zur Verfügung.",
       invalid:

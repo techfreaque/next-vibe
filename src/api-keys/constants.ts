@@ -34,6 +34,12 @@ export const API_KEY_CONCURRENCY_RETRY_AFTER_SECONDS = 5;
 /** Fallback Retry-After (seconds) when an upstream provider 429 omits the header. */
 export const API_KEY_UPSTREAM_RATE_LIMIT_RETRY_AFTER_SECONDS = 5;
 
+/** Smallest monthly spend cap a key can have, in credits. */
+export const API_KEY_SPEND_LIMIT_MIN = 1;
+
+/** Largest monthly spend cap a key can have, in credits. */
+export const API_KEY_SPEND_LIMIT_MAX = 10_000_000;
+
 /** Max active keys per user. */
 export const API_KEY_MAX_ACTIVE = 20;
 

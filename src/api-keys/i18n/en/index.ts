@@ -54,6 +54,26 @@ export const translations = {
     uncensoredHint:
       "I am 18+ and accept that uncensored models can produce offensive, false, dangerous, illegal or malicious content. I am responsible for how I use it. Without this, uncensored model ids return HTTP 403.",
     uncensoredFailed: "Couldn't save. Try again.",
+    spendCapped: "This month: {{spent}} of {{limit}} credits",
+    spendUncapped: "This month: {{spent}} credits · no cap",
+    spendTotal: "{{total}} credits since created",
+    spendResets: "Resets {{date}}",
+    spendCapReached: "Cap reached. Calls return HTTP 402 until {{date}}.",
+    limitSet: "Set cap",
+    limitEdit: "Edit cap",
+    limitLabel: "Monthly cap in credits",
+    limitPlaceholder: "No cap",
+    limitSave: "Save",
+    limitSaving: "Saving…",
+    limitRemove: "Remove cap",
+    limitFailed: "Couldn't save the cap. Try again.",
+    limitHint:
+      "At the cap, calls stop with HTTP 402. Counts reset on the 1st of each month (UTC). Your balance stays the hard limit.",
+    limitMoney: "{{money}} at pack price",
+    limitNamed: "Spend cap for {{name}}",
+    createLimitLabel: "Monthly cap (optional)",
+    capNote:
+      "Give every app its own key and a monthly cap. A runaway loop stops at the cap, not at your balance.",
     billingNote:
       "No fixed rate limit. Usage is billed per request from your credits, with generous abuse protection. Out of credits returns HTTP 402. Streaming works on every endpoint.",
   },
@@ -108,6 +128,7 @@ export const translations = {
       baseUrl: "Base URL",
       isPaid: "Paid plan",
       keys: "Keys",
+      spendResetsAt: "Spend caps reset",
     },
     success: {
       title: "API keys loaded",
@@ -124,6 +145,9 @@ export const translations = {
     form: {
       name: "Key name",
       namePlaceholder: "What is this key for?",
+      monthlySpendLimit: "Monthly spend cap (credits)",
+      monthlySpendLimitDescription:
+        "Optional. Calls stop with HTTP 402 once the key spends this much in the current UTC month. Empty means no cap.",
     },
     response: {
       key: "API key (shown once)",
@@ -152,6 +176,35 @@ export const translations = {
     success: {
       title: "Key revoked",
       description: "The API key can no longer be used",
+    },
+    errors: {
+      notFound: {
+        detail: "No active key with that ID on your account.",
+      },
+    },
+  },
+
+  limit: {
+    title: "Set API key spend cap",
+    titleShort: "Spend cap",
+    description:
+      "Set or remove a key's monthly spend cap in credits. At the cap, calls return HTTP 402 until the 1st of next month (UTC).",
+    tag: "API",
+    form: {
+      id: "Key ID",
+      idDescription: "The key to cap",
+      monthlySpendLimit: "Monthly cap (credits)",
+      monthlySpendLimitDescription:
+        "Credits per UTC month. Send null to remove the cap.",
+    },
+    response: {
+      message: "Result",
+      set: "Spend cap saved.",
+      cleared: "Spend cap removed. The key can spend up to your balance.",
+    },
+    success: {
+      title: "Spend cap saved",
+      description: "The key's monthly cap is updated",
     },
     errors: {
       notFound: {

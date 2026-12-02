@@ -7,6 +7,7 @@
 import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
@@ -19,6 +20,7 @@ import {
   ApiKeyAuth,
   type ApiKeyResolution,
 } from "@/api-keys/auth";
+import { API_KEYS_PAGE_PATH } from "@/api-keys/constants";
 import type { UserApiKey } from "@/api-keys/db";
 import { apiKeysEnv } from "@/api-keys/env";
 import {
@@ -28,6 +30,12 @@ import {
 } from "@/api-keys/keys";
 import { isPaidUser } from "@/api-keys/paid";
 import { buildPublicOrigin } from "@/api-keys/repository";
+import {
+  isKeyBudgetExhausted,
+  spendPeriodResetsAt,
+  spentThisPeriod,
+} from "@/api-keys/spend";
+import { formatCreditAmount } from "@/products/credit-money";
 
 import type { V1T } from "../i18n";
 import { type V1Error, v1Error } from "./errors";
@@ -42,6 +50,11 @@ export interface GateOptions {
    * local-only calls such as token counting that clients fire constantly).
    */
   consumeRateLimit?: boolean;
+  /**
+   * false = the call never bills (model list), so a key that reached its
+   * monthly spend cap may still make it. Default true.
+   */
+  chargeable?: boolean;
 }
 
 export async function gateApiKeyRequest(
@@ -117,6 +130,17 @@ export async function gateApiKeyRequest(
   if (options.consumeRateLimit === false) {
     return { ok: true, user, key };
   }
+  if (options.chargeable !== false && isKeyBudgetExhausted(key)) {
+    logger.info("API key monthly spend cap reached", {
+      keyId: key.id,
+      limit: key.monthlySpendLimit,
+      spent: spentThisPeriod(key),
+    });
+    return {
+      ok: false,
+      error: keySpendLimitError(key, request, locale, t),
+    };
+  }
   const burstLimit = effectiveBurstLimit(key.rateLimitPerMinute);
   const limit = consumeRateLimit(key.id, burstLimit);
   if (!limit.allowed) {
@@ -135,6 +159,33 @@ export async function gateApiKeyRequest(
     };
   }
   return { ok: true, user, key };
+}
+
+/**
+ * 402 for a key whose monthly spend cap is used up: what it spent, when it
+ * resets (first of next month, UTC) and where to raise the cap.
+ */
+export function keySpendLimitError(
+  key: Pick<UserApiKey, "monthlySpendLimit" | "spendPeriod" | "spendInPeriod">,
+  request: Request | undefined,
+  locale: CountryLanguage,
+  t: V1T,
+  now: Date = new Date(),
+): V1Error {
+  return v1Error(
+    402,
+    t("openai.keySpendLimitReached", {
+      limit: formatCreditAmount(key.monthlySpendLimit ?? 0, locale),
+      spent: formatCreditAmount(spentThisPeriod(key, now), locale),
+      resetsAt: new Intl.DateTimeFormat(toIntlLocale(locale), {
+        dateStyle: "medium",
+        timeZone: "UTC",
+      }).format(spendPeriodResetsAt(now)),
+      url: `${buildPublicOrigin(request)}/${locale}/${API_KEYS_PAGE_PATH}`,
+    }),
+    "insufficient_quota",
+    "key_spend_limit_reached",
+  );
 }
 
 export type StreamSlotGateResult =

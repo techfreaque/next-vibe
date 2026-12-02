@@ -148,6 +148,7 @@ const ERROR_ROWS = [
   [402, "paid_plan_required", "paid"],
   [402, "insufficient_credits", "credits"],
   [402, "free_tier_cap_reached", "cap"],
+  [402, "key_spend_limit_reached", "keyCap"],
   [404, "model_not_found", "notFound"],
   [
     400,
@@ -1135,6 +1136,7 @@ export function TanstackPage({
                   t("billing.points.preflight"),
                   t("billing.points.real"),
                   t("billing.points.media"),
+                  t("billing.points.keyCap"),
                   t("billing.points.topup"),
                 ]}
               />
