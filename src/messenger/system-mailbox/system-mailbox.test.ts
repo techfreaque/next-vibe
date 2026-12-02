@@ -140,13 +140,19 @@ describe("composeMessage", () => {
 });
 
 interface Calls {
+  platform?: string[];
   sent: string[];
   appended: number;
   recorded: number;
 }
 
 function makeDeps(
-  state: { sentLastHour: number; appendFails?: boolean; smtpFails?: boolean },
+  state: {
+    sentLastHour: number;
+    appendFails?: boolean;
+    smtpFails?: boolean;
+    production?: boolean;
+  },
   calls: Calls,
 ): SystemMailboxDeps {
   return {
@@ -174,6 +180,11 @@ function makeDeps(
     listInbox: () => Promise.resolve([]),
     readMessage: () => Promise.resolve(null),
     now: () => new Date("2026-11-07T10:00:00Z"),
+    isProduction: () => state.production === true,
+    sendPlatform: (mail) => {
+      calls.platform?.push(mail.to);
+      return Promise.resolve({ ok: true, detail: "sent", messageId: "<p@x>" });
+    },
   };
 }
 
@@ -191,6 +202,19 @@ describe("SystemMailboxRepository.send", () => {
       expect(result.data.sentLastHour).toBe(1);
     }
     expect(calls).toEqual({ sent: ["founder@example.com"], appended: 1, recorded: 1 });
+  });
+
+  it("on production sends only through the platform mailer (hi@), never the THEA_MAIL SMTP", async () => {
+    const calls: Calls = { platform: [], sent: [], appended: 0, recorded: 0 };
+    SystemMailboxRepository.deps = makeDeps({ sentLastHour: 0, production: true }, calls);
+    const result = await SystemMailboxRepository.send(input, undefined, logger, t);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.from).toBe("hi@unbottled.ai");
+    }
+    expect(calls.platform).toEqual(["founder@example.com"]);
+    expect(calls.sent).toEqual([]);
+    expect(calls.appended).toBe(0);
   });
 
   it("blocks at the hourly limit and sends nothing", async () => {

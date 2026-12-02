@@ -10,6 +10,7 @@
 import "server-only";
 
 import { and, eq, gte, sql } from "drizzle-orm";
+import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import {
   ErrorResponseTypes,
@@ -52,6 +53,11 @@ import { systemMailboxEnv } from "./env";
 import type { SystemMailboxT } from "./i18n";
 import type { InboxMessageFull, InboxMessageSummary } from "./imap-ops";
 import { appendToSent, listInbox, readInboxMessage } from "./imap-ops";
+import {
+  isProductionMailer,
+  PLATFORM_SENDER,
+  sendViaPlatformMailer,
+} from "./platform-send";
 
 const HOUR_MS = 3600000;
 export const MAX_INBOX_LIMIT = 50;
@@ -84,6 +90,12 @@ export interface SystemMailboxDeps {
     uid: number,
   ) => Promise<InboxMessageFull | null>;
   now: () => Date;
+  /** Production: all sends go through the platform mailer (hi@), not THEA_MAIL_*. */
+  isProduction: () => boolean;
+  sendPlatform: (
+    input: { to: string; subject: string; text: string },
+    logger: EndpointLogger,
+  ) => Promise<{ ok: boolean; detail: string; messageId?: string | undefined }>;
 }
 
 /**
@@ -201,6 +213,9 @@ export const defaultSystemMailboxDeps: SystemMailboxDeps = {
   listInbox: (config, options) => listInbox(config.imap, options),
   readMessage: (config, uid) => readInboxMessage(config.imap, uid),
   now: () => new Date(),
+  isProduction: isProductionMailer,
+  sendPlatform: (input, logger) =>
+    sendViaPlatformMailer(input, logger, defaultLocale),
 };
 
 export interface SystemMailboxSendInput {
@@ -268,6 +283,31 @@ export class SystemMailboxRepository {
         return fail({
           message: t("errors.invalidRecipient"),
           errorType: ErrorResponseTypes.VALIDATION_ERROR,
+        });
+      }
+
+      // Production never sends through the THEA_MAIL_* mailbox: the platform
+      // SYSTEM account (hi@) is the only prod sender.
+      if (deps.isProduction()) {
+        const sent = await deps.sendPlatform(
+          { to: input.to, subject: input.subject, text: input.text },
+          logger,
+        );
+        if (!sent.ok) {
+          logger.error("Platform mailer send failed", { detail: sent.detail });
+          return fail({
+            message: t("errors.smtpFailed", { error: sent.detail }),
+            errorType: ErrorResponseTypes.EMAIL_ERROR,
+          });
+        }
+        return success({
+          messageId: sent.messageId ?? "",
+          from: PLATFORM_SENDER,
+          toAddress: input.to,
+          storedInSent: false,
+          sentFolder: null,
+          sentLastHour: 0,
+          rateLimitPerHour: 0,
         });
       }
 

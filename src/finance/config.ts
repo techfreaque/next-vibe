@@ -51,11 +51,12 @@ export const FINANCE_CONFIG = {
   creditValueUsd: 0.01,
 
   /**
-   * Finance alerts go to the shared ops inbox AND the Thea mailbox
-   * (THEA_MAIL_ADDRESS) - never the personal founder address in
-   * THEA_MAIL_REPORT_TO (that stays the daily status report's recipient).
+   * Finance alerts go to the shared ops inbox AND the Thea inbox - never the
+   * personal founder address in THEA_MAIL_REPORT_TO (that stays the daily
+   * status report's recipient). They are SENT by the platform SYSTEM mailer
+   * from hi@unbottled.ai, never through the THEA_MAIL_* ops mailbox.
    */
-  alertInbox: "hi@unbottled.ai",
+  alertRecipients: ["hi@unbottled.ai", "thea@unbottled.ai"] as readonly string[],
 
   /** Native-credit balances reach critical at half the warning threshold. */
   creditLowBalanceCriticalFraction: 0.5,

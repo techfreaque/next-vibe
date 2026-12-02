@@ -2330,6 +2330,16 @@ describe("finance ingest (mocked externals)", () => {
     }
   });
 
+  // Regression 2026-12-02: alerts were sent over the THEA_MAIL_* SMTP login and
+  // arrived From thea@. Recipients are fixed (hi@ + thea@) and the sender is the
+  // platform SYSTEM mailer, independent of any THEA_MAIL_* env.
+  it("alert recipients are the fixed ops inboxes, not THEA_MAIL_* env", () => {
+    expect([...FINANCE_CONFIG.alertRecipients]).toEqual([
+      "hi@unbottled.ai",
+      "thea@unbottled.ai",
+    ]);
+  });
+
   // Regression 2026-11-18: Atlas dev + Hermes ran the finance crons on Stripe
   // TEST data (8 test subscriptions cancelled on 11-17) and mailed
   // "[finance] WARNING: Cancellation spike" to the ops inboxes as if from prod.

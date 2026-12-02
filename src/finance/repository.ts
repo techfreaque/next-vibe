@@ -40,9 +40,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { creditTransactions, creditWallets } from "@/credits/db";
 import { CreditTransactionType } from "@/credits/enum";
 import { notSignupCarryover } from "@/credits/usage-filter";
-import { systemMailboxEnv } from "@/messenger/system-mailbox/env";
-import { scopedTranslation as mailScopedTranslation } from "@/messenger/system-mailbox/i18n";
-import { SystemMailboxRepository } from "@/messenger/system-mailbox/repository";
+import { sendViaPlatformMailer } from "@/messenger/system-mailbox/platform-send";
 import { PaymentProvider } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
 import { agentEnv } from "@/vibe/agent/env";
@@ -159,7 +157,7 @@ export interface FinanceDeps {
   /** Our own usage log, for estimating and reconciling provider spend. */
   usageLedger: UsageLedgerPort;
   /**
-   * Finance-alert recipients (ops inbox + Thea mailbox); empty when none
+   * Finance-alert recipients (ops inbox + Thea inbox); empty when none
    * resolve or on a non-production instance (Atlas/Hermes test data).
    */
   recipients(): string[];
@@ -347,7 +345,7 @@ export const defaultFinanceDeps: FinanceDeps = {
     },
   },
   recipients() {
-    // Ops inbox + the Thea mailbox, deduped. Deliberately NOT
+    // Ops inbox + the Thea inbox, deduped. Deliberately NOT
     // THEA_MAIL_REPORT_TO: that is the founder's personal address for the daily
     // status report, and finance alerts must not land there.
     // Off production (Atlas dev, Hermes) the data is Stripe test mode: never
@@ -355,18 +353,16 @@ export const defaultFinanceDeps: FinanceDeps = {
     if (!isFinanceProductionInstance) {
       return [];
     }
-    const list = [
-      FINANCE_CONFIG.alertInbox,
-      nonEmpty(systemMailboxEnv.THEA_MAIL_ADDRESS),
-    ].filter((v): v is string => v !== undefined && v.trim() !== "");
-    return [...new Set(list.map((v) => v.trim()))];
+    return [...new Set(FINANCE_CONFIG.alertRecipients.map((v) => v.trim()))];
   },
   async sendMail(input, userId, logger, locale) {
-    const { t } = mailScopedTranslation.scopedT(locale);
-    const result = await SystemMailboxRepository.send(input, userId, logger, t);
-    return result.success
-      ? { ok: true, detail: "sent" }
-      : { ok: false, detail: result.message };
+    // Platform SYSTEM mailer (hi@). Never the THEA_MAIL_* ops mailbox.
+    logger.debug("[Finance] alert mail via platform mailer", {
+      to: input.to,
+      userId,
+    });
+    const result = await sendViaPlatformMailer(input, logger, locale);
+    return { ok: result.ok, detail: result.detail };
   },
 };
 
@@ -1920,7 +1916,7 @@ export class FinanceRepository {
     const recipients = deps.isProduction ? deps.recipients() : [];
     if (recipients.length === 0) {
       delivery = deps.isProduction
-        ? "skipped: no recipient (set THEA_MAIL_ADDRESS)"
+        ? "skipped: no recipient (alertRecipients is empty)"
         : "skipped: no recipient (non-production instance)";
     } else {
       const subject = `[finance] ${c.severity === AlertSeverity.CRITICAL ? "CRITICAL" : "WARNING"}: ${c.message.slice(0, 120)}`;
