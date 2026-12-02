@@ -72,6 +72,7 @@ import {
   refusalGuardRetryAfter,
 } from "./refusal-guard";
 import {
+  type ErrorResponseType,
   ErrorResponseTypes,
   fail,
   fileResponseSecurityHeaders,
@@ -191,6 +192,24 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
     let traceStage = "csrf";
     let responseStatus: number | null = null;
     let expectedRefusal = false;
+    const respondWithError = (
+      error: ErrorResponseType,
+      refusalAlreadyReported = false,
+    ): NextResponse<ErrorResponseType> => {
+      const response = wrapErrorResponse(
+        error,
+        logger,
+        locale,
+        endpoint,
+        request,
+        refusalAlreadyReported,
+      );
+      if (response.status >= 500) {
+        response.headers.set(REQUEST_ID_HEADER_NAME, requestId);
+      }
+      responseStatus = response.status;
+      return response;
+    };
 
     // Counted until the handler returns: the deploy drain waits for these
     // (a recreate mid image-generation POST used to answer a bare 502).
@@ -317,7 +336,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           });
         }
         const { t: sharedT } = sharedScopedTranslation.scopedT(locale);
-        const csrfResponse = wrapErrorResponse(
+        const csrfResponse = respondWithError(
           // `errorTypes.forbidden` is the generic ErrorResponseTypes label and
           // renders param-free, so the CSRF reason gets its own key.
           fail({
@@ -326,17 +345,12 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
             }),
             errorType: ErrorResponseTypes.FORBIDDEN,
           }),
-          logger,
-          locale,
-          endpoint,
-          request,
           true,
         );
         // Machine-readable marker: callApi re-reads the cookie and retries
         // once (a parallel response re-stamped the token between its cookie
         // read and the send).
         csrfResponse.headers.set(CSRF_REJECTED_HEADER_NAME, csrfCheck.reason);
-        responseStatus = csrfResponse.status;
         return csrfResponse;
       }
       if (csrfCheck.fetchMetadataFallback) {
@@ -389,7 +403,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           fetchMode: request.headers.get("sec-fetch-mode"),
         });
         const { t: sharedT } = sharedScopedTranslation.scopedT(locale);
-        const response = wrapErrorResponse(
+        return respondWithError(
           fail({
             message: sharedT(
               endpointPath === "vibe/agent/ai-stream/stream"
@@ -402,14 +416,8 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
             ),
             errorType: ErrorResponseTypes.INVALID_PAYLOAD_ERROR,
           }),
-          logger,
-          locale,
-          endpoint,
-          request,
           true,
         );
-        responseStatus = response.status;
-        return response;
       }
 
       // Extract raw request data WITHOUT validation
@@ -433,19 +441,13 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
             );
       if (requestData === MALFORMED_REQUEST_BODY) {
         const { t } = sharedScopedTranslation.scopedT(locale);
-        const response = wrapErrorResponse(
+        return respondWithError(
           fail({
             message: t("errorTypes.bad_request"),
             errorType: ErrorResponseTypes.BAD_REQUEST,
           }),
-          logger,
-          locale,
-          endpoint,
-          request,
           true,
         );
-        responseStatus = response.status;
-        return response;
       }
       const requestSchema = endpoint.requestSchema;
       const authorityKeys =
@@ -470,19 +472,13 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           ip: httpCallerForLogger(logger)?.ip ?? null,
         });
         const { t } = sharedScopedTranslation.scopedT(locale);
-        const response = wrapErrorResponse(
+        return respondWithError(
           fail({
             message: t("errorTypes.validation_error"),
             errorType: ErrorResponseTypes.VALIDATION_ERROR,
           }),
-          logger,
-          locale,
-          endpoint,
-          request,
           true,
         );
-        responseStatus = response.status;
-        return response;
       }
 
       // Call shared generic handler (does auth, permissions, validation, business logic, email, SMS)
@@ -578,15 +574,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           await resolveHttpRefusalIdentity(logger, locale);
         }
         expectedRefusal = result.expected === true;
-        const response = wrapErrorResponse(
-          result,
-          logger,
-          locale,
-          endpoint,
-          request,
-        );
-        responseStatus = response.status;
-        return response;
+        return respondWithError(result);
       }
 
       // Wrap validated success result in NextResponse
@@ -606,21 +594,13 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
         logger.debug("ErrorResponseError caught", {
           errorType: error.errorResponse.errorType,
         });
-        const response = wrapErrorResponse(
-          error.errorResponse,
-          logger,
-          locale,
-          endpoint,
-          request,
-        );
-        responseStatus = response.status;
-        return response;
+        return respondWithError(error.errorResponse);
       }
 
       // Handle unexpected errors
       logger.error("Unexpected error in Next.js handler", parseError(error));
       const { t: sharedT } = sharedScopedTranslation.scopedT(locale);
-      const response = wrapErrorResponse(
+      return respondWithError(
         // `errorTypes.internal_error` is the generic ErrorResponseTypes label
         // and renders param-free, so the thrown detail gets its own key.
         fail({
@@ -629,13 +609,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
           }),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         }),
-        logger,
-        locale,
-        endpoint,
-        request,
       );
-      responseStatus = response.status;
-      return response;
     } finally {
       endInFlight();
       if (
