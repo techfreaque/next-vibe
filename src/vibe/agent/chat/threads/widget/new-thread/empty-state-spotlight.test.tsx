@@ -147,19 +147,30 @@ describe("new-chat spotlight", () => {
     expect(markup).toContain("Pick any model and make it yours.");
   });
 
-  it("lists the user's own mode for this companion", () => {
+  it("shows exactly the user's own variants for the skill", () => {
     favoritesStub = [
       {
         id: "fav-mine",
         skillId: "thea",
-        position: 0,
+        position: 1,
         customVariantName: "My Thea",
+        modelId: null,
+      },
+      {
+        id: "fav-two",
+        skillId: "thea",
+        position: 0,
+        customVariantName: "Zed Mode",
         modelId: null,
       },
     ];
     try {
       const markup = renderSpotlight("thea");
       expect(markup).toContain("My Thea");
+      expect(markup).toContain("Zed Mode");
+      expect(markup.indexOf("Zed Mode")).toBeLessThan(
+        markup.indexOf("My Thea"),
+      );
       expect(markup).toContain("Your own mode, built on");
     } finally {
       favoritesStub = [];

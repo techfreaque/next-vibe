@@ -65,6 +65,7 @@ import { NO_SKILL_ID } from "../../../../skills/constants";
 import { ModelSelectionType } from "../../../../skills/enum";
 import type { FavoriteCard } from "../../../../skills/favorites/definition";
 import { useChatFavorites } from "../../../../skills/favorites/hooks/hooks";
+import { resolveUserSkillVariants } from "../../../../skills/favorites/user-skill-variants";
 import {
   scopedTranslation as skillsScopedTranslation,
   type SkillsT,
@@ -295,65 +296,89 @@ function buildModes(params: {
 }
 
 /**
- * The user's own modes for this skill: favorites that run a model of their
- * own (or carry their own name) instead of a stock variant's pick. Added with
- * the "Add a mode" tile or the selector's "Add variant".
+ * The modes the user really has for this skill, from the shared resolver
+ * (their favorites in their order and names; the skill's default variants
+ * only when they hold none yet).
  */
-function buildPersonalModes(params: {
+function buildUserModes(params: {
   skill: Skill;
   favorites: readonly FavoriteCard[];
   activeFavoriteId: string | null;
+  activeVariantId: string | null;
   t: ThreadsT;
   tSkills: SkillsT;
   user: ReturnType<typeof useWidgetUser>;
   availability: ReturnType<typeof useProviderAvailability>;
 }): ModeView[] {
-  const { skill, favorites, activeFavoriteId, t, tSkills, user, availability } =
-    params;
-  const modes: ModeView[] = [];
-  for (const favorite of favorites.toSorted(
-    (a, b) => a.position - b.position,
-  )) {
-    const { skillId: baseId, variantId } = parseSkillId(favorite.skillId);
-    if (baseId !== skill.id) {
-      continue;
-    }
-    const variant =
-      (variantId ? skill.variants.find((v) => v.id === variantId) : null) ??
-      skill.variants.find((v) => v.isDefault) ??
-      skill.variants[0];
-    if (!variant) {
-      continue;
-    }
+  const {
+    skill,
+    favorites,
+    activeFavoriteId,
+    activeVariantId,
+    t,
+    tSkills,
+    user,
+    availability,
+  } = params;
+  const entries = resolveUserSkillVariants({
+    skillId: skill.id,
+    variants: skill.variants,
+    favorites,
+  });
+  if (entries.every((e) => e.favorite === null)) {
+    return buildModes({
+      skill,
+      activeVariantId,
+      t,
+      tSkills,
+      user,
+      availability,
+    });
+  }
+  const defaultId =
+    skill.variants.find((v) => v.isDefault)?.id ?? skill.variants[0]?.id;
+  const modes: ModeView[] = entries.map(({ favorite, variant, customName }) => {
     const stockModel = resolveVariantModel(variant, user, availability);
-    const customName = favorite.customVariantName ?? null;
-    const ownModel =
-      favorite.modelId !== null &&
-      favorite.modelId !== undefined &&
-      favorite.modelId !== stockModel?.id;
-    if (!customName && !ownModel) {
-      continue;
-    }
-    const model = favorite.modelId ? getChatModelById(favorite.modelId) : null;
-    const use: Use = (model ? USE_BY_MODEL[model.id] : undefined) ?? "general";
-    const baseName = tSkills(variant.variantName);
-    modes.push({
-      variantId: `favorite:${favorite.id}`,
-      composite: favorite.skillId,
-      name: customName ?? model?.name ?? baseName,
+    const model = favorite?.modelId
+      ? getChatModelById(favorite.modelId)
+      : stockModel;
+    const ownMode =
+      favorite !== null &&
+      (customName !== null || (model !== null && model.id !== stockModel?.id));
+    const isDefault = variant.id === defaultId && !ownMode;
+    const known = model ? USE_BY_MODEL[model.id] : undefined;
+    const use: Use = known ?? (isDefault ? "everyday" : "general");
+    return {
+      variantId: favorite ? `favorite:${favorite.id}` : variant.id,
+      composite: favorite?.skillId ?? formatSkillId(skill.id, variant.id),
+      name: customName ?? favorite?.variantName ?? tSkills(variant.variantName),
       modelId: model?.id ?? null,
       modelName: model?.name ?? null,
       modelIcon: model?.icon ?? null,
       use,
-      summary: t("widget.emptyState.spotlight.addMode.personalSummary", {
-        mode: baseName,
-      }),
-      good: t(`widget.emptyState.use.${use}.good`),
-      weak: t(`widget.emptyState.use.${use}.weak`),
-      isDefault: false,
-      isActive: favorite.id === activeFavoriteId,
-      favoriteId: favorite.id,
-    });
+      ...resolveModeCopy({ variant, use, t, tSkills }),
+      ...(ownMode
+        ? {
+            summary: t("widget.emptyState.spotlight.addMode.personalSummary", {
+              mode: tSkills(variant.variantName),
+            }),
+            good: t(`widget.emptyState.use.${use}.good`),
+            weak: t(`widget.emptyState.use.${use}.weak`),
+          }
+        : {}),
+      isDefault,
+      isActive: favorite !== null && favorite.id === activeFavoriteId,
+      favoriteId: favorite?.id ?? null,
+    };
+  });
+  if (!modes.some((m) => m.isActive)) {
+    const byVariant = modes.find(
+      (m) =>
+        activeVariantId !== null &&
+        parseSkillId(m.composite).variantId === activeVariantId,
+    );
+    const fallback = byVariant ?? modes.find((m) => m.isDefault) ?? modes[0];
+    return modes.map((m) => ({ ...m, isActive: m === fallback }));
   }
   return modes;
 }
@@ -1132,27 +1157,25 @@ export function SpotlightEmptyState({
   const activeFavoriteId = settings?.activeFavoriteId ?? null;
 
   const buildCompanionView = (target: Skill): CompanionView | null => {
-    const personal = favoritesLoading
-      ? []
-      : buildPersonalModes({
+    const modes = favoritesLoading
+      ? buildModes({
+          skill: target,
+          activeVariantId: parsed.variantId,
+          t,
+          tSkills,
+          user,
+          availability,
+        })
+      : buildUserModes({
           skill: target,
           favorites,
           activeFavoriteId,
+          activeVariantId: parsed.variantId,
           t,
           tSkills,
           user,
           availability,
         });
-    const personalActive = personal.some((m) => m.isActive);
-    const stock = buildModes({
-      skill: target,
-      activeVariantId: parsed.variantId,
-      t,
-      tSkills,
-      user,
-      availability,
-    }).map((m) => (personalActive ? { ...m, isActive: false } : m));
-    const modes = [...stock, ...personal];
     const active = modes.find((m) => m.isActive) ?? modes[0];
     if (!active) {
       return null;
@@ -1216,17 +1239,10 @@ export function SpotlightEmptyState({
    * for this skill+variant (keeps the selector's active badge right); else the
    * composite id, which the server resolves to the matching favorite row.
    */
-  const personalIds = new Set(
-    view.kind === "companion"
-      ? view.modes.flatMap((m) => (m.favoriteId ? [m.favoriteId] : []))
-      : [],
-  );
   const selectMode = (mode: ModeView): void => {
     const favorite = mode.favoriteId
       ? favorites.find((f) => f.id === mode.favoriteId)
-      : favorites.find(
-          (f) => f.skillId === mode.composite && !personalIds.has(f.id),
-        );
+      : favorites.find((f) => f.skillId === mode.composite);
     void ChatSettingsRepositoryClient.selectFavorite({
       favoriteId: favorite?.id ?? mode.favoriteId ?? mode.composite,
       modelId: favorite?.modelId ?? mode.modelId,
