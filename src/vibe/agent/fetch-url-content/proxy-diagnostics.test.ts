@@ -681,6 +681,91 @@ describe("Scrappey proxy failures", () => {
     },
   );
 
+  it.each([
+    { fallback: "timeout", expectedStatus: 503 },
+    { fallback: "proxy-outage", expectedStatus: 503 },
+    { fallback: "scraper-quota", expectedStatus: undefined },
+  ])("retains a verified browser response when fallback ends in $fallback", async ({
+    fallback,
+    expectedStatus,
+  }) => {
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    let attempts = 0;
+    const fixture: typeof fetch = Object.assign(
+      async () => {
+        if (++attempts === 1) {
+          return Response.json({
+            data: "success",
+            solution: { verified: true, statusCode: 503 },
+          });
+        }
+        if (fallback === "timeout") {
+          return Promise.reject(
+            new DOMException("Fixture deadline", "TimeoutError"),
+          );
+        }
+        return Response.json(
+          { data: "error", error: "CODE-0031" },
+          { status: fallback === "proxy-outage" ? 500 : 429 },
+        );
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
+      fetchUrl(url, fixture),
+    );
+    const logger = createEndpointLogger(false, "en-US");
+    const level = fallback === "timeout" ? "warn" : "error";
+    const report = spyOn(logger, level).mockImplementation(() => undefined);
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        `https://example.test/${crypto.randomUUID()}`,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      if (expectedStatus === undefined) {
+        expect(result).toMatchObject({
+          success: false,
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      } else {
+        expect(result).toMatchObject({
+          success: true,
+          isErrorResponse: true,
+          data: { statusCode: expectedStatus, content: "" },
+        });
+      }
+      expect(attempts).toBe(2);
+      expect(report).toHaveBeenCalledWith(
+        "Fetch URL error",
+        expect.objectContaining({
+          phases: [
+            expect.objectContaining({
+              mode: "browser",
+              solutionVerified: true,
+              targetStatusCode: 503,
+            }),
+            expect.objectContaining({
+              mode: "request",
+              failureStage:
+                fallback === "timeout" ? "proxy-headers" : "proxy-status",
+            }),
+          ],
+        }),
+      );
+    } finally {
+      report.mockRestore();
+      scrape.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+    }
+  });
+
   it("shows a scraper outage after both modes fail and keeps the proxy details in the log", async () => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
     agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";

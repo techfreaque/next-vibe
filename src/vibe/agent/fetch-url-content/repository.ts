@@ -895,11 +895,28 @@ export class FetchUrlContentRepository {
     };
 
     if (!result.ok) {
+      const browserAttempt = phases[0];
+      const browserStatus = browserAttempt?.targetStatusCode;
+      // The request-mode retry may fail at the proxy after the browser
+      // received a verified site response. Keep that status for the caller.
+      // A failure of our scraper key or quota still takes precedence.
+      const priorVerifiedStatus =
+        phases.length > 1 &&
+        result.failureStage?.startsWith("proxy-") &&
+        (result.upstreamStatus === undefined ||
+          (result.upstreamStatus >= 200 && result.upstreamStatus < 300) ||
+          result.upstreamStatus >= 500) &&
+        browserStatus !== undefined &&
+        browserStatus >= 500 &&
+        browserAttempt?.failureStage === "target-status" &&
+        browserAttempt.solutionVerified === true
+          ? browserStatus
+          : undefined;
       const targetStatusCode =
         result.failureStage === "target-status" &&
         result.solutionVerified === true
           ? result.targetStatusCode
-          : undefined;
+          : priorVerifiedStatus;
       const targetMessage = this.targetRefusalMessage(targetStatusCode, url, t);
       // Keep every attempt with the final outcome, including a failed browser
       // attempt followed by a response from the site.
@@ -931,7 +948,13 @@ export class FetchUrlContentRepository {
       };
 
       if (targetMessage && targetStatusCode !== undefined) {
-        if (phases.length > 1 || targetStatusCode >= 500) {
+        if (
+          result.failureStage !== "target-status" &&
+          !result.isTimeout &&
+          !result.isCallerError
+        ) {
+          logger.error("Fetch URL error", evidence);
+        } else if (phases.length > 1 || targetStatusCode >= 500) {
           logger.warn("Fetch URL error", evidence);
         } else {
           logger.info("[Fetch URL] Site returned a refusal", evidence);
