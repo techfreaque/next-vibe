@@ -407531,7 +407531,19 @@
                     "def": {
                       "type": "number",
                       "coerce": true,
-                      "checks": [{}]
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {}
+                      ]
                     },
                     "type": "number",
                     "isFinite": true
@@ -407563,7 +407575,20 @@
                     "def": {
                       "type": "number",
                       "coerce": true,
-                      "checks": [{}, {}]
+                      "checks": [
+                        {
+                          "def": {
+                            "type": "number",
+                            "check": "number_format",
+                            "abort": false,
+                            "format": "safeint"
+                          },
+                          "type": "number",
+                          "isFinite": true
+                        },
+                        {},
+                        {}
+                      ]
                     },
                     "type": "number",
                     "isFinite": true
