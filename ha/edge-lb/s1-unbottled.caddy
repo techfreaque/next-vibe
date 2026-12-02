@@ -80,6 +80,12 @@ unbottled.ai {
 	log_append @app_api surface api
 	@realtime path /ws*
 	log_append @realtime surface websocket
+	# Keep the client correlation ID on failed upgrades after request redaction.
+	@realtime_request {
+		path /ws
+		vars_regexp realtime_request {http.request.uri.query.requestId} ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+	}
+	log_append @realtime_request ws_request_id {re.realtime_request.0}
 	log_append edge s1
 	log_append edge_request_id {http.request.uuid}
 	log_append upstream {rp.upstream.host}
