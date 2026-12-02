@@ -13,6 +13,7 @@ import {
   CardTitle,
 } from "next-vibe/ui/components/card";
 import { Div } from "next-vibe/ui/components/div";
+import { Form } from "next-vibe/ui/components/form/form";
 import { Mail } from "next-vibe/ui/components/icons/Mail";
 import { Input } from "next-vibe/ui/components/input";
 import { Label } from "next-vibe/ui/components/label";
@@ -313,31 +314,33 @@ export function SignupConfirmationStep({
               <Label htmlFor="signup-confirm-input">
                 {t(editing ? "confirmation.email" : "confirmation.code")}
               </Label>
-              <Input
-                key={editing ? "address" : "code"}
-                id="signup-confirm-input"
-                type={editing ? "email" : "text"}
-                autoComplete={editing ? "email" : "one-time-code"}
-                keyboardType={editing ? "email-address" : "numeric"}
-                maxLength={editing ? 254 : undefined}
-                className={
-                  editing
-                    ? "h-12"
-                    : "h-14 text-center font-mono text-2xl tracking-[0.35em]"
-                }
-                value={editing ? address : code}
-                onChangeText={
-                  editing
-                    ? setAddress
-                    : (value) => setCode(value.replace(/\D/g, "").slice(0, 6))
-                }
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    submit();
+              <Form onSubmit={submit} noValidate>
+                <Input
+                  key={editing ? "address" : "code"}
+                  id="signup-confirm-input"
+                  type={editing ? "email" : "text"}
+                  autoComplete={editing ? "email" : "one-time-code"}
+                  keyboardType={editing ? "email-address" : "numeric"}
+                  maxLength={editing ? 254 : undefined}
+                  className={
+                    editing
+                      ? "h-12"
+                      : "h-14 text-center font-mono text-2xl tracking-[0.35em]"
                   }
-                }}
-              />
+                  value={editing ? address : code}
+                  onChangeText={
+                    editing
+                      ? setAddress
+                      : (value) => setCode(value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      submit();
+                    }
+                  }}
+                />
+              </Form>
               {editing && suggestion && (
                 <Button
                   type="button"

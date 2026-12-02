@@ -83,6 +83,7 @@ const { POST: signupPost } = createEndpoint({
   allowedRoles: [UserRole.PUBLIC, UserRole.AI_TOOL_OFF] as const,
   fields: customWidgetObject({
     render: SignupFormContainer,
+    noFormElement: true,
     usage: { request: "data", response: true } as const,
     children: {
       title: widgetField(scopedTranslation, {

@@ -19,6 +19,7 @@ import {
 import { Checkbox } from "next-vibe/ui/components/checkbox";
 import { Div } from "next-vibe/ui/components/div";
 import {
+  Form,
   FormControl,
   FormField,
   FormItem,
@@ -49,6 +50,7 @@ import {
   useWidgetForm,
   useWidgetLocale,
   useWidgetLogger,
+  useWidgetOnSubmit,
   useWidgetPlatform,
   useWidgetTranslation,
   useWidgetUser,
@@ -110,6 +112,7 @@ export function SignupFormContainer({
 }: CustomWidgetProps): React.JSX.Element {
   const platform = useWidgetPlatform();
   const data = useWidgetValue<typeof definition.POST>();
+  const submit = useWidgetOnSubmit();
   const searchParams = useSearchParams();
   const pendingId = data?.pendingId ?? searchParams.get("pending");
   const magicLink = searchParams.get("confirm") === "1";
@@ -130,7 +133,11 @@ export function SignupFormContainer({
       />
     );
   }
-  return <SignupFields field={field} />;
+  return (
+    <Form onSubmit={submit}>
+      <SignupFields field={field} />
+    </Form>
+  );
 }
 
 function SignupFields({ field }: CustomWidgetProps): React.JSX.Element {
