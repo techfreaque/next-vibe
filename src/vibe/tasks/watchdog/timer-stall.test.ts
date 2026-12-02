@@ -31,11 +31,15 @@ it("keeps an earlier startup burst out of the measured timer stall", () => {
   const timer = { startedAt: 1100, endedAt: 1200 };
   const measured = summarizeTimerStall(traces, 1000, 1260, timer);
   expect(measured.samples).toBe(1);
+  expect(measured.possibleSamples).toBe(1);
+  expect(measured.alignmentUncertaintyMs).toBe(10);
   expect(measured.hotStacks).toContain("timerWork");
   expect(measured.hotStacks).not.toContain("importEndpoint");
   expect(summarizeTimerStall(traces, 1000, 1600, timer)).toEqual({
     ...timer,
     samples: 0,
+    possibleSamples: 4,
+    alignmentUncertaintyMs: 350,
     hotStacks: "",
   });
 });

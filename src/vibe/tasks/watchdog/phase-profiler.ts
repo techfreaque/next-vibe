@@ -265,26 +265,36 @@ function longestStreak(
   return [bestStart, bestEnd];
 }
 
-/** Count only samples whose earliest and latest possible times are inside the delay. */
+/** Keep stack attribution to samples that must fall within the timer delay. */
 export function summarizeTimerStall(
   traces: SamplingProfile["stackTraces"]["traces"],
   sessionStart: number,
   sessionEnd: number,
   timer: TimerStall,
-): { startedAt: number; endedAt: number; samples: number; hotStacks: string } {
+): TimerStall & {
+  samples: number;
+  possibleSamples: number;
+  alignmentUncertaintyMs?: number;
+  hotStacks: string;
+} {
   const stacks = new Map<string, number>();
   const first = traces[0]?.timestamp ?? 0;
   const last = traces.at(-1)?.timestamp ?? 0;
   let samples = 0;
+  let possibleSamples = 0;
   for (const trace of traces) {
     const earliest =
       sessionStart + Math.floor((trace.timestamp - first) * 1000);
     const latest = sessionEnd - Math.floor((last - trace.timestamp) * 1000);
     if (
-      earliest < timer.startedAt ||
-      latest > timer.endedAt ||
-      earliest > latest
+      earliest > latest ||
+      earliest > timer.endedAt ||
+      latest < timer.startedAt
     ) {
+      continue;
+    }
+    possibleSamples++;
+    if (earliest < timer.startedAt || latest > timer.endedAt) {
       continue;
     }
     samples++;
@@ -292,12 +302,21 @@ export function summarizeTimerStall(
       bump(stacks, stackKey(trace.frames));
     }
   }
-  return { ...timer, samples, hotStacks: topCounts(stacks, 3) };
+  return {
+    ...timer,
+    samples,
+    possibleSamples,
+    alignmentUncertaintyMs: traces.length
+      ? Math.max(0, sessionEnd - sessionStart - Math.floor((last - first) * 1000))
+      : undefined,
+    hotStacks: topCounts(stacks, 3),
+  };
 }
 
 function summarize(
   result: SamplingProfile,
   session: ProfileSession,
+  samplingStartedAt: number,
   endedAt: number,
 ): StallProfile {
   const traces = result.stackTraces.traces;
@@ -334,7 +353,7 @@ function summarize(
     timerStall: session.timerStall
       ? summarizeTimerStall(
           traces,
-          session.startedAt,
+          samplingStartedAt,
           endedAt,
           session.timerStall,
         )
@@ -346,7 +365,7 @@ function summarize(
     // places bounds on the streak even when the sampler was idle at either end.
     earliestStreakStartMs:
       end > start
-        ? session.startedAt +
+        ? samplingStartedAt +
           Math.floor((traces[start].timestamp - traces[0].timestamp) * 1000)
         : null,
     latestStreakEndMs:
@@ -452,8 +471,9 @@ function startSession(logger: EndpointLogger): ProfileSession {
       if (!jsc) {
         return;
       }
+      const samplingStartedAt = Date.now();
       const result = await jsc.profile(() => sessionWindow, SAMPLE_INTERVAL_US);
-      const stall = summarize(result, session, Date.now());
+      const stall = summarize(result, session, samplingStartedAt, Date.now());
       // The profiler's own close is main-thread work too. Record it so a lag
       // row that overlaps it says so (prod watchdog-self rows at 0 % steal
       // named only the ticker and PhaseProfiler.flush).

@@ -258,6 +258,10 @@ function describeStallProfile(
         | "no-covering-sample";
       timerStallSamples?: number;
       timerStallHotStacks?: string;
+      timerStallAlignment?: {
+        possibleSamples: number;
+        uncertaintyMs?: number;
+      };
       profileWindowStartedAt?: string;
       profileWindowEndedAt?: string;
     }
@@ -279,6 +283,10 @@ function describeStallProfile(
   return {
     timerStallSamples: timer?.samples,
     timerStallHotStacks: timer?.hotStacks || undefined,
+    timerStallAlignment: timer && {
+      possibleSamples: timer.possibleSamples,
+      uncertaintyMs: timer.alignmentUncertaintyMs,
+    },
     profileEvidence:
       profile.totalSamples === 0
         ? "no-js-samples"
@@ -309,7 +317,7 @@ function describeStallProfile(
 export class ServerStartRepository {
   private static taskRunnerStarted = false;
   private static taskRunnerStartupScheduled = false;
-  private static emailRendererWarmupScheduled = false;
+  private static emailRendererWarmup: Promise<void> | null = null;
   /** Set once the in-process task runner is loaded; the lag monitor reads it. */
   private static runningTasksProbe:
     | ((
@@ -1433,15 +1441,8 @@ export class ServerStartRepository {
     }
   }
 
-  private static scheduleEmailRendererWarmup(logger: EndpointLogger): void {
-    if (ServerStartRepository.emailRendererWarmupScheduled) {
-      return;
-    }
-    ServerStartRepository.emailRendererWarmupScheduled = true;
-
-    // Give startup callbacks a turn before loading React's server renderer.
-    // A render is needed because React Email imports it lazily.
-    void waitForTimer(1000, undefined, { ref: false })
+  private static warmEmailRendererOnce(logger: EndpointLogger): Promise<void> {
+    ServerStartRepository.emailRendererWarmup ??= Promise.resolve()
       .then(async () => {
         if (ServerStartRepository.nextServerShuttingDown) {
           return undefined;
@@ -1460,6 +1461,7 @@ export class ServerStartRepository {
           error: parseError(error).message,
         });
       });
+    return ServerStartRepository.emailRendererWarmup;
   }
 
   private static async startTaskRunnerIfEnabled(
@@ -1714,9 +1716,12 @@ export class ServerStartRepository {
         );
         if (
           ServerStartRepository.taskRunnerStarted &&
-          !ServerStartRepository.nextServerShuttingDown
+          !ServerStartRepository.nextServerShuttingDown &&
+          !ServerStartRepository.emailRendererWarmup
         ) {
-          ServerStartRepository.scheduleEmailRendererWarmup(logger);
+          void waitForTimer(1000, undefined, { ref: false }).then(() =>
+            ServerStartRepository.warmEmailRendererOnce(logger),
+          );
         }
       };
       void launch().catch((error) => {
@@ -1801,6 +1806,7 @@ export class ServerStartRepository {
           t,
           data.profile,
           onServerReady,
+          runTasks,
         );
         if (!nextServerResult.success) {
           logger.vibe(
@@ -2172,6 +2178,7 @@ export class ServerStartRepository {
     t: ServerStartT,
     profile = false,
     onReady?: () => void,
+    warmEmailBeforeProxy = false,
   ): Promise<ResponseType<void>> {
     try {
       // Port layout and the Bun proxy itself live behind ../proxy — see that
@@ -2231,20 +2238,39 @@ export class ServerStartRepository {
       }
       const formatNextjs = createNextjsFormatter(nextPort, port);
       let proxyStarted = false;
+      let proxyOpening: Promise<void> | null = null;
       let rendererWatchdog: NextRendererWatchdog | undefined;
       const openProxy = async (): Promise<void> => {
         rendererWatchdog?.markStarted();
         if (proxyStarted || ServerStartRepository.nextServerShuttingDown) {
           return;
         }
-        const wsHandle = await startWebProxy({
-          port: wsPort,
-          isRendererReady: (): boolean => rendererWatchdog?.isReady() ?? false,
-          logger,
-        });
-        ServerStartRepository.wsServerHandle = wsHandle ?? null;
-        proxyStarted = true;
-        onReady?.();
+        if (proxyOpening) {
+          return proxyOpening;
+        }
+        proxyOpening = (async (): Promise<void> => {
+          if (warmEmailBeforeProxy && !disableProxy) {
+            // A cold React DOM require can stall the Bun proxy after the
+            // node joins rotation. Keep the profiler running and warm before binding.
+            await ServerStartRepository.warmEmailRendererOnce(logger);
+          }
+          if (ServerStartRepository.nextServerShuttingDown) {
+            return;
+          }
+          const wsHandle = await startWebProxy({
+            port: wsPort,
+            isRendererReady: (): boolean => rendererWatchdog?.isReady() ?? false,
+            logger,
+          });
+          ServerStartRepository.wsServerHandle = wsHandle ?? null;
+          proxyStarted = true;
+          onReady?.();
+        })();
+        try {
+          await proxyOpening;
+        } finally {
+          proxyOpening = null;
+        }
       };
 
       /** Spawn Next.js, wire stdio, register exit→restart handler. Returns the child process. */
