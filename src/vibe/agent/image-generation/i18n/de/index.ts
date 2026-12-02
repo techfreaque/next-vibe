@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       outputAspectRatio: "Seitenverhältnis",
     },
     errors: {
+      venicePromptTooLong:
+        "Kürze die Bildbeschreibung für Venice von {{length}} auf höchstens {{limit}} Zeichen.",
       referenceNotImage:
         "Der Link auf {{host}} führt zu einer Webseite, nicht zu einer Bilddatei. Nimm einen direkten Bildlink (Rechtsklick aufs Bild, Bildadresse kopieren) oder lade das Bild hoch.",
       referenceUnreachable:

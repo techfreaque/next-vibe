@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
       outputAspectRatio: "एस्पेक्ट रेशियो",
     },
     errors: {
+      venicePromptTooLong:
+        "Venice के लिए इमेज का विवरण {{limit}} वर्णों तक छोटा करें। अभी इसमें {{length}} वर्ण हैं।",
       referenceNotImage:
         "{{host}} का लिंक एक वेब पेज खोलता है, इमेज फ़ाइल नहीं। इमेज का सीधा लिंक दें (इमेज पर राइट-क्लिक करके इमेज एड्रेस कॉपी करें) या इमेज अपलोड करें।",
       referenceUnreachable:

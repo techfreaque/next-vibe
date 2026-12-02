@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
       outputAspectRatio: "Rapporto di ispezione",
     },
     errors: {
+      venicePromptTooLong:
+        "Accorcia la descrizione per Venice a un massimo di {{limit}} caratteri. Ora ne contiene {{length}}.",
       referenceNotImage:
         "Il link di {{host}} apre una pagina web, non un file immagine. Usa un link diretto all'immagine (tasto destro, copia indirizzo immagine) o carica l'immagine.",
       referenceUnreachable:

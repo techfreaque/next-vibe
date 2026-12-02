@@ -72,6 +72,8 @@ export const translations: typeof enTranslations = {
       outputAspectRatio: "Pomer strán",
     },
     errors: {
+      venicePromptTooLong:
+        "Skráť opis obrázka pre Venice na najviac {{limit}} znakov. Teraz má {{length}}.",
       referenceNotImage:
         "Odkaz z {{host}} otvára webovú stránku, nie súbor obrázka. Použi priamy odkaz na obrázok (pravý klik, kopírovať adresu obrázka) alebo obrázok nahraj.",
       referenceUnreachable:

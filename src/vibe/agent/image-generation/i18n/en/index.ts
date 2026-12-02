@@ -71,6 +71,8 @@ export const translations = {
       outputAspectRatio: "Aspect ratio",
     },
     errors: {
+      venicePromptTooLong:
+        "Shorten the Venice image prompt to {{limit}} characters or fewer. It currently has {{length}}.",
       referenceNotImage:
         "The link on {{host}} opens a web page, not an image file. Use a direct image link (right-click the picture, copy image address) or upload the image.",
       referenceUnreachable:

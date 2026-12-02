@@ -73,6 +73,8 @@ export const translations: typeof enTranslations = {
       outputAspectRatio: "Relación entre los aspectos",
     },
     errors: {
+      venicePromptTooLong:
+        "Reduce la descripción de la imagen para Venice a un máximo de {{limit}} caracteres. Ahora tiene {{length}}.",
       referenceNotImage:
         "El enlace de {{host}} abre una página web, no un archivo de imagen. Usa un enlace directo a la imagen (clic derecho, copiar dirección de la imagen) o sube la imagen.",
       referenceUnreachable:

@@ -544,10 +544,12 @@ export class ImageGenerationRepository {
       ) {
         return generationResult;
       }
-      // The adapter already named the unreachable link: pass it through.
+      // The adapter already localized the invalid input or unreachable link.
       if (
         generationResult.errorType?.errorKey ===
-        ErrorResponseTypes.NOT_FOUND.errorKey
+          ErrorResponseTypes.NOT_FOUND.errorKey ||
+        generationResult.errorType?.errorKey ===
+          ErrorResponseTypes.VALIDATION_ERROR.errorKey
       ) {
         return generationResult;
       }

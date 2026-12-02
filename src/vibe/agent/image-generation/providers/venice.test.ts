@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, it, spyOn } from "bun:test";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { agentEnv } from "../../env";
@@ -61,7 +62,7 @@ it("sends an explicitly requested edit ratio and leaves the source ratio automat
     };
     const result = await generateWithVenice({
       providerModel: "firered-image-edit",
-      prompt: "fixture",
+      prompt: "x".repeat(1501),
       size: "1024x1024",
       inputMediaUrl: "data:image/png;base64,AAAA",
       aspectRatio,
@@ -73,6 +74,55 @@ it("sends an explicitly requested edit ratio and leaves the source ratio automat
     expect(result.success).toBe(true);
   }
 });
+
+it.each([1500, 1501, 1716])(
+  "enforces the Venice generations contract for a %i-character prompt",
+  async (promptLength) => {
+    const logger = createEndpointLogger(false, "en-US");
+    const logged = spyOn(logger, "error").mockImplementation(() => undefined);
+    const prompt = "x".repeat(promptLength);
+    const handler = async (
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> => {
+      expect(String(input)).toBe(
+        "https://api.venice.ai/api/v1/images/generations",
+      );
+      const body: { prompt: string } = JSON.parse(String(init?.body));
+      expect(body.prompt).toBe(prompt);
+      return Response.json({ data: [{ b64_json: "AAAA" }] });
+    };
+    const dispatch = spyOn({ handler }, "handler");
+    const result = await generateWithVenice({
+      providerModel: "lustify-v8",
+      prompt,
+      size: ImageSize.SQUARE_1024,
+      logger,
+      locale: "en-US",
+      fetchImpl: Object.assign(dispatch, { preconnect: fetch.preconnect }),
+    });
+
+    if (promptLength === 1500) {
+      expect(result.success).toBe(true);
+      expect(dispatch).toHaveBeenCalledTimes(1);
+      expect(logged).not.toHaveBeenCalled();
+    } else {
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(result.success).toBe(false);
+      if (!result.success) {
+        expect(result.errorType?.errorKey).toBe(
+          ErrorResponseTypes.VALIDATION_ERROR.errorKey,
+        );
+        expect(result.message).toContain("Shorten the Venice image prompt");
+        expect(result.message).toContain(String(promptLength));
+      }
+      expect(logged).toHaveBeenCalledWith(
+        "[Venice Images] Generation prompt exceeds endpoint limit",
+        { model: "lustify-v8", promptLength, promptLimit: 1500 },
+      );
+    }
+  },
+);
 
 it("retries a busy model once before reporting an outage (prod 11-25 chroma 503)", async () => {
   let calls = 0;

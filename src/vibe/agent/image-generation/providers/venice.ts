@@ -33,6 +33,7 @@ import { classifyImageProviderError } from "../provider-error";
 
 const VENICE_IMAGES_URL = "https://api.venice.ai/api/v1/images/generations";
 const VENICE_IMAGE_EDIT_URL = "https://api.venice.ai/api/v1/image/edit";
+const VENICE_GENERATION_PROMPT_LIMIT = 1500;
 const VENICE_RETRY_WAIT_MS = 3000;
 const VENICE_RETRY_MAX_WAIT_MS = 8000;
 
@@ -148,6 +149,23 @@ export async function generateWithVenice(params: {
       logger,
       locale,
       fetchImpl,
+    });
+  }
+
+  // Venice's OpenAI-compatible generations endpoint validates this field
+  // before model dispatch. The separate edit endpoint has its own contract.
+  if (prompt.length > VENICE_GENERATION_PROMPT_LIMIT) {
+    logger.error("[Venice Images] Generation prompt exceeds endpoint limit", {
+      model: providerModel,
+      promptLength: prompt.length,
+      promptLimit: VENICE_GENERATION_PROMPT_LIMIT,
+    });
+    return fail({
+      message: t("post.errors.venicePromptTooLong", {
+        limit: VENICE_GENERATION_PROMPT_LIMIT,
+        length: prompt.length,
+      }),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
   }
 

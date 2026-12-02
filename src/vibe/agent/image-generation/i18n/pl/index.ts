@@ -71,6 +71,8 @@ export const translations: typeof enTranslations = {
       outputAspectRatio: "Proporcje",
     },
     errors: {
+      venicePromptTooLong:
+        "Skróć opis obrazu dla Venice do {{limit}} znaków. Obecnie ma {{length}}.",
       referenceNotImage:
         "Link z {{host}} otwiera stronę, a nie plik obrazu. Użyj bezpośredniego linku do obrazu (prawy klik na obraz, kopiuj adres obrazu) albo wgraj plik.",
       referenceUnreachable:
