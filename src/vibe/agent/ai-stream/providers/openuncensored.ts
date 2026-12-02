@@ -57,6 +57,7 @@ import {
   type OpenUncensoredAttempt,
   OpenUncensoredAttempts,
 } from "./openuncensored-attempts";
+import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./openuncensored-pricing";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import { withBufferedToolCalls } from "./shared/tool-call-delta-buffer";
@@ -68,9 +69,6 @@ import {
 
 /** Routing strategy header: cheapest host, matching the listed price. */
 const OPENUNCENSORED_STRATEGY = "cheapest";
-// Production credit movements on 2026-12-01 matched 1.20 times tariff-derived
-// charges for UncensuredAI and Refuseless, as did the mixed-route balance.
-const OPENUNCENSORED_SETTLEMENT_MULTIPLIER = 1.2;
 /** These models have returned the router's name with no matching tariff. */
 const MODELS_REQUIRING_PRICED_HOST = new Set([
   "glm-5.3-uncensored",

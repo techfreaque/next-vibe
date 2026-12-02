@@ -4,9 +4,20 @@
  * ~120k reasoning tokens (prod 2026-11-16/17: 251 credits on a 20 balance).
  */
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
-import { ChatModelId, getChatModelById } from "../../models";
+import {
+  ApiProvider,
+  calculateCreditCost,
+  calculateTokenCostUsd,
+  upstreamCostToCredits,
+} from "../../../models/models";
+import {
+  ChatModelId,
+  type ChatModelOption,
+  getChatModelById,
+} from "../../models";
+import { requestHoldCredits } from "../loop/credit-holds";
 import { worstCaseInputCredits } from "./input-cost-gate";
 import {
   affordableOutputTokens,
@@ -41,6 +52,32 @@ describe("output price", () => {
 });
 
 describe("computeOutputCap", () => {
+  it("holds for OpenUncensored's settled tariff within the remaining balance", () => {
+    const model: ChatModelOption = {
+      ...getChatModelById(ChatModelId.GLM_5_3_UNCENSORED),
+      apiProvider: ApiProvider.OPENUNCENSORED,
+      creditCost: calculateCreditCost,
+      inputTokenCost: 0.39,
+      outputTokenCost: 1.32,
+      cacheReadTokenCost: 0.15,
+    };
+    const inputTokens = 14_143;
+    const remainingCredits = 4.19;
+    const pricing = { model, modelCost: 1, inputTokens };
+    const cap = computeOutputCap({ ...pricing, remainingCredits });
+    expect(cap.kind).toBe("capped");
+    if (cap.kind !== "capped") {
+      return;
+    }
+    const settled = upstreamCostToCredits(
+      calculateTokenCostUsd(model, inputTokens, cap.maxOutputTokens, 0) * 1.2,
+    );
+    const hold = requestHoldCredits({ ...pricing, cap });
+    expect(cap.maxOutputTokens).toBeLessThan(18_065);
+    expect(hold.desired).toBeGreaterThanOrEqual(settled);
+    expect(hold.desired).toBeLessThanOrEqual(remainingCredits);
+  });
+
   it("20 credits on kimi-k3 bounds the output well below a runaway reasoning turn", () => {
     const inputTokens = 20_000;
     const cap = computeOutputCap({

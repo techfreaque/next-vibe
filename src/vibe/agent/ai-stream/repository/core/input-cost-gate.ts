@@ -19,6 +19,7 @@ import { ApiProvider, upstreamCostToCredits } from "../../../models/models";
 import { activeTokenRates } from "../../../models/token-tariffs";
 import type { ChatModelOption } from "../../models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
+import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
 import { estimateInputTokens } from "./token-estimator";
 
 /**
@@ -61,7 +62,9 @@ export function worstCaseInputTokenCost(
   const multiplier =
     model.apiProvider === ApiProvider.OPENROUTER
       ? OPENROUTER_TOKEN_FALLBACK_MULTIPLIER
-      : 1;
+      : model.apiProvider === ApiProvider.OPENUNCENSORED
+        ? OPENUNCENSORED_SETTLEMENT_MULTIPLIER
+        : 1;
   return Math.max(
     model.maxInputTokenCost ?? 0,
     multiplier *

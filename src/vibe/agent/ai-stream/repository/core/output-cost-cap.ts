@@ -24,6 +24,7 @@ import { ApiProvider } from "../../../models/models";
 import { activeTokenRates } from "../../../models/token-tariffs";
 import type { ChatModelOption } from "../../models";
 import { OPENROUTER_TOKEN_FALLBACK_MULTIPLIER } from "../../providers/openrouter/pricing";
+import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "../../providers/openuncensored-pricing";
 import { worstCaseInputCredits } from "./input-cost-gate";
 
 /**
@@ -79,9 +80,13 @@ export function worstCaseOutputTokenCost(
       model.outputTokenCost,
     imageRate,
   );
-  return model.apiProvider === ApiProvider.OPENROUTER
-    ? listed * OPENROUTER_TOKEN_FALLBACK_MULTIPLIER
-    : listed;
+  const multiplier =
+    model.apiProvider === ApiProvider.OPENROUTER
+      ? OPENROUTER_TOKEN_FALLBACK_MULTIPLIER
+      : model.apiProvider === ApiProvider.OPENUNCENSORED
+        ? OPENUNCENSORED_SETTLEMENT_MULTIPLIER
+        : 1;
+  return listed * multiplier;
 }
 
 /** Credits (with platform markup) that `outputTokens` cost at worst case */
