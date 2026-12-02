@@ -22,7 +22,11 @@ import { calculateCreditCost } from "../../../models/models";
 import { ChatModelId, getChatModelById } from "../../models";
 import { createNanoGPT } from "../../providers/nano-gpt";
 import { scopedTranslation } from "../../stream/i18n";
-import { AbortReason, StreamAbortError } from "../core/constants";
+import {
+  AbortReason,
+  StreamAbortError,
+  StreamErrorType,
+} from "../core/constants";
 import * as stream from "../core/stream";
 import { AbortErrorHandler } from "../errors/errors";
 import { billCompletedSteps, complete } from "./finalize";
@@ -77,6 +81,7 @@ interface Harness {
   billed: () => number | undefined;
   /** Contents of the error bubbles shown. */
   errorContents: () => string[];
+  interruptionTypes: () => string[];
 }
 
 function setup(model: ChatModelId, body: string): Harness {
@@ -166,6 +171,7 @@ function setup(model: ChatModelId, body: string): Harness {
     charges: () => deduct.mock.calls.length,
     billed: () => deduct.mock.calls[0]?.[0].amount,
     errorContents: () => reportedError.mock.calls.flatMap(([event]) => event.content ?? []),
+    interruptionTypes: () => reportedError.mock.calls.map(([event]) => event.errorType),
   };
 }
 
@@ -362,21 +368,24 @@ describe("cut-off step on abort", () => {
   });
 
   it("a provider stall after partial answer text bills the partial output", async () => {
-    const { billed } = await abortWith(
+    const { billed, interruptionTypes } = await abortWith(
       AbortReason.PROVIDER_STALL_TIMEOUT,
       "Partial answer",
       true,
     );
     expect(billed()).toBeGreaterThan(0);
+    expect(interruptionTypes()).toEqual([StreamErrorType.TIMEOUT_ERROR]);
   });
 
   it("a user stop bills what streamed", async () => {
-    const { billed } = await abortWith(
+    const { billed, errorContents, interruptionTypes, loop } = await abortWith(
       AbortReason.USER_CANCELLED,
       "<think>still thinking",
       false,
     );
     expect(billed()).toBeGreaterThan(0);
+    expect(interruptionTypes()).toEqual([StreamErrorType.STREAM_INTERRUPTED]);
+    expect(errorContents()).toEqual([loop.p.t("info.streamInterrupted")]);
   });
 
   it("an abort before the first token bills nothing", async () => {

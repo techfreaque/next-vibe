@@ -456,11 +456,21 @@ export async function complete(
   const providerErrorText = state.p.ctx.lastProviderErrorText;
   const providerFailed = finishReason === "error" || providerErrorText !== null;
   const providerKey = providerErrorTranslationKey(providerErrorText);
+  const activeProviderRequestId = state.p.ctx.activeProviderRequestId;
   const providerStepEvidence = {
     requestIds: state.p.ctx.providerJobIds.filter((id) =>
       /^[a-z0-9_.:-]{1,128}$/i.test(id),
     ),
     answerTextStreamed: state.p.ctx.turnHasAnswerText,
+    terminalStep: {
+      requestId:
+        activeProviderRequestId &&
+        /^[a-z0-9_.:-]{1,128}$/i.test(activeProviderRequestId)
+          ? activeProviderRequestId
+          : null,
+      answerTextStreamed: state.p.ctx.stepHasAnswerText,
+      outputChars: state.p.ctx.currentAssistantContent.length,
+    },
     inputTokens: finalInputTokens,
     outputTokens: finalOutputTokens,
     cachedInputTokens: finalCachedInputTokens,

@@ -7,7 +7,10 @@ import { z } from "zod";
 
 import type { UsageProviderRequest } from "@/credits/db";
 
-import { isStreamAbort } from "../repository/core/constants";
+import {
+  isStreamAbort,
+  type StreamTimeoutDetail,
+} from "../repository/core/constants";
 import { isJsonRecord } from "./openrouter/routing";
 import { readOpenUncensoredCostUsd } from "./shared/upstream-cost";
 
@@ -152,19 +155,20 @@ export interface OpenUncensoredAttempt {
   endedAt?: number;
   signal: AbortSignal | null | undefined;
   abortReason?: string;
+  timeout?: StreamTimeoutDetail;
   readErrorName?: string;
 }
 
-function readAbortReason(
+function readAttemptAbort(
   signal: AbortSignal | null | undefined,
-): string | undefined {
+): Pick<OpenUncensoredAttempt, "abortReason" | "timeout"> {
   const reason: Error | undefined = signal?.reason;
   if (reason instanceof Error && isStreamAbort(reason)) {
-    return reason.reason;
+    return { abortReason: reason.reason, timeout: reason.detail };
   }
   return reason instanceof DOMException && reason.name === "TimeoutError"
-    ? "signal_timeout"
-    : undefined;
+    ? { abortReason: "signal_timeout" }
+    : {};
 }
 
 function finishAttempt(
@@ -174,8 +178,9 @@ function finishAttempt(
 ): void {
   attempt.endedBy = endedBy;
   attempt.endedAt = Date.now();
-  attempt.abortReason =
-    endedBy === "body" ? undefined : readAbortReason(attempt.signal);
+  const abort = endedBy === "body" ? undefined : readAttemptAbort(attempt.signal);
+  attempt.abortReason = abort?.abortReason;
+  attempt.timeout = abort?.timeout;
   attempt.readErrorName = readErrorName;
 }
 
@@ -200,14 +205,48 @@ export class OpenUncensoredAttempts {
     return undefined;
   }
 
+  /** Show the wire state of each recent attempt without combining its usage. */
+  streamAttemptEvidence(): {
+    count: number;
+    samples: {
+      number: number;
+      requestId: string | null;
+      status: number | null;
+      servingHost: string | null;
+      endedBy: OpenUncensoredAttempt["endedBy"];
+      sawSseDone: boolean;
+      usagePayloadCount: number;
+      invalidDataEventCount: number;
+      readErrorName: string | null;
+    }[];
+  } {
+    const sampleSize = Math.min(this.attemptNumber, 4);
+    return {
+      count: this.attemptNumber,
+      samples:
+        sampleSize === 0
+          ? []
+          : this.attempts.slice(-sampleSize).map((attempt) => ({
+              number: attempt.attempt,
+              requestId: attempt.requestId,
+              status: attempt.status,
+              servingHost: identifier(attempt.headers.get("x-ou-provider")),
+              endedBy: attempt.endedBy,
+              sawSseDone: attempt.sawSseDone ?? false,
+              usagePayloadCount: attempt.usagePayloadCount,
+              invalidDataEventCount: attempt.invalidDataEventCount,
+              readErrorName: attempt.readErrorName ?? null,
+            })),
+    };
+  }
+
   take(): OpenUncensoredAttempt[] {
     return this.attempts.splice(0).map((attempt) => ({
       ...attempt,
       usage: { ...attempt.usage },
-      abortReason:
-        attempt.endedBy === "settlement"
-          ? readAbortReason(attempt.signal)
-          : attempt.abortReason,
+      ...(attempt.endedBy === "settlement"
+        ? readAttemptAbort(attempt.signal)
+        : {}),
     }));
   }
 

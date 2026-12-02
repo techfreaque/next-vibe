@@ -5,7 +5,11 @@ import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { ApiProvider, upstreamCostToCredits } from "../../models/models";
 import { ChatModelId, chatModelOptionsPool } from "../models";
-import { AbortReason, StreamAbortError } from "../repository/core/constants";
+import {
+  AbortReason,
+  StreamAbortError,
+  type StreamTimeoutDetail,
+} from "../repository/core/constants";
 import { readStepUpstreamCost } from "../repository/loop/token-accumulator";
 import { GARBLED_REPLACE_HEADER } from "./openrouter/garbled-guard";
 import {
@@ -123,12 +127,22 @@ describe("OpenUncensored attempt settlement", () => {
       fakeFetch(() => responses[responseIndex++] ?? new Response(null)),
     );
     for (let index = 0; index < responses.length; index++) {
+      if (index === 1) {
+        attempts.beginCall();
+      }
       const response = await fetchImpl("https://example.test/stream", {
         method: "POST",
       });
       await response.text();
     }
 
+    expect(attempts.streamAttemptEvidence()).toMatchObject({
+      count: 2,
+      samples: [
+        { number: 1, requestId: null, status: 200, sawSseDone: false },
+        { number: 2, requestId: null, status: 204, sawSseDone: false },
+      ],
+    });
     const receipts = attempts.take();
     expect(receipts).toMatchObject([
       { bodyKind: "sse", sawSseDone: false, endedBy: "body", usage: {} },
@@ -412,19 +426,39 @@ describe("OpenUncensored attempt settlement", () => {
     expect(charge?.credits).toBe(upstreamCostToCredits(0.012));
   });
 
-  it("reports a transport failure before headers with no evidence to debit", async () => {
+  it.each([false, true])("reports a transport failure before headers (timed abort %s)", async (timed) => {
     const warn = mock<typeof logger.warn>(() => undefined);
+    const abort = new AbortController();
+    const timeout: StreamTimeoutDetail = {
+      kind: "first-token",
+      timeoutMs: 20_000,
+      elapsedMs: 20_003,
+      retryAttempted: true,
+      provider: "OpenUncensored",
+    };
+    const failure = timed
+      ? new StreamAbortError(AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT, timeout)
+      : new TypeError("fetch failed");
     const model = createOpenUncensored(
       { ...logger, warn },
-      Object.assign(() => Promise.reject(new TypeError("fetch failed")), {
-        preconnect: fetch.preconnect,
-      }),
+      Object.assign(
+        (input: RequestInfo | URL) => {
+          if (String(input).includes("/models/")) {
+            return Promise.resolve(catalog());
+          }
+          if (timed) {
+            abort.abort(failure);
+          }
+          return Promise.reject(failure);
+        },
+        { preconnect: fetch.preconnect },
+      ),
       undefined,
       BILLING_ROUTE,
     ).chat("glm-5.3-uncensored");
 
     await expect(
-      generateText({ model, prompt, maxRetries: 0 }),
+      generateText({ model, prompt, maxRetries: 0, abortSignal: abort.signal }),
     ).rejects.toBeDefined();
     const charge = await takeOpenUncensoredCharge(model, "v1");
     expect(charge?.requestCount).toBe(1);
@@ -432,13 +466,22 @@ describe("OpenUncensored attempt settlement", () => {
     expect(charge?.upstreamCost.providerRequests).toMatchObject([
       {
         endedBy: "transport-error",
-        readErrorName: "TypeError",
+        readErrorName: failure.name,
         billingBasis: "no-charge-evidence",
       },
     ]);
     expect(warn).toHaveBeenCalledWith(
       "[OpenUncensored] Chat attempt has no charge evidence",
-      expect.objectContaining({ status: null, readErrorName: "TypeError" }),
+      expect.objectContaining({
+        status: null,
+        readErrorName: failure.name,
+        ...(timed
+          ? {
+              abortReason: AbortReason.PROVIDER_FIRST_TOKEN_TIMEOUT,
+              streamFailureEvidence: { timeout, responseHeadersReceived: false },
+            }
+          : {}),
+      }),
     );
   });
 

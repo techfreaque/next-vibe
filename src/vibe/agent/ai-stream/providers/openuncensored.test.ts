@@ -1082,6 +1082,22 @@ describe("OpenUncensored chat model", () => {
       elapsedMs: expect.any(Number),
       lastOutputAgeMs: expect.any(Number),
       receivedUsage: false,
+      wireAttempts: {
+        count: 1,
+        samples: [
+          {
+            number: 1,
+            requestId: "req_missing_usage_fixture",
+            status: 200,
+            servingHost: "openuncensored",
+            endedBy: "body",
+            sawSseDone: true,
+            usagePayloadCount: 0,
+            invalidDataEventCount: 0,
+            readErrorName: null,
+          },
+        ],
+      },
       reportedInputTokens: null,
       reportedOutputTokens: null,
       wireUsage: {

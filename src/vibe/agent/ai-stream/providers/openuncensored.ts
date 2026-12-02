@@ -446,6 +446,14 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       sawSseDone: attempt.sawSseDone,
       upstreamModel: receiptBase.upstreamModel,
       readErrorName: receiptBase.readErrorName,
+      ...(attempt.timeout
+        ? {
+            streamFailureEvidence: {
+              timeout: { ...attempt.timeout },
+              responseHeadersReceived: status !== null,
+            },
+          }
+        : {}),
       startedAt: attempt.startedAt,
       endedAt: attempt.endedAt,
       toolOutput: attempt.toolOutput,
@@ -955,6 +963,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                         ? null
                         : Math.round(streamEndedAt - lastOutputAt),
                     receivedUsage: rawUsage !== null,
+                    wireAttempts: attempts.streamAttemptEvidence(),
                     reportedInputTokens:
                       typeof rawUsage?.prompt_tokens === "number"
                         ? rawUsage.prompt_tokens

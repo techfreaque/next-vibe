@@ -62,6 +62,7 @@ it.each([
   "shows one error for %s with no text",
   async (...[, finishReason, creditBudgetCapped, providerError, errorKey]) => {
     const logger = createEndpointLogger(false, defaultLocale);
+    const warn = spyOn(logger, "warn").mockImplementation(() => undefined);
     const { t } = scopedTranslation.scopedT(defaultLocale);
     const threadId = crypto.randomUUID();
     const model = ChatModelId.GROK_4_7;
@@ -92,6 +93,7 @@ it.each([
     });
     ctx.creditBudgetCapped = creditBudgetCapped;
     ctx.lastProviderErrorText = providerError;
+    ctx.activeProviderRequestId = "fixture-terminal-attempt";
     spyOn(stream, "clearStreamingState").mockResolvedValue({
       state: ThreadStreamingState.IDLE,
       updatedAt: new Date(),
@@ -157,5 +159,19 @@ it.each([
     expect(ctx.providerFinishReason).toBe(
       finishReason === "content_filter" ? "content-filter" : finishReason,
     );
+    if (finishReason === "content_filter") {
+      expect(warn).toHaveBeenCalledWith(
+        "[AI Stream] Provider content filter triggered",
+        expect.objectContaining({
+          providerStepEvidence: expect.objectContaining({
+            terminalStep: {
+              requestId: "fixture-terminal-attempt",
+              answerTextStreamed: false,
+              outputChars: 0,
+            },
+          }),
+        }),
+      );
+    }
   },
 );

@@ -14,7 +14,11 @@ import { describe, expect, it, mock } from "bun:test";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
-import { AbortReason, StreamAbortError } from "../../repository/core/constants";
+import {
+  AbortReason,
+  StreamAbortError,
+  type StreamTimeoutDetail,
+} from "../../repository/core/constants";
 import {
   GARBLED_REPLACE_HEADER,
   garbledRetryMarkerSchema,
@@ -541,7 +545,22 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
         value: encoder.encode(text("Partial answer.")),
         done: false,
       });
-      abort.abort(new StreamAbortError(abortReason));
+      const timeout: StreamTimeoutDetail | undefined = userCancelled
+        ? undefined
+        : {
+            kind: "stall",
+            timeoutMs: 60_000,
+            elapsedMs: 60_010,
+            retryAttempted: false,
+            provider: "OpenUncensored",
+          };
+      abort.abort(
+        new StreamAbortError(
+          abortReason,
+          timeout,
+          userCancelled ? "cancel-request" : undefined,
+        ),
+      );
       await expect(reader?.read()).rejects.toBe(failure);
       expect(resend).not.toHaveBeenCalled();
       expect(userCancelled ? info : warn).toHaveBeenCalledWith(
@@ -557,6 +576,12 @@ describe("malformed tool call retry (NanoGPT shape)", () => {
             upstreamAborted: true,
             abortReason,
             mayReplaceVisible: true,
+            timeout: timeout ?? null,
+            cancelSource: userCancelled ? "cancel-request" : null,
+            parsedEvents: 1,
+            finishBoundary: null,
+            sawDone: false,
+            lastEventAgeMs: expect.any(Number),
           },
         }),
       );

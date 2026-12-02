@@ -449,6 +449,20 @@ export function bufferToolCallDeltas(
   });
 }
 
+function newReadProgress(): {
+  lastEventAt: number | null;
+  parsedEvents: number;
+  finishBoundary: ReturnType<typeof finishBoundary> | null;
+  sawDone: boolean;
+} {
+  return {
+    lastEventAt: null,
+    parsedEvents: 0,
+    finishBoundary: null,
+    sawDone: false,
+  };
+}
+
 async function* transformEvents(
   first: ReadableStream<Uint8Array>,
   opts: ToolCallBufferOptions,
@@ -473,6 +487,7 @@ async function* transformEvents(
   let retried = false;
   let source = readSseEvents(first);
   let openedAt = performance.now();
+  let readProgress = newReadProgress();
 
   const noRetryReason = (): string | null =>
     !opts.retry
@@ -637,12 +652,14 @@ async function* transformEvents(
         const retry = opts.retry;
         const upstreamAborted = retry?.signal?.aborted ?? false;
         const reason: Error | undefined = retry?.signal?.reason;
+        const abort =
+          reason instanceof Error && isStreamAbort(reason) ? reason : null;
         const abortReason =
-          reason instanceof Error && isStreamAbort(reason)
-            ? reason.reason
-            : reason instanceof DOMException && reason.name === "TimeoutError"
-              ? "signal_timeout"
-              : null;
+          abort?.reason ??
+          (reason instanceof DOMException && reason.name === "TimeoutError"
+            ? "signal_timeout"
+            : null);
+        const failedAt = performance.now();
         const canRetry =
           retry !== undefined &&
           !retried &&
@@ -668,7 +685,7 @@ async function* transformEvents(
             retrying: canRetry,
             alreadyRetried: retried,
             retryBlockedBy: noRetryReason(),
-            attemptElapsedMs: Math.round(performance.now() - openedAt),
+            attemptElapsedMs: Math.round(failedAt - openedAt),
             responseHost,
             providerRequestId,
             firstFailure,
@@ -677,6 +694,15 @@ async function* transformEvents(
               upstreamAborted,
               abortReason,
               mayReplaceVisible: retry?.replaceVisible ?? false,
+              timeout: abort?.detail ? { ...abort.detail } : null,
+              cancelSource: abort?.cancelSource ?? null,
+              parsedEvents: readProgress.parsedEvents,
+              finishBoundary: readProgress.finishBoundary,
+              sawDone: readProgress.sawDone,
+              lastEventAgeMs:
+                readProgress.lastEventAt === null
+                  ? null
+                  : Math.round(failedAt - readProgress.lastEventAt),
             },
           },
         );
@@ -687,7 +713,7 @@ async function* transformEvents(
         firstFailure = {
           kind: "body-read",
           host: responseHost ?? host,
-          elapsedMs: Math.round(performance.now() - openedAt),
+          elapsedMs: Math.round(failedAt - openedAt),
           providerRequestId,
         };
         const response = await retry
@@ -712,6 +738,7 @@ async function* transformEvents(
         host = null;
         source = readSseEvents(response.body);
         openedAt = performance.now();
+        readProgress = newReadProgress();
         if (visibleForwarded) {
           yield sseData({
             choices: [],
@@ -727,7 +754,9 @@ async function* transformEvents(
         break;
       }
       const event = parseEvent(next.value);
+      readProgress.lastEventAt = performance.now();
       if (event.done) {
+        readProgress.sawDone = true;
         yield* flush("done");
         yield event.raw;
         continue;
@@ -737,6 +766,7 @@ async function* transformEvents(
         yield event.raw;
         continue;
       }
+      readProgress.parsedEvents++;
       template ??= chunk;
       host = chunk.provider ?? host;
       model = chunk.model ?? model;
@@ -836,6 +866,7 @@ async function* transformEvents(
             host = null;
             source = readSseEvents(response.body);
             openedAt = performance.now();
+            readProgress = newReadProgress();
             if (visibleForwarded) {
               yield sseData({
                 choices: [],
@@ -872,6 +903,9 @@ async function* transformEvents(
 
       const choices = chunk.choices ?? [];
       const choice = choices[0];
+      if (nonEmpty(choice?.finish_reason)) {
+        readProgress.finishBoundary = finishBoundary(choice?.finish_reason);
+      }
       const toolDeltas = choice?.delta?.tool_calls ?? [];
       if (
         choice?.delta &&
