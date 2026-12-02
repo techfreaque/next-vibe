@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
     filter:
       "Il livello di filtro lo scegli tu: il modello per chat, persino per messaggio. I modelli senza censura si sbloccano dopo una conferma una tantum di maggiore età (18+), senza nessun livello di rifiuti nostro in aggiunta. I modelli mainstream mantengono i filtri del loro produttore.",
     kinds:
-      "Due tipi di senza censura. {{refusalsRemoved}} modelli sono modelli mainstream o open a cui sono stati tolti i rifiuti (abliterati o rifiniti): stesso addestramento, rispondono e basta. UncensoredLM è addestrato su libri e documenti banditi dall'internet mainstream, e il risultato è un modello con opinioni politiche controcorrente.",
+      "Due tipi di senza censura. {{refusalsRemoved}} modelli sono modelli mainstream o open a cui sono stati tolti i rifiuti (abliterati o con fine-tuning): stesso addestramento, rispondono e basta. UncensoredLM è addestrato su libri e documenti banditi dall'internet mainstream, e il risultato è un modello con opinioni politiche controcorrente.",
     kindsRefusalsOnly:
-      "Qui senza censura significa modelli mainstream o open a cui sono stati tolti i rifiuti (abliterati o rifiniti): stesso addestramento, rispondono e basta.",
+      "Qui senza censura significa modelli mainstream o open a cui sono stati tolti i rifiuti (abliterati o con fine-tuning): stesso addestramento, rispondono e basta.",
     free: "Gratis ogni mese, senza carta: {{guestCredits}} crediti senza account, {{freeCredits}} con un account gratuito, {{maxCredits}} con un account gratuito e l'iscrizione alla newsletter confermata.",
     plans:
       "Piani: {{planList}} al mese, da {{subCredits}} crediti. 1 credito = {{creditValue}}, e ogni pagina modello mostra il prezzo per messaggio.",

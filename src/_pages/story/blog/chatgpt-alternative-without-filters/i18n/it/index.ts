@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Guida",
     imageAlt: "{{appName}}: alternative a ChatGPT senza restrizioni",
     keywords:
-      "ChatGPT alternativa, ChatGPT alternativa senza filtri, non censurato ChatGPT alternativa, ChatGPT senza restrizioni, chat AI non censurata, non censurato AI, UncensoredLM, non censurato AI per la politica, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
+      "alternativa a ChatGPT, alternativa a ChatGPT senza filtri, alternativa a ChatGPT senza censura, ChatGPT senza restrizioni, chat IA senza censura, IA senza censura, UncensoredLM, IA senza censura per la politica, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "Torna al blog",

@@ -6,19 +6,19 @@ export const translations: typeof enTranslations = {
     category: "Arquitectura",
     description:
       "Cómo Unified Surface convierte tres archivos en app web, comando CLI, herramienta MCP, pantalla nativa y tarea cron de forma automática.",
-    imageAlt: "next-vibe Arquitectura de superficie unificada",
+    imageAlt: "Arquitectura de superficie unificada de next-vibe",
     keywords:
-      "next-vibe, superficie unificada, patrón de punto final, MCP, CLI, TypeScript, marco SaaS, plataforma completa",
+      "next-vibe, superficie unificada, patrón de endpoints, MCP, CLI, TypeScript, framework SaaS, full-stack",
   },
-  readingTime: "12 min leer",
+  readingTime: "12 min de lectura",
   category: "Arquitectura",
-  backToBlog: "Volver al Blog",
+  backToBlog: "Volver al blog",
 
   hero: {
-    eyebrow: "El Principio de Superficie Unificada",
+    eyebrow: "El principio de superficie unificada",
     title: "Un solo código para 13 plataformas.",
     subtitle:
-      "Cómo tres archivos se convierten en un formulario web, comando CLI, herramienta MCP, pantalla nativa y trabajo automatizado simultáneamente.",
+      "Cómo tres archivos se convierten a la vez en un formulario web, un comando CLI, una herramienta MCP, una pantalla nativa y una tarea automatizada.",
     fileBarLabel: "definition.ts → web · cli · mcp · nativo · cron · 10 más",
     theaCardTitle: "¿Quién es Thea?",
     fileTreePath: "~/src/explain-to-my-boss/",
@@ -29,225 +29,224 @@ export const translations: typeof enTranslations = {
   },
 
   intro: {
-    hook: "5,802 archivos TypeScript. ~2.1 millones de líneas. Cero `any`. Cero errores de tipo de tiempo de ejecución. Un patrón. Repetido 374 veces.",
+    hook: "5.802 archivos TypeScript. ~2,1 millones de líneas. Cero `any`. Cero errores de tipo en tiempo de ejecución. Un patrón. Repetido 374 veces.",
     para1:
-      "Esa es la base de código detrás de {{appName}} y el marco que lo potencia, next-vibe. La misma arquitectura ejecuta una aplicación web, una aplicación móvil, un CLI, una interfaz de agente AI, un servidor MCP, un sistema cron, un bus de eventos websocket y un motor de flujo de datos en vivo.",
+      "Ese es el código que hay detrás de {{appName}} y del framework que lo mueve, next-vibe. La misma arquitectura ejecuta una app web, una app móvil, una CLI, una interfaz para agentes de IA, un servidor MCP, un sistema cron, un bus de eventos por websocket y un motor de flujo de datos en vivo.",
     para2:
-      "El patrón se llama la superficie unificada. Esto es lo que es, cómo funciona, y por qué (una vez que lo veas) te resultará difícil regresar.",
+      "El patrón se llama superficie unificada. En cuanto veas cómo funciona, te costará volver atrás.",
   },
 
   fileTreeSection: {
-    title: "Una característica es una carpeta",
+    title: "Una funcionalidad es una carpeta",
     intro:
-      "Cada característica en next-vibe vive en una carpeta. Se requieren tres archivos. Todo lo demás es opcional.",
+      "Cada funcionalidad de next-vibe vive en una carpeta. Tres archivos son obligatorios. Todo lo demás es opcional.",
     fileTree: {
       line1: "explain-to-my-boss/",
-      line2: "  definition.ts ← lo que hace",
-      line3: "  repository.ts ← cómo lo hace",
-      line4: "  route.ts ← hace que exista en todas partes",
-      line5: "  widget.tsx ← personalizado React UI (opcional)",
-      line6: "  widget.cli.tsx ← terminal personalizado UI (opcional)",
+      line2: "  definition.ts    ← qué hace",
+      line3: "  repository.ts    ← cómo lo hace",
+      line4: "  route.ts         ← hace que exista en todas partes",
+      line5: "  widget.tsx       ← interfaz React propia (opcional)",
+      line6: "  widget.cli.tsx   ← interfaz de terminal propia (opcional)",
     },
     explanation:
-      "Eso es. Una carpeta. Tres archivos requeridos. Y de esos tres archivos, esa característica existe en hasta 13 plataformas simultáneamente.",
+      "Y ya está. Una carpeta. Tres archivos obligatorios. Y con esos tres archivos, la funcionalidad existe a la vez en hasta 13 plataformas.",
   },
 
   platformsSection: {
-    title: "13 plataformas de 3 archivos",
+    title: "13 plataformas a partir de 3 archivos",
     subtitle:
-      "Cuando agregas una característica a next-vibe, no se convierte en un punto final API. Se convierte en todo a la vez.",
+      "Cuando añades una funcionalidad a next-vibe, no se queda en un endpoint de API. Se convierte en todo a la vez.",
     platforms: {
       webApi: {
-        label: "Web API",
-        description: "REST endpoint, auto-validated, completamente tipod",
+        label: "API web",
+        description: "Endpoint REST, validado automáticamente, con tipos completos",
       },
       reactUi: {
-        label: "Reactúa UI",
-        description: "Autogenerado de la definición: no JSX escrito",
+        label: "Interfaz React",
+        description: "Generada a partir de la definición: sin escribir JSX",
       },
       cli: {
         label: "CLI",
         description:
-          "Cada punto final es un comando con banderas autogeneradas",
+          "Cada endpoint es un comando con flags generados automáticamente",
       },
       aiTool: {
-        label: "AI Tool Schema",
-        description: "Función llamada esquema generado automáticamente",
+        label: "Esquema de herramienta de IA",
+        description: "Esquema de function calling generado automáticamente",
       },
       mcpServer: {
-        label: "MCP Server",
+        label: "Servidor MCP",
         description:
-          "Enchufe en Claude Desktop, Cursor o cualquier cliente de MCP",
+          "Se conecta a Claude Desktop, Cursor o cualquier cliente MCP",
       },
       reactNative: {
         label: "React Native",
-        description: "iOS y Android pantallas de la misma definición",
+        description: "Pantallas para iOS y Android con la misma definición",
       },
       cron: {
-        label: "Cron Job",
+        label: "Tarea cron",
         description:
-          "Programar cualquier punto final para funcionar en un temporizador",
+          "Programa cualquier endpoint para que se ejecute periódicamente",
       },
       websocket: {
-        label: "WebSocket Eventos",
+        label: "Eventos WebSocket",
         description:
-          "Actualizaciones de empuje a clientes conectados al finalizar",
+          "Envía actualizaciones a los clientes conectados al terminar",
       },
       electron: {
-        label: "Electron Desktop",
+        label: "Escritorio con Electron",
         description:
-          "Aplicación de escritorio nativa a través de los mismos contratos de endpoint",
+          "App de escritorio nativa con los mismos contratos de endpoint",
       },
       adminPanel: {
-        label: "Panel de Admin",
+        label: "Panel de administración",
         description:
-          "Administración autogenerada UI, sin necesidad de código a medida",
+          "Interfaz de administración generada, sin código a medida",
       },
       vibeFrame: {
-        label: "VibeFrame Widget",
-        description: "widget de iframe embedible para cualquier sitio web",
+        label: "Widget VibeFrame",
+        description: "Widget en iframe que puedes incrustar en cualquier web",
       },
       remoteSkill: {
-        label: "Agente Skill",
+        label: "Skill de agente",
         description:
-          "Llamable por agentes de AI como una habilidad estructurada",
+          "Los agentes de IA pueden llamarlo como una skill estructurada",
       },
       vibeBoard: {
         label: "Nodo de Vibe Sense",
         description:
-          "Nodo en un gráfico de flujo de datos en vivo: mismo punto final",
+          "Un nodo en un grafo de flujo de datos en vivo: el mismo endpoint",
       },
     },
   },
 
   deleteFolderQuote:
-    "Eliminar la carpeta. La característica deja de existir en todas partes inmediatamente.",
+    "Borra la carpeta. La funcionalidad desaparece de todas partes a la vez.",
 
   platformMarkersSection: {
-    title: "El acceso a la plataforma es un array de enum",
+    title: "El acceso por plataforma es un único array de enums",
     para1:
-      "No escribes capas de permiso separadas para cada plataforma. El acceso a la plataforma se declara en la definición misma: una matriz de enum que cada plataforma lee nativamente a tiempo de ejecución.",
-    codeComment: "// Este único array controla donde aparece la función",
-    cliOff: "  CLI_OFF, // bloquea el CLI",
-    mcpVisible: "  MCP_VISIBLE, // opta por la lista de herramientas MCP",
-    remoteSkill: "  REMOTE_SKILL, // lo pone en el archivo de habilidad agente",
-    productionOff: "  PRODUCTION_OFF, // deshabilitarlo en prod",
+      "No escribes una capa de permisos distinta para cada plataforma. El acceso se declara en la propia definición: un array de enums que cada plataforma lee directamente en tiempo de ejecución.",
+    codeComment: "// Este único array controla dónde aparece la funcionalidad",
+    cliOff: "  CLI_OFF,         // la bloquea en la CLI",
+    mcpVisible: "  MCP_VISIBLE,     // la añade a la lista de herramientas MCP",
+    remoteSkill: "  REMOTE_SKILL,    // la incluye en el archivo de skills del agente",
+    productionOff: "  PRODUCTION_OFF,  // la desactiva en producción",
     para2:
-      "La misma definición. El mismo lugar. No hay archivos de configuración para sincronizar. No hay sistemas de permiso por plataforma.",
+      "La misma definición. El mismo sitio. Sin archivos de configuración que sincronizar. Sin sistemas de permisos por plataforma.",
   },
 
   noApiSplitQuote:
-    "No hay API para humanos y API para AI. Sólo hay la herramienta.",
+    "No hay una API para humanos y otra para la IA. Solo existe la herramienta.",
 
   demoSection: {
-    title: "La demo en vivo: Thea construye un punto final",
+    title: "La demo en vivo: Thea construye un endpoint",
     subtitle:
-      "En lugar de explicar el patrón abstractamente, déjeme mostrarle lo que parece en la práctica.",
+      "En vez de explicar el patrón en abstracto, te enseño cómo se ve en la práctica.",
     theaIntro:
-      "Thea es el administrador de AI para esta plataforma. Se ejecuta en producción 24/7, operando a través de los mismos contratos de endpoint exactamente como cada usuario, la misma validación, los mismos permisos, sin backdoor. Y puede delegar el trabajo a una máquina local.",
+      "Thea es la IA que administra esta plataforma. Funciona en producción 24/7 a través de los mismos contratos de endpoint que cualquier usuario: misma validación, mismos permisos, sin puertas traseras. Y puede delegar trabajo en una máquina local.",
     demoStory:
-      "Le pedí a Thea que construyera un nuevo endpoint (explic-to-my-boss) usando Claude Code corriendo en mi PC. Le das una decisión técnica. Te da una justificación no técnica que tu manager realmente creerá. Todo desarrollador ha necesitado esto.",
+      "Le pedí a Thea que construyera un endpoint llamado explain-to-my-boss con Claude Code ejecutándose en mi PC. Le das una decisión técnica y te devuelve una justificación que tu jefe se va a creer. Todo desarrollador lo ha necesitado alguna vez.",
 
     flow: {
       step1: {
-        actor: "Tú.",
-        label: "Pregunte a Thea",
+        actor: "Tú",
+        label: "Se lo pides a Thea",
         description:
-          "Escriba la tarea en el chat: dos campos de entrada, una respuesta AI -generada, todas las plataformas, MCP_VISIBLE, widgets personalizados React y CLI.",
+          "Escribes la tarea en el chat: dos campos de entrada, una respuesta generada por IA, todas las plataformas, MCP_VISIBLE, widgets propios de React y CLI.",
       },
       step2: {
         actor: "Thea",
         label: "Crea la tarea",
         description:
-          'Thea razona en voz alta, crea una tarea con targetInstance = "hermes" (su máquina local), y se queda dormido.',
+          'Thea razona en voz alta, crea una tarea con targetInstance="hermes" (tu máquina local) y se queda en espera.',
       },
       step3: {
         actor: "Hermes local",
         label: "Recoge la tarea",
         description:
-          "La instancia local sincroniza cada 60 segundos. No hay puertos abiertos. Su máquina inicia la conexión.",
+          "La instancia local se sincroniza cada 60 segundos. Sin puertos abiertos. Es tu máquina la que inicia la conexión.",
       },
       step4: {
         actor: "Claude Code",
-        label: "Construye el punto final",
+        label: "Construye el endpoint",
         description:
-          "Sesión interactiva. Lee los patrones existentes primero, crea cinco archivos, ejecuta comprobación de vibración. Cero errores.",
+          "Sesión interactiva. Primero lee los patrones existentes, crea cinco archivos y ejecuta vibe check. Cero errores.",
       },
       step5: {
         actor: "Claude Code",
-        label: "Finalización de los informes",
+        label: "Informa de que ha terminado",
         description:
-          "Se llama completa-tarea con la tarea ID. Estado: completado. Resumen adjunto.",
+          "Llama a complete-task con el ID de la tarea. Estado: completada. Resumen adjunto.",
       },
       step6: {
         actor: "Thea",
-        label: "Despierta.",
+        label: "Se despierta",
         description:
-          "wakeUp dispara. Thea retoma la media conversación a través de websocket, transmite su respuesta, habla TTS.",
+          "Salta wakeUp. Thea retoma la conversación por websocket, transmite su respuesta en streaming y el TTS la lee en voz alta.",
       },
       step7: {
         actor: "Resultado",
-        label: "Existidos por todas partes",
+        label: "Existe en todas partes",
         description:
-          "Forma web. Comando CLI. herramienta MCP. Reactúa la pantalla nativa. Todos viven. De cinco archivos.",
+          "Formulario web. Comando CLI. Herramienta MCP. Pantalla de React Native. Todo en marcha. Con cinco archivos.",
       },
     },
 
     proofTitle: "La prueba",
     proofPara:
-      'Una vez que Claude Code llamó "tarea completa", existían tres cosas que no eran cinco minutos antes:',
+      "Cuando Claude Code llamó a complete-task, existían tres cosas que cinco minutos antes no estaban:",
     proof1:
-      "Un widget personalizado React: dirección dramática, gradiente animado en la salida AI, una puntuación de alineación corporativa falsa.",
+      "Un widget de React propio: titular dramático, degradado animado sobre la respuesta de la IA y una puntuación falsa de alineación corporativa.",
     proof2:
-      "Un widget CLI: banner ASCII, spinner mientras que el AI piensa, la línea de justificación impresa por línea en verde.",
+      "Un widget de CLI: banner ASCII, spinner mientras la IA piensa y la justificación impresa en verde, línea a línea.",
     proof3:
-      "Una herramienta MCP (explica-a-my- boss_POST) porque MCP_VISIBLE estaba en la definición. Claude Desktop ahora puede explicar sus decisiones a su jefe en su nombre.",
+      "La herramienta explain-to-my-boss_POST apareció en MCP porque la definición incluía MCP_VISIBLE. Ahora Claude Desktop puede explicarle tus decisiones a tu jefe por ti.",
     proofClosing:
-      "Una definición. Cinco archivos totales. Tres UIs completamente diferentes. El contrato de endpoint no cambió. Sólo la capa de presentación lo hizo.",
+      "Una definición. Cinco archivos en total. Tres interfaces completamente distintas. El contrato del endpoint no cambió. Solo cambió la capa de presentación.",
   },
 
   underTheHoodSection: {
-    title: "Bajo la capucha",
-    definitionTitle: "definition.ts: el contrato de vida",
+    title: "Por dentro",
+    definitionTitle: "definition.ts: el contrato vivo",
     definitionPara:
-      "La definición no es un generador de código. Es un contrato de vida que cada plataforma lee nativamente a tiempo de ejecución. Cámbialo: todas las actualizaciones. Eliminar la carpeta: nada se rompe río abajo. No hay código generado para limpiar.",
-    repositoryTitle: "repository.ts: sin lanzamiento, nunca",
+      "La definición es un contrato vivo que cada plataforma lee en tiempo de ejecución. Cámbiala y todo se actualiza. Borra la carpeta y nada se rompe en cadena. No hay código generado que limpiar.",
+    repositoryTitle: "repository.ts: nunca un throw",
     repositoryPara:
       "Las funciones del repositorio devuelven los errores como datos tipados y explícitos. Quien llama puede gestionarlos y la IA puede razonar sobre los fallos. Sin excepciones inesperadas.",
-    repositoryCodeComment:
-      "// Devoluciones RespuestaTipo asignadoT confidencial - nunca lanza",
+    repositoryCodeComment: "// Devuelve ResponseType<T>, nunca lanza excepciones",
     routeTitle: "route.ts: todo el puente",
     routePara:
-      "route.ts conecta la definición al manejador. endpointsHandler se encarga de validación, auth, logging y exposición a las 13 plataformas. La lógica de negocio real es una línea.",
-    statsTitle: "Los números",
-    statEndpoints: "374 puntos finales",
+      "route.ts conecta la definición con el handler. endpointsHandler se encarga de la validación, la autenticación, los logs y la exposición en las 13 plataformas. La lógica de negocio en sí es una línea.",
+    statsTitle: "Las cifras",
+    statEndpoints: "374 endpoints",
     statEndpointsDetail: "Un patrón, aplicado 374 veces",
-    statAny: "Zero `any`",
-    statAnyDetail: "Forzada en tiempo de construcción, no convención",
+    statAny: "Cero `any`",
+    statAnyDetail: "Impuesto al compilar, no por convención",
     statLanguages: "Tres idiomas",
     statLanguagesDetail:
-      'Compile-time comprobado: t("typo.here") es un error compilador',
+      'Comprobado al compilar: t("typo.here") es un error de compilación',
     statsClosing:
-      "Eso no es una convención. Se aplica a tiempo de construcción.",
+      "No es una convención. Se impone al compilar.",
   },
 
   onePatternQuote: "Un patrón. Repetido 374 veces.",
 
   vibeSenseTeaser: {
-    eyebrow: "Siguiente",
-    title: "Vibe Sense: El oleoducto es la plataforma",
+    eyebrow: "A continuación",
+    title: "Vibe Sense: el pipeline es la plataforma",
     description:
-      "Cada nodo en un gráfico Vibe Sense es un punto final next-vibe regular. El mismo createEndpoint (). La misma estructura de 3 ficheros. Un indicador EMA es un punto final. Un evaluador de umbrales es un punto final. Y porque es un punto final: se puede llamar desde el CLI, desde el AI, desde cualquier lugar.",
-    calloutLine: "El oleoducto es la plataforma.",
+      "Cada nodo de un grafo de Vibe Sense es un endpoint normal de next-vibe. El mismo createEndpoint(). La misma estructura de 3 archivos. Un indicador EMA es un endpoint. Un evaluador de umbrales es un endpoint. Y como es un endpoint, puedes llamarlo desde la CLI, desde la IA, desde cualquier sitio.",
+    calloutLine: "El pipeline es la plataforma.",
     teaser:
-      "Vibe Sense añade endpoints para series temporales. Embudos de prospectos, uso de créditos y crecimiento de usuarios. Tu plataforma se monitorea sola.",
-    cta: "Volver al Blog",
+      "Vibe Sense añade endpoints para series temporales. Embudos de leads, uso de créditos y crecimiento de usuarios. Tu plataforma se vigila sola.",
+    cta: "Volver al blog",
   },
 
   closing: {
-    title: "Definelo una vez. Existe en todas partes.",
+    title: "Defínelo una vez. Existe en todas partes.",
     para: "WordPress puso la publicación al alcance de todos. Con next-vibe puedes construir plataformas para web, móvil, CLI, agentes de IA y automatización. Pueden supervisarse, razonar sobre sus propios datos y actuar según lo que observen.",
-    cta: "Star next-vibe en GitHub",
+    cta: "Dale una estrella a next-vibe en GitHub",
     frameworkCta: "Explora next-vibe",
   },
 };

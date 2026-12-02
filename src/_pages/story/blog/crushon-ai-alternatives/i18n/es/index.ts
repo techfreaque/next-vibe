@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     pro: "Lo mejor:",
     con: "La pega:",
     forWho: "Elígela si:",
-    versusLink: "{{appName}} vs {{name}}: comparación completa",
+    versusLink: "{{appName}} vs {{name}}: comparativa completa",
     visit: "Visitar {{name}}",
   },
   stay: {

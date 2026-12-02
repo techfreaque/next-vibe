@@ -3,57 +3,57 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   meta: {
     title: "Gana con {{appName}}: comisiones recurrentes por referidos",
-    category: "Earn",
+    category: "Gana",
     description:
       "Comparte {{appName}} y gana el {{directPct}} de cada pago de tus referidos mientras paguen. Publica una skill y gana el {{skillBonusPct}} de quien traigan otros.",
     imageAlt: "Ganar con {{appName}}",
     keywords:
-      "{{appName}}, programa de remisión, afiliado, comisión recurrente, habilidades AI, ingresos pasivos",
+      "{{appName}}, programa de referidos, afiliado, comisión recurrente, habilidades de IA, ingresos pasivos",
   },
   hero: {
-    eyebrow: "Earn",
+    eyebrow: "Gana",
     title: "Comparte lo que usas. Cobra cada mes.",
     subtitle:
-      "Recibe el {{directPct}} de cada pago de las personas que invites, cada mes que paguen. Publica una habilidad y gana el {{skillBonusPct}} cada vez que alguien más la comparta.",
+      "El {{directPct}} de cada pago de las personas que traigas, no una vez, sino cada mes que paguen. Publica una habilidad y gana el {{skillBonusPct}} cada vez que otra persona la comparta.",
     ctaPrimary: "Consigue tu enlace",
     ctaSecondary: "Crea una habilidad",
   },
   start: {
     label: "De cero",
-    title: "Tres pasos. No se necesita audiencia.",
+    title: "Tres pasos. Sin necesidad de público.",
     intro:
-      "No necesitas seguidores. Con un amigo que siga usando y pagando el servicio, puedes cobrar una comisión cada mes.",
+      "No hace falta ser influencer. Un solo amigo que se quede te paga cada mes que siga.",
     step1: {
-      title: "Consigue tu enlace.",
-      body: "Cree una cuenta gratuita y abra la página de referencia. Su enlace personal está listo en segundos.",
+      title: "Consigue tu enlace",
+      body: "Crea una cuenta gratuita y abre la página de referidos. Tu enlace personal está listo en segundos.",
     },
     step2: {
-      title: "Compártelo o compartir una habilidad",
-      body: "Deja el enlace en un chat, un README, un vídeo. O publicar una habilidad: su enlace de acciones lleva su remisión automáticamente.",
+      title: "Compártelo, o comparte una habilidad",
+      body: "Deja el enlace en un chat, un README, un vídeo. O publica una habilidad: su enlace para compartir lleva tu referido automáticamente.",
     },
     step3: {
-      title: "Ganar en cada pago",
-      body: "{{directPct}} de todo lo que pagan, recurriendo. Cuando otro miembro trae a alguien a través de su habilidad, usted consigue {{skillBonusPct}} de ese usuario también.",
+      title: "Gana con cada pago",
+      body: "El {{directPct}} de todo lo que paguen, de forma recurrente. Cuando otro miembro trae a alguien a través de tu habilidad, también te llevas el {{skillBonusPct}} de ese usuario.",
     },
   },
   split: {
-    label: "La división",
-    title: "Donde cada pago va",
-    perUser: "Por usuario en {{examplePrice}} /mo",
+    label: "El reparto",
+    title: "A dónde va cada pago",
+    perUser: "Por usuario con {{examplePrice}}/mes",
   },
   facts: {
-    direct: "por remisión, recurriendo",
-    skill: "como creador de habilidades, cuando otros lo comparten",
-    payout: "retiro mínimo criptográfico",
-    hours: "criptopago procesamiento",
+    direct: "por referido, recurrente",
+    skill: "como creador de la habilidad, cuando otros la comparten",
+    payout: "retiro mínimo en cripto",
+    hours: "para procesar pagos en cripto",
     hoursValue: "{{cryptoPayoutHours}} h",
   },
   cta: {
-    title: "Su enlace está a un clic.",
+    title: "Tu enlace está a un clic.",
     subtitle:
-      "Cuenta libre. Sin gasto mínimo. Las ganancias se convierten en créditos después de la ventana de reembolso {{holdDays}} -día. Retirada a BTC o USDC desde {{minPayout}}.",
-    primary: "Consigue tu enlace.",
-    secondary: "Lea la guía inicial",
-    partners: "Para creadores y boletines informativos",
+      "Cuenta gratuita. Sin gasto mínimo. Las ganancias se convierten en créditos tras los {{holdDays}} días del periodo de reembolso. Retíralas en BTC o USDC desde {{minPayout}}.",
+    primary: "Consigue tu enlace",
+    secondary: "Lee la guía para empezar",
+    partners: "Para creadores y newsletters",
   },
 };

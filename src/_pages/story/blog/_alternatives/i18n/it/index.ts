@@ -262,7 +262,7 @@ export const translations: typeof enTranslations = {
       question:
         "Quali alternative a NoFilterGPT indicano il modello o funzionano offline?",
       answer:
-        "Unrestricted.chat indica il modello Dolphin-Mistral, che esegue sui propri server. LM Studio, Ollama e Jan eseguono i modelli scaricati sul dispositivo. Su {{appName}} scegli il modello e la cronologia in incognito resta nel browser. I modelli ospitati ricevono comunque la richiesta.",
+        "Unrestricted.chat indica il modello Dolphin-Mistral, che gira sui propri server. LM Studio, Ollama e Jan eseguono i modelli scaricati sul dispositivo. Su {{appName}} scegli il modello e la cronologia in incognito resta nel browser. I modelli ospitati ricevono comunque la richiesta.",
     },
     "freedomgpt-alternatives": {
       question: "Cosa può sostituire l’app FreedomGPT per l’uso offline?",

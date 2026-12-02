@@ -17,7 +17,7 @@ export const translations: typeof enTranslations = {
     "Abre el chat del modelo que elegiste. Si se te pide, confirma que tienes 18 años o más y acepta las condiciones. Después, reemplaza la pregunta de ejemplo por la tuya.",
   models: "Modelos de IA sin censura",
   order:
-    "Los modelos aparecen de menor a mayor costo estimado. El cálculo usa {{input}} tokens de entrada y {{output}} de salida con la tarifa disponible más baja. Las conversaciones largas pueden costar más.",
+    "Los modelos aparecen de menor a mayor coste estimado. El cálculo usa {{input}} tokens de entrada y {{output}} de salida con la tarifa disponible más baja. Las conversaciones largas pueden costar más.",
   empty:
     "En esta instancia no hay modelos de chat sin censura disponibles en este momento.",
   context: "Ventana de contexto: {{tokens}} tokens",

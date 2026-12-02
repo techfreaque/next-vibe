@@ -5,138 +5,138 @@ export const translations: typeof enTranslations = {
     title: "Codex CLI y Claude Code en cada modelo: {{appName}} API",
     description:
       "Codex CLI, Claude Code, OpenCode, Continue, Aider y Cline con una clave de {{appName}}. Claude, GPT, DeepSeek, GLM y modelos sin censura. Una base URL.",
-    category: "Guía para Desarrolladores",
-    imageAlt: "{{appName}} API en las herramientas de codificación",
+    category: "Guía para desarrolladores",
+    imageAlt: "La API de {{appName}} en herramientas de programación",
     keywords:
-      "{{appName}}, Codex CLI, Claude Code, OpenCode, Continue, Aider, Cline, OpenAI compatible con API, Respuestas API, API Anthropic Messages, agente de codificación, modelos no censurados, proveedor personalizado",
+      "{{appName}}, Codex CLI, Claude Code, OpenCode, Continue, Aider, Cline, API compatible con OpenAI, Responses API, Anthropic Messages API, agente de programación, modelos sin censura, proveedor personalizado",
   },
   hero: {
-    backToBlog: "Volver al Blog",
-    category: "Guía para Desarrolladores",
-    readTime: "8 min leer",
+    backToBlog: "Volver al blog",
+    category: "Guía para desarrolladores",
+    readTime: "8 min de lectura",
     title: "Una clave para todos los modelos, también en Codex y Claude Code.",
     subtitle:
       "Codex CLI y Claude Code ahora se conectan a {{appName}} directamente, junto a OpenCode, Continue, Aider y Cline. Una base URL, una clave, un comando por herramienta.",
   },
   intro: {
-    lead: "Su agente de codificación está bloqueado a los modelos de un vendedor. ¿Quieres una segunda opinión de otro laboratorio, un modelo más barato para el trabajo gruñido, o un modelo que no se niega? Eso significa otra cuenta, otra clave, otra factura.",
-    p2: "{{appName}} habla los tres formatos que usan los agentes de codificación: OpenAI concluciones de chat, OpenAI Responses API y el API Anthropic Messages. No hay nada que instalar. Indique una herramienta a nosotros una vez, luego cambie entre Claude, GPT, DeepSeek, GLM, Kimi, Qwen y los modelos sin censura al cambiar un modelo id.",
+    lead: "Tu agente de programación está atado a los modelos de un solo proveedor. ¿Quieres una segunda opinión de otro laboratorio, un modelo más barato para el trabajo pesado o un modelo que no se niegue? Eso significa otra cuenta, otra clave, otra factura.",
+    p2: "{{appName}} habla los tres formatos que usan los agentes de programación: chat completions de OpenAI, la Responses API de OpenAI y la Messages API de Anthropic. Nada que instalar entre medias. Apunta una herramienta a nosotros una vez y cambia entre Claude, GPT, DeepSeek, GLM, Kimi, Qwen y los modelos sin censura cambiando un solo id de modelo.",
     access:
       "Antes de empezar: la API necesita una cuenta de pago. Viene con cualquier plan, desde {{subPrice}} al mes. Los créditos gratis y de bonificación no cuentan.",
     accessLink: "Ver planes con acceso a la API",
   },
   why: {
-    title: "¿Por qué?",
+    title: "Por qué merece la pena",
     oneKey:
-      "Una llave, un saldo. No hay cuentas separadas en Anthropic, OpenAI, DeepSeek, Moonshot y Z.ai.",
+      "Una clave, un saldo. Sin cuentas separadas en Anthropic, OpenAI, DeepSeek, Moonshot y Z.ai.",
     uncensored:
-      "Modelos sin censura en su editor. Investigación de seguridad, impulsos de equipo rojo, herramientas de ficción, datos que viajan a los filtros principales. Escoge el nivel de filtro, no el vendedor.",
+      "Modelos sin censura en tu editor. Investigación de seguridad, prompts de red team, herramientas para ficción, datos que hacen saltar los filtros convencionales. El nivel de filtro lo eliges tú, no el proveedor.",
     switch:
-      "Modelo derecho por tarea. Un modelo de frontera para el refactor duro, un modelo flash para los renombres y el andamiaje de pruebas. El mismo confidente, diferente id.",
+      "El modelo adecuado para cada tarea. Un modelo de primer nivel para la refactorización difícil, un modelo flash para renombrados y andamiaje de tests. La misma configuración, otro id.",
     billing:
-      "Los mismos créditos que la aplicación chat, los mismos precios. Cada respuesta reporta lo que cuesta.",
+      "Los mismos créditos que la app de chat, los mismos precios. Cada respuesta informa de lo que ha costado.",
   },
   setup: {
-    title: "Obtener una llave y una base URL",
-    intro: "Dos valores. Cada herramienta debajo necesita exactamente estos.",
-    p1: "Cree una clave bajo Configuración > Claves de API. Empieza con sk-unb- y se muestra una vez.",
+    title: "Consigue una clave y una base URL",
+    intro: "Dos valores. Todas las herramientas de abajo necesitan exactamente estos.",
+    p1: "Crea una clave en Ajustes > Claves de API. Empieza por sk-unb- y solo se muestra una vez.",
     shortcut:
-      "Camino más rápido: justo después de crear una llave, la página de teclas API muestra cada bloque debajo con su llave ya llenada. Escoge tu herramienta, copia, corre.",
+      "El camino más rápido: justo después de crear una clave, la página de claves de API muestra cada bloque de abajo con tu clave ya rellenada. Elige tu herramienta, copia y ejecuta.",
     baseUrlLabel: "Base URL",
     baseUrlNote:
-      "Para OpenAI: herramientas de estilo: Codex, OpenCode, Continue, Aider, Cline. El lugar en el camino sólo cambia el lenguaje de los mensajes de error.",
-    anthropicBaseUrlLabel: "Anthropic base URL",
+      "Para herramientas de estilo OpenAI: Codex, OpenCode, Continue, Aider, Cline. El idioma de la ruta solo cambia el idioma de los mensajes de error.",
+    anthropicBaseUrlLabel: "Base URL de Anthropic",
     anthropicBaseUrlNote:
-      "Para Claude Code y los SDK Anthropic. Mismo URL sin /v1: añaden /v1/messages ellos mismos.",
-    p2: "Mantenga la llave en una variable de entorno, nunca en un archivo que usted comete. La llamada de rizo demuestra las obras clave y enumera cada modelo id que su cuenta puede llamar, con tamaño contextual, soporte de herramientas y precios de crédito.",
+      "Para Claude Code y los SDK de Anthropic. La misma URL sin /v1: ellos añaden /v1/messages por su cuenta.",
+    p2: "Guarda la clave en una variable de entorno, nunca en un archivo del que hagas commit. La llamada con curl comprueba que la clave funciona y lista cada id de modelo que tu cuenta puede usar, con tamaño de contexto, soporte de herramientas y precio en créditos.",
   },
   compat: {
-    title: "Cada herramienta se conecta directamente",
+    title: "Todas las herramientas se conectan directamente",
     intro:
-      "Los agentes de codificación hablan tres diferentes formatos de alambre. Servimos a los tres, en la misma llave y en los mismos modelos.",
-    codex: "Codex CLI : Respuestas OpenAI API.",
-    claudeCode: "Claude Code: API Anthropic Messages.",
-    chat: "OpenCode, Continue, Aider, Cline: OpenAI concluciones de chat.",
+      "Los agentes de programación hablan tres formatos de protocolo distintos. Servimos los tres, con la misma clave y los mismos modelos.",
+    codex: "Codex CLI: Responses API de OpenAI.",
+    claudeCode: "Claude Code: Messages API de Anthropic.",
+    chat: "OpenCode, Continue, Aider, Cline: chat completions de OpenAI.",
     other:
-      "Cualquier otra cosa con un campo base URL funciona de la misma manera: base URL, clave, modelo id.",
+      "Cualquier otra herramienta con un campo de base URL funciona igual: base URL, clave, id de modelo.",
   },
   wire: {
     responses: "Responses API",
     messages: "Messages API",
-    chat: "Concluciones de chat",
+    chat: "Chat completions",
   },
   codex: {
     intro:
-      "OpenAI es agente terminal. Lee tu repo, ejecuta comandos, edita archivos.",
-    p1: "Codex habla las respuestas API, y nosotros también. El único comando define el inline del proveedor: nada para editar, nada para instalar. Para uso diario, anexa el config una vez y comienza Codex con el perfil.",
-    p2: 'Cambiar modelos con -m o la línea modelo en el perfil. Mantener wire_api = "responses": el actual Codex no acepta nada más.',
+      "El agente de terminal de OpenAI. Lee tu repo, ejecuta comandos, edita archivos.",
+    p1: "Codex habla la Responses API, y nosotros también. Un único comando define el proveedor en línea: nada que editar, nada que instalar. Para el uso diario, añade la configuración una vez y arranca Codex con el perfil.",
+    p2: 'Cambia de modelo con -m o con la línea model del perfil. Mantén wire_api = "responses": la versión actual de Codex no acepta otra cosa.',
   },
   claudeCode: {
     intro:
-      "Anthropic es agente terminal. Planes, ediciones, pruebas de ejecución, espesados subagents.",
-    p1: "El código Claude lee su entrada de variables ambientales. ANTHROPIC_BASE_URL es la base URL sin /v1. ANTHROPIC_MODEL establece el modelo principal. Los predeterminados OPUS y SONNET cubren el modo de selección y plan modelo, el HAIKU mueve trabajos de fondo como títulos de sesión a un modelo barato, y CLAUDE_CODE_SUBAGENT_MODEL cubre los subagents. CLAUDE_CODE_MAX_CONTEXT_TOKENS le dice a Claude Code el tamaño real del contexto de un modelo no Claude, por lo que compacta en el punto correcto.",
-    p2: "¿Quieres Claude en sí? Deja las líneas modelo. El Claude Code pide sus ids Claude habituales y los enviamos a nuestro modelo Claude, facturado en créditos.",
-    p3: "El Claude Code envía un gran impulso del sistema, más de 30k fichas de entrada incluso para una tarea trivial. Un modelo barato por defecto mantiene eso asequible.",
+      "El agente de terminal de Anthropic. Planifica, edita, ejecuta tests, lanza subagentes.",
+    p1: "Claude Code lee su gateway de variables de entorno. ANTHROPIC_BASE_URL es la base URL sin /v1. ANTHROPIC_MODEL fija el modelo principal. Los valores por defecto de OPUS y SONNET cubren el selector de modelos y el modo plan, el de HAIKU manda las tareas de fondo, como los títulos de sesión, a un modelo barato, y CLAUDE_CODE_SUBAGENT_MODEL cubre los subagentes. CLAUDE_CODE_MAX_CONTEXT_TOKENS le dice a Claude Code el tamaño de contexto real de un modelo que no es Claude, para que compacte en el momento justo.",
+    p2: "¿Quieres usar Claude? Quita las líneas de modelo. Claude Code pide sus ids de Claude habituales y los enviamos a nuestro modelo Claude equivalente, facturado en créditos.",
+    p3: "Claude Code envía un prompt de sistema enorme, más de 30k tokens de entrada incluso para una tarea trivial. Un modelo barato por defecto lo mantiene asequible.",
   },
   opencode: {
     intro:
-      "Agente terminal de código abierto con un TUI y un modo de ejecución sin cabeza.",
-    p1: "Guarde el configuración como opencode.json en su proyecto, o como ~/.config/opencode/opencode.json para cada proyecto. La llave se queda en su entorno. Añadir cualquier id de GET /v1/models al mapa de modelos, luego elegir uno con /models en el TUI.",
+      "Agente de terminal de código abierto con TUI y modo de ejecución sin interfaz.",
+    p1: "Guarda la configuración como opencode.json en tu proyecto, o como ~/.config/opencode/opencode.json para todos tus proyectos. La clave se queda en tu entorno. Añade cualquier id de GET /v1/models al mapa de modelos y elige uno con /models en la TUI.",
     gotcha:
-      "Actualizar OpenCode primero. Old 1.0.x construyes tire el paquete más nuevo @ai-sdk/openai-compatible y choca después de la primera llamada de herramienta con DecimalError: Invalid argument. 1.19.5 ejecuta el mismo configuración limpio.",
+      "Actualiza OpenCode primero. Las versiones antiguas 1.0.x descargan el paquete @ai-sdk/openai-compatible más reciente y fallan tras la primera llamada a herramienta con DecimalError: Invalid argument. La 1.19.5 ejecuta la misma configuración sin problemas.",
   },
   continue: {
     intro:
-      "Asistente de codificación para el código VS y JetBrains, además del cn CLI.",
-    p1: "UNBOTTLED_API_KEY se resuelve de su entorno. Añadir -p con un aviso para una carrera sin cabeza. La extensión IDE lee ~/.continue/config.yaml: ponga la misma entrada modelo allí.",
+      "Asistente de programación para VS Code y JetBrains, más la CLI cn.",
+    p1: "secrets.UNBOTTLED_API_KEY se resuelve desde tu entorno. Añade -p con un prompt para ejecutarlo sin interfaz. La extensión del IDE lee ~/.continue/config.yaml: pon ahí la misma entrada de modelo.",
   },
   aider: {
-    intro: "Programación de pares en su terminal, se comprometen incluidos.",
-    p1: "Un comando, sin archivo de configuración. Aider quiere openai/ delante del modelo id y lo tira antes de que nos llame. --edit-format diff mantiene las ediciones pequeñas; sin él Aider vuelve a reenviar archivos enteros para los ids modelo que no sabe. Nombra los archivos para editar en la línea de comandos, como siempre con Aider.",
+    intro: "Programación en pareja en tu terminal, commits incluidos.",
+    p1: "Un comando, sin archivo de configuración. Aider quiere openai/ delante del id del modelo y lo quita antes de llamarnos. --edit-format diff mantiene las ediciones pequeñas; sin él, Aider vuelve a reenviar archivos enteros para los ids de modelo que no conoce. Indica en la línea de comandos los archivos que quieres editar, como siempre con Aider.",
   },
   cline: {
-    intro: "Agente de codificación autónomo, en el Código VS y como CLI.",
-    p1: "Dos comandos con el Cline CLI : guardar el proveedor una vez, luego ejecutar cline. Base URL, clave y modelo id son los mismos tres valores que en todas partes.",
+    intro: "Agente de programación autónomo, en VS Code y como CLI.",
+    p1: "Dos comandos con la CLI de Cline: guarda el proveedor una vez y luego ejecuta cline. Base URL, clave e id de modelo son los mismos tres valores de siempre.",
   },
   models: {
-    title: "Que modelo para qué trabajo",
+    title: "Qué modelo para qué tarea",
     intro:
-      "Todas estas herramientas de llamada, que los agentes necesitan. Los medicamentos son lo que pasa en tu config.",
+      "Todos usan herramientas, que es lo que necesitan los agentes. Los ids son lo que va en tu configuración.",
     strong: {
       title: "Problemas difíciles",
-      body: "Grandes refactores, codebases desconocidos, depuración multi-paso. Precios de crédito más altos, menos giros equivocados.",
+      body: "Refactorizaciones grandes, código que no conoces, depuración en varios pasos. Precio en créditos más alto, menos pasos en falso.",
     },
     cheap: {
       title: "Barato y rápido",
-      body: "Renombramientos, pruebas, calderas, trabajos de fondo. Una fracción del precio de un modelo fronterizo. Buen defecto para los agentes que envían grandes impulsos.",
+      body: "Renombrados, tests, código repetitivo, tareas de fondo. Una fracción del precio de un modelo de primer nivel. Buena opción por defecto para agentes que envían prompts grandes.",
     },
     uncensored: {
       title: "Sin censura",
-      body: "El mismo flujo de trabajo del agente, sin reflejo de rechazo. Análisis de errores, herramientas de equipo rojo, tuberías de ficción adulta, raspadores otros modelos le dan conferencias. Sigues siendo responsable de lo que construyes.",
+      body: "El mismo flujo de agente, sin el reflejo de negarse. Análisis de exploits, herramientas de red team, pipelines de ficción adulta, scrapers por los que otros modelos te sermonean. Sigues siendo responsable de lo que construyes.",
     },
     listNote:
-      "Los Ids cambian a medida que los modelos se reemplazan. GET /v1/models es la fuente de la verdad: si un id no está listado para su clave, el API devuelve 404 model_not_found. La única asignación es para Claude Code: sus ids Claude incorporados van a nuestro nuevo Claude de la misma familia.",
+      "Los ids cambian a medida que se sustituyen modelos. GET /v1/models es la fuente de verdad: si un id no aparece para tu clave, la API devuelve 404 model_not_found. La única equivalencia es para Claude Code: sus ids de Claude integrados van a nuestro Claude más reciente de la misma familia.",
   },
   gotchas: {
-    title: "Tenemos que golpear.",
-    intro: "Así que no tienes que hacerlo.",
+    title: "Tropiezos que ya nos llevamos",
+    intro: "Para que tú no tengas que llevártelos.",
     localeUrl:
-      "Copiar la base URL exactamente, /api/ <locale> /v1 incluido. Sin el local consigues una redireccion que algunos clientes dejan caer. Sin /api obtienes una página HTML en lugar de JSON.",
+      "Copia la base URL exacta, /api/<locale>/v1 incluido. Sin el idioma recibes una redirección que algunos clientes ignoran. Sin /api recibes una página HTML en vez de JSON.",
     anthropicUrl:
-      "Claude Code obtiene la base URL sin /v1. Con /v1 llama /v1/v1/messages y recibe un 404.",
+      "A Claude Code se le da la base URL sin /v1. Con /v1 llama a /v1/v1/messages y recibe un 404.",
     modelId:
-      "Utilice el id exacto de GET /v1/models, como {{model}}. Aider quiere openai/ delante. Claude Code incorporado Claude los ids son mapas para usted a nuestro más nuevo Claude de la misma familia. Cualquier otro id desconocido devuelve 404 model_not_found.",
-    paid: "HTTP 402 con paid_plan_required significa que la cuenta no tiene plan ni compra de crédito todavía. Cualquier plan lo arregla.",
+      "Usa el id exacto de GET /v1/models, como {{model}}. Aider quiere openai/ delante. Los ids de Claude integrados en Claude Code se asignan automáticamente a nuestro Claude más reciente de la misma familia. Cualquier otro id desconocido devuelve 404 model_not_found.",
+    paid: "HTTP 402 con paid_plan_required significa que la cuenta todavía no tiene plan ni ha comprado créditos. Cualquier plan lo soluciona.",
     tools:
-      "Un modelo sin soporte de herramientas devuelve 400 tools_not_supported una vez que el agente envía herramientas. Compruebe supports_tools en GET /v1/models.",
+      "Un modelo sin soporte de herramientas devuelve 400 tools_not_supported en cuanto el agente envía herramientas. Revisa supports_tools en GET /v1/models.",
     rateLimit:
       "Sin límite fijo de peticiones. El consumo se descuenta por solicitud de tus créditos, con una protección antiabuso generosa frente a bucles descontrolados. Los 429 de los proveedores pasan con su encabezado Retry-After para que tu agente espere y reintente.",
   },
   cta: {
-    title: "Anulado en un comando.",
+    title: "Conectado con un solo comando.",
     subtitle:
-      "Cree una llave, copie el bloque para su herramienta, elija un modelo. Los docs API cubren cada punto final, campo, código de error y detalles de streaming.",
-    key: "Crear una tecla API",
-    docs: "Lea los documentos API",
+      "Crea una clave, copia el bloque de tu herramienta y elige un modelo. La documentación de la API cubre cada endpoint, campo, código de error y detalle del streaming.",
+    key: "Crear una clave de API",
+    docs: "Leer la documentación de la API",
   },
 };

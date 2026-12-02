@@ -2,78 +2,78 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Un punto final. Cada superficie. next-vibe",
+    title: "Un endpoint para todas las interfaces | next-vibe",
     description:
       "Una definition.ts por función: formulario web, comando CLI, herramienta MCP, pantalla nativa y tarea cron a la vez. Sin duplicación y con tipos verificados.",
     category: "Arquitectura",
     imageAlt:
       "Arquitectura unificada de next-vibe: un endpoint en todas las plataformas",
     keywords:
-      "next-vibe, TypeScript, superficie unificada, MCP, CLI, definition.ts, código abierto, marco SaaS",
+      "next-vibe, TypeScript, superficie unificada, MCP, CLI, definition.ts, código abierto, framework SaaS",
   },
   hero: {
-    backToBlog: "Volver al Blog",
+    backToBlog: "Volver al blog",
     category: "Arquitectura",
-    readTime: "5 min para leer",
+    readTime: "5 min de lectura",
     title: "Un endpoint para todas las interfaces.",
     subtitle:
       "Una definición por función genera a la vez un formulario web, un comando CLI, una herramienta MCP, una pantalla nativa y una tarea cron. Sin duplicación.",
   },
   intro: {
     paragraph1:
-      "Cada característica necesitaba un formulario web, un comando CLI, una herramienta MCP para los agentes AI, a veces una pantalla móvil. La misma validación de Zod, el mismo i18n, el mismo manejo de errores: simplemente vestida de manera diferente. Así que construí next-vibe: un marco donde escribes una definition.ts por característica y se hace como todos ellos simultáneamente.",
+      "Cada funcionalidad necesitaba un formulario web, un comando CLI, una herramienta MCP para agentes de IA y a veces una pantalla móvil. La misma validación con Zod, el mismo i18n, el mismo manejo de errores, solo que con otra ropa. Así que construí next-vibe: un framework en el que escribes un definition.ts por funcionalidad y se convierte en todo eso a la vez.",
     paragraph2:
-      "También es la base de {{appName}}, con {{modelCount}} modelos de IA y filtros que el usuario decide. El mismo código funciona como app web en Next.js, servidor de desarrollo TanStack/Vite, app móvil en React Native, CLI, servidor MCP, sistema cron y bus de eventos WebSocket. Una definición de endpoint. Sin duplicación.",
+      "También es la base de {{appName}}: {{modelCount}} modelos de IA y la censura la controla el usuario. El mismo código funciona como app web en Next.js, servidor de desarrollo TanStack/Vite, app móvil en React Native, CLI, servidor MCP, sistema cron y bus de eventos WebSocket. Una definición de endpoint. Sin duplicación.",
   },
   typeRules: {
     title: "Los tipos deben alinearse. Sin excepciones.",
     subtitle:
-      "Estas no son preferencias de estilo. Son reglas arquitectónicas al horno en el marco.",
+      "No son preferencias de estilo. Son reglas de arquitectura integradas en el framework.",
     intro:
-      "La regla es estricta: los tipos deben coincidir de principio a fin. Si no coinciden, falla la arquitectura. Creamos vibe check para hacerlo cumplir. Ejecuta Oxlint, ESLint y TypeScript en paralelo, con complementos para las reglas del proyecto.",
+      "La regla es estricta: los tipos deben coincidir de principio a fin. Si los tipos están mal, la arquitectura está mal. Creamos vibe check para hacerlo cumplir: Oxlint, ESLint y TypeScript en paralelo, con plugins propios para las reglas del proyecto.",
     any: {
-      name: "no",
+      name: "sin any",
       description:
-        "Reemplazar con una interfaz de tipo real. Si te acercas a alguno, tu arquitectura tiene un agujero.",
+        "Sustitúyelo por una interfaz con tipos reales. Si recurres a any, tu arquitectura tiene un agujero.",
     },
     unknown: {
-      name: "no desconocido",
+      name: "sin unknown",
       description:
-        "La misma regla. desconocida es cualquiera con pasos adicionales. Define el tipo.",
+        "La misma regla. unknown es any con pasos extra. Define el tipo.",
     },
     object: {
-      name: "sin objeto desnudo",
+      name: "sin object a secas",
       description:
-        "El objeto desnudo no tiene sentido. Escribe la forma que realmente esperas.",
+        "Un object a secas no dice nada. Escribe la forma que esperas de verdad.",
     },
     asX: {
-      name: "no como X",
+      name: "sin as X",
       description:
-        "Las afirmaciones de tipo son mentiras para el compilador. Arregla la arquitectura.",
+        "Las aserciones de tipo son mentiras al compilador. Arregla la arquitectura.",
     },
     throwStatements: {
-      name: "No tires",
+      name: "sin throw",
       description:
-        "Use ResponseType seleccionT confidencial con éxito(datos) o fallo({message, errorType }). Los errores son datos, no excepciones.",
+        "Usa ResponseType<T> con success(data) o fail({message, errorType}). Los errores son datos, no excepciones.",
     },
     hardcodedStrings: {
-      name: "sin cadenas codificadas en JSX",
+      name: "sin textos fijos en JSX",
       description:
-        "El verificador atrapa cuerdas literales no traducidas. Cada cadena necesita una clave de traducción.",
+        "El verificador detecta los textos literales sin traducir. Cada texto necesita su clave de traducción.",
     },
   },
   vibeSense: {
-    title: "El motor gráfico accidental",
-    subtitle: "Un bot comercial que no puede cambiar",
+    title: "El motor de grafos accidental",
+    subtitle: "Un bot de trading que no puede operar",
     description:
       "Vibe Sense empezó como un bot de trading. Nunca ejecutó órdenes: solo observaba precios y emitía señales. Cuando lo abandoné, conservé el flujo de datos. Las fuentes alimentan los indicadores, los indicadores alimentan los evaluadores y las señales de los evaluadores activan acciones. Cada nodo es un endpoint HTTP.",
     quote:
       "Cada nodo del grafo es un endpoint HTTP. Puedes consultar cualquier paso con curl, probarlo por separado o llamarlo desde un agente de IA. El motor del grafo funciona como planificador.",
     whyItMatters:
-      "Debido a que cada nodo es un punto final estándar, se pueden probar individualmente a través de CLI, accesible a los agentes AI vía MCP, y cachéable con el mismo infra que todo lo demás. El motor gráfico no inventa su propio lenguaje. Planifica puntos finales.",
+      "Como cada nodo es un endpoint estándar, se puede probar por separado desde la CLI, los agentes de IA pueden usarlo por MCP y se cachea con la misma infraestructura que todo lo demás. El motor de grafos no inventa su propio lenguaje. Planifica endpoints.",
   },
   cta: {
-    title: "Lea el código. Hazlo tú mismo.",
+    title: "Lee el código. Ejecútalo tú mismo.",
     subtitle:
       "next-vibe es de código abierto. Clona el repositorio, ejecuta vibe dev y publica tu primer endpoint en todas las interfaces en una tarde.",
     github: "Ver en GitHub",

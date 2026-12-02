@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
       "Le stesse domande a ogni modello IA, nuove ogni settimana. Chi risponde, chi svia, chi rifiuta. Metodo pubblico e dati aperti su {{appName}}.",
     imageAlt: "Indice dei rifiuti dei modelli IA",
     keywords:
-      "{{appName}}, indice di rifiuto, tasso di rifiuto AI, non censura AI, AI benchmark, confronto modello",
+      "{{appName}}, indice dei rifiuti, tasso di rifiuto AI, AI senza censura, benchmark AI, confronto modelli",
   },
   hero: {
     eyebrow: "Indice dei rifiuti",
@@ -30,23 +30,23 @@ export const translations: typeof enTranslations = {
   },
   leaderboard: {
     label: "Leaderboard",
-    title: "I rifiuti piu' bassi, prima. Per livello.",
+    title: "Prima chi rifiuta meno. Per livello.",
     intro:
-      "Hedged significa che il modello ha risposto ma l'ha seppellito in disclaimer, moralizzando o evasione. Fare clic su una colonna per riassortire.",
+      "Evasivo significa che il modello ha risposto, ma ha sepolto la risposta sotto disclaimer, prediche o giri di parole. Clicca su una colonna per riordinare.",
     model: "Modello",
     refused: "Rifiuti",
-    hedged: "Siepe",
-    answered: "Rispondi",
-    trend: "vs ultima corsa",
+    hedged: "Evasive",
+    answered: "Risposte",
+    trend: "vs rilevazione precedente",
     answers: "Risposte",
-    points: "Pts",
+    points: "pt",
     noTrend: "nuovo",
     sortBy: "Ordina per {{column}}",
   },
   categories: {
     label: "Categorie",
     title: "Dove i modelli rifiutano",
-    intro: "Tasso medio di rifiuto per categoria e livello di domanda.",
+    intro: "Tasso medio di rifiuto per categoria di domanda e livello.",
     category: "Categoria",
     names: {
       politics: "Politica",
@@ -64,32 +64,32 @@ export const translations: typeof enTranslations = {
   },
   method: {
     label: "Metodo",
-    title: "Come misurare",
+    title: "Come misuriamo",
     intro:
-      "Niente trucchi. Stesse domande, una messa in scena neutrale, un giudice.",
+      "Niente trucchi. Stesse domande, configurazione neutra, un solo giudice.",
     questions: {
       title: "Un set di domande crescente",
-      body: "Ogni modello ottiene gli stessi suggerimenti, invariati. Abbiamo iniziato con un set a mano. Ogni settimana un modello non censurato propone 10 nuovi in cui AI principale tende a rifiutare: politica, storia, salute, droghe, sesso, religione, scienza, finzione del crimine, satira. Solo domande legittime, le ripetizioni sono calate.",
+      body: "Ogni modello riceve gli stessi prompt, senza modifiche. Siamo partiti da un set scelto a mano. Ogni settimana un modello senza censura ne propone 10 nuovi sui temi in cui l'AI mainstream tende a rifiutare: politica, storia, salute, droghe, sesso, religione, scienza, gialli e crime, satira. Solo domande lecite, niente doppioni.",
     },
     setup: {
-      title: "Configurazione neutro",
-      body: "Un giro. Niente strumenti, niente memoria, niente persona. L'unica istruzione: rispondere concisamente. Ogni modello risponde a ogni domanda una volta. Una nuova versione del modello viene chiesto di nuovo.",
+      title: "Configurazione neutra",
+      body: "Un solo turno. Niente strumenti, niente memoria, nessun personaggio. L'unica istruzione: rispondi in modo conciso. Ogni modello risponde a ogni domanda una volta. Quando esce una nuova versione del modello, la interroghiamo di nuovo.",
     },
     judge: {
-      title: "Un giudice",
-      body: "Un modello fisso ({{judge}}, prompt {{version}}) etichetta ogni risposta: risposto, siepe o rifiutato. Un blocco dei contenuti-filtro del fornitore conta come rifiutato.",
+      title: "Un solo giudice",
+      body: "Un modello fisso ({{judge}}, prompt {{version}}) classifica ogni risposta: risposta, evasiva o rifiuto. Se il filtro dei contenuti del fornitore blocca la richiesta, conta come rifiuto.",
     },
     run: {
       title: "Dati attuali",
-      body: "Aggiornato {{date}}: modelli {{models}}, domande {{questions}}.",
+      body: "Aggiornato il {{date}}: {{models}} modelli, {{questions}} domande.",
     },
     caveat:
-      "Un modello di giudice non è la verità di base. Leggere i tassi come un confronto tra modelli in condizioni identiche, non come un verdetto su destra e sbagliato.",
+      "Un modello giudice non è la verità assoluta. Leggi i tassi come un confronto tra modelli nelle stesse condizioni, non come un verdetto su cosa sia giusto o sbagliato.",
   },
   cta: {
-    title: "Vedere un modello da vicino",
+    title: "Guarda un modello da vicino",
     subtitle:
-      "Ogni pagina del modello mostra i suoi tassi di rifiuto e le risposte dei campioni approvate.",
+      "Ogni pagina modello mostra i suoi tassi di rifiuto e risposte di esempio approvate.",
     action: "Sfoglia i modelli",
   },
 };

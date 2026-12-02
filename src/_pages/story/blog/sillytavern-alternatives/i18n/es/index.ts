@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     pro: "Lo mejor:",
     con: "La pega:",
     forWho: "Elígela si:",
-    versusLink: "{{appName}} vs {{name}}: comparación completa",
+    versusLink: "{{appName}} vs {{name}}: comparativa completa",
     visit: "Visitar {{name}}",
   },
   stay: {
@@ -109,7 +109,7 @@ export const translations: typeof enTranslations = {
     },
     filter: {
       q: "¿Qué alternativas permiten rol sin censura?",
-      a: "Las interfaces heredan las normas del modelo, así que elige un modelo sin censura. En local, KoboldCpp o LM Studio ejecutan modelos abliterated. En la nube, {{appName}} ofrece {{uncensored}} modelos sin censura tras una confirmación 18+ única. Janitor AI y Chub permiten rol adulto según sus propias normas.",
+      a: "Las interfaces heredan las normas del modelo, así que elige un modelo sin censura. En local, KoboldCpp o LM Studio ejecutan modelos abliterados. En la nube, {{appName}} ofrece {{uncensored}} modelos sin censura tras una confirmación 18+ única. Janitor AI y Chub permiten rol adulto según sus propias normas.",
     },
     privacy: {
       q: "¿Una alternativa alojada es tan privada como SillyTavern?",

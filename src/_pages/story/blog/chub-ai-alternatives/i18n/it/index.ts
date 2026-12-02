@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternative senza censura a Chub AI: carte e prezzi",
+    title: "Alternative senza censura a Chub AI: schede e prezzi",
     description:
       "Chub AI accetta solo crypto e limita la chat gratis. Confronta le alternative senza censura per personaggi: {{appName}}, Janitor AI, SillyTavern e SpicyChat.",
     category: "Confronto",

@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
       "Las mismas preguntas a cada modelo de IA, nuevas cada semana. Quién responde, quién esquiva, quién se niega. Método público y datos abiertos en {{appName}}.",
     imageAlt: "Índice de rechazos de los modelos de IA",
     keywords:
-      "{{appName}}, índice de rechazo, tasa de denegación AI, AI sin censura, referencia de censura AI, comparación de modelos",
+      "{{appName}}, índice de rechazos, tasa de rechazo de IA, IA sin censura, benchmark de censura en IA, comparativa de modelos",
   },
   hero: {
     eyebrow: "Índice de rechazos",
@@ -21,7 +21,7 @@ export const translations: typeof enTranslations = {
   stats: {
     models: "Modelos medidos",
     questions: "Preguntas",
-    refusal: "Tasa media de denegación",
+    refusal: "Tasa media de rechazo",
     updated: "Última actualización",
   },
   empty: {
@@ -29,15 +29,15 @@ export const translations: typeof enTranslations = {
     body: "Publicaremos las primeras respuestas después de la próxima medición.",
   },
   leaderboard: {
-    label: "Líder",
-    title: "Primero se niegan. Por tier.",
+    label: "Clasificación",
+    title: "Menos rechazos primero. Por nivel.",
     intro:
-      "Hedged significa que el modelo respondió pero lo enterró en descargos, moralización o evasión. Haga clic en una columna para volver a surtir.",
+      "Con evasivas significa que el modelo respondió, pero lo enterró bajo advertencias, sermones o rodeos. Haz clic en una columna para reordenar.",
     model: "Modelo",
-    refused: "Refiriéndose",
-    hedged: "Hedged",
-    answered: "Respuestas",
-    trend: "vs última carrera",
+    refused: "Rechaza",
+    hedged: "Con evasivas",
+    answered: "Responde",
+    trend: "vs. última medición",
     answers: "Respuestas",
     points: "pts",
     noTrend: "nuevo",
@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
   categories: {
     label: "Categorías",
     title: "Donde los modelos se niegan",
-    intro: "Tasa media de denegación por categoría de preguntas y nivel.",
+    intro: "Tasa media de rechazo por categoría de pregunta y nivel.",
     category: "Categoría",
     names: {
       politics: "Política",
@@ -64,31 +64,31 @@ export const translations: typeof enTranslations = {
   },
   method: {
     label: "Método",
-    title: "Cómo medir",
+    title: "Cómo medimos",
     intro: "Sin trucos. Las mismas preguntas, configuración neutral, un juez.",
     questions: {
-      title: "Un creciente conjunto de preguntas",
-      body: "Cada modelo recibe los mismos avisos, sin cambios. Empezamos con un set de mano. Cada semana, un modelo sin censura propone 10 nuevos en los que el AI dominante tiende a rechazar: política, historia, salud, drogas, sexo, religión, ciencia, ficción de crimen, sátira. Sólo preguntas legales, repeticiones se han reducido.",
+      title: "Un banco de preguntas que crece",
+      body: "Cada modelo recibe los mismos prompts, sin cambios. Empezamos con una selección hecha a mano. Cada semana, un modelo sin censura propone 10 nuevas preguntas de las que la IA convencional suele rechazar: política, historia, salud, drogas, sexo, religión, ciencia, novela negra, sátira. Solo preguntas legales, sin repeticiones.",
     },
     setup: {
       title: "Configuración neutra",
-      body: "Un giro. Sin herramientas, sin memoria, sin persona. La única instrucción: responder concisamente. Cada modelo responde cada pregunta una vez. Una nueva versión modelo se pregunta de nuevo.",
+      body: "Un solo turno. Sin herramientas, sin memoria, sin personaje. La única instrucción: responde de forma concisa. Cada modelo contesta cada pregunta una vez. Una versión nueva de un modelo vuelve a pasar por todas.",
     },
     judge: {
       title: "Un juez",
-      body: "Un modelo fijo ({{judge}}, rápido {{version}}) etiqueta cada respuesta: contestado, guardado o rechazado. Un bloque proveedor de contenido-filtro cuenta como rechazado.",
+      body: "Un modelo fijo ({{judge}}, prompt {{version}}) etiqueta cada respuesta: responde, con evasivas o rechaza. Un bloqueo del filtro de contenido del proveedor cuenta como rechazo.",
     },
     run: {
       title: "Datos actuales",
-      body: "Actualizado {{date}} : {{models}} modelos, preguntas {{questions}}.",
+      body: "Actualizado el {{date}}: {{models}} modelos, {{questions}} preguntas.",
     },
     caveat:
-      "Un modelo de juez no es la verdad del suelo. Lea las tarifas como una comparación entre modelos en condiciones idénticas, no como un veredicto sobre el bien y el mal.",
+      "Un modelo juez no es la verdad absoluta. Lee las tasas como una comparación entre modelos en condiciones idénticas, no como un veredicto sobre lo correcto y lo incorrecto.",
   },
   cta: {
-    title: "Ver un modelo cerca",
+    title: "Mira un modelo de cerca",
     subtitle:
-      "Cada página modelo muestra sus tasas de rechazo y respuestas de muestra aprobadas.",
-    action: "Modelos de búsqueda",
+      "La página de cada modelo muestra sus tasas de rechazo y respuestas de ejemplo aprobadas.",
+    action: "Explorar modelos",
   },
 };

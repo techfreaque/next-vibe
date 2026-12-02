@@ -74,13 +74,13 @@ export const translations: typeof enTranslations = {
   },
   guides: "Confronta modelli e piattaforme",
   chatgptGuide: "Alternativa a ChatGPT senza censura",
-  abliteratedChat: "Prova in chat un modello modificato con l’abliterazione",
+  abliteratedChat: "Chatta con un modello abliterato",
   compare: "Confronta le piattaforme di chat AI senza censura",
   benchmark: "Scopri come i modelli rispondono alle stesse domande",
   breadcrumb: "AI senza censura",
   guidesTitle: "Guide: IA senza censura",
   guidesIntro:
-    "Quale modello per quale compito, cosa cambia l'ablazione in un modello e come chattare o usare un'API senza GPU né account.",
+    "Quale modello per quale compito, cosa cambia l'abliterazione in un modello e come chattare o usare un'API senza GPU né account.",
   comparisons: "Confronti diretti",
   comparisonsIntro:
     "Due modelli per pagina, fianco a fianco. Guarda dove differiscono prima di scegliere.",

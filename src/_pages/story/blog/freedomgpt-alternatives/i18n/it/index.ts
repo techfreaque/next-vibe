@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     title: "Cosa confrontare prima di cambiare",
     intro: "Decidono cinque domande.",
     models:
-      "Modelli: quanti senza censura, di che tipo (abliterated o davvero non censurati), e ci sono Claude, GPT e Gemini nello stesso posto?",
+      "Modelli: quanti senza censura, di che tipo (abliterated o davvero senza censura), e ci sono Claude, GPT e Gemini nello stesso posto?",
     filter:
       "Filtro: cosa vietano davvero i termini, e se l'etichetta senza censura significa che il modello risponde.",
     privacy:
@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
     liberty: {
       q: "Posso usare FreedomGPT Liberty anche altrove?",
       a: "Sì. {{appName}} offre {{freedomGptExamples}} tramite l'API di FreedomGPT: usi Liberty accanto ad altri {{uncensored}} modelli senza censura e controlli le sue risposte.",
-      aOff: "Liberty è il modello di casa FreedomGPT. Su {{appName}} hai altri {{uncensored}} modelli senza censura, abliterated e davvero non censurati, in una chat sola.",
+      aOff: "Liberty è il modello di casa FreedomGPT. Su {{appName}} hai altri {{uncensored}} modelli senza censura, abliterated e davvero senza censura, in una chat sola.",
     },
     desktop: {
       q: "L'app desktop di FreedomGPT è ancora mantenuta?",

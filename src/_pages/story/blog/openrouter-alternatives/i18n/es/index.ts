@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
     visit: "Visitar {{name}}",
     openUncensored: {
       heading: "OpenUncensored: un router solo de modelos sin censura",
-      body: "58 modelos de texto, 20 de imagen y 3 de video, casi todos abliterados, enrutados a Venice, NanoGPT, Refuseless y otros. Sin comisión sobre los precios de los proveedores, recargas desde 5 USD que nunca caducan y sin cuenta: tu clave de API es la cuenta. OpenAI, Responses y Anthropic Messages en una sola URL base.",
+      body: "58 modelos de texto, 20 de imagen y 3 de vídeo, casi todos abliterados, enrutados a Venice, NanoGPT, Refuseless y otros. Sin comisión sobre los precios de los proveedores, recargas desde 5 USD que nunca caducan y sin cuenta: tu clave de API es la cuenta. OpenAI, Responses y Anthropic Messages en una sola URL base.",
       catch:
         "La pega: sin plan gratis, sin chat web (solo una app de escritorio) y metadatos de las solicitudes guardados hasta dos años.",
     },
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
     },
     uncensoredLlmAi: {
       heading: "UncensoredLLM.ai: el mayor catálogo sin censura",
-      body: "332 modelos de chat más 13 de imagen y video, con una revisión diaria de rechazos. Formatos OpenAI, Anthropic y Gemini con una sola clave prepago. Tarjeta o cripto desde 3 USD, y el saldo nunca caduca.",
+      body: "332 modelos de chat más 13 de imagen y vídeo, con una revisión diaria de rechazos. Formatos OpenAI, Anthropic y Gemini con una sola clave prepago. Tarjeta o cripto desde 3 USD, y el saldo nunca caduca.",
       catch:
         "La pega: prohibida la reventa o una API refacturada sin permiso por escrito. En las páginas que leímos no había términos de privacidad.",
     },
@@ -118,7 +118,7 @@ export const translations: typeof enTranslations = {
     intro:
       "{{modelCount}} modelos de chat tras una sola clave, {{uncensored}} de ellos sin censura.",
     models:
-      "Modelos: Claude, GPT, Gemini, Grok, DeepSeek, Kimi, GLM y Qwen junto a {{uncensored}} modelos sin censura. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet mainstream, lo que da como resultado un modelo con opiniones políticas contrarias.",
+      "Modelos: Claude, GPT, Gemini, Grok, DeepSeek, Kimi, GLM y Qwen junto a {{uncensored}} modelos sin censura. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional, lo que da como resultado un modelo con opiniones políticas contrarias.",
     formats:
       "Formatos: OpenAI chat completions, OpenAI Responses API y Anthropic Messages API. Cualquier SDK o agente de código apunta a una sola URL base.",
     billing:
@@ -126,8 +126,8 @@ export const translations: typeof enTranslations = {
     chat: "Chat: los mismos modelos en un chat web con carpetas, herramientas y generación de imágenes, vídeo y música. Quien no programa en tu equipo también accede a los modelos.",
     openRouter:
       "OpenRouter incluido: {{openRouterModels}} de nuestros modelos pasan por OpenRouter. Mismos modelos, una sola cuenta junto a los sin censura.",
-    weak: "Dónde flojeamos: OpenRouter no aplica margen sobre la inferencia, solo una comisión del 5,5 % al comprar créditos. Nosotros añadimos un {{markup}}% a lo que pagamos. Él te deja traer tus propias claves de proveedor, enrutar solo a endpoints de retención cero de datos y elegir proveedores en cada solicitud. Nosotros no tenemos nada de eso. Y los routers abliterados de arriba nos superan en precio en todos los modelos que compartimos.",
-    codeLabel: "Mover un cliente de OpenAI SDK: cambia la URL base y la clave",
+    weak: "Dónde flojeamos: OpenRouter no aplica margen sobre la inferencia, solo una comisión del 5,5 % al comprar créditos. Nosotros añadimos un {{markup}}% a lo que pagamos. OpenRouter te deja traer tus propias claves de proveedor, enrutar solo a endpoints de retención cero de datos y elegir proveedores en cada solicitud. Nosotros no tenemos nada de eso. Y los routers abliterados de arriba nos superan en precio en todos los modelos que compartimos.",
+    codeLabel: "Migrar un cliente del SDK de OpenAI: cambia la URL base y la clave",
     docsLink: "Documentación de la API: endpoints, autenticación y límites",
     formatsLink: "API compatible con OpenAI y Anthropic, explicada",
     toolsLink: "Una clave en Claude Code, Codex CLI, Aider y más",
@@ -155,7 +155,7 @@ export const translations: typeof enTranslations = {
     pro: "Lo mejor:",
     con: "La pega:",
     forWho: "Elígela si:",
-    versusLink: "{{appName}} contra {{name}}: la comparación completa",
+    versusLink: "{{appName}} vs {{name}}: la comparativa completa",
     visit: "Visitar {{name}}",
   },
   stay: {
@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
       a: "OpenUncensored, Refuseless, NEAR AI Cloud, UncensoredLLM.ai, abliteration.ai, NanoGPT, Venice, uncensored.ai, Gab AI y {{appName}} sirven modelos sin censura por API. {{appName}} tiene ahora {{apiUncensored}} en su API, abliterados y afinados junto a {{ownModel}}.",
     },
     sdk: {
-      q: "¿Puedo mantener mi código de OpenAI SDK?",
+      q: "¿Puedo mantener mi código del SDK de OpenAI?",
       a: "Sí. Cambia la URL base y la clave de API, el resto se queda. Los ids de modelo cambian entre pasarelas, así que cámbialos también. Ejemplo: {{example}}.",
     },
     anthropic: {

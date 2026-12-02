@@ -38,7 +38,7 @@ export const translations: typeof enTranslations = {
       "Bono de registro: 100 créditos, pero solo para cuentas nuevas de Google, Apple o X que cumplan los requisitos. Si te registras con correo y contraseña, no recibes nada.",
     privacy:
       "Privacidad: la página de inicio te dice que no des por hecho el anonimato ni la retención cero. La política de privacidad dice que FreedomGPT puede recopilar y guardar cualquier información que facilites, que los usuarios no tienen ninguna expectativa de privacidad y que los mensajes van a proveedores de IA para generar las respuestas. No indica ningún plazo de retención.",
-    apps: "Apps y API: web, iPhone y Android. La API tiene endpoints de chat, imagen, llamadas telefónicas y video, pero las respuestas llegan en el formato propio de FreedomGPT, no en el esquema de OpenAI, y la documentación no lista precios por token. El último commit de su app de escritorio de código abierto es del {{desktopDate}}.",
+    apps: "Apps y API: web, iPhone y Android. La API tiene endpoints de chat, imagen, llamadas telefónicas y vídeo, pero las respuestas llegan en el formato propio de FreedomGPT, no en el esquema de OpenAI, y la documentación no lista precios por token. El último commit de su app de escritorio de código abierto es del {{desktopDate}}.",
     why: "Por qué la gente busca otra cosa: quiere saber qué compra de verdad un mes, una app sin conexión que siga mantenida o una política que deje los chats fuera de un servidor.",
     sourceHome: "Página de inicio de FreedomGPT",
     sourcePricing: "Precios de FreedomGPT",
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     title: "Qué comparar antes de cambiar",
     intro: "Lo deciden cinco preguntas.",
     models:
-      "Modelos: cuántos sin censura, de qué tipo (abliterated o realmente sin censura) y si Claude, GPT y Gemini están en el mismo sitio.",
+      "Modelos: cuántos sin censura, de qué tipo (abliterados o realmente sin censura) y si Claude, GPT y Gemini están en el mismo sitio.",
     filter:
       "Filtro: qué prohíben de verdad las condiciones y si la etiqueta sin censura significa que el modelo responde.",
     privacy:
@@ -82,18 +82,18 @@ export const translations: typeof enTranslations = {
     models:
       "Modelos: {{uncensored}} sin censura junto a {{mainstream}} convencionales y {{open}} abiertos. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional, y el resultado es un modelo con opiniones políticas contrarias.",
     liberty:
-      "Liberty, el modelo propio de FreedomGPT, también está aquí ({{freedomGptExamples}}), junto a versiones abliterated de GLM, DeepSeek y Kimi. Compara su respuesta con otro modelo en el mismo hilo.",
+      "Liberty, el modelo propio de FreedomGPT, también está aquí ({{freedomGptExamples}}), junto a versiones abliteradas de GLM, DeepSeek y Kimi. Compara su respuesta con otro modelo en el mismo hilo.",
     libertyOff:
-      "Versiones abliterated de GLM, DeepSeek y Kimi junto a Claude, GPT y Gemini. Compara respuestas en el mismo hilo.",
+      "Versiones abliteradas de GLM, DeepSeek y Kimi junto a Claude, GPT y Gemini. Compara respuestas en el mismo hilo.",
     privacy:
       "Privacidad: los chats de incógnito se quedan en el almacenamiento local de tu navegador, sin cuenta. Los chats privados se guardan solo en tu cuenta.",
     price:
       "Precio: {{guestCredits}} créditos gratis al mes sin cuenta, {{freeCredits}} con cuenta, {{maxCredits}} con el boletín. Planes desde {{subPrice}} al mes. Los modelos sin censura se desbloquean con una confirmación única de que tienes 18 años.",
     open: "Código abierto: toda la plataforma está en GitHub y en desarrollo activo. Si quieres tu propia instancia, la alojas tú.",
-    weak: "Dónde somos más flojos: no hay plan plano para todo, y el vídeo aquí también cuesta créditos de verdad. El arranque gratis y sin cuenta de FreedomGPT es tan fácil como el nuestro.",
+    weak: "Dónde somos más flojos: no hay tarifa plana para todo, y el vídeo aquí también cuesta créditos de verdad. El arranque gratis y sin cuenta de FreedomGPT es tan fácil como el nuestro.",
     hubLink:
       "IA sin censura: todos los modelos sin censura, con contexto y precio",
-    abliteratedLink: "Modelos abliterated para usar en el navegador",
+    abliteratedLink: "Modelos abliterados para usar en el navegador",
     libertyLink: "Ver FreedomGPT Liberty en {{appName}}",
     ownLink: "Ver {{ownModel}}",
   },
@@ -136,7 +136,7 @@ export const translations: typeof enTranslations = {
     liberty: {
       q: "¿Puedo usar FreedomGPT Liberty en otro sitio?",
       a: "Sí. {{appName}} ofrece {{freedomGptExamples}} a través de la API de FreedomGPT, así que usas Liberty junto a otros {{uncensored}} modelos sin censura y contrastas sus respuestas.",
-      aOff: "Liberty es el modelo propio de FreedomGPT. En {{appName}} tienes otros {{uncensored}} modelos sin censura, abliterated y realmente sin censura, en un solo chat.",
+      aOff: "Liberty es el modelo propio de FreedomGPT. En {{appName}} tienes otros {{uncensored}} modelos sin censura, abliterados y realmente sin censura, en un solo chat.",
     },
     desktop: {
       q: "¿Sigue mantenida la app de escritorio de FreedomGPT?",
@@ -157,7 +157,7 @@ export const translations: typeof enTranslations = {
     apiLink: "API de LLM sin censura: IDs de modelos, código y límites",
   },
   cta: {
-    title: "Sabe lo que pagas. Luego pregunta lo que quieras.",
+    title: "Ten claro lo que pagas. Luego pregunta lo que quieras.",
     subtitle:
       "{{guestCredits}} créditos gratis al mes, sin cuenta. Empieza en incógnito y prueba cualquier modelo.",
     start: "Empezar un chat de incógnito",

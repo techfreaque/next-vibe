@@ -96,7 +96,7 @@ export const translations: typeof enTranslations = {
     chatLink: "Chatea con {{model}}",
   },
   kinds: {
-    title: "Dos tipos de sin censura. Sabe cuál eliges.",
+    title: "Dos tipos de sin censura. Ten claro cuál eliges.",
     intro: "La etiqueta esconde una diferencia real.",
     abliterated:
       "Versiones abliteradas y ajustadas: modelos convencionales o abiertos, ligeramente modificados para que dejen de esquivar preguntas. Mismo entrenamiento, misma visión del mundo. Solo responden.",

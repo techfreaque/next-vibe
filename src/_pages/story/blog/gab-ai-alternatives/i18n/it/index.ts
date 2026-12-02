@@ -19,7 +19,7 @@ export const translations: typeof enTranslations = {
       "{{count}} alternative e {{appName}}, confrontate su ciò che dicono i loro termini, prezzi e privacy policy.",
   },
   intro: {
-    lead: "Gab AI ha costruito un'AI che parla di politica, cultura e fede senza la predica stile Big Tech. Funziona. Le clausole: niente contenuti per adulti, le tue chat sui suoi server e l'API solo con un piano a pagamento.",
+    lead: "Gab AI ha costruito un'AI che parla di politica, cultura e fede senza la predica stile Big Tech. Quella parte funziona. Le clausole in piccolo: niente contenuti per adulti, le tue chat sui suoi server e l'API solo con un piano a pagamento.",
     p2: "Qui sotto: cosa promette davvero Gab AI, dove finisce la sua libertà e {{count}} alternative verificate sulle loro pagine. Gab AI al {{gabDate}}, le altre al {{date}}. Diciamo anche dove battono noi.",
     relation:
       "Per trasparenza: siamo clienti di Gab AI. {{gabAiExamples}} gira su {{appName}} tramite l'API di Gab stessa.",
@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     filter:
       "Filtro: i termini richiedono 18 anni e vietano contenuti osceni, sessualmente espliciti o pornografici, salvo la nudità a scopo educativo o medico. Sistemi automatici possono analizzare i tuoi contenuti per sicurezza e conformità.",
     price:
-      "Prezzo: {{gabFree}} crediti di benvenuto dopo la verifica email. Plus costa {{plusMonth}} al mese o {{plusYear}} all'anno con {{plusCredits}} crediti al mese. Plus Premium costa {{premiumYear}} all'anno con {{premiumCredits}} al mese. Pacchetti di crediti da {{gabPackPrice}} per {{gabPackCredits}} crediti, che si riportano.",
+      "Prezzo: {{gabFree}} crediti di benvenuto dopo la verifica email. Plus costa {{plusMonth}} al mese o {{plusYear}} all'anno con {{plusCredits}} crediti al mese. Plus Premium costa {{premiumYear}} all'anno con {{premiumCredits}} al mese. Pacchetti di crediti da {{gabPackPrice}} per {{gabPackCredits}} crediti, che passano al mese successivo.",
     gated:
       "Solo con Plus: Work, la modalità agente, e la voce dal vivo. Nel piano gratuito video e musica richiedono crediti acquistati. L'API richiede un piano Plus o Plus Premium attivo.",
     privacy:
@@ -150,7 +150,7 @@ export const translations: typeof enTranslations = {
       a: "NanoGPT e OpenRouter fanno pagare a consumo, senza abbonamento. Venice e uncensored.ai vendono crediti API. L'API di Gab AI richiede un piano Plus attivo. Su {{appName}} qualsiasi piano da {{apiSubPrice}} al mese la sblocca.",
     },
     freedomLink: "Alternative a FreedomGPT a confronto",
-    kindsLink: "Abliterated, affinato o con una sua visione: i tre tipi",
+    kindsLink: "Abliterated, con fine-tuning o con una sua visione: i tre tipi",
   },
   cta: {
     title: "Ascolta ogni parte. Poi decidi.",

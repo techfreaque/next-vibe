@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
     chat: "Chat: gli stessi modelli in una chat web con cartelle, strumenti e generazione di immagini, video e musica. Anche chi nel team non programma ha accesso ai modelli.",
     openRouter:
       "OpenRouter incluso: {{openRouterModels}} dei nostri modelli passano da OpenRouter. Stessi modelli, un unico account con quelli senza censura.",
-    weak: "Dove siamo più deboli: OpenRouter non applica alcun ricarico sull'inferenza, solo una commissione del 5,5% sull'acquisto di crediti. Noi aggiungiamo il {{markup}}% a ciò che paghiamo. Lui ti lascia usare le tue chiavi dei provider, instradare solo verso endpoint a zero conservazione dei dati e scegliere i provider per ogni richiesta. Noi non abbiamo nulla di tutto questo. E i router abliterated qui sopra costano meno di noi su ogni modello che abbiamo in comune.",
+    weak: "Dove siamo più deboli: OpenRouter non applica alcun ricarico sull'inferenza, solo una commissione del 5,5% sull'acquisto di crediti. Noi aggiungiamo il {{markup}}% a ciò che paghiamo. OpenRouter ti lascia usare le tue chiavi dei provider, instradare solo verso endpoint a zero conservazione dei dati e scegliere i provider per ogni richiesta. Noi non abbiamo nulla di tutto questo. E i router abliterated qui sopra costano meno di noi su ogni modello che abbiamo in comune.",
     codeLabel: "Spostare un client OpenAI SDK: cambia base URL e chiave",
     docsLink: "Documentazione API: endpoint, autenticazione e limiti",
     formatsLink: "API compatibile con OpenAI e Anthropic, spiegata",

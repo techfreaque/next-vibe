@@ -9,78 +9,78 @@ export const translations: typeof enTranslations = {
     imageAlt:
       "Agente di programmazione interattivo: Claude Code in una finestra del terminale",
     keywords:
-      "agente di codifica, Claude Code, OpenCode, AI terminal, MCP full-task, self-hosted AI, next-vibe, {{appName}}",
+      "agente di coding, Claude Code, OpenCode, terminale IA, MCP complete-task, IA self-hosted, next-vibe, {{appName}}",
   },
   hero: {
     backToBlog: "Torna al blog",
     category: "Agente di programmazione",
-    readTime: "5 minuti di lettura",
+    readTime: "5 min di lettura",
     title: "La tua IA apre il terminale e passa il lavoro a Claude Code.",
     subtitle:
       "Le chat di IA parlano di codice. Gli agenti di programmazione lo modificano. Coding-agent li mette in contatto. In modalità interattiva segui il lavoro in un terminale vero.",
   },
   intro: {
-    p1: "Chiedete al vostro AI di risolvere un test inadeguato. Può spiegare la correzione. Non può modificare il tuo repo, eseguire la suite e iterare fino a verde. Claude Code e OpenCode può.",
-    p2: "Lo strumento di codifica-agente consegna il compito a uno di loro, sulla macchina in cui il codice vive e riporta il risultato nella vostra conversazione.",
+    p1: "Chiedi alla tua IA di sistemare un test che fallisce. Ti sa spiegare la correzione. Non può modificare il tuo repo, lanciare i test e ripetere finché non è tutto verde. Claude Code e OpenCode sì.",
+    p2: "Lo strumento coding-agent affida il compito a uno dei due, sulla macchina dove si trova il codice, e riporta il risultato nella tua conversazione.",
   },
   modes: {
     title: "Due modalità",
-    intro: "Scegli il fuoco e il collare o l'orologio-e-sterzo.",
+    intro: "Lancia e raccogli, oppure guarda e guida.",
     batch: {
-      label: "Predefinito",
+      label: "Predefinita",
       title: "Batch",
-      body: "E' senza testa. Raccoglie tutto ciò che l'agente stampa e lo restituisce nella conversazione. Si ferma dopo 30 minuti.",
+      body: "Gira senza interfaccia. Raccoglie tutto ciò che l'agente stampa e lo restituisce nella conversazione. Si ferma dopo 30 minuti.",
     },
     interactive: {
-      label: "Orologio e steer",
-      title: "Interattivo interattivo",
-      body: "Apre una vera e propria finestra terminale con una sessione live. Seguire, rispondere alle sue domande, reindirizzarlo. Nessun limite di tempo: il risultato atterra nel thread quando la sessione riporta indietro.",
+      label: "Guarda e guida",
+      title: "Interattiva",
+      body: "Apre una vera finestra di terminale con una sessione dal vivo. Segui il lavoro, rispondi alle sue domande, cambia direzione. Nessun limite di tempo. Il risultato arriva nel tuo thread quando la sessione lo comunica.",
     },
   },
   handBack: {
-    title: "Come il risultato trova la sua via di ritorno",
+    title: "Come il risultato torna indietro",
     intro:
-      "La sessione terminale è un processo separato. Ecco come la sua risposta atterra ancora nel filo giusto.",
-    step1Title: "Il tuo AI chiama lo strumento",
-    step1Body: "Con la modalità rapida e interattiva attivata.",
-    step2Title: "Viene creato un compito tracciato",
-    step2Body: "Il filo aspetta per quel compito: non per il terminale.",
-    step3Title: "Una finestra terminale si apre",
+      "La sessione nel terminale è un processo separato. Ecco come la sua risposta arriva comunque nel thread giusto.",
+    step1Title: "La tua IA chiama lo strumento",
+    step1Body: "Con il tuo prompt e la modalità interattiva attiva.",
+    step2Title: "Viene creata un'attività tracciata",
+    step2Body: "Il thread aspetta quell'attività, non il terminale.",
+    step3Title: "Si apre una finestra di terminale",
     step3Body:
-      "Terminal su macOS, il tuo TERMINAL $ o il primo emulatore trovato su Linux, una nuova console PowerShell su Windows.",
-    step4Title: "L'agente ottiene i suoi ordini di marcia",
+      "Terminal su macOS, il tuo $TERMINAL o il primo emulatore trovato su Linux, una nuova console PowerShell su Windows.",
+    step4Title: "L'agente riceve le istruzioni",
     step4Body:
-      "Il prompt porta una linea extra: quando fatto, chiama il server MCP di questa istanza con questo id di attività.",
-    step5Title: "Il risultato è il tuo thread",
-    step5Body: "complete-task offre l'output e la conversazione riprende.",
+      "Il prompt contiene una riga in più: quando hai finito, chiama complete-task sul server MCP di questa istanza con questo id di attività.",
+    step5Title: "Il risultato arriva nel tuo thread",
+    step5Body: "complete-task consegna l'output e la conversazione riprende.",
     codeCaption:
-      "La linea aggiunta ad ogni prompt interattivo del Claude Code:",
+      "La riga aggiunta a ogni prompt interattivo di Claude Code:",
   },
   whatsNew: {
-    title: "Nuovo: funziona attraverso le istanze",
+    title: "Novità: funziona tra istanze diverse",
     intro:
-      "Thea nel cloud ora può chiedere a Hermes sulla tua macchina di eseguire una sessione di codifica.",
+      "Ora Thea nel cloud può chiedere a Hermes sulla tua macchina di avviare una sessione di coding.",
     item1:
-      "Sull'istanza remota la sessione viene eseguita come un compito di sfondo tracciato, quindi nulla blocca mentre lavori nel terminale.",
+      "Sull'istanza remota la sessione gira come attività in background tracciata, quindi niente resta bloccato mentre lavori nel terminale.",
     item2:
-      "Quando la sessione riporta attraverso il full-task, il risultato reale viene rinviato all'istanza che ha chiesto.",
+      "Quando la sessione riporta tramite complete-task, il risultato vero viene inoltrato all'istanza che l'aveva chiesto.",
     item3:
-      "Su Windows si apre una vera finestra di console. Il comando è scritto prima a uno script PowerShell, quindi le richieste con citazioni, brace o newline sopravvivono intatte.",
+      "Su Windows si apre una vera finestra di console. Il comando viene prima scritto in uno script PowerShell, così i prompt con virgolette, parentesi graffe o a capo arrivano intatti.",
     item4:
-      "Una sessione lanciata dalla macchina locale può riferire su qualsiasi compito la propria istanza.",
+      "Una sessione avviata dalla macchina locale può riportare su qualsiasi attività della propria istanza.",
     item5:
-      "Non c'e' canale vivo per tornare indietro? La modalità interattiva torna al lotto, quindi il chiamante riceve ancora una risposta.",
+      "Nessun canale attivo per riportare il risultato? La modalità interattiva ripiega sul batch, così chi ha chiamato riceve comunque una risposta.",
   },
   tryIt: {
-    title: "Provalo.",
-    p1: "Lo strumento è solo amministratore e vive su istanze self-hosted: gestisce un codifica CLI con autorizzazioni complete all'interno della cartella del progetto. È necessario che Claude Code o OpenCode sia installato e firmato su quella macchina.",
-    p2: "Poi chiedere in chat o chiamarlo direttamente dal terminale:",
+    title: "Provalo",
+    p1: "Lo strumento è riservato agli admin e vive sulle istanze self-hosted: esegue una CLI di coding con permessi completi dentro la cartella del progetto. Su quella macchina devi avere Claude Code o OpenCode installato e con l'accesso fatto.",
+    p2: "Poi chiedi in chat o chiamalo direttamente dal terminale:",
   },
   cta: {
-    title: "Da' le mani AI.",
+    title: "Dai le mani alla tua IA.",
     subtitle:
       "Installa next-vibe sul tuo computer, accedi una volta a Claude Code e lascia che la tua IA apporti modifiche al codice sulla tua macchina.",
-    selfHost: "Guida self-host",
-    framework: "Esplorare next-vibe",
+    selfHost: "Guida al self-hosting",
+    framework: "Scopri next-vibe",
   },
 };

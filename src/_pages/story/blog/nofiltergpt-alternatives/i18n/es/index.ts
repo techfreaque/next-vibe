@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
     },
     private: {
       q: "¿Qué alternativa es la más privada?",
-      a: "Un programa local como LM Studio: el modelo se ejecuta en tu dispositivo y los prompts nunca salen de él. Entre los servicios alojados, Venice y el modo incógnito de {{appName}} guardan el historial en el navegador. Aun así, todo modelo alojado ve el prompt que responde.",
+      a: "Un programa local como LM Studio: el modelo se ejecuta en tu dispositivo y los prompts nunca salen de él. Entre los servicios alojados, Venice y el modo incógnito de {{appName}} guardan el historial en el navegador. Aun así, todo modelo alojado ve el prompt al que responde.",
     },
     api: {
       q: "¿Qué alternativa tiene una API sin censura?",

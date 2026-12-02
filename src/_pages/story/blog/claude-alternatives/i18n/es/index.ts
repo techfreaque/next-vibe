@@ -2,11 +2,11 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Alternativas a Claude: mainstream y sin censura (2026)",
+    title: "Alternativas a Claude: convencionales y sin censura (2026)",
     description:
       "Claude se queda sin mensajes y rechaza ficción. Compara {{appName}}, ChatGPT, Gemini, Grok, DeepSeek, Kimi, Venice, NanoGPT, OpenRouter: precio y filtros.",
     category: "Comparativa",
-    imageAlt: "Alternativas a Claude, mainstream y sin censura, comparadas",
+    imageAlt: "Alternativas a Claude, convencionales y sin censura, comparadas",
     keywords:
       "alternativas a Claude, alternativa a Claude, alternativa a Claude AI, webs como Claude, alternativa a Claude sin límites, alternativa a Claude sin filtro, alternativa a Claude sin censura, Claude vs ChatGPT, Claude vs Gemini, alternativa a Claude Pro, Claude alternatives, {{appName}}",
   },
@@ -14,7 +14,7 @@ export const translations: typeof enTranslations = {
     backToBlog: "Volver al blog",
     category: "Comparativa",
     readTime: "10 min de lectura",
-    title: "Alternativas a Claude, mainstream y sin censura",
+    title: "Alternativas a Claude, convencionales y sin censura",
     subtitle:
       "{{count}} alternativas y {{appName}}, desde asistentes convencionales hasta modelos sin censura. Comprobadas en sus propias páginas el {{date}}.",
   },
@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
     privacy:
       "Privacidad: tú eliges si los chats entrenan el modelo. Con el entrenamiento activado, los chats anonimizados se guardan hasta cinco años. Desactivado, 30 días.",
     extra:
-      "Medios: no genera imágenes ni video. Claude dibuja gráficos y diagramas a partir de código y tiene modo de voz.",
+      "Medios: no genera imágenes ni vídeo. Claude dibuja gráficos y diagramas a partir de código y tiene modo de voz.",
   },
   why: {
     title: "Por qué la gente busca otra opción",
@@ -54,7 +54,7 @@ export const translations: typeof enTranslations = {
     two: "Límites: topes de mensajes, ventanas de reinicio o pago por uso sin tope.",
     three: "Filtro: qué rechaza el modelo y si puedes elegir otro.",
     four: "Privacidad: ajustes de entrenamiento, retención y qué se queda en tu dispositivo.",
-    five: "Extras: imágenes, video, búsqueda web, una API, y el precio de cada cosa.",
+    five: "Extras: imágenes, vídeo, búsqueda web, una API, y el precio de cada cosa.",
   },
   table: {
     title: "Todas, lado a lado",
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
       "{{modelCount}} modelos en un chat, Claude incluido. Cambias de modelo en cada mensaje y mantienes el hilo.",
     models:
       "Modelos: {{uncensored}} sin censura junto a {{mainstream}} convencionales y {{open}} abiertos. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional, con el resultado de un modelo con opiniones políticas contrarias.",
-    fit: "Sin ventana de 5 horas: pagas por mensaje desde un solo saldo, así que sigues mientras tengas créditos. Imágenes, video y música van con el mismo saldo.",
+    fit: "Sin ventana de 5 horas: pagas por mensaje desde un solo saldo, así que sigues mientras tengas créditos. Imágenes, vídeo y música van con el mismo saldo.",
     privacy:
       "Privacidad: los chats de incógnito se quedan en el almacenamiento local de tu navegador, sin cuenta.",
     price:
@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     pro: "Lo mejor:",
     con: "La pega:",
     forWho: "Elígela si:",
-    versusLink: "{{appName}} vs {{name}}: comparación completa",
+    versusLink: "{{appName}} vs {{name}}: comparativa completa",
     visit: "Visitar {{name}}",
   },
   stay: {

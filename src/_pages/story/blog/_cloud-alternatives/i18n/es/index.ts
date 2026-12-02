@@ -87,7 +87,7 @@ export const translations: typeof enTranslations = {
     strength: "Lo mejor:",
     catch: "La pega:",
     sources: "Fuentes:",
-    versusLink: "{{appName}} vs {{name}}: comparación completa",
+    versusLink: "{{appName}} vs {{name}}: comparativa completa",
     openRouter: {
       what: "Pasarela con 477 modelos detrás de una sola clave. Sin margen sobre la inferencia, comisión del 5.5% al comprar créditos (5% con cripto).",
       strength:
@@ -124,7 +124,7 @@ export const translations: typeof enTranslations = {
         "Sin interfaz de chat. Sus páginas de privacidad y términos bloquearon nuestro lector, así que léelas tú antes de lanzar.",
     },
     abliterationHosts: {
-      what: "Dos APIs abliterated más. NEAR AI Cloud ejecuta los modelos en enclaves de hardware: Qwen 3.8 27B Abliterated a $0.04 / $1.35. abliteration.ai vende marcas abliterados propias desde $1 / $2.",
+      what: "Otras dos API con modelos abliterados. NEAR AI Cloud ejecuta los modelos en enclaves de hardware: Qwen 3.8 27B Abliterated a $0.04 / $1.35. abliteration.ai vende modelos abliterados de marca propia desde $1 / $2.",
       strength:
         "NEAR: sin solicitud, sin verificación de identidad, atestación verificable. abliteration.ai: prompts procesados en memoria y no almacenados por defecto, región UE, formatos OpenAI y Anthropic.",
       catch:

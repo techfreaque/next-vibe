@@ -7,7 +7,7 @@ export const translations: typeof enTranslations = {
       "Dónde está de verdad la censura de DeepSeek, por qué otro proveedor solo arregla la mitad y qué versiones sin censura usar en el navegador. Sin GPU, sin cuenta.",
     category: "Guía de modelos",
     imageAlt:
-      "DeepSeek sin censura: el DeepSeek original junto a sus versiones abliterated",
+      "DeepSeek sin censura: el DeepSeek original junto a sus versiones abliteradas",
     keywords:
       "DeepSeek sin censura, DeepSeek uncensored, DeepSeek abliterated, DeepSeek sin filtros, DeepSeek V4.1 Flash Uncensored, censura de DeepSeek, DeepSeek Tiananmen, DeepSeek sin censura online, alternativa al jailbreak de DeepSeek, {{appName}}",
   },
@@ -66,11 +66,11 @@ export const translations: typeof enTranslations = {
     intro: "Misma familia, otras manos.",
     venice:
       "Servida por Venice.ai, sin rechazos y con las llamadas a herramientas intactas. Destaca en: {{strengths}}. Un mensaje de referencia cuesta {{price}}.",
-    csf: "Una versión abliterated del desarrollador independiente jcartu, con razonamiento y llamadas a herramientas. Destaca en: {{strengths}}. Un mensaje de referencia cuesta {{price}}.",
+    csf: "Una versión abliterada del desarrollador independiente jcartu, con razonamiento y llamadas a herramientas. Destaca en: {{strengths}}. Un mensaje de referencia cuesta {{price}}.",
     chatLink: "Chatear con {{model}}",
     abliteration:
       "La abliteración encuentra en las activaciones del modelo la dirección que dispara un rechazo y la elimina de los pesos. El resto de lo que el modelo aprendió se queda donde estaba. Por eso un DeepSeek abliterated sigue programando como DeepSeek.",
-    explainerLink: "Modelos abliterated y sin censura, explicados",
+    explainerLink: "Modelos abliterados y sin censura, explicados",
   },
   compare: {
     title: "Original contra sin censura, lado a lado",
@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
     knowledge:
       "Conocimiento. El modelo sabe lo que traían sus datos de entrenamiento. Quitar un rechazo no añade hechos que nunca vio.",
     slant:
-      "Sesgo. La abliteración quita rechazos, no las inclinaciones de los datos de entrenamiento. Si quieres un modelo que lleve la contraria al mainstream a propósito: {{ownModel}} está entrenado con libros y documentos prohibidos en el internet mainstream, lo que da como resultado un modelo con opiniones políticas contrarias.",
+      "Sesgo. La abliteración quita rechazos, no las inclinaciones de los datos de entrenamiento. Si quieres un modelo que lleve la contraria a la corriente dominante a propósito: {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional, lo que da como resultado un modelo con opiniones políticas contrarias.",
     mistakes:
       "Errores. Un modelo sin censura se equivoca tanto como el original. Comprueba los datos que importan.",
     callout:
@@ -116,7 +116,7 @@ export const translations: typeof enTranslations = {
       q: "¿Puedo probarlo gratis?",
       a: "Sí. {{guestCredits}} créditos gratis al mes sin cuenta, {{freeCredits}} con una cuenta gratuita, {{maxCredits}} con el boletín. Da para muchos mensajes con las versiones más baratas.",
     },
-    directoryLink: "Todos los modelos abliterated, con contexto y precio",
+    directoryLink: "Todos los modelos abliterados, con contexto y precio",
     bestLink: "El mejor LLM sin censura, elegido por tarea",
     refusalLink: "Refusal Index: quién responde, quién se niega",
   },

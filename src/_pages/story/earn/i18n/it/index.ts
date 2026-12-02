@@ -2,19 +2,19 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   meta: {
-    title: "Guadagna con {{appName}}: commissioni ricorrenti",
+    title: "Guadagna con {{appName}}: commissioni referral ricorrenti",
     category: "Earn",
     description:
-      "Condividi {{appName}} e guadagna il {{directPct}} di ogni pagamento dei tuoi invitati, finché pagano. Pubblica una skill e guadagna il {{skillBonusPct}} su chi portano altri.",
+      "Condividi {{appName}} e ricevi il {{directPct}} di ogni pagamento dei tuoi invitati, finché pagano. Pubblica una skill: {{skillBonusPct}} sugli utenti portati da altri.",
     imageAlt: "Guadagna con {{appName}}",
     keywords:
-      "{{appName}}, programma di riferimento, affiliazione, commissione ricorrente, AI competenze, reddito passivo",
+      "{{appName}}, programma referral, affiliazione, commissione ricorrente, skill AI, reddito passivo",
   },
   hero: {
     eyebrow: "Earn",
     title: "Condividi quello che usi. Guadagna ogni mese.",
     subtitle:
-      "Ricevi il {{directPct}} di ogni pagamento delle persone che inviti, ogni mese in cui pagano. Pubblica una skill e guadagna il {{skillBonusPct}} ogni volta che qualcun altro la condivide.",
+      "Il {{directPct}} di ogni pagamento delle persone che porti: non una volta sola, ma ogni mese in cui pagano. Pubblica una skill e guadagna il {{skillBonusPct}} ogni volta che qualcun altro la condivide.",
     ctaPrimary: "Ottieni il tuo link",
     ctaSecondary: "Crea una skill",
   },
@@ -22,38 +22,38 @@ export const translations: typeof enTranslations = {
     label: "Da zero",
     title: "Tre passi. Nessun pubblico richiesto.",
     intro:
-      "Non serve avere un pubblico. Ti basta un amico che continua a usare il servizio e pagare per ricevere una commissione ogni mese.",
+      "Non serve essere un influencer. Basta un amico che resta: ti paga ogni mese in cui rimane.",
     step1: {
       title: "Ottieni il tuo link",
-      body: "Crea un account gratuito e apri la pagina di riferimento. Il tuo link personale è pronto in pochi secondi.",
+      body: "Crea un account gratuito e apri la pagina referral. Il tuo link personale è pronto in pochi secondi.",
     },
     step2: {
-      title: "Condividilo o condividi un'abilità",
-      body: "Getta il link in una chat, un README, un video. O pubblicare un'abilità: il suo link di condivisione porta automaticamente il tuo referral.",
+      title: "Condividi il link o una skill",
+      body: "Metti il link in una chat, in un README, in un video. Oppure pubblica una skill: il suo link di condivisione include già il tuo referral.",
     },
     step3: {
-      title: "Guadagnare su ogni pagamento",
-      body: "{{directPct}} di tutto quello che pagano, ricorrente. Quando un altro membro porta qualcuno attraverso la vostra abilità, si ottiene {{skillBonusPct}} di quell'utente troppo.",
+      title: "Guadagna su ogni pagamento",
+      body: "Il {{directPct}} di tutto quello che pagano, ogni mese. Se un altro membro porta qualcuno tramite la tua skill, ricevi anche il {{skillBonusPct}} su quell'utente.",
     },
   },
   split: {
     label: "La divisione",
-    title: "Dove ogni pagamento va",
-    perUser: "Per utente su {{examplePrice}} /mo",
+    title: "Dove va ogni pagamento",
+    perUser: "Per utente con {{examplePrice}}/mese",
   },
   facts: {
-    direct: "per rinvio, ricorrente",
-    skill: "come creatore di abilità, quando gli altri lo condividono",
+    direct: "per referral, ricorrente",
+    skill: "come autore della skill, quando altri la condividono",
     payout: "prelievo minimo cripto",
-    hours: "elaborazione di pagamenti cripto",
+    hours: "tempo di elaborazione dei pagamenti cripto",
     hoursValue: "{{cryptoPayoutHours}} h",
   },
   cta: {
     title: "Il tuo link è a un clic di distanza.",
     subtitle:
-      "Conto gratuito. Niente spese minime. I guadagni si trasformano in crediti dopo la finestra di rimborso {{holdDays}} -day. Ritirata a BTC o USDC da {{minPayout}}.",
+      "Account gratuito. Nessuna spesa minima. I guadagni diventano crediti dopo i {{holdDays}} giorni del periodo di rimborso. Preleva in BTC o USDC da {{minPayout}}.",
     primary: "Ottieni il tuo link",
-    secondary: "Leggi la guida principiante",
+    secondary: "Leggi la guida per iniziare",
     partners: "Per creatori e newsletter",
   },
 };

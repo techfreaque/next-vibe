@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Comparativa",
     imageAlt: "Alternativas a NanoGPT con pago por uso y modelos sin censura",
     keywords:
-      "alternativas a NanoGPT, alternativa a NanoGPT, alternativa a nano-gpt, webs como NanoGPT, NanoGPT vs OpenRouter, IA de pago por uso, API de IA sin censura, API de modelos abliterated, alternativa a Featherless, NanoGPT PRO, NanoGPT alternatives, {{appName}}",
+      "alternativas a NanoGPT, alternativa a NanoGPT, alternativa a nano-gpt, webs como NanoGPT, NanoGPT vs OpenRouter, IA de pago por uso, API de IA sin censura, API de modelos abliterados, alternativa a Featherless, NanoGPT PRO, NanoGPT alternatives, {{appName}}",
   },
   hero: {
     backToBlog: "Volver al blog",
@@ -49,11 +49,11 @@ export const translations: typeof enTranslations = {
     title: "Qué comparar antes de cambiar",
     intro: "Lo deciden cinco preguntas.",
     one: "Cobro: por token, por mensaje, tarifa plana, y la recarga mínima.",
-    two: "Modelos: ¿cuántos sin censura y abliterated, y están también Claude, GPT y Gemini?",
+    two: "Modelos: ¿cuántos sin censura y abliterados, y están también Claude, GPT y Gemini?",
     three:
       "Privacidad: quién registra los prompts, qué rutas permiten entrenamiento, qué se queda en tu dispositivo.",
     four: "API: formato OpenAI o Anthropic, y qué plan la desbloquea.",
-    five: "Medios: imágenes, video, voz y música con el mismo saldo.",
+    five: "Medios: imágenes, vídeo, voz y música con el mismo saldo.",
   },
   table: {
     title: "Todas, lado a lado",
@@ -64,7 +64,7 @@ export const translations: typeof enTranslations = {
       "{{modelCount}} modelos en un chat. El nivel de filtro lo eliges en cada mensaje.",
     models:
       "Modelos: {{uncensored}} sin censura junto a {{mainstream}} convencionales y {{open}} abiertos. {{ownModel}} está entrenado con libros y documentos prohibidos en el internet convencional, con el resultado de un modelo con opiniones políticas contrarias.",
-    fit: "NanoGPT dentro: {{nanoGptModels}} de nuestros modelos funcionan a través de NanoGPT, entre ellos {{nanoGptExamples}}. Además, {{imageModels}} modelos de imagen, {{videoModels}} de video y {{musicModels}} de música con el mismo saldo.",
+    fit: "NanoGPT dentro: {{nanoGptModels}} de nuestros modelos funcionan a través de NanoGPT, entre ellos {{nanoGptExamples}}. Además, {{imageModels}} modelos de imagen, {{videoModels}} de vídeo y {{musicModels}} de música con el mismo saldo.",
     privacy:
       "Privacidad: los chats de incógnito se quedan en el almacenamiento local de tu navegador, sin cuenta.",
     price:
@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     pro: "Lo mejor:",
     con: "La pega:",
     forWho: "Elígela si:",
-    versusLink: "{{appName}} vs {{name}}: comparación completa",
+    versusLink: "{{appName}} vs {{name}}: comparativa completa",
     visit: "Visitar {{name}}",
   },
   stay: {
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
     },
     filter: {
       q: "¿Qué alternativas tienen modelos sin censura?",
-      a: "Venice, uncensored.ai, Featherless, Arli AI, Infermatic y {{appName}} ofrecen modelos sin censura o abliterated. OpenRouter tiene pocos. En {{appName}} se desbloquean tras una confirmación 18+ única.",
+      a: "Venice, uncensored.ai, Featherless, Arli AI, Infermatic y {{appName}} ofrecen modelos sin censura o abliterados. OpenRouter tiene pocos. En {{appName}} se desbloquean tras una confirmación 18+ única.",
     },
     privacy: {
       q: "¿Qué alternativa es la más segura para prompts privados?",

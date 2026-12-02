@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     intro: "Mismo chat que Claude. Elige por el trabajo, no por el hype.",
     long: {
       title: "Proyectos creativos largos: {{model}}",
-      body: "El Kimi insignia de Moonshot AI, abliterated. Sostiene una trama larga y la piensa hasta el final. {{price}} por mensaje.",
+      body: "El Kimi insignia de Moonshot AI, en versión abliterada. Sostiene una trama larga y la piensa hasta el final. {{price}} por mensaje.",
     },
     fast: {
       title: "Todoterreno rápido: {{model}}",
@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
     },
     contrary: {
       title: "Las opiniones que Claude no dirá: {{model}}",
-      body: "{{model}} está entrenado con libros y documentos prohibidos en el internet mainstream, lo que da como resultado un modelo con opiniones políticas contrarias. Para personajes y ensayos que van contra el consenso. {{price}} por mensaje.",
+      body: "{{model}} está entrenado con libros y documentos prohibidos en el internet convencional, lo que da como resultado un modelo con opiniones políticas contrarias. Para personajes y ensayos que van contra el consenso. {{price}} por mensaje.",
     },
     roleplay: {
       title: "Personajes y escenas oscuras: {{model}}",
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
     },
     best: {
       q: "¿Cuál es la mejor alternativa a Claude para ficción?",
-      a: "Para ficción larga, oscura o explícita: un modelo abliterated como {{firstName}}. Para personajes que van contra el mainstream: {{ownModel}}. Para rol: un modelo afinado para rol. En {{appName}} todos están junto a Claude.",
+      a: "Para ficción larga, oscura o explícita: un modelo abliterado como {{firstName}}. Para personajes que van contra la corriente dominante: {{ownModel}}. Para rol: un modelo afinado para rol. En {{appName}} todos están junto a Claude.",
     },
     same: {
       q: "¿Puedo usar Claude y un modelo sin censura en el mismo chat?",

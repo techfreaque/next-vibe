@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     title: "Qué ofrece Janitor AI",
     fit: "Explorar personajes de la comunidad",
     intro:
-      "Janitor AI es un sitio de ficción interactiva para adultos. Eliges un personaje de la comunidad o creas uno propio y escribís la escena por turnos. Sus condiciones exigen tener al menos 18 años y prohíben los avatares públicos de contenido sexual explícito. La ayuda explica cómo conectar un modelo externo, por ejemplo de OpenRouter, con tu propia clave API.",
+      "Janitor AI es un sitio de ficción interactiva para adultos. Eliges un personaje de la comunidad o creas uno propio y la escena se escribe por turnos. Sus condiciones exigen tener al menos 18 años y prohíben los avatares públicos de contenido sexual explícito. La ayuda explica cómo conectar un modelo externo, por ejemplo de OpenRouter, con tu propia clave API.",
     plans:
       "El plan gratuito incluye chats ilimitados con modelos estándar y unos 9.000 tokens de contexto. Janitor+ anuncia cinco veces más contexto, prioridad en las respuestas y un cupo mensual para regenerarlas con modelos prémium. Janitor anunció un precio de 12,99 USD al mes. La App Store de EE. UU. también muestra 99 USD al año. Un proveedor externo puede cobrarte aparte.",
   },

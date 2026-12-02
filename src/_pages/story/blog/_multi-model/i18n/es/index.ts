@@ -51,7 +51,7 @@ export const translations: typeof enTranslations = {
       filter: "Normas de Poe y de cada bot",
       privacy: "Poe y los proveedores de bots procesan datos del chat",
       api: "Compatible con OpenAI, puntos compartidos con el plan",
-      media: "Imágenes, video y audio",
+      media: "Imágenes, vídeo y audio",
       open: "Propietario",
       models:
         "Poe, el servicio alojado de Quora, reúne GPT, Claude, Gemini y bots de la comunidad. El mismo saldo cubre chat y contenido multimedia, sin claves de proveedores que configurar.",
@@ -88,7 +88,7 @@ export const translations: typeof enTranslations = {
       models:
         "LibreChat se conecta a proveedores como OpenAI, Anthropic y OpenRouter. Instálalo en tu servidor o crea una cuenta para probar la demostración pública.",
       price:
-        "El software no tiene costo de licencia. Calcula aparte el precio del servidor y de los modelos de pago. La demostración pública sirve para evaluar la herramienta.",
+        "El software no tiene coste de licencia. Calcula aparte el precio del servidor y de los modelos de pago. La demostración pública sirve para evaluar la herramienta.",
       pro: "Puedes modificar el código. Hay agentes, MCP, búsqueda en archivos, importación de chats y varios formatos de exportación.",
       con: "Tú te encargas de la instalación, las actualizaciones y las copias de seguridad. Para datos delicados o conversaciones importantes, usa tu propia instancia.",
       fit: "quieres una interfaz adaptable para varios proveedores y puedes mantener el servidor.",
@@ -122,7 +122,7 @@ export const translations: typeof enTranslations = {
       price:
         "Los modelos de pago se cobran por uso. En Standard, la recarga con tarjeta tiene una comisión del {{routerFee}}, con un mínimo de {{routerMinimum}}. Se aplican las tarifas de los proveedores de los modelos.",
       pro: "Puedes comparar respuestas y elegir al proveedor que procesa la solicitud. El mismo saldo sirve para la API.",
-      con: "Las solicitudes gratis tienen un límite. El costo cambia según el modelo y el contexto. La retención de datos depende del proveedor elegido.",
+      con: "Las solicitudes gratis tienen un límite. El coste cambia según el modelo y el contexto. La retención de datos depende del proveedor elegido.",
       fit: "quieres comparar muchos modelos en el navegador y pagar por uso.",
     },
     venice: {
@@ -131,10 +131,10 @@ export const translations: typeof enTranslations = {
       filter: "Filtro para adultos desactivable desde Pro",
       privacy: "Historial local por defecto, protección según el modo",
       api: "API a cambio de créditos",
-      media: "Imágenes, video, voz y música",
+      media: "Imágenes, vídeo, voz y música",
       open: "Alojado, propietario",
       models:
-        "Venice aloja modelos de texto abiertos y propietarios, además de herramientas para imágenes, video y audio. Su página de privacidad distingue cuatro formas de procesar solicitudes con distintos niveles de protección.",
+        "Venice aloja modelos de texto abiertos y propietarios, además de herramientas para imágenes, vídeo y audio. Su página de privacidad distingue cuatro formas de procesar solicitudes con distintos niveles de protección.",
       price:
         "Pro cuesta {{venicePro}} al mes e incluye solicitudes de texto ilimitadas en los modelos del plan. Algunos modelos avanzados y la generación de contenido multimedia usan créditos.",
       pro: "El historial se queda en el navegador de forma predeterminada. Pro ofrece copias cifradas y permite elegir modelos con protección de hardware en las rutas compatibles.",
@@ -147,14 +147,14 @@ export const translations: typeof enTranslations = {
       filter: "Rigen las condiciones y los límites del modelo",
       privacy: "Historial en el navegador, sincronización opcional",
       api: "API con saldo prepago o cuota incluida",
-      media: "Imágenes, video y voz",
+      media: "Imágenes, vídeo y voz",
       open: "Alojado, propietario",
       models:
         "NanoGPT ofrece modelos convencionales y abiertos en el navegador y por API. Carga saldo sin suscribirte o elige un plan con una cuota incluida.",
       price:
         "Pro cuesta {{nanoPro}} al mes. Incluye hasta 60 millones de tokens de entrada por semana en ciertos modelos abiertos y 100 imágenes al día en cuatro modelos.",
       pro: "El chat y la API comparten saldo. El historial queda en el navegador por defecto y puedes empezar con un identificador generado.",
-      con: "Con Pro, la mayoría de los modelos cerrados, el video y la voz se siguen cobrando del saldo. La cuota incluida vale para modelos específicos.",
+      con: "Con Pro, la mayoría de los modelos cerrados, el vídeo y la voz se siguen cobrando del saldo. La cuota incluida vale para modelos específicos.",
       fit: "tu consumo cambia de un mes a otro o quieres una cuota sobre todo para modelos abiertos.",
     },
     chatGpt: {
@@ -178,7 +178,7 @@ export const translations: typeof enTranslations = {
     poe: {
       metaTitle: "8 alternativas a Poe (2026): multimodelo e IA sin censura",
       description:
-        "Compara 8 alternativas a Poe para chat IA mainstream y sin censura: {{appName}}, OpenRouter, NanoGPT, Venice, TypingMind y LibreChat. Precios y ventajas.",
+        "Compara 8 alternativas a Poe para chat de IA convencional y sin censura: {{appName}}, OpenRouter, NanoGPT, Venice, TypingMind y LibreChat. Con precios.",
       keywords:
         "alternativas a Poe, alternativa a Poe AI, puntos de Poe, Poe o TypingMind, OpenRouter Chat, {{appName}}",
       title: "8 alternativas a Poe para distintos presupuestos",
@@ -194,7 +194,7 @@ export const translations: typeof enTranslations = {
         first:
           "En una conversación de r/PoeAI, varios suscriptores comentaron cambios en los precios de renovación y en los puntos incluidos. Una persona pensaba pasar a OpenRouter con TypingMind. A otra le seguía conviniendo su plan anterior.",
         second:
-          "En otro hilo, una persona prefería OpenRouter por la claridad de los costos. Otra consideraba que los puntos diarios de Poe compensaban con un uso constante. Son experiencias individuales. Los precios de esta comparativa proceden de los proveedores.",
+          "En otro hilo, una persona prefería OpenRouter por la claridad de los costes. Otra consideraba que los puntos diarios de Poe compensaban con un uso constante. Son experiencias individuales. Los precios de esta comparativa proceden de los proveedores.",
       },
       criteria: {
         cost: "Si tu uso se concentra en pocos días, compara la recarga con lo que pagas de suscripción en un mes tranquilo. Si chateas a diario, revisa cuántos turnos reales caben en tu cuota.",
@@ -208,11 +208,11 @@ export const translations: typeof enTranslations = {
         },
         free: {
           q: "¿Hay una alternativa gratuita a Poe?",
-          a: "{{appName}} da {{guestCredits}} créditos gratis al mes sin cuenta. OpenRouter tiene algunos modelos gratuitos. LibreChat y Open WebUI se pueden instalar sin pagar por el software. El equipo, el alojamiento y los modelos de pago pueden tener costo.",
+          a: "{{appName}} da {{guestCredits}} créditos gratis al mes sin cuenta. OpenRouter tiene algunos modelos gratuitos. LibreChat y Open WebUI se pueden instalar sin pagar por el software. El equipo, el alojamiento y los modelos de pago pueden tener coste.",
         },
         billing: {
           q: "¿Qué alternativas a Poe permiten pagar por uso?",
-          a: "OpenRouter y NanoGPT descuentan el uso de un saldo. TypingMind y LibreChat se conectan a cuentas que pagas directamente. El costo depende del modelo, del contexto y de la frecuencia.",
+          a: "OpenRouter y NanoGPT descuentan el uso de un saldo. TypingMind y LibreChat se conectan a cuentas que pagas directamente. El coste depende del modelo, del contexto y de la frecuencia.",
         },
         privacy: {
           q: "¿Qué alternativa mantiene mis chats en el dispositivo?",
@@ -227,7 +227,7 @@ export const translations: typeof enTranslations = {
     typingMind: {
       metaTitle: "8 alternativas a TypingMind (2026): online y sin censura",
       description:
-        "Compara 8 alternativas a TypingMind con tus claves API o un solo saldo para modelos sin censura y líderes: {{appName}}, LibreChat, Open WebUI y Venice.",
+        "Compara 8 alternativas a TypingMind con tus claves API o un saldo para modelos punteros y sin censura: {{appName}}, LibreChat, Open WebUI y Venice.",
       keywords:
         "alternativas a TypingMind, TypingMind o LibreChat, TypingMind o Open WebUI, clave API propia, {{appName}}",
       title: "8 alternativas a TypingMind para tu chat con IA",
@@ -239,11 +239,11 @@ export const translations: typeof enTranslations = {
         "Con TypingMind pagas directamente a los proveedores. Premium muestra varias respuestas independientes a la vez. {{appName}} reúne modelos alojados y descuenta créditos según la tarifa del modelo. Una interfaz como TypingMind encaja si quieres gastar saldo que ya tienes con un proveedor.",
       switch: {
         firstLink: "Alternativas gratuitas para instalar",
-        secondLink: "Costos aparte de la licencia de TypingMind",
+        secondLink: "Costes aparte de la licencia de TypingMind",
         first:
           "En r/selfhosted, un usuario buscaba una interfaz más económica para seguir usando el acceso de OpenAI en su propio servidor. Probó Open WebUI y contó que le daba lo que buscaba.",
         second:
-          "En r/TypingMind, una persona interesada en la licencia de por vida preguntó qué costos quedaban. Las respuestas mencionaron uso de API y almacenamiento opcional en la nube. Consulta la página de precios para ver las condiciones actuales.",
+          "En r/TypingMind, una persona interesada en la licencia de por vida preguntó qué costes quedaban. Las respuestas mencionaron uso de API y almacenamiento opcional en la nube. Consulta la página de precios para ver las condiciones actuales.",
       },
       criteria: {
         cost: "Calcula el total de un año con la licencia, el uso de modelos, el almacenamiento y el posible servidor. Una cuota fija es más fácil de presupuestar. El pago por uso puede encajar si chateas de vez en cuando.",

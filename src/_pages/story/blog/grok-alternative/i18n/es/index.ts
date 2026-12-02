@@ -52,11 +52,11 @@ export const translations: typeof enTranslations = {
       "Todas funcionan en el mismo chat que Grok. Precios por mensaje de referencia, en vivo desde nuestro catálogo.",
     edge: {
       title: "Más filo, mismo cerebro: {{model}}",
-      body: "Un modelo comercial ligeramente modificado para que deje de esquivar preguntas: abliterated. Fuerte en razonamiento y código, responde donde Grok se niega. {{price}} por mensaje.",
+      body: "Un modelo comercial ligeramente modificado para que deje de esquivar preguntas: abliterado. Fuerte en razonamiento y código, responde donde Grok se niega. {{price}} por mensaje.",
     },
     reasoning: {
       title: "Razonamiento pesado, sin sermones: {{model}}",
-      body: "El Kimi insignia de Moonshot AI, abliterated. Respuestas largas y cuidadosas para problemas difíciles, sin rechazos. {{price}} por mensaje.",
+      body: "El Kimi insignia de Moonshot AI, en versión abliterada. Respuestas largas y cuidadosas para problemas difíciles, sin rechazos. {{price}} por mensaje.",
     },
     cheap: {
       title: "Rápido y barato: {{model}}",
@@ -64,14 +64,14 @@ export const translations: typeof enTranslations = {
     },
     contrary: {
       title: "Llevar la contraria a propósito: {{model}}",
-      body: "{{model}} está entrenado con libros y documentos prohibidos en el internet mainstream, lo que da como resultado un modelo con opiniones políticas contrarias. No está ajustado para hacerse el rebelde. Está hecho para discrepar. {{price}} por mensaje.",
+      body: "{{model}} está entrenado con libros y documentos prohibidos en el internet convencional, lo que da como resultado un modelo con opiniones políticas contrarias. No está ajustado para hacerse el rebelde. Está hecho para discrepar. {{price}} por mensaje.",
     },
     roleplay: {
       title: "Personajes y ficción oscura: {{model}}",
       body: "Afinado para rol. Se mantiene en el personaje, aguanta escenas oscuras y no rompe la cuarta pared para avisarte. {{price}} por mensaje.",
     },
     chatLink: "Chatear con {{model}}",
-    directoryLink: "Todos los modelos abliterated, con contexto y precio",
+    directoryLink: "Todos los modelos abliterados, con contexto y precio",
   },
   models: {
     title: "Grok y las alternativas, lado a lado",
@@ -120,7 +120,7 @@ export const translations: typeof enTranslations = {
     },
     best: {
       q: "¿Cuál es la mejor alternativa a Grok?",
-      a: "Depende de la tarea. Misma inteligencia con menos rechazos: un modelo abliterated como {{firstName}}. Opiniones contra el mainstream: {{ownModel}}. Rol: un modelo afinado para rol. En {{appName}} todos funcionan junto a Grok en un mismo chat.",
+      a: "Depende de la tarea. Misma inteligencia con menos rechazos: un modelo abliterado como {{firstName}}. Opiniones contra la corriente dominante: {{ownModel}}. Rol: un modelo afinado para rol. En {{appName}} todos funcionan junto a Grok en un mismo chat.",
     },
     account: {
       q: "¿Puedo usar Grok sin cuenta de X?",

@@ -3,131 +3,131 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   meta: {
     title: "Programa de socios {{appName}}: {{directPct}} recurrente",
-    category: "Asociados",
+    category: "Socios",
     description:
       "Creadores, newsletters y directorios: gana el {{directPct}} de cada compra de quien envíes a {{appName}}. Recurrente, sin tope, medido por enlace. Créditos o BTC/USDC.",
-    imageAlt: "{{appName}} Partner Program",
+    imageAlt: "Programa de socios de {{appName}}",
     keywords:
-      "{{appName}}, programa de afiliados, programa de socios, afiliado AI no censurado, comisión recurrente, programa creador, patrocinador de newsletter",
+      "{{appName}}, programa de afiliados, programa de socios, afiliado de IA sin censura, comisión recurrente, programa para creadores, patrocinio de newsletter",
   },
   hero: {
     eyebrow: "Programa de socios",
     title:
-      "Tu público quiere una IA que responda de frente. Cobra por presentársela.",
+      "Tu público quiere una IA sin sermones. Cobra por mandársela.",
     subtitle:
-      "Recibe el {{directPct}} de cada compra mientras sigan pagando. Sin límite. Usa un enlace de seguimiento por video, edición del boletín o ficha para saber cuál te trae clientes.",
+      "El {{directPct}} de cada compra que hagan, mientras sigan pagando. Sin límite. Un enlace con seguimiento por vídeo, número o ficha, para ver exactamente qué convierte.",
     ctaPrimary: "Consigue tu enlace de socio",
     ctaSecondary: "Lee las condiciones",
   },
   facts: {
-    commission: "de cada compra, recurriendo",
+    commission: "de cada compra, recurrente",
     capValue: "Sin límite",
-    cap: "sobre las referencias o los ingresos",
-    holdValue: "Días de {{holdDays}}",
-    hold: "ventana de devolución, entonces es tuya",
+    cap: "en referidos ni en ganancias",
+    holdValue: "{{holdDays}} días",
+    hold: "de periodo de reembolso; después, es tuyo",
     minPayout: "retiro mínimo",
   },
   audience: {
     label: "Para quién es",
-    title: "Construido para personas que ya hablan de AI",
+    title: "Hecho para quien ya habla de IA",
     intro:
-      "Si tu audiencia golpea rechazos, filtros o muros de precio, ya tienes el campo. Te damos el enlace y los números.",
+      "Si tu público choca con negativas, filtros o muros de pago, ya tienes el argumento. Nosotros te damos el enlace y los números.",
     creators: {
       title: "Creadores",
-      body: "YouTube, TikTok, arroyos. Suelte un enlace por vídeo en la descripción. Vea qué vídeo trae a los usuarios que pagan, no sólo clics.",
+      body: "YouTube, TikTok, directos. Pon un enlace por vídeo en la descripción. Verás qué vídeo trae usuarios que pagan, no solo clics.",
     },
     newsletters: {
-      title: "Boletines y blogs",
-      body: "Un enlace por tema o post. Los lectores que se inscriben permanecen atribuidos a usted, por lo que una sola mención sigue pagando.",
+      title: "Newsletters y blogs",
+      body: "Un enlace por número o por post. Los lectores que se registran quedan atribuidos a ti, así que una sola mención sigue pagando.",
     },
     directories: {
-      title: "Directorios y sitios de revisión",
-      body: "Llámanos con tu enlace. Cada usuario que se registra desde su lista está atado a usted para siempre.",
+      title: "Directorios y webs de reseñas",
+      body: "Añádenos a tu lista con tu enlace. Cada usuario que se registre desde tu ficha queda vinculado a ti para siempre.",
     },
   },
   steps: {
     label: "Cómo funciona",
-    title: "Vivir en 5 minutos",
-    intro: "Sin aplicación, sin cola de aprobación, sin audiencia mínima.",
+    title: "En marcha en cinco minutos",
+    intro: "Sin solicitud, sin cola de aprobación, sin público mínimo.",
     step1: {
-      title: "Crear una cuenta gratuita",
-      body: "Inscríbete. La página de referencia se abre justo después.",
+      title: "Crea una cuenta gratuita",
+      body: "Regístrate. La página de referidos se abre justo después.",
     },
     step2: {
-      title: "Haga un código, luego un enlace por ubicación",
-      body: "Elige un código de referencia una vez. A continuación, crear un enlace rastreado para cada vídeo, edición o listado. Cada uno cuenta sus propias visitas, suscripciones y sus ingresos.",
+      title: "Elige un código y crea un enlace por ubicación",
+      body: "Eliges tu código de referido una sola vez. Después creas un enlace con seguimiento para cada vídeo, número o ficha. Cada uno cuenta sus propias visitas, registros y ganancias.",
     },
     step3: {
       title: "Compártelo",
-      body: "Descripción, comentario grabado, pie de boletines, lista de directorios. Cualquiera que se inscriba en él es tuyo.",
+      body: "Descripción, comentario fijado, pie de la newsletter, ficha de directorio. Quien se registre con él es tuyo.",
     },
     step4: {
-      title: "Obtenga el pago en cada compra",
-      body: "{{directPct}} de cada pago de suscripción y paquete de crédito que compran. Después de la ventana de reembolso {{holdDays}} -día se convierte en créditos que puede gastar o retirar.",
+      title: "Cobra por cada compra",
+      body: "El {{directPct}} de cada pago de suscripción y de cada paquete de créditos que compren. Pasados los {{holdDays}} días del periodo de reembolso, se convierte en créditos que puedes gastar o retirar.",
     },
   },
   terms: {
-    label: "Los términos",
+    label: "Las condiciones",
     title: "Todo lo que decide lo que ganas",
     intro:
-      "Sin niveles que alcanzar. Todo lo que decide lo que cobras está en esta tabla.",
+      "Sin niveles que alcanzar. Todo lo que fija tu comisión está en esta tabla.",
     rows: {
       commission: {
         term: "Comisión",
         value:
-          "{{directPct}} de cada compra por los usuarios se refiere: suscripciones y paquetes de crédito.",
+          "El {{directPct}} de cada compra de los usuarios que traigas: suscripciones y paquetes de créditos.",
       },
       duration: {
         term: "Duración",
         value:
-          "Recurriendo mientras sigan pagando. Una vez que alguien se inscribe a través de su enlace, se quedan los suyos.",
+          "Recurrente mientras sigan pagando. Quien se registra con tu enlace se queda contigo.",
       },
       cap: {
-        term: "Cap",
-        value: "Ninguno. No en los usuarios, no en las ganancias.",
+        term: "Límite",
+        value: "Ninguno. Ni en usuarios ni en ganancias.",
       },
       hold: {
-        term: "Ventana de reembolso",
+        term: "Periodo de reembolso",
         value:
-          "Los nuevos ingresos permanecen pendientes para los días de {{holdDays}}. Un reembolso o devolución dentro de esa ventana los cancela. Después de eso, están confirmados.",
+          "Las ganancias nuevas quedan pendientes {{holdDays}} días. Un reembolso o contracargo dentro de ese plazo las anula. Después, quedan confirmadas.",
       },
       payout: {
-        term: "Pagos",
+        term: "Pago",
         value:
-          "Pasar ganancias confirmadas como créditos 1:1, o retirar a BTC o USDC.",
+          "Gasta las ganancias confirmadas como créditos 1:1 o retíralas en BTC o USDC.",
       },
       minimum: {
         term: "Retiro mínimo",
         value:
-          "{{minPayout}}. Los pagos de Crypto se procesan dentro de las horas {{cryptoPayoutHours}} después de la aprobación.",
+          "{{minPayout}}. Los pagos en cripto se procesan en un plazo de {{cryptoPayoutHours}} horas tras la aprobación.",
       },
       second: {
         term: "Segundo nivel",
         value:
-          "Cuando alguien a quien se refiere trae en sus propios usuarios, también ganas {{level2Pct}} de lo que esos usuarios pagan.",
+          "Cuando alguien a quien trajiste trae a sus propios usuarios, también ganas el {{level2Pct}} de lo que pagan esos usuarios.",
       },
       tracking: {
         term: "Seguimiento",
         value:
-          "Código de referencia más etiquetas UTM en cada enlace. Visitas, inscripciones, usuarios de pago y ganancias por enlace, viven en su página de referencia.",
+          "Código de referido y etiquetas UTM en cada enlace. Visitas, registros, usuarios de pago y ganancias por enlace, en directo en tu página de referidos.",
       },
     },
   },
   product: {
-    label: "Lo que les estás mandando a",
-    title: "Una plataforma AI que su público puede recomendar",
-    intro: "Fácil de lanzar porque arregla lo que la gente se queja.",
+    label: "A dónde los mandas",
+    title: "Una plataforma de IA que tu público puede recomendar de verdad",
+    intro: "Fácil de presentar porque arregla justo aquello de lo que la gente se queja.",
     choice: {
       title: "Modelos convencionales, abiertos y sin censura",
-      body: "Los modelos de gran nombre junto a los abiertos y sin censura, en un solo chat. No censurado viene en dos tipos: modelos dominantes con los rechazos cortados, y UncensoredLM, entrenados en libros y documentos prohibidos de la Internet corriente. Los usuarios cambian cuando quieran.",
+      body: "Los modelos más conocidos junto a modelos abiertos y sin censura, en un solo chat. Lo sin censura viene en dos tipos: modelos convencionales a los que se les han quitado las negativas, y UncensoredLM, entrenado con libros y documentos prohibidos en el internet convencional. Cada usuario cambia cuando quiere.",
     },
     control: {
       title: "Ellos fijan el nivel de filtro",
-      body: "No hay rechazos silenciosos decididos por ellos. Cada usuario elige cuánto filtran que quieren.",
+      body: "Nada de negativas silenciosas decididas por otros. Cada usuario elige cuánto filtro quiere.",
     },
     free: {
       title: "Gratis para empezar",
-      body: "Los nuevos usuarios prueban el chat sin una tarjeta. Fácil si para tu audiencia, fácil conversión para ti. Desarrolladores: el API necesita cualquier plan, desde {{subPrice}} al mes.",
+      body: "Los usuarios nuevos prueban el chat sin tarjeta. Un sí fácil para tu público, una conversión fácil para ti. Desarrolladores: la API requiere cualquier plan, desde {{subPrice}} al mes.",
     },
   },
   press: {
@@ -150,39 +150,39 @@ export const translations: typeof enTranslations = {
   },
   faq: {
     label: "FAQ",
-    title: "Preguntas que los socios hacen",
+    title: "Lo que preguntan los socios",
     items: {
       audience: {
         q: "¿Necesito un público mínimo?",
-        a: "No. Sin aplicación, sin cuenta de seguidor. Un lector que suscribe te paga cada mes que se quedan.",
+        a: "No. Sin solicitud, sin mínimo de seguidores. Un solo lector que se suscribe te paga cada mes que se quede.",
       },
       counts: {
-        q: "¿Qué cuenta como una compra?",
-        a: "Cada pago de suscripción y cada paquete de crédito que un usuario mencionado compra. Las renovaciones cuentan también, cada vez.",
+        q: "¿Qué cuenta como compra?",
+        a: "Cada pago de suscripción y cada paquete de créditos que compre un usuario que traigas. Las renovaciones también cuentan, todas.",
       },
       attribution: {
         q: "¿Cuánto dura la atribución?",
-        a: "Permanentemente. Cuando alguien se registra a través de su enlace, están vinculados a su cuenta para siempre. No hay expiración de cookie después del registro.",
+        a: "Para siempre. Quien se registra con tu enlace queda vinculado a tu cuenta de forma permanente. Tras el registro no hay cookie que caduque.",
       },
       placements: {
-        q: "¿Puedo rastrear cada colocación por separado?",
-        a: "Sí. Cree un enlace rastreado por vídeo, edición o listado en su página de referencia. Cada uno muestra sus propias visitas, suscripciones, los usuarios que pagan y los ingresos.",
+        q: "¿Puedo medir cada ubicación por separado?",
+        a: "Sí. Crea en tu página de referidos un enlace con seguimiento por vídeo, número o ficha. Cada uno muestra sus propias visitas, registros, usuarios de pago y ganancias.",
       },
       refunds: {
-        q: "¿Qué pasa en un reembolso?",
-        a: "Las ganancias permanecen pendientes durante los días de {{holdDays}}. Si la compra es reembolsada o cargada de nuevo en ese tiempo, el pago se cancela. Después de eso es tuyo.",
+        q: "¿Qué pasa si hay un reembolso?",
+        a: "Las ganancias quedan pendientes {{holdDays}} días. Si en ese plazo la compra se reembolsa o hay un contracargo, la ganancia se anula. Después, es tuya.",
       },
       payout: {
         q: "¿Cómo me pagan?",
-        a: "Ganancias confirmadas como créditos que puedes gastar en la plataforma. O solicitar un retiro a BTC o USDC de {{minPayout}}, procesado dentro de las horas de {{cryptoPayoutHours}} después de la aprobación.",
+        a: "Las ganancias confirmadas llegan como créditos que puedes gastar en la plataforma. O pide un retiro en BTC o USDC desde {{minPayout}}, procesado en un plazo de {{cryptoPayoutHours}} horas tras la aprobación.",
       },
     },
   },
   cta: {
-    title: "Su enlace está a cinco minutos.",
+    title: "Tu enlace está a cinco minutos.",
     subtitle:
-      "Cuenta libre. Sin aprobación. {{directPct}} de cada compra, recurriendo, sin tapa.",
+      "Cuenta gratuita. Sin aprobación. El {{directPct}} de cada compra, recurrente, sin límite.",
     primary: "Consigue tu enlace de socio",
-    secondary: "Cómo funciona la remisión",
+    secondary: "Cómo funcionan los referidos",
   },
 };

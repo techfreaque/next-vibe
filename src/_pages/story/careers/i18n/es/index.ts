@@ -6,48 +6,48 @@ export const translations: typeof enTranslations = {
     category: "Desarrolladores",
     description:
       "next-vibe convierte cada endpoint en formulario web, comando CLI, herramienta MCP, pantalla nativa y skill para IA. Automatiza todo tu trabajo en el ordenador.",
-    imageAlt: "next-vibe plataforma de desarrolladores: {{appName}}",
+    imageAlt: "next-vibe, plataforma para desarrolladores: {{appName}}",
     keywords:
-      "next-vibe, automatización AI, plataforma de desarrolladores, automatización de negocios, integración ERP, automatización de producción, {{appName}}",
-    ogTitle: "Construir con next-vibe: {{appName}}",
+      "next-vibe, automatización con IA, plataforma para desarrolladores, automatización de negocios, integración ERP, automatización de producción, {{appName}}",
+    ogTitle: "Desarrolla con next-vibe: {{appName}}",
     ogDescription:
       "Una base de código. Todas las superficies. Automatiza líneas de producción, ERP y flujos de escritorio: todo lo que una persona hace en un ordenador.",
-    twitterTitle: "Construir con next-vibe: {{appName}}",
+    twitterTitle: "Desarrolla con next-vibe: {{appName}}",
     twitterDescription:
       "Una base de código. Todas las superficies. Automatiza líneas de producción, ERP y flujos de escritorio: todo lo que una persona hace en un ordenador.",
   },
 
   hero: {
     eyebrow: "Carreras",
-    title: "El trabajo está abierto a todos.",
+    title: "Sin bolsa de empleo. El trabajo está abierto.",
     subtitle:
-      "Aquí encuentras el trabajo, sin ofertas de empleo. Lleva next-vibe a tus clientes, automatiza tareas reales y gana dinero con las habilidades que publiques. Todo lo que necesitas está en GitHub.",
+      "Aquí no hay vacantes. El trabajo está abierto: lleva next-vibe a tus clientes, automatiza tareas reales y gana dinero con las habilidades que publiques. Todo lo que necesitas está en GitHub.",
     ctaPrimary: "Empieza a desarrollar",
     ctaSecondary: "Lee la documentación",
   },
 
   audience: {
-    title: "Que construye con next-vibe",
+    title: "Quién desarrolla con next-vibe",
     items: {
       freelancers: {
         title: "Profesionales independientes y agencias",
         description:
-          "Entregar AI: herramientas propulsadas a los clientes sin construir backends separados, CLIs y UIs. Una base de código, cada superficie.",
+          "Entrega a tus clientes herramientas con IA sin montar backends, CLIs e interfaces por separado. Una base de código, todas las superficies.",
       },
       businessDevs: {
         title: "Desarrolladores empresariales",
         description:
-          "Conecta tu ERP, CRM, o cualquier sistema interno a los flujos de trabajo AI. Pase los datos, tome decisiones, sin código de pegamento.",
+          "Conecta tu ERP, tu CRM o cualquier sistema interno a flujos de trabajo con IA. Entran datos, salen decisiones. Sin código pegamento.",
       },
       industrialDevs: {
-        title: "Industriales e incrustados",
+        title: "Industria y sistemas embebidos",
         description:
-          "Configuración automática del dispositivo en las líneas de producción. Trigger AI habilidades cuando los sensores disparan. Medida con Vibe Sense, actuar con Autopilot.",
+          "Automatiza la configuración de dispositivos en líneas de producción. Lanza habilidades de IA cuando salta un sensor. Mide con Vibe Sense, actúa con Autopilot.",
       },
       enterpriseDevs: {
-        title: "Equipos institucionales",
+        title: "Equipos de empresa",
         description:
-          "Sustitúyase la herramienta fragmentada con una plataforma unificada. Web UI, CLI, MCP, aplicación nativa: mismo punto final, cero duplicación.",
+          "Cambia un montón de herramientas sueltas por una sola plataforma. Interfaz web, CLI, MCP, app nativa: el mismo endpoint, cero duplicación.",
       },
     },
   },
@@ -56,34 +56,34 @@ export const translations: typeof enTranslations = {
     title: "Lo que puedes construir",
     items: {
       erpIntegration: {
-        title: "ERP y integración del sistema empresarial",
+        title: "Integración con ERP y sistemas de empresa",
         description:
-          "Pase los datos de producción en una habilidad AI que clasifica defectos, actualiza el inventario o activa flujos de trabajo reordenados. Tu punto final es el puente.",
+          "Pasa datos de producción a una habilidad de IA que clasifica defectos, actualiza el inventario o lanza flujos de reposición. Tu endpoint hace de puente.",
       },
       desktopAutomation: {
         title: "Automatización completa de escritorio",
         description:
-          "next-vibe puede apoderarse de todo el escritorio incluyendo un navegador. Forma llena, raspado, navegación, operaciones de archivos: scripted once, se ejecuta en cualquier lugar.",
+          "next-vibe puede controlar todo el escritorio, navegador incluido. Rellenar formularios, scraping, navegación, operaciones con archivos: lo programas una vez y funciona en cualquier sitio.",
       },
       productionLine: {
         title: "Automatización de la línea de producción",
         description:
-          "Configurar dispositivos de forma remota a través de endpoint. Comprobación de calidad por Vibe Sense. Cuando una medida cruza un umbral, una habilidad AI responde.",
+          "Configura dispositivos a distancia mediante un endpoint. Lanza controles de calidad con Vibe Sense. Cuando una medición supera un umbral, responde una habilidad de IA.",
       },
       autopilotScheduling: {
-        title: "Acciones programadas de AI",
+        title: "Acciones de IA programadas",
         description:
-          "Autopilot maneja tus habilidades en un horario. Vota una fuente de datos cada hora, resumir registros nocturnos, presionar alertas cuando aparecen anomalías.",
+          "Autopilot ejecuta tus habilidades según un calendario. Consulta una fuente de datos cada hora, resume los logs de la noche, envía alertas cuando aparecen anomalías.",
       },
       vibeSenseMonitoring: {
-        title: "Sentido → decidir → actuar tuberías",
+        title: "Pipelines medir → decidir → actuar",
         description:
-          "Vibe Sense mide cualquier cosa: salida de la máquina, salud API, profundidad de cola. Alimentar la lectura en una habilidad. La habilidad decide. Un punto final actúa.",
+          "Vibe Sense mide cualquier cosa: producción de una máquina, estado de una API, longitud de una cola. Pasa la lectura a una habilidad. La habilidad decide. Un endpoint actúa.",
       },
       skillEconomy: {
-        title: "Vender lo que construyes",
+        title: "Vende lo que construyes",
         description:
-          "Envuelve tu automatización como una habilidad. Comparta el enlace. Ganar el 10% de cada pago de cada usuario que se registra a través de él: recurrente, por el tiempo que pagan.",
+          "Empaqueta tu automatización como habilidad. Comparte el enlace. Gana el 10% de cada pago de cada usuario que se registre con él: recurrente, mientras siga pagando.",
       },
     },
   },
@@ -93,39 +93,39 @@ export const translations: typeof enTranslations = {
     subtitle:
       "Escribe un archivo definition.ts por función. El framework genera todo lo demás.",
     surfaces: {
-      web: "Forma web",
-      cli: "comando CLI",
-      mcp: "herramienta MCP",
+      web: "Formulario web",
+      cli: "Comando CLI",
+      mcp: "Herramienta MCP",
       native: "Pantalla nativa",
       cron: "Cron job",
-      ai: "AI: habilidad nominal",
+      ai: "Habilidad que la IA puede llamar",
     },
     description:
-      "La plataforma se detecta a tiempo de ejecución. El mismo punto final que hace un UI web para un humano se convierte en una herramienta de máquina-callable para un agente AI, sin código extra.",
+      "La plataforma se detecta en tiempo de ejecución. El mismo endpoint que muestra una interfaz web a una persona se convierte en una herramienta que un agente de IA puede llamar. Sin código extra.",
   },
 
   referral: {
-    title: "Construyelo. Comparta. Gana de ella.",
+    title: "Constrúyelo. Compártelo. Gana con ello.",
     description:
-      "Cada habilidad que compartes lleva tu enlace de referencia. 10% de cada pago de los usuarios que traes. Más 5% cuando el enlace de otra persona trae a un usuario a su habilidad. Recurriendo, mientras paguen.",
-    cta: "Cómo funciona la economía de habilidad",
+      "Cada habilidad que compartes lleva tu enlace de referido. Un 10% de cada pago de los usuarios que traes. Más un 5% cuando el enlace de otra persona trae a alguien a tu habilidad. Recurrente, mientras sigan pagando.",
+    cta: "Cómo funciona la economía de habilidades",
   },
 
   cta: {
-    title: "Empieza con un punto final.",
+    title: "Empieza con un endpoint.",
     subtitle:
-      "Añadir next-vibe a un proyecto existente en minutos. O empezar desde el andamio e implementar una herramienta multi-superficie completa hoy.",
-    primary: "Empieza.",
-    secondary: "Explorar publicaciones de historia",
+      "Añade next-vibe a un proyecto existente en minutos. O parte de la plantilla base y despliega hoy mismo una herramienta completa para todas las superficies.",
+    primary: "Empieza ya",
+    secondary: "Lee las entradas del blog",
   },
 
   // kept for type compatibility
   post: {
-    title: "Construir con next-vibe",
-    description: "Portal de plataforma para desarrolladores",
+    title: "Desarrolla con next-vibe",
+    description: "Endpoint de la plataforma para desarrolladores",
     form: {
       title: "Configuración",
-      description: "Configurar parámetros",
+      description: "Configura los parámetros",
     },
     response: {
       title: "Respuesta",

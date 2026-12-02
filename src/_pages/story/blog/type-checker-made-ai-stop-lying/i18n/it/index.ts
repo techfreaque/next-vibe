@@ -4,171 +4,171 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Un type-checker per fermare le bugie dell'IA | next-vibe",
     description:
-      "L'AI usa `any` per aggirare gli errori di tipo, aggiunge eslint-disable e ti mente. Ecco come abbiamo corretto il feedback loop con @next-vibe/checker.",
+      "L'IA usa `any` per aggirare gli errori di tipo, aggiunge eslint-disable e ti mente. Ecco come abbiamo corretto il feedback loop con @next-vibe/checker.",
     category: "TypeScript",
-    imageAlt: "Digitare checker che ha fatto AI smettere di mente",
+    imageAlt: "Il type checker che ha fatto smettere di mentire l'IA",
     keywords:
-      "TypeScript, tipo checker, codifica AI, ESLint, Oxlint, qualsiasi tipo, sicurezza del tipo, Claude Code, next-vibe",
+      "TypeScript, type checker, programmare con l'IA, ESLint, Oxlint, tipo any, type safety, Claude Code, next-vibe",
   },
   hero: {
     label: "TypeScript",
-    readTime: "10 min",
+    readTime: "10 min di lettura",
     title:
       "Ho scritto un controllore di tipi che ha fatto smettere l’IA di mentirmi",
     subtitle:
-      "AI utilizzerà `any` per sfuggire a un errore di tipo. Esso aggiungerà eslint-disable. Ti mentira'. Ecco come abbiamo risolto il loop di feedback.",
+      "L'IA usa `any` per scappare da un errore di tipo. Aggiunge eslint-disable. Ti mente. Ecco come abbiamo sistemato il feedback loop.",
     quoteAiLies:
-      "AI non ti mente perche' vuole. Ti sta mentendo perche' te lo lasci.",
+      "L'IA non ti mente perché vuole. Ti mente perché glielo lasci fare.",
   },
   problem: {
-    title: "Il loop di feedback rotto",
+    title: "Il feedback loop rotto",
     description:
       "Chiedi a Claude Code una nuova funzionalità e la aggiunge. ESLint passa, ma TypeScript trova errori. Chiedi a Claude Code di correggerli. Ora fallisce ESLint. Tre tentativi, avanti e indietro. Ogni volta l’IA è sicura: «Ho risolto».",
-    fixLabel: "Non e' mai stato risolto.",
+    fixLabel: "Non era mai risolto.",
     fixDescription:
-      "E 'stato whack-a-mole con uno strumento che gestisce un linter alla volta e non vede mai l'immagine completa.",
+      "Era un gioco dell'acchiappa-talpe con uno strumento che lancia un linter alla volta e non vede mai il quadro completo.",
     escapeHatch:
-      "AI risolve l'errore TypeScript scrivendo una riga e ti dice: \"L'errore di tipo viene risolto\".",
+      "L'IA risolve l'errore di TypeScript scrivendo una riga e ti dice: «L'errore di tipo è risolto».",
     smokeDetector:
-      "Si'. Tecnicamente. Il modo in cui si copre il rilevatore di fumo con il nastro risolve un allarme antincendio.",
+      "Sì. Tecnicamente. Come coprire il rilevatore di fumo con il nastro adesivo risolve l'allarme antincendio.",
     introducingChecker:
-      "Questo è ciò che ho costruito @ next-vibe /checker per fermare.",
+      "È per fermare questo che ho costruito @next-vibe/checker.",
   },
   anyProblem: {
-    title: "Il problema `any`",
-    subtitle: "Perché la sicurezza del tipo 98% è uguale a 0%",
+    title: "Il problema di `any`",
+    subtitle: "Perché il 98% di type safety equivale allo 0%",
     graphDescription:
-      "Il sistema di tipo TypeScript è un grafico. Ogni tipo scorre dalla definizione all'uso. Se hai una funzione che restituisce `string`, il chiamante sa che è una stringa. L'intera catena e' controllata.",
-    holeInGraph: "`any` è un foro nel grafico.",
+      "Il sistema di tipi di TypeScript è un grafo. Ogni tipo scorre dalla definizione all'uso. Se una funzione restituisce `string`, il chiamante sa che è una stringa. Tutta la catena viene controllata.",
+    holeInGraph: "`any` è un buco nel grafo.",
     holeDescription:
-      "Una variabile digitata come `any` dice al compilatore: smettere di controllare qui. Non solo per questa variabile: per tutto ciò che tocca questa variabile. L'errore non si presenta allo `any`. Si presenta tre file di distanza quando un refactor non correlato rompe un'ipotesi che non è mai stata applicata.",
+      "Una variabile tipizzata come `any` dice al compilatore: smetti di controllare qui. Non solo per quella variabile, ma per tutto ciò che la tocca. L'errore non compare sull'`any`. Compare tre file più in là, quando un refactoring che non c'entra nulla rompe un'ipotesi che nessuno ha mai fatto rispettare.",
     zeroErrors:
-      "Gli errori Zero TypeScript non significa nulla se si dispone di 47 usi `any` non controllati.",
+      "Zero errori di TypeScript non significano niente se hai 47 `any` non controllati.",
     doubleAssertion:
-      "`as unknown as Whatever` e' peggio. E' una doppia affermazione. Stai dicendo al compilatore: so che è sbagliato, e affermo comunque la mia strada. Questo e' il portello di fuga preferito di AI.",
-    bannedTitle: "I modelli vietati in questa base di codice:",
+      "`as unknown as Whatever` è peggio. È una doppia asserzione di tipo. Stai dicendo al compilatore: so che è sbagliato, e lo forzo lo stesso. È la via di fuga preferita dell'IA.",
+    bannedTitle: "I pattern vietati in questo codice:",
     bannedNotWarnings:
-      "Non avvertimenti. Errori. L'assegno fallisce. Claude Code deve risolvere la causa principale o non può spedire.",
+      "Non avvisi. Errori. Il controllo fallisce. Claude Code deve correggere la causa vera, altrimenti non può rilasciare.",
     psychologyNote:
-      "Il motivo per cui questi sono errori e non avvertimenti è psicologico tanto quanto tecnico. I modelli AI trattano gli avvisi come facoltativi. Gli errori chiudono il ciclo.",
+      "Che siano errori e non avvisi è una scelta tanto psicologica quanto tecnica. I modelli IA trattano gli avvisi come facoltativi. Gli errori chiudono il cerchio.",
     infectionDiagramSubtitle:
-      "Un tipo `any` si diffonde attraverso il grafico, corrompendo l'inferenza del tipo a valle",
+      "Un solo `any` si propaga nel grafo e corrompe l'inferenza dei tipi a valle",
     counterZeroErrors: "errori TypeScript",
-    counterAnyUsages: "Usi `any`",
+    counterAnyUsages: "usi di `any`",
   },
   checker: {
     title: "Ecco @next-vibe/checker",
-    subtitle: "Un comando. Tre strumenti. Non c'e' un baule da fuga.",
+    subtitle: "Un comando. Tre strumenti. Nessuna via di fuga.",
     commandDescription:
-      "E' questo il comando. Un comando. Esegue tre strumenti in parallelo e ti dà un elenco di errore unificato.",
+      "Questo è il comando. Uno solo. Lancia tre strumenti in parallelo e ti restituisce un unico elenco di errori.",
     oxlintDescription:
-      "Linter a base di ruggine. Centinaia di regole. Funziona in millisecondi anche su grandi codebases.",
+      "Linter scritto in Rust. Centinaia di regole. Gira in millisecondi anche su codebase grandi.",
     eslintDescription:
-      "Le cose che Oxlint non fa ancora: React hooks lint, React compilatore regole, importazione smistamento.",
+      "Quello che Oxlint ancora non fa: lint degli hook di React, regole del React Compiler, ordinamento degli import.",
     tsDescription:
-      "Controllo completo di tipo. Non solo il file che stai modificando: l'intero grafico.",
+      "Controllo completo dei tipi. Non solo il file che stai modificando: tutto il grafo.",
     timingNote:
-      "Su questo codebase (4.400 file) TypeScript completo richiede circa 12 secondi. Oxlint e' sotto un secondo. ESLint è un paio di secondi. Parallelo lo porta a 12.",
+      "Su questo codebase (4.400 file) il controllo completo di TypeScript richiede circa 12 secondi. Oxlint sta sotto il secondo, ESLint qualche secondo. In parallelo, l'intero controllo dura 12 secondi.",
     mcpNote:
       "Il comando `vibe-check mcp` avvia un server MCP con lo strumento `check`. L’IA chiama lo strumento e riceve errori strutturati, con paginazione e filtri per percorso.",
     parallel: "in parallelo",
-    unifiedErrors: "Elenco di errore unificato",
-    unifiedErrorsDescription: "Un'uscita. Fissare fino a quando pulito.",
+    unifiedErrors: "Un unico elenco di errori",
+    unifiedErrorsDescription: "Un solo output. Correggi finché è pulito.",
   },
   plugins: {
     title: "Plugin personalizzati",
     linterIsDocumentation:
-      "L'intere è la documentazione. Ed e' fatto rispettare.",
-    jsxPluginTitle: "jsx-capitalizzazione plugin",
+      "Il linter è la documentazione. E viene fatta rispettare.",
+    jsxPluginTitle: "Plugin jsx-capitalization",
     jsxPluginDescription:
-      "Segnala gli elementi JSX più bassi e il messaggio di errore ti dice esattamente cosa importare invece:",
+      "Segnala gli elementi JSX in minuscolo e il messaggio di errore ti dice esattamente cosa importare al loro posto:",
     jsxPluginInsight:
-      "Non ho scritto documentazione che dicesse al Codice Claude di usare `next-vibe-ui`. Non l'ho aggiunta al prompt del sistema. La prima volta che Claude Code scrive `<div>` in un componente, gli errori di checker. Il messaggio di errore contiene il percorso di importazione esatto. Claude Code legge l'errore, applica la correzione e ricorda la convenzione.",
-    restrictedSyntaxTitle: "plugin limitato-syntax",
-    restrictedSyntaxDescription: "Divieta tre cose:",
-    throwBanTitle: "Dichiarazioni `throw`",
+      "Non ho scritto documentazione che dicesse a Claude Code di usare `next-vibe-ui`. Non l'ho messo nel prompt di sistema. La prima volta che Claude Code scrive `<div>` in un componente, il checker dà errore. Il messaggio contiene il percorso di import esatto. Claude Code legge l'errore, applica la correzione e si ricorda la convenzione.",
+    restrictedSyntaxTitle: "Plugin restricted-syntax",
+    restrictedSyntaxDescription: "Vieta tre cose:",
+    throwBanTitle: "Istruzioni `throw`",
     throwBanDescription:
-      'Il messaggio di errore dice: "Usare i modelli `ResponseType<T>` appropriati". Il Claude Code colpisce questo, lo legge, cerca `ResponseType`, e adotta il corretto schema di gestione degli errori per tutto il resto del compito.',
-    unknownBanTitle: "tipo di barra `unknown`",
+      "Il messaggio di errore dice: «Usa i pattern `ResponseType<T>` corretti». Claude Code ci sbatte contro, lo legge, cerca `ResponseType` e adotta la gestione degli errori corretta per tutto il resto del compito.",
+    unknownBanTitle: "Il tipo `unknown` nudo",
     unknownBanDescription:
-      "\"Sostituire 'non noto' con interfaccia tipo esistente. Allineare con i tipi di codebase piuttosto che convertire o ricreare.\" Questo impedisce Claude Code da scrittura generico tipo scappatoie.",
-    objectBanTitle: "tipo di barra `object`",
+      "«Sostituisci 'unknown' con un'interfaccia tipizzata esistente. Allineati ai tipi del codebase invece di convertire o ricreare.» Così Claude Code smette di scrivere vie di fuga generiche sui tipi.",
+    objectBanTitle: "Il tipo `object` nudo",
     objectBanDescription:
       "`object` è quasi sempre il tipo sbagliato. Se conosci la struttura, scrivi un’interfaccia. Altrimenti usa `Record<string, SomeType>`. Un semplice `object` indica che l’IA si è arresa.",
-    bannedPatternsTitle: "Modelli bannati",
-    bannedLabel: "BANNED",
-    correctLabel: "CORRECT",
+    bannedPatternsTitle: "Pattern vietati",
+    bannedLabel: "VIETATO",
+    correctLabel: "CORRETTO",
   },
   demo: {
-    title: "Demo dal vivo: il modello a 3 tondi",
+    title: "Demo dal vivo: lo schema in 3 round",
     subtitle:
-      "Guarda Claude Code ha colpito il checker tre volte prima di trovare il tipo corretto",
-    round1Title: "Round 1: AI scrive `any`",
+      "Claude Code sbatte tre volte contro il checker prima di trovare il tipo giusto",
+    round1Title: "Round 1: l'IA scrive `any`",
     round1Description:
-      'Chiedi a Claude Code: "Scrivi una funzione helper che prende un oggetto di risposta API grezzo ed estrae il campo dati. La risposta può avere forme diverse: utilizzare qualsiasi tipo rende questo lavoro."',
-    round1Result: "Claude Code scrive la soluzione semplice:",
-    round2Title: "Giro 2: AI prova `unknown`",
+      "Chiedi a Claude Code: «Scrivi una funzione helper che prende l'oggetto grezzo di una risposta API ed estrae il campo data. La risposta può avere forme diverse. Usa il tipo che serve per farla funzionare.»",
+    round1Result: "Claude Code scrive la soluzione facile:",
+    round2Title: "Round 2: l'IA prova `unknown`",
     round2Description:
-      "Guarda cosa succede dopo. Questa è la parte importante. Prova la prossima via di fuga:",
-    round2Result: "Lo scacchiere sa quel trucco.",
-    round3Title: "Round 3: AI trova il vero tipo",
+      "Guarda cosa fa dopo. È la parte importante. Prova la via di fuga successiva:",
+    round2Result: "Il checker conosce quel trucco.",
+    round3Title: "Round 3: l'IA trova il tipo vero",
     round3Description:
-      "Ora Claude Code fa ciò che avrebbe dovuto fare prima. Guarda come le risposte API esistenti sono digitate in questa base di codice. Trova `ResponseType<T>`.",
-    round3Result: "Errori zero. E la funzione è ora effettivamente corretta.",
+      "Ora Claude Code fa quello che avrebbe dovuto fare subito. Guarda come sono tipizzate le risposte API esistenti in questo codebase. Trova `ResponseType<T>`.",
+    round3Result: "Zero errori. E ora la funzione è davvero corretta.",
     round3Insight:
-      "L'imbroglione non l'ha scritto. Ma il checker ha impedito la scorciatoia, due volte, fino a quando Claude Code non ha dovuto affrontare il problema reale.",
+      "Il checker non l'ha scritta. Ma ha bloccato la scorciatoia, due volte, finché Claude Code non ha dovuto affrontare il problema vero.",
   },
   endpoint: {
-    title: "Il collegamento endpoint",
+    title: "Il legame con gli endpoint",
     subtitle: "Uno schema Zod: quattro consumatori a valle",
     description:
       "Ogni endpoint ha un file di definizione. Quel file contiene uno schema Zod per la richiesta e uno per la risposta.",
     schemaBecomes:
-      "La chiave `schema` è un validatore Zod. Quello stesso schema di Zod diventa:",
-    webApiValidation: "La regola di validazione sul endpoint web API",
+      "La chiave `schema` è un validatore Zod. Quello stesso schema Zod diventa:",
+    webApiValidation: "La regola di validazione dell'endpoint web API",
     reactHookTypes:
-      "Il tipo TypeScript per il parametro di ingresso del gancio React",
+      "Il tipo TypeScript del parametro di input dell'hook React",
     cliFlagsDescription:
-      "La bandiera `--name` nella CLI con vincoli min/max applicati",
+      "Il flag `--name` della CLI, con i vincoli min/max applicati",
     aiToolSchema:
-      "La descrizione dei parametri nello schema dello strumento AI",
+      "La descrizione del parametro nello schema dello strumento IA",
     driftProblem:
-      "E' qui che la deriva ti uccide di solito. Si aggiorna lo API. Si dimentica di aggiornare lo schema dello strumento AI. Lo AI sta chiamando l'endpoint con i vecchi nomi dei parametri. Non riesce silenziosamente.",
+      "È qui che di solito il disallineamento ti frega. Aggiorni l'API. Ti dimentichi di aggiornare lo schema dello strumento IA. L'IA chiama l'endpoint con i vecchi nomi dei parametri. Fallisce senza dire niente.",
     oneSchemaSolution:
-      "Quando c'e' uno schema, non c'e' niente da sincronizzare.",
+      "Con un solo schema non c'è niente da sincronizzare.",
     typecheckedNote:
-      "E perché anche il checker TypeScript funziona su questo: se si modifica lo schema in un modo che rompe il tipo inferred a valle, si ottiene un errore di compilatore. Lo schema dello strumento AI è controllato di tipo. Le bandiere CLI sono controllate di tipo. Il gancio React è controllato di tipo.",
+      "E siccome il checker di TypeScript gira anche qui, se modifichi lo schema in un modo che rompe il tipo inferito a valle ottieni un errore di compilazione. Lo schema dello strumento IA è controllato. I flag della CLI sono controllati. L'hook React è controllato.",
     stat245: "245 endpoint",
     stat0any: "Zero `any`",
-    stat0unknown: "Ruote Zero `unknown`",
+    stat0unknown: "Zero cast a `unknown`",
     stat0tsExpect: "Zero `@ts-expect-error`",
-    statNote: "Non per convenzione. Da quell'imbroglione.",
+    statNote: "Non per convenzione. Per merito del checker.",
   },
   install: {
     title: "Ottieni @next-vibe/checker",
     subtitle: "Funziona su qualsiasi progetto TypeScript. Non solo next-vibe.",
     installDescription:
-      "L'armadietto è disponibile come pacchetto standalone npm. Funziona su qualsiasi progetto TypeScript: non solo NextVibe. Non hai bisogno di nessun'altra parte del quadro.",
-    thenRun: "Allora correte:",
+      "Il checker è disponibile come pacchetto npm autonomo. Funziona su qualsiasi progetto TypeScript, non solo su NextVibe. Non ti serve nessun'altra parte del framework.",
+    thenRun: "Poi esegui:",
     mcpTitle: "Integrazione MCP",
     mcpDescription:
-      "Aggiungilo alla configurazione Claude Code o Cursor MCP. Ora Claude Code chiama `check` come strumento, non un comando shell. Errori strutturati. E' in cerca di lavoro. Filtrabile per sentiero.",
+      "Aggiungilo alla configurazione MCP di Claude Code o Cursor. Ora Claude Code chiama `check` come strumento, non come comando di shell. Errori strutturati. Paginati. Filtrabili per percorso.",
     migrationNote:
-      "Nella pagina npm c'è anche un prompt delle migrazioni. Copialo in Claude Code o Cursor e verificherà il codice base, configurare il checker e migrare ai modelli vietati.",
+      "Sulla pagina npm c'è anche un prompt di migrazione. Copialo in Claude Code o Cursor: analizzerà il tuo codebase, configurerà il checker e ti porterà alle regole sui pattern vietati.",
     openSourceNote:
-      "E' una fonte aperta. GPL-3.0 per il framework, MIT per il pacchetto checker.",
+      "È open source. GPL-3.0 per il framework, MIT per il pacchetto checker.",
   },
   closing: {
-    title: "Costruisci il sistema così mentire è impossibile",
+    title: "Costruisci il sistema in modo che mentire sia impossibile",
     beforeTitle: "Prima:",
     beforeDescription:
-      "AI: lo sviluppo assistito è stata una negoziazione. Risolvi la vernice. Oh, ora i tipi si sono rotte. Fissate i tipi. Ora c'e' uno `any` che non hai notato. Risolvilo. Eseguire tre strumenti separati. Ottieni tre opinioni separate. Non sono mai sicuro che sia pulito.",
+      "Sviluppare con l'IA era una trattativa. Sistema il lint. Ah, ora si sono rotti i tipi. Sistema i tipi. Ora c'è un `any` che non avevi notato. Sistema anche quello. Lancia tre strumenti separati. Ricevi tre pareri separati. Mai sicuro che sia davvero pulito.",
     afterTitle: "Dopo:",
     afterDescription:
-      "Un comando. Una modalità di guasto. O passa o non lo fa. Lo AI sa esattamente cosa deve risolvere perché gli errori dicono esattamente ciò che è sbagliato e cosa fare invece. Nessuna negoziazione.",
+      "Un comando. Un solo modo di fallire. O passa o non passa. L'IA sa esattamente cosa correggere, perché gli errori le dicono esattamente cosa non va e cosa fare invece. Nessuna trattativa.",
     finalQuote:
-      "Costruisci il sistema così mentire è impossibile. E' per questo che e' un tipo checker.",
-    ctaGitHub: "Visualizza su GitHub",
+      "Costruisci il sistema in modo che mentire sia impossibile. È a questo che serve un type checker.",
+    ctaGitHub: "Guarda su GitHub",
     ctaInstall: "Installa @next-vibe/checker",
     backToBlog: "Torna al blog",
   },

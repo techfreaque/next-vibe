@@ -88,9 +88,9 @@ export const translations: typeof enTranslations = {
     sources: "Fonti:",
     versusLink: "{{appName}} vs {{name}}: confronto completo",
     openRouter: {
-      what: "Gateway con 477 modelli dietro una sola chiave. Nessun ricarico sull'inferenza, commissione del 5.5% sugli acquisti di crediti (5% in crypto).",
+      what: "Gateway con 477 modelli dietro una sola chiave. Nessun ricarico sull'inferenza, commissione del 5,5% sugli acquisti di crediti (5% in crypto).",
       strength:
-        "Porta le tue chiavi dei provider, gratis fino a $25,000 al mese, routing zero data retention per richiesta, pagamenti in USDC.",
+        "Porta le tue chiavi dei provider, gratis fino a $25.000 al mese, routing zero data retention per richiesta, pagamenti in USDC.",
       catch:
         "17 modelli per roleplay o ottimizzati senza censura, nessun id con abliterated o uncensored nel nome. Nessun endpoint Anthropic Messages nella panoramica dell'API.",
     },
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
     togetherFireworks: {
       what: "Cloud di inferenza veloci per modelli aperti standard. Together serve 24 modelli di chat serverless, nessuno senza censura. Fireworks elenca modelli Dolphin, Hermes e Dobby Unhinged, stato serverless non confermato.",
       strength:
-        "Together: OpenAI, Responses e Anthropic Messages, zero data retention in self-service. Fireworks: nessun log dei prompt di default per i modelli aperti, fino a 6,000 richieste al minuto.",
+        "Together: OpenAI, Responses e Anthropic Messages, zero data retention in self-service. Fireworks: nessun log dei prompt di default per i modelli aperti, fino a 6.000 richieste al minuto.",
       catch:
         "I termini di Together vietano contenuti osceni e pornografia. Fireworks ti fa garantire che il tuo input non contenga nudità né contenuti sessualmente allusivi.",
     },

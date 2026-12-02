@@ -85,7 +85,7 @@ export const translations: typeof enTranslations = {
       title: "8 alternativas a TypingMind para tu chat con IA",
       category: "Comparativa",
       excerpt:
-        "Compara alternativas a TypingMind para tus claves API, modelos locales o chat alojado. Costos de licencias, tarifas de modelos y qué ofrece unbottled.ai.",
+        "Compara alternativas a TypingMind para tus claves API, modelos locales o chat alojado. Costes de licencia, tarifas de modelos y qué ofrece unbottled.ai.",
       readTime: "7 min de lectura",
     },
     deepseekUncensored: {
@@ -99,7 +99,7 @@ export const translations: typeof enTranslations = {
       title: "Alternativas a Grok. Cuando el descaro no alcanza.",
       category: "Comparativa",
       excerpt:
-        "¿Grok es sin censura? No del todo. Hasta dónde llega Grok de verdad, alternativas según lo que buscas y Grok junto a modelos abliterated en un mismo chat.",
+        "¿Grok es sin censura? No del todo. Hasta dónde llega Grok de verdad, alternativas según lo que buscas y Grok junto a modelos abliterados en un mismo chat.",
       readTime: "7 min de lectura",
     },
     claudeWithoutFilters: {
@@ -234,7 +234,7 @@ export const translations: typeof enTranslations = {
     },
     characterAiAlternatives: {
       title: "Alternativas a Character.AI para rol",
-      category: "Comparación",
+      category: "Comparativa",
       excerpt:
         "Compara Janitor AI, SillyTavern, Chub, SpicyChat y otras opciones. Consulta precios, reglas de contenido e importación de personajes públicos.",
       readTime: "9 min de lectura",
@@ -273,7 +273,7 @@ export const translations: typeof enTranslations = {
       title: "¿Generador de vídeo IA sin censura? Todos los modelos comparados",
       category: "Guía",
       excerpt:
-        "Todos los modelos de video en una sola cuenta. Compara generación desde texto o imagen, fotogramas inicial y final, duración, resolución, sonido y precio real por segundo. Descubre para qué sirve cada modelo y qué límites tiene.",
+        "Todos los modelos de vídeo en una sola cuenta. Compara generación desde texto o imagen, fotogramas inicial y final, duración, resolución, sonido y precio real por segundo. Descubre para qué sirve cada modelo y qué límites tiene.",
       readTime: "10 min de lectura",
     },
     compatibleApi: {
@@ -370,7 +370,7 @@ export const translations: typeof enTranslations = {
         "Escribí un verificador de tipos que hizo que la IA dejara de mentirme",
       category: "TypeScript",
       excerpt:
-        "La IA usa `any` para esquivar un error de tipos. Agrega eslint-disable. Te dice que todo está bien. Así corregimos el ciclo de verificación.",
+        "La IA usa `any` para esquivar un error de tipos. Añade eslint-disable. Te dice que todo está bien. Así corregimos el ciclo de verificación.",
       readTime: "10 min de lectura",
     },
     tradingBot: {
@@ -429,8 +429,8 @@ export const translations: typeof enTranslations = {
   cta: {
     title: "Nuevos artículos directamente en tu correo.",
     subtitle:
-      "Análisis técnicos y novedades apenas se publican. Solo actualizaciones. Puedes darte de baja con un clic.",
-    newsletter: "Suscribirme al boletín",
+      "Análisis de arquitectura y novedades del producto en cuanto salen. Sin relleno. Te das de baja con un clic.",
+    newsletter: "Suscribirme a la newsletter",
     subscribedTitle: "Ya estás en la lista.",
     subscribedSubtitle:
       "Recibirás los artículos nuevos el día que salgan. Mientras tanto, explora el framework con el que los hicimos.",

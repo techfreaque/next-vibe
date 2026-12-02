@@ -90,7 +90,7 @@ export const translations: typeof enTranslations = {
   },
   stay: {
     title: "Quando restare su Azure",
-    intro: "A volte il filtro è il prezzo delle carte che ti servono.",
+    intro: "A volte il filtro è il prezzo da pagare per le certificazioni che ti servono.",
     compliance:
       "Ti servono programmi di conformità, residenza regionale dei dati e un account team. Gli hyperscaler vendono questo. Bedrock, per esempio, elenca ISO, SOC, CSA STAR, idoneità HIPAA e FedRAMP High in GovCloud.",
     privacy:

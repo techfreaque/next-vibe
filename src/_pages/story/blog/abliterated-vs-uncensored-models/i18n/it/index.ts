@@ -13,7 +13,7 @@ export const translations: typeof enTranslations = {
   hero: {
     backToBlog: "Torna al blog",
     category: "Guida ai modelli",
-    readTime: "8 minuti di lettura",
+    readTime: "8 min di lettura",
     title: "Modelli abliterati vs senza censura: qual è la differenza?",
     subtitle:
       "Scopri come la modifica dei pesi può influire sui rifiuti, sullo stile e sulla precisione. Confronta l’abliterazione, il fine-tuning e l’approccio di {{ownName}}.",

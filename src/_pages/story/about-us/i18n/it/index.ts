@@ -6,32 +6,32 @@ export const translations: typeof enTranslations = {
     category: "Chi siamo",
     description:
       "Scopri il team di {{appName}}: piattaforma open source per chat IA senza censura con modelli tradizionali e abliterated. Scegli tu il filtro.",
-    imageAlt: "Informazioni su {{appName}}",
-    keywords: "circa {{appName}}, non censurato AI, missione AI, valori AI",
-    ogTitle: "Informazioni su {{appName}}: Piattaforma AI non censurata",
+    imageAlt: "Chi siamo: {{appName}}",
+    keywords: "chi siamo {{appName}}, AI senza censura, missione AI, valori AI",
+    ogTitle: "Chi siamo: {{appName}}, piattaforma AI senza censura",
     ogDescription:
       "Scopri il team di {{appName}}: chat IA open source senza censura, pensata per la privacy e la libertà di scegliere ogni modello.",
-    twitterTitle: "Informazioni su {{appName}}",
+    twitterTitle: "Chi siamo: {{appName}}",
     twitterDescription:
       "Scopri il team di {{appName}}: piattaforma open source per chat IA senza censura con filtri scelti dall'utente.",
   },
   hero: {
-    eyebrow: "Informazioni su {{appName}}",
+    eyebrow: "Chi è {{appName}}",
     title: "Un’IA che risponde a te.",
     subtitle:
       "{{modelCount}} modelli, {{skillCount}} skill e circa {{toolCount}} strumenti. SSH, email, automazione del browser e attività pianificate. Provalo gratis su {{appName}} o eseguilo sul tuo computer.",
     ctaPrimary: "Inizia a chattare",
-    ctaSecondary: "Leggi il blog",
+    ctaSecondary: "Leggi il diario di sviluppo",
   },
   stats: {
     models: "Modelli AI",
-    skills: "competenze",
+    skills: "skill",
     tools: "strumenti",
-    founded: "fondata",
+    founded: "anno di fondazione",
   },
-  backToHome: "Torna a casa",
-  title: "Informazioni su {{appName}}",
-  subtitle: "Conversazioni AI non censurate",
+  backToHome: "Torna alla home",
+  title: "Chi siamo: {{appName}}",
+  subtitle: "Pionieri delle conversazioni AI senza censura",
   description:
     "Dal {{foundedYear}} {{appName}} riunisce modelli IA mainstream, open source e senza censura, senza un team di policy che decida cosa puoi chiedere. Scegli tu il modello. Decidi tu il filtro.",
   values: {
@@ -43,7 +43,7 @@ export const translations: typeof enTranslations = {
         "Modelli tradizionali, aperti o senza censura. Scegli il livello di filtro per ogni conversazione.",
     },
     innovation: {
-      title: "open source, tutto",
+      title: "Tutto open source",
       description:
         "{{appName}} gira su next-vibe, che è open source su GitHub. Leggi il codice, fai un fork ed eseguilo sul tuo hardware.",
     },
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     },
   },
   mission: {
-    title: "Il tuo AI. Le tue regole.",
+    title: "La tua AI. Le tue regole.",
     subtitle: "Perché esistiamo",
     description:
       "I grandi fornitori di IA filtrano le domande e tengono nascoste le regole. Crediamo che gli adulti sappiano scegliere. Per questo {{appName}} riunisce modelli e livelli di filtro e lascia a te la scelta.",
@@ -87,15 +87,15 @@ export const translations: typeof enTranslations = {
     selfHost: "Installalo sul tuo computer",
   },
   post: {
-    title: "Informazioni su di noi",
-    description: "Informazioni su di noi",
+    title: "Chi siamo",
+    description: "Endpoint Chi siamo",
     form: {
-      title: "Informazioni su di noi",
-      description: "Configurare i parametri di noi",
+      title: "Configurazione Chi siamo",
+      description: "Configura i parametri della pagina Chi siamo",
     },
     response: {
       title: "Risposta",
-      description: "Su di noi i dati di risposta",
+      description: "Dati di risposta di Chi siamo",
     },
     errors: {
       unauthorized: {

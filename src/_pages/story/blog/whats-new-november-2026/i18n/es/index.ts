@@ -5,39 +5,39 @@ export const translations: typeof enTranslations = {
     title: "Lo nuevo: seis meses en una página ({{appName}})",
     description:
       "Parar es parar. La voz funciona en iPhone. Tu IA corre en todas tus máquinas. Autoalojamiento sin Docker. Un robot de pruebas cerró ocho fallos de seguridad.",
-    category: "Actualización de productos",
+    category: "Novedades del producto",
     imageAlt: "{{appName}}: novedades de noviembre de 2026",
     keywords:
-      "{{appName}}, actualización de productos, Hermes, Thea, PGlite, self-host, discurso a texto, E2E pruebas, seguridad",
+      "{{appName}}, novedades del producto, Hermes, Thea, PGlite, autoalojamiento, voz a texto, pruebas E2E, seguridad",
   },
   hero: {
-    backToBlog: "Volver al Blog",
-    category: "Actualización de productos",
-    readTime: "6 min leer",
+    backToBlog: "Volver al blog",
+    category: "Novedades del producto",
+    readTime: "6 min de lectura",
     title:
       "Seis meses de novedades: más rápido, más seguro y en cualquier equipo.",
     subtitle:
-      "Parar significa parar. La voz funciona en iPhone. Tu AI te sigue a través de máquinas. El auto hospedaje no necesita Docker. Y un robot de prueba cerró ocho agujeros de seguridad.",
+      "Parar significa parar. La voz funciona en iPhone. Tu IA te acompaña de una máquina a otra. Autoalojarlo ya no necesita Docker. Y un robot de pruebas cerró ocho agujeros de seguridad.",
   },
   intro: {
-    lead: "Nuestra última actualización fue en mayo. Desde entonces, derribamos la base de códigos a los sementales, la reconstruimos más plana y pasamos meses arreglando lo que la gente real golpeó en la producción.",
+    lead: "Nuestra última actualización fue en mayo. Desde entonces desmontamos el código hasta los cimientos, lo reconstruimos más simple y pasamos meses arreglando los problemas que la gente encontró en producción.",
     p1: "En lugar de una lista de 200 puntos, aquí tienes los cambios que notarás, agrupados según dónde los verás.",
   },
   chat: {
-    title: "Chat que obedece",
+    title: "Un chat que obedece",
     intro:
-      "Las pequeñas cosas que hicieron charlar se sienten lentas o obstinadas.",
+      "Los pequeños detalles que hacían el chat lento o testarudo.",
     stop: {
       title: "Parar significa parar",
-      body: "Hit stop y tokens dejan de aparecer en ese instante: no esperando que el servidor desgarre. Parar ahora también llega a chats incógnitos y conectados, donde solía hacer nada.",
+      body: "Pulsas parar y los tokens dejan de salir al instante, sin esperar a que el servidor cierre. Parar ahora también funciona en los chats de incógnito y sin sesión, donde antes no hacía nada.",
     },
     input: {
-      title: "Tamaño de entrada a su modelo",
-      body: "La caja del mensaje sabe cuánto espacio ha dejado el modelo seleccionado en este hilo, en lugar de un límite plano para cada modelo.",
+      title: "Un campo de texto a la medida de tu modelo",
+      body: "El cuadro de mensaje sabe cuánto espacio le queda al modelo elegido en esta conversación, en vez de aplicar el mismo límite a todos los modelos.",
     },
     reasoning: {
-      title: "Los modelos mantienen su tren de pensamiento",
-      body: "Los bloques de resonancia se envían de nuevo al modelo en el siguiente turno en lugar de ser despojado: por lo que los modelos de pensamiento construyen sobre lo que ya han trabajado.",
+      title: "Los modelos no pierden el hilo",
+      body: "Los bloques de razonamiento se devuelven al modelo en el turno siguiente en vez de descartarse, así los modelos de razonamiento parten de lo que ya habían resuelto.",
     },
     queue: {
       title: "Escribe mientras funciona",
@@ -46,82 +46,82 @@ export const translations: typeof enTranslations = {
   },
   voice: {
     title: "Voz que funciona en todas partes",
-    intro: "El discurso a texto obtuvo la atención que necesitaba.",
+    intro: "El dictado por voz recibió la atención que necesitaba.",
     ios: {
-      title: "iPhone y iPad fijos",
-      body: "Safari en iOS suspendió el motor de audio, así que la dictador murió silenciosamente. Ahora se reanuda adecuadamente.",
+      title: "iPhone y iPad, arreglados",
+      body: "Safari en iOS suspendía el motor de audio y el dictado se cortaba sin avisar. Ahora se reanuda como debe.",
     },
     long: {
-      title: "Recorda mientras quieras.",
-      body: "Las grabaciones se dividen en pedazos, por lo que la dictación ya no es caducidad por una carga.",
+      title: "Graba todo lo que quieras",
+      body: "Las grabaciones se dividen en fragmentos, así que el dictado ya no queda limitado por una sola subida.",
     },
     windows: {
-      title: "Windows fijo",
-      body: "Una carrera de correcciones hizo trabajo de discurso a texto en los escritorios de Windows.",
+      title: "Windows, arreglado",
+      body: "Una serie de correcciones hizo que el dictado por voz funcione en escritorios Windows.",
     },
   },
   agents: {
-    title: "Su AI, a través de sus máquinas",
+    title: "Tu IA, en todas tus máquinas",
     intro:
-      "Thea corre en la nube. Hermes funciona en tu computadora. Ahora realmente trabajan juntos.",
+      "Thea funciona en la nube. Hermes, en tu ordenador. Ahora trabajan juntos de verdad.",
     twoWay: {
-      title: "Hilos remotos de dos vías",
-      body: "Coloque un hilo de la nube a su máquina o espalda, en ambas direcciones. Si el otro lado no tiene llave API, tu lado se cae y lo ejecuta localmente.",
-      link: "Cómo habla Hermes y Thea",
+      title: "Conversaciones remotas en ambos sentidos",
+      body: "Pasa una conversación de la nube a tu máquina o al revés, en los dos sentidos. Si el otro lado no tiene clave de API, tu lado toma el relevo y la ejecuta en local.",
+      link: "Cómo se comunican Hermes y Thea",
     },
     coding: {
-      title: "Un agente de codificación que puedes ver",
-      body: "Thea puede iniciar un agente de codificación interactivo en su máquina: una ventana de consola real que se puede ver: rastreado como una tarea, con el resultado reportado atrás.",
-      link: "Conoce al agente de codificación",
+      title: "Un agente de programación que puedes ver trabajar",
+      body: "Thea puede iniciar un agente de programación interactivo en tu máquina, en una ventana de consola real. Sigue la sesión como una tarea y te devuelve el resultado.",
+      link: "Conoce al agente de programación",
     },
     tools: {
-      title: "Herramientas de arrastre",
-      body: "Mejor automatización del navegador con emulación de dispositivos, herramientas de escritorio en Windows y herramientas SSH para cada cliente: no sólo los administradores.",
+      title: "Herramientas más afiladas",
+      body: "Mejor automatización del navegador con emulación de dispositivos, herramientas de escritorio en Windows y herramientas SSH para todos los clientes, no solo para administradores.",
     },
   },
   selfHost: {
-    title: "El auto hospedaje es fácil.",
+    title: "Autoalojarlo ya es fácil",
     intro:
-      "Ejecutar su propia instancia solía significar Docker y una cadena de herramientas C++. Ya no.",
+      "Tener tu propia instancia antes exigía Docker y un compilador de C++. Ya no.",
     pglite: {
-      title: "No necesita Docker",
-      body: "Punto DATABASE_URL en un archivo y el servidor se ejecuta en un Postgres embebido (PGlite). Las migraciones y las semillas sólo funcionan.",
+      title: "Sin Docker",
+      body: "Apunta DATABASE_URL a un archivo y el servidor funciona con un Postgres integrado (PGlite). Las migraciones y los datos iniciales funcionan sin más.",
     },
     windows: {
-      title: "Windows es de primera clase",
-      body: "Meses de Windows corrige: caminos, bloqueos de archivos, visualización de usuarios, funciones de base de datos. Clone, instala, corre.",
+      title: "Windows, con soporte completo",
+      body: "Meses de correcciones para Windows: rutas, bloqueos de archivos, creación de usuarios, funciones de base de datos. Clona, instala, arranca.",
     },
     native: {
-      title: "No se requiere ningún compilador",
-      body: "El hashing de contraseña se movió a los binarios preconstruidos: no node-gyp, sin herramientas de construcción. El mismo algoritmo, los hashes existentes siguen siendo válidos.",
+      title: "Sin compilador",
+      body: "El hash de contraseñas pasó a binarios precompilados: sin node-gyp, sin herramientas de compilación. Mismo algoritmo, los hashes existentes siguen siendo válidos.",
     },
     revive: {
-      title: "Vuelve por su cuenta.",
-      body: "El servidor de producción se reinicia después de un accidente, y una base de datos reiniciar ya no puede llevar la aplicación con él.",
+      title: "Se levanta solo",
+      body: "El servidor de producción se reinicia tras un fallo, y reiniciar la base de datos ya no tumba la app con ella.",
     },
   },
   security: {
     title: "Más seguro por defecto",
-    intro: "El trabajo de seguridad que nunca verás: cuál es el punto.",
+    intro: "Trabajo de seguridad que nunca verás. De eso se trata.",
     e2e: {
       title: "Un robot prueba cada página",
-      body: "60 suites de extremo a extremo ahora conducen las páginas reales en un navegador real. Encontraron y cerramos ocho agujeros de seguridad, desde una red abierta a los archivos privados grabados públicamente.",
-      link: "Lea lo que encontró",
+      body: "60 suites de pruebas de extremo a extremo recorren ahora las páginas reales en un navegador real. Encontraron ocho agujeros de seguridad y los cerramos, desde una redirección abierta hasta archivos privados guardados en una caché pública.",
+      link: "Lee lo que encontró",
     },
     patches: {
-      title: "Imagen de la base empotrada",
-      body: "Nuestro contenedor tira los últimos parches de seguridad alpino, incluyendo la fijación para CVE-2026 -111497.",
+      title: "Imagen base parcheada",
+      body: "Nuestro contenedor descarga los últimos parches de seguridad de Alpine, incluida la corrección de CVE-2026-111497.",
     },
     toolCalls: {
-      title: "Menos llamadas de herramientas rotas",
-      body: "Cuando un modelo envía la herramienta malformada JSON, se repara en lugar de fallar todo el turno.",
+      title: "Menos llamadas a herramientas rotas",
+      body: "Cuando un modelo envía el JSON de una llamada a herramienta mal formado, se repara en vez de hacer fallar todo el turno.",
     },
   },
   cta: {
-    title: "Míralo por ti mismo.",
+    title: "Compruébalo tú mismo.",
     subtitle:
-      "Cada cambio arriba es en vivo en {{appName}} hoy y en el código de código de código abierto si usted ejecuta su propio.",
+      "Todos estos cambios ya están activos en {{appName}} y en el código abierto, si ejecutas tu propia instancia.",
     chat: "Empieza a chatear",
-    selfHost: "Auto hospedarlo",
+    selfHost: "Alójalo tú mismo",
   },
 };

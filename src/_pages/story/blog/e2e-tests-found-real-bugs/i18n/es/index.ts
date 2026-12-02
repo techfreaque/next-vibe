@@ -7,144 +7,144 @@ export const translations: typeof enTranslations = {
       "Creamos pruebas E2E que abren páginas reales en un navegador real y cubren cada endpoint de cara al cliente. Esto es lo que detectaron.",
     category: "Ingeniería",
     imageAlt:
-      "Pruebas de extremo a extremo conduciendo {{appName}} en un navegador real",
+      "Pruebas de extremo a extremo recorriendo {{appName}} en un navegador real",
     keywords:
-      "E2E testing, Playwright, security, SSRF, open redirect, next-vibe, {{appName}}",
+      "pruebas E2E, Playwright, seguridad, SSRF, open redirect, next-vibe, {{appName}}",
   },
   hero: {
-    backToBlog: "Volver al Blog",
+    backToBlog: "Volver al blog",
     category: "Ingeniería",
-    readTime: "7 min leer",
+    readTime: "7 min de lectura",
     title:
       "Un robot pulsó todos los botones. Encontró ocho fallos de seguridad.",
     subtitle:
       "Dejamos de probar piezas sueltas y empezamos a probar páginas completas. Un navegador real, un servidor real y clics reales en todos los endpoints que usan los clientes.",
   },
   intro: {
-    lead: "Nuestro código pasó cheques de tipo, lint y pruebas de unidad. Todavía envió bichos. No los exóticos: un formulario de reseteo que ignoró la contraseña de confirmación, enlaces de facturas que no fueron a ninguna parte, un pienso que mostró hilos borrados.",
-    p1: "Cada uno de ellos vivía en la brecha entre las piezas. La función estaba bien. La página alrededor no lo era. Así que construimos un marco de prueba que sólo se preocupa por una cosa: lo que un cliente realmente ve y envía.",
+    lead: "Nuestro código pasaba la comprobación de tipos, el lint y las pruebas unitarias. Aun así salían errores a producción. Nada exótico: un formulario de restablecimiento que ignoraba la confirmación de la contraseña, enlaces de factura que no llevaban a ninguna parte, un feed que mostraba hilos borrados.",
+    p1: "Todos vivían en el hueco entre las piezas. La función estaba bien. La página que la rodeaba, no. Así que creamos un framework de pruebas que solo se preocupa de una cosa: lo que un cliente ve y envía de verdad.",
   },
   why: {
     title: "¿Por qué probar la página real?",
     intro:
-      "Cada capa de pruebas atrapa una clase diferente de bicho. Sólo el último ve lo que sus usuarios ven.",
+      "Cada capa de pruebas detecta un tipo distinto de error. Solo la última ve lo que ven tus usuarios.",
     unit: {
-      label: "Prueba de unidad",
+      label: "Prueba unitaria",
       title: "Comprueba una función",
-      body: "Rápido y barato. Cierre a cableado: URL equivocado, nombre de campo incorrecto, un botón que nunca envía.",
+      body: "Rápida y barata. Ciega al cableado: URL equivocada, nombre de campo equivocado, un botón que nunca envía nada.",
     },
     api: {
-      label: "Prueba API",
-      title: "Chequea una solicitud",
-      body: "Muestra las respuestas del servidor. Nunca prueba que la página envía esa solicitud o hace la respuesta.",
+      label: "Prueba de API",
+      title: "Comprueba una petición",
+      body: "Demuestra que el servidor responde. Nunca demuestra que la página envíe esa petición ni que muestre la respuesta.",
     },
     e2e: {
-      label: "Fin a fin",
-      title: "Revisa todo el viaje",
-      body: "Abre la página en Chromium, tipos como una persona, clics enviar, lee la respuesta del cable. Si funciona aquí, funciona para clientes.",
+      label: "De extremo a extremo",
+      title: "Comprueba el recorrido completo",
+      body: "Abre la página en Chromium, escribe como una persona, pulsa enviar y lee la respuesta directamente de la red. Si funciona aquí, funciona para los clientes.",
     },
   },
   how: {
-    title: "Cómo funciona el arnés",
+    title: "Cómo funciona el arnés de pruebas",
     intro:
-      "Playwright impulsado de la prueba de bun, construido sobre las definiciones de punto final de next-vibe. La definición ya conoce todos los campos, así que la prueba no necesita.",
+      "Playwright controlado desde bun test, construido sobre las definiciones de endpoints de next-vibe. La definición ya conoce cada campo, así que la prueba no necesita conocerlos.",
     step1: {
-      title: "Abrir la página real",
+      title: "Abre la página real",
       body: "La prueba abre una página real, como /user/login o /story/framework. Espera a que React tome el control del formulario antes de escribir.",
     },
     step2: {
-      title: "Llenar con valores tipo",
-      body: "Pasa valores, no selectores. Los controladores de campo leen la definición y operan el tipo UI visible, elige una opción por su etiqueta, adjunta un archivo.",
+      title: "Rellena con valores tipados",
+      body: "Pasas valores, no selectores. Los controladores de campo leen la definición y manejan la interfaz visible: escriben, eligen una opción por su etiqueta, adjuntan un archivo.",
     },
     step3: {
-      title: "Captura la llamada del cable",
-      body: "Presentar devuelve la verdad: el órgano de solicitud, estado y respuesta. El arnés afirma que la solicitud llevó exactamente lo que se escribió.",
+      title: "Captura la llamada en la red",
+      body: "Enviar devuelve la verdad: el cuerpo de la petición, el estado y la respuesta. El arnés comprueba que la petición llevaba exactamente lo que se escribió.",
     },
     step4: {
-      title: "Recordad una vez, repetid para siempre",
+      title: "Graba una vez, reproduce siempre",
       body: "Cada prueba graba las llamadas a los proveedores de pago de IA, imagen, música y vídeo en la primera ejecución. Después reproduce esas grabaciones. Sin cargos inesperados y con resultados reproducibles.",
     },
     step5: {
-      title: "Cobertura de los informes",
-      body: "Un informe de cobertura cuenta cada punto final público: un éxito y un rechazo cada uno. Los gaps son visibles, no adivinados.",
+      title: "Informa de la cobertura",
+      body: "Un informe de cobertura cuenta cada endpoint público: un éxito y un rechazo por cada uno. Los huecos se ven, no se suponen.",
     },
-    codeCaption: "Una especie completa. Sin selectores, sin medias.",
+    codeCaption: "Un spec completo. Sin selectores, sin mocks.",
   },
   numbers: {
     title: "El marcador",
-    suites: "test suites",
-    covered: "público endpoints fully covered",
+    suites: "suites de pruebas",
+    covered: "endpoints públicos con cobertura completa",
     security: "agujeros de seguridad cerrados",
-    note: "Los puntos finales restantes necesitan claves de proveedores pagados para buscar, raspar y hablar antes de que puedan ser registrados.",
+    note: "El resto de endpoints necesita claves de proveedores de pago para búsqueda, scraping y voz antes de poder grabarse.",
   },
   security: {
     title: "Los agujeros de seguridad que encontró",
     intro:
-      "Ninguno de ellos apareció en cheques de tipo o pruebas de unidad. Todos ellos aparecieron en el momento en que un verdadero navegador caminó el flujo real.",
+      "Ninguno apareció en la comprobación de tipos ni en las pruebas unitarias. Todos aparecieron en cuanto un navegador real recorrió el flujo real.",
     openRedirect: {
-      title: "Open redirect on /track",
-      body: "Cualquiera podría crear un enlace que rebotó a través de nuestro dominio a cualquier sitio. Los objetivos externos necesitan ahora una firma HMAC.",
+      title: "Open redirect en /track",
+      body: "Cualquiera podía crear un enlace que rebotaba a través de nuestro dominio hacia cualquier web. Los destinos externos ahora necesitan una firma HMAC.",
     },
     ssrf: {
-      title: "SSRF a través de URLs suministradas por el usuario",
-      body: "URLs que entrega el AI podría apuntar a direcciones internas. Un guardia ahora resuelve DNS y comprueba cada hop redireccionado.",
+      title: "SSRF mediante URL proporcionadas por el usuario",
+      body: "Las URL que le pasas a la IA podían apuntar a direcciones internas. Ahora una protección resuelve el DNS y comprueba cada salto de redirección.",
     },
     ssrCache: {
-      title: "Caché de servidor compartido entre solicitudes",
-      body: "El caché de consulta servidor-render puede llevar los datos de un usuario a otro renderizado de página. Ahora está aislado por petición.",
+      title: "Caché del servidor compartida entre peticiones",
+      body: "La caché de consultas del renderizado en servidor podía llevar los datos de un usuario al renderizado de otra página. Ahora está aislada por petición.",
     },
     systemPrompt: {
-      title: "Debug de sistema-prompt leer cualquier hilo",
-      body: "Un punto final de depuración no comprobó la propiedad del hilo. Ahora sí.",
+      title: "La depuración del prompt de sistema leía cualquier hilo",
+      body: "Un endpoint de depuración no comprobaba de quién era el hilo. Ahora sí.",
     },
     publicFeed: {
-      title: "Alimentación pública lista de hilos ocultos",
-      body: "Los hilos ocultos y eliminados aparecieron en la alimentación pública. Están filtrados.",
+      title: "El feed público mostraba hilos ocultos",
+      body: "Los hilos ocultos y borrados aparecían en el feed público. Ahora se filtran.",
     },
     loginOptions: {
-      title: "Opciones de inicio cuentas filtradas",
-      body: "La respuesta de las opciones de inicio de sesión reveló si un correo electrónico tenía una cuenta. Ya no lo hace.",
+      title: "Las opciones de inicio de sesión delataban cuentas",
+      body: "La respuesta de las opciones de inicio de sesión revelaba si un correo tenía cuenta. Ya no lo hace.",
     },
     resetPassword: {
-      title: "Reset ignora la confirmación",
-      body: "El reajuste-password confirma paso ignorado el campo de confirmación. Ahora se rechazan los errores.",
+      title: "El restablecimiento ignoraba la confirmación",
+      body: "El paso de confirmación al restablecer la contraseña ignoraba el campo de confirmación. Ahora, si no coinciden, se rechaza.",
     },
     privateFiles: {
-      title: "Archivos privados caché públicamente",
-      body: "Los archivos privados fueron servidos con Cache-Control: público, por lo que los caches compartidos podrían mantenerlos. Ahora son privados.",
+      title: "Archivos privados en caché pública",
+      body: "Los archivos privados se servían con Cache-Control: public, así que las cachés compartidas podían guardarlos. Ahora son privados.",
     },
   },
   broken: {
-    title: "Y las cosas que acaban de romperse",
+    title: "Y lo que simplemente estaba roto",
     intro: "Estos fallos pasaban desapercibidos y afectaban a usuarios reales:",
     items: {
       attachments:
-        "URLs de archivos adjuntos de chat e informes de error del cliente devueltos 404.",
+        "Las URL de los adjuntos del chat y los informes de errores del cliente devolvían 404.",
       permissions:
-        "Los permisos de raíz nunca fueron incubados: los clientes no pudieron publicar en Shared.",
-      embed: "El montura de widget embedido estaba muerto.",
+        "Los permisos raíz nunca se cargaban: los clientes no podían publicar en Compartido.",
+      embed: "El montaje del widget incrustado no funcionaba.",
       invoices:
-        "Los enlaces de correo electrónico de facturación devueltos 404.",
+        "Los enlaces de los correos de factura devolvían 404.",
       models: "La página de modelos era inutilizable.",
-      music: "La generación de música en OpenRouter falló.",
+      music: "La generación de música en OpenRouter fallaba.",
       fixtures:
-        "Alcance de fijación de pruebas filtrado llamadas en vivo pagadas.",
+        "Un fallo en el ámbito de los fixtures de prueba dejaba pasar llamadas reales de pago.",
       pglite:
-        "Las bases de datos locales PGlite devolvieron las filas equivocadas de INSERT... RETURNING.",
-      pagination: "La paginación del visitante en /herramientas se rompió.",
+        "Las bases de datos locales PGlite devolvían filas equivocadas en INSERT…RETURNING.",
+      pagination: "La paginación para visitantes en /tools estaba rota.",
     },
     footer:
-      "Además de una larga cola de cuerdas no traducidas y correcciones de widget.",
+      "Además de una larga lista de textos sin traducir y arreglos de widgets.",
   },
   closing: {
-    title: "¿Qué significa esto para ti?",
-    p1: "Cada página que utiliza para registrarse, iniciar sesión, pagar, chatear, generar o suscribirse ahora tiene una prueba que la abre en un navegador real y hace lo que usted hace. Cuando cambiamos algo, el robot vuelve a caminar antes de hacerlo.",
-    p2: "Los barcos marco con next-vibe. Si lo construyes, tus puntos finales obtienen el mismo arnés gratis.",
+    title: "Qué significa esto para ti",
+    p1: "Cada página que usas para registrarte, iniciar sesión, pagar, chatear, generar o suscribirte tiene ahora una prueba que la abre en un navegador real y hace lo mismo que tú. Cuando cambiamos algo, el robot la recorre otra vez antes que tú.",
+    p2: "El framework viene incluido en next-vibe. Si construyes sobre él, tus endpoints tienen el mismo arnés gratis.",
   },
   cta: {
     title: "Lee el arnés. Úsalo en tu propio código.",
     subtitle:
-      "El marco E2E es fuente abierta y parte de next-vibe. Un archivo de espectro por característica, colocado con la definición.",
+      "El framework E2E es de código abierto y forma parte de next-vibe. Un archivo spec por funcionalidad, junto a su definición.",
     github: "Ver en GitHub",
     framework: "Explora next-vibe",
   },

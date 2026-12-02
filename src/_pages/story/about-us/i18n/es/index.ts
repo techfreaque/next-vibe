@@ -7,8 +7,8 @@ export const translations: typeof enTranslations = {
     description:
       "Conoce al equipo de {{appName}}. Plataforma abierta de chat IA sin censura con modelos convencionales y abliterados. Tú eliges el nivel de filtro.",
     imageAlt: "Acerca de {{appName}}",
-    keywords: "sobre {{appName}}, AI sin censura, Misión AI, Valores AI",
-    ogTitle: "Acerca de {{appName}}: Plataforma AI sin censura",
+    keywords: "sobre {{appName}}, IA sin censura, misión de IA, valores de IA",
+    ogTitle: "Acerca de {{appName}}: plataforma de IA sin censura",
     ogDescription:
       "Conoce al equipo de {{appName}}: plataforma abierta de chat IA sin censura centrada en la privacidad y la libertad de elección.",
     twitterTitle: "Acerca de {{appName}}",
@@ -24,28 +24,28 @@ export const translations: typeof enTranslations = {
     ctaSecondary: "Lee la bitácora",
   },
   stats: {
-    models: "Modelos AI",
+    models: "Modelos de IA",
     skills: "habilidades",
     tools: "herramientas",
-    founded: "Fundada",
+    founded: "Fundación",
   },
-  backToHome: "Volver a casa",
+  backToHome: "Volver al inicio",
   title: "Acerca de {{appName}}",
-  subtitle: "Conversaciones AI sin censura",
+  subtitle: "Pioneros en conversaciones de IA sin censura",
   description:
     "Desde {{foundedYear}}, {{appName}} reúne modelos de IA comerciales, abiertos y sin censura, sin un equipo de políticas que decida qué puedes preguntar. Tú eliges el modelo. Tú pones el filtro.",
   values: {
     title: "Nuestros principios",
     description: "Cuatro reglas para cada función de {{appName}}.",
     excellence: {
-      title: "Usted elige el filtro",
+      title: "Tú eliges el filtro",
       description:
         "Modelos convencionales, abiertos o sin censura. Elige el nivel de filtrado en cada conversación.",
     },
     innovation: {
-      title: "Fuente abierta, todo.",
+      title: "Código abierto, de principio a fin",
       description:
-        "{{appName}} funciona con next-vibe, de código abierto en GitHub. Lee el código, crea un fork y ejecútalo en tu equipo.",
+        "{{appName}} funciona con next-vibe, de código abierto en GitHub. Lee el código, haz un fork y ejecútalo en tu propio hardware.",
     },
     integrity: {
       title: "Privado por defecto",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
     },
   },
   mission: {
-    title: "Tu AI. Tus reglas.",
+    title: "Tu IA. Tus reglas.",
     subtitle: "Por qué existimos",
     description:
       "Los grandes proveedores de IA filtran las preguntas y no muestran sus reglas. Creemos que los adultos pueden decidir por sí mismos. Por eso {{appName}} reúne modelos y niveles de filtrado y te deja elegir.",
@@ -88,14 +88,14 @@ export const translations: typeof enTranslations = {
   },
   post: {
     title: "Sobre nosotros",
-    description: "Sobre nosotros punto final",
+    description: "Endpoint de Sobre nosotros",
     form: {
-      title: "Sobre nosotros Configuración",
-      description: "Configure sobre nosotros parámetros",
+      title: "Configuración de Sobre nosotros",
+      description: "Configura los parámetros de Sobre nosotros",
     },
     response: {
       title: "Respuesta",
-      description: "Sobre Nosotros datos de respuesta",
+      description: "Datos de respuesta de Sobre nosotros",
     },
     errors: {
       unauthorized: {

@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
   privacy: {
     title: "Privacy: leggi l'informativa, non lo slogan",
     intro:
-      "Nessun log è una promessa forte. Ecco cosa mette per iscritto ciascuno.",
+      "«Nessun log» è una promessa impegnativa. Ecco cosa mette per iscritto ciascuno.",
     nfg: "NoFilterGPT: la home page dice che le chat non vengono conservate. L'informativa dice che indirizzi IP e dati di utilizzo possono essere registrati e che Cloudflare tratta i dati delle richieste.",
     us: "Su {{appName}} le chat in incognito stanno nella memoria locale del tuo browser, non sui nostri server. Cancella i dati del browser e spariscono.",
     transit:
@@ -127,7 +127,7 @@ export const translations: typeof enTranslations = {
       a: "Non su {{appName}}: la chat in incognito funziona senza. Un account gratuito conserva le chat su tutti i dispositivi e porta la quota gratuita a {{freeCredits}} crediti al mese.",
     },
     chatgptLink: "Un'alternativa a ChatGPT senza censura",
-    kindsLink: "Abliterati, rifiniti o con una propria visione: i tre tipi",
+    kindsLink: "Abliterati, con fine-tuning o con una propria visione: i tre tipi",
   },
   cta: {
     title: "Scegli il modello. Non solo il filtro.",

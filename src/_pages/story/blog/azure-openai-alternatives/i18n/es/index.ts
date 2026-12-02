@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "Azure OpenAI sin censura: alternativas | {{appName}}",
     description:
-      "Azure filtra cada modelo por defecto y prohíbe los chatbots eróticos y románticos aun sin filtros. Compara {{appName}}, OpenRouter, Venice y APIs abliterated.",
+      "Azure filtra cada modelo por defecto y prohíbe los chatbots eróticos y románticos aun sin filtros. Compara {{appName}}, OpenRouter, Venice y API abliteradas.",
     category: "Guía para desarrolladores",
     imageAlt: "Alternativas sin censura a Azure OpenAI, comparadas",
     keywords:
@@ -30,7 +30,7 @@ export const translations: typeof enTranslations = {
     approval:
       "Desactivable solo con aprobación: las opciones No filters y Annotate only requieren aprobación para el filtrado de contenido modificado. Solo pueden solicitarlo los clientes gestionados por un equipo de cuenta de Microsoft o de un programa elegible.",
     conduct:
-      "Desactivado no es permitido: el Code of Conduct prohíbe el contenido sexualmente explícito, incluido el sugerente y el fetichista, y veta los chatbots eróticos, románticos o usados con fines eróticos o románticos. También prohíbe la violencia gráfica, el gore y el discurso de odio.",
+      "Desactivado no significa permitido: el Code of Conduct prohíbe el contenido sexualmente explícito, incluido el sugerente y el fetichista, y veta los chatbots eróticos, románticos o usados con fines eróticos o románticos. También prohíbe la violencia gráfica, el gore y el discurso de odio.",
     monitoring:
       "Abuse monitoring: los prompts y respuestas marcados pasan por defecto a revisión automática, y al personal de Microsoft cuando hace falta. Los datos quedan en un abuse monitoring store en la geografía de tu recurso.",
     sunset:
@@ -95,7 +95,7 @@ export const translations: typeof enTranslations = {
       "Necesitas programas de cumplimiento, residencia regional de datos y un equipo de cuenta. Eso lo venden los hyperscalers. Bedrock, por ejemplo, lista ISO, SOC, CSA STAR, elegibilidad HIPAA y FedRAMP High en GovCloud.",
     privacy:
       "Necesitas los términos de datos de Microsoft: los prompts y las respuestas no están disponibles para OpenAI y no se usan para entrenar modelos de base sin tu permiso.",
-    sfw: "Tu producto es apto para todos igualmente. Entonces los valores por defecto de Azure te cuestan poco.",
+    sfw: "Tu producto es apto para todos los públicos de todos modos. Entonces los ajustes por defecto de Azure apenas te cuestan nada.",
     callout:
       "Muchos equipos lo reparten: Azure para la carga regulada, una segunda clave para ficción, roleplay, investigación y red-teaming.",
   },

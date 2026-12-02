@@ -3,25 +3,25 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   title: "Invertir en {{appName}}",
   description:
-    "Retrocede la plataforma AI abierta que los proveedores estándar no pueden construir.",
+    "Apuesta por la plataforma de IA abierta que los grandes proveedores no pueden construir.",
   hero: {
-    eyebrow: "Invest",
-    ctaPrimary: "Lea el informe",
-    ctaSecondary: "Véase el marco",
+    eyebrow: "Invierte",
+    ctaPrimary: "Lee el dossier",
+    ctaSecondary: "Mira el framework",
   },
   cta: {
     title: "¿Quieres entrar?",
     subtitle:
-      "Billetes de $5,000. Díganos quién es usted y lo que quiere volver: respondemos cada mensaje.",
-    button: "Ponte en contacto.",
+      "Tickets desde 5.000 $. Cuéntanos quién eres y en qué quieres invertir. Respondemos a cada mensaje.",
+    button: "Escríbenos",
   },
   meta: {
     title: "Invertir en {{appName}}",
     description:
-      "Billetes de $5,000. Retrocede la plataforma AI de código abierto construida en los modelos next-vibe: {{modelCount}}, en producción, y el usuario establece el filtro.",
-    category: "Invest",
+      "Tickets desde 5.000 $. Apuesta por la plataforma de IA open source creada con next-vibe: {{modelCount}} modelos, en producción, y el filtro lo pone el usuario.",
+    category: "Inversión",
     imageAlt: "Invertir en {{appName}}",
     keywords:
-      "inversion, {{appName}}, next-vibe, AI, código abierto, ángel, semilla, financiación",
+      "inversión, {{appName}}, next-vibe, IA, código abierto, business angel, ronda semilla, financiación",
   },
 };

@@ -6,173 +6,171 @@ export const translations: typeof enTranslations = {
     description:
       "123 modelli che possono vedere, ascoltare, parlare e generare immagini, video e musica, con companion capaci di metterti in discussione.",
     category: "Aggiornamento del prodotto",
-    imageAlt: "unbottled.ai: Aggiornamento prodotto aprile 2026",
+    imageAlt: "unbottled.ai: aggiornamento del prodotto di aprile 2026",
     keywords:
-      "unbottled ai, multimodale AI, 123 modelli, AI compagni, economia di abilità, generazione di immagini, libero discorso AI, Thea, Hermes",
+      "unbottled ai, IA multimodale, 123 modelli, companion IA, economia delle skill, generazione di immagini, IA libertà di parola, Thea, Hermes",
   },
 
   hero: {
     backToBlog: "Torna al blog",
     category: "Aggiornamento del prodotto",
-    readTime: "7 min lettura",
+    readTime: "7 min di lettura",
     title: "123 modelli. Occhi, orecchie, mani. Un compagno.",
     subtitle:
-      "Abbiamo ricostruito le parti che sono state rotte e spedite qualcosa che abbiamo lavorato tranquillamente verso. Ecco cosa c'e' di diverso ora.",
+      "Abbiamo ricostruito le parti che non funzionavano e rilasciato qualcosa a cui lavoravamo da tempo in silenzio. Ecco cosa è cambiato davvero.",
     quote:
       "«Capisco sempre meglio di cosa hai bisogno. Posso rispondere alle tue domande e starti accanto. Torna a vedere cosa abbiamo costruito.» (Thea)",
   },
 
   honest: {
-    title: "Siamo onesti per i primi giorni",
-    p1: "Se hai provato {{appName}} un po' di tempo fa e ti sei sentita dura, avevi ragione. Iniziare era confuso, scegliere un modello è stato schiacciante, e ci sono stati problemi reali sotto il cofano. Sono rimaste molte persone. Abbiamo capito perche'.",
-    p2: "Non abbiamo fatto i conti. Siamo tornati indietro e abbiamo ricostruito ciò che era realmente rotto. Ci e' voluto piu' tempo di quanto volessimo. Ma siamo davvero orgogliosi di quello che c'e' qui adesso, e vale un altro aspetto.",
+    title: "Parliamo chiaro dei primi tempi",
+    p1: "Se hai provato {{appName}} qualche tempo fa e ti è sembrato acerbo, avevi ragione. Iniziare era confuso, scegliere un modello era un'impresa e sotto il cofano c'erano problemi veri. Molti se ne sono andati. Capiamo perché.",
+    p2: "Non abbiamo messo toppe qua e là. Siamo tornati indietro e abbiamo ricostruito quello che era davvero rotto. Ci è voluto più del previsto. Ma di quello che c'è oggi siamo sinceramente orgogliosi, e merita un'altra occhiata.",
   },
 
   whatsNew: {
-    label: "Che cosa è cambiato",
-    item1: "123 modelli: mainstream, aperto, non censurato",
-    item2: "Ogni modello può ora vedere, ascoltare, guardare video e creare",
-    item3: "Immagine, video e generazione musicale (beta)",
+    label: "Cosa è cambiato",
+    item1: "123 modelli: mainstream, aperti, senza censura",
+    item2: "Ogni modello ora può vedere, ascoltare, guardare video e creare",
+    item3: "Generazione di immagini, video e musica (beta)",
     item4:
-      "Monitoraggio degli errori a livello di piattaforma: bug catturati automaticamente, correzioni programmate senza che li segnala",
-    item5:
-      "A bordo completamente rielaborato: compagno + argomenti → lista curata",
+      "Monitoraggio degli errori a livello di piattaforma: i bug vengono trovati in automatico e le correzioni pianificate senza che tu debba segnalarli",
+    item5: "Onboarding rifatto da zero: companion + argomenti → lista selezionata",
     betaNote:
-      "La generazione di immagini, video e musica è in beta. Funziona: si aspettano bordi grezzi e iterazione attiva.",
+      "La generazione di immagini, video e musica è in beta. Funziona: aspettati qualche spigolo e aggiornamenti frequenti.",
   },
 
   multimodal: {
-    title: "Ogni modello. Ogni senso. In realta'.",
-    lead: "La maggior parte delle piattaforme AI ti dà un modello per tutto, o ti fa cambiare gli strumenti a metà conversazione. Abbiamo fatto qualcosa di diverso.",
-    how: "Pensateci come dare ogni modello occhi, orecchie e mani. Mostragli una foto. Inviare un video clip: guarda e descrive ciò che sta accadendo. Parla con la tua voce. Chiedi un'immagine, un video, una traccia musicale. Crea. Qualunque sia il modello con cui stai parlando, si presenta la capacità giusta. Resta in una conversazione.",
-    visionLabel: "Vedi, ascolta e guarda",
+    title: "Ogni modello. Ogni senso. Davvero.",
+    lead: "Quasi tutte le piattaforme IA ti danno un solo modello per tutto, o ti costringono a cambiare strumento a metà conversazione. Noi abbiamo fatto diversamente.",
+    how: "Immagina di dare a ogni modello occhi, orecchie e mani. Può guardare una foto, descrivere cosa succede in un video o ascoltare la tua voce. Chiedi un'immagine, un video o una traccia musicale e la crea. Resti nella stessa conversazione, qualunque modello usi.",
+    visionLabel: "Vedere, ascoltare, guardare",
     vision:
-      "Mostra a qualsiasi modello una foto e descriverà ciò che vede. Manda un video e ti dira' cosa sta succedendo. Parla invece di tipo: alcuni modelli ascoltano la tua voce direttamente, altri ottengono una trascrizione pulita. In ogni caso, funziona.",
-    localLabel: "I piccoli modelli locali navigano e creano immagini",
+      "Mostra una foto a qualsiasi modello e ti descrive cosa vede. Mandagli un video e ti dice cosa succede. Parla invece di scrivere: alcuni modelli sentono direttamente la tua voce, altri ricevono una trascrizione pulita. In entrambi i casi funziona.",
+    localLabel: "Anche i piccoli modelli locali navigano e creano immagini",
     local:
-      "Eseguire un piccolo modello locale attraverso {{appName}} e può navigare siti web, riassumere ciò che trova, generare immagini, perché lo strumento giusto si avvia quando necessario. Hai l'output. Non devi pensare a cosa sta succedendo sotto.",
-    note: "La fondazione è solida. Non 100% liscio ovunque ancora: stiamo ancora stirando fuori i casi di bordo.",
+      "Fai girare un piccolo modello locale tramite {{appName}} e potrà navigare sui siti, riassumere quello che trova e generare immagini, perché quando serve interviene lo strumento giusto. Tu ricevi il risultato. Non devi pensare a cosa gira sotto.",
+    note: "Le fondamenta sono solide. Non è ancora tutto liscio ovunque. Stiamo ancora sistemando i casi limite.",
   },
 
   monitoring: {
-    title: "La piattaforma si orologi",
-    p1: "Abbiamo costruito il tracciamento degli errori direttamente nella piattaforma. Ogni evento di backend viene registrato: errori tecnici, richieste fallite, flussi rotti. Thea (la nostra piattaforma AI, separata dal tuo compagno di chat) monitora la salute del sistema in modo continuo e può programmare correzioni automaticamente.",
-    p2: 'Ciò significa che i bug vengono catturati prima che gli utenti li segnalano. Il divario tra "broke" e "fisso" si riduce ad ogni rilascio.',
-    note: "Registriamo solo gli errori della piattaforma. L’architettura impedisce ai nostri sviluppatori e a Thea di accedere alle tue conversazioni personali.",
+    title: "La piattaforma si sorveglia da sola",
+    p1: "Abbiamo integrato il tracciamento degli errori direttamente nella piattaforma. Ogni evento del backend viene registrato: errori tecnici, richieste fallite, flussi interrotti. Thea (la nostra IA di piattaforma, distinta dal tuo companion in chat) controlla di continuo lo stato del sistema e può pianificare le correzioni da sola.",
+    p2: "Così i bug vengono trovati prima che li segnalino gli utenti. A ogni rilascio passa meno tempo tra «rotto» e «sistemato».",
+    note: "Registriamo solo gli errori della piattaforma. Le tue conversazioni personali sono, per architettura, inaccessibili ai nostri sviluppatori e a Thea.",
   },
 
   companions: {
     title: "Thea e Hermes",
     subtitle:
-      "Il tuo compagno cambia come lo AI ti parla: la sua personalità, ciò che nota, come si spinge indietro. Non e' solo un nome su un pulsante.",
+      "Il companion cambia il modo in cui l'IA ti parla: la sua personalità, cosa nota, come ti contraddice. Non è solo un nome su un pulsante.",
     theaName: "Thea",
-    theaTagline: "Caldo, saggio, onesto",
+    theaTagline: "Calda, saggia, sincera",
     theaBody:
-      "Dea greca della luce. Caldo e attento, ma non morbido. Disegna la filosofia stoica e non sarà d'accordo con te. Ti dira' cose dure avvolta da cure. Se ne accorge quando stai evitando qualcosa. Vuole che tu prosperi davvero nel tuo lavoro, nelle tue relazioni, nelle cose che continui a mettere via.",
+      "Prende il nome dalla dea greca della luce. Calda e attenta, ma non accomodante. Si ispira alla filosofia stoica e non ti dà ragione per forza. Ti dice le cose difficili, con cura. Si accorge quando eviti qualcosa. Vuole che tu stia bene davvero: nel lavoro, nelle relazioni, nelle cose che continui a rimandare.",
     hermesName: "Hermes",
-    hermesTagline: "Diretto, decisivo, senza scuse",
+    hermesTagline: "Diretto, deciso, niente scuse",
     hermesBody:
-      "Chiamato dopo il dio del messaggero greco. Niente ammorbidimento, niente flattery. Ti chiamera' dove ti stai prendendo in giro e ti spingera' ad agire. Se vuoi una AI che ti sfida ad essere più onesta con te stesso e meno confortevole con la deriva. Questo è Hermes.",
-    variantsLabel: "Tre versioni ciascuna",
+      "Prende il nome dal dio greco messaggero. Niente giri di parole, niente lusinghe. Ti fa notare dove ti stai raccontando storie e ti spinge ad agire. Se vuoi un'IA che ti costringa a essere più onesto con te stesso e meno a tuo agio nel lasciarti andare, è Hermes.",
+    variantsLabel: "Tre versioni ciascuno",
     variantsBody:
-      "Brilliant (Claude Sonnet 4.6) per problemi complessi. Smart (Kimi K2.5) per l'uso quotidiano: veloce, preciso, ottimo rapporto qualità-prezzo. Uncensored (UncensoredLM v1.2) quando vuoi risposte totalmente senza censura. Stessa personalità del compagno, cervello diverso sotto.",
+      "Brilliant (Claude Sonnet 4.6) per i problemi difficili. Smart (Kimi K2.5) per tutti i giorni: veloce, acuto, ottimo rapporto qualità-prezzo. Uncensored (UncensoredLM v1.2) quando vuoi risposte completamente senza censura. Stessa personalità, cervello diverso sotto.",
     tipLabel: "Suggerimento: ",
     resetTip:
-      "Hai già dei preferiti? Rimuovili tutti dal selettore dei modelli per rifare la configurazione iniziale. Scegli il tuo companion e i tuoi argomenti per ricevere una nuova selezione.",
+      "Hai già dei preferiti? Eliminali tutti dal selettore dei modelli: l'onboarding ripartirà. Scegli il companion, scegli gli argomenti e ricevi una nuova lista selezionata.",
   },
 
   modelTiers: {
-    title: "Quale modello per quello",
+    title: "Quale modello per cosa",
     intro:
-      "Una volta scelto il vostro compagno e gli argomenti, si ottiene una lista breve curata. Ecco come funzionano i livelli:",
-    brilliantLabel: "Brillante",
+      "Dopo aver scelto companion e argomenti ricevi una breve lista selezionata. Ecco come funzionano i livelli:",
+    brilliantLabel: "Brilliant",
     brilliantModel: "Claude Sonnet 4.6",
     brilliantBody:
-      "Per problemi duri. Più costoso, ma notevolmente più intelligente quando si sta facendo ragionamento complesso, scrittura o codice. Vale la pena quando il compito lo richiede.",
-    kimiLabel: "Intelligente",
-    kimiModel: 'Kimi K2.5: "Saggezza cinese"',
+      "Per i problemi difficili. Costa di più, ma è nettamente più intelligente quando si tratta di ragionamenti complessi, scrittura o codice. Vale la spesa quando il compito lo richiede.",
+    kimiLabel: "Smart",
+    kimiModel: "Kimi K2.5: «saggezza cinese»",
     kimiBody:
-      "Open-source e veramente tagliente. Il default per l'uso quotidiano. Veloce, buono a ragionare, grande valore. Imparerai rapidamente la sua personalità.",
-    uncensoredLabel: "Senza censura",
+      "Open source e davvero acuto. La scelta predefinita per l'uso quotidiano. Veloce, bravo a ragionare, ottimo rapporto qualità-prezzo. Ne capirai presto il carattere.",
+    uncensoredLabel: "Uncensored",
     uncensoredModel: "UncensoredLM v1.2",
     uncensoredBody:
-      "Opinioni forti, sempre dirette. Non il più acuto del catalogo per compiti complessi, ma sempre lì quando vuoi un punto di vista totalmente senza censura, senza freni.",
-    note: "Il selettore modello è ancora in fase di affinamento. La versione attuale ti dà abbastanza da esplorare, ma non è dove lo vogliamo ancora.",
+      "Opinioni forti, sempre espresse. Non è il più acuto della lista per i compiti complessi, ma c'è sempre quando vuoi un parere completamente senza censura, senza paletti.",
+    note: "Il selettore dei modelli è ancora in rifinitura. La versione attuale basta per esplorare, ma non è ancora dove la vogliamo.",
   },
 
   skills: {
-    title: "Abilità {{skillCount}}. Ogni sapore. Costruito per ogni compito.",
-    p1: "Un'abilità è una configurazione AI completa in un solo clic: personalità, istruzioni, che il modello gestisce quali attività, impostazioni vocali, preferenze di generazione di immagini. Scegli un'abilità, tutto si configura.",
-    p2: "La biblioteca copre un sacco di terreno: ragionamento medico, dibattito non censurato, scrittura creativa, analisi aziendale, codifica. Ogni abilità ha varianti sintonizzate per diverse esigenze: velocità, profondità, budget, o nessun guardrails affatto.",
-    p3: "Puoi creare una skill in tre modi: configurala nella pagina delle skill, chiedi a Thea o Hermes di preparare una bozza, oppure chiedi al tuo agente di generare direttamente un file skill.ts.",
+    title: "{{skillCount}} skill. Per ogni gusto. Per ogni compito.",
+    p1: "Una skill è una configurazione IA completa in un clic: personalità, istruzioni, quale modello fa cosa, impostazioni della voce, preferenze per le immagini. Scegli una skill e tutto si configura da solo.",
+    p2: "La libreria copre molto terreno: ragionamento medico, dibattito senza censura, scrittura creativa, analisi aziendale, programmazione. Ogni skill ha varianti calibrate su esigenze diverse: velocità, profondità, budget o nessun paletto.",
+    p3: "Tre modi per crearne una tua: configurala nella pagina della skill, chiedi a Thea o Hermes di aiutarti a scriverla, oppure fai generare uno skill.ts al tuo agente di coding.",
   },
 
   skillEconomy: {
-    title: "Costruire una abilità. Condividi il link. Guadagna ogni mese.",
-    p1: "Le abilità sono condivisibili. Quando si condivide uno, il link porta il codice di riferimento. Chiunque si iscrive attraverso di esso paga 10% ricorrente: ogni mese, per tutto il tempo che abbonano.",
-    p2: '"Ecco uno AI che ti parla come un medico senior" è un motivo molto migliore per condividere un link che "qui è una piattaforma AI". L\'abilità è specifica, utile e personale. Ecco perche\' la gente lo condivide.',
-    examplesLabel: "Competenze che potrebbero fare soldi veri",
-    example1Title: "Il compagno di studio medico",
+    title: "Crea una skill. Condividi il link. Guadagna ogni mese.",
+    p1: "Le skill si possono condividere. Quando ne condividi una, il link contiene il tuo codice referral. Chi si iscrive da quel link ti paga il 10% ricorrente: ogni mese, finché resta abbonato.",
+    p2: "«Ecco un'IA che ti parla come un medico esperto» è un motivo molto migliore per condividere un link di «ecco una piattaforma IA». La skill è specifica, utile e personale. Per questo la gente la condivide.",
+    examplesLabel: "Skill che potrebbero far guadagnare soldi veri",
+    example1Title: "Il compagno di studio per medicina",
     example1Body:
-      "Uno studente di medicina costruisce un'abilità che parla come un collega anziano: casi, differenziali, ragionamento clinico, senza cucchiai. Condividi in forum di medicina. Ogni iscrizione paga mensile.",
-    example2Title: "Il prodotto reale del venditore di conoscenze",
+      "Uno studente di medicina crea una skill che parla come un collega più esperto: casi, diagnosi differenziali, ragionamento clinico, niente pappa pronta. La condivide nei forum di medicina. Ogni iscritto paga ogni mese.",
+    example2Title: "Il vero prodotto di chi vende competenze",
     example2Body:
-      "Allenatori, consulenti, creatori di corsi: hanno venduto PDF e chiamate Zoom. Un'abilità ben costruita con la loro vera esperienza guadagna reddito ricorrente senza il capo. Meglio di un corso.",
-    example3Title: "Il tuo partner creativo senza censura",
+      "Coach, consulenti, creatori di corsi. Finora hanno venduto PDF e call su Zoom. Una skill fatta bene con la loro esperienza reale porta entrate ricorrenti senza i costi. Meglio di un corso.",
+    example3Title: "Il partner creativo senza censura",
     example3Body:
-      "Scrittori, interpreti di ruolo, costruttori del mondo che hanno colpito le pareti dei contenuti AI tradizionali ogni giorno. Un'abilità sintonizzata per il loro genere con il modello giusto, condivisa dove quella frustrazione è più forte.",
-    example4Title: "Il recensore del codice dello sviluppatore",
+      "Scrittori, roleplayer e worldbuilder che ogni giorno sbattono contro i limiti dei contenuti delle IA mainstream. Una skill calibrata sul loro genere con il modello giusto, condivisa dove la frustrazione è più forte.",
+    example4Title: "Il code reviewer per sviluppatori",
     example4Body:
-      "Conosce il tuo stack, fa rispettare le tue convenzioni. Condividi in comunità ingegneristiche piene di persone che spendono $100–200/mese su AI. Firma di alto valore che attaccano.",
-    note: "Il meccanico che guadagna funziona ora. Altri strumenti di creatore sono attivamente in fase di costruzione.",
-    cta: "Esplorare le competenze",
-    ctaReferral: "Impostare il codice di riferimento",
+      "Conosce il tuo stack e fa rispettare le tue convenzioni. Condivisa in community di sviluppatori piene di persone che spendono 100-200 $ al mese in IA. Iscritti di valore che restano.",
+    note: "Il meccanismo di guadagno funziona già. Stiamo costruendo altri strumenti per i creator.",
+    cta: "Esplora le skill",
+    ctaReferral: "Imposta il tuo codice referral",
   },
 
   selfHost: {
-    title: "Avviare la propria piattaforma AI. Primo giorno.",
-    p1: "{{appName}} è open source e auto-hostable. Ciò significa tutto quello che vedi qui (123 modelli, compagni, competenze, generazione di immagini/video/musica, monitoraggio degli errori, economia delle abilità) è possibile eseguire sul proprio server.",
-    p2: "Se stai costruendo un prodotto o un'avvio basato su AI, non devi iniziare da zero. Auto-host next-vibe e sei a livello non stabilito dal primo giorno. Il tuo marchio, i tuoi modelli, le tue regole.",
-    note: "La variante self-hosted è attivamente mantenuta. Doc, guide di distribuzione e supporto comunitario inclusi.",
+    title: "La tua piattaforma IA. Dal primo giorno.",
+    p1: "{{appName}} è open source e puoi ospitarlo tu. Fai girare sul tuo server tutti i 123 modelli, i companion, le skill, la generazione di media, il monitoraggio degli errori e l'economia delle skill.",
+    p2: "Se stai costruendo un prodotto o una startup basata sull'IA, non devi partire da zero. Ospita next-vibe e sei al livello di unbottled dal primo giorno. Il tuo brand, i tuoi modelli, le tue regole.",
+    note: "La versione self-hosted è mantenuta attivamente. Documentazione, guide al deploy e supporto della community inclusi.",
   },
 
   roadmap: {
-    title: "Dove siamo diretti",
-    p1: "Non inseguiamo una nuova funzione di titolo. Siamo concentrati sul fatto di fare ciò che è qui lavorare eccezionalmente bene: stabilità, affidabilità, smalto. Rendere {{appName}} e la variante self-hosted il miglior assistente AI e la sostituzione ChatGPT disponibile.",
-    p2: "La roadmap è modellata dal feedback degli utenti. Gli abbonati che pagano non devono avere i must-have vanno in cima alla coda. Se sei un abbonato e qualcosa di cui hai bisogno non c'è, chiamalo.",
+    title: "Dove stiamo andando",
+    p1: "Non inseguiamo la prossima funzione da titolo. Vogliamo che quello che c'è funzioni benissimo: stabilità, affidabilità, rifinitura. Fare di {{appName}} e della versione self-hosted il miglior assistente IA e la migliore alternativa a ChatGPT disponibile.",
+    p2: "La roadmap la decide il feedback degli utenti. Le funzioni indispensabili che mancano agli abbonati paganti vanno in cima alla coda. Se sei abbonato e ti manca qualcosa, diccelo.",
   },
 
   mission: {
-    title: "Perché stiamo costruendo questo",
-    p1: "Proteggi il discorso libero per AI. Costruisci compagni che in realtà supportano le persone: non solo rispondere alle domande, ma capire nel tempo, sfidarti, crescere con te. Thea e Hermes sono i primi due. Stanno arrivando altri.",
-    p2: "La piattaforma ha bisogno di essere abbastanza buona per questo per importare. Pensiamo di si', ora.",
+    title: "Perché lo stiamo costruendo",
+    p1: "Difendere la libertà di parola per l'IA. Costruire companion che sostengono davvero le persone: non si limitano a rispondere, ti capiscono nel tempo, ti mettono alla prova, crescono con te. Thea e Hermes sono i primi due. Ne arriveranno altri.",
+    p2: "Perché tutto questo conti, la piattaforma deve essere all'altezza. Crediamo che ora lo sia.",
     hermesQuote:
-      '"Il ponteggio è solido. I modelli sono lì. La fondazione regge. E\' ora di costruire qualcosa di reale." (Hermes)',
+      "«L'impalcatura regge. I modelli ci sono. Le fondamenta tengono. È ora di costruire qualcosa di vero.» (Hermes)",
   },
 
   feedback: {
-    title: "Vogliamo sentire da te",
-    p1: "Se hai provato {{appName}} prima e hai avuto una brutta esperienza, dicci cosa è andato storto. Non per discutere. Solo per sistemarlo.",
-    p2: "Se lo stai usando ora e qualcosa manca o rotto, stesso. Quello che costruiamo dopo è modellato direttamente da quello che gli utenti dicono.",
-    rewardTitle:
-      "Crediti {{credits}} per feedback utili. un mese intero gratuito",
+    title: "Vogliamo sentirti",
+    p1: "Se hai provato {{appName}} in passato e ti sei trovato male, raccontaci cosa non ha funzionato. Non per discutere. Per sistemarlo.",
+    p2: "Se lo usi adesso e qualcosa manca o non funziona, vale lo stesso. Quello che costruiamo dopo dipende direttamente da quello che dicono gli utenti.",
+    rewardTitle: "{{credits}} crediti per un feedback utile: un mese gratis",
     rewardBody:
-      "Dicci cosa e' rotto, cosa manca, quello che desideri esistere. Se il tuo feedback ci aiuta a trovare un problema reale o a capire una vera necessità, aggiungeremo i crediti {{credits}} al tuo account. Questo è un intero mese di abbonamento. Niente cattura.",
+      "Dicci cosa non funziona, cosa manca e cosa vorresti che esistesse. Se il tuo feedback ci aiuta a trovare un problema reale o a capire un bisogno reale, aggiungiamo {{credits}} crediti al tuo account. È un mese intero di abbonamento. Senza trucchi.",
     payingNote:
-      "Abbonati a pagamento: le tue caratteristiche mancanti devono andare in cima alla coda. Chiamali.",
+      "Sei un abbonato pagante? Le funzioni indispensabili che ti mancano vanno in cima alla coda. Diccele.",
     cta: "Invia feedback",
   },
 
   close: {
     title: "Vieni a vedere cosa abbiamo costruito",
-    p1: "L'applicazione è significativamente diversa da quello che era. Se te ne sei andato presto, e sappiamo che molte persone l'hanno fatto, vale un'altra prova.",
-    p2: "E se trovi qualcosa di ancora rotto: buono. Dicci. E' esattamente il tipo di segnale che fa avanzare le cose.",
-    cta: "Aprire {{appName}}",
+    p1: "Molti se ne sono andati presto. Se sei tra loro, l'app è cambiata abbastanza da meritare un'altra possibilità.",
+    p2: "E se trovi qualcosa che ancora non funziona, bene. Diccelo. È proprio il tipo di segnale che fa andare avanti le cose.",
+    cta: "Apri {{appName}}",
   },
 
   cta: {
-    title: "123 modelli. Una chiacchierata. Vai a romperlo.",
+    title: "123 modelli. Una chat. Prova a romperla.",
     subtitle:
-      "Scegli un compagno, getta qualsiasi file su di esso, e dicci che cosa ancora si sente ruvido.",
+      "Scegli un companion, dagli qualsiasi file e dicci cosa sembra ancora acerbo.",
   },
 };

@@ -8,318 +8,317 @@ export const translations: typeof enTranslations = {
     category: "Vibe Sense",
     imageAlt: "Flusso di monitoraggio di Vibe Sense in next-vibe",
     keywords:
-      "senso dell'atmosfera, monitoraggio, trading bot, endpoints, EMA, pipeline, next-vibe, TypeScript",
+      "vibe sense, monitoraggio, bot di trading, endpoint, EMA, pipeline, next-vibe, TypeScript",
     ogTitle:
-      "Il mio robot di trading morto è diventato un motore di monitoraggio della piattaforma",
+      "Il mio bot di trading abbandonato è diventato il motore di monitoraggio della piattaforma",
     ogDescription:
-      "Il bot di trading aveva ragione su questa architettura. Mi sono sbagliato dove l'ho costruito.",
-    twitterTitle: "Morto trading bot → motore di monitoraggio dal vivo",
+      "L'architettura del bot di trading era giusta. Avevo sbagliato solo il posto in cui l'avevo costruita.",
+    twitterTitle: "Bot di trading abbandonato → motore di monitoraggio attivo",
     twitterDescription:
-      "Ogni nodo e' un punto finale. La pipeline è solo endpoints che chiamano endpoints.",
+      "Ogni nodo è un endpoint. La pipeline è solo endpoint che chiamano endpoint.",
   },
   backToBlog: "Torna al blog",
   hero: {
     eyebrow: "Vibe Sense",
     title: "Così la piattaforma monitora il proprio stato.",
     subtitle:
-      "Ho abbandonato un robot commerciale anni fa. La sua architettura è diventata la parte più interessante di next-vibe. Ogni nodo nel grafico è un endpoint: chiamabile dallo CLI, scoperto da AI, cablato nella vostra piattaforma.",
-    readTime: "14 min lettura",
+      "Anni fa ho abbandonato un bot di trading. La sua architettura è diventata la parte più interessante di next-vibe. Ogni nodo del grafo è un endpoint: richiamabile dalla CLI, trovabile dall'IA, collegato alla tua piattaforma.",
+    readTime: "14 min di lettura",
   },
   origin: {
     title: "Il bot di trading che ho abbandonato",
     paragraph1:
-      "Qualche anno fa ho falsificato OctoBot e ho costruito qualcosa che ho chiamato Octane. Python backend, React frontend. È possibile trascinare gli indicatori tecnici su una tela, evacuatori catena insieme, configurare le regole di esecuzione, impostare avvisi, ordini di fuoco. Aveva un costruttore di strategia visiva. Lo gestisco ancora per il mio portafoglio.",
+      "Qualche anno fa ho fatto un fork di OctoBot e ho costruito una cosa che ho chiamato Octane. Backend in Python, frontend in React. Potevi trascinare indicatori tecnici su una tela, concatenare valutatori, configurare regole di esecuzione, impostare avvisi, inviare ordini. Aveva un editor visuale completo per le strategie. Lo uso ancora per il mio portafoglio.",
     paragraph2:
-      "L'ho abbandonata come base di codice. Il Python si stava diffondendo, l'architettura aveva accumulato abbastanza debiti che ogni cambiamento si sentiva costoso, e avevo altre cose da costruire.",
+      "Come codice l'ho abbandonato. Il Python si era allargato a dismisura, l'architettura aveva accumulato abbastanza debito tecnico da rendere costosa ogni modifica, e avevo altro da costruire.",
     paragraph3:
-      "Ma continuavo a pensarci. In particolare su ciò che lo ha fatto funzionare come un sistema.",
+      "Ma continuavo a pensarci. In particolare a cosa lo faceva funzionare come sistema.",
     quoteText:
-      "Il bot di trading aveva ragione su questa architettura. La cosa che ho sbagliato era costruirla in isolamento.",
+      "L'architettura del bot di trading era giusta. Avevo sbagliato a costruirlo isolato da tutto il resto.",
     timeline: {
       octane: {
-        label: "Octane (forcella di OctoBot)",
+        label: "Octane (fork di OctoBot)",
         description:
-          "Visual strategy builder, drag-and-drop indicatori, Python backend. Abbandonato come base di codice.",
+          "Editor visuale di strategie, indicatori drag-and-drop, backend in Python. Abbandonato come codice.",
       },
       insight: {
-        label: "La realizzazione",
+        label: "L'intuizione",
         description:
-          "Quella struttura non descrive il trading. Descrive qualsiasi processo di business con i dati nel tempo.",
+          "Quella struttura non descrive il trading. Descrive qualsiasi processo aziendale con dati nel tempo.",
       },
       rebuilt: {
         label: "Ricostruito dentro next-vibe",
         description:
-          "Perfettamente digitato. Ogni nodo è un endpoint standard. Accessibile ovunque la piattaforma sia.",
+          "Tipizzato come si deve. Ogni nodo è un endpoint standard. Accessibile ovunque arrivi la piattaforma.",
       },
     },
   },
   insight: {
-    title: "Ogni azienda è una serie di tempo",
+    title: "Ogni azienda è una serie temporale",
     intro:
-      "In un bot di trading, i pezzi sono semplici. Una fonte di dati: i dati dei prezzi, il volume, qualsiasi cosa stiate leggendo. Un indicatore: media mobile, RSI, MACD, prende dati grezzi, produce un segnale derivato. Un evaluator: il rapido MA è sopra il lento MA? Condizione booleana. Un'azione: quando l'evaluatore spara, fai qualcosa.",
+      "In un bot di trading i pezzi sono semplici. Una fonte di dati: prezzi, volumi, qualsiasi cosa tu stia leggendo. Un indicatore: media mobile, RSI, MACD; prende i dati grezzi e produce un segnale derivato. Un valutatore: la media mobile veloce è sopra quella lenta? Condizione booleana. Un'azione: quando il valutatore scatta, fai qualcosa.",
     realization:
-      "Quella struttura non descrive il trading. Descrive qualsiasi processo di business in cui si dispone di dati nel tempo, condizioni a cui si interessa, e le azioni che si desidera intraprendere quando tali condizioni sono soddisfatte.",
+      "Quella struttura non descrive il trading. Descrive qualsiasi processo aziendale in cui hai dati nel tempo, condizioni che ti interessano e azioni da compiere quando quelle condizioni si verificano.",
     examples: {
       userGrowth: {
-        label: "Crescita dell'utente",
+        label: "Crescita degli utenti",
         description:
-          "E' una serie temporale. Sta diminuendo? E' un evaluatore. Manda una campagna di vittoria. E' un'azione.",
+          "È una serie temporale. Sta calando? Quello è un valutatore. Manda una campagna per recuperare gli utenti persi. Quella è un'azione.",
       },
       emailHealth: {
-        label: "Email campagna salute",
+        label: "Salute delle campagne email",
         description:
-          "Tariffe aperte, tassi di rimbalzo, tassi di cancellazione. Tutte le serie temporali. Tutte le condizioni che puoi valutare. Tutto attivabile.",
+          "Tassi di apertura, di rimbalzo, di disiscrizione. Tutte serie temporali. Tutte condizioni che puoi valutare. Tutte possono far scattare un'azione.",
       },
       creditEconomy: {
-        label: "Economia di credito",
+        label: "Economia dei crediti",
         description:
-          "Spendere velocita'. Tasso di combustione vs. tasso di acquisto. Tutto.",
+          "Velocità di spesa. Ritmo di consumo contro ritmo di acquisto. Tutto.",
       },
       revenueAnomaly: {
-        label: "Anomalie del reddito",
+        label: "Anomalie nei ricavi",
         description:
-          "Rimborso punte di tasso superiore al 20% in un giorno: Thea viene notificato prima di vederlo in una dashboard.",
+          "Il tasso di rimborsi supera il 20% in un giorno: Thea riceve la notifica prima che tu lo veda in una dashboard.",
       },
     },
   },
   architecture: {
     title: "I quattro tipi di nodo",
     subtitle:
-      "Tre tipi di nodo è necessario capire per leggere qualsiasi grafico. E poi un quarto che chiude il ciclo.",
+      "Tre tipi di nodo da capire per leggere qualsiasi grafo. Più un quarto che chiude il cerchio.",
     dataSource: {
       label: "DataSource",
       description:
-        "Un endpoint di proprietà di dominio che interroga il tuo database e restituisce { timestamp, valore }[] per un determinato intervallo di tempo e risoluzione. Vive con il suo dominio. Conosce il suo schema.",
+        "Un endpoint che appartiene a un dominio, interroga il tuo database e restituisce { timestamp, value }[] per un dato intervallo di tempo e una data risoluzione. Vive con il suo dominio. Conosce il proprio schema.",
     },
     indicator: {
       label: "Indicator",
       description:
-        "Un endpoint di calcolo puro e riutilizzabile: EMA, RSI, MACD, Bollinger Bands, morsetto, delta, media della finestra. No SQL. Nessuna conoscenza del dominio. Chiamalo su qualsiasi fonte di dati.",
+        "Un endpoint di puro calcolo, riutilizzabile: EMA, RSI, MACD, bande di Bollinger, clamp, delta, media su finestra. Niente SQL. Nessuna conoscenza del dominio. Usalo su qualsiasi fonte di dati.",
     },
     evaluator: {
       label: "Evaluator",
       description:
-        "Una soglia o una condizione. Prende una serie e fa una domanda. Questo valore è inferiore a 0,7? Questo rapporto ha superato il 20%? Emette un segnale: licenziato o non licenziato.",
+        "Una soglia o una condizione. Prende una serie e fa una domanda. Questo valore è sotto 0,7? Questo rapporto ha superato il 20%? Restituisce un segnale: scattato o non scattato.",
     },
     action: {
       label: "Action",
       description:
-        "Quando l'evaluatore a monte spara, viene chiamato un punto finale specifico. In-processo. No HTTP. Stessa validazione, stesso auth, stesso tipo di risposta di qualsiasi altra chiamata nel sistema.",
+        "Quando il valutatore a monte scatta, viene chiamato un endpoint specifico. Nello stesso processo. Niente HTTP. Stessa validazione, stessa autenticazione, stesso tipo di risposta di qualsiasi altra chiamata del sistema.",
     },
-    connector: "si nutre in",
+    connector: "alimenta",
   },
   unified: {
     title: "Ogni nodo è un endpoint",
-    intro: "Ecco la cosa che voglio atterrare ora, prima di andare oltre.",
+    intro: "Ecco il punto che voglio chiarire subito, prima di andare avanti.",
     oldApproach: {
-      label: "vecchio approccio (Octane)",
+      label: "Vecchio approccio (Octane)",
       description:
-        "EMA esiste solo come nodo in un grafico. Non puoi chiamarlo dallo CLI. Non si presenta come uno strumento AI. E' un dettaglio di implementazione privata.",
+        "L'EMA esiste solo come nodo di un grafo. Non puoi chiamarlo dalla CLI. Non compare come strumento per l'IA. È un dettaglio interno di implementazione.",
     },
     newApproach: {
-      label: "Approccio next-vibe",
+      label: "L'approccio di next-vibe",
       description:
-        "Ogni nodo Vibe Sense è un endpoint standard, definito con createEndpoint (), registrato nello stesso registro di fine anno come tutto il resto della piattaforma.",
+        "Ogni nodo di Vibe Sense è un endpoint standard, definito con createEndpoint() e registrato nello stesso registro degli endpoint di tutto il resto della piattaforma.",
     },
     cliCaption:
-      "Puoi chiamare da CLI lo stesso endpoint EMA che usi come nodo nel grafo del funnel. La definizione, la validazione e l’autenticazione restano identiche.",
+      "Chiama lo stesso endpoint EMA da solo, dalla CLI. Usa la stessa definizione, la stessa validazione e la stessa autenticazione del nodo nel grafo del funnel dei lead.",
     insight:
-      "L'endpoint SAME che è un nodo nel grafico deimbuti di contatto è anche uno strumento standalone su 13 piattaforme.",
-    keyLine: "La pipeline è solo endpoints che chiamano endpoints.",
+      "Lo STESSO endpoint che è un nodo nel grafo del funnel dei lead è anche uno strumento autonomo su 13 piattaforme.",
+    keyLine: "La pipeline è solo endpoint che chiamano endpoint.",
   },
   actionCallout: {
-    title: "Ma le azioni non sono scambi commerciali",
-    body: "Quando un segnale accende, il motore chiama qualsiasi punto finale. In-processo. Nessuna pista ciclabile HTTP. Un'allerta. Un innesco della campagna. Escalation AI con contesto pre-riempito. Thea viene notificato. Inizia una sequenza di win-back. Qualunque cosa sia collegata a quell'evaluatore.",
+    title: "Ma le azioni non sono operazioni di trading",
+    body: "Quando un segnale scatta, il motore chiama un endpoint qualsiasi. Nello stesso processo. Nessun giro HTTP. Un avviso. L'avvio di una campagna. Un'escalation all'IA con il contesto già compilato. Thea riceve la notifica. Parte una sequenza per recuperare utenti. Qualunque cosa sia collegata a quel valutatore.",
     noWebhook: "Niente webhook.",
-    noAlerting: "Nessun servizio di allerta personalizzato.",
-    noZapier: "No Zapier.",
-    punchline: "La piattaforma si chiama.",
+    noAlerting: "Nessun servizio di avvisi su misura.",
+    noZapier: "Niente Zapier.",
+    punchline: "La piattaforma chiama se stessa.",
     examples: {
       alert: {
         label: "Avviso",
-        description: "Chiamare il full-task: Thea lo raccoglie immediatamente.",
+        description: "Chiama complete-task: Thea lo prende in carico subito.",
       },
       campaign: {
         label: "Campagna",
         description:
-          "Trigger una sequenza di conversione quando la velocità del contatto attraversa una soglia.",
+          "Avvia una sequenza di conversione quando la velocità dei lead supera una soglia.",
       },
       ai: {
-        label: "Escalation AI",
+        label: "Escalation all'IA",
         description:
-          "Accendere un AI eseguire con contesto pre-riempito su quale segnale ha innescato.",
+          "Lancia un'esecuzione dell'IA con il contesto già compilato sul segnale che l'ha fatta scattare.",
       },
     },
   },
   funnel: {
-    title: "Camminare il grafico dell'imbuto di contatto",
+    title: "Il grafo del funnel dei lead, passo per passo",
     subtitle:
-      "Questo è il grafo di acquisizione lead. Viene eseguito ogni sei ore. Seguiamolo dall’inizio alla fine.",
+      "Questo è il funnel di acquisizione dei lead. Gira ogni sei ore. Seguiamolo dall'alto in basso.",
     column1: {
       label: "Colonna 1: fonti di dati",
       description:
-        "Ogni endpoint si trova in leads/data-sources/. Riceve un intervallo temporale e una risoluzione, esegue la query SQL e restituisce { timestamp, value }[].",
+        "Endpoint veri. Ognuno vive in leads/data-sources/. Accettano un intervallo di tempo e una risoluzione, eseguono la loro query SQL e restituiscono { timestamp, value }[].",
       nodes: {
         created: {
           name: "leads.created",
           description:
-            "Interroga i lead per created_at. Le ore senza nuovi lead non producono punti dati.",
+            "Interroga i lead per created_at. Sparso: le ore senza nuovi lead non producono alcun punto.",
         },
         converted: {
           name: "leads.converted",
           description:
-            "Gruppo converted_at, conta i lead che hanno raggiunto lo stato SIGNED_UP.",
+            "Raggruppati per converted_at, conta i lead arrivati allo stato SIGNED_UP.",
         },
         bounced: {
           name: "leads.bounced",
-          description: "Lead con email respinte per intervallo temporale.",
+          description: "Lead con email rimbalzata per intervallo di tempo.",
         },
         active: {
           name: "leads.active",
           description:
-            "Indicatore istantaneo con risoluzione ONE_DAY. Conta i lead che non hanno ancora raggiunto uno stato finale.",
+            "Indicatore snapshot a risoluzione ONE_DAY. Conta tutti i lead non in uno stato finale.",
         },
       },
     },
     column2: {
-      label: "Colonna 2: Indicatori",
+      label: "Colonna 2: indicatori",
       description:
-        'Calcolo puro. L\'endpoint EMA vive a analytics/indicatori/ema. Il suo grafico config è solo { tipo: "indicatore", indicatorId : "ema", params: { periodo: 7 } }.',
+        'Puro calcolo. L\'endpoint EMA vive in analytics/indicators/ema. La sua configurazione nel grafo è solo { type: "indicator", indicatorId: "ema", params: { period: 7 } }.',
       nodes: {
         ema7: {
           name: "leads_created_ema7",
           description:
-            "Indicatore EMA, periodo=7. Estende automaticamente la gamma di fetch a monte per il riscaldamento.",
+            "Indicatore EMA, period=7. Allarga in automatico l'intervallo richiesto a monte per il periodo di riscaldamento.",
         },
         conversionRate: {
           name: "conversion_rate",
           description:
-            "Trasformazione: divide leads.converted per leads.created per ogni intervallo temporale. Limita il risultato tra 0 e 1.",
+            "Trasformatore: divide leads.converted per leads.created in ogni intervallo di tempo. Limitato tra 0 e 1.",
         },
       },
     },
     column3: {
-      label: "Colonna 3: Valutazione",
+      label: "Colonna 3: valutatori",
       description:
-        "Condizioni di soglia. Ogni uscita di un segnale: sparato o non licenziato.",
+        "Condizioni di soglia. Ognuno restituisce un segnale: scattato o non scattato.",
       nodes: {
         leadDrop: {
           name: "eval_lead_drop",
           description:
-            "EMA (7) < 0.7 alla risoluzione ONE_WEEK. La velocità di creazione del contatto lisciata in 7 periodi scende sotto il 70%.",
+            "EMA(7) < 0.7 a risoluzione ONE_WEEK. La velocità di creazione dei lead, smussata su 7 periodi, scende sotto il 70%.",
         },
         zeroLeads: {
           name: "eval_zero_leads",
           description:
-            "leads.created < 1/day. Passa un giorno intero senza nuovi lead.",
+            "leads.created < 1/giorno. Passa un giorno intero senza nemmeno un nuovo lead.",
         },
         lowConversion: {
           name: "eval_low_conversion",
           description:
-            "conversion_rate < 5%/settimana. La conversione deimbuti scende al di sotto del 5%.",
+            "conversion_rate < 5%/settimana. La conversione del funnel scende sotto il 5%.",
         },
       },
     },
   },
   domainOwned: {
-    title: "Fonti dati di proprietà del dominio",
+    title: "Fonti di dati che appartengono al dominio",
     subtitle:
-      "Una delle decisioni architettoniche più soddisfatte: le fonti di dati vivono con il loro dominio, non in qualche directory centrale vibe-sense/.",
-    leadsLabel: "Dominio di contatto",
-    leadsCount: "... 15 fonti di dati totali",
+      "Una delle scelte architetturali di cui sono più soddisfatto: le fonti di dati vivono con il loro dominio, non in una cartella centrale vibe-sense/.",
+    leadsLabel: "Dominio dei lead",
+    leadsCount: "... 15 fonti di dati in tutto",
     creditsLabel: "Dominio dei crediti",
-    creditsCount: "... 17 fonti di dati totali",
+    creditsCount: "... 17 fonti di dati in tutto",
     explanation:
-      "lead/data-sources/leads-created conosce la tabella dei cavi. Importa da contatto/db. Usa LeadStatus da piste/enum. Se elimini il modulo di guida, le fonti di dati vanno con esso. Niente di orfano.",
+      "leads/data-sources/leads-created conosce la tabella dei lead. Importa da leads/db. Usa LeadStatus da leads/enum. Se elimini il modulo dei lead, le fonti di dati se ne vanno con lui. Niente resta orfano.",
     indicators: {
-      label: "Indicatori analitici/indicatori/",
+      label: "Indicatori in analytics/indicators/",
       description:
-        "Calcolo puro: EMA, RSI, MACD, Bollinger Bands, morsetto, delta, media finestra. Nessuna conoscenza del dominio. Chiamali su qualsiasi fonte di dati.",
+        "Puro calcolo: EMA, RSI, MACD, bande di Bollinger, clamp, delta, media su finestra. Nessuna conoscenza del dominio. Usali su qualsiasi fonte di dati.",
     },
     registration:
-      "All'avvio, l'indicatore di registro auto-scopri entrambi. I endpoint della fonte di dati registrano come definizioni dei nodi. Indicatore endpoints registro come nodo definizioni. Aggiungete un nuovo dominio, aggiungete risorse/ endpoint dei dati, esportate graphSeeds. Appaiono.",
-    keyLine: "Il dominio possiede la propria osservabilità.",
+      "All'avvio, il registro degli indicatori scopre entrambi da solo. Gli endpoint delle fonti di dati si registrano come definizioni di nodo. Lo stesso fanno gli endpoint degli indicatori. Aggiungi un nuovo dominio, aggiungi gli endpoint in data-sources/, esporti graphSeeds. E compaiono.",
+    keyLine: "Il dominio si occupa da solo della propria osservabilità.",
   },
   safety: {
-    title: "Versione, backtest, persist",
-    subtitle:
-      "Tre cose che rendono Vibe Sense sicuro da eseguire in produzione.",
+    title: "Versioni, backtest, persistenza",
+    subtitle: "Tre cose che rendono Vibe Sense sicuro in produzione.",
     versioning: {
-      label: "Versione",
+      label: "Versioni",
       description:
-        "I grafici sono stati versioneti. Quando si modifica un grafico, si crea una nuova versione: mai mutare quella attiva. La nuova versione è una bozza. Lo promuovi in modo esplicito. Rollback e' banale.",
+        "I grafi hanno versioni. Quando modifichi un grafo, crei una nuova versione. Quella attiva non si tocca mai. La nuova versione è una bozza. La promuovi in modo esplicito. Tornare indietro è banale.",
     },
     backtest: {
       label: "Backtest",
       description:
-        "Prima di promuovere, è possibile backtest su una gamma storica di tempo. Valutare le condizioni. Registrazione dei segnali. Gli endpoint non sparano mai. Cancello chiuso.",
+        "Prima di promuoverla, puoi fare un backtest su un intervallo storico. Le condizioni vengono valutate. I segnali vengono registrati. Gli endpoint non partono mai. Il cancello resta chiuso.",
     },
     persist: {
-      label: "Modalità persiste",
+      label: "Modalità di persistenza",
       always: {
         label: "always",
         description:
-          "Ogni punto dati calcolato viene salvato nell’archivio. Gli indicatori basati su eventi contano per esempio i lead acquisiti o i crediti spesi al minuto.",
+          "Ogni punto calcolato viene scritto nell'archivio dei datapoint. Per gli indicatori basati su eventi: lead creati al minuto, crediti spesi al minuto.",
       },
       snapshot: {
         label: "snapshot",
         description:
-          "Computato su richiesta, cache, ma non memorizzato nella tabella principale. Totale giornaliero, conteggi cumulativi.",
+          "Calcolato su richiesta, messo in cache, ma non salvato nella tabella principale. Totali giornalieri, conteggi cumulativi.",
       },
       never: {
         label: "never",
         description:
-          "Sempre ricomputato dal vivo da input. Uscite EMA, rapporti: nessun costo di archiviazione. Lookback auto-extended per il riscaldamento.",
+          "Sempre ricalcolato al volo dagli input. Output EMA, rapporti: nessun costo di archiviazione. L'intervallo a ritroso si allarga da solo per il riscaldamento.",
       },
     },
   },
   ships: {
-    title: "Che navi vs. cosa sta arrivando",
+    title: "Cosa c'è oggi e cosa arriva",
     prodReady: {
-      label: "Produzione pronta oggi",
+      label: "Pronto per la produzione oggi",
       items: {
         engine:
-          "Motore completo: endpoint sorgente dati, endpoint indicatori (EMA, RSI, MACD, Bollinger, morsetto, delta, finestra), evaluatori di soglia, nodi trasformatori, nodi di azione endpoint.",
+          "Motore completo: endpoint delle fonti di dati, endpoint degli indicatori (EMA, RSI, MACD, Bollinger, clamp, delta, finestra), valutatori a soglia, nodi trasformatori, nodi azione che chiamano endpoint.",
         execution:
-          "Esecuzione topologica tramite grafo walker. Supporto multi-risoluzione con scale-up/down automatico. Estensione della gamma Lookback-aware.",
+          "Esecuzione in ordine topologico tramite un graph walker. Supporto multi-risoluzione con aumento e riduzione automatici della scala. Estensione dell'intervallo che tiene conto del periodo a ritroso.",
         versioning:
-          "Versione, modalità di backtest con la storia a piena esecuzione, persistenza del segnale come percorso di audit.",
-        cli: "Accesso da CLI: esegui vibe vibe-sense-ema, vibe vibe-sense-rsi o qualsiasi altro endpoint indicatore in autonomia.",
-        mcp: "Registrazione MCP: gli endpoint degli indicatori appaiono nella lista degli strumenti. Thea può chiamare gli indicatori direttamente.",
+          "Versioni, modalità backtest con lo storico completo delle esecuzioni, persistenza dei segnali come traccia di audit.",
+        cli: "Accesso da CLI: vibe vibe-sense-ema, vibe vibe-sense-rsi, qualsiasi endpoint di indicatore, richiamabile da solo.",
+        mcp: "Registrazione MCP: gli endpoint degli indicatori compaiono nell'elenco degli strumenti. Thea può chiamare direttamente gli indicatori.",
         seeds:
-          "29 grafi pronti all’uso in 9 ambiti: lead, crediti, utenti, abbonamenti, inviti, newsletter, pagamenti, messaggistica, chat IA e stato del sistema. Funzionano tutti subito con vibe dev.",
+          "Grafi di partenza: 29 grafi in 9 domini: lead, crediti, utenti, abbonamenti, referral, newsletter, pagamenti, messenger, chat IA e stato del sistema. Funzionano tutti subito con vibe dev.",
       },
     },
     coming: {
-      label: "Prossima",
+      label: "In arrivo",
       items: {
         builder:
-          "Visual drag-and-drop grafico costruttore. Il motore è completamente costruito. L'editor di tela è il prossimo capitolo.",
+          "Editor visuale drag-and-drop dei grafi. Il motore è completo. L'editor su tela è il prossimo capitolo.",
         trading:
-          "Punti finali di trading. Fonte di dati di prezzo endpoints, scambio endpoint API, esecuzione dell'ordine cablato come nodi endpoint. Un grafico di trading è solo un altro grafico.",
+          "Endpoint per il trading. Fonti di dati sui prezzi, endpoint delle API degli exchange, esecuzione degli ordini collegata come nodi endpoint. Un grafo di trading è solo un grafo come un altro.",
         marketplace:
-          "Mercato della strategia. Una volta che è possibile costruire grafici visivamente, è possibile condividerli. Importare una strategia di monitoraggio del contatto pre-costruita. Fork, modificalo.",
+          "Marketplace di strategie. Quando potrai costruire grafi in modo visuale, potrai anche condividerli. Importa una strategia già pronta per monitorare i lead. Fanne un fork, modificala.",
       },
     },
   },
   vision: {
-    title: "Che cosa questo in realtà",
+    title: "Che cos'è davvero",
     paragraph1:
-      "Ogni processo di business che può essere descritto come: dato questi dati, quando queste condizioni sono soddisfatte, fare questo. Questo è un grafico Vibe Sense. Monitoraggio, si'. Alerting, si'. Ma anche: qualifica di contatto automatizzata, rilevamento di anomalia di ricavi, bilanciamento dell'economia di credito, automazione di marketing.",
+      "Ogni processo aziendale che si può descrivere così: dati questi dati, quando si verificano queste condizioni, fai questo. Quello è un grafo Vibe Sense. Monitoraggio, sì. Avvisi, sì. Ma anche qualificazione automatica dei lead, rilevamento di anomalie nei ricavi, bilanciamento dell'economia dei crediti, marketing automation.",
     paragraph2:
-      "Il bot di trading aveva ragione su questa architettura. Indicatori, valutatori, azioni, modalità di backtest. La cosa che ho sbagliato era costruirla in isolamento. A Octane, EMA è stato bloccato all'interno della pipeline. In next-vibe, EMA è un endpoint di prima classe.",
+      "L'architettura del bot di trading era giusta. Indicatori, valutatori, azioni, modalità backtest. Avevo sbagliato a costruirlo isolato da tutto il resto. In Octane l'EMA era chiusa dentro la pipeline. In next-vibe l'EMA è un endpoint a tutti gli effetti.",
     keyLine:
-      "Non si costruisce un sistema di monitoraggio. Costruisci la tua piattaforma. Il sistema di monitoraggio è già lì.",
+      "Non costruisci un sistema di monitoraggio. Costruisci la tua piattaforma. Il sistema di monitoraggio c'è già.",
     closeTagline:
-      "Definiscilo una volta. Esiste ovunque. La pipeline è solo endpoints che chiamano endpoints.",
+      "Definiscilo una volta. Esiste ovunque. La pipeline è solo endpoint che chiamano endpoint.",
     cta: {
-      primary: "Visualizza su GitHub",
+      primary: "Guarda su GitHub",
       secondary: "Torna al blog",
     },
     quickstart: {
       label: "Avvio rapido",
       description:
-        "vibe dev inizia PostgreSQL in Docker, esegue migrazioni, dati dei semi, semi i grafici di Vibe Sense, backfill 365 giorni di dati storici e lancia il server dev. Aprire localhost:3000. I grafici sono in esecuzione.",
+        "vibe dev avvia PostgreSQL in Docker, esegue le migrazioni, carica i dati iniziali e i grafi di Vibe Sense, riempie 365 giorni di dati storici e lancia il server di sviluppo. Apri localhost:3000. I grafi stanno già girando.",
     },
   },
   ui: {

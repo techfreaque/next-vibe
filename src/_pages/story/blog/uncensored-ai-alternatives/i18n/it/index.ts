@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
     description:
       "Confronta le alternative a uncensored.ai: {{appName}} (con UncensoredLM), Venice, NanoGPT, FreedomGPT, Gab AI e LM Studio su modelli, API, media e privacy.",
     category: "Confronto",
-    imageAlt: "Confronto tra le alternative a uncensored.ai affiancate",
+    imageAlt: "Le alternative a uncensored.ai a confronto",
     keywords:
       "alternative uncensored.ai, alternativa uncensored.ai, alternativa UncensoredLM, chat IA senza censura, API IA senza censura, {{appName}}",
   },
@@ -19,8 +19,8 @@ export const translations: typeof enTranslations = {
       "{{count}} alternative e {{appName}}, confrontate in base alle pagine ufficiali di prezzi, API e privacy.",
   },
   intro: {
-    lead: "uncensored.ai offre un solo modello senza giri di parole (UncensoredLM) con 32K di contesto e un piano Pro fisso. Se ti servono anche modelli abliterati per codice e ragionamento, generazione di immagini o video, o un'API multimodello standard, un'app a modello singolo diventa subito stretta.",
-    p2: "Ecco le alternative reali verificate sulle loro pagine ufficiali. Dati concorrenti al {{date}}, uncensored.ai ricontrollato il {{uaiDate}}. Massima trasparenza: integriamo UncensoredLM tramite l'API di uncensored.ai dentro {{appName}}, accanto a {{veniceModels}} modelli Venice e ai grandi modelli mainstream, indicando chiaramente anche dove vince uncensored.ai.",
+    lead: "uncensored.ai ti dà un solo modello schietto (UncensoredLM) con 32K di contesto e un piano Pro a prezzo fisso. Se ti servono anche modelli di ragionamento abliterati, generazione di immagini o video o un'API standard multimodello, un'app con un solo modello ti va stretta in fretta.",
+    p2: "Ecco le alternative vere, verificate sulle loro pagine. Dati dei concorrenti aggiornati al {{date}}, uncensored.ai ricontrollato il {{uaiDate}}. Per trasparenza: dentro {{appName}} usiamo UncensoredLM tramite l'API di uncensored.ai, accanto a {{veniceModels}} modelli Venice e ai modelli mainstream di punta, quindi diciamo chiaramente anche dove vince uncensored.ai.",
   },
   uai: {
     title: "Cosa offre uncensored.ai",
@@ -34,8 +34,8 @@ export const translations: typeof enTranslations = {
     media:
       "Media: modalità vocale e analisi di immagini o documenti in app. Nessuna generazione di immagini o video pubblicata.",
     privacy:
-      "Privacy: dichiara che i dati non sono venduti né ceduti e che le richieste IA includono solo il testo senza nome o email. I dettagli completi di conservazione non erano leggibili il {{uaiDate}} perché le pagine legali richiedono rendering client.",
-    why: "Perché gli utenti cercano un'alternativa: cercano contesto più ampio, modelli migliori per codice e analisi, generazione di immagini e video o una sola API standard OpenAI e Anthropic.",
+      "Privacy: dichiara che i dati non sono venduti né ceduti e che le richieste IA includono solo il testo senza nome o email. I dettagli completi sulla conservazione dei dati non erano leggibili il {{uaiDate}}, perché le pagine legali si caricano solo lato client.",
+    why: "Perché si cerca un'alternativa: un contesto più ampio, modelli più forti per codice e ragionamento, generazione di immagini e video o un'unica API standard OpenAI e Anthropic per molti modelli.",
   },
   criteria: {
     title: "Cosa confrontare prima di cambiare",
@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
     media:
       "Media: se ti servono anche immagini senza censura, clip video, voce o trascrizione audio.",
     privacy:
-      "Privacy: cronologia in incognito nel browser, tempi di conservazione chiari o esecuzione locale sulla tua GPU.",
+      "Privacy: cronologia in incognito nel browser, tempi di conservazione pubblicati o un runner locale sulla tua GPU.",
   },
   table: {
     title: "Tutte le piattaforme a confronto",
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
     switch:
       "Cambia modello nella stessa chat: chiedi a {{ownModel}}, poi verifica codice o fatti con Claude, GPT, Gemini o un modello abliterato da 1M.",
     media:
-      "Media integrati: generazione di immagini senza censura, video, sintesi vocale, musica e trascrizione audio dallo stesso credito.",
+      "Media integrati: generazione di immagini senza censura, video, sintesi vocale, musica e trascrizione audio con lo stesso saldo di crediti.",
     price:
       "Prezzi: {{guestCredits}} crediti gratis al mese senza account, {{freeCredits}} con account gratuito, {{maxCredits}} con newsletter. Piani da {{subPrice}} al mese.",
     api: "API: OpenAI Chat Completions, Responses e Anthropic Messages su un'unica chiave, sbloccata con qualsiasi piano da {{apiSubPrice}} al mese.",
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
     intro:
       "Controlla dove viene salvata la cronologia e quale server elabora i prompt.",
     uai: "uncensored.ai rimuove i dati dell'account dalle richieste al modello e usa E2EE tra utenti, mentre l'API richiede account e crediti.",
-    us: "Su {{appName}}, le chat in incognito restano nello storage locale del browser senza registrazione. Svuotando il browser scompaiono.",
+    us: "Su {{appName}} le chat in incognito restano nella memoria locale del browser, senza registrazione. Se svuoti i dati del browser, la conversazione sparisce.",
     transit:
       "Ogni servizio ospitato invia il prompt al server che esegue il modello. Solo un runner locale come LM Studio o Ollama tiene tutto sul tuo PC.",
     callout:
@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
     title: "Domande frequenti",
     best: {
       q: "Qual è la migliore alternativa a uncensored.ai?",
-      a: "Se vuoi tenere UncensoredLM aggiungendo modelli abliterati, IA mainstream, immagini, video e API OpenAI/Anthropic in un solo posto, {{appName}} è il salto più diretto. Per privacy in browser con fine-tune propri scegli Venice, per pagamento a token in crypto NanoGPT, per il controllo offline LM Studio.",
+      a: "Se vuoi tenere UncensoredLM aggiungendo modelli abliterati, IA mainstream, immagini, video e API OpenAI/Anthropic in un solo posto, {{appName}} è il passaggio più diretto. Per privacy in browser con fine-tune propri scegli Venice, per pagamento a token in crypto NanoGPT, per il controllo offline LM Studio.",
     },
     sameModel: {
       q: "Posso usare ancora UncensoredLM su un'altra piattaforma?",

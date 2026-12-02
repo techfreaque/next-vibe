@@ -112,7 +112,7 @@ export const translations: typeof enTranslations = {
         "Los personajes Limitless pueden tratar temas para adultos. La aplicación móvil empieza en modo restringido.",
       privacy: "Los proxies externos pueden recibir mensajes",
       pro: "Un catálogo amplio y chat estándar gratuito sin tope. Janitor+ multiplica el contexto por cinco e incluye prioridad y nuevas versiones de respuestas con modelos premium.",
-      con: "El contexto gratis ronda los 9 000 tokens. Configurar un proxy externo puede llevar tiempo y tener un costo adicional.",
+      con: "El contexto gratis ronda los 9 000 tokens. Configurar un proxy externo puede llevar tiempo y tener un coste adicional.",
     },
     sillyTavern: {
       bestFor: "control local",
@@ -132,7 +132,7 @@ export const translations: typeof enTranslations = {
       pricing:
         "Chub describe créditos de prueba ocasionales. La suscripción a los modelos de Chub cuesta {{plans}}. Los modelos externos tienen sus propias tarifas.",
       filter:
-        "Chub describe sus modelos como no censurados. Los proveedores externos aplican sus propias reglas.",
+        "Chub describe sus modelos como sin censura. Los proveedores externos aplican sus propias reglas.",
       privacy:
         "Los chats compartidos pueden aparecer en público. Las API externas reciben mensajes.",
       pro: "Explora ramas de una escena, agrega notas del mundo y exporta a JSONL para SillyTavern o a texto plano.",
@@ -166,7 +166,7 @@ export const translations: typeof enTranslations = {
     kindroid: {
       bestFor: "un compañero con llamadas en vivo",
       summary:
-        "Crea un compañero con historia, memoria persistente, selfies y llamadas de voz o video.",
+        "Crea un compañero con historia, memoria persistente, selfies y llamadas de voz o vídeo.",
       pricing:
         "Prueba única de 50 mensajes, o 15 en algunas regiones. La App Store de Estados Unidos muestra {{plans}}. En la web puede costar menos.",
       filter:
@@ -293,7 +293,7 @@ export const translations: typeof enTranslations = {
     kindsLink: "En qué se diferencian los modelos sin censura",
   },
   partners: {
-    body: "¿Tienes una comunidad de rol? El programa de afiliados de {{appName}} paga el {{referralPercent}} % de cada pago que refieras.",
+    body: "¿Tienes una comunidad de rol? El programa de afiliados de {{appName}} paga el {{referralPercent}} % de cada pago que traigas.",
     link: "Ver el programa de afiliados",
   },
   cta: {

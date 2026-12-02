@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       "{{count}} alternative e {{appName}}, dagli assistenti mainstream ai modelli senza censura. Verificate sulle loro pagine il {{date}}.",
   },
   intro: {
-    lead: "Claude è tra i migliori in assoluto a scrivere e programmare. Finisce anche i messaggi nel momento peggiore, e la sua policy d'uso vieta la chat erotica su ogni piano.",
+    lead: "Claude è tra i migliori in assoluto a scrivere e programmare. Ma ti lascia anche senza messaggi nel momento peggiore, e la sua policy d'uso vieta la chat erotica su ogni piano.",
     p2: "Le alternative sono quindi di due tipi: altri assistenti mainstream per quando arrivi al limite, e modelli senza censura per quello che Claude rifiuta. Ecco entrambi, verificati il {{date}}. Anche noi facciamo girare Claude, quindi diciamo dove vince ancora.",
   },
   subject: {

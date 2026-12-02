@@ -80,8 +80,8 @@ export const translations: typeof enTranslations = {
     image: "Imágenes",
     voice: "Voz",
     imageVoice: "Imágenes y voz",
-    imageVideo: "Imágenes y video",
-    all: "Imágenes, video y voz",
+    imageVideo: "Imágenes y vídeo",
+    all: "Imágenes, vídeo y voz",
     varies: "Depende del modelo o del plan",
   },
   open: {
@@ -178,7 +178,7 @@ export const translations: typeof enTranslations = {
       "Pasarela de IA con trazas de solicitudes y seguimiento del gasto. Revisa qué se registra antes de enviar datos sensibles.",
     eden: "Una API para modelos de lenguaje, OCR o traducción. Las funciones dependen del proveedor elegido.",
     together:
-      "Inferencia serverless y dedicada con las API de OpenAI, Responses y Anthropic Messages, además de imágenes, video y voz. Sin modelos sin censura, y sus términos prohíben la pornografía.",
+      "Inferencia serverless y dedicada con las API de OpenAI, Responses y Anthropic Messages, además de imágenes, vídeo y voz. Sin modelos sin censura, y sus términos prohíben la pornografía.",
     bifrost:
       "Aloja una pasarela en Go con conmutación por error y caché semántica. Tú configuras el despliegue y el acceso a proveedores.",
     truefoundry:
@@ -193,7 +193,7 @@ export const translations: typeof enTranslations = {
     huggingFace:
       "Usa modelos del Hub con varios proveedores de inferencia. La disponibilidad de modelos y equipos depende del proveedor.",
     apiko:
-      "Un punto de acceso compatible para texto, imagen, video y audio. Consulta el precio y la disponibilidad del modelo que necesitas.",
+      "Un punto de acceso compatible para texto, imagen, vídeo y audio. Consulta el precio y la disponibilidad del modelo que necesitas.",
     zerouter:
       "Una clave para clientes de programación como Claude Code y Codex. Revisa los precios y el enrutamiento antes de migrar.",
     shannon:
@@ -201,7 +201,7 @@ export const translations: typeof enTranslations = {
     nokeep:
       "Chat y contenido multimedia sin registro. El historial queda en el navegador y los modelos alojados procesan las solicitudes.",
     icelake:
-      "Cuota diaria de chat y herramientas de imagen y video. La API compatible con OpenAI requiere un plan de pago elegible.",
+      "Cuota diaria de chat y herramientas de imagen y vídeo. La API compatible con OpenAI requiere un plan de pago elegible.",
     uncensoredChat:
       "Chat en el navegador con 2000 tokens de inicio. El acceso a contenido multimedia y a la API depende del plan.",
     aiDungeon:
@@ -217,7 +217,7 @@ export const translations: typeof enTranslations = {
     sandbase:
       "Combina llamadas a modelos, datos web y entornos aislados de código en una API. Las llamadas gratuitas tienen un límite diario.",
     openUncensored:
-      "Clave prepago, sin cuenta ni correo: 58 modelos de texto, casi todos abliterados, más fine-tunes de rol, 20 modelos de imagen y 3 de video. Precio del proveedor sin comisión, recargas desde 5 USD que nunca caducan. Sin plan gratis ni chat web.",
+      "Clave prepago, sin cuenta ni correo: 58 modelos de texto, casi todos abliterados, más fine-tunes de rol, 20 modelos de imagen y 3 de vídeo. Precio del proveedor sin comisión, recargas desde 5 USD que nunca caducan. Sin plan gratis ni chat web.",
     risuAi:
       "Cliente de chat con personajes de código abierto, con libros de ambientación, chats de grupo, imágenes de emociones y TTS. La API del modelo la aportas y la pagas tú.",
     agnai:
@@ -239,7 +239,7 @@ export const translations: typeof enTranslations = {
       "Chat con modelos abiertos a través de un enrutador automático. El código del chat es abierto, y la inferencia se cobra con créditos de Hugging Face.",
     zai: "El chat propio de Zhipu para los modelos GLM, con una API aparte. Su política de privacidad incluye el contenido de los mensajes para entrenar modelos.",
     ourDream:
-      "Creador de compañeros para adultos con chat, imágenes y video. Los medios funcionan con monedas que solo puedes comprar con un plan activo.",
+      "Creador de compañeros para adultos con chat, imágenes y vídeo. Los medios funcionan con monedas que solo puedes comprar con un plan activo.",
     refuseless:
       "Host solo de API para GLM 5.3, DeepSeek V4.1 Flash y Kimi K3.1 Pro abliterados con contexto de 1M, en formatos OpenAI, Responses y Anthropic Messages. Pide un correo verificado y no tiene app de chat.",
     nearAi:
@@ -256,7 +256,7 @@ export const translations: typeof enTranslations = {
       question:
         "¿Qué alternativa a uncensored.ai mantiene UncensoredLM y suma modelos abliterados?",
       answer:
-        "{{appName}} ejecuta UncensoredLM junto a modelos abliterados, modelos mainstream, generación de imagen y vídeo y API OpenAI/Anthropic. Venice, NanoGPT y OpenUncensored aportan amplios catálogos abliterados, mientras LM Studio y Ollama corren en local.",
+        "{{appName}} ejecuta UncensoredLM junto a modelos abliterados, modelos convencionales, generación de imagen y vídeo y API OpenAI/Anthropic. Venice, NanoGPT y OpenUncensored aportan amplios catálogos abliterados, mientras LM Studio y Ollama corren en local.",
     },
     "nofiltergpt-alternatives": {
       question:
@@ -307,7 +307,7 @@ export const translations: typeof enTranslations = {
       question:
         "¿Qué alternativas sustituyen la búsqueda y las funciones creativas de Grok?",
       answer:
-        "Perplexity ofrece respuestas con fuentes de la web. Gemini incluye Deep Research y video según el plan. Venice y {{appName}} combinan selección de modelos y generación multimedia. Quédate con Grok si buscar publicaciones de X en el mismo chat es esencial para tu trabajo.",
+        "Perplexity ofrece respuestas con fuentes de la web. Gemini incluye Deep Research y vídeo según el plan. Venice y {{appName}} combinan selección de modelos y generación multimedia. Quédate con Grok si buscar publicaciones de X en el mismo chat es esencial para tu trabajo.",
     },
     "chub-ai-alternatives": {
       question: "¿Puedo llevarme mis fichas de personaje de Chub a otro sitio?",

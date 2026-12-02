@@ -8,13 +8,13 @@ export const translations: typeof enTranslations = {
       "next-vibe trasforma ogni endpoint in modulo web, comando CLI, strumento MCP, schermata nativa e skill per l'IA. Automatizza tutto il lavoro al computer.",
     imageAlt: "Piattaforma di sviluppo next-vibe: {{appName}}",
     keywords:
-      "next-vibe, automazione AI, piattaforma di sviluppo, automazione aziendale, integrazione ERP, automazione di produzione, {{appName}}",
-    ogTitle: "Costruisci con next-vibe: {{appName}}",
+      "next-vibe, automazione AI, piattaforma per sviluppatori, automazione aziendale, integrazione ERP, automazione della produzione, {{appName}}",
+    ogTitle: "Sviluppa con next-vibe: {{appName}}",
     ogDescription:
-      "Una base di codice. Ogni superficie. Automatizzare linee di produzione, sistemi ERP, flussi di lavoro desktop: tutto ciò che un umano può fare su un computer.",
-    twitterTitle: "Costruisci con next-vibe: {{appName}}",
+      "Un solo codice. Tutte le interfacce. Automatizza linee di produzione, sistemi ERP, flussi desktop: tutto ciò che una persona fa al computer.",
+    twitterTitle: "Sviluppa con next-vibe: {{appName}}",
     twitterDescription:
-      "Una base di codice. Ogni superficie. Automatizzare linee di produzione, sistemi ERP, flussi di lavoro desktop: tutto ciò che un umano può fare su un computer.",
+      "Un solo codice. Tutte le interfacce. Automatizza linee di produzione, sistemi ERP, flussi desktop: tutto ciò che una persona fa al computer.",
   },
 
   hero: {
@@ -27,27 +27,27 @@ export const translations: typeof enTranslations = {
   },
 
   audience: {
-    title: "Chi costruisce con next-vibe",
+    title: "Chi sviluppa con next-vibe",
     items: {
       freelancers: {
-        title: "Freelancers e agenzie",
+        title: "Freelance e agenzie",
         description:
-          "Consegnare gli strumenti AI -powered ai clienti senza costruire backend separati, CLIs e UIs. Una base di codice, ogni superficie.",
+          "Consegna ai clienti strumenti basati sull'AI senza costruire backend, CLI e interfacce separati. Un solo codice, tutte le interfacce.",
       },
       businessDevs: {
-        title: "Sviluppatori di affari",
+        title: "Sviluppatori gestionali",
         description:
-          "Collegare i flussi di lavoro ERP, CRM o qualsiasi sistema interno ai flussi di lavoro AI. Passare i dati dentro, prendere decisioni fuori: nessun codice colla.",
+          "Collega ERP, CRM o qualsiasi sistema interno ai flussi AI. Entrano i dati, escono le decisioni: niente codice collante.",
       },
       industrialDevs: {
-        title: "Industriale e incorporato",
+        title: "Industria ed embedded",
         description:
-          "Automatizzare la configurazione del dispositivo sulle linee di produzione. Trigger AI abilità quando i sensori fuoco. Misurare con il senso Vibe, agire con pilota automatico.",
+          "Automatizza la configurazione dei dispositivi sulle linee di produzione. Attiva skill AI quando scattano i sensori. Misura con Vibe Sense, agisci con Autopilot.",
       },
       enterpriseDevs: {
-        title: "Squadre di Enterprise",
+        title: "Team enterprise",
         description:
-          "Sostituire utensili frammentati con una piattaforma unificata. Web UI, CLI, MCP, app nativa: stesso endpoint, zero duplicazione.",
+          "Sostituisci strumenti frammentati con un'unica piattaforma. Web UI, CLI, MCP, app nativa: stesso endpoint, zero duplicazioni.",
       },
     },
   },
@@ -56,76 +56,76 @@ export const translations: typeof enTranslations = {
     title: "Cosa puoi costruire",
     items: {
       erpIntegration: {
-        title: "Integrazione del sistema aziendale ERP &",
+        title: "Integrazione con ERP e sistemi aziendali",
         description:
-          "Passare i dati di produzione in un'abilità AI che classifica i difetti, aggiorna l'inventario o attiva i flussi di lavoro di riordine. Il tuo punto di vista e' il ponte.",
+          "Passa i dati di produzione a una skill AI che classifica i difetti, aggiorna l'inventario o avvia i riordini. Il ponte è il tuo endpoint.",
       },
       desktopAutomation: {
-        title: "Automazione desktop completa",
+        title: "Automazione completa del desktop",
         description:
-          "next-vibe può prendere il controllo dell'intero desktop, compreso un browser. Compila il modulo, raschiatura, navigazione, operazioni di file: scripted una volta, viene eseguito ovunque.",
+          "next-vibe può controllare l'intero desktop, browser compreso. Compilazione di moduli, scraping, navigazione, operazioni sui file: lo scrivi una volta, gira ovunque.",
       },
       productionLine: {
-        title: "Automazione della linea di produzione",
+        title: "Automazione delle linee di produzione",
         description:
-          "Configurare i dispositivi in remoto tramite endpoint. Controllo qualità del trigger via Vibe Sense. Quando una misura attraversa una soglia, un'abilità AI risponde.",
+          "Configura i dispositivi da remoto tramite endpoint. Avvia i controlli qualità con Vibe Sense. Quando una misura supera una soglia, risponde una skill AI.",
       },
       autopilotScheduling: {
-        title: "Azioni programmate AI",
+        title: "Azioni AI programmate",
         description:
-          "Autopilota gestisce le tue abilità in un programma. Versare una fonte di dati ogni ora, riassumere i registri notturni, spingere gli avvisi quando le anomalie appaiono.",
+          "Autopilot esegue le tue skill a orari prestabiliti. Interroga una fonte dati ogni ora, riassume i log della notte, invia avvisi quando compaiono anomalie.",
       },
       vibeSenseMonitoring: {
-        title: "Sense → decidere → agire condutture",
+        title: "Pipeline misura → decidi → agisci",
         description:
-          "Vibe Sense misura qualsiasi cosa: uscita macchina, salute API, profondità della coda. Nutrire la lettura in un'abilità. L'abilità decide. Un punto finale agisce.",
+          "Vibe Sense misura qualsiasi cosa: produzione delle macchine, stato delle API, lunghezza delle code. Passa la lettura a una skill. La skill decide. Un endpoint agisce.",
       },
       skillEconomy: {
-        title: "Vendere ciò che si costruisce",
+        title: "Vendi quello che costruisci",
         description:
-          "Avvolgi la tua automazione come un'abilità. Condividi il link. Guadagnare il 10% di ogni pagamento da ogni utente che si registra attraverso di esso: ricorrente, per tutto il tempo che pagano.",
+          "Impacchetta la tua automazione in una skill. Condividi il link. Guadagna il 10% di ogni pagamento di chi si registra tramite quel link: ricorrente, finché paga.",
       },
     },
   },
 
   architecture: {
-    title: "Una definizione. Ogni superficie.",
+    title: "Una definizione. Tutte le interfacce.",
     subtitle:
-      "Scrivi un file definition.ts per funzionalità. Il framework genera il resto.",
+      "Scrivi un file definition.ts per ogni funzionalità. Il resto viene generato.",
     surfaces: {
       web: "Modulo web",
-      cli: "comando CLI",
+      cli: "Comando CLI",
       mcp: "Strumento MCP",
-      native: "Schermo nativo",
-      cron: "Lavoro Cron",
-      ai: "AI: abilità incallabile",
+      native: "Schermata nativa",
+      cron: "Cron job",
+      ai: "Skill richiamabile dall'AI",
     },
     description:
-      "La piattaforma viene rilevata a tempo di esecuzione. Lo stesso endpoint che rende un web UI per un essere umano diventa uno strumento selezionabile in macchina per un agente AI: nessun codice aggiuntivo.",
+      "La piattaforma viene rilevata a runtime. Lo stesso endpoint che mostra una web UI a una persona diventa uno strumento richiamabile da un agente AI: senza codice in più.",
   },
 
   referral: {
-    title: "Costruiscilo. Condividilo. Guadagnati.",
+    title: "Costruiscilo. Condividilo. Guadagnaci.",
     description:
-      "Ogni abilità che condividi porta il tuo link di riferimento. 10% di ogni pagamento da parte degli utenti che porti. Più 5% quando il link di qualcun altro porta un utente alla tua abilità. Ripresa, per tutto il tempo che pagano.",
-    cta: "Come funziona l'economia di abilità",
+      "Ogni skill che condividi porta con sé il tuo link referral. Il 10% di ogni pagamento degli utenti che porti. Più il 5% quando il link di qualcun altro porta un utente alla tua skill. Ricorrente, finché pagano.",
+    cta: "Come funziona l'economia delle skill",
   },
 
   cta: {
-    title: "Inizia con un punto finale.",
+    title: "Parti da un endpoint.",
     subtitle:
-      "Aggiungi next-vibe a un progetto esistente in pochi minuti. O iniziare dal ponteggio e distribuire uno strumento completo multi-superficie oggi.",
-    primary: "Iniziare",
-    secondary: "Esplora i messaggi della storia",
+      "Aggiungi next-vibe a un progetto esistente in pochi minuti. Oppure parti dallo scaffold e pubblica oggi stesso uno strumento completo su tutte le interfacce.",
+    primary: "Inizia",
+    secondary: "Esplora gli articoli",
   },
 
   // kept for type compatibility
   post: {
     title: "Costruisci con next-vibe",
-    description: "La piattaforma di sviluppo endpoint",
+    description: "Endpoint della piattaforma per sviluppatori",
     form: {
       title: "Configurazione",
-      description: "Configurare i parametri",
+      description: "Configura i parametri",
     },
     response: {
       title: "Risposta",

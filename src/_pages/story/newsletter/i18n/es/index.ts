@@ -1,60 +1,60 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  emailPlaceholder: "Ingresa tu correo",
+  emailPlaceholder: "Escribe tu correo",
   page: {
-    eyebrow: "El boletín {{appName}}",
-    title: "Un correo electrónico al mes. Sólo lo que cambió.",
+    eyebrow: "La newsletter de {{appName}}",
+    title: "Un correo al mes. Solo lo que ha cambiado.",
     description:
       "Un correo al mes de {{appName}}: nuevos modelos de IA sin censura y convencionales, mejoras de la plataforma y prompts que funcionan.",
-    subtitle: "Nuevos modelos, nuevas características, impulsan ese trabajo.",
+    subtitle: "Modelos nuevos, funciones nuevas, prompts que funcionan.",
     heroDescription:
-      "Nuevos modelos el día que aterrizan, características que valen la pena saber, configuraciones que realmente obtienen resultados. Una vez al mes. Descríbete en un clic.",
+      "Modelos nuevos el mismo día que llegan, funciones que vale la pena conocer, configuraciones que dan resultados de verdad. Una vez al mes. Te das de baja con un clic.",
     invalidEmail: {
-      title: "Correo electrónico inválido",
+      title: "Correo no válido",
       description:
-        "Esa dirección no se ve bien. Compruébalo e inténtalo de nuevo.",
+        "Esa dirección no parece correcta. Revísala y vuelve a intentarlo.",
     },
     emailProvided: {
-      title: "Administrar su suscripción",
+      title: "Gestiona tu suscripción",
       description:
-        "Cambia la configuración de tu newsletter o descríbete en cualquier momento.",
+        "Cambia los ajustes de tu newsletter o date de baja cuando quieras.",
     },
     unsubscribeText: "¿Quieres salir?",
-    unsubscribeLink: "Suscríbete aquí",
-    privacyNote: "No hay spam. No compartir tu dirección. Nunca.",
+    unsubscribeLink: "Date de baja aquí",
+    privacyNote: "Sin spam. Nunca compartimos tu dirección.",
     cta: {
       title: "Consigue el próximo número.",
-      description: "Un correo electrónico al mes. Cero relleno.",
+      description: "Un correo al mes. Cero relleno.",
       subscribeButton: "Suscribirme",
     },
     benefits: {
-      title: "Qué aterriza en su buzón de entrada",
+      title: "Lo que llega a tu bandeja de entrada",
       subtitle: "Cuatro cosas. Nada más.",
       benefit1: {
-        title: "Nuevos modelos, primero",
+        title: "Modelos nuevos, antes que nadie",
         description:
-          "Cada modelo que añadimos: en lo que es bueno, en lo que cuesta, cuando elegirlo.",
+          "Cada modelo que añadimos: en qué destaca, cuánto cuesta y cuándo elegirlo.",
       },
       benefit2: {
-        title: "Características que se envían",
-        description: "Lo que cambió, por qué importa, cómo utilizarlo hoy.",
+        title: "Funciones recién lanzadas",
+        description: "Qué ha cambiado, por qué importa y cómo usarlo hoy.",
       },
       benefit3: {
-        title: "Pronóstico que funciona",
+        title: "Prompts que funcionan",
         description:
-          "Configuraciones y habilidades reales que obtienen resultados: copiarlos, recortarlos, enviar.",
+          "Configuraciones y habilidades reales que dan resultados: cópialas, ajústalas, úsalas.",
       },
       benefit4: {
-        title: "Ofertas sólo de suscriptor",
+        title: "Ofertas solo para suscriptores",
         description:
-          "Descuentos y acceso anticipado ante cualquier otra persona.",
+          "Descuentos y acceso anticipado antes que nadie.",
       },
     },
     frequency: {
-      title: "Mensual. Eso es.",
+      title: "Mensual. Y punto.",
       description:
-        "Un correo electrónico por mes. Descríbete en cualquier momento: un clic, sin preguntas.",
+        "Un correo al mes. Date de baja cuando quieras: un clic, sin preguntas.",
     },
   },
   subscription: {
@@ -67,34 +67,34 @@ export const translations: typeof enTranslations = {
   },
   unsubscribe: {
     page: {
-      title: "Suscríbete del boletín informativo",
-      description: "Sentimos verte ir.",
-      subtitle: "Gestiona tu suscripción al boletín",
+      title: "Darse de baja de la newsletter",
+      description: "Nos da pena que te vayas",
+      subtitle: "Gestiona tu suscripción a la newsletter",
       emailProvided: {
         title: "Confirmar cancelación",
         description:
-          "¿Está seguro de que quiere darse de baja de nuestro boletín?",
+          "¿Seguro que quieres darte de baja de nuestra newsletter?",
       },
       unsubscribeButton: "Cancelar suscripción",
       subscribeText: "¿Cambiaste de opinión?",
       subscribeLink: "Volver a suscribirme",
       info: {
         title: "Lo que sucede después",
-        description: "Esto es lo que necesitas saber sobre el dessubscribir:",
+        description: "Esto es lo que debes saber al darte de baja:",
         immediate: {
           title: "Efecto inmediato",
-          description: "Dejarás de recibir el boletín de inmediato.",
+          description: "Dejarás de recibir la newsletter de inmediato.",
         },
         resubscribe: {
-          title: "Fácil de suscribir",
+          title: "Volver es fácil",
           description: "Si cambias de opinión, puedes volver a suscribirte.",
         },
       },
       alternatives: {
         title: "Antes de que te vayas",
-        description: "Considerar estas alternativas:",
-        subscribe: "Ajuste la frecuencia de correo electrónico en lugar",
-        contact: "Contacta con nosotros con comentarios",
+        description: "Piensa en estas alternativas:",
+        subscribe: "Mejor ajusta la frecuencia de los correos",
+        contact: "Cuéntanos qué podemos mejorar",
       },
     },
   },
