@@ -12,12 +12,12 @@ import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
 import { createPromptEngineeredProvider } from "./openai-compatible-provider";
+import { stripEchoedToolResults } from "./prompt-tool-call-parser";
 import {
   forwardableEnd,
   MAX_TOOL_CALL_MARKUP_CHARS,
   processStreamingResponseWithToolCalls,
 } from "./streaming-tool-call-processor";
-import { stripEchoedToolResults } from "./prompt-tool-call-parser";
 import {
   convertToolMessagesToUserMessages,
   generateToolSystemPrompt,
@@ -249,6 +249,8 @@ describe("processStreamingResponseWithToolCalls", () => {
       expect.objectContaining({
         streamFailureEvidence: expect.objectContaining({
           missingChoiceIndexEvents: 1,
+          providerModelReported: false,
+          requestedModel: "liberty",
           recoveredTextOnly: true,
         }),
       }),

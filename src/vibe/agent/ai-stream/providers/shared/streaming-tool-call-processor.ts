@@ -122,6 +122,7 @@ export async function processStreamingResponseWithToolCalls(
   /** Tools offered on this request: non-canonical call formats only count
    *  when they name one of these (no false positives on JSON answers). */
   tools?: readonly OpenAITool[],
+  requestedModel?: string,
 ): Promise<Response> {
   const toolIndex = indexPromptTools(tools);
   const encoder = new TextEncoder();
@@ -656,6 +657,8 @@ export async function processStreamingResponseWithToolCalls(
                     recoveredTextOnly,
                     upstreamErrorReceived,
                     httpStatus: response.status,
+                    providerModelReported: model !== "",
+                    requestedModel,
                     responseId: readStreamTraceId(baseId),
                     proxyRequestId:
                       readStreamTraceId(
