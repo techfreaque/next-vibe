@@ -248,9 +248,9 @@ export const translations: typeof enTranslations = {
   articles: {
     "uncensored-ai-alternatives": {
       question:
-        "कौन सा uncensored.ai विकल्प UncensoredLM के साथ एब्लिटरेटेड मॉडल भी देता है?",
+        "कौन सा uncensored.ai विकल्प UncensoredLM के साथ abliterated मॉडल भी देता है?",
       answer:
-        "{{appName}} में UncensoredLM के साथ एब्लिटरेटेड चैट मॉडल, मेनस्ट्रीम मॉडल, इमेज व वीडियो जनरेशन और OpenAI/Anthropic API एक साथ मिलते हैं। Venice, NanoGPT और OpenUncensored बड़े एब्लिटरेटेड कैटलॉग देते हैं, जबकि LM Studio और Ollama लोकल ऑफ़लाइन चलते हैं।",
+        "{{appName}} में UncensoredLM के साथ abliterated चैट मॉडल, मेनस्ट्रीम मॉडल, इमेज व वीडियो जनरेशन और OpenAI/Anthropic API एक साथ मिलते हैं। Venice, NanoGPT और OpenUncensored बड़े abliterated कैटलॉग देते हैं, जबकि LM Studio और Ollama लोकल ऑफ़लाइन चलते हैं।",
     },
     "nofiltergpt-alternatives": {
       question:

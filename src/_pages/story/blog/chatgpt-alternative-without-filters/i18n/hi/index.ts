@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "अनसेंसर्ड ChatGPT विकल्प: असली मॉडल ऑनलाइन | {{appName}}",
     description:
-      "अनसेंसर्ड ChatGPT विकल्प खोज रहे हैं? {{appName}} के एब्लिटरेटेड मॉडल और UncensoredLM की तुलना Venice, NanoGPT और लोकल ऐप से करें। फ़्री क्रेडिट से शुरू करें।",
+      "अनसेंसर्ड ChatGPT विकल्प खोज रहे हैं? {{appName}} के abliterated मॉडल और UncensoredLM की तुलना Venice, NanoGPT और लोकल ऐप से करें। फ़्री क्रेडिट से शुरू करें।",
     category: "गाइड",
     imageAlt: "{{appName}}: बिना पाबंदी वाले ChatGPT विकल्प",
     keywords:

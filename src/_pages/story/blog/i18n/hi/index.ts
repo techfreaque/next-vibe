@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     meta: {
       title: "अनसेंसर्ड AI गाइड, मॉडल तुलना और ब्लॉग | {{appName}}",
       description:
-        "{{appName}} से अनसेंसर्ड AI चैट, एब्लिटरेटेड मॉडल, प्लेटफॉर्म विकल्प, OpenAI-संगत API और ओपन-सोर्स इंजीनियरिंग पर सीधे गाइड और तुलनाएँ।",
+        "{{appName}} से अनसेंसर्ड AI चैट, abliterated मॉडल, प्लेटफॉर्म विकल्प, OpenAI-संगत API और ओपन-सोर्स इंजीनियरिंग पर सीधे गाइड और तुलनाएँ।",
       category: "ब्लॉग",
       imageAlt: "next-vibe और {{appName}} बिल्ड लॉग",
       keywords:
@@ -105,7 +105,7 @@ export const translations: typeof enTranslations = {
       title: "ज़्यादा मॉडल और मीडिया के साथ uncensored.ai के विकल्प",
       category: "तुलना",
       excerpt:
-        "uncensored.ai एक 32K मॉडल (UncensoredLM) देता है। उन प्लेटफ़ॉर्म की तुलना करें जो UncensoredLM के साथ एब्लिटरेटेड मॉडल, इमेज/वीडियो और OpenAI/Anthropic API देते हैं।",
+        "uncensored.ai एक 32K मॉडल (UncensoredLM) देता है। उन प्लेटफ़ॉर्म की तुलना करें जो UncensoredLM के साथ abliterated मॉडल, इमेज/वीडियो और OpenAI/Anthropic API देते हैं।",
       readTime: "8 मिनट पढ़ने का समय",
     },
     azureOpenAiAlternatives: {

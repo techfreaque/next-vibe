@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "ChatGPT जेलब्रेक विकल्प: अनसेंसर्ड AI चैट | {{appName}}",
     description:
-      "टूटने वाले ChatGPT जेलब्रेक प्रॉम्प्ट छोड़ें। अनसेंसर्ड और एब्लिटरेटेड मॉडल {{appName}} या Venice पर ऑनलाइन चलाएँ, या Ollama और LM Studio में लोकल।",
+      "टूटने वाले ChatGPT जेलब्रेक प्रॉम्प्ट छोड़ें। अनसेंसर्ड और abliterated मॉडल {{appName}} या Venice पर ऑनलाइन चलाएँ, या Ollama और LM Studio में लोकल।",
     category: "मॉडल गाइड",
     imageAlt: "ChatGPT जेलब्रेक प्रॉम्प्ट बनाम अनसेंसर्ड मॉडल",
     keywords:

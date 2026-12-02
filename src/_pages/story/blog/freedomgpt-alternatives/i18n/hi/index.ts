@@ -4,7 +4,7 @@ export const translations: typeof enTranslations = {
   meta: {
     title: "FreedomGPT विकल्प (2026): अनसेंसर्ड AI ऐप्स की तुलना",
     description:
-      "बेहतर FreedomGPT विकल्पों की तुलना: {{appName}}, Venice, NanoGPT और ऑफ़लाइन ऐप Ollama व LM Studio। असली कीमतें, एब्लिटरेटेड मॉडल, API और प्राइवेसी।",
+      "बेहतर FreedomGPT विकल्पों की तुलना: {{appName}}, Venice, NanoGPT और ऑफ़लाइन ऐप Ollama व LM Studio। असली कीमतें, abliterated मॉडल, API और प्राइवेसी।",
     category: "तुलना",
     imageAlt: "FreedomGPT के विकल्प, आमने-सामने तुलना",
     keywords:
