@@ -43,3 +43,34 @@ export function htmlToMarkdown(html: string, sourceUrl: string): string {
   });
   return stripInlineImageData(converter.turndown(html));
 }
+
+function cleanHtml(html: string): string {
+  let cleaned = html;
+  cleaned = cleaned.replaceAll(/<!--[\s\S]*?-->/g, "");
+  cleaned = cleaned.replaceAll(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi, "");
+  cleaned = cleaned.replaceAll(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi, "");
+  cleaned = cleaned.replaceAll(/<header\b[^>]*>[\s\S]*?<\/header>/gi, "");
+  cleaned = cleaned.replaceAll(
+    /<div\b[^>]*(?:class|id)=["'][^"']*(?:nav|menu|navigation|sidebar|header-menu|top-menu)[^"']*["'][^>]*>[\s\S]*?<\/div>/gi,
+    "",
+  );
+  cleaned = cleaned.replaceAll(
+    /<div\b[^>]*(?:class|id)=["'][^"']*(?:footer|copyright|site-footer)[^"']*["'][^>]*>[\s\S]*?<\/div>/gi,
+    "",
+  );
+  cleaned = cleaned.replaceAll(/<aside\b[^>]*>[\s\S]*?<\/aside>/gi, "");
+  return cleaned;
+}
+
+function cleanMarkdown(markdown: string): string {
+  return markdown
+    .replaceAll(/\n{3,}/g, "\n\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .join("\n")
+    .trim();
+}
+
+export function convertFetchedHtml(html: string, sourceUrl: string): string {
+  return cleanMarkdown(htmlToMarkdown(cleanHtml(html), sourceUrl));
+}

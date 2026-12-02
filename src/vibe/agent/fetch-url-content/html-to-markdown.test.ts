@@ -1,5 +1,6 @@
 import { expect, it } from "bun:test";
 
+import { convertHtmlInWorker } from "./html-conversion";
 import { htmlToMarkdown } from "./html-to-markdown";
 
 it("resolves scraper page images against the final fetched URL", () => {
@@ -32,4 +33,21 @@ it("never passes inline image payloads into the tool result", () => {
   expect(markdown).not.toContain("data:image/");
   expect(markdown).toContain("[image: Chart]");
   expect(markdown).toContain("![Photo](https://cdn.example.test/photo.png)");
+});
+
+it("converts fetched HTML off the request thread with the same cleanup", async () => {
+  const sourceUrl = "https://example.test/redirected/page";
+  const html = `<header>Site chrome</header><main><h1>Article</h1>
+    <p>Body</p><img src="../tile.png" alt="Tile"></main>`;
+
+  const [article, shortPage] = await Promise.all([
+    convertHtmlInWorker(html, sourceUrl),
+    convertHtmlInWorker("<p>Second page</p>", sourceUrl),
+  ]);
+
+  expect(article).toEqual({
+    ok: true,
+    data: "# Article\n\nBody\n\n![Tile](https://example.test/tile.png)",
+  });
+  expect(shortPage).toEqual({ ok: true, data: "Second page" });
 });

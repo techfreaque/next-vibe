@@ -27,7 +27,7 @@ import { agentEnv } from "../env";
 import { PROVIDER_SETUP_INSTRUCTIONS } from "../env-availability";
 import { selectFetchUrlContent } from "./content-preview";
 import type { FetchUrlContentGetResponseOutput } from "./definition";
-import { htmlToMarkdown } from "./html-to-markdown";
+import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
 import { fetchUrlRejection, PUBLIC_FETCH_URL_HINT } from "./public-url";
@@ -389,7 +389,7 @@ class FetchUrlService {
 
     const scrappeyResponse = scrappeyResult.data;
 
-    const markdownResult = this.convertHtmlToMarkdown(
+    const markdownResult = await convertHtmlInWorker(
       scrappeyResponse.solution.response,
       scrappeyResponse.solution.currentUrl,
     );
@@ -763,51 +763,6 @@ class FetchUrlService {
             : "proxy-body",
       };
     }
-  }
-
-  private convertHtmlToMarkdown(
-    html: string,
-    sourceUrl: string,
-  ): FetchResult<string> {
-    try {
-      const cleanedHtml = this.cleanHtml(html);
-      const markdown = htmlToMarkdown(cleanedHtml, sourceUrl);
-      return { ok: true, data: this.cleanMarkdown(markdown) };
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : "Unknown error";
-      return {
-        ok: false,
-        error: `Failed to convert HTML to Markdown: ${errorMessage}`,
-      };
-    }
-  }
-
-  private cleanHtml(html: string): string {
-    let cleaned = html;
-    cleaned = cleaned.replaceAll(/<!--[\s\S]*?-->/g, "");
-    cleaned = cleaned.replaceAll(/<nav\b[^>]*>[\s\S]*?<\/nav>/gi, "");
-    cleaned = cleaned.replaceAll(/<footer\b[^>]*>[\s\S]*?<\/footer>/gi, "");
-    cleaned = cleaned.replaceAll(/<header\b[^>]*>[\s\S]*?<\/header>/gi, "");
-    cleaned = cleaned.replaceAll(
-      /<div\b[^>]*(?:class|id)=["'][^"']*(?:nav|menu|navigation|sidebar|header-menu|top-menu)[^"']*["'][^>]*>[\s\S]*?<\/div>/gi,
-      "",
-    );
-    cleaned = cleaned.replaceAll(
-      /<div\b[^>]*(?:class|id)=["'][^"']*(?:footer|copyright|site-footer)[^"']*["'][^>]*>[\s\S]*?<\/div>/gi,
-      "",
-    );
-    cleaned = cleaned.replaceAll(/<aside\b[^>]*>[\s\S]*?<\/aside>/gi, "");
-    return cleaned;
-  }
-
-  private cleanMarkdown(markdown: string): string {
-    return markdown
-      .replaceAll(/\n{3,}/g, "\n\n")
-      .split("\n")
-      .map((line) => line.trim())
-      .join("\n")
-      .trim();
   }
 
   private validateUrl(url: string): FetchResult<void> {
