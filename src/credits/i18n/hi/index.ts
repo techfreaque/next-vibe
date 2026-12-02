@@ -102,7 +102,7 @@ export const translations: typeof enTranslations = {
       titleShort: "क्रेडिट एक्सपायर करें",
       description:
         "एक्सपायरी डेट निकल चुके सब्सक्रिप्शन क्रेडिट हटाता है। यह रोज़ अपने आप चलता है; मैन्युअल रन सिर्फ़ वही एक्सपायर करता है जो पहले से ड्यू है।",
-      tag: "expire",
+      tag: "एक्सपायर",
       container: {
         title: "क्रेडिट एक्सपायर करें",
         description:
@@ -623,7 +623,7 @@ export const translations: typeof enTranslations = {
       title: "क्रेडिट जोड़ें",
       titleShort: "क्रेडिट जोड़ें",
       description: "किसी यूज़र अकाउंट में क्रेडिट पैक जोड़ें (सिर्फ़ एडमिन)",
-      tag: "admin",
+      tag: "एडमिन",
       container: {
         title: "बोनस क्रेडिट दें",
         description: "प्राप्तकर्ता चुनें और उनके वॉलेट में देने की सही राशि डालें।",

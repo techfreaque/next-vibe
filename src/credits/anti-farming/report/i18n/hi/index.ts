@@ -1,7 +1,7 @@
 import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
-  tags: { antiFarming: "anti-farming", admin: "admin" },
+  tags: { antiFarming: "एंटी-फ़ार्मिंग", admin: "एडमिन" },
   get: {
     title: "फ़्री क्रेडिट फ़ार्मिंग रिपोर्ट",
     titleShort: "फ़ार्मिंग रिपोर्ट",

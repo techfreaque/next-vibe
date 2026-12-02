@@ -4,12 +4,12 @@ export const translations: typeof enTranslations = {
   category: "रेफ़रल",
 
   tags: {
-    referral: "referral",
-    codes: "codes",
-    earnings: "earnings",
-    get: "get",
-    create: "create",
-    list: "list",
+    referral: "रेफ़रल",
+    codes: "कोड",
+    earnings: "कमाई",
+    get: "देखें",
+    create: "बनाएँ",
+    list: "सूची",
   },
 
   get: {

@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
       month: "महीना",
     },
     chart: {
-      points: "{{value}} pp",
+      points: "{{value}} प्रतिशत अंक",
       vsValue: "बनाम {{value}}",
       comparedTo: "बनाम {{period}}",
       vsPrevious: "पिछली अवधि के मुकाबले",
@@ -77,9 +77,9 @@ export const translations: typeof enTranslations = {
   },
   category: "रेफ़रल",
   tags: {
-    referral: "referral",
-    admin: "admin",
-    analytics: "analytics",
+    referral: "रेफ़रल",
+    admin: "एडमिन",
+    analytics: "एनालिटिक्स",
   },
   get: {
     title: "रेफ़रल कोड रिपोर्ट",

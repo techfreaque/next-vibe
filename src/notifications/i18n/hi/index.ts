@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "नोटिफ़िकेशन",
   tags: {
-    notifications: "notifications",
-    list: "list",
-    unread: "unread",
-    read: "read",
+    notifications: "नोटिफ़िकेशन",
+    list: "सूची",
+    unread: "अनरीड",
+    read: "रीड",
   },
   enums: {
     type: {

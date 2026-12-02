@@ -111,12 +111,12 @@ export const translations: typeof enTranslations = {
       businessName: {
         label: "बिज़नेस का नाम",
         description: "व्यवसाय का नाम",
-        placeholder: "Acme Corporation",
+        placeholder: "उदाहरण कंपनी प्रा. लि.",
       },
       contactName: {
         label: "संपर्क का नाम",
         description: "संपर्क व्यक्ति का नाम",
-        placeholder: "John Doe",
+        placeholder: "राहुल शर्मा",
       },
       website: {
         label: "वेबसाइट",
@@ -131,7 +131,7 @@ export const translations: typeof enTranslations = {
       language: {
         label: "भाषा",
         description: "पसंदीदा भाषा कोड",
-        placeholder: "en",
+        placeholder: "hi",
       },
       status: {
         label: "स्थिति",

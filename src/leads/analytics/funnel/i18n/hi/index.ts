@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
   ...analyticsTranslations,
   ...leadAnalyticsTranslations,
   tags: {
-    leads: "leads",
-    analytics: "analytics",
+    leads: "लीड्स",
+    analytics: "एनालिटिक्स",
   },
   get: {
     title: "फ़नल",

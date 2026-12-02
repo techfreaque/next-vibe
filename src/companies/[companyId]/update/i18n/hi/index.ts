@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
     name: {
       label: "कंपनी का नाम",
       description: "कंपनी का कानूनी नाम",
-      placeholder: "Acme GmbH",
+      placeholder: "उदाहरण कंपनी प्रा. लि.",
     },
     type: {
       label: "कंपनी की किस्म",
@@ -66,12 +66,12 @@ export const translations: typeof enTranslations = {
     addressLine1: {
       label: "सड़क और मकान नंबर",
       description: "इनवॉइस और रिपोर्ट के लिए कंपनी का पता",
-      placeholder: "Main Street 12",
+      placeholder: "12 एमजी रोड",
     },
     addressLine2: {
       label: "पते की दूसरी पंक्ति",
       description: "मंज़िल, सूट या अतिरिक्त जानकारी",
-      placeholder: "Suite 4B",
+      placeholder: "मंज़िल 4B",
     },
     postalCode: {
       label: "पिन / पोस्टल कोड",

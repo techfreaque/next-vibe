@@ -3,8 +3,8 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "रेफ़रल",
   tags: {
-    referral: "referral",
-    links: "links",
+    referral: "रेफ़रल",
+    links: "लिंक",
   },
   get: {
     title: "मेरे ट्रैक्ड लिंक",
