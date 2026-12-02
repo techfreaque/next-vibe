@@ -103457,6 +103457,248 @@
     "credits": 0
   },
   {
+    "toolName": "credits-export",
+    "title": "Eksportuj historię kredytów (CSV)",
+    "titleShort": "Eksportuj CSV",
+    "description": "Pobierz historię kredytów jako plik CSV: każde obciążenie, zakup, przyznanie i zwrot z datą (UTC), typem, modelem lub funkcją, kwotą i saldem po operacji. Otworzysz go w Excelu, Arkuszach Google i każdym programie księgowym. Opcjonalnie zakres dni i filtr typu. Do 10 000 wierszy w pliku.",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "from": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Od (dzień UTC)",
+          "description": "Pierwszy dzień eksportu, RRRR-MM-DD. Puste oznacza wszystko.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "to": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Do (dzień UTC)",
+          "description": "Ostatni dzień eksportu, RRRR-MM-DD. Puste oznacza dziś.",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "checks": [{}]
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "typeFilter": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Typ",
+          "description": "Tylko operacje tego typu.",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "enum",
+                  "entries": {
+                    "FREE_GRANT": "enums.transactionType.freeGrant",
+                    "FREE_RESET": "enums.transactionType.freeReset",
+                    "PURCHASE": "enums.transactionType.purchase",
+                    "SUBSCRIPTION": "enums.transactionType.subscription",
+                    "USAGE": "enums.transactionType.usage",
+                    "EXPIRY": "enums.transactionType.expiry",
+                    "REFUND": "enums.transactionType.refund",
+                    "TRANSFER": "enums.transactionType.transfer",
+                    "OTHER_DEVICES": "enums.transactionType.otherDevices",
+                    "REFERRAL_EARNING": "enums.transactionType.referralEarning",
+                    "REFERRAL_PAYOUT": "enums.transactionType.referralPayout"
+                  }
+                },
+                "type": "enum",
+                "enum": {
+                  "FREE_GRANT": "enums.transactionType.freeGrant",
+                  "FREE_RESET": "enums.transactionType.freeReset",
+                  "PURCHASE": "enums.transactionType.purchase",
+                  "SUBSCRIPTION": "enums.transactionType.subscription",
+                  "USAGE": "enums.transactionType.usage",
+                  "EXPIRY": "enums.transactionType.expiry",
+                  "REFUND": "enums.transactionType.refund",
+                  "TRANSFER": "enums.transactionType.transfer",
+                  "OTHER_DEVICES": "enums.transactionType.otherDevices",
+                  "REFERRAL_EARNING": "enums.transactionType.referralEarning",
+                  "REFERRAL_PAYOUT": "enums.transactionType.referralPayout"
+                },
+                "options": [
+                  "enums.transactionType.freeGrant",
+                  "enums.transactionType.freeReset",
+                  "enums.transactionType.purchase",
+                  "enums.transactionType.subscription",
+                  "enums.transactionType.usage",
+                  "enums.transactionType.expiry",
+                  "enums.transactionType.refund",
+                  "enums.transactionType.transfer",
+                  "enums.transactionType.otherDevices",
+                  "enums.transactionType.referralEarning",
+                  "enums.transactionType.referralPayout"
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "targetUserId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID konta (admin)",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "guid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "targetLeadId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ID leada (admin)",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string",
+                  "format": "guid",
+                  "check": "string_format",
+                  "abort": false,
+                  "pattern": {}
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "fileName": {
+          "type": "text",
+          "label": "Nazwa pliku",
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "rowCount": {
+          "type": "text",
+          "label": "Wiersze",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": []
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "truncated": {
+          "type": "text",
+          "label": "Ucięte na limicie wierszy",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "csv": {
+          "type": "text",
+          "label": "CSV",
+          "hidden": true,
+          "schema": {
+            "def": {
+              "type": "string"
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "credits",
+    "tags": ["kredyty", "eksport"],
+    "aliases": ["credits-export"],
+    "credits": 0
+  },
+  {
     "toolName": "credits-public-cap",
     "title": "Pobierz publiczny dzienny limit",
     "titleShort": "Dzienny limit",
