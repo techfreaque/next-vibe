@@ -1,7 +1,7 @@
 /**
  * Burst alert: mail the ops inboxes when enforced subnet/ASN limit events
  * pile up (thresholds in ./config.ts). Rate limited by a `burst_alert` marker
- * row in anti_farming_events. Never fails the caller.
+ * row in anti_farming_events claimed under a shared PostgreSQL lock.
  */
 
 import "server-only";
@@ -64,11 +64,10 @@ export function shouldSendBurstAlert({
  */
 export async function maybeSendBurstAlert(
   logger: EndpointLogger,
-  now: Date = new Date(),
 ): Promise<boolean> {
   try {
     const windowStart = new Date(
-      now.getTime() - BURST_ALERT_WINDOW_MINUTES * 60_000,
+      Date.now() - BURST_ALERT_WINDOW_MINUTES * 60_000,
     );
     const rows = await db
       .select({
@@ -89,28 +88,41 @@ export async function maybeSendBurstAlert(
     if (eventsInWindow < BURST_ALERT_THRESHOLD) {
       return false;
     }
-    const claimed = await db.transaction(async (tx) => {
-      await tx.execute(
-        sql`SELECT pg_advisory_xact_lock(hashtextextended('anti-farming:burst-alert', 0))`,
-      );
-      const [last] = await tx
-        .select({ at: sql<Date>`max(${antiFarmingEvents.createdAt})` })
-        .from(antiFarmingEvents)
-        .where(eq(antiFarmingEvents.kind, "burst_alert"));
-      if (
-        !shouldSendBurstAlert({
-          eventsInWindow,
-          lastAlertAt: last?.at ? new Date(last.at) : null,
-          now,
-        })
-      ) {
-        return false;
-      }
-      await tx
-        .insert(antiFarmingEvents)
-        .values({ kind: "burst_alert", createdAt: now });
-      return true;
-    });
+    const claimed = await db.transaction(
+      async (tx) => {
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtextextended('anti-farming:burst-alert', 0))`,
+        );
+        // Take a fresh snapshot after acquiring the lock. Both HA nodes use
+        // the primary's clock for the same rolling cooldown.
+        const [clock] = await tx
+          .select({
+            lastAlertAt: sql`max(${antiFarmingEvents.createdAt})`.mapWith(
+              antiFarmingEvents.createdAt,
+            ),
+            now: sql`statement_timestamp() AT TIME ZONE 'UTC'`.mapWith(
+              antiFarmingEvents.createdAt,
+            ),
+          })
+          .from(antiFarmingEvents)
+          .where(eq(antiFarmingEvents.kind, "burst_alert"));
+        if (
+          !clock ||
+          !shouldSendBurstAlert({
+            eventsInWindow,
+            lastAlertAt: clock.lastAlertAt,
+            now: clock.now,
+          })
+        ) {
+          return false;
+        }
+        await tx
+          .insert(antiFarmingEvents)
+          .values({ kind: "burst_alert", createdAt: clock.now });
+        return true;
+      },
+      { isolationLevel: "read committed" },
+    );
     if (!claimed) {
       return false;
     }
