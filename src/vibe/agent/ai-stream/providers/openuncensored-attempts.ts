@@ -41,24 +41,35 @@ function outputSize(value: JSONValue | undefined): number {
 const requestSchema = z.object({
   messages: z.array(z.json()),
   tools: z.array(z.json()).optional(),
+  stream_options: z
+    .object({ include_usage: z.boolean().optional() })
+    .optional()
+    .catch(undefined),
   routing: z
     .object({ only: z.array(z.string()), allow_fallbacks: z.boolean() })
     .optional()
     .catch(undefined),
 });
 
-function requestInfo(body: RequestInit["body"]): {
-  estimatedInputTokens: number;
-  pinnedHost: string | undefined;
-} {
+function requestInfo(
+  body: RequestInit["body"],
+): Pick<
+  OpenUncensoredAttempt,
+  "estimatedInputTokens" | "pinnedHost" | "streamUsageRequested"
+> {
   const request =
     typeof body === "string"
       ? requestSchema.safeParse(decodeJson(body))
       : undefined;
   if (!request?.success) {
-    return { estimatedInputTokens: 1, pinnedHost: undefined };
+    return {
+      estimatedInputTokens: 1,
+      pinnedHost: undefined,
+      streamUsageRequested: null,
+    };
   }
-  const { messages, tools, routing } = request.data;
+  const { messages, tools, routing, stream_options: streamOptions } =
+    request.data;
   const bytes = messages.reduce<number>((sum, message) => {
     if (!isJsonRecord(message) || !Array.isArray(message.content)) {
       return sum + Buffer.byteLength(JSON.stringify(message));
@@ -90,6 +101,7 @@ function requestInfo(body: RequestInit["body"]): {
       routing?.allow_fallbacks === false && routing.only.length === 1
         ? routing.only[0]
         : undefined,
+    streamUsageRequested: streamOptions?.include_usage ?? false,
   };
 }
 
@@ -148,6 +160,7 @@ export interface OpenUncensoredAttempt {
   toolOutput: boolean;
   estimatedInputTokens: number;
   pinnedHost: string | undefined;
+  streamUsageRequested: boolean | null;
   endedBy: UsageProviderRequest["endedBy"];
   bodyKind?: "empty" | "non-sse" | "sse";
   sawSseDone?: boolean;
@@ -215,6 +228,7 @@ export class OpenUncensoredAttempts {
       servingHost: string | null;
       endedBy: OpenUncensoredAttempt["endedBy"];
       sawSseDone: boolean;
+      streamUsageRequested: boolean | null;
       usagePayloadCount: number;
       invalidDataEventCount: number;
       readErrorName: string | null;
@@ -233,6 +247,7 @@ export class OpenUncensoredAttempts {
               servingHost: identifier(attempt.headers.get("x-ou-provider")),
               endedBy: attempt.endedBy,
               sawSseDone: attempt.sawSseDone ?? false,
+              streamUsageRequested: attempt.streamUsageRequested,
               usagePayloadCount: attempt.usagePayloadCount,
               invalidDataEventCount: attempt.invalidDataEventCount,
               readErrorName: attempt.readErrorName ?? null,

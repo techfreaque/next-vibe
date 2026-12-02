@@ -1092,6 +1092,7 @@ describe("OpenUncensored chat model", () => {
             servingHost: "openuncensored",
             endedBy: "body",
             sawSseDone: true,
+            streamUsageRequested: true,
             usagePayloadCount: 0,
             invalidDataEventCount: 0,
             readErrorName: null,

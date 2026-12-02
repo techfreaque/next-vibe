@@ -597,6 +597,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
             ? { ...lookup.catalogFailure }
             : undefined,
         usageEstimated,
+        streamUsageRequested: attempt.streamUsageRequested,
         providerMarkedUsageEstimated: attempt.usageEstimated,
         usagePayloadCount: attempt.usagePayloadCount,
         invalidDataEventCount: attempt.invalidDataEventCount,
