@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
       unknown_error: "अनजान एरर",
       unknown_provider_error: "अनजान {{provider}} एरर",
       error_code: "एरर {{code}}",
-      unknown_code: "unknown",
+      unknown_code: "अज्ञात",
     },
   },
 };

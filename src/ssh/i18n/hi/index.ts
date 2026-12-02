@@ -825,7 +825,7 @@ export const translations: typeof enTranslations = {
           username: { title: "यूज़रनेम" },
           authType: { title: "ऑथ प्रकार" },
           isDefault: { title: "डिफ़ॉल्ट है" },
-          fingerprint: { title: "Fingerprint" },
+          fingerprint: { title: "फ़िंगरप्रिंट" },
           notes: { title: "नोट्स" },
           createdAt: { title: "बनाने का समय" },
         },
@@ -1022,7 +1022,7 @@ export const translations: typeof enTranslations = {
         response: {
           ok: { title: "सफल" },
           latencyMs: { title: "लेटेंसी (ms)" },
-          fingerprint: { title: "Fingerprint" },
+          fingerprint: { title: "फ़िंगरप्रिंट" },
           fingerprintChanged: { title: "फ़िंगरप्रिंट बदला" },
         },
         success: {

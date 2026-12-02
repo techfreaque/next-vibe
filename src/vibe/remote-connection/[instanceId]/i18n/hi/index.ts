@@ -22,8 +22,8 @@ export const translations: typeof enTranslations = {
       lastSynced: "आख़िरी सिंक एक्सचेंज",
       wsConnected: "जुड़ा हुआ तब से",
       refresh: "रिफ़्रेश",
-      transportReverseWs: "Reverse WS (टनल)",
-      transportDirectHttp: "Direct HTTP",
+      transportReverseWs: "रिवर्स WS (टनल)",
+      transportDirectHttp: "सीधा HTTP",
     },
     notConnected: {
       title: "जुड़ा नहीं है",
@@ -152,8 +152,8 @@ export const translations: typeof enTranslations = {
       description:
         "यह कनेक्शन कैसे बात करता है। reverse-ws: लगातार आउटबाउंड WS (सेव करते ही खुलता है)। direct-http: सीधी HTTP कॉल।",
       options: {
-        reverseWs: "Reverse WS",
-        directHttp: "Direct HTTP",
+        reverseWs: "रिवर्स WS",
+        directHttp: "सीधा HTTP",
       },
     },
     remoteTransportMode: {

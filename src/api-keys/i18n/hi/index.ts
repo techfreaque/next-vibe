@@ -11,8 +11,9 @@ export const translations: typeof enTranslations = {
     revokeConfirm: "इस की का इस्तेमाल करने वाले ऐप्स का एक्सेस तुरंत बंद हो जाएगा।",
     cancel: "रद्द करें",
     upgradeTitle: "API एक्सेस हर प्लान के साथ मिलता है, महीने के {{subPrice}} से शुरू",
-    upgradeBody: "कोई भी प्लान API कीज़ अनलॉक करता है। फ़्री और बोनस क्रेडिट नहीं करते।",
-    upgradeCta: "API अनलॉक करें",
+    upgradeBody:
+      "किसी भी प्लान से API कीज़ चालू हो जाती हैं। फ़्री और बोनस क्रेडिट से नहीं।",
+    upgradeCta: "API एक्सेस चालू करें",
     createInactiveHint: "की बनाने के लिए प्लान चुनें।",
     docsLink: "API डॉक्स पढ़ें",
     back: "वापस",
@@ -192,7 +193,7 @@ export const translations: typeof enTranslations = {
       "किसी key की मासिक खर्च सीमा क्रेडिट में तय करें या हटाएं। सीमा पर पहुंचने पर अगले महीने की 1 तारीख (UTC) तक कॉल पर HTTP 402 मिलता है।",
     tag: "API",
     form: {
-      id: "Key ID",
+      id: "की ID",
       idDescription: "जिस key पर सीमा लगानी है",
       monthlySpendLimit: "मासिक सीमा (क्रेडिट)",
       monthlySpendLimitDescription:

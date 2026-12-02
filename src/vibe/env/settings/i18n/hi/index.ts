@@ -190,7 +190,7 @@ export const translations: typeof enTranslations = {
     exit: "बाहर निकलें",
     loading: "सेटिंग लोड हो रही हैं...",
     moduleLabels: {
-      env: "Core",
+      env: "कोर",
       agent: "AI प्रोवाइडर",
       leadsCampaigns: "लीड कैंपेन",
       messenger: "Messenger / SMTP",

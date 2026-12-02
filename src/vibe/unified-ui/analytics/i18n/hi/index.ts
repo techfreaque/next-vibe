@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       month: "महीना",
     },
     chart: {
-      points: "{{value}} pp",
+      points: "{{value}} प्रतिशत अंक",
       vsValue: "बनाम {{value}}",
       comparedTo: "बनाम {{period}}",
       vsPrevious: "पिछली अवधि के मुकाबले",

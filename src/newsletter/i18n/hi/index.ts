@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       helpText: "आप इन्हें कभी भी बदल सकते हैं",
     },
     leadId: {
-      label: "Lead ID",
+      label: "लीड ID",
       description: "वैकल्पिक लीड पहचान",
       placeholder: "123e4567-e89b-12d3-a456-426614174000",
       helpText: "सिर्फ़ अंदरूनी इस्तेमाल के लिए",
@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
       message: "सफलता मैसेज",
       leadId: "लीड पहचान",
       subscriptionId: "सब्सक्रिप्शन ID",
-      userId: "User ID",
+      userId: "यूज़र ID",
       alreadySubscribed: "यह ईमेल पता पहले से हमारे न्यूज़लेटर में है",
     },
     errors: {
@@ -186,11 +186,11 @@ export const translations: typeof enTranslations = {
             description: "सब्सक्राइबर का नाम (वैकल्पिक)",
           },
           leadId: {
-            label: "Lead ID",
+            label: "लीड ID",
             description: "एनालिटिक्स के लिए लीड ट्रैकिंग पहचान",
           },
           userId: {
-            label: "User ID",
+            label: "यूज़र ID",
             description: "यूज़र अकाउंट की पहचान (वैकल्पिक)",
           },
         },

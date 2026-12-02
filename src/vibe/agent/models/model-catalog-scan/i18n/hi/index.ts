@@ -86,7 +86,7 @@ export const translations: typeof enTranslations = {
     failed: "फ़ेल",
     models: "मॉडल",
     perMillion: "प्रति 1M",
-    context: "ctx",
+    context: "कॉन्टेक्स्ट",
     nothing: "यहाँ कुछ नहीं है।",
   },
 

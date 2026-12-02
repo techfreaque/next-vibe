@@ -1996,7 +1996,7 @@ export const translations: typeof enTranslations = {
       placeholder: "आपकी कंपनी",
     },
     replyTo: {
-      label: "Reply-To",
+      label: "जवाब का पता",
       description: "जवाब का पता (सिर्फ़ ईमेल, वैकल्पिक)",
       placeholder: "support@example.com",
     },

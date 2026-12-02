@@ -221,8 +221,8 @@ export const translations: typeof enTranslations = {
     category: "सर्वर मैनेजमेंट",
 
     post: {
-      title: "Dev",
-      description: "Dev एंडपॉइंट",
+      title: "Dev सर्वर",
+      description: "Dev सर्वर एंडपॉइंट",
       form: {
         title: "Dev कॉन्फ़िगरेशन",
         description: "dev पैरामीटर कॉन्फ़िगर करें",

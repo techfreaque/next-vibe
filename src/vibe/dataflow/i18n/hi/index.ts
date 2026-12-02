@@ -48,8 +48,8 @@ export const translations: typeof enTranslations = {
   },
   tags: {
     vibeSense: "vibe-sense",
-    analytics: "analytics",
-    pipeline: "pipeline",
+    analytics: "एनालिटिक्स",
+    pipeline: "पाइपलाइन",
   },
 
   // Graph list
@@ -452,7 +452,7 @@ export const translations: typeof enTranslations = {
       params: {
         period: { label: "अवधि", description: "मूविंग एवरेज की अवधि" },
         stdDev: {
-          label: "Std Dev",
+          label: "स्टैंडर्ड डेविएशन",
           description: "स्टैंडर्ड डेविएशन गुणक",
         },
       },

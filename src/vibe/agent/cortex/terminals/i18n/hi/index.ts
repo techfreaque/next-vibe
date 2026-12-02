@@ -10,7 +10,7 @@ export const translations: typeof enTranslations = {
     openExec: "कमांड चलाएँ",
     terminalCount: "टर्मिनल",
     machineLabel: "मशीन",
-    cwdLabel: "cwd",
+    cwdLabel: "डायरेक्टरी",
     statusLabel: "स्टेटस",
     openedLabel: "खुला",
     openTerminal: "खोलें",

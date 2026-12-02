@@ -9,9 +9,9 @@ export const translations: typeof enTranslations = {
     },
   },
   post: {
-    title: "Dev",
+    title: "Dev सर्वर",
     titleShort: "Dev सर्वर",
-    description: "Dev endpoint",
+    description: "Dev सर्वर एंडपॉइंट",
     form: {
       title: "Dev कॉन्फ़िगरेशन",
       description: "dev पैरामीटर कॉन्फ़िगर करें",

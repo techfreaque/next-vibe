@@ -31,7 +31,7 @@ export const translations: typeof enTranslations = {
   noBanks: "कोई बैंक मेल नहीं खाता। दूसरा नाम, देश या लॉगिन किस्म आज़माएँ।",
   loading: "बैंक डायरेक्टरी लोड हो रही है…",
   unconfigured:
-    "सर्वर एडमिन से Enable Banking application ID और साइनिंग key कॉन्फ़िगर करवाएँ।",
+    "सर्वर एडमिन से Enable Banking एप्लिकेशन ID और साइनिंग key कॉन्फ़िगर करवाएँ।",
   directoryUnavailable: "बैंक डायरेक्टरी उपलब्ध नहीं। फिर लोड करके देखें।",
   retry: "फिर कोशिश करें",
 };

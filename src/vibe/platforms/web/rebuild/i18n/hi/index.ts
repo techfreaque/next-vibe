@@ -44,7 +44,7 @@ export const translations: typeof enTranslations = {
     },
     steps: {
       codegen: "कोड जनरेशन",
-      vibeCheck: "Vibe check",
+      vibeCheck: "Vibe चेक",
       nextBuild: "Next.js बिल्ड",
       migrate: "माइग्रेशन",
       seed: "सीडिंग",

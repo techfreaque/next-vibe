@@ -2,7 +2,7 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   category: "डेटाबेस कार्रवाइयाँ",
-  tag: "database",
+  tag: "डेटाबेस",
   post: {
     title: "डेटाबेस पिंग",
     titleShort: "DB पिंग",
@@ -96,8 +96,8 @@ export const translations: typeof enTranslations = {
     error: "एरर",
   },
   connectionType: {
-    primary: "Primary",
-    replica: "Replica",
-    cache: "Cache",
+    primary: "प्राइमरी",
+    replica: "रेप्लिका",
+    cache: "कैश",
   },
 };
