@@ -20,6 +20,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { db } from "next-vibe/database";
+import { databaseFailureDiagnostics } from "next-vibe/database/error-diagnostics";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { createEndpointEmitter } from "next-vibe/realtime/core/emitter";
@@ -268,11 +269,19 @@ export class ThreadByIdRepository {
         updatedAt: updatedThread.updatedAt,
       });
     } catch (error) {
-      logger.error("Error updating thread", parseError(error), { threadId });
+      logger.error("Error updating thread", {
+        ...databaseFailureDiagnostics(parseError(error)),
+        threadId,
+        targetFolder: data.folderId === null
+          ? "root"
+          : data.folderId === undefined
+            ? "unchanged"
+            : "subfolder",
+        targetRoot: data.rootFolderId,
+        relayed,
+      });
       return fail({
-        message: t("patch.errors.server.detail", {
-          error: parseError(error).message,
-        }),
+        message: t("patch.errors.server.title"),
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
