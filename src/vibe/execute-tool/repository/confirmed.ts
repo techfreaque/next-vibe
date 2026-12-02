@@ -23,7 +23,10 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 
 import type { ChatMessage, ToolCall } from "../../agent/chat/db";
 import type { CountryLanguage } from "../../core/i18n/core/config";
-import type { ErrorResponseType } from "../../core/route/response.schema";
+import {
+  type ErrorResponseType,
+  ErrorResponseTypes,
+} from "../../core/route/response.schema";
 import type { WidgetData } from "../../core/utils/json";
 import type { JwtPayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
@@ -180,6 +183,15 @@ export class ConfirmedExecution {
         hasResult: !!toolResult,
       });
     } else {
+      const inputValidation =
+        execResult.errorType.errorKey ===
+        ErrorResponseTypes.VALIDATION_ERROR.errorKey
+          ? await import("../../platforms/ai/tools-loader")
+              .then(({ modelTargetFieldEvidence }) =>
+                modelTargetFieldEvidence(execToolName, execInput, user),
+              )
+              .catch(() => undefined)
+          : undefined;
       logger.error("[ConfirmedExecution] Tool execution failed", {
         toolName: toolCall.toolName,
         targetToolName: execToolName,
@@ -187,6 +199,7 @@ export class ConfirmedExecution {
         errorCode: execResult.errorType.errorCode,
         causeKey: execResult.cause?.errorType.errorKey,
         argsUpdated: updatedArgs !== undefined,
+        refusalDetail: inputValidation ? { inputValidation } : undefined,
       });
       toolError = execResult;
     }
