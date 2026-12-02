@@ -263,6 +263,12 @@ const foreignErrorHistory = new Map<
   string,
   { occurrence: number; path: string | null; ageMs: number | null }
 >();
+const recentForeignSources = new Map<
+  string,
+  { seenAt: number; path: string | null }
+>();
+const FOREIGN_SOURCE_WINDOW_MS = 10_000;
+const FOREIGN_SOURCE_SAMPLE_LIMIT = 6;
 
 export function foreignPageEvidence(
   source: ErrorSourceResult,
@@ -275,6 +281,12 @@ export function foreignPageEvidence(
     pathChanged: boolean | null;
     previousOccurrenceAgeMs: number | null;
   };
+  nearbyForeignSources: string | null;
+  nearbyForeignSourceDetail: {
+    source: string;
+    ageMs: number;
+    samePath: boolean | null;
+  }[];
 } | null {
   if (!isForeignErrorSource(source.errorSource)) {
     return null;
@@ -289,6 +301,35 @@ export function foreignPageEvidence(
   const pageOccurrence = (previous?.occurrence ?? 0) + 1;
   const pageAgeMs =
     typeof performance === "undefined" ? null : Math.round(performance.now());
+  const label = source.injectedGlobal ?? source.errorSource;
+  const nearbyForeignSourceDetail: {
+    source: string;
+    ageMs: number;
+    samePath: boolean | null;
+  }[] = [];
+  if (pageAgeMs !== null) {
+    for (const [name, sample] of recentForeignSources) {
+      const ageMs = pageAgeMs - sample.seenAt;
+      if (ageMs > FOREIGN_SOURCE_WINDOW_MS) {
+        recentForeignSources.delete(name);
+      } else if (name !== label) {
+        nearbyForeignSourceDetail.push({
+          source: name,
+          ageMs,
+          samePath:
+            path !== null && sample.path !== null ? path === sample.path : null,
+        });
+      }
+    }
+    recentForeignSources.delete(label);
+    recentForeignSources.set(label, { seenAt: pageAgeMs, path });
+    if (recentForeignSources.size > FOREIGN_SOURCE_SAMPLE_LIMIT) {
+      const oldest = recentForeignSources.keys().next().value;
+      if (oldest !== undefined) {
+        recentForeignSources.delete(oldest);
+      }
+    }
+  }
   foreignErrorHistory.set(key, {
     occurrence: pageOccurrence,
     path,
@@ -304,12 +345,11 @@ export function foreignPageEvidence(
           ? pageAgeMs - previousAgeMs
           : null,
     },
+    nearbyForeignSources:
+      nearbyForeignSourceDetail.map(({ source: name }) => name).join(",") || null,
+    nearbyForeignSourceDetail,
   };
 }
-
-const recentForeignSources = new Map<string, number>();
-const FOREIGN_SOURCE_WINDOW_MS = 10_000;
-const FOREIGN_SOURCE_SAMPLE_LIMIT = 6;
 
 /** Metadata fields + tagged message prefix for an attributed error. */
 function sourceReport(
@@ -318,35 +358,12 @@ function sourceReport(
   source: ErrorSourceResult,
 ): { text: string; meta: Record<string, string | null> } {
   const tag = errorSourceTag(source);
-  const isForeign = isForeignErrorSource(source.errorSource);
-  let nearbyForeignSources: string | null = null;
-  if (isForeign) {
-    const now = performance.now();
-    const label = source.injectedGlobal ?? source.errorSource;
-    nearbyForeignSources =
-      [...recentForeignSources]
-        .filter(
-          ([name, seenAt]) =>
-            name !== label && now - seenAt <= FOREIGN_SOURCE_WINDOW_MS,
-        )
-        .map(([name]) => name)
-        .join(",") || null;
-    recentForeignSources.delete(label);
-    recentForeignSources.set(label, now);
-    if (recentForeignSources.size > FOREIGN_SOURCE_SAMPLE_LIMIT) {
-      const oldest = recentForeignSources.keys().next().value;
-      if (oldest !== undefined) {
-        recentForeignSources.delete(oldest);
-      }
-    }
-  }
   return {
     text: `${prefix}${tag ? ` ${tag}` : ""}: ${message}`,
     meta: {
       errorSource: source.errorSource,
       injectedGlobal: source.injectedGlobal,
       injectedBy: source.injectedBy,
-      ...(isForeign ? { nearbyForeignSources } : {}),
       extensionScheme: source.extensionScheme,
       extensionName: source.extensionName,
       ...(source.errorSource === "browser-extension"
@@ -1141,6 +1158,49 @@ function handleUnhandledRejection(
   });
 }
 
+/** CSP reports keywords as well as URLs. Resolve URLs without logging data payloads. */
+export function describeCspViolation(
+  event: Pick<
+    SecurityPolicyViolationEvent,
+    "blockedURI" | "sourceFile" | "lineNumber" | "columnNumber" | "disposition"
+  >,
+): {
+  blocked: string | null;
+  file: string | null;
+  line: number;
+  column: number;
+  policyDisposition: SecurityPolicyViolationEvent["disposition"];
+  blockedApplicationBundle: boolean;
+  sourceApplicationBundle: boolean;
+} {
+  const keyword = [
+    "inline",
+    "eval",
+    "wasm-eval",
+    "trusted-types-policy",
+    "trusted-types-sink",
+  ].find((value) => value === event.blockedURI);
+  const scheme = keyword
+    ? null
+    : (/^[a-z][a-z0-9+.-]*:/i.exec(event.blockedURI)?.[0].toLowerCase() ??
+      resourceScheme(event.blockedURI));
+  const blocked =
+    keyword ??
+    (scheme === "http:" || scheme === "https:"
+      ? describeUrl(event.blockedURI)
+      : scheme);
+  const file = describeUrl(event.sourceFile);
+  return {
+    blocked,
+    file,
+    line: event.lineNumber,
+    column: event.columnNumber,
+    policyDisposition: event.disposition,
+    blockedApplicationBundle: isApplicationBundlePath(blocked),
+    sourceApplicationBundle: isApplicationBundlePath(file),
+  };
+}
+
 function handleCspViolation(
   logger: EndpointLogger,
   event: SecurityPolicyViolationEvent,
@@ -1148,9 +1208,8 @@ function handleCspViolation(
   logger.warn(`CSP blocked ${event.effectiveDirective}`, {
     source: "securitypolicyviolation",
     directive: event.effectiveDirective,
-    blocked: describeUrl(event.blockedURI) ?? event.blockedURI,
-    file: describeUrl(event.sourceFile),
-    line: event.lineNumber,
+    ...describeCspViolation(event),
+    browserTransportDetail: navigationTimingEvidence(),
   });
 }
 

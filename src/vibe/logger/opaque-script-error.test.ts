@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 // oxlint-disable-next-line vibe-boundary/vibe-internal-boundary -- Verify the actual Next.js script CORS policy.
 import nextConfig from "../../../next.config";
 import {
+  describeCspViolation,
   foreignPageEvidence,
   inferOpaqueCrossOriginHint,
 } from "./global-error-listeners";
@@ -88,6 +89,34 @@ describe("inferOpaqueCrossOriginHint", () => {
   });
 });
 
+describe("describeCspViolation", () => {
+  const event = {
+    sourceFile: "",
+    lineNumber: 1,
+    columnNumber: 10,
+    disposition: "report" as const,
+  };
+
+  it("keeps the directive disposition and reports keywords without resolving a URL", () => {
+    expect(describeCspViolation({ ...event, blockedURI: "inline" })).toMatchObject({
+      blocked: "inline",
+      column: 10,
+      policyDisposition: "report",
+      blockedApplicationBundle: false,
+    });
+  });
+
+  it("redacts the payload in a blocked data URL", () => {
+    const evidence = describeCspViolation({
+      ...event,
+      blockedURI: "data:text/html,private-payload",
+      disposition: "enforce",
+    });
+    expect(evidence).toMatchObject({ blocked: "data:", policyDisposition: "enforce" });
+    expect(JSON.stringify(evidence)).not.toContain("private-payload");
+  });
+});
+
 describe("next.config.ts script CORS configuration", () => {
   it("enables anonymous crossorigin on emitted scripts and CORS headers on static chunks", async () => {
     expect(nextConfig.crossOrigin).toBe("anonymous");
@@ -155,5 +184,39 @@ describe("foreignPageEvidence", () => {
         "/fixture",
       ),
     ).toBeNull();
+  });
+
+  it("correlates an opaque error with a recent injected error without logging paths", () => {
+    const opaque = {
+      ...injected,
+      errorSource: "opaque-cross-origin" as const,
+      injectedGlobal: null,
+    };
+    foreignPageEvidence(
+      { ...injected, injectedGlobal: "ethereum" },
+      null,
+      "/fixture-private-route",
+    );
+    const samePath = foreignPageEvidence(
+      opaque,
+      "ios-brave-webkit",
+      "/fixture-private-route",
+    );
+    expect(samePath?.nearbyForeignSourceDetail).toContainEqual({
+      source: "ethereum",
+      ageMs: expect.any(Number),
+      samePath: true,
+    });
+    const differentPath = foreignPageEvidence(
+      opaque,
+      "ios-brave-webkit",
+      "/fixture-another-route",
+    );
+    expect(differentPath?.nearbyForeignSourceDetail).toContainEqual({
+      source: "ethereum",
+      ageMs: expect.any(Number),
+      samePath: false,
+    });
+    expect(JSON.stringify({ samePath, differentPath })).not.toContain("fixture-");
   });
 });
