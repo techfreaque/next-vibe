@@ -65,6 +65,8 @@ export const translations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Fetch Error: {{message}}",
       },
+      scraperUnavailable:
+        "The service could not fetch this page. Try again later or use another source.",
       target: {
         badRequest:
           "The site rejected the request (HTTP 400). Check the link and its parameters.",

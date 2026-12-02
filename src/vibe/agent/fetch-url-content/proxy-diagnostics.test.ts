@@ -589,6 +589,74 @@ describe("Scrappey proxy failures", () => {
     },
   );
 
+  it("shows a scraper outage after both modes fail and keeps the proxy details in the log", async () => {
+    const apiKey = agentEnv.SCRAPPEY_API_KEY;
+    agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const fetchUrl = service.fetchUrl.bind(service);
+    let attempts = 0;
+    const fixture = proxyResponse(() => {
+      attempts++;
+      return Response.json(
+        {
+          data: "error",
+          error: attempts === 1 ? "CODE-0059" : "CODE-0031",
+          solution: {
+            verified: false,
+            ...(attempts === 1 ? { statusCode: 407 } : {}),
+          },
+        },
+        { status: 500 },
+      );
+    });
+    const scrape = spyOn(service, "fetchUrl").mockImplementation((url) =>
+      fetchUrl(url, fixture),
+    );
+    const logger = createEndpointLogger(false, "en-US");
+    const reportError = spyOn(logger, "error").mockImplementation(
+      () => undefined,
+    );
+    const { t } = scopedTranslation.scopedT("en-US");
+    try {
+      const result = await FetchUrlContentRepository.fetchUrl(
+        `https://example.test/${crypto.randomUUID()}`,
+        undefined,
+        logger,
+        t,
+        rootlessToolExecutionContext(),
+      );
+      expect(result).toMatchObject({
+        success: false,
+        errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        message:
+          "The service could not fetch this page. Try again later or use another source.",
+      });
+      expect(attempts).toBe(2);
+      expect(reportError).toHaveBeenCalledWith(
+        "Fetch URL error",
+        expect.objectContaining({
+          failureStage: "proxy-status",
+          upstreamStatus: 500,
+          phases: [
+            expect.objectContaining({
+              mode: "browser",
+              proxyErrorCode: "CODE-0059",
+              targetStatusCode: 407,
+            }),
+            expect.objectContaining({
+              mode: "request",
+              proxyErrorCode: "CODE-0031",
+            }),
+          ],
+        }),
+      );
+    } finally {
+      reportError.mockRestore();
+      scrape.mockRestore();
+      agentEnv.SCRAPPEY_API_KEY = apiKey;
+    }
+  });
+
   it("correlates a scraper header timeout and a later recovery by path", async () => {
     const apiKey = agentEnv.SCRAPPEY_API_KEY;
     agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";

@@ -68,6 +68,8 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Error de captura: {{message}}",
       },
+      scraperUnavailable:
+        "El servicio de consulta no pudo cargar esta página. Inténtalo más tarde o usa otra fuente.",
       target: {
         badRequest:
           "El sitio rechazó la solicitud (HTTP 400). Comprueba el enlace y sus parámetros.",

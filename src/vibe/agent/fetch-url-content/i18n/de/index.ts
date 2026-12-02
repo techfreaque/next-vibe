@@ -65,6 +65,8 @@ export const translations: typeof enTranslations = {
         description: "Beim Abrufen der URL ist ein Fehler aufgetreten",
         detail: "Abruffehler: {{message}}",
       },
+      scraperUnavailable:
+        "Der Dienst konnte die Seite nicht laden. Versuch es später erneut oder nutze eine andere Quelle.",
       target: {
         badRequest:
           "Die Website hat die Anfrage abgelehnt (HTTP 400). Prüfe den Link und seine Parameter.",

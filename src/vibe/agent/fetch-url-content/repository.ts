@@ -944,6 +944,13 @@ export class FetchUrlContentRepository {
         });
       }
 
+      if (result.failureStage && result.failureStage !== "target-status") {
+        return fail({
+          message: t("get.errors.scraperUnavailable"),
+          errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
+        });
+      }
+
       let message = t("get.errors.internal.detail", { message: result.error });
       if (
         result.failureStage === "target-status" &&

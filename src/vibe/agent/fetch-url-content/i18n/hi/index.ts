@@ -66,6 +66,8 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "फ़ेच एरर: {{message}}",
       },
+      scraperUnavailable:
+        "यह पेज लोड नहीं हो सका। बाद में फिर कोशिश करें या किसी दूसरे स्रोत का इस्तेमाल करें।",
       target: {
         badRequest:
           "साइट ने अनुरोध अस्वीकार कर दिया (HTTP 400)। लिंक और उसके पैरामीटर जाँचें।",

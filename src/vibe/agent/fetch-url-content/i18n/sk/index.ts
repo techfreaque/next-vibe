@@ -66,6 +66,8 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Chyba pri načítaní: {{message}}",
       },
+      scraperUnavailable:
+        "Službe sa nepodarilo načítať túto stránku. Skúste to neskôr alebo použite iný zdroj.",
       target: {
         badRequest:
           "Web odmietol požiadavku (HTTP 400). Skontrolujte odkaz a jeho parametre.",

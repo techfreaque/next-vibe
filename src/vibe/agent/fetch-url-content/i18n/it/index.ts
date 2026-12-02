@@ -70,6 +70,8 @@ export const translations: typeof enTranslations = {
         // detail placeholder lives here instead of leaking into those labels.
         detail: "Errore di arresto: {{message}}",
       },
+      scraperUnavailable:
+        "Il servizio non è riuscito a caricare la pagina. Riprova più tardi o usa un’altra fonte.",
       target: {
         badRequest:
           "Il sito ha rifiutato la richiesta (HTTP 400). Controlla il link e i suoi parametri.",

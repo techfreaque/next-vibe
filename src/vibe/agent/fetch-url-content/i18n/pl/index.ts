@@ -65,6 +65,8 @@ export const translations: typeof enTranslations = {
         description: "Wystąpił błąd podczas pobierania adresu URL",
         detail: "Błąd pobierania: {{message}}",
       },
+      scraperUnavailable:
+        "Nie udało się pobrać strony. Spróbuj później lub skorzystaj z innego źródła.",
       target: {
         badRequest:
           "Witryna odrzuciła żądanie (HTTP 400). Sprawdź link i jego parametry.",

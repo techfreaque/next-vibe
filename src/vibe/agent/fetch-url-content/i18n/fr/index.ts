@@ -67,6 +67,8 @@ export const translations: typeof enTranslations = {
           "Une erreur s'est produite lors de la récupération de l'URL",
         detail: "Erreur de récupération : {{message}}",
       },
+      scraperUnavailable:
+        "Le service n’a pas pu charger cette page. Réessayez plus tard ou utilisez une autre source.",
       target: {
         badRequest:
           "Le site a rejeté la requête (HTTP 400). Vérifiez le lien et ses paramètres.",
