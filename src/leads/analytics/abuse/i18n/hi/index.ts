@@ -8,8 +8,8 @@ export const translations: typeof enTranslations = {
   ...analyticsTranslations,
   ...leadAnalyticsTranslations,
   tags: {
-    leads: "leads",
-    analytics: "analytics",
+    leads: "लीड्स",
+    analytics: "एनालिटिक्स",
   },
   get: {
     title: "दुरुपयोग के संकेत",
@@ -98,7 +98,7 @@ export const translations: typeof enTranslations = {
     clustersSubtitle:
       "प्रति घंटे लीड के हिसाब से क्रमबद्ध। तेज़ = {{rate}}+ लीड/घंटा। लीड देखने के लिए पंक्ति पर क्लिक करें।",
     prefix: "नेटवर्क",
-    userAgent: "User agent",
+    userAgent: "यूज़र एजेंट",
     prefixes: "अलग-अलग नेटवर्क",
     agents: "अलग-अलग एजेंट",
     noClusters: "इस अवधि में कोई क्लस्टर {{count}} लीड तक नहीं पहुँचा।",

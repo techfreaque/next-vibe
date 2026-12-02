@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
   attribution: {
     title: "ये कहाँ से आए",
     firstChannel: "पहला चैनल",
-    utm: "UTM source / medium / campaign",
+    utm: "UTM सोर्स / मीडियम / कैंपेन",
     refCode: "रेफ़रल कोड",
     referrerHost: "रेफ़र करने वाला",
     landingPath: "लैंडिंग पेज",

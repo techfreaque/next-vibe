@@ -210,7 +210,7 @@ export const translations: typeof enTranslations = {
       title: "यूज़र लॉगआउट",
       description: "मौजूदा यूज़र को लॉग आउट करता है और उसका सेशन अमान्य कर देता है",
       category: "यूज़र मैनेजमेंट",
-      tag: "logout",
+      tag: "लॉग आउट",
       logoutButton: "लॉग आउट",
       loggingOut: "लॉग आउट हो रहा है...",
       response: {
@@ -693,9 +693,9 @@ export const translations: typeof enTranslations = {
       category: "यूज़र प्रोफ़ाइल",
       tag: "यूज़र प्रोफ़ाइल",
       tags: {
-        profile: "profile",
-        user: "user",
-        account: "account",
+        profile: "प्रोफ़ाइल",
+        user: "यूज़र",
+        account: "अकाउंट",
       },
 
       widget: {
@@ -741,7 +741,7 @@ export const translations: typeof enTranslations = {
           confirmTitle: "अपना अकाउंट हमेशा के लिए हटाएँ",
           confirmDescription:
             "इससे आपका अकाउंट और जुड़ा सारा डेटा हमेशा के लिए हट जाता है। कोई रिकवरी नहीं। कोई अनडू नहीं।",
-          confirmLabel: 'Type "DELETE" to confirm',
+          confirmLabel: 'पुष्टि के लिए "DELETE" लिखें',
           confirmPlaceholder: "DELETE",
           confirmButton: "मेरा अकाउंट हमेशा के लिए हटाएँ",
           cancelButton: "रद्द करें",
@@ -763,7 +763,7 @@ export const translations: typeof enTranslations = {
       avatar: {
         category: "यूज़र प्रोफ़ाइल",
 
-        tag: "avatar",
+        tag: "अवतार",
         errors: {
           user_not_found: "यूज़र नहीं मिला",
           failed_to_upload_avatar: "अवतार अपलोड नहीं हो सका",
@@ -936,7 +936,7 @@ export const translations: typeof enTranslations = {
 
         title: "पासवर्ड बदलें",
         description: "अपना अकाउंट पासवर्ड सुरक्षित रूप से अपडेट करें",
-        tag: "password-change",
+        tag: "पासवर्ड बदलें",
         debug: {
           updatingPassword: "पासवर्ड अपडेट हो रहा है",
           errorUpdatingPassword: "पासवर्ड अपडेट करने में एरर",
@@ -1074,7 +1074,7 @@ export const translations: typeof enTranslations = {
       },
       addresses: {
         category: "यूज़र पते",
-        tag: "addresses",
+        tag: "पते",
 
         list: {
           title: "मेरे पते",
@@ -1435,7 +1435,7 @@ export const translations: typeof enTranslations = {
 
         title: "लॉगिन विकल्प",
         description: "लॉगिन कॉन्फ़िगरेशन विकल्प",
-        tag: "login-options",
+        tag: "लॉगिन विकल्प",
         container: {
           title: "लॉगिन कॉन्फ़िगरेशन",
           description: "लॉगिन सेटिंग्स और विकल्प सेट करें",
@@ -2434,10 +2434,10 @@ export const translations: typeof enTranslations = {
         acceptTerms: {
           label: "नियम और शर्तें स्वीकार करें",
           description: "हमारे नियम और शर्तें आपकी आज़ादी और प्राइवेसी का सम्मान करते हैं।",
-          termsLink: "terms",
+          termsLink: "शर्तें",
           conditionsLink: "प्राइवेसी पॉलिसी",
           descriptionPrefix: "हमारी",
-          descriptionAnd: "and",
+          descriptionAnd: "और",
           descriptionSuffix: "आपकी आज़ादी का सम्मान करते हैं।",
           validation: {
             required: "आगे बढ़ने के लिए आपको नियम और शर्तें स्वीकार करनी होंगी",

@@ -29,9 +29,9 @@ export const translations: typeof enTranslations = {
     },
     fields: {
       type: "सोर्स टाइप",
-      source: "UTM source",
-      medium: "UTM medium",
-      campaign: "UTM campaign",
+      source: "UTM सोर्स",
+      medium: "UTM मीडियम",
+      campaign: "UTM कैंपेन",
       referrerHost: "रेफ़रर डोमेन",
       refCode: "रेफ़रल कोड",
       currency: "रेवेन्यू करेंसी",
@@ -50,9 +50,9 @@ export const translations: typeof enTranslations = {
   category: "ग्रोथ",
   tags: {
     vibeSense: "vibe-sense",
-    growth: "growth",
-    campaigns: "campaigns",
-    spend: "spend",
+    growth: "ग्रोथ",
+    campaigns: "कैंपेन",
+    spend: "खर्च",
   },
   enums: {
     currency: { eur: "EUR", usd: "USD", pln: "PLN" },
@@ -159,7 +159,7 @@ export const translations: typeof enTranslations = {
         term: {
           label: "टर्म (utm_term)",
           description: "वैकल्पिक। पेड कीवर्ड",
-          placeholder: "uncensored ai",
+          placeholder: "अनसेंसर्ड AI",
         },
         destinationPath: {
           label: "लैंडिंग पाथ",

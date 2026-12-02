@@ -18,7 +18,7 @@ export const translations: typeof enTranslations = {
       },
       journeyInfo: {
         uncensoredConvert: {
-          name: "Uncensored Convert",
+          name: "अनसेंसर्ड कन्वर्ट",
           description: "unbottled.ai की अपनी खोज साझा करता एक उत्साही यूज़र",
           longDescription:
             "एफ़िलिएट पारदर्शिता के साथ असली खोज साझा करता उत्साही पर्सोना",

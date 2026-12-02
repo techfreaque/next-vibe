@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
         placeholder: "प्राथमिकता चुनें",
       },
       leadId: {
-        label: "Lead ID",
+        label: "लीड ID",
         description: "अंदरूनी लीड ट्रैकिंग ID (अपने आप भरता है)",
         placeholder: "lead_123",
       },
@@ -338,7 +338,7 @@ export const translations: typeof enTranslations = {
       message_label: "मैसेज",
       submittedAt: "भेजने का समय",
       leadInfo: "लीड की जानकारी",
-      leadId: "Lead ID",
+      leadId: "लीड ID",
       status: "स्टेटस",
       actionRequired: "कार्रवाई ज़रूरी",
       actionInfo: "इस पूछताछ को देखें और जितनी जल्दी हो सके जवाब दें।",
@@ -392,12 +392,12 @@ export const translations: typeof enTranslations = {
           description: "यह ईमेल कंपनी (एडमिन) के लिए है या भेजने वाले (कन्फ़र्मेशन) के लिए",
         },
         userId: {
-          label: "User ID",
-          description: "ट्रैकिंग के लिए User ID (वैकल्पिक)",
+          label: "यूज़र ID",
+          description: "ट्रैकिंग के लिए यूज़र ID (वैकल्पिक)",
         },
         leadId: {
-          label: "Lead ID",
-          description: "CRM ट्रैकिंग के लिए Lead ID (वैकल्पिक)",
+          label: "लीड ID",
+          description: "CRM ट्रैकिंग के लिए लीड ID (वैकल्पिक)",
         },
       },
     },
@@ -428,10 +428,10 @@ export const translations: typeof enTranslations = {
           label: "कंपनी का नाम",
         },
         userId: {
-          label: "User ID",
+          label: "यूज़र ID",
         },
         leadId: {
-          label: "Lead ID",
+          label: "लीड ID",
         },
       },
     },

@@ -4,9 +4,9 @@ export const translations: typeof enTranslations = {
   category: "आउटरीच",
   tags: {
     outreach: "आउटरीच",
-    crm: "crm",
+    crm: "CRM",
     deals: "डील्स",
-    import: "import",
+    import: "इम्पोर्ट",
   },
   enums: {
     currency: { eur: "EUR", usd: "USD", pln: "PLN" },
@@ -92,7 +92,7 @@ export const translations: typeof enTranslations = {
         refresh: "रीफ़्रेश करें",
         addContact: "संपर्क दर्ज करें",
         addDeal: "डील जोड़ें",
-        import: "Import log",
+        import: "लॉग इम्पोर्ट करें",
         loading: "आउटरीच लोड हो रहा है…",
         allStatuses: "सभी",
         clearFilters: "फ़िल्टर साफ़ करें",
@@ -447,7 +447,7 @@ export const translations: typeof enTranslations = {
     dealNotFound: "ID {{id}} वाली कोई डील नहीं है",
     dealNeedsContact: "नई डील के लिए संपर्क का ईमेल चाहिए",
     dealNeedsFields: "नई डील के लिए डिलीवरेबल और राशि चाहिए",
-    importEmpty: "Pass log content or at least one server file",
+    importEmpty: "लॉग कंटेंट या कम से कम एक सर्वर फ़ाइल दें",
   },
   success: {
     title: "हो गया",

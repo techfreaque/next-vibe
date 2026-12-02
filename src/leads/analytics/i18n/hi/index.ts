@@ -63,9 +63,9 @@ export const translations: typeof enTranslations = {
       description: "ब्रेकडाउन टेबल का आयाम",
       channelType: "चैनल टाइप",
       channel: "चैनल",
-      source: "UTM source",
-      medium: "UTM medium",
-      campaign: "UTM campaign",
+      source: "UTM सोर्स",
+      medium: "UTM मीडियम",
+      campaign: "UTM कैंपेन",
       referrerHost: "रेफ़र करने वाला",
       landingPath: "लैंडिंग पेज",
       refCode: "रेफ़ कोड",
@@ -91,15 +91,15 @@ export const translations: typeof enTranslations = {
         description: "पहले टच का चैनल, जैसे direct या ref:CODE",
       },
       source: {
-        label: "UTM source",
+        label: "UTM सोर्स",
         description: "पहले टच का utm_source, जैसे google",
       },
       medium: {
-        label: "UTM medium",
+        label: "UTM मीडियम",
         description: "पहले टच का utm_medium, जैसे cpc",
       },
       campaign: {
-        label: "UTM campaign",
+        label: "UTM कैंपेन",
         description: "पहले टच का utm_campaign",
       },
       referrerHost: {

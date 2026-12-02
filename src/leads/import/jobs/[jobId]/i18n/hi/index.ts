@@ -502,7 +502,7 @@ export const translations: typeof enTranslations = {
       loadingJobStatus: "जॉब की स्थिति लोड हो रही है…",
       totalRows: "कुल पंक्तियाँ",
       processed: "प्रोसेस हुआ",
-      imported: "Imported",
+      imported: "इम्पोर्ट हुआ",
       failed: "फ़ेल",
       duplicates: "डुप्लिकेट",
       progress: "प्रगति",

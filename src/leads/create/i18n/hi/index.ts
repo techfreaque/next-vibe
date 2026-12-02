@@ -180,7 +180,7 @@ export const translations: typeof enTranslations = {
       preview: "स्वागत है। शुरू करने का तरीक़ा यह रहा।",
       greeting:
         "{{companyName}} में स्वागत है, {{businessName}}! आपका साथ अच्छा लगा।",
-      defaultName: "there",
+      defaultName: "दोस्त",
       introduction:
         "दिलचस्पी के लिए शुक्रिया। आपका ब्योरा हम तक पहुँचा, और उसे कोई असली इंसान पढ़ता है।",
       nextSteps: {

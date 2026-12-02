@@ -12,7 +12,7 @@ export const translations: typeof enTranslations = {
     create: "बनाएँ",
     search: "खोजें",
     export: "एक्सपोर्ट",
-    import: "Import",
+    import: "इम्पोर्ट",
     csv: "CSV",
     jobs: "जॉब्स",
     list: "लिस्ट",
@@ -1707,9 +1707,9 @@ export const translations: typeof enTranslations = {
     },
     widget: {
       exportLeads: "लीड्स एक्सपोर्ट करें",
-      import: "Import",
+      import: "इम्पोर्ट",
       viewList: "सूची देखें",
-      importLeadsTitle: "Import Leads",
+      importLeadsTitle: "लीड्स इम्पोर्ट करें",
       viewLeadsListTitle: "लीड्स की लिस्ट देखें",
       copyCsvTitle: "CSV कंटेंट क्लिपबोर्ड पर कॉपी करें",
       generatingExport: "एक्सपोर्ट बन रहा है…",
@@ -1725,7 +1725,7 @@ export const translations: typeof enTranslations = {
       exportedAt: "एक्सपोर्ट का समय:",
       nextSteps: "अगले कदम:",
       viewLeads: "लीड देखें",
-      importLeads: "Import Leads",
+      importLeads: "लीड्स इम्पोर्ट करें",
       configureExport: "एक्सपोर्ट सेट करें",
       configureExportHint:
         "नीचे फ़ॉर्मैट और फ़िल्टर चुनें, फिर फ़ाइल बनाने के लिए एक्सपोर्ट पर क्लिक करें",
@@ -1799,7 +1799,7 @@ export const translations: typeof enTranslations = {
   },
   import: {
     tags: {
-      import: "Import",
+      import: "इम्पोर्ट",
       leads: "लीड",
       csv: "CSV",
     },
@@ -1925,8 +1925,8 @@ export const translations: typeof enTranslations = {
       widget: {
         headerTitle: "CSV से लीड्स इम्पोर्ट करें",
         exportTemplateButton: "टेम्पलेट एक्सपोर्ट करें",
-        importGuideTitle: "Import Guide",
-        importGuideSubtitle: "Upload a CSV file with the following columns:",
+        importGuideTitle: "इम्पोर्ट गाइड",
+        importGuideSubtitle: "इन कॉलम के साथ CSV फ़ाइल अपलोड करें:",
         importGuideNote:
           "सिर्फ़ {{email}} ज़रूरी है। बाकी सारे कॉलम वैकल्पिक हैं और नीचे सेट किए डिफ़ॉल्ट से भर जाएँगे।",
         fileRequirementsTitle: "फ़ाइल की ज़रूरतें",
@@ -1955,7 +1955,7 @@ export const translations: typeof enTranslations = {
         summaryUpdated: "अपडेट किया गया",
         summarySkipped: "छोड़ा गया",
         successRateLabel: "सफलता दर",
-        importErrorsTitle: "{{count}} Import Errors",
+        importErrorsTitle: "{{count}} इम्पोर्ट एरर",
         errorRowLabel: "पंक्ति {{row}}",
         findLeadButton: "लीड खोजें",
       },
@@ -2542,7 +2542,7 @@ export const translations: typeof enTranslations = {
             loadingJobStatus: "जॉब की स्थिति लोड हो रही है…",
             totalRows: "कुल पंक्तियाँ",
             processed: "प्रोसेस हुआ",
-            imported: "Imported",
+            imported: "इम्पोर्ट हुआ",
             failed: "फ़ेल",
             duplicates: "डुप्लिकेट",
             progress: "प्रगति",
@@ -2587,7 +2587,7 @@ export const translations: typeof enTranslations = {
     status: {
       category: "डेटा इम्पोर्ट",
       tags: {
-        import: "Import",
+        import: "इम्पोर्ट",
         jobs: "जॉब्स",
         list: "लिस्ट",
       },
@@ -4106,7 +4106,7 @@ export const translations: typeof enTranslations = {
       graphs: "ग्राफ़",
       search: "खोजें",
       export: "एक्सपोर्ट",
-      import: "Import",
+      import: "इम्पोर्ट",
       batch: "बैच",
       refresh: "रीफ़्रेश करें",
       view: "देखें",
@@ -4117,7 +4117,7 @@ export const translations: typeof enTranslations = {
       clearStatusFilter: "स्टेटस फ़िल्टर हटाएँ",
       clearSourceFilter: "सोर्स फ़िल्टर हटाएँ",
       addLead: "लीड जोड़ें",
-      importCsv: "Import CSV",
+      importCsv: "CSV इम्पोर्ट करें",
       pagination: "पेज {{page}} / {{totalPages}} · {{total}} लीड्स",
       tabAll: "सभी",
       tabNew: "नया",
@@ -4607,7 +4607,7 @@ export const translations: typeof enTranslations = {
       viewAllLeads: "सभी लीड देखें",
       searchLeads: "लीड्स खोजें",
       export: "एक्सपोर्ट",
-      import: "Import",
+      import: "इम्पोर्ट",
       batchUpdate: "बैच अपडेट",
       totalLeads: "कुल लीड्स",
       activeLeads: "सक्रिय लीड",
@@ -4955,7 +4955,7 @@ export const translations: typeof enTranslations = {
       },
     },
     pixel: {
-      category: "API Endpoint",
+      category: "API एंडपॉइंट",
       tags: {
         pixel: "पिक्सेल",
       },

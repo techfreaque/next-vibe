@@ -438,9 +438,9 @@ export const translations: typeof enTranslations = {
   category: "यूज़र प्रोफ़ाइल",
   tag: "यूज़र प्रोफ़ाइल",
   tags: {
-    profile: "profile",
-    user: "user",
-    account: "account",
+    profile: "प्रोफ़ाइल",
+    user: "यूज़र",
+    account: "अकाउंट",
   },
 
   widget: {
@@ -593,7 +593,7 @@ export const translations: typeof enTranslations = {
       confirmTitle: "अपना अकाउंट हमेशा के लिए हटाएँ",
       confirmDescription:
         "इससे आपका अकाउंट और उससे जुड़ा सारा डेटा हमेशा के लिए हट जाएगा। रिकवरी नहीं। वापस नहीं होगा।",
-      confirmLabel: 'Type "DELETE" to confirm',
+      confirmLabel: 'पुष्टि के लिए "DELETE" लिखें',
       confirmPlaceholder: "DELETE",
       confirmButton: "मेरा अकाउंट हमेशा के लिए हटाएँ",
       cancelButton: "रद्द करें",
@@ -786,7 +786,7 @@ export const translations: typeof enTranslations = {
 
     title: "पासवर्ड बदलें",
     description: "अपने अकाउंट का पासवर्ड सुरक्षित तरीके से अपडेट करें",
-    tag: "password-change",
+    tag: "पासवर्ड बदलें",
     debug: {
       updatingPassword: "पासवर्ड अपडेट हो रहा है",
       errorUpdatingPassword: "पासवर्ड अपडेट करने में एरर",
@@ -924,7 +924,7 @@ export const translations: typeof enTranslations = {
   },
   addresses: {
     category: "यूज़र एड्रेस",
-    tag: "addresses",
+    tag: "पते",
 
     list: {
       title: "मेरे एड्रेस",
