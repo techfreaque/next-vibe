@@ -171,6 +171,8 @@ let pendingHandshake: {
   visibleAtStart: boolean;
   timedOut: boolean;
   resumedFromBackgroundPark: boolean;
+  wakeVisibleMs: number;
+  wakeVisibleSince: number | null;
 } | null = null;
 let handshakeTimer: ReturnType<typeof setTimeout> | null = null;
 let reconnectAttempts = 0;
@@ -237,7 +239,10 @@ interface DropInfo {
   handshakeMs: number;
   handshakeTimedOut: boolean;
   handshakeVisibleAtStart: boolean;
-  handshakeContext: ReturnType<typeof readHandshakeContext>;
+  handshakeContext: ReturnType<typeof readHandshakeContext> & {
+    /** Visible, online time before a parked socket's first upgrade failed. */
+    wakeVisibleMs: number | null;
+  };
   socketErrorPhase: "handshake" | "connected" | null;
   lastValidFrame:
     | "event"
@@ -316,7 +321,22 @@ function currentNoticeableDownMs(): number {
   );
 }
 
+function currentWakeVisibleMs(
+  handshake: NonNullable<typeof pendingHandshake>,
+  now: number,
+): number {
+  return (
+    handshake.wakeVisibleMs +
+    (handshake.wakeVisibleSince === null ? 0 : now - handshake.wakeVisibleSince)
+  );
+}
+
 function updateDropVisibility(): void {
+  if (pendingHandshake?.resumedFromBackgroundPark) {
+    const now = Date.now();
+    pendingHandshake.wakeVisibleMs = currentWakeVisibleMs(pendingHandshake, now);
+    pendingHandshake.wakeVisibleSince = isTabVisible() && isOnline() ? now : null;
+  }
   if (disconnectedAt !== null) {
     noticeableDownMs = currentNoticeableDownMs();
     noticeableSince = isTabVisible() && isOnline() ? Date.now() : null;
@@ -820,6 +840,11 @@ function connect(logger: EndpointLogger): void {
     visibleAtStart: handshakeVisibleAtStart,
     timedOut: false,
     resumedFromBackgroundPark,
+    wakeVisibleMs: 0,
+    wakeVisibleSince:
+      resumedFromBackgroundPark && handshakeVisibleAtStart && isOnline()
+        ? connectStartedAt
+        : null,
   };
   refreshHandshakeDeadline();
   if (pendingDrop !== null) {
@@ -864,7 +889,8 @@ function connect(logger: EndpointLogger): void {
     if (sharedWs !== ws) {
       return; // replaced on purpose (identity change); the new socket owns state
     }
-    const timedOut = pendingHandshake?.timedOut ?? false;
+    const handshake = pendingHandshake;
+    const timedOut = handshake?.timedOut ?? false;
     sharedWs = null;
     pendingHandshake = null;
     refreshHandshakeDeadline();
@@ -944,7 +970,14 @@ function connect(logger: EndpointLogger): void {
         handshakeMs: (socketOpenedAt ?? closedAt) - connectStartedAt,
         handshakeTimedOut: timedOut,
         handshakeVisibleAtStart,
-        handshakeContext,
+        handshakeContext: {
+          ...handshakeContext,
+          // noticeableDownMs starts at the close. This measures the visible
+          // wait for the first wake upgrade before that close was delivered.
+          wakeVisibleMs: handshake?.resumedFromBackgroundPark
+            ? currentWakeVisibleMs(handshake, closedAt)
+            : null,
+        },
         socketErrorPhase,
         lastValidFrame,
         acknowledgedChannels:

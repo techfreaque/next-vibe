@@ -209,6 +209,11 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     show();
     jest.advanceTimersByTime(200);
     const wakeAttempt = WrappedSocket.sockets[4];
+    jest.advanceTimersByTime(350);
+    hide();
+    jest.advanceTimersByTime(700);
+    show();
+    jest.advanceTimersByTime(150);
     wakeAttempt?.drop(1006, "");
     jest.advanceTimersByTime(600);
     const wakeRetry = WrappedSocket.sockets[5];
@@ -219,6 +224,8 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       context: {
         dropCause: "resume-handshake-failed",
         resumedFromBackgroundPark: true,
+        handshakeMs: 1_200,
+        handshakeContext: { wakeVisibleMs: 500 },
         recovered: true,
       },
     });
