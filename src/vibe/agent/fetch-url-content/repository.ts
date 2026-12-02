@@ -78,6 +78,13 @@ interface ScrapeResponseEvidence {
   proxyReportedElapsedMs?: number;
   proxyBodyStatus?: string;
   transportCode?: string;
+  transportErrorName?:
+    | "AbortError"
+    | "TimeoutError"
+    | "TypeError"
+    | "Error"
+    | "other";
+  transportSyscall?: "getaddrinfo" | "connect" | "read" | "write";
   failureStage?:
     | "proxy-headers"
     | "proxy-body"
@@ -99,6 +106,9 @@ export interface ScrapeAttempt extends ScrapeResponseEvidence {
   elapsedMs: number;
   deadlineMs: number;
   deadlineFired: boolean;
+  deadlineAbortMs?: number;
+  otherAttemptsAtStart?: number;
+  otherAttemptsAtFinish?: number;
   error?: string;
 }
 
@@ -254,19 +264,50 @@ export function shouldRetryScrapeMode(failure: {
   return status === undefined || status < 300 || status >= 500;
 }
 
-function scraperTransportCode(error: Error): string | undefined {
+function describeScraperTransportError(
+  error: Error,
+): Pick<
+  ScrapeResponseEvidence,
+  "transportErrorName" | "transportCode" | "transportSyscall"
+> {
+  const { name } = error;
+  let transportCode: string | undefined;
+  let transportSyscall: ScrapeResponseEvidence["transportSyscall"];
   for (const source of [error.cause, error]) {
+    if (!source || typeof source !== "object") {
+      continue;
+    }
     if (
-      source &&
-      typeof source === "object" &&
+      transportCode === undefined &&
       "code" in source &&
       typeof source.code === "string" &&
-      /^(?:E[A-Z0-9_]{2,32}|UND_ERR_[A-Z_]{1,32})$/.test(source.code)
+      /^(?:E[A-Z0-9_]{2,32}|UND_ERR_[A-Z_]{1,32}|CERT_HAS_EXPIRED|CERT_NOT_YET_VALID|DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|UNABLE_TO_VERIFY_LEAF_SIGNATURE|UNABLE_TO_GET_ISSUER_CERT_LOCALLY)$/.test(source.code)
     ) {
-      return source.code;
+      transportCode = source.code;
+    }
+    if (transportSyscall === undefined && "syscall" in source) {
+      const { syscall } = source;
+      if (
+        syscall === "getaddrinfo" ||
+        syscall === "connect" ||
+        syscall === "read" ||
+        syscall === "write"
+      ) {
+        transportSyscall = syscall;
+      }
     }
   }
-  return undefined;
+  return {
+    transportCode,
+    transportSyscall,
+    transportErrorName:
+      name === "AbortError" ||
+      name === "TimeoutError" ||
+      name === "TypeError" ||
+      name === "Error"
+        ? name
+        : "other",
+  };
 }
 
 type TargetUrlEvidence = Readonly<{
@@ -328,6 +369,7 @@ class FetchUrlService {
   /** Worst case of both attempts, still under the 90 s tool timeout. */
   readonly TIMEOUT = this.BROWSER_DEADLINE_MS + this.REQUEST_MODE_DEADLINE_MS;
   private readonly SCRAPPEY_API_URL = "https://publisher.scrappey.com/api/v1";
+  private activeScrappeyAttempts = 0;
 
   async fetchUrl(
     url: string,
@@ -490,13 +532,26 @@ class FetchUrlService {
     const startedAt = performance.now();
     const startedAtUtc = new Date().toISOString();
     const signal = AbortSignal.timeout(deadlineMs);
-    const result = await this.requestScrappey(
-      url,
-      signal,
-      fetchImpl,
-      mode,
-      allowTargetErrorHtml,
-    );
+    // Measure callback delivery separately from when the fetch settles.
+    let deadlineAbortMs: number | undefined;
+    const recordAbortTime = (): void => {
+      deadlineAbortMs = Math.round(performance.now() - startedAt);
+    };
+    signal.addEventListener("abort", recordAbortTime, { once: true });
+    const otherAttemptsAtStart = this.activeScrappeyAttempts++;
+    let result: ScrappeyAttemptResult;
+    try {
+      result = await this.requestScrappey(
+        url,
+        signal,
+        fetchImpl,
+        mode,
+        allowTargetErrorHtml,
+      );
+    } finally {
+      this.activeScrappeyAttempts--;
+      signal.removeEventListener("abort", recordAbortTime);
+    }
     attempts.push({
       mode,
       ok: result.ok,
@@ -504,6 +559,9 @@ class FetchUrlService {
       elapsedMs: Math.round(performance.now() - startedAt),
       deadlineMs,
       deadlineFired: (!result.ok && result.deadlineFired) || signal.aborted,
+      deadlineAbortMs,
+      otherAttemptsAtStart,
+      otherAttemptsAtFinish: this.activeScrappeyAttempts,
       failureStage: result.failureStage,
       headersMs: result.headersMs,
       bodyMs: result.bodyMs,
@@ -511,6 +569,8 @@ class FetchUrlService {
       decodeMs: result.decodeMs,
       decodeMode: result.decodeMode,
       transportCode: result.transportCode,
+      transportErrorName: result.transportErrorName,
+      transportSyscall: result.transportSyscall,
       proxyBodyRead: result.proxyBodyRead,
       proxyPageIssues: result.proxyPageIssues,
       invalidTargetStatusShape: result.invalidTargetStatusShape,
@@ -574,7 +634,7 @@ class FetchUrlService {
       } catch (error) {
         evidence.proxyBodyRead = signal.aborted ? "deadline" : "stream-error";
         if (error instanceof Error) {
-          evidence.transportCode = scraperTransportCode(error);
+          Object.assign(evidence, describeScraperTransportError(error));
         }
       }
       evidence.bodyMs = Math.round(performance.now() - headersAt);
@@ -731,12 +791,13 @@ class FetchUrlService {
           (error.name === "AbortError" || error.name === "TimeoutError"));
       return {
         ...evidence,
+        ...(error instanceof Error
+          ? describeScraperTransportError(error)
+          : {}),
         ok: false,
         error: isTimeout
           ? "Scrappey request timed out"
           : "Scrappey request failed",
-        transportCode:
-          error instanceof Error ? scraperTransportCode(error) : undefined,
         proxyElapsedMs: Math.round(performance.now() - proxyStartedAt),
         deadlineFired: signal.aborted,
         isTimeout,

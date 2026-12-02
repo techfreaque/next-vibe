@@ -451,15 +451,24 @@ describe("Scrappey proxy failures", () => {
                 ),
                 {
                   code: "ECONNRESET",
+                  syscall: "read",
                 },
               ),
             ),
           { preconnect: fetch.preconnect },
         ),
       );
-    expect(
-      result.scraperAttempts?.map((attempt) => attempt.transportCode),
-    ).toEqual(["ECONNRESET", "ECONNRESET"]);
+    const transportFailure = {
+      failureStage: "proxy-headers",
+      transportErrorName: "Error",
+      transportCode: "ECONNRESET",
+      transportSyscall: "read",
+      deadlineFired: false,
+    };
+    expect(result.scraperAttempts).toMatchObject([
+      transportFailure,
+      transportFailure,
+    ]);
     expect(JSON.stringify(result)).not.toContain("key=fixture");
   });
 
@@ -496,8 +505,74 @@ describe("Scrappey proxy failures", () => {
       mode: "browser",
       ok: false,
       failureStage: "proxy-headers",
+      transportErrorName: "TimeoutError",
+      deadlineFired: false,
     });
+    expect(result.scraperAttempts?.[0]?.deadlineAbortMs).toBeUndefined();
     expect(bodies[1]).toContain('"requestType":"request"');
+  });
+
+  it("records the deadline delivery and overlapping scraper calls when no headers arrive", async () => {
+    const deadline = new AbortController();
+    const timeout = spyOn(AbortSignal, "timeout").mockReturnValueOnce(
+      deadline.signal,
+    );
+    const fetchImpl = Object.assign(
+      (...[, init]: [input: RequestInfo | URL, init?: RequestInit]) => {
+        if (init?.signal === deadline.signal) {
+          const { promise, reject } = Promise.withResolvers<Response>();
+          deadline.signal.addEventListener(
+            "abort",
+            () => reject(new DOMException("fixture deadline", "TimeoutError")),
+            { once: true },
+          );
+          return promise;
+        }
+        return Promise.resolve(
+          Response.json({
+            data: "success",
+            solution: { statusCode: 200, response: "<p>fixture page</p>" },
+          }),
+        );
+      },
+      { preconnect: fetch.preconnect },
+    );
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    try {
+      const waiting = service.fetchRawHtml(
+        "https://example.test/first",
+        fetchImpl,
+      );
+      const overlapping = await service.fetchRawHtml(
+        "https://example.test/second",
+        fetchImpl,
+      );
+      deadline.abort();
+      const result = await waiting;
+
+      expect(overlapping.scraperAttempts).toMatchObject([
+        { ok: true, otherAttemptsAtStart: 1, otherAttemptsAtFinish: 1 },
+      ]);
+      expect(result.scraperAttempts).toMatchObject([
+        {
+          ok: false,
+          mode: "browser",
+          failureStage: "proxy-headers",
+          transportErrorName: "TimeoutError",
+          deadlineFired: true,
+          deadlineAbortMs: expect.any(Number),
+          otherAttemptsAtStart: 0,
+          otherAttemptsAtFinish: 0,
+        },
+        { ok: true, mode: "request", otherAttemptsAtStart: 0 },
+      ]);
+      expect(JSON.stringify(result.scraperAttempts)).not.toContain(
+        "fixture deadline",
+      );
+    } finally {
+      deadline.abort();
+      timeout.mockRestore();
+    }
   });
 
   it("reports a timeout on both modes as one timeout failure with both phases", async () => {
@@ -869,6 +944,8 @@ describe("Scrappey proxy failures", () => {
     agentEnv.SCRAPPEY_API_KEY = "local-proxy-fixture";
     const service = FetchUrlContentRepository.getFetchUrlService();
     const fetchUrl = service.fetchUrl.bind(service);
+    const browserSession = "11111111-1111-4111-8111-111111111111";
+    const requestSession = "22222222-2222-4222-8222-222222222222";
     let attempts = 0;
     const fixture = proxyResponse(() => {
       attempts++;
@@ -876,6 +953,7 @@ describe("Scrappey proxy failures", () => {
         {
           data: "error",
           error: attempts === 1 ? "CODE-0059" : "CODE-0031",
+          session: attempts === 1 ? browserSession : requestSession,
           solution: {
             verified: false,
             ...(attempts === 1 ? { statusCode: 407 } : {}),
@@ -916,11 +994,17 @@ describe("Scrappey proxy failures", () => {
             expect.objectContaining({
               mode: "browser",
               proxyErrorCode: "CODE-0059",
+              proxySessionId: browserSession,
               targetStatusCode: 407,
+              solutionVerified: false,
+              upstreamStatus: 500,
             }),
             expect.objectContaining({
               mode: "request",
               proxyErrorCode: "CODE-0031",
+              proxySessionId: requestSession,
+              solutionVerified: false,
+              upstreamStatus: 500,
             }),
           ],
         }),
