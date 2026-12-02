@@ -5,16 +5,16 @@ export const translations: typeof enTranslations = {
     title: "Condiciones del servicio | {{appName}}",
     category: "Información legal",
     description:
-      "Condiciones de uso de {{appName}}: suscripciones, paquetes de créditos sin caducidad, desistimiento de 14 días, cancelación y ley aplicable.",
+      "Condiciones del servicio de {{appName}}: suscripciones, paquetes de créditos sin caducidad, desistimiento de 14 días, uso aceptable y ley alemana.",
     imageAlt: "Condiciones del servicio",
     keywords:
       "condiciones del servicio, términos y condiciones, acuerdo de usuario, condiciones de {{appName}}",
     ogTitle: "Condiciones del servicio | {{appName}}",
     ogDescription:
-      "Condiciones de uso de {{appName}}: suscripciones, paquetes de créditos sin caducidad, desistimiento de 14 días, cancelación y ley aplicable.",
+      "Condiciones del servicio de {{appName}}: suscripciones, paquetes de créditos sin caducidad, desistimiento de 14 días, uso aceptable y ley alemana.",
     twitterTitle: "Condiciones del servicio | {{appName}}",
     twitterDescription:
-      "Condiciones de uso de {{appName}}: suscripciones, paquetes de créditos sin caducidad, desistimiento de 14 días, cancelación y ley aplicable.",
+      "Condiciones del servicio de {{appName}}: suscripciones, paquetes de créditos sin caducidad, desistimiento de 14 días, uso aceptable y ley alemana.",
   },
   printAriaLabel: "Imprimir las condiciones del servicio",
   onThisPage: "En esta página",
@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
     description: {
       title: "Descripción del servicio",
       content:
-        "{{appName}} da acceso a modelos de chat con IA sin censura de varios proveedores. Ofrecemos planes gratuitos y de pago con distintas funciones y límites de uso. El servicio se presta tal como está, sin garantías de ningún tipo.",
+        "{{appName}} da acceso a modelos de chat con IA sin censura de varios proveedores. Ofrecemos planes gratuitos y de pago con distintas funciones y límites de uso. El servicio se presta tal cual, sin garantías de ningún tipo.",
     },
     subscriptions: {
       title: "Suscripciones y facturación",
@@ -91,14 +91,14 @@ export const translations: typeof enTranslations = {
         recipient:
           "A la atención de {{operator}}, {{address}}, correo electrónico: {{email}}",
         statement:
-          "Por la presente comunico/comunicamos (*) que desisto/desistimos (*) de mi/nuestro (*) contrato de suministro del siguiente contenido digital (*)/prestación del siguiente servicio (*):",
+          "Por la presente le comunico/comunicamos (*) que desisto de mi/desistimos de nuestro (*) contrato de suministro del siguiente contenido digital (*)/prestación del siguiente servicio (*):",
         orderedOn: "Pedido el (*)/recibido el (*)",
         name: "Nombre del consumidor o de los consumidores",
         address: "Dirección del consumidor o de los consumidores",
         signature:
           "Firma del consumidor o de los consumidores (solo si el formulario se envía en papel)",
         date: "Fecha",
-        footnote: "(*) Tacha lo que no corresponda.",
+        footnote: "(*) Táchese lo que no proceda.",
         accountHint:
           "Para que podamos identificar tu compra con rapidez, indica la dirección de correo electrónico de tu cuenta. Este dato no es un requisito para que el desistimiento sea válido.",
       },
@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
       guidelines: {
         title: "Reglas sobre el contenido",
         intro:
-          "Ofrecemos acceso a IA sin censura. Se prohíbe usar el servicio para:",
+          "Aunque ofrecemos acceso a IA sin censura, no puedes usar el servicio para:",
         items: {
           item1: "Realizar actividades ilegales",
           item2: "Acosar, amenazar o causar daño a otras personas",
@@ -161,9 +161,9 @@ export const translations: typeof enTranslations = {
     aiOutput: {
       title: "Resultados generados por IA",
       ownership:
-        "No reclamamos la titularidad de los textos, imágenes, vídeos, audios u otros resultados que generes en {{appName}}. Los derechos que existan sobre esos resultados te pertenecen.",
+        "No reclamamos la titularidad de los textos, imágenes, videos, audios u otros resultados que generes en {{appName}}. Los derechos que existan sobre esos resultados te pertenecen.",
       licenses:
-        "Los resultados los producen modelos de terceros. Además de estos términos, se aplican la licencia de cada modelo y las condiciones de su proveedor. Algunos modelos solo permiten el uso no comercial o limitan ciertos usos. Señalamos estos modelos en la aplicación.",
+        "Los resultados los producen modelos de terceros. Además de estas condiciones, se aplican la licencia de cada modelo y las condiciones de su proveedor. Algunos modelos solo permiten el uso no comercial o limitan ciertos usos. Señalamos estos modelos en la aplicación.",
       copyright:
         "Es posible que los resultados de IA no estén protegidos por derechos de autor y que se parezcan a obras existentes o a resultados generados para otros usuarios. Eres responsable de revisar la licencia del modelo que utilizas antes de usar sus resultados, en particular con fines comerciales.",
     },
@@ -175,15 +175,15 @@ export const translations: typeof enTranslations = {
     limitation: {
       title: "Limitación de responsabilidad",
       content:
-        "{{appName}} no será responsable de los daños indirectos, incidentales, especiales o consecuentes derivados del uso que hagas del servicio.",
+        "{{appName}} no será responsable de los daños indirectos, incidentales, especiales o consecuenciales derivados del uso que hagas del servicio.",
     },
     indemnification: {
-      title: "Indemnización",
+      title: "Indemnidad",
       content:
         "Aceptas indemnizar y mantener indemne a {{appName}} frente a reclamaciones, daños o gastos que se deriven de tu uso del servicio o de la infracción de estas condiciones.",
     },
     termination: {
-      title: "Cierre de cuenta",
+      title: "Terminación",
       content:
         "Nos reservamos el derecho de cerrar o suspender tu cuenta si incumples estas condiciones. Puedes cerrar tu cuenta en cualquier momento.",
     },
@@ -195,7 +195,7 @@ export const translations: typeof enTranslations = {
     governingLaw: {
       title: "Ley aplicable",
       content:
-        "Estas condiciones del servicio se rigen por las leyes de la República Federal de Alemania. Si eres consumidor, esta elección de ley no te priva de la protección de las normas imperativas del país donde resides habitualmente. Si eres comerciante, una persona jurídica de derecho público o un fondo especial de derecho público, el foro competente para cualquier controversia derivada de estas condiciones será el de la sede del operador en Simbach am Inn, Alemania. En todos los demás casos se aplica el foro previsto por la ley.",
+        "Estas condiciones del servicio se rigen por las leyes de la República Federal de Alemania. Si eres consumidor, esta elección de ley no te priva de la protección de las normas imperativas del país donde resides habitualmente. Si eres comerciante, una persona jurídica de derecho público o un patrimonio especial de derecho público, el foro competente para cualquier controversia derivada de estas condiciones será el de la sede del operador en Simbach am Inn, Alemania. En todos los demás casos se aplica el foro previsto por la ley.",
     },
   },
   post: {

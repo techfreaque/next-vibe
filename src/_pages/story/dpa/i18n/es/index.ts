@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
       subjectsTitle: "Categorías de interesados",
       subjects: {
         users:
-          "Los usuarios de la plataforma por parte del Cliente, por ejemplo empleados.",
+          "Los usuarios del Cliente en la plataforma, por ejemplo empleados.",
         mentioned:
           "Personas cuyos datos introduce el Cliente en la plataforma, por ejemplo clientes, contactos o candidatos.",
       },

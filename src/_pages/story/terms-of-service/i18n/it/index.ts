@@ -5,16 +5,16 @@ export const translations: typeof enTranslations = {
     title: "Condizioni di servizio | {{appName}}",
     category: "Informazioni legali",
     description:
-      "Condizioni di servizio di {{appName}}: abbonamenti, pacchetti crediti senza scadenza, diritto di recesso di 14 giorni e legge applicabile.",
+      "Condizioni di servizio di {{appName}}: abbonamenti, pacchetti crediti senza scadenza, recesso di 14 giorni, uso consentito e legge tedesca.",
     imageAlt: "Condizioni di servizio",
     keywords:
       "condizioni di servizio, termini e condizioni, accordo con l’utente, condizioni {{appName}}",
     ogTitle: "Condizioni di servizio | {{appName}}",
     ogDescription:
-      "Condizioni di servizio di {{appName}}: abbonamenti, pacchetti crediti senza scadenza, diritto di recesso di 14 giorni e legge applicabile.",
+      "Condizioni di servizio di {{appName}}: abbonamenti, pacchetti crediti senza scadenza, recesso di 14 giorni, uso consentito e legge tedesca.",
     twitterTitle: "Condizioni di servizio | {{appName}}",
     twitterDescription:
-      "Condizioni di servizio di {{appName}}: abbonamenti, pacchetti crediti senza scadenza, diritto di recesso di 14 giorni e legge applicabile.",
+      "Condizioni di servizio di {{appName}}: abbonamenti, pacchetti crediti senza scadenza, recesso di 14 giorni, uso consentito e legge tedesca.",
   },
   printAriaLabel: "Stampa le condizioni di servizio",
   onThisPage: "In questa pagina",
@@ -125,7 +125,7 @@ export const translations: typeof enTranslations = {
       guidelines: {
         title: "Regole sui contenuti",
         intro:
-          "Offriamo accesso all’IA senza censura. È vietato usare il servizio per:",
+          "Pur offrendo accesso all’IA senza censura, non puoi usare il servizio per:",
         items: {
           item1: "Svolgere attività illecite",
           item2: "Molestare, minacciare o danneggiare altre persone",
@@ -138,7 +138,7 @@ export const translations: typeof enTranslations = {
     illegalUse: {
       title: "Uso illecito e persone reali",
       stance:
-        "Non aggiungiamo filtri sui contenuti né livelli di rifiuto nostri. Sei una persona adulta e decidi tu cosa chiedere, leggere e creare. I contenuti offensivi, provocatori o controversi ma leciti sono consentiti. Sei responsabile di ciò che generi e dell'uso che ne fai, in particolare quando lo pubblichi.",
+        "Non aggiungiamo filtri sui contenuti né meccanismi di rifiuto propri. Sei una persona adulta e decidi tu cosa chiedere, leggere e creare. I contenuti offensivi, provocatori o controversi ma leciti sono consentiti. Sei responsabile di ciò che generi e dell'uso che ne fai, in particolare quando lo pubblichi.",
       intro:
         "Alcuni usi sono illeciti a prescindere dal comportamento di un modello. Su {{appName}} sono vietati:",
       items: {
@@ -162,7 +162,7 @@ export const translations: typeof enTranslations = {
       ownership:
         "Non rivendichiamo alcuna titolarità su testi, immagini, video, audio o altri contenuti che generi su {{appName}}. Gli eventuali diritti su tali contenuti spettano a te.",
       licenses:
-        "I contenuti sono prodotti da modelli di terze parti. Oltre a questi termini si applicano la licenza di ciascun modello e le condizioni del relativo fornitore. Alcuni modelli consentono solo l'uso non commerciale o limitano determinati usi. Questi modelli sono contrassegnati nell'app.",
+        "I contenuti sono prodotti da modelli di terze parti. Oltre a queste condizioni si applicano la licenza di ciascun modello e le condizioni del relativo fornitore. Alcuni modelli consentono solo l'uso non commerciale o limitano determinati usi. Questi modelli sono contrassegnati nell'app.",
       copyright:
         "I contenuti generati dall'IA potrebbero non essere protetti dal diritto d'autore e potrebbero somigliare a opere esistenti o a contenuti generati per altri utenti. Sei responsabile di verificare la licenza del modello che utilizzi prima di usarne i contenuti, in particolare per scopi commerciali.",
     },

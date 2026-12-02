@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       description: "Usiamo i dati raccolti per varie finalità, tra cui:",
       items: {
         provide: "Fornire e mantenere i nostri servizi di chat IA",
-        process: "Elaborare le transazioni e gestire il tuo account",
+        process: "Eseguire le transazioni e gestire il tuo account",
         send: "Inviarti aggiornamenti, newsletter e comunicazioni promozionali",
         respond: "Rispondere alle tue richieste e fornirti assistenza",
         monitor:
@@ -70,11 +70,11 @@ export const translations: typeof enTranslations = {
     hosting: {
       title: "Dove sono conservati i tuoi dati",
       servers:
-        "Il tuo account, le chat, i ricordi, i file e le registrazioni dei pagamenti sono conservati su server virtuali che prendiamo in affitto da Hostinger in data center in Germania. Il database (PostgreSQL), l'archivio file (MinIO) e la cache (Redis) girano su questi server e sono gestiti da noi. Non usiamo altri servizi di archiviazione cloud.",
+        "Il tuo account, le chat, i ricordi, i file e le registrazioni dei pagamenti sono conservati su server virtuali che prendiamo in affitto da Hostinger in data center in Germania. Il database (PostgreSQL), l'archivio file (MinIO) e la cache (Redis) funzionano su questi server e sono gestiti da noi. Non usiamo altri servizi di archiviazione cloud.",
       replica:
         "Un backup giornaliero è conservato su hardware controllato dal gestore in Germania.",
       email:
-        "Il nostro server di posta gira su un server virtuale in Svizzera. La Commissione europea riconosce che la Svizzera garantisce un livello di protezione dei dati adeguato.",
+        "Il nostro server di posta è ospitato su un server virtuale in Svizzera. La Commissione europea riconosce che la Svizzera garantisce un livello di protezione dei dati adeguato.",
     },
     disclosure: {
       title: "Comunicazione dei dati",
@@ -110,7 +110,7 @@ export const translations: typeof enTranslations = {
       providers: {
         hostinger: {
           purpose:
-            "Ci affitta i server virtuali su cui gira la piattaforma. Database, archivio file (MinIO) e cache (Redis) li gestiamo noi su questi server. Nessun servizio di archiviazione cloud separato è coinvolto.",
+            "Ci affitta i server virtuali su cui funziona la piattaforma. Database, archivio file (MinIO) e cache (Redis) li gestiamo noi su questi server. Nessun servizio di archiviazione cloud separato è coinvolto.",
           data: "Tutto ciò che è salvato sulla piattaforma: dati dell'account, chat, ricordi, file caricati e generati, registrazioni dei pagamenti.",
           location: "Server in Germania, azienda in Lituania (UE)",
         },
@@ -134,7 +134,8 @@ export const translations: typeof enTranslations = {
             "Stripe Payments Europe, Ltd., Irlanda (UE); società madre negli USA",
         },
         paypal: {
-          purpose: "Solo se hai pagato con PayPal nel pagamento Stripe.",
+          purpose:
+            "Solo se hai pagato con PayPal nella procedura di pagamento di Stripe.",
           data: "Nome, indirizzo email, dati di pagamento, importi.",
           location: "PayPal (Europe) S.à r.l. et Cie, S.C.A., Lussemburgo (UE)",
         },
@@ -145,7 +146,7 @@ export const translations: typeof enTranslations = {
         },
         openrouter: {
           purpose:
-            "Inoltra la maggior parte dei modelli di chat (per esempio di OpenAI, Anthropic, Google, xAI, DeepSeek, Mistral e Qwen) e alcuni modelli di immagini e video all'azienda che li gestisce.",
+            "Inoltra le richieste per la maggior parte dei modelli di chat (per esempio di OpenAI, Anthropic, Google, xAI, DeepSeek, Mistral e Qwen) e per alcuni modelli di immagini e video all'azienda che li gestisce.",
           data: "Contenuto della richiesta all'IA descritto sopra. L'azienda che gestisce il modello riceve lo stesso contenuto.",
           location: "USA",
           training:
@@ -256,7 +257,7 @@ export const translations: typeof enTranslations = {
     },
     retention: {
       title: "Periodi di conservazione e cancellazione",
-      description: "Per quanto tempo conserviamo cosa:",
+      description: "Per quanto tempo conserviamo ciascun tipo di dati:",
       items: {
         account:
           "Dati dell'account, chat, ricordi e file: finché esiste il tuo account. Puoi eliminare in qualsiasi momento singole chat, cartelle e ricordi.",
@@ -281,7 +282,7 @@ export const translations: typeof enTranslations = {
     security: {
       title: "Misure di sicurezza",
       description:
-        "Adottiamo misure tecniche e organizzative adeguate per proteggere i tuoi dati personali da accessi non autorizzati, modifiche, divulgazione o distruzione. Nessun metodo di trasmissione su Internet garantisce una sicurezza assoluta.",
+        "Adottiamo misure tecniche e organizzative adeguate per proteggere i tuoi dati personali da accessi non autorizzati, modifiche, divulgazione o distruzione. Tuttavia, nessun metodo di trasmissione su internet garantisce una sicurezza assoluta.",
       certificates:
         "Le nostre misure comprendono: accesso amministrativo ai server solo con chiavi SSH, database e archivio file non raggiungibili da internet, HTTPS per ogni connessione e password conservate solo come hash Argon2id. Non abbiamo certificazioni proprie, come la ISO 27001. Il nostro fornitore di hosting dichiara che Hostinger Operations, UAB è certificata ISO/IEC 27001:2022.",
     },
@@ -312,7 +313,7 @@ export const translations: typeof enTranslations = {
     cookies: {
       title: "Cookie e tracciamento",
       description:
-        "Non usiamo strumenti di tracciamento di terze parti, pixel pubblicitari o tecniche di fingerprinting. Un solo cookie proprietario ci permette di riconoscere il tuo browser. Per capire quali canali attirano utenti che continuano a usare il servizio, registriamo come ci hai raggiunto la prima volta e come ci hai raggiunto l’ultima volta tramite un link con parametri: i tag della campagna nel link (utm_source, utm_medium, utm_campaign, utm_content, utm_term), il dominio del sito di provenienza (mai l’indirizzo completo), la pagina di destinazione (senza la stringa di query) e l’eventuale codice d’invito. Registriamo poi quando hai iniziato a chattare, ti sei registrato, hai confermato l’iscrizione alla newsletter, hai pagato e hai rinnovato. Quando ti registri, colleghiamo questi dati al tuo account. Li usiamo solo in forma aggregata per valutare i canali di marketing, non li vendiamo né li condividiamo e li cancelliamo quando elimini l’account.",
+        "Non usiamo strumenti di tracciamento di terze parti, pixel pubblicitari o tecniche di fingerprinting. Un solo cookie di prima parte ci permette di riconoscere il tuo browser. Per capire quali canali attirano utenti che continuano a usare il servizio, registriamo come ci hai raggiunto la prima volta e come ci hai raggiunto l’ultima volta tramite un link con parametri: i tag della campagna nel link (utm_source, utm_medium, utm_campaign, utm_content, utm_term), il dominio del sito di provenienza (mai l’indirizzo completo), la pagina di destinazione (senza la stringa di query) e l’eventuale codice d’invito. Registriamo poi quando hai iniziato a chattare, ti sei registrato, hai confermato l’iscrizione alla newsletter, hai pagato e hai rinnovato. Quando ti registri, colleghiamo questi dati al tuo account. Li usiamo solo in forma aggregata per valutare i canali di marketing, non li vendiamo né li condividiamo e li cancelliamo quando elimini l’account.",
     },
     guestMedia: {
       title: "Contenuti multimediali creati senza account",

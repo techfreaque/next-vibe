@@ -46,7 +46,7 @@ export const translations: typeof enTranslations = {
     socialMediaData: {
       title: "Datos de redes sociales",
       description:
-        "Si conectas cuentas de redes sociales, podemos recopilar información de tu perfil y datos relacionados en la medida que lo permitan esas plataformas.",
+        "Si conectas cuentas de redes sociales, podemos recopilar información de tu perfil y datos relacionados en la medida en que lo permitan esas plataformas.",
     },
     derivativeData: {
       title: "Datos derivados",
@@ -59,7 +59,7 @@ export const translations: typeof enTranslations = {
         "Usamos los datos que recopilamos para varios fines, entre ellos:",
       items: {
         provide: "Prestar y mantener nuestros servicios de chat con IA",
-        process: "Procesar tus transacciones y administrar tu cuenta",
+        process: "Tramitar tus transacciones y administrar tu cuenta",
         send: "Enviarte novedades, boletines y comunicaciones comerciales",
         respond: "Responder a tus consultas y darte asistencia",
         monitor:
@@ -78,9 +78,9 @@ export const translations: typeof enTranslations = {
         "Nuestro servidor de correo funciona en un servidor virtual en Suiza. La Comisión Europea reconoce que Suiza ofrece un nivel de protección de datos adecuado.",
     },
     disclosure: {
-      title: "Divulgación de datos",
+      title: "Comunicación de datos",
       description:
-        "Podemos divulgar tus datos cuando lo exija la ley o para proteger nuestros derechos y nuestra seguridad.",
+        "Podemos comunicar tus datos cuando lo exija la ley o para proteger nuestros derechos y nuestra seguridad.",
     },
     businessTransfers: {
       title: "Cambio de operador",
@@ -135,7 +135,8 @@ export const translations: typeof enTranslations = {
             "Stripe Payments Europe, Ltd., Irlanda (UE); empresa matriz en EE. UU.",
         },
         paypal: {
-          purpose: "Solo si pagaste con PayPal en el pago de Stripe.",
+          purpose:
+            "Solo si pagaste con PayPal en el proceso de pago de Stripe.",
           data: "Nombre, dirección de correo, datos de pago, importes.",
           location: "PayPal (Europe) S.à r.l. et Cie, S.C.A., Luxemburgo (UE)",
         },
@@ -146,7 +147,7 @@ export const translations: typeof enTranslations = {
         },
         openrouter: {
           purpose:
-            "Lleva la mayoría de los modelos de chat (por ejemplo de OpenAI, Anthropic, Google, xAI, DeepSeek, Mistral y Qwen) y algunos modelos de imagen y video a la empresa que los ejecuta.",
+            "Enruta las solicitudes de la mayoría de los modelos de chat (por ejemplo de OpenAI, Anthropic, Google, xAI, DeepSeek, Mistral y Qwen) y de algunos modelos de imagen y video a la empresa que los ejecuta.",
           data: "Contenido de la solicitud a la IA, como se describe arriba. La empresa que ejecuta el modelo recibe el mismo contenido.",
           location: "EE. UU.",
           training:
@@ -253,11 +254,11 @@ export const translations: typeof enTranslations = {
       providers:
         "Cada solicitud va al proveedor del modelo que eliges. Lo que ese proveedor puede almacenar o usar para entrenamiento lo determinan sus propias condiciones. La lista de proveedores de servicios de arriba indica, para cada proveedor de IA y de búsqueda, lo que publica sobre el almacenamiento de las solicitudes y el entrenamiento con ellas, con un enlace a su política.",
       optOut:
-        "No hay nada de lo que darse de baja por nuestra parte, porque no entrenamos. Para que una solicitud no llegue a un proveedor, elige un modelo de otro proveedor: el selector de modelos muestra quién ejecuta cada modelo. No introduzcas datos que no compartirías con el proveedor del modelo que usas.",
+        "Por nuestra parte no hay nada que desactivar, porque no entrenamos modelos. Para que una solicitud no llegue a un proveedor, elige un modelo de otro proveedor: el selector de modelos muestra quién ejecuta cada modelo. No introduzcas datos que no compartirías con el proveedor del modelo que usas.",
     },
     retention: {
       title: "Plazos de conservación y supresión",
-      description: "Cuánto tiempo conservamos cada cosa:",
+      description: "Cuánto tiempo conservamos cada tipo de dato:",
       items: {
         account:
           "Datos de la cuenta, chats, recuerdos y archivos: mientras exista tu cuenta. Puedes eliminar chats, carpetas y recuerdos concretos en cualquier momento.",
@@ -277,12 +278,12 @@ export const translations: typeof enTranslations = {
     legal: {
       title: "Base jurídica del tratamiento",
       description:
-        "Tratamos tus datos personales basándonos en tu consentimiento, la necesidad de ejecutar el contrato, nuestras obligaciones legales y nuestros intereses legítimos en prestar y mejorar los servicios.",
+        "Tratamos tus datos personales sobre la base de tu consentimiento, de la necesidad de ejecutar el contrato, de nuestras obligaciones legales y de nuestros intereses legítimos en prestar y mejorar los servicios.",
     },
     security: {
       title: "Medidas de seguridad",
       description:
-        "Aplicamos medidas técnicas y organizativas adecuadas para proteger tus datos personales frente al acceso no autorizado, la modificación, la divulgación o la destrucción. Ningún método de transmisión por internet es totalmente seguro.",
+        "Aplicamos medidas técnicas y organizativas adecuadas para proteger tus datos personales frente al acceso no autorizado, la modificación, la divulgación o la destrucción. Sin embargo, ningún método de transmisión por internet es totalmente seguro.",
       certificates:
         "Entre nuestras medidas figuran: acceso de administrador a los servidores solo con claves SSH, base de datos y almacenamiento de archivos no accesibles desde internet, HTTPS en todas las conexiones y contraseñas almacenadas únicamente como hashes Argon2id. No contamos con ninguna certificación propia, como ISO 27001. Nuestro proveedor de alojamiento declara que Hostinger Operations, UAB está certificada conforme a ISO/IEC 27001:2022.",
     },
