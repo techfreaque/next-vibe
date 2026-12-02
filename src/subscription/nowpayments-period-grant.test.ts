@@ -15,6 +15,7 @@
  */
 
 import { and, eq, gt, sql } from "drizzle-orm";
+import { success } from "next-vibe/core/route/response.schema";
 import { db } from "next-vibe/database";
 import { pgliteReady } from "next-vibe/database/client";
 import { createEndpointLogger } from "next-vibe/logger/server";
@@ -57,10 +58,17 @@ interface Checkout {
 
 function stubMail(): void {
   vi.spyOn(EmailSendingRepository, "sendEmail").mockImplementation(
-    async () => ({
-      success: true as const,
-      data: { messageId: "stub", accepted: [], rejected: [], response: "" },
-    }),
+    async () =>
+      success({
+        result: {
+          messageId: "stub",
+          accountId: "stub",
+          accountName: "stub",
+          accepted: [],
+          rejected: [],
+          response: "",
+        },
+      }),
   );
 }
 
@@ -195,6 +203,56 @@ describe("NOWPayments subscription period grants", () => {
       expect(after?.currentPeriodEnd?.getTime()).toBe(
         stored?.currentPeriodEnd?.getTime(),
       );
+    });
+  });
+
+  it("two IPNs for one invoice (drifting arrival time) share one period key", async () => {
+    // Prod 2026-11-29 (sub 5356413029): renewal_<inv>_<ms> twice, 9 s apart.
+    stubMail();
+    await withUser(async (userId) => {
+      const checkout = await openCheckout(userId);
+      await db
+        .update(paymentTransactions)
+        .set({ createdAt: new Date(Date.now() - 3 * 60 * 1000) })
+        .where(eq(paymentTransactions.providerSessionId, checkout.invoiceId));
+      await webhook(checkout);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      // Second IPN lands after the row was removed: no stored period to reuse.
+      await db.delete(subscriptions).where(eq(subscriptions.userId, userId));
+      await webhook(checkout);
+      expect(await subscriptionGrants(userId)).toEqual([800]);
+      const [stored] = await db
+        .select()
+        .from(subscriptions)
+        .where(eq(subscriptions.userId, userId));
+      const [tx] = await db
+        .select({ createdAt: paymentTransactions.createdAt })
+        .from(paymentTransactions)
+        .where(eq(paymentTransactions.providerSessionId, checkout.invoiceId));
+      // Period comes from the invoice's own time, not from when the IPN ran.
+      expect(stored?.currentPeriodStart?.getTime()).toBe(
+        tx?.createdAt.getTime(),
+      );
+      const sessionIds = await db
+        .select({
+          sessionId: sql<string>`${creditTransactions.metadata}->>'sessionId'`,
+        })
+        .from(creditTransactions)
+        .innerJoin(
+          creditWallets,
+          eq(creditWallets.id, creditTransactions.walletId),
+        )
+        .where(
+          and(
+            eq(creditWallets.userId, userId),
+            eq(creditTransactions.type, CreditTransactionType.SUBSCRIPTION),
+          ),
+        );
+      const periodEndMs =
+        (tx?.createdAt.getTime() ?? 0) + 30 * 24 * 60 * 60 * 1000;
+      expect(sessionIds.map((row) => row.sessionId)).toEqual([
+        `renewal_${checkout.invoiceId}_${periodEndMs}`,
+      ]);
     });
   });
 

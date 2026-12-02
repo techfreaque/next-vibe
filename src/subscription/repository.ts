@@ -1425,7 +1425,22 @@ export class SubscriptionRepository {
           currentPeriodStart = stored.currentPeriodStart;
           currentPeriodEnd = stored.currentPeriodEnd;
         } else {
-          currentPeriodStart = new Date();
+          // Stable period start: the checkout's own creation time, never the
+          // caller's "now". Concurrent callers (IPN retries, redirect) then
+          // derive the same period end and the same period grant key, so the
+          // stored period always matches the key refunds look up.
+          const [checkoutRow] = await db
+            .select({ createdAt: paymentTransactions.createdAt })
+            .from(paymentTransactions)
+            .where(
+              and(
+                eq(paymentTransactions.provider, PaymentProvider.NOWPAYMENTS),
+                eq(paymentTransactions.providerSessionId, session.id),
+                eq(paymentTransactions.userId, userId),
+              ),
+            )
+            .limit(1);
+          currentPeriodStart = checkoutRow?.createdAt ?? new Date();
           const periodMs = isYearly
             ? 365 * 24 * 60 * 60 * 1000
             : 30 * 24 * 60 * 60 * 1000;

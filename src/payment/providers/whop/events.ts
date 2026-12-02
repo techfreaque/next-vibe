@@ -258,27 +258,38 @@ function mapPayment(
   };
 }
 
+/**
+ * Subscription state event of a membership. The webhook mapper and the daily
+ * subscription reconcile build it the same way, so a polled state runs the
+ * exact handler a pushed one does.
+ */
+export function whopMembershipStateEvent(
+  membership: WhopMembership,
+  eventId: string,
+): WebhookEvent {
+  return {
+    id: eventId,
+    type: PROVIDER_SUBSCRIPTION_STATE_EVENT,
+    data: {
+      id: membership.id,
+      status: membership.status,
+      cancel_at_period_end: membership.cancel_at_period_end ?? undefined,
+      cancellation: whopCancellationDetails(membership),
+      current_period_start: isoToSeconds(membership.current_period_start),
+      current_period_end: isoToSeconds(membership.current_period_end),
+      metadata: stringMetadata(membership.metadata),
+    },
+  };
+}
+
 function mapMembership(envelope: WhopEnvelope): WhopMapResult {
   const parsed = whopMembershipSchema.safeParse(envelope.data);
   if (!parsed.success) {
     return { kind: "ignored", reason: "membership payload unreadable" };
   }
-  const membership = parsed.data;
   return {
     kind: "event",
-    event: {
-      id: `whop_${envelope.id}`,
-      type: PROVIDER_SUBSCRIPTION_STATE_EVENT,
-      data: {
-        id: membership.id,
-        status: membership.status,
-        cancel_at_period_end: membership.cancel_at_period_end ?? undefined,
-        cancellation: whopCancellationDetails(membership),
-        current_period_start: isoToSeconds(membership.current_period_start),
-        current_period_end: isoToSeconds(membership.current_period_end),
-        metadata: stringMetadata(membership.metadata),
-      },
-    },
+    event: whopMembershipStateEvent(parsed.data, `whop_${envelope.id}`),
   };
 }
 
