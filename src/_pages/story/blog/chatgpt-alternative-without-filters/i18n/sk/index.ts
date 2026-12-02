@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Príručka",
     imageAlt: "{{appName}}: alternatívy k ChatGPT bez obmedzení",
     keywords:
-      "alternatíva k ChatGPT, ChatGPT bez filtrov, alternatíva k ChatGPT bez cenzúry, ChatGPT bez obmedzení, AI čet bez filtrov, AI bez cenzúry, UncensoredLM, AI bez cenzúry pre politiku, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
+      "alternatíva k ChatGPT, ChatGPT bez filtrov, alternatíva k ChatGPT bez cenzúry, ChatGPT bez obmedzení, AI čet bez cenzúry, AI bez cenzúry, UncensoredLM, AI bez cenzúry pre politiku, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "Späť na blog",

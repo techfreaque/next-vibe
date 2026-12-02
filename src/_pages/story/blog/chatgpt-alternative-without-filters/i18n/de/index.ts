@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     category: "Ratgeber",
     imageAlt: "{{appName}}: ChatGPT-Alternativen ohne Einschränkungen",
     keywords:
-      "ChatGPT-Alternative, ChatGPT-Alternative ohne Filter, unzensierte ChatGPT-Alternative, ChatGPT ohne Einschränkungen, ChatGPT ohne Zensur, KI-Chat ohne Filter, unzensierte KI, UncensoredLM, unzensierte KI für Politik, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
+      "ChatGPT-Alternative, ChatGPT-Alternative ohne Filter, unzensierte ChatGPT-Alternative, ChatGPT ohne Einschränkungen, ChatGPT ohne Zensur, unzensierter KI-Chat, unzensierte KI, UncensoredLM, unzensierte KI für Politik, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "Zurück zum Blog",

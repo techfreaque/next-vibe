@@ -8,7 +8,7 @@ export const translations: typeof enTranslations = {
     category: "गाइड",
     imageAlt: "{{appName}}: बिना पाबंदी वाले ChatGPT विकल्प",
     keywords:
-      "ChatGPT विकल्प, बिना फ़िल्टर ChatGPT, अनसेंसर्ड ChatGPT विकल्प, बिना पाबंदी ChatGPT, बिना फ़िल्टर AI चैट, अनसेंसर्ड AI चैट, ChatGPT alternative, ChatGPT alternative without filters, uncensored AI, UncensoredLM, राजनीति के लिए अनसेंसर्ड AI, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
+      "ChatGPT विकल्प, बिना फ़िल्टर ChatGPT, अनसेंसर्ड ChatGPT विकल्प, बिना पाबंदी ChatGPT, अनसेंसर्ड AI चैट, ChatGPT alternative, ChatGPT alternative without filters, uncensored AI, UncensoredLM, राजनीति के लिए अनसेंसर्ड AI, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "ब्लॉग पर वापस",

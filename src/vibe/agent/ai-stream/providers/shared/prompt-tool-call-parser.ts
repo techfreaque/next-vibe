@@ -177,6 +177,17 @@ function normalizeEntry(
     return normalizeEntry(functionCall, tools);
   }
 
+  // Echo of a stored call row: {"toolName":"execute-tool","request":{...}}.
+  // Run the request itself (echoes with a "response" are dropped earlier).
+  const request = asRecord(record["request"]);
+  if (
+    request &&
+    stringField(request, "toolName") &&
+    !stringField(record, "name")
+  ) {
+    return normalizeEntry(request, tools);
+  }
+
   const fn = asRecord(record["function"]);
   let name =
     NAME_KEYS.map((key) => stringField(record, key)).find(Boolean) ??
@@ -1372,6 +1383,47 @@ export function parseToolCalls(
 const TOOL_RESULT_ECHO_HEADER = "[Tool Result for ";
 const TOOL_RESULT_ECHO = /\[Tool Result for [^\]\n]{1,200}\][ \t]*\r?\n?/y;
 
+const ECHO_OBJECT_PREFIX = '{"toolName":"execute-tool","request":';
+
+function nextEchoCandidate(text: string, from: number): number {
+  const bracket = text.indexOf("[", from);
+  const brace = text.indexOf("{", from);
+  if (bracket < 0) {
+    return brace;
+  }
+  return brace >= 0 && brace < bracket ? brace : bracket;
+}
+
+/**
+ * A stored tool-call row echoed as text: {"toolName":"execute-tool",
+ * "request":{...},"response":{...}} (the shape users see and paste back).
+ * Returns the end offset to drop, "hold" while it may still be streaming,
+ * or null when the object is something else.
+ */
+function echoedResultObject(
+  text: string,
+  at: number,
+  final: boolean,
+): number | "hold" | null {
+  if (!/(?:^|\n)[ \t]*$/.test(text.slice(Math.max(0, at - 200), at))) {
+    return null;
+  }
+  const compact = text.slice(at, at + 160).replaceAll(/\s+/g, "");
+  if (!compact.startsWith(ECHO_OBJECT_PREFIX)) {
+    return !final &&
+      at + 160 >= text.length &&
+      ECHO_OBJECT_PREFIX.startsWith(compact)
+      ? "hold"
+      : null;
+  }
+  const end = balancedJsonEnd(text, at);
+  if (end === null) {
+    return final ? null : "hold";
+  }
+  const record = asRecord(parseJson(text.slice(at, end)));
+  return record && record["response"] !== undefined ? end : null;
+}
+
 /**
  * Remove complete echoed tool-result blocks (header plus a JSON body, or the
  * header alone before plain text) from `content` at or after `from`.
@@ -1387,9 +1439,24 @@ export function stripEchoedToolResults(
   let stripped = 0;
   let pos = from;
   while (pos < out.length) {
-    const at = out.indexOf("[", pos);
+    const at = nextEchoCandidate(out, pos);
     if (at < 0) {
       break;
+    }
+    if (out[at] === "{") {
+      const obj = echoedResultObject(out, at, final);
+      if (obj === "hold") {
+        return { content: out, holdFrom: at, stripped };
+      }
+      if (obj === null) {
+        pos = at + 1;
+        continue;
+      }
+      const tail = /^[ \t]*(?:\r?\n)*/.exec(out.slice(obj))?.[0].length ?? 0;
+      out = out.slice(0, at) + out.slice(obj + tail);
+      stripped += 1;
+      pos = at;
+      continue;
     }
     const rest = out.slice(at, at + TOOL_RESULT_ECHO_HEADER.length);
     if (rest.length < TOOL_RESULT_ECHO_HEADER.length) {

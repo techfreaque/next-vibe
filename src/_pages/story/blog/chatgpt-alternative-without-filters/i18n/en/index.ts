@@ -6,7 +6,7 @@ export const translations = {
     category: "Guide",
     imageAlt: "{{appName}}: ChatGPT alternatives without restrictions",
     keywords:
-      "ChatGPT alternative, ChatGPT alternative without filters, uncensored ChatGPT alternative, ChatGPT without restrictions, unfiltered AI chat, uncensored AI, UncensoredLM, uncensored AI for politics, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
+      "ChatGPT alternative, ChatGPT alternative without filters, uncensored ChatGPT alternative, ChatGPT without restrictions, uncensored AI chat, uncensored AI, UncensoredLM, uncensored AI for politics, {{appName}}, Claude, GPT, Gemini, DeepSeek, Venice",
   },
   hero: {
     backToBlog: "Back to Blog",

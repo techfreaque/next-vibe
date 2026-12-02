@@ -14,6 +14,7 @@ import {
   indexPromptTools,
   type ParsedToolCall,
   parseToolCalls,
+  stripEchoedToolResults,
 } from "./prompt-tool-call-parser";
 import { processStreamingResponseWithToolCalls } from "./streaming-tool-call-processor";
 import {
@@ -427,5 +428,46 @@ describe("streaming cost", () => {
     expect(result.calls).toHaveLength(1);
     expect(result.text).toBe("Ok.\n");
     expect(performance.now() - started).toBeLessThan(5_000);
+  });
+});
+
+describe("echoed stored call rows (prod 2026-11-30, thread 117f0875)", () => {
+  const ROW =
+    '{\n  "toolName": "execute-tool",\n  "request": {\n    "toolName": "rename-thread",\n    "input": {"title": "Street Photography", "description": "Views"},\n    "callbackMode": "endLoop"\n  },\n  "response": {"result": {"updatedTitle": "Street Photography"}}\n}';
+
+  it("drops a call row with a response from the visible text", () => {
+    const { textContent, toolCalls } = parse(
+      `Done.\n\n${ROW}\n\nNothing more.`,
+    );
+    expect(toolCalls).toBeNull();
+    expect(textContent).toBe("Done.\n\nNothing more.");
+  });
+
+  it("holds an unfinished call row while streaming", () => {
+    expect(stripEchoedToolResults(ROW.slice(0, 60), 0, false).holdFrom).toBe(0);
+    expect(stripEchoedToolResults(ROW.slice(0, 60), 0, true).content).toBe(
+      ROW.slice(0, 60),
+    );
+  });
+
+  it("keeps an ordinary JSON answer", () => {
+    const answer = '{"toolName": "hammer", "request": "none"}';
+    expect(stripEchoedToolResults(answer, 0, true).content).toBe(answer);
+  });
+
+  it("runs a request without a response as the nested call", () => {
+    const { toolCalls } = parse(
+      '{"toolName": "execute-tool", "request": {"toolName": "rename-thread", "input": {"title": "T"}, "callbackMode": "endLoop"}}',
+    );
+    expect(toolCalls).toEqual([
+      {
+        name: "execute-tool",
+        arguments: {
+          toolName: "rename-thread",
+          input: { title: "T" },
+          callbackMode: "endLoop",
+        },
+      },
+    ]);
   });
 });
