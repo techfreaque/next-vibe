@@ -5,7 +5,7 @@
 
 import type { SamplingProfile, SamplingProfileStackFrame } from "bun:jsc";
 import * as jsc from "bun:jsc";
-import { describe, expect, it, mock, spyOn } from "bun:test";
+import { describe, expect, it, jest, mock, spyOn } from "bun:test";
 
 import { coreEnv } from "../../core/env";
 import { defaultLocale } from "../../core/i18n/core/config";
@@ -66,6 +66,55 @@ function fixtureSampler(streakMs: number): {
 }
 
 describe("PhaseProfiler", () => {
+  it("rotates continuous windows during a phase and carries its label through the tail", async () => {
+    jest.useFakeTimers();
+    const firstStarted = Promise.withResolvers<void>();
+    const secondStarted = Promise.withResolvers<void>();
+    const thirdStarted = Promise.withResolvers<void>();
+    const fourthStarted = Promise.withResolvers<void>();
+    const starts = [firstStarted, secondStarted, thirdStarted, fourthStarted];
+    const sample = spyOn(jsc, "profile").mockImplementation(async (run) => {
+      starts.shift()?.resolve();
+      await run();
+      return {
+        functions: "",
+        bytecodes: "",
+        stackTraces: { interval: 0.002, sources: [], traces: [] },
+      };
+    });
+    const logger = createEndpointLogger(false, defaultLocale);
+    PhaseProfiler.startContinuous(logger);
+    const end = PhaseProfiler.hold("cron:slow", logger);
+    try {
+      await firstStarted.promise;
+      const activeAt = Date.now() + 1_000;
+      jest.advanceTimersByTime(4_000);
+      await secondStarted.promise;
+      expect(sample.mock.calls.map((call) => call[1])).toEqual([2_000, 2_000]);
+      expect(PhaseProfiler.profileCovering(activeAt)?.phases).toContain(
+        "cron:slow",
+      );
+
+      jest.advanceTimersByTime(3_900);
+      end();
+      jest.advanceTimersByTime(100);
+      await thirdStarted.promise;
+      jest.advanceTimersByTime(1);
+      const tailAt = Date.now();
+      jest.advanceTimersByTime(4_000);
+      await fourthStarted.promise;
+      expect(PhaseProfiler.profileCovering(tailAt)?.phases).toContain(
+        "cron:slow",
+      );
+    } finally {
+      end();
+      PhaseProfiler.stopContinuous();
+      await PhaseProfiler.flush(Date.now());
+      sample.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   it("names the function behind a stall that starts right after the phase", async () => {
     const warn = mock<EndpointLogger["warn"]>();
     const logger = { ...createEndpointLogger(false, defaultLocale), warn };

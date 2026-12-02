@@ -30,12 +30,13 @@ const TAIL_MS = 1500;
 /** Hard cap per session: a phase that never ends must not profile forever. */
 const MAX_SESSION_MS = 60_000;
 /**
- * Continuous mode: one session per window, back to back. Short windows keep
- * each result small (summarizing costs a few ms) and let a stall be matched to
- * the session that covered it within the lag monitor's 5 s window.
+ * The native sampler materializes all traces on the app thread when it stops.
+ * Keep continuous windows short even during cron work so a close cannot
+ * accumulate traces for the length of a long phase.
  */
-const CONTINUOUS_WINDOW_MS = 10_000;
-/** Sample every 1 ms (JSC default). Measured overhead: within noise. */
+const CONTINUOUS_WINDOW_MS = 4_000;
+const CONTINUOUS_SAMPLE_INTERVAL_US = 2_000;
+/** Sample explicit phase-only captures at JSC's default rate. */
 const SAMPLE_INTERVAL_US = 1000;
 /** A gap above this between two samples ends a busy streak. */
 const STREAK_GAP_S = 0.005;
@@ -402,18 +403,10 @@ function noop(): void {
   // replaced by the window's resolver
 }
 
-/** Most recent phase end, for the tail of a continuous window. */
-function lastPhaseEndedAt(session: ProfileSession): number {
-  let last = 0;
-  for (const phase of session.phases) {
-    if (phase.endedAt !== null && phase.endedAt > last) {
-      last = phase.endedAt;
-    }
-  }
-  return last;
-}
-
-function startSession(logger: EndpointLogger): ProfileSession {
+function startSession(
+  logger: EndpointLogger,
+  previousPhases: readonly PhaseWindow[] = [],
+): ProfileSession {
   let resolveWindow: () => void = noop;
   const sessionWindow = new Promise<void>((resolve) => {
     resolveWindow = resolve;
@@ -422,11 +415,18 @@ function startSession(logger: EndpointLogger): ProfileSession {
   const done = new Promise<void>((resolve) => {
     resolveDone = resolve;
   });
+  const startedAt = Date.now();
+  const continuous = Boolean(globalThis.__vibeProfilerContinuous);
   const session: ProfileSession = {
     released: false,
-    // Phases still open when the previous session was cut belong here too
-    phases: [...openPhases()],
-    startedAt: Date.now(),
+    // Keep an active phase across windows and keep its label during the tail.
+    phases: [
+      ...openPhases(),
+      ...previousPhases.filter(
+        (phase) => phase.endedAt !== null && startedAt - phase.endedAt < TAIL_MS,
+      ),
+    ],
+    startedAt,
     release: (): void => {
       if (session.released) {
         return;
@@ -440,30 +440,9 @@ function startSession(logger: EndpointLogger): ProfileSession {
     done,
   };
   const hardStop = setTimeout(session.release, MAX_SESSION_MS);
-
-  // Continuous mode: close the window every CONTINUOUS_WINDOW_MS, but never
-  // while a phase is open or inside a phase's tail (keeps the phase labels on
-  // the stall that follows it).
-  let windowTimer: ReturnType<typeof setTimeout> | null = null;
-  const armWindow = (delayMs: number): void => {
-    windowTimer = setTimeout(() => {
-      windowTimer = null;
-      if (session.released) {
-        return;
-      }
-      const sinceLastPhase = Date.now() - lastPhaseEndedAt(session);
-      if (openPhases().size > 0) {
-        armWindow(TAIL_MS);
-      } else if (sinceLastPhase < TAIL_MS) {
-        armWindow(TAIL_MS - sinceLastPhase);
-      } else {
-        session.release();
-      }
-    }, delayMs);
-  };
-  if (globalThis.__vibeProfilerContinuous) {
-    armWindow(CONTINUOUS_WINDOW_MS);
-  }
+  const windowTimer = continuous
+    ? setTimeout(session.release, CONTINUOUS_WINDOW_MS)
+    : null;
 
   void (async (): Promise<void> => {
     try {
@@ -472,7 +451,10 @@ function startSession(logger: EndpointLogger): ProfileSession {
         return;
       }
       const samplingStartedAt = Date.now();
-      const result = await jsc.profile(() => sessionWindow, SAMPLE_INTERVAL_US);
+      const result = await jsc.profile(
+        () => sessionWindow,
+        continuous ? CONTINUOUS_SAMPLE_INTERVAL_US : SAMPLE_INTERVAL_US,
+      );
       const stall = summarize(result, session, samplingStartedAt, Date.now());
       // The profiler's own close is main-thread work too. Record it so a lag
       // row that overlaps it says so (prod watchdog-self rows at 0 % steal
@@ -543,7 +525,10 @@ function startSession(logger: EndpointLogger): ProfileSession {
       // beyond the summarizing above).
       const continuousLogger = globalThis.__vibeProfilerContinuous;
       if (continuousLogger && !globalThis.__vibePhaseProfiler) {
-        globalThis.__vibePhaseProfiler = startSession(continuousLogger);
+        globalThis.__vibePhaseProfiler = startSession(
+          continuousLogger,
+          session.phases,
+        );
       }
     }
   })();
