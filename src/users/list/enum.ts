@@ -148,6 +148,7 @@ export const {
   CAMPAIGN: "enums.channelType.campaign",
   REFERRAL: "enums.channelType.referral",
   ORGANIC: "enums.channelType.organic",
+  AI_ASSISTANT: "enums.channelType.aiAssistant",
   DIRECT: "enums.channelType.direct",
 });
 

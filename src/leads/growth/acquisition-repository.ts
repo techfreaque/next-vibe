@@ -28,6 +28,7 @@ import {
   AcquisitionSource,
   AcquisitionSourceFilter,
 } from "./acquisition";
+import { AI_ASSISTANT_SQL_PATTERN } from "./ai-assistants";
 
 type SummaryRow = z.infer<typeof acquisitionSummaryRow>;
 type LeadRow = z.infer<typeof acquisitionLeadRow>;
@@ -45,6 +46,9 @@ function sourceType(observed: SQL): SQL {
       EXISTS (SELECT 1 FROM custom_skills s WHERE s.user_id = c.owner_user_id)
     ) THEN ${AcquisitionSource.CREATOR}
     WHEN c.code IS NOT NULL THEN ${AcquisitionSource.REFERRAL}
+    WHEN lower(a.source) ~ ${AI_ASSISTANT_SQL_PATTERN}
+      OR (a.source IS NULL AND lower(a.referrer_host) ~ ${AI_ASSISTANT_SQL_PATTERN})
+      THEN ${AcquisitionSource.AI_ASSISTANT}
     WHEN a.source IS NOT NULL OR a.medium IS NOT NULL OR a.campaign IS NOT NULL
       THEN ${AcquisitionSource.CAMPAIGN}
     WHEN a.referrer_host ~ ${SEARCH_HOST} THEN ${AcquisitionSource.SEARCH}

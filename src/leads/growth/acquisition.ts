@@ -10,6 +10,7 @@ export const { enum: AcquisitionSource } = createEnumOptions(
     CREATOR: "acquisition.sources.creator",
     REFERRAL: "acquisition.sources.referral",
     CAMPAIGN: "acquisition.sources.campaign",
+    AI_ASSISTANT: "acquisition.sources.aiAssistant",
     SEARCH: "acquisition.sources.search",
     REFERRER: "acquisition.sources.referrer",
     DIRECT: "acquisition.sources.direct",

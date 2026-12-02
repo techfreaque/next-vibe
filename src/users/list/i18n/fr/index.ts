@@ -201,6 +201,7 @@ export const translations: typeof enTranslations = {
       campaign: "Campagne",
       referral: "Parrainage",
       organic: "Organique",
+      aiAssistant: "Assistant IA",
       direct: "Direct",
     },
     plan: {

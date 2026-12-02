@@ -129113,6 +129113,7 @@
                           "CAMPAIGN": "leadAnalytics.channel.campaign",
                           "REFERRAL": "leadAnalytics.channel.referral",
                           "ORGANIC": "leadAnalytics.channel.organic",
+                          "AI_ASSISTANT": "leadAnalytics.channel.aiAssistant",
                           "DIRECT": "leadAnalytics.channel.direct",
                           "UNATTRIBUTED": "leadAnalytics.channel.unattributed"
                         }
@@ -129123,6 +129124,7 @@
                         "CAMPAIGN": "leadAnalytics.channel.campaign",
                         "REFERRAL": "leadAnalytics.channel.referral",
                         "ORGANIC": "leadAnalytics.channel.organic",
+                        "AI_ASSISTANT": "leadAnalytics.channel.aiAssistant",
                         "DIRECT": "leadAnalytics.channel.direct",
                         "UNATTRIBUTED": "leadAnalytics.channel.unattributed"
                       },
@@ -129131,6 +129133,7 @@
                         "leadAnalytics.channel.campaign",
                         "leadAnalytics.channel.referral",
                         "leadAnalytics.channel.organic",
+                        "leadAnalytics.channel.aiAssistant",
                         "leadAnalytics.channel.direct",
                         "leadAnalytics.channel.unattributed"
                       ]
@@ -139868,6 +139871,10 @@
               "label": "leadAnalytics.channel.organic"
             },
             {
+              "value": "leadAnalytics.channel.aiAssistant",
+              "label": "leadAnalytics.channel.aiAssistant"
+            },
+            {
               "value": "leadAnalytics.channel.direct",
               "label": "leadAnalytics.channel.direct"
             },
@@ -139888,6 +139895,7 @@
                     "CAMPAIGN": "leadAnalytics.channel.campaign",
                     "REFERRAL": "leadAnalytics.channel.referral",
                     "ORGANIC": "leadAnalytics.channel.organic",
+                    "AI_ASSISTANT": "leadAnalytics.channel.aiAssistant",
                     "DIRECT": "leadAnalytics.channel.direct",
                     "UNATTRIBUTED": "leadAnalytics.channel.unattributed"
                   }
@@ -139898,6 +139906,7 @@
                   "CAMPAIGN": "leadAnalytics.channel.campaign",
                   "REFERRAL": "leadAnalytics.channel.referral",
                   "ORGANIC": "leadAnalytics.channel.organic",
+                  "AI_ASSISTANT": "leadAnalytics.channel.aiAssistant",
                   "DIRECT": "leadAnalytics.channel.direct",
                   "UNATTRIBUTED": "leadAnalytics.channel.unattributed"
                 },
@@ -139906,6 +139915,7 @@
                   "leadAnalytics.channel.campaign",
                   "leadAnalytics.channel.referral",
                   "leadAnalytics.channel.organic",
+                  "leadAnalytics.channel.aiAssistant",
                   "leadAnalytics.channel.direct",
                   "leadAnalytics.channel.unattributed"
                 ]
@@ -141637,6 +141647,10 @@
               "label": "leadAnalytics.channel.organic"
             },
             {
+              "value": "leadAnalytics.channel.aiAssistant",
+              "label": "leadAnalytics.channel.aiAssistant"
+            },
+            {
               "value": "leadAnalytics.channel.direct",
               "label": "leadAnalytics.channel.direct"
             },
@@ -141657,6 +141671,7 @@
                     "CAMPAIGN": "leadAnalytics.channel.campaign",
                     "REFERRAL": "leadAnalytics.channel.referral",
                     "ORGANIC": "leadAnalytics.channel.organic",
+                    "AI_ASSISTANT": "leadAnalytics.channel.aiAssistant",
                     "DIRECT": "leadAnalytics.channel.direct",
                     "UNATTRIBUTED": "leadAnalytics.channel.unattributed"
                   }
@@ -141667,6 +141682,7 @@
                   "CAMPAIGN": "leadAnalytics.channel.campaign",
                   "REFERRAL": "leadAnalytics.channel.referral",
                   "ORGANIC": "leadAnalytics.channel.organic",
+                  "AI_ASSISTANT": "leadAnalytics.channel.aiAssistant",
                   "DIRECT": "leadAnalytics.channel.direct",
                   "UNATTRIBUTED": "leadAnalytics.channel.unattributed"
                 },
@@ -141675,6 +141691,7 @@
                   "leadAnalytics.channel.campaign",
                   "leadAnalytics.channel.referral",
                   "leadAnalytics.channel.organic",
+                  "leadAnalytics.channel.aiAssistant",
                   "leadAnalytics.channel.direct",
                   "leadAnalytics.channel.unattributed"
                 ]
@@ -145990,6 +146007,10 @@
               "label": "leadAnalytics.channel.organic"
             },
             {
+              "value": "leadAnalytics.channel.aiAssistant",
+              "label": "leadAnalytics.channel.aiAssistant"
+            },
+            {
               "value": "leadAnalytics.channel.direct",
               "label": "leadAnalytics.channel.direct"
             },
@@ -146010,6 +146031,7 @@
                     "CAMPAIGN": "leadAnalytics.channel.campaign",
                     "REFERRAL": "leadAnalytics.channel.referral",
                     "ORGANIC": "leadAnalytics.channel.organic",
+                    "AI_ASSISTANT": "leadAnalytics.channel.aiAssistant",
                     "DIRECT": "leadAnalytics.channel.direct",
                     "UNATTRIBUTED": "leadAnalytics.channel.unattributed"
                   }
@@ -146020,6 +146042,7 @@
                   "CAMPAIGN": "leadAnalytics.channel.campaign",
                   "REFERRAL": "leadAnalytics.channel.referral",
                   "ORGANIC": "leadAnalytics.channel.organic",
+                  "AI_ASSISTANT": "leadAnalytics.channel.aiAssistant",
                   "DIRECT": "leadAnalytics.channel.direct",
                   "UNATTRIBUTED": "leadAnalytics.channel.unattributed"
                 },
@@ -146028,6 +146051,7 @@
                   "leadAnalytics.channel.campaign",
                   "leadAnalytics.channel.referral",
                   "leadAnalytics.channel.organic",
+                  "leadAnalytics.channel.aiAssistant",
                   "leadAnalytics.channel.direct",
                   "leadAnalytics.channel.unattributed"
                 ]
@@ -184002,6 +184026,10 @@
               "label": "acquisition.sources.campaign"
             },
             {
+              "value": "acquisition.sources.aiAssistant",
+              "label": "acquisition.sources.aiAssistant"
+            },
+            {
               "value": "acquisition.sources.search",
               "label": "acquisition.sources.search"
             },
@@ -184030,6 +184058,7 @@
                     "CREATOR": "acquisition.sources.creator",
                     "REFERRAL": "acquisition.sources.referral",
                     "CAMPAIGN": "acquisition.sources.campaign",
+                    "AI_ASSISTANT": "acquisition.sources.aiAssistant",
                     "SEARCH": "acquisition.sources.search",
                     "REFERRER": "acquisition.sources.referrer",
                     "DIRECT": "acquisition.sources.direct",
@@ -184042,6 +184071,7 @@
                   "CREATOR": "acquisition.sources.creator",
                   "REFERRAL": "acquisition.sources.referral",
                   "CAMPAIGN": "acquisition.sources.campaign",
+                  "AI_ASSISTANT": "acquisition.sources.aiAssistant",
                   "SEARCH": "acquisition.sources.search",
                   "REFERRER": "acquisition.sources.referrer",
                   "DIRECT": "acquisition.sources.direct",
@@ -184052,6 +184082,7 @@
                   "acquisition.sources.creator",
                   "acquisition.sources.referral",
                   "acquisition.sources.campaign",
+                  "acquisition.sources.aiAssistant",
                   "acquisition.sources.search",
                   "acquisition.sources.referrer",
                   "acquisition.sources.direct",
@@ -186685,6 +186716,10 @@
               "label": "enums.channelType.organic"
             },
             {
+              "value": "enums.channelType.aiAssistant",
+              "label": "enums.channelType.aiAssistant"
+            },
+            {
               "value": "enums.channelType.direct",
               "label": "enums.channelType.direct"
             }
@@ -186700,6 +186735,7 @@
                     "CAMPAIGN": "enums.channelType.campaign",
                     "REFERRAL": "enums.channelType.referral",
                     "ORGANIC": "enums.channelType.organic",
+                    "AI_ASSISTANT": "enums.channelType.aiAssistant",
                     "DIRECT": "enums.channelType.direct"
                   }
                 },
@@ -186709,6 +186745,7 @@
                   "CAMPAIGN": "enums.channelType.campaign",
                   "REFERRAL": "enums.channelType.referral",
                   "ORGANIC": "enums.channelType.organic",
+                  "AI_ASSISTANT": "enums.channelType.aiAssistant",
                   "DIRECT": "enums.channelType.direct"
                 },
                 "options": [
@@ -186716,6 +186753,7 @@
                   "enums.channelType.campaign",
                   "enums.channelType.referral",
                   "enums.channelType.organic",
+                  "enums.channelType.aiAssistant",
                   "enums.channelType.direct"
                 ]
               }
@@ -197149,6 +197187,10 @@
                   "label": "acquisition.sources.campaign"
                 },
                 {
+                  "value": "acquisition.sources.aiAssistant",
+                  "label": "acquisition.sources.aiAssistant"
+                },
+                {
                   "value": "acquisition.sources.search",
                   "label": "acquisition.sources.search"
                 },
@@ -197177,6 +197219,7 @@
                         "CREATOR": "acquisition.sources.creator",
                         "REFERRAL": "acquisition.sources.referral",
                         "CAMPAIGN": "acquisition.sources.campaign",
+                        "AI_ASSISTANT": "acquisition.sources.aiAssistant",
                         "SEARCH": "acquisition.sources.search",
                         "REFERRER": "acquisition.sources.referrer",
                         "DIRECT": "acquisition.sources.direct",
@@ -197189,6 +197232,7 @@
                       "CREATOR": "acquisition.sources.creator",
                       "REFERRAL": "acquisition.sources.referral",
                       "CAMPAIGN": "acquisition.sources.campaign",
+                      "AI_ASSISTANT": "acquisition.sources.aiAssistant",
                       "SEARCH": "acquisition.sources.search",
                       "REFERRER": "acquisition.sources.referrer",
                       "DIRECT": "acquisition.sources.direct",
@@ -197199,6 +197243,7 @@
                       "acquisition.sources.creator",
                       "acquisition.sources.referral",
                       "acquisition.sources.campaign",
+                      "acquisition.sources.aiAssistant",
                       "acquisition.sources.search",
                       "acquisition.sources.referrer",
                       "acquisition.sources.direct",
@@ -197576,6 +197621,10 @@
               "label": "leadAnalytics.channel.organic"
             },
             {
+              "value": "leadAnalytics.channel.aiAssistant",
+              "label": "leadAnalytics.channel.aiAssistant"
+            },
+            {
               "value": "leadAnalytics.channel.direct",
               "label": "leadAnalytics.channel.direct"
             },
@@ -197596,6 +197645,7 @@
                     "CAMPAIGN": "leadAnalytics.channel.campaign",
                     "REFERRAL": "leadAnalytics.channel.referral",
                     "ORGANIC": "leadAnalytics.channel.organic",
+                    "AI_ASSISTANT": "leadAnalytics.channel.aiAssistant",
                     "DIRECT": "leadAnalytics.channel.direct",
                     "UNATTRIBUTED": "leadAnalytics.channel.unattributed"
                   }
@@ -197606,6 +197656,7 @@
                   "CAMPAIGN": "leadAnalytics.channel.campaign",
                   "REFERRAL": "leadAnalytics.channel.referral",
                   "ORGANIC": "leadAnalytics.channel.organic",
+                  "AI_ASSISTANT": "leadAnalytics.channel.aiAssistant",
                   "DIRECT": "leadAnalytics.channel.direct",
                   "UNATTRIBUTED": "leadAnalytics.channel.unattributed"
                 },
@@ -197614,6 +197665,7 @@
                   "leadAnalytics.channel.campaign",
                   "leadAnalytics.channel.referral",
                   "leadAnalytics.channel.organic",
+                  "leadAnalytics.channel.aiAssistant",
                   "leadAnalytics.channel.direct",
                   "leadAnalytics.channel.unattributed"
                 ]
@@ -199963,6 +200015,7 @@
                                     "CREATOR": "acquisition.sources.creator",
                                     "REFERRAL": "acquisition.sources.referral",
                                     "CAMPAIGN": "acquisition.sources.campaign",
+                                    "AI_ASSISTANT": "acquisition.sources.aiAssistant",
                                     "SEARCH": "acquisition.sources.search",
                                     "REFERRER": "acquisition.sources.referrer",
                                     "DIRECT": "acquisition.sources.direct",
@@ -199974,6 +200027,7 @@
                                   "CREATOR": "acquisition.sources.creator",
                                   "REFERRAL": "acquisition.sources.referral",
                                   "CAMPAIGN": "acquisition.sources.campaign",
+                                  "AI_ASSISTANT": "acquisition.sources.aiAssistant",
                                   "SEARCH": "acquisition.sources.search",
                                   "REFERRER": "acquisition.sources.referrer",
                                   "DIRECT": "acquisition.sources.direct",
@@ -199983,6 +200037,7 @@
                                   "acquisition.sources.creator",
                                   "acquisition.sources.referral",
                                   "acquisition.sources.campaign",
+                                  "acquisition.sources.aiAssistant",
                                   "acquisition.sources.search",
                                   "acquisition.sources.referrer",
                                   "acquisition.sources.direct",
@@ -200145,6 +200200,7 @@
                                     "CAMPAIGN": "leadAnalytics.channel.campaign",
                                     "REFERRAL": "leadAnalytics.channel.referral",
                                     "ORGANIC": "leadAnalytics.channel.organic",
+                                    "AI_ASSISTANT": "leadAnalytics.channel.aiAssistant",
                                     "DIRECT": "leadAnalytics.channel.direct",
                                     "UNATTRIBUTED": "leadAnalytics.channel.unattributed"
                                   }
@@ -200155,6 +200211,7 @@
                                   "CAMPAIGN": "leadAnalytics.channel.campaign",
                                   "REFERRAL": "leadAnalytics.channel.referral",
                                   "ORGANIC": "leadAnalytics.channel.organic",
+                                  "AI_ASSISTANT": "leadAnalytics.channel.aiAssistant",
                                   "DIRECT": "leadAnalytics.channel.direct",
                                   "UNATTRIBUTED": "leadAnalytics.channel.unattributed"
                                 },
@@ -200163,6 +200220,7 @@
                                   "leadAnalytics.channel.campaign",
                                   "leadAnalytics.channel.referral",
                                   "leadAnalytics.channel.organic",
+                                  "leadAnalytics.channel.aiAssistant",
                                   "leadAnalytics.channel.direct",
                                   "leadAnalytics.channel.unattributed"
                                 ]
@@ -213359,6 +213417,10 @@
                   "label": "acquisition.sources.campaign"
                 },
                 {
+                  "value": "acquisition.sources.aiAssistant",
+                  "label": "acquisition.sources.aiAssistant"
+                },
+                {
                   "value": "acquisition.sources.search",
                   "label": "acquisition.sources.search"
                 },
@@ -213387,6 +213449,7 @@
                         "CREATOR": "acquisition.sources.creator",
                         "REFERRAL": "acquisition.sources.referral",
                         "CAMPAIGN": "acquisition.sources.campaign",
+                        "AI_ASSISTANT": "acquisition.sources.aiAssistant",
                         "SEARCH": "acquisition.sources.search",
                         "REFERRER": "acquisition.sources.referrer",
                         "DIRECT": "acquisition.sources.direct",
@@ -213399,6 +213462,7 @@
                       "CREATOR": "acquisition.sources.creator",
                       "REFERRAL": "acquisition.sources.referral",
                       "CAMPAIGN": "acquisition.sources.campaign",
+                      "AI_ASSISTANT": "acquisition.sources.aiAssistant",
                       "SEARCH": "acquisition.sources.search",
                       "REFERRER": "acquisition.sources.referrer",
                       "DIRECT": "acquisition.sources.direct",
@@ -213409,6 +213473,7 @@
                       "acquisition.sources.creator",
                       "acquisition.sources.referral",
                       "acquisition.sources.campaign",
+                      "acquisition.sources.aiAssistant",
                       "acquisition.sources.search",
                       "acquisition.sources.referrer",
                       "acquisition.sources.direct",
@@ -213691,6 +213756,7 @@
                                     "CREATOR": "acquisition.sources.creator",
                                     "REFERRAL": "acquisition.sources.referral",
                                     "CAMPAIGN": "acquisition.sources.campaign",
+                                    "AI_ASSISTANT": "acquisition.sources.aiAssistant",
                                     "SEARCH": "acquisition.sources.search",
                                     "REFERRER": "acquisition.sources.referrer",
                                     "DIRECT": "acquisition.sources.direct",
@@ -213702,6 +213768,7 @@
                                   "CREATOR": "acquisition.sources.creator",
                                   "REFERRAL": "acquisition.sources.referral",
                                   "CAMPAIGN": "acquisition.sources.campaign",
+                                  "AI_ASSISTANT": "acquisition.sources.aiAssistant",
                                   "SEARCH": "acquisition.sources.search",
                                   "REFERRER": "acquisition.sources.referrer",
                                   "DIRECT": "acquisition.sources.direct",
@@ -213711,6 +213778,7 @@
                                   "acquisition.sources.creator",
                                   "acquisition.sources.referral",
                                   "acquisition.sources.campaign",
+                                  "acquisition.sources.aiAssistant",
                                   "acquisition.sources.search",
                                   "acquisition.sources.referrer",
                                   "acquisition.sources.direct",
@@ -213842,6 +213910,7 @@
                                   "CREATOR": "acquisition.sources.creator",
                                   "REFERRAL": "acquisition.sources.referral",
                                   "CAMPAIGN": "acquisition.sources.campaign",
+                                  "AI_ASSISTANT": "acquisition.sources.aiAssistant",
                                   "SEARCH": "acquisition.sources.search",
                                   "REFERRER": "acquisition.sources.referrer",
                                   "DIRECT": "acquisition.sources.direct",
@@ -213853,6 +213922,7 @@
                                 "CREATOR": "acquisition.sources.creator",
                                 "REFERRAL": "acquisition.sources.referral",
                                 "CAMPAIGN": "acquisition.sources.campaign",
+                                "AI_ASSISTANT": "acquisition.sources.aiAssistant",
                                 "SEARCH": "acquisition.sources.search",
                                 "REFERRER": "acquisition.sources.referrer",
                                 "DIRECT": "acquisition.sources.direct",
@@ -213862,6 +213932,7 @@
                                 "acquisition.sources.creator",
                                 "acquisition.sources.referral",
                                 "acquisition.sources.campaign",
+                                "acquisition.sources.aiAssistant",
                                 "acquisition.sources.search",
                                 "acquisition.sources.referrer",
                                 "acquisition.sources.direct",
@@ -367068,6 +367139,10 @@
               "label": "enums.channelType.organic"
             },
             {
+              "value": "enums.channelType.aiAssistant",
+              "label": "enums.channelType.aiAssistant"
+            },
+            {
               "value": "enums.channelType.direct",
               "label": "enums.channelType.direct"
             }
@@ -367083,6 +367158,7 @@
                     "CAMPAIGN": "enums.channelType.campaign",
                     "REFERRAL": "enums.channelType.referral",
                     "ORGANIC": "enums.channelType.organic",
+                    "AI_ASSISTANT": "enums.channelType.aiAssistant",
                     "DIRECT": "enums.channelType.direct"
                   }
                 },
@@ -367091,12 +367167,14 @@
                   "CAMPAIGN": "enums.channelType.campaign",
                   "REFERRAL": "enums.channelType.referral",
                   "ORGANIC": "enums.channelType.organic",
+                  "AI_ASSISTANT": "enums.channelType.aiAssistant",
                   "DIRECT": "enums.channelType.direct"
                 },
                 "options": [
                   "enums.channelType.campaign",
                   "enums.channelType.referral",
                   "enums.channelType.organic",
+                  "enums.channelType.aiAssistant",
                   "enums.channelType.direct"
                 ]
               }
@@ -369867,6 +369945,10 @@
               "label": "enums.channelType.organic"
             },
             {
+              "value": "enums.channelType.aiAssistant",
+              "label": "enums.channelType.aiAssistant"
+            },
+            {
               "value": "enums.channelType.direct",
               "label": "enums.channelType.direct"
             }
@@ -369882,6 +369964,7 @@
                     "CAMPAIGN": "enums.channelType.campaign",
                     "REFERRAL": "enums.channelType.referral",
                     "ORGANIC": "enums.channelType.organic",
+                    "AI_ASSISTANT": "enums.channelType.aiAssistant",
                     "DIRECT": "enums.channelType.direct"
                   }
                 },
@@ -369890,12 +369973,14 @@
                   "CAMPAIGN": "enums.channelType.campaign",
                   "REFERRAL": "enums.channelType.referral",
                   "ORGANIC": "enums.channelType.organic",
+                  "AI_ASSISTANT": "enums.channelType.aiAssistant",
                   "DIRECT": "enums.channelType.direct"
                 },
                 "options": [
                   "enums.channelType.campaign",
                   "enums.channelType.referral",
                   "enums.channelType.organic",
+                  "enums.channelType.aiAssistant",
                   "enums.channelType.direct"
                 ]
               }

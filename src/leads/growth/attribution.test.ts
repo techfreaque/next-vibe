@@ -355,3 +355,49 @@ describe("signup path", () => {
     ).toEqual({ path: "/en-US/user/signup", flow: SignupFlow.SIGNUP_PAGE });
   });
 });
+
+describe("AI assistant attribution", () => {
+  it("utm_source=chatgpt.com becomes source/channel chatgpt, type AI assistant, no Referer needed", () => {
+    const touch = touchFor("/en-US/story?utm_source=chatgpt.com");
+    expect(touch.source).toBe("chatgpt");
+    const t = deriveChannel(touch);
+    expect(t.channel).toBe("chatgpt");
+    expect(t.channelType).toBe(ChannelType.AI_ASSISTANT);
+    expect(hasCampaignSignal(touch)).toBe(true);
+  });
+
+  it("normalizes spellings and keeps other assistants apart", () => {
+    expect(touchFor("/?utm_source=OpenAI").source).toBe("chatgpt");
+    expect(touchFor("/?utm_source=perplexity.ai").source).toBe("perplexity");
+    expect(touchFor("/?utm_source=claude.ai").source).toBe("claude");
+    expect(touchFor("/?utm_source=gemini").source).toBe("gemini");
+    expect(touchFor("/?utm_source=copilot.microsoft.com").source).toBe("copilot");
+  });
+
+  it("does not treat generic sources as assistants", () => {
+    const t = deriveChannel(touchFor("/?utm_source=you"));
+    expect(t.channel).toBe("you");
+    expect(t.channelType).toBe(ChannelType.CAMPAIGN);
+    expect(deriveChannel(touchFor("/?utm_source=youtube")).channelType).toBe(
+      ChannelType.CAMPAIGN,
+    );
+  });
+
+  it("an AI referrer host without UTM is an AI assistant channel, not organic", () => {
+    const t = deriveChannel(touchFor("/", "https://chat.openai.com/c/abc?x=1"));
+    expect(t.source).toBeNull();
+    expect(t.channel).toBe("chatgpt");
+    expect(t.channelType).toBe(ChannelType.AI_ASSISTANT);
+    const g = deriveChannel(touchFor("/", "https://www.perplexity.ai/search"));
+    expect(g.channel).toBe("perplexity");
+    expect(g.channelType).toBe(ChannelType.AI_ASSISTANT);
+  });
+
+  it("a search engine referrer stays organic; a ref code still wins over a referrer", () => {
+    expect(
+      deriveChannel(touchFor("/", "https://www.google.com/")).channelType,
+    ).toBe(ChannelType.ORGANIC);
+    const t = deriveChannel(touchFor("/?ref=ABC", "https://chatgpt.com/"));
+    expect(t.channelType).toBe(ChannelType.REFERRAL);
+  });
+});

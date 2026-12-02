@@ -221,6 +221,9 @@ describe("context formatting", () => {
     expect(
       describeSource({ ...journey, firstSource: "chatgpt.com" }, t).label,
     ).toBe("chatgpt.com (AI assistant)");
+    expect(
+      describeSource({ ...journey, firstSource: "chatgpt" }, t).label,
+    ).toBe("chatgpt (AI assistant)");
     expect(describeSource({ ...journey, firstRefCode: "moemoe" }, t)).toEqual({
       label: "ref:moemoe (referral code)",
       short: "ref:moemoe",

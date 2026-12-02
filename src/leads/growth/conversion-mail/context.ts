@@ -31,6 +31,7 @@ import { PaymentStatus } from "@/payment/enum";
 import { isDisposableEmail } from "@/user/public/signup/email-identity";
 import { USERS_VIEW_ALIAS } from "@/users/view/constants";
 
+import { aiAssistantFor } from "../ai-assistants";
 import { type GrowthJourney, growthJourneys } from "../db";
 import { scopedTranslation as growthScopedTranslation } from "../i18n";
 import {
@@ -61,8 +62,6 @@ export interface ConversionMailInput {
 // Search engines (same set as the acquisition report) and AI assistants.
 const SEARCH_HOST =
   /^(google\.(com|[a-z]{2}|com\.[a-z]{2}|co\.[a-z]{2})|(cn\.)?bing\.com|([a-z]{2}\.)?search\.yahoo\.(com|co\.jp)|duckduckgo\.com|search\.brave\.com|ecosia\.org|startpage\.com|qwant\.com|baidu\.com|yandex\.(com|ru)|naver\.com)$/;
-const AI_HOST =
-  /^(chatgpt\.com|chat\.openai\.com|openai\.com|perplexity\.ai|gemini\.google\.com|bard\.google\.com|claude\.ai|copilot\.microsoft\.com|chat\.deepseek\.com|deepseek\.com|grok\.com|x\.ai|you\.com|phind\.com|chat\.mistral\.ai|meta\.ai|kimi\.(com|ai)|chatglm\.cn|chat\.qwen\.ai|poe\.com)$/;
 
 type SourceKind = "search" | "ai" | "referral" | "campaign" | "website";
 
@@ -95,11 +94,12 @@ export function describeSource(
     const details = [journey.firstMedium, journey.firstCampaign]
       .filter(Boolean)
       .join(" / ");
-    const sourceKind = AI_HOST.test(source)
-      ? "ai"
-      : SEARCH_HOST.test(source)
-        ? "search"
-        : "campaign";
+    const sourceKind =
+      aiAssistantFor(source) !== null
+        ? "ai"
+        : SEARCH_HOST.test(source)
+          ? "search"
+          : "campaign";
     return {
       label: `${source}${details ? ` / ${details}` : ""} (${kind(sourceKind)})`,
       short: source,
@@ -113,11 +113,12 @@ export function describeSource(
   }
   const host = journey.firstReferrerHost;
   if (host) {
-    const sourceKind = AI_HOST.test(host)
-      ? "ai"
-      : SEARCH_HOST.test(host)
-        ? "search"
-        : "website";
+    const sourceKind =
+      aiAssistantFor(host) !== null
+        ? "ai"
+        : SEARCH_HOST.test(host)
+          ? "search"
+          : "website";
     return { label: `${host} (${kind(sourceKind)})`, short: host };
   }
   return { label: direct, short: direct };

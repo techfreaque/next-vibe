@@ -1619,6 +1619,13 @@
       "when": 1796202325099,
       "tag": "20261202090525_api_key_spend_caps",
       "breakpoints": true
+    },
+    {
+      "idx": 231,
+      "version": "7",
+      "when": 1796212800000,
+      "tag": "20261202120000_ai_assistant_attribution",
+      "breakpoints": true
     }
   ]
 }

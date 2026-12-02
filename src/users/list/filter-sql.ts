@@ -345,6 +345,8 @@ function channelTypeToDb(
       return ChannelType.REFERRAL;
     case UserChannelTypeFilter.ORGANIC:
       return ChannelType.ORGANIC;
+    case UserChannelTypeFilter.AI_ASSISTANT:
+      return ChannelType.AI_ASSISTANT;
     case UserChannelTypeFilter.DIRECT:
       return ChannelType.DIRECT;
   }

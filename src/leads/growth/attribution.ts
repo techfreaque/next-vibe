@@ -12,6 +12,7 @@ import {
   sanitizeTelemetryUrl,
 } from "next-vibe/core/utils/telemetry-url";
 
+import { aiAssistantFor } from "./ai-assistants";
 import type { ChannelTypeValue, SignupFlowValue } from "./enum";
 import { ChannelType, SignupFlow } from "./enum";
 
@@ -80,6 +81,11 @@ function clean(value: string | null, maxLength: number): string | null {
 function cleanLower(value: string | null): string | null {
   const cleaned = sanitizeAttributionValue(value);
   return cleaned === null ? null : cleaned.toLowerCase();
+}
+
+/** utm_source of an AI assistant ("chatgpt.com", "openai") -> its canonical id ("chatgpt"). */
+function canonicalSource(source: string | null): string | null {
+  return aiAssistantFor(source)?.id ?? source;
 }
 
 function hostOf(url: string | null | undefined): string | null {
@@ -202,7 +208,7 @@ export function extractTouch(
   const rawLinkId = params.get("utm_id");
   return {
     referrerUrl: referrerHost ? referrerUrlOf(referer) : null,
-    source: cleanLower(params.get("utm_source")),
+    source: canonicalSource(cleanLower(params.get("utm_source"))),
     medium: cleanLower(params.get("utm_medium")),
     campaign: sanitizeAttributionValue(params.get("utm_campaign")),
     content: sanitizeAttributionValue(params.get("utm_content")),
@@ -358,13 +364,16 @@ export function hasCampaignSignal(touch: Touch): boolean {
 /**
  * Channel key + type for a touch. Precedence:
  *   utm_source → campaign, ref code → "ref:CODE", external referrer → host, else direct.
+ * An AI assistant (utm_source or referrer host) is its own channel type with
+ * the canonical id as channel ("chatgpt").
  */
 export function deriveChannel(touch: Touch): TouchWithChannel {
   if (touch.source !== null) {
+    const assistant = aiAssistantFor(touch.source);
     return {
       ...touch,
-      channel: touch.source,
-      channelType: ChannelType.CAMPAIGN,
+      channel: assistant?.id ?? touch.source,
+      channelType: assistant ? ChannelType.AI_ASSISTANT : ChannelType.CAMPAIGN,
     };
   }
   if (touch.refCode !== null) {
@@ -383,10 +392,11 @@ export function deriveChannel(touch: Touch): TouchWithChannel {
     };
   }
   if (touch.referrerHost !== null) {
+    const assistant = aiAssistantFor(touch.referrerHost);
     return {
       ...touch,
-      channel: touch.referrerHost,
-      channelType: ChannelType.ORGANIC,
+      channel: assistant?.id ?? touch.referrerHost,
+      channelType: assistant ? ChannelType.AI_ASSISTANT : ChannelType.ORGANIC,
     };
   }
   return { ...touch, channel: "direct", channelType: ChannelType.DIRECT };

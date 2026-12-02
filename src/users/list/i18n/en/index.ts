@@ -199,6 +199,7 @@ export const translations = {
       campaign: "Campaign",
       referral: "Referral",
       organic: "Organic",
+      aiAssistant: "AI assistant",
       direct: "Direct",
     },
     plan: {

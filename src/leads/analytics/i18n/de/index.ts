@@ -35,6 +35,7 @@ export const translations: typeof enTranslations = {
       campaign: "Kampagne",
       referral: "Empfehlung",
       organic: "Organisch",
+      aiAssistant: "KI-Assistent",
       direct: "Direkt",
       unattributed: "Nicht erfasst",
     },

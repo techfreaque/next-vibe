@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
       referral: "Kód odporúčania",
       campaign: "Kampaň UTM",
       search: "Organické vyhľadávanie",
+      aiAssistant: "AI asistent",
       referrer: "Externý odkazujúci web",
       direct: "Priame",
       unattributed: "Bez priradeného zdroja",

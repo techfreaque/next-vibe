@@ -9,6 +9,7 @@ export const translations = {
       referral: "Referral code",
       campaign: "UTM campaign",
       search: "Organic search",
+      aiAssistant: "AI assistant",
       referrer: "External referrer",
       direct: "Direct",
       unattributed: "Unattributed",
@@ -67,6 +68,7 @@ export const translations = {
       campaign: "Campaign (UTM)",
       referral: "Referral code",
       organic: "Organic referrer",
+      aiAssistant: "AI assistant",
       direct: "Direct",
     },
     paidKind: {

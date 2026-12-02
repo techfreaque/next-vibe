@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
       referral: "Kod polecenia",
       campaign: "Kampania UTM",
       search: "Wyniki organiczne",
+      aiAssistant: "Asystent AI",
       referrer: "Odnośnik zewnętrzny",
       direct: "Bezpośrednio",
       unattributed: "Bez atrybucji",
@@ -69,6 +70,7 @@ export const translations: typeof enTranslations = {
       campaign: "Kampania (UTM)",
       referral: "Kod polecający",
       organic: "Odesłanie organiczne",
+      aiAssistant: "Asystent AI",
       direct: "Bezpośrednio",
     },
     paidKind: {

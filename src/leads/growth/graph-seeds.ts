@@ -31,6 +31,7 @@ const GREEN = "#16a34a";
 const PINK = "#be185d";
 const ORANGE = "#ea580c";
 const RED = "#ef4444";
+const TEAL = "#0d9488";
 
 /** Rolling window for cost per signup / paying user: spend and payments lag. */
 const COST_WINDOW = 30;
@@ -42,6 +43,11 @@ type GraphNode = GraphConfig["nodes"][string];
 /** Source types in display order, with the node id suffix and color. */
 const acquisitionSources = [
   { id: "search", sourceType: AcquisitionSource.SEARCH, color: GREEN },
+  {
+    id: "ai_assistant",
+    sourceType: AcquisitionSource.AI_ASSISTANT,
+    color: TEAL,
+  },
   { id: "referrer", sourceType: AcquisitionSource.REFERRER, color: BLUE },
   { id: "utm_campaign", sourceType: AcquisitionSource.CAMPAIGN, color: CYAN },
   { id: "creator_code", sourceType: AcquisitionSource.CREATOR, color: PURPLE },

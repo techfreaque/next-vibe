@@ -53,6 +53,7 @@ export const {
   CAMPAIGN: "enums.channelType.campaign",
   REFERRAL: "enums.channelType.referral",
   ORGANIC: "enums.channelType.organic",
+  AI_ASSISTANT: "enums.channelType.aiAssistant",
   DIRECT: "enums.channelType.direct",
 });
 
@@ -60,6 +61,7 @@ export const ChannelTypeDB = [
   ChannelType.CAMPAIGN,
   ChannelType.REFERRAL,
   ChannelType.ORGANIC,
+  ChannelType.AI_ASSISTANT,
   ChannelType.DIRECT,
 ] as const;
 
@@ -73,6 +75,7 @@ export const {
   CAMPAIGN: "enums.channelType.campaign",
   REFERRAL: "enums.channelType.referral",
   ORGANIC: "enums.channelType.organic",
+  AI_ASSISTANT: "enums.channelType.aiAssistant",
   DIRECT: "enums.channelType.direct",
 });
 
@@ -81,6 +84,7 @@ export const ChannelTypeFilterDB = [
   ChannelTypeFilter.CAMPAIGN,
   ChannelTypeFilter.REFERRAL,
   ChannelTypeFilter.ORGANIC,
+  ChannelTypeFilter.AI_ASSISTANT,
   ChannelTypeFilter.DIRECT,
 ] as const;
 

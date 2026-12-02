@@ -11,6 +11,7 @@ export const translations: typeof enTranslations = {
       referral: "रेफ़रल कोड",
       campaign: "UTM campaign",
       search: "ऑर्गेनिक सर्च",
+      aiAssistant: "AI असिस्टेंट",
       referrer: "बाहरी रेफ़रर",
       direct: "डायरेक्ट",
       unattributed: "एट्रिब्यूट नहीं",
@@ -69,6 +70,7 @@ export const translations: typeof enTranslations = {
       campaign: "कैंपेन (UTM)",
       referral: "रेफ़रल कोड",
       organic: "ऑर्गेनिक रेफ़रर",
+      aiAssistant: "AI असिस्टेंट",
       direct: "डायरेक्ट",
     },
     paidKind: {

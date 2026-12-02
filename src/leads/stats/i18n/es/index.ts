@@ -17,6 +17,7 @@ export const translations: typeof enTranslations = {
       referral: "Código de referido",
       campaign: "Campaña UTM",
       search: "Búsqueda orgánica",
+      aiAssistant: "Asistente de IA",
       referrer: "Sitio de referencia",
       direct: "Acceso directo",
       unattributed: "Sin atribución",

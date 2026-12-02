@@ -16,6 +16,7 @@ export const translations = {
       referral: "Referral code",
       campaign: "UTM campaign",
       search: "Organic search",
+      aiAssistant: "AI assistant",
       referrer: "External referrer",
       direct: "Direct",
       unattributed: "Unattributed",

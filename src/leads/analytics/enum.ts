@@ -77,6 +77,7 @@ export const {
   CAMPAIGN: "leadAnalytics.channel.campaign",
   REFERRAL: "leadAnalytics.channel.referral",
   ORGANIC: "leadAnalytics.channel.organic",
+  AI_ASSISTANT: "leadAnalytics.channel.aiAssistant",
   DIRECT: "leadAnalytics.channel.direct",
   UNATTRIBUTED: "leadAnalytics.channel.unattributed",
 });
@@ -86,6 +87,7 @@ export const CHANNEL_TYPE_TO_FILTER = {
   [ChannelType.CAMPAIGN]: LeadChannelFilter.CAMPAIGN,
   [ChannelType.REFERRAL]: LeadChannelFilter.REFERRAL,
   [ChannelType.ORGANIC]: LeadChannelFilter.ORGANIC,
+  [ChannelType.AI_ASSISTANT]: LeadChannelFilter.AI_ASSISTANT,
   [ChannelType.DIRECT]: LeadChannelFilter.DIRECT,
 } as const;
 
@@ -94,6 +96,7 @@ export const CHANNEL_FILTER_TO_TYPE = {
   [LeadChannelFilter.CAMPAIGN]: ChannelType.CAMPAIGN,
   [LeadChannelFilter.REFERRAL]: ChannelType.REFERRAL,
   [LeadChannelFilter.ORGANIC]: ChannelType.ORGANIC,
+  [LeadChannelFilter.AI_ASSISTANT]: ChannelType.AI_ASSISTANT,
   [LeadChannelFilter.DIRECT]: ChannelType.DIRECT,
   [LeadChannelFilter.UNATTRIBUTED]: null,
 } as const;
