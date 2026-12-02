@@ -23,6 +23,7 @@ import {
   useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
+  useWidgetLogger,
   useWidgetOnSubmit,
   useWidgetPlatform,
   useWidgetResponse,
@@ -51,6 +52,7 @@ import {
   type CreditTransactionTypeValue,
 } from "../enum";
 import type definition from "./definition";
+import { CreditHistoryExportButton } from "./export/export-button";
 
 const typeVariants: Record<
   typeof CreditTransactionTypeValue,
@@ -92,6 +94,7 @@ export function CreditHistoryContainer({
   const response = useWidgetResponse();
   const form = useWidgetForm<typeof definition.GET>();
   const user = useWidgetUser();
+  const logger = useWidgetLogger();
   const navigate = useRelatedEntityNavigation();
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
@@ -422,6 +425,18 @@ export function CreditHistoryContainer({
                     {t("history.get.openPayouts")}
                   </Button>
                 )}
+                <CreditHistoryExportButton
+                  scope={{
+                    targetUserId,
+                    targetLeadId: targetUserId ? undefined : targetLeadId,
+                    typeFilter,
+                    from,
+                    to,
+                  }}
+                  user={user}
+                  logger={logger}
+                  locale={locale}
+                />
                 {canFilter && (
                   <Button
                     type="button"
@@ -710,6 +725,16 @@ export function CreditHistoryContainer({
   return (
     <WidgetShell className="gap-4">
       {interactive && !responseOnly && <CreditsTabHeader activeTab="history" />}
+      {interactive && !responseOnly && !isText && (
+        <Div className="flex justify-end">
+          <CreditHistoryExportButton
+            scope={{}}
+            user={user}
+            logger={logger}
+            locale={locale}
+          />
+        </Div>
+      )}
       <FormAlertWidget field={{}} />
       {!value && !response && (
         <LoadingBlock message={t("history.get.loading")} />
