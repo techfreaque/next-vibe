@@ -13,12 +13,17 @@ import {
   querySelector,
 } from "next-vibe/ui/lib/dom";
 import { getDomEnvironmentHints } from "next-vibe/ui/lib/dom-mutation-guard";
-import { getCurrentOrigin, getCurrentUrl } from "next-vibe/ui/lib/location";
+import {
+  getCurrentOrigin,
+  getCurrentPathname,
+  getCurrentUrl,
+} from "next-vibe/ui/lib/location";
 import { getMaxTouchPoints, getUserAgent } from "next-vibe/ui/lib/media";
 
 import {
   nearbyBrowserTransportFailure,
   recordApplicationScriptFailure,
+  routeRenderTransportEvidence,
 } from "./browser-transport-evidence";
 import {
   currentBuildId,
@@ -254,12 +259,23 @@ function attributeErrorSource(input: {
  * error dozens of times: the per-page count and page age tell one looping
  * tab apart from many users. Not part of the fingerprint.
  */
-const foreignErrorCounts = new Map<string, number>();
+const foreignErrorHistory = new Map<
+  string,
+  { occurrence: number; path: string | null; ageMs: number | null }
+>();
 
 export function foreignPageEvidence(
   source: ErrorSourceResult,
   opaqueErrorHint: string | null,
-): { pageOccurrence: number; pageAgeMs: number | null } | null {
+  path: string | null,
+): {
+  pageOccurrence: number;
+  pageAgeMs: number | null;
+  foreignRepeatDetail: {
+    pathChanged: boolean | null;
+    previousOccurrenceAgeMs: number | null;
+  };
+} | null {
   if (!isForeignErrorSource(source.errorSource)) {
     return null;
   }
@@ -268,12 +284,26 @@ export function foreignPageEvidence(
     source.injectedGlobal ?? source.extensionName ?? source.extensionScheme,
     opaqueErrorHint,
   ].join("|");
-  const pageOccurrence = (foreignErrorCounts.get(key) ?? 0) + 1;
-  foreignErrorCounts.set(key, pageOccurrence);
+  const previous = foreignErrorHistory.get(key);
+  const previousAgeMs = previous?.ageMs ?? null;
+  const pageOccurrence = (previous?.occurrence ?? 0) + 1;
+  const pageAgeMs =
+    typeof performance === "undefined" ? null : Math.round(performance.now());
+  foreignErrorHistory.set(key, {
+    occurrence: pageOccurrence,
+    path,
+    ageMs: pageAgeMs,
+  });
   return {
     pageOccurrence,
-    pageAgeMs:
-      typeof performance === "undefined" ? null : Math.round(performance.now()),
+    pageAgeMs,
+    foreignRepeatDetail: {
+      pathChanged: previous?.path && path ? previous.path !== path : null,
+      previousOccurrenceAgeMs:
+        pageAgeMs !== null && previousAgeMs !== null
+          ? pageAgeMs - previousAgeMs
+          : null,
+    },
   };
 }
 
@@ -471,6 +501,19 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       const image = target instanceof HTMLImageElement ? target : null;
       const script = target instanceof HTMLScriptElement ? target : null;
       const resourceFailedAt = Date.now();
+      const scriptContext = script
+        ? {
+            scriptAsync: script.async,
+            scriptDefer: script.defer,
+            scriptIsModule: script.type === "module",
+            documentReadyStateAtFailure: getReadyState(),
+            visibilityAtFailure: getVisibilityState(),
+            nearbyHttpFailureAtFailure:
+              nearbyBrowserTransportFailure("http", resourceFailedAt) ?? null,
+            nearbyWebSocketFailureAtFailure:
+              nearbyBrowserTransportFailure("websocket", resourceFailedAt) ?? null,
+          }
+        : undefined;
       const media =
         target instanceof HTMLSourceElement ? target.parentElement : target;
       const mediaDiagnostics =
@@ -552,7 +595,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
         (applicationBundle && (details.responseStatus ?? 0) === 0) ||
         target instanceof HTMLImageElement;
       if (!recheck) {
-        logger.warn(`Resource failed to load: <${tag}>`, details);
+        logger.warn(`Resource failed to load: <${tag}>`, {
+          ...details,
+          ...(scriptContext ? { resourceLoadContext: scriptContext } : {}),
+        });
         return;
       }
       const reportRecheck = (completed: boolean): void => {
@@ -572,14 +618,12 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
                 imageDecodedAtRecheck: image.complete && image.naturalWidth > 0,
               }
             : {}),
-          ...(script && applicationBundle
+          ...(script && scriptContext
             ? {
                 resourceLoadContext: {
-                  scriptAsync: script.async,
-                  scriptDefer: script.defer,
-                  scriptIsModule: script.type === "module",
+                  ...scriptContext,
                   scriptStaysConnected: script.isConnected,
-                  documentReadyState: getReadyState(),
+                  documentReadyStateAtRecheck: getReadyState(),
                   visibilityAtRecheck: getVisibilityState(),
                   nearbyHttpFailure:
                     nearbyBrowserTransportFailure("http", resourceFailedAt) ??
@@ -624,6 +668,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     column: event.colno,
     pageBuildId: currentBuildId(),
     ...navigation,
+    browserTransportDetail: routeRenderTransportEvidence(Date.now()),
     // After a client navigation an inline script can still name the initial HTML URL.
     fromPageDocument,
     fromNavigationDocument,
@@ -648,7 +693,11 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
       stack: error.stack,
     });
     const report = sourceReport("Uncaught error", error.message, attributed);
-    const foreignPage = foreignPageEvidence(attributed, null);
+    const foreignPage = foreignPageEvidence(
+      attributed,
+      null,
+      getCurrentPathname(),
+    );
     const digest = readServerRenderDigest(error);
     const inlineElse =
       error.name === "SyntaxError" &&
@@ -699,6 +748,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
   const foreignPage = foreignPageEvidence(
     attributed,
     opaqueDiag?.opaqueErrorHint ?? null,
+    getCurrentPathname(),
   );
   logger.error(report.text, {
     ...context,
@@ -1028,14 +1078,23 @@ function handleUnhandledRejection(
       });
       return;
     }
+    const attributed = attributeErrorSource({
+      message: reason.message,
+      stack: reason.stack,
+    });
     const report = sourceReport(
       "Unhandled promise rejection",
       reason.message,
-      attributeErrorSource({ message: reason.message, stack: reason.stack }),
+      attributed,
     );
     logger.error(report.text, reason, {
       source: "unhandledrejection",
       ...report.meta,
+      ...(foreignPageEvidence(attributed, null, getCurrentPathname()) ?? {}),
+      browserTransportDetail: {
+        ...navigationTimingEvidence(),
+        ...routeRenderTransportEvidence(Date.now()),
+      },
       ...renderLoopMetadata(reason.message),
       extensionOrigin: extensionOrigin(reason.stack),
     });
@@ -1043,13 +1102,14 @@ function handleUnhandledRejection(
   }
   const details = describeNonErrorRejection(reason);
   if (details.reasonStack) {
+    const attributed = attributeErrorSource({
+      message: details.summary,
+      stack: details.reasonStack,
+    });
     const report = sourceReport(
       "Unhandled promise rejection",
       details.summary,
-      attributeErrorSource({
-        message: details.summary,
-        stack: details.reasonStack,
-      }),
+      attributed,
     );
     logger.error(report.text, {
       source: "unhandledrejection",
@@ -1061,6 +1121,11 @@ function handleUnhandledRejection(
       reasonCode: details.reasonCode,
       reasonKeys: details.reasonKeys,
       ...report.meta,
+      ...(foreignPageEvidence(attributed, null, getCurrentPathname()) ?? {}),
+      browserTransportDetail: {
+        ...navigationTimingEvidence(),
+        ...routeRenderTransportEvidence(Date.now()),
+      },
       extensionOrigin: extensionOrigin(details.reasonStack),
     });
     return;

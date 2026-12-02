@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+// oxlint-disable-next-line vibe-boundary/vibe-internal-boundary -- Verify the actual Next.js script CORS policy.
 import nextConfig from "../../../next.config";
 import {
   foreignPageEvidence,
@@ -118,22 +119,40 @@ describe("foreignPageEvidence", () => {
   };
 
   it("counts repeats of one foreign class per page and skips our own errors", () => {
-    expect(foreignPageEvidence(injected, null)?.pageOccurrence).toBe(1);
-    expect(foreignPageEvidence(injected, null)?.pageOccurrence).toBe(2);
+    expect(foreignPageEvidence(injected, null, "/fixture")).toMatchObject({
+      pageOccurrence: 1,
+      foreignRepeatDetail: {
+        pathChanged: null,
+        previousOccurrenceAgeMs: null,
+      },
+    });
+    expect(foreignPageEvidence(injected, null, "/fixture")).toMatchObject({
+      pageOccurrence: 2,
+      foreignRepeatDetail: {
+        pathChanged: false,
+        previousOccurrenceAgeMs: expect.any(Number),
+      },
+    });
+    expect(foreignPageEvidence(injected, null, "/another-fixture")).toMatchObject({
+      pageOccurrence: 3,
+      foreignRepeatDetail: { pathChanged: true },
+    });
     expect(
-      foreignPageEvidence({ ...injected, injectedGlobal: "ethereum" }, null)
+      foreignPageEvidence({ ...injected, injectedGlobal: "ethereum" }, null, "/fixture")
         ?.pageOccurrence,
     ).toBe(1);
     expect(
       foreignPageEvidence(
         { ...injected, errorSource: "opaque-cross-origin", injectedGlobal: null },
         "ios-brave-webkit",
+        "/fixture",
       )?.pageOccurrence,
     ).toBe(1);
     expect(
       foreignPageEvidence(
         { ...injected, errorSource: "our-bundle", injectedGlobal: null },
         null,
+        "/fixture",
       ),
     ).toBeNull();
   });

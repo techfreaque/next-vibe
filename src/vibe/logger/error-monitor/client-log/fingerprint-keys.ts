@@ -127,6 +127,7 @@ export const CLIENT_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   // 2026-11-30: per-page repeat count + page age of foreign (injected/opaque)
   "pageOccurrence",
   "pageAgeMs",
+  "foreignRepeatDetail",
   "fontWrapperCount",
   "mutationSamples",
   "attempts",
