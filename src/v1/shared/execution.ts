@@ -703,7 +703,9 @@ export async function runV1Stream(
   const disconnect = (source: NonNullable<typeof disconnectSource>): void => {
     if (!abort.signal.aborted) {
       disconnectSource = source;
-      abort.abort(new StreamAbortError(AbortReason.CLIENT_DISCONNECTED));
+      abort.abort(
+        new StreamAbortError(AbortReason.CLIENT_DISCONNECTED, undefined, source),
+      );
     }
   };
   const onRequestAbort = (): void => disconnect("request-signal");

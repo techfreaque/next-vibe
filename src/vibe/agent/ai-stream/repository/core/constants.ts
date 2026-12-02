@@ -107,6 +107,8 @@ export class StreamAbortError extends Error {
       | "watchdog"
       | "legacy-control"
       | "local-request"
+      | "request-signal"
+      | "response-body"
       | "thread-gone",
   ) {
     super(reason);

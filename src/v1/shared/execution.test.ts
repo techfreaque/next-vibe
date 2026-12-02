@@ -288,7 +288,12 @@ it.each(["already-aborted", "request-signal", "response-body"])(
       ...createEndpointLogger(false, defaultLocale),
       error: mock<EndpointLogger["error"]>(() => logged.resolve()),
     };
-    const seenReason = mock<(reason: AbortReason | undefined) => void>();
+    const seenReason = mock<
+      (
+        reason: AbortReason | undefined,
+        source: StreamAbortError["cancelSource"],
+      ) => void
+    >();
     const stream: InferenceRunner["stream"] = async function* (request) {
       const { abortSignal } = request;
       if (!abortSignal) {
@@ -307,7 +312,10 @@ it.each(["already-aborted", "request-signal", "response-body"])(
         });
       }
       const reason = abortSignal.reason;
-      seenReason(reason instanceof StreamAbortError ? reason.reason : undefined);
+      seenReason(
+        reason instanceof StreamAbortError ? reason.reason : undefined,
+        reason instanceof StreamAbortError ? reason.cancelSource : undefined,
+      );
       yield { type: "error", message: "fixture disconnected" };
     };
     const bill = mock<V1Call["bill"]>().mockResolvedValue({
@@ -374,7 +382,10 @@ it.each(["already-aborted", "request-signal", "response-body"])(
       }
     }
     await logged.promise;
-    expect(seenReason).toHaveBeenCalledWith(AbortReason.CLIENT_DISCONNECTED);
+    expect(seenReason).toHaveBeenCalledWith(
+      AbortReason.CLIENT_DISCONNECTED,
+      source === "already-aborted" ? "request-signal" : source,
+    );
     expect(bill).toHaveBeenCalledTimes(1);
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(logger.error).toHaveBeenCalledWith(
