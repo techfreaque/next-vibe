@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     label: "Los términos",
     title: "Todo lo que decide lo que ganas",
     intro:
-      "No hay tijeras para desbloquear, no hay buena impresión más allá de esta tabla.",
+      "Sin niveles que alcanzar. Todo lo que decide lo que cobras está en esta tabla.",
     rows: {
       commission: {
         term: "Comisión",

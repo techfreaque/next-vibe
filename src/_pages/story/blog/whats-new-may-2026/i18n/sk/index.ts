@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
     title: "Čo chceme vybudovať",
     p1: "AI so slobodou prejavu, skutočnými názormi aj modelmi bez cenzúry. Priestor pre bežné aj menšinové názory. Chceme, aby si mohol preskúmať širší okruh myšlienok.",
     p2: "Spoločníka s AI, ktorý ti automaticky neprikývne. Niekoho, kto s tebou hovorí úprimne, oponuje ti a pomáha ti s cieľmi, vzťahmi, prácou aj životom.",
-    p3: "Cortex začína otázkami o práci, zdraví, financiách, vzťahoch, zmysle a cieľoch. Keď na ne odpovedáš, ujasňuješ si, čo chceš zmeniť.",
+    p3: "Cortex začína otázkami o práci, zdraví, financiách, vzťahoch, zmysle a cieľoch. Odpovede sa uložia ako spomienky, takže AI pozná tvoju situáciu aj v ďalších četoch.",
     p4: "Nebudeme ti tvrdiť, že si už dokonalý. Veríme, že môžeš dosiahnuť to, čo je dôležité pre teba.",
   },
 

@@ -243,7 +243,7 @@ export const translations: typeof enTranslations = {
     acceptTerms: {
       label: "J'accepte les conditions",
       description:
-        "Nos conditions respectent votre liberté et votre vie privée.",
+        "Obligatoire. Vous acceptez nos conditions et notre politique de confidentialité.",
       termsLink: "conditions d'utilisation",
       conditionsLink: "politique de confidentialité",
       descriptionPrefix: "Nos",
@@ -495,10 +495,10 @@ export const translations: typeof enTranslations = {
     subject: "C'est parti. {{appName}} vous attend",
     previewText:
       "Bonjour {{privateName}}, votre compte est prêt. Discutez avec Claude, GPT, Gemini, DeepSeek et {{modelCount}} autres modèles. Gratuit, sans carte bancaire.",
-    headline: "Votre IA vous attend.",
+    headline: "Votre compte est prêt.",
     greeting: "Bonjour {{privateName}},",
     intro:
-      "Bienvenue sur {{appName}}. Tout ce que vous aimez dans ChatGPT, plus des modèles open source et non censurés. Un seul compte, un seul endroit.",
+      "Bienvenue sur {{appName}}. Claude, GPT, Gemini et DeepSeek, plus des modèles open source et non censurés, avec un seul compte et un seul solde de crédits.",
     models: {
       title: "{{modelCount}} modèles dans 3 catégories",
       mainstream: "Grand public",

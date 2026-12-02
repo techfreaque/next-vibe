@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
     intro:
       "API podporuje OpenAI Chat Completions a Responses aj Anthropic Messages. V kóde zmeň tri veci: základnú URL, kľúč a ID modelu z `GET /v1/models`.",
     step1: {
-      title: "Sprístupni API a vytvor kľúč",
+      title: "Aktivuj predplatné a vytvor kľúč",
       description:
         "API sprístupní ktorékoľvek predplatné od {{subPrice}} mesačne. Potom otvor stránku kľúčov API, kľúč pomenuj a skopíruj. Zobrazí sa len raz.",
       ctaPlans: "Pozrieť si predplatné",

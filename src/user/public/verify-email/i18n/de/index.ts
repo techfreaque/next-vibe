@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     dismiss: "Ausblenden",
   },
   creditsPrompt: {
-    title: "E-Mail bestätigen, Gratis-Credits freischalten",
+    title: "E-Mail bestätigen, Gratis-Credits erhalten",
     description:
       "Klick auf den Link in unserer E-Mail, dann bekommt dein Konto jeden Monat {{credits}} Gratis-Credits.",
     resend: "Link erneut senden",
@@ -55,7 +55,7 @@ export const translations: typeof enTranslations = {
     sent: "Link an {{email}} gesendet. Schau auch im Spam-Ordner nach.",
   },
   email: {
-    subject: "Schalte deine {{credits}} Gratis-Credits bei {{appName}} frei",
+    subject: "E-Mail bestätigen: {{credits}} Gratis-Credits bei {{appName}}",
     title: "E-Mail bestätigen",
     previewText:
       "Ein Klick bestätigt deine Adresse und aktiviert deine Gratis-Credits.",
@@ -63,7 +63,7 @@ export const translations: typeof enTranslations = {
     body: "Dein Konto steht. Bestätige diese Adresse und es bekommt jeden Monat {{credits}} Gratis-Credits. Ganz ohne Karte.",
     newsletter:
       "Derselbe Klick bestätigt auch dein Newsletter-Abo: Dein Konto erhält jeden Monat {{credits}} Gratis-Credits zusätzlich, solange du abonniert bleibst.",
-    button: "Bestätigen und Credits freischalten",
+    button: "Bestätigen und Credits erhalten",
     reminder: {
       subject: "Deine {{credits}} Gratis-Credits warten noch",
       previewText: "Ein Klick auf den Link schaltet sie frei.",

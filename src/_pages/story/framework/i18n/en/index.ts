@@ -69,9 +69,9 @@ export const translations = {
     intro:
       "The API speaks OpenAI Chat Completions and Responses, and Anthropic Messages. Your code runs here after three changes: the base URL, the key and a model id from `GET /v1/models`.",
     step1: {
-      title: "Unlock the API and create a key",
+      title: "Get a plan and create a key",
       description:
-        "Any plan from {{subPrice}} a month unlocks it. Then open API keys, name a key and copy it. You see it once.",
+        "The API comes with any plan from {{subPrice}} a month. Then open API keys, name a key and copy it. You see it once.",
       ctaPlans: "See plans",
       ctaKeys: "Open API keys",
     },
@@ -101,13 +101,13 @@ export const translations = {
   },
   pricing: {
     eyebrow: "Pricing",
-    title: "A plan unlocks the API. You pay per call, in credits.",
+    title: "The API needs a plan. You pay per call, in credits.",
     intro:
       "Same rates as the chat app. No API surcharge, no seat fees, one balance.",
-    unlockTitle: "Unlocks the API",
+    unlockTitle: "Gives you API access",
     unlockPlan: "Any plan, from {{subPrice}} a month",
     unlockGrant: "Credits granted by our team, such as tester credits",
-    neverTitle: "Never unlocks it",
+    neverTitle: "Never gives API access",
     never:
       "The free tier: monthly allowance, signup and newsletter bonuses, referral earnings. Without a plan or granted credits, every `/v1` call answers 402 `paid_plan_required`.",
     billTitle: "How a call is billed",

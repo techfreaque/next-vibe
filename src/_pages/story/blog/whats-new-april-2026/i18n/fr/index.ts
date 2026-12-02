@@ -49,7 +49,7 @@ export const translations: typeof enTranslations = {
     visionLabel: "Voir, entendre et regarder",
     vision:
       "Montrez une photo à n'importe quel modèle, il décrira ce qu'il voit. Envoyez une vidéo, il vous dira ce qui s'y passe. Parlez au lieu de taper : certains modèles entendent directement votre voix, d'autres reçoivent une transcription propre. Dans les deux cas, ça marche.",
-    localLabel: "Même les petits modèles locaux deviennent puissants",
+    localLabel: "Les petits modèles locaux naviguent et créent des images",
     local:
       "Faites tourner un petit modèle local via {{appName}} et il peut parcourir des sites web, résumer ce qu'il trouve, générer des images, parce que le bon outil prend le relais au bon moment. Vous obtenez le résultat. Vous n'avez pas à penser à ce qui tourne en dessous.",
     note: "Les fondations sont solides. Tout n'est pas encore parfaitement fluide partout : nous peaufinons encore les cas limites.",

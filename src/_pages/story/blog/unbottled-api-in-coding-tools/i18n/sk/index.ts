@@ -22,8 +22,8 @@ export const translations: typeof enTranslations = {
     lead: "Tvoj programovací agent pracuje s modelmi jedného dodávateľa. Ak chceš druhý názor z iného laboratória, lacnejší model na rutinnú prácu alebo model s menším počtom odmietnutí, pribudne ti ďalší účet, kľúč aj faktúra.",
     p2: "{{appName}} podporuje tri formáty programovacích agentov: OpenAI Chat Completions, OpenAI Responses API a Anthropic Messages API. Nič navyše neinštaluješ. Raz nastav adresu nástroja a potom zmenou identifikátora prepínaj medzi Claude, GPT, DeepSeek, GLM, Kimi, Qwen a modelmi bez cenzúry.",
     access:
-      "API vyžaduje platený účet. Odomkne ho každý plán od {{subPrice}} mesačne. Bezplatné a bežné bonusové kredity ho nesprístupnia.",
-    accessLink: "Odomknúť API",
+      "Skôr než začneš: API vyžaduje platený účet. Je súčasťou každého plánu od {{subPrice}} mesačne. Bezplatné a bonusové kredity nestačia.",
+    accessLink: "Pozrieť plány s prístupom k API",
   },
   why: {
     title: "Čo získaš",

@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     tagline: "Tutto ciò che il tuo AI sa di te, organizzato e ricercabile",
     p1: "Tutto quello che dici al tuo AI. i tuoi obiettivi, il tuo contesto, la tua vita. viene organizzato in un sistema di memoria persistente chiamato Cortex. Non e' solo una storia di chat. E' strutturato: ricordi, documenti, filetti, caricamenti, competenze. Tutti incastonati, tutti ricercabili.",
     p2: "Il contesto giusto viene iniettato automaticamente quando ne hai bisogno. Pensateci come un cervello condiviso tra voi e il vostro AI. È possibile visualizzare e modificare direttamente. c'è un pulsante Cortex nell'ingresso della chat.",
-    p3: "La visione è più grande: alla fine una sincronizzazione completa del desktop, un editor di documenti, un sostituto di unità Google. ma costruito intorno al vostro AI, non intorno alle cartelle. Per ora, è una fondazione potente.",
+    p3: "In arrivo: sincronizzazione con il desktop, un editor di documenti e un sostituto di Google Drive, pensati attorno alla tua IA e non alle cartelle. Oggi il Cortex salva e cerca i tuoi ricordi, documenti, thread, file caricati e skill.",
     note: "Lo UI è ancora raffinato, ma il nucleo funziona. Il tuo AI lo gestisce già bene.",
   },
 
@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
     title: "Quello che stiamo costruendo verso",
     p1: "Discorso gratuito AI. Opinioni reali. Modelli non censurati. Le voci a monte principale e non a monte hanno entrambi spazio qui. Non siamo qui per sanitizzare il vostro pensiero: siamo qui per espanderlo.",
     p2: "Il tuo compagno AI. Non una macchina del si'. Un buon amico che è onesto con te, ti sfida, e in realtà ti aiuta a diventare migliore. ai tuoi obiettivi, alle tue relazioni, al tuo lavoro, alla tua vita.",
-    p3: "Il Cortex inizia con domande sulle aree che riguardano: carriera, salute, finanze, relazioni, scopo, obiettivi. Riempire quelli dentro non è solo la configurazione. è riflessione. E la riflessione è dove inizia la crescita.",
+    p3: "Il Cortex parte da domande su carriera, salute, finanze, relazioni, scopo e obiettivi. Le tue risposte vengono salvate come ricordi, così la tua IA conosce la tua situazione nelle chat successive.",
     p4: "Non ti diremo che sei perfetta come te. Non ci crediamo. Neanche tu, probabilmente. Ma noi crediamo che si può arrivare là. ovunque 'c'è per voi.",
   },
 

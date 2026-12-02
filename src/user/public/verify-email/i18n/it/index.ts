@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     dismiss: "Nascondi",
   },
   creditsPrompt: {
-    title: "Conferma la tua email per sbloccare i crediti gratuiti",
+    title: "Conferma la tua email e ricevi i crediti gratuiti",
     description:
       "Apri il link che ti abbiamo inviato. Riceverai {{credits}} crediti gratis ogni mese.",
     resend: "Invia di nuovo il link",
@@ -55,14 +55,14 @@ export const translations: typeof enTranslations = {
     sent: "Link inviato a {{email}}. Controlla anche la posta indesiderata.",
   },
   email: {
-    subject: "Sblocca i tuoi {{credits}} crediti gratis su {{appName}}",
+    subject: "Conferma la tua email: {{credits}} crediti gratis su {{appName}}",
     title: "Conferma la tua email",
     previewText: "Con un clic confermi l’indirizzo e attivi i crediti gratis.",
     greeting: "Ciao {{name}},",
     body: "Il tuo account è pronto. Conferma questo indirizzo per ricevere {{credits}} crediti gratis ogni mese. Non serve una carta.",
     newsletter:
       "Lo stesso clic conferma anche l’iscrizione alla newsletter. Riceverai {{credits}} crediti extra gratis ogni mese finché resti iscritto.",
-    button: "Conferma e sblocca i crediti",
+    button: "Conferma e ricevi i crediti",
     reminder: {
       subject: "I tuoi {{credits}} crediti gratis sono ancora in attesa",
       previewText: "Attivali con un clic sul link.",

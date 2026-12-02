@@ -57,7 +57,7 @@ export const translations: typeof enTranslations = {
     tagline: "Alles, was deine KI über dich weiß: organisiert und durchsuchbar",
     p1: "Cortex ist das dauerhafte Gedächtnis deiner KI. Was du über deine Ziele, deinen Alltag und deine Projekte erzählst, wird dort gespeichert. Erinnerungen, Dokumente, Threads, Uploads und Skills sind eingebettet und durchsuchbar.",
     p2: "Der richtige Kontext wird automatisch injiziert, wenn du ihn brauchst. Stell es dir als gemeinsames Gehirn zwischen dir und deiner KI vor. Du kannst es direkt einsehen und bearbeiten. Es gibt einen Cortex-Button im Chat-Eingabefeld.",
-    p3: "Die Vision ist größer: irgendwann ein vollständiger Desktop-Sync, ein Dokumenten-Editor, ein Google-Drive-Ersatz, aber gebaut um deine KI herum, nicht um Ordner. Im Moment ist es ein leistungsfähiges Fundament.",
+    p3: "Als Nächstes geplant: Desktop-Sync, ein Dokumenten-Editor und ein Google-Drive-Ersatz, gebaut um deine KI herum, nicht um Ordner. Heute speichert und durchsucht der Cortex deine Erinnerungen, Dokumente, Threads, Uploads und Skills.",
     note: "Die Oberfläche wird noch verfeinert, aber der Kern funktioniert. Deine KI verwaltet es bereits gut.",
   },
 
@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     title: "Worauf wir hinarbeiten",
     p1: "Redefreiheit für KI. Echte Meinungen. Unzensierte Modelle. Mainstream und Nicht-Mainstream bekommen hier gleich viel Raum. Wir sind nicht hier, um dein Denken zu bereinigen. Wir sind hier, um es zu erweitern.",
     p2: "Dein KI-Begleiter. Keine Ja-Maschine. Ein guter Freund, der ehrlich zu dir ist, dich herausfordert und dir wirklich hilft, besser zu werden: bei deinen Zielen, Beziehungen, deiner Arbeit, deinem Leben.",
-    p3: "Der Cortex beginnt mit Fragen zu den Bereichen, die zählen: Karriere, Gesundheit, Finanzen, Beziehungen, Sinn, Ziele. Das auszufüllen ist nicht nur Setup. Es ist Reflexion. Und Reflexion ist der Anfang von Wachstum.",
+    p3: "Der Cortex beginnt mit Fragen zu Karriere, Gesundheit, Finanzen, Beziehungen, Sinn und Zielen. Deine Antworten werden als Erinnerungen gespeichert, so kennt deine KI deine Lage auch in späteren Chats.",
     p4: "Wir werden dir nicht sagen, dass du perfekt bist, wie du bist. Das glauben wir nicht. Du wahrscheinlich auch nicht. Aber wir glauben, dass du dahin kommen kannst, wo auch immer 'dahin' für dich ist.",
   },
 

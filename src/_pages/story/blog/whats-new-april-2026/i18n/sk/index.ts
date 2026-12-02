@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
     visionLabel: "Obraz, zvuk a video",
     vision:
       "Ukáž ktorémukoľvek modelu fotku a opíše, čo vidí. Pošli video a povie ti, čo sa v ňom deje. Namiesto písania môžeš hovoriť. Niektoré modely spracujú hlas priamo, ostatné dostanú čistý prepis. Výsledok dostaneš v oboch prípadoch.",
-    localLabel: "Aj lacné lokálne modely dokážu viac",
+    localLabel: "Malé lokálne modely prehliadajú web a tvoria obrázky",
     local:
       "Spusť malý lokálny model cez {{appName}}. Dokáže prechádzať weby, zhrnúť zistenia aj vytvárať obrázky, pretože podľa potreby zasiahne správny nástroj. Dostaneš výstup a nemusíš riešiť, čo beží v pozadí.",
     note: "Základ je pevný. Nie všetko zatiaľ funguje bez problémov. Okrajové prípady stále dolaďujeme.",

@@ -22,8 +22,8 @@ export const translations: typeof enTranslations = {
     lead: "Votre agent de code est verrouillé sur les modèles d'un seul fournisseur. Vous voulez un deuxième avis d'un autre labo, un modèle moins cher pour les tâches ingrates, ou un modèle qui ne refuse pas ? Il vous faut un autre compte, une autre clé, une autre facture.",
     p2: "{{appName}} parle les trois formats qu'utilisent les agents de code : les chat completions OpenAI, la Responses API d'OpenAI et l'Anthropic Messages API. Rien à installer entre les deux. Pointez un outil vers nous une fois, puis passez de Claude à GPT, DeepSeek, GLM, Kimi, Qwen ou aux modèles non censurés en changeant un seul id de modèle.",
     access:
-      "Avant de commencer : l'API demande un compte payant. N'importe quelle formule la débloque, dès {{subPrice}} par mois. Les crédits gratuits et les crédits bonus, non.",
-    accessLink: "Débloquer l'API",
+      "Avant de commencer : l'API demande un compte payant. Elle est incluse dans chaque formule, dès {{subPrice}} par mois. Les crédits gratuits et les crédits bonus ne suffisent pas.",
+    accessLink: "Voir les formules avec accès API",
   },
   why: {
     title: "Pourquoi s'embêter",

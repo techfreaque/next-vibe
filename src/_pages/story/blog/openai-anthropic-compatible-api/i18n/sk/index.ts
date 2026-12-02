@@ -22,8 +22,8 @@ export const translations: typeof enTranslations = {
     lead: "GPT od OpenAI, Claude od Anthropicu a Gemini od Googlu. Tri SDK, tri kľúče, tri faktúry, tri ovládacie panely. Ak tvoj obľúbený nástroj podporuje jediný formát, ostanú ti modely jedného poskytovateľa.",
     p2: "Cez {{appName}} môžeš volať {{modelCount}} četových modelov od {{providerCount}} tímov s jedným kľúčom a spoločnými kreditmi. Použi formát OpenAI, Responses alebo Anthropic. Na každom koncovom bode máš rovnaký výber modelov. Tu nájdeš nastavenie, ceny aj prípady, keď sa viac oplatí priamy prístup alebo samostatný smerovač.",
     access:
-      "API vyžaduje platený účet. Sprístupní ho každý plán od {{subPrice}} mesačne. Bezplatné a bežné bonusové kredity ho neodomknú.",
-    accessLink: "Získať prístup k API",
+      "API vyžaduje platený účet. Je súčasťou každého plánu od {{subPrice}} mesačne. Bezplatné a bonusové kredity nestačia.",
+    accessLink: "Pozrieť plány s prístupom k API",
   },
   endpoints: {
     title: "Jeden kľúč pre všetky koncové body",

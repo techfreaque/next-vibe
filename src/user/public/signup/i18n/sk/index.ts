@@ -237,7 +237,7 @@ export const translations: typeof enTranslations = {
     acceptTerms: {
       label: "Prijímam podmienky",
       description:
-        "Naše podmienky a zásady ochrany osobných údajov rešpektujú tvoju slobodu.",
+        "Povinné. Súhlasíš s našimi podmienkami a zásadami ochrany osobných údajov.",
       termsLink: "podmienky",
       conditionsLink: "zásady ochrany osobných údajov",
       descriptionPrefix: "Naše",
@@ -484,10 +484,10 @@ export const translations: typeof enTranslations = {
     subject: "Hotovo. Môžeš začať používať {{appName}}",
     previewText:
       "Ahoj, {{privateName}}! Tvoj účet je pripravený. Rozprávaj sa s modelmi Claude, GPT, Gemini, DeepSeek a ďalšími. Počet ďalších modelov: {{modelCount}}. Zadarmo a bez karty.",
-    headline: "Tvoja AI už čaká.",
+    headline: "Tvoj účet je pripravený.",
     greeting: "Ahoj, {{privateName}},",
     intro:
-      "Vitaj v {{appName}}. Všetko, čo máš rád na ChatGPT, a navyše open-source modely a modely bez cenzúry. Jeden účet, jedno miesto.",
+      "Vitaj v {{appName}}. Claude, GPT, Gemini a DeepSeek, k tomu open-source modely a modely bez cenzúry. Jeden účet, jeden zostatok kreditov.",
     models: {
       title: "Počet modelov v troch kategóriách: {{modelCount}}",
       mainstream: "Známe modely",

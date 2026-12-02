@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
     visionLabel: "Mira, oye y mira",
     vision:
       "Mostrar cualquier modelo una foto y describirá lo que ve. Envía un video y te dirá lo que está pasando en él. Hablar en lugar de tipo: algunos modelos escuchan su voz directamente, otros obtienen una transcripción limpia. De cualquier manera, funciona.",
-    localLabel: "Incluso los modelos locales baratos consiguen poderoso",
+    localLabel: "Los modelos locales pequeños navegan y crean imágenes",
     local:
       "Ejecutar un pequeño modelo local a través de {{appName}} y puede navegar por sitios web, resumir lo que encuentra, generar imágenes, porque la herramienta correcta se mueve cuando sea necesario. Tienes la salida. No necesitas pensar en lo que está corriendo por debajo.",
     note: "La fundación es sólida. Todavía no es 100% liso en todas partes: todavía estamos planchando fuera de los casos de borde.",

@@ -70,7 +70,7 @@ export const translations: typeof enTranslations = {
     label: "Die Konditionen",
     title: "Alles, was über deine Einnahmen entscheidet",
     intro:
-      "Keine Stufen zum Freischalten, kein Kleingedrucktes jenseits dieser Tabelle.",
+      "Keine Stufen, die du erreichen musst. Alles, was deine Auszahlung bestimmt, steht in dieser Tabelle.",
     rows: {
       commission: {
         term: "Provision",

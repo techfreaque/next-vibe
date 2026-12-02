@@ -128,7 +128,7 @@ export const translations: typeof enTranslations = {
     apiLink: "API IA sans censure : compatible OpenAI et Anthropic",
   },
   cta: {
-    title: "Gardez UncensoredLM. Débloquez tous les autres modèles.",
+    title: "Gardez UncensoredLM. Ajoutez Claude, GPT et des modèles ablitérés.",
     subtitle:
       "{{guestCredits}} crédits gratuits par mois, sans inscription. Testez {{ownModel}}, les modèles ablitérés et les grands modèles dans un seul onglet.",
     start: "Lancer un chat incognito",

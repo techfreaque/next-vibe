@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     policy:
       "Le regole. Il mordente di Grok dipende dalle impostazioni attuali di xAI. Chi ha bisogno di un comportamento stabile vuole un modello a cui i rifiuti sono stati tolti dai pesi, non allentati con un prompt.",
     account:
-      "L'account. Le app di Grok vivono nell'ecosistema di X e xAI. Non tutti vogliono legare le proprie chat a quell'account.",
+      "L'account. Le app di Grok funzionano con un account X o xAI. Non tutti vogliono legarci le proprie chat.",
     voice:
       "Una sola voce. Grok ha una personalità. Ottima per i botta e risposta, sbagliata per una risposta tecnica asciutta, il cattivo di un romanzo o un'opinione che gli hanno insegnato a evitare.",
   },

@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
       "Wszystko, co twoja AI o tobie wie: uporządkowane i przeszukiwalne",
     p1: "Cortex to trwała pamięć Twojej AI. Trafia tam to, co opowiadasz o swoich celach, projektach i życiu. Wspomnienia, dokumenty, wątki, przesłane pliki i skille są indeksowane i łatwe do wyszukania.",
     p2: "Właściwy kontekst wskakuje automatycznie, kiedy go potrzebujesz. Pomyśl o tym jak o wspólnym mózgu ciebie i twojej AI. Możesz go przeglądać i edytować bezpośrednio: w polu czatu jest przycisk Cortex.",
-    p3: "Wizja jest większa: docelowo pełna synchronizacja z desktopem, edytor dokumentów, zamiennik Google Drive, ale zbudowany wokół twojej AI, nie wokół folderów. Na razie to mocny fundament.",
+    p3: "Następne w planie: synchronizacja z desktopem, edytor dokumentów i zamiennik Google Drive, zbudowane wokół Twojej AI, a nie folderów. Dziś Cortex przechowuje i przeszukuje Twoje wspomnienia, dokumenty, wątki, przesłane pliki i skille.",
     note: "Interfejs wciąż dopracowujemy, ale rdzeń działa. Twoja AI już dobrze nim zarządza.",
   },
 
@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     title: "Dokąd zmierzamy",
     p1: "Wolność słowa dla AI. Prawdziwe opinie. Nieocenzurowane modele. Mainstream i niszowe modele dostają tu tyle samo miejsca. Nie jesteśmy tu, żeby czyścić twoje myślenie: jesteśmy tu, żeby je poszerzać.",
     p2: "Twój towarzysz AI. Nie maszyna do potakiwania. Dobry przyjaciel, który mówi ci prawdę, stawia wyzwania i naprawdę pomaga ci być lepszym: w celach, relacjach, pracy, życiu.",
-    p3: "Cortex zaczyna od pytań o obszary, które się liczą: kariera, zdrowie, finanse, relacje, sens, cele. Odpowiedzi to nie tylko konfiguracja: to refleksja. A refleksja to początek wzrostu.",
+    p3: "Cortex zaczyna od pytań o karierę, zdrowie, finanse, relacje, sens i cele. Twoje odpowiedzi zapisują się jako wspomnienia, więc AI zna Twoją sytuację w kolejnych czatach.",
     p4: "Nie powiemy ci, że jesteś idealny taki, jaki jesteś. Nie wierzymy w to. Ty pewnie też nie. Ale wierzymy, że możesz tam dojść: gdziekolwiek 'tam' jest dla ciebie.",
   },
 

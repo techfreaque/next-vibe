@@ -221,7 +221,8 @@ export const translations: typeof enTranslations = {
 
     acceptTerms: {
       label: "Akceptuję regulamin",
-      description: "Nasz regulamin szanuje Twoją wolność i prywatność.",
+      description:
+        "Wymagane. Akceptujesz nasz regulamin i politykę prywatności.",
       termsLink: "regulamin",
       conditionsLink: "polityka prywatności",
       descriptionPrefix: "Nasz",
@@ -483,10 +484,10 @@ export const translations: typeof enTranslations = {
     subject: "Jesteś z nami. {{appName}} czeka na Ciebie",
     previewText:
       "Hej {{privateName}}, Twoje konto jest gotowe. Rozmawiaj z Claude, GPT, Gemini, DeepSeek i {{modelCount}} innymi. Za darmo, bez karty.",
-    headline: "Twoja AI czeka.",
+    headline: "Twoje konto jest gotowe.",
     greeting: "Hej {{privateName}},",
     intro:
-      "Witamy w {{appName}}. Wszystko, co lubisz w ChatGPT, do tego modele open-source i bez cenzury. Jedno konto, jedno miejsce.",
+      "Witamy w {{appName}}. Claude, GPT, Gemini i DeepSeek, a do tego modele open-source i bez cenzury. Jedno konto, jedna pula kredytów.",
     models: {
       title: "{{modelCount}} modeli w 3 kategoriach",
       mainstream: "Główny nurt",

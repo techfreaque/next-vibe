@@ -40,7 +40,7 @@ export const translations = {
     policy:
       "The policy. Grok's edge depends on xAI's current settings. People who need consistent behavior want a model whose refusals were removed from the weights, not relaxed in a prompt.",
     account:
-      "The account. Grok's own apps live inside X and xAI's ecosystem. Not everyone wants their chats tied to that account.",
+      "The account. Grok's own apps run on an X or xAI account. Not everyone wants their chats tied to it.",
     voice:
       "One voice. Grok has a personality. Great for banter, wrong for a cold technical answer, a novel's villain or a view it was tuned to avoid.",
   },

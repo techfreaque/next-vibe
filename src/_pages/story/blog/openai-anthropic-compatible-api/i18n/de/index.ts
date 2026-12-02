@@ -22,8 +22,8 @@ export const translations: typeof enTranslations = {
     lead: "GPT bei OpenAI, Claude bei Anthropic, Gemini bei Google. Drei SDKs, drei Keys, drei Rechnungen, drei Dashboards. Oder schlimmer: Dein Lieblingstool spricht nur ein Format und bekommt damit nur die Modelle eines Anbieters.",
     p2: "{{appName}} bündelt {{modelCount}} Chat-Modelle von {{providerCount}} Labs hinter einem Key und einem Credit-Guthaben. Du rufst sie im OpenAI-Format, im Responses-Format oder im Anthropic-Format auf. Dieselben Modelle an jedem Endpoint. Hier steht genau, wie es funktioniert, was es kostet und wann der direkte Weg oder ein Router die bessere Wahl ist.",
     access:
-      "Vorab: Die API braucht ein bezahltes Konto. Jeder Tarif schaltet sie frei, ab {{subPrice}} im Monat. Gratis- und Bonus-Credits nicht.",
-    accessLink: "API freischalten",
+      "Vorab: Die API braucht ein bezahltes Konto. Sie ist in jedem Tarif ab {{subPrice}} im Monat enthalten. Gratis- und Bonus-Credits reichen nicht.",
+    accessLink: "Tarife mit API-Zugang ansehen",
   },
   endpoints: {
     title: "Alle Endpoints, ein Key",

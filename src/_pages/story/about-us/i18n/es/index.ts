@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
   title: "Acerca de {{appName}}",
   subtitle: "Conversaciones AI sin censura",
   description:
-    "Desde {{foundedYear}}, {{appName}} te da acceso a los mejores modelos de IA. Tú eliges el modelo y decides qué filtros quieres aplicar.",
+    "Desde {{foundedYear}}, {{appName}} reúne modelos de IA comerciales, abiertos y sin censura, sin un equipo de políticas que decida qué puedes preguntar. Tú eliges el modelo. Tú pones el filtro.",
   values: {
     title: "Nuestros principios",
     description: "Cuatro reglas para cada función de {{appName}}.",
@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
   },
   mission: {
     title: "Tu AI. Tus reglas.",
-    subtitle: "Democratizar el acceso a AI no censurado",
+    subtitle: "Por qué existimos",
     description:
       "Los grandes proveedores de IA filtran las preguntas y no muestran sus reglas. Creemos que los adultos pueden decidir por sí mismos. Por eso {{appName}} reúne modelos y niveles de filtrado y te deja elegir.",
     vision: {

@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
     tagline: "Tout ce que votre IA sait de vous, organisé et consultable",
     p1: "Tout ce que vous confiez à votre IA (vos objectifs, votre contexte, votre vie) est organisé dans un système de mémoire persistante appelé le Cortex. Ce n'est pas qu'un historique de discussion. C'est structuré : souvenirs, documents, fils, fichiers importés, compétences. Tout est indexé, tout est consultable.",
     p2: "Le bon contexte est injecté automatiquement quand vous en avez besoin. Voyez-le comme un cerveau partagé entre vous et votre IA. Vous pouvez le consulter et le modifier directement : il y a un bouton Cortex dans la zone de saisie du chat.",
-    p3: "L'ambition va plus loin : à terme, une synchronisation complète du bureau, un éditeur de documents, un remplaçant de Google Drive, mais construit autour de votre IA, pas autour de dossiers. Pour l'instant, c'est une base solide.",
+    p3: "Prochaines étapes : synchronisation avec le bureau, éditeur de documents et remplaçant de Google Drive, pensés autour de votre IA, pas autour de dossiers. Aujourd'hui, le Cortex stocke et retrouve vos souvenirs, documents, fils, fichiers importés et compétences.",
     note: "L'interface est encore en cours d'amélioration, mais le cœur fonctionne. Votre IA le gère déjà bien.",
   },
 
@@ -84,7 +84,7 @@ export const translations: typeof enTranslations = {
     title: "Ce vers quoi nous avançons",
     p1: "Une IA de la liberté d'expression. De vraies opinions. Des modèles non censurés. Les voix grand public comme les voix à contre-courant ont leur place ici. Nous ne sommes pas là pour aseptiser votre pensée, mais pour l'élargir.",
     p2: "Votre compagnon IA. Pas une machine à dire oui. Un bon ami, honnête avec vous, qui vous challenge et vous aide vraiment à progresser : dans vos objectifs, vos relations, votre travail, votre vie.",
-    p3: "Le Cortex commence par des questions sur les domaines qui comptent : carrière, santé, finances, relations, sens, objectifs. Les remplir n'est pas qu'une configuration : c'est un exercice de réflexion. Et la réflexion, c'est là que commence la progression.",
+    p3: "Le Cortex commence par des questions sur votre carrière, votre santé, vos finances, vos relations, ce qui compte pour vous et vos objectifs. Vos réponses sont enregistrées comme souvenirs : votre IA connaît votre situation dans les conversations suivantes.",
     p4: "Nous n'allons pas vous dire que vous êtes parfait tel que vous êtes. Nous n'y croyons pas. Vous non plus, sans doute. Mais nous croyons que vous pouvez y arriver, quel que soit votre « là-bas ».",
   },
 

@@ -225,7 +225,7 @@ export const translations: typeof enTranslations = {
     },
     acceptTerms: {
       label: "मैं शर्तें स्वीकार करता/करती हूँ",
-      description: "हमारी शर्तें और प्राइवेसी पॉलिसी आपकी आज़ादी का सम्मान करती हैं।",
+      description: "ज़रूरी। आप हमारी शर्तें और प्राइवेसी पॉलिसी स्वीकार करते हैं।",
       termsLink: "शर्तें",
       conditionsLink: "प्राइवेसी पॉलिसी",
       descriptionPrefix: "हमारी",
@@ -470,10 +470,10 @@ export const translations: typeof enTranslations = {
     subject: "आप अंदर हैं। {{appName}} आपके लिए तैयार है",
     previewText:
       "नमस्ते {{privateName}}, आपका अकाउंट तैयार है। Claude, GPT, Gemini, DeepSeek और {{modelCount}} और मॉडल से चैट करें। फ़्री, कोई कार्ड नहीं चाहिए।",
-    headline: "आपका AI इंतज़ार कर रहा है।",
+    headline: "आपका अकाउंट तैयार है।",
     greeting: "नमस्ते {{privateName}},",
     intro:
-      "{{appName}} में आपका स्वागत है। ChatGPT की हर पसंदीदा चीज़, साथ में ओपन-सोर्स और अनसेंसर्ड मॉडल। एक अकाउंट, एक जगह।",
+      "{{appName}} में आपका स्वागत है। Claude, GPT, Gemini और DeepSeek, साथ में ओपन-सोर्स और अनसेंसर्ड मॉडल, एक अकाउंट और एक क्रेडिट बैलेंस पर।",
     models: {
       title: "3 कैटेगरी में {{modelCount}} मॉडल",
       mainstream: "मेनस्ट्रीम",

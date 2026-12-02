@@ -31,7 +31,7 @@ export const translations = {
   title: "About {{appName}}",
   subtitle: "Pioneering Uncensored AI Conversations",
   description:
-    "Founded in {{foundedYear}}, {{appName}} gives you the world's best AI models without a policy team deciding what you may ask. You pick the model. You set the filter.",
+    "Founded in {{foundedYear}}, {{appName}} gives you mainstream, open and uncensored AI models without a policy team deciding what you may ask. You pick the model. You set the filter.",
   values: {
     title: "What we won't compromise on",
     description: "Four rules every feature of {{appName}} has to pass.",
@@ -58,7 +58,7 @@ export const translations = {
   },
   mission: {
     title: "Your AI. Your rules.",
-    subtitle: "Democratizing Access to Uncensored AI",
+    subtitle: "Why we built it",
     description:
       "Every big AI provider filters what you can ask and you never see the rules. We think adults can decide for themselves. So {{appName}} puts every model and every filter level in one place, and hands you the switch.",
     vision: {

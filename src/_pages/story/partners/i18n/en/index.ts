@@ -67,7 +67,8 @@ export const translations = {
   terms: {
     label: "The terms",
     title: "Everything that decides what you earn",
-    intro: "No tiers to unlock, no fine print beyond this table.",
+    intro:
+      "No tiers to reach. Everything that sets your payout is in this table.",
     rows: {
       commission: {
         term: "Commission",

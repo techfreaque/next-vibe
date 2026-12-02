@@ -55,7 +55,7 @@ export const translations = {
     tagline: "Everything your AI knows about you, organized and searchable",
     p1: "Your goals, your context, and the things you tell your AI about your life all go into a persistent memory system called the Cortex. It stores memories, documents, threads, uploads, and skills. All embedded, all searchable.",
     p2: "The right context gets injected automatically when you need it. Think of it as a shared brain between you and your AI. You can view and edit it directly: there's a Cortex button in the chat input.",
-    p3: "The vision is bigger: eventually a full desktop sync, a document editor, a Google Drive replacement, but built around your AI, not around folders. For now, it's a powerful foundation.",
+    p3: "Next on the list: desktop sync, a document editor and a Google Drive replacement, built around your AI, not around folders. Today it stores and searches your memories, documents, threads, uploads and skills.",
     note: "The UI is still being refined, but the core works. Your AI already manages it well.",
   },
 
@@ -78,7 +78,7 @@ export const translations = {
     title: "What we're building toward",
     p1: "Free speech AI. Real opinions. Uncensored models. Mainstream and non-mainstream voices both get room here. We're not here to sanitize your thinking. We're here to expand it.",
     p2: "Your AI companion. Not a yes-machine. A good friend who's honest with you, challenges you, and actually helps you become better: at your goals, your relationships, your work, your life.",
-    p3: "The Cortex starts with questions about the areas that matter: career, health, finances, relationships, purpose, goals. Filling those in isn't just setup. It's reflection. And reflection is where growth starts.",
+    p3: "The Cortex starts with questions about career, health, finances, relationships, purpose and goals. Your answers are stored as memories, so your AI knows your situation in later chats.",
     p4: "We're not going to tell you you're perfect as you are. We don't believe that. Neither do you, probably. But we do believe you can get there: wherever 'there' is for you.",
   },
 

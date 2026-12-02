@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     policy:
       "Las reglas. El filo de Grok depende de los ajustes actuales de xAI. Quien necesita un comportamiento estable quiere un modelo al que le quitaron los rechazos de los pesos, no que los aflojaron con un prompt.",
     account:
-      "La cuenta. Las apps de Grok viven dentro del ecosistema de X y xAI. No todo el mundo quiere atar sus chats a esa cuenta.",
+      "La cuenta. Las apps de Grok funcionan con una cuenta de X o de xAI. No todo el mundo quiere atar sus chats a ella.",
     voice:
       "Una sola voz. Grok tiene personalidad. Genial para el ida y vuelta, mala para una respuesta técnica fría, el villano de una novela o una opinión que le enseñaron a evitar.",
   },

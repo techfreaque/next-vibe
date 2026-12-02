@@ -71,7 +71,7 @@ export const translations: typeof enTranslations = {
     label: "Les conditions",
     title: "Tout ce qui détermine vos gains",
     intro:
-      "Aucun palier à débloquer, aucune petite ligne en dehors de ce tableau.",
+      "Aucun palier à atteindre. Tout ce qui fixe vos gains est dans ce tableau.",
     rows: {
       commission: {
         term: "Commission",

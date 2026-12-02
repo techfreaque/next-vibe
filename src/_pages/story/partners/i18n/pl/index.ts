@@ -70,7 +70,8 @@ export const translations: typeof enTranslations = {
   terms: {
     label: "Warunki",
     title: "Wszystko, co decyduje o twoim zarobku",
-    intro: "Bez poziomów do odblokowania, bez drobnego druku poza tą tabelą.",
+    intro:
+      "Żadnych progów do osiągnięcia. Wszystko, co decyduje o wypłacie, jest w tej tabeli.",
     rows: {
       commission: {
         term: "Prowizja",

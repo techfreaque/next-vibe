@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
   title: "Über {{appName}}",
   subtitle: "Pioniere unzensierter KI-Gespräche",
   description:
-    "Seit {{foundedYear}} liefert {{appName}} die besten KI-Modelle der Welt, ohne Richtlinien-Team, das entscheidet, was du fragen darfst. Du wählst das Modell. Du setzt den Filter.",
+    "Seit {{foundedYear}} bringt {{appName}} Mainstream-, Open-Source- und unzensierte KI-Modelle zusammen, ohne Richtlinien-Team, das entscheidet, was du fragen darfst. Du wählst das Modell. Du setzt den Filter.",
   values: {
     title: "Wo wir keine Kompromisse machen",
     description:
@@ -61,7 +61,7 @@ export const translations: typeof enTranslations = {
   },
   mission: {
     title: "Deine KI. Deine Regeln.",
-    subtitle: "Zugang zu unzensierter KI für alle",
+    subtitle: "Warum es uns gibt",
     description:
       "Jeder große KI-Anbieter filtert, was du fragen darfst und die Regeln bekommst du nie zu sehen. Wir halten Erwachsene für mündig. Darum bündelt {{appName}} jedes Modell und jede Filterstufe an einem Ort und gibt dir den Schalter in die Hand.",
     vision: {

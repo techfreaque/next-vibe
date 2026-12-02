@@ -34,7 +34,7 @@ export const translations: typeof enTranslations = {
   title: "À propos de {{appName}}",
   subtitle: "Pionniers des conversations IA sans censure",
   description:
-    "Fondée en {{foundedYear}}, {{appName}} vous donne accès aux meilleurs modèles d'IA du monde, sans qu'une équipe de modération décide de ce que vous avez le droit de demander. Vous choisissez le modèle. Vous réglez le filtre.",
+    "Fondée en {{foundedYear}}, {{appName}} réunit des modèles d'IA grand public, open source et non censurés, sans qu'une équipe de modération décide de ce que vous avez le droit de demander. Vous choisissez le modèle. Vous réglez le filtre.",
   values: {
     title: "Ce sur quoi nous ne transigeons pas",
     description:
@@ -62,7 +62,7 @@ export const translations: typeof enTranslations = {
   },
   mission: {
     title: "Votre IA. Vos règles.",
-    subtitle: "Ouvrir à tous l'accès à une IA non censurée",
+    subtitle: "Pourquoi nous existons",
     description:
       "Tous les grands fournisseurs d'IA filtrent ce que vous pouvez demander, et vous ne voyez jamais les règles. Nous pensons que les adultes peuvent décider par eux-mêmes. {{appName}} réunit donc tous les modèles et tous les niveaux de filtrage au même endroit, et vous laisse la main.",
     vision: {

@@ -22,8 +22,8 @@ export const translations: typeof enTranslations = {
     lead: "Il tuo agente di codifica e' chiuso a un unico fornitore. Vuoi una seconda opinione da un altro laboratorio, un modello più economico per il lavoro grunto, o un modello che non rifiuta? Significa un altro account, un'altra chiave, un'altra bolletta.",
     p2: "{{appName}} parla tutti e tre i formati che codificano gli agenti utilizzano: completamento della chat OpenAI, OpenAI Responses API e Anthropic Messages API. Niente da installare tra di loro. Puntare uno strumento una volta, quindi passare tra Claude, GPT, DeepSeek, GLM, Kimi, Qwen e i modelli non censurati cambiando un id modello.",
     access:
-      "Prima di iniziare: la API ha bisogno di un conto a pagamento. Qualsiasi piano, da {{subPrice}} al mese, lo sblocca. I crediti gratuiti e bonus non lo fanno.",
-    accessLink: "Sblocca lo API",
+      "Prima di iniziare: l'API richiede un account a pagamento. È inclusa in ogni piano, da {{subPrice}} al mese. I crediti gratuiti e bonus non bastano.",
+    accessLink: "Vedi i piani con accesso API",
   },
   why: {
     title: "Perché preoccuparsi",

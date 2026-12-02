@@ -125,7 +125,7 @@ export const translations = {
       },
       newsletter: {
         title: "Newsletter and campaigns",
-        body: "Double opt-in, one-click unsubscribe, bounce handling, email journeys.",
+        body: "Double opt-in, one-click unsubscribe, bounce handling, automated email sequences.",
       },
       messaging: {
         title: "Inbox and messaging",

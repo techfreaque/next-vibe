@@ -22,8 +22,8 @@ export const translations: typeof enTranslations = {
     lead: "Twój agent kodujący jest przywiązany do modeli jednego dostawcy. Chcesz drugiej opinii z innego laboratorium, taniego modelu do czarnej roboty albo takiego, który nie odmawia? To kolejne konto, kolejny klucz, kolejny rachunek.",
     p2: "{{appName}} mówi wszystkimi trzema formatami, których używają agenci kodujący: OpenAI chat completions, OpenAI Responses API i Anthropic Messages API. Nic pośrodku, nic do instalowania. Podłączasz narzędzie raz i przełączasz się między Claude, GPT, DeepSeek, GLM, Kimi, Qwen i modelami niecenzurowanymi, zmieniając jedno ID modelu.",
     access:
-      "Zanim zaczniesz: API wymaga płatnego konta. Odblokuje je dowolny plan, od {{subPrice}} miesięcznie. Darmowe i bonusowe kredyty nie wystarczą.",
-    accessLink: "Odblokuj API",
+      "Zanim zaczniesz: API wymaga płatnego konta. Jest w każdym planie, od {{subPrice}} miesięcznie. Darmowe i bonusowe kredyty nie wystarczą.",
+    accessLink: "Zobacz plany z dostępem do API",
   },
   why: {
     title: "Po co to wszystko",

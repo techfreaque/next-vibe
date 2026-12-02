@@ -20,8 +20,8 @@ export const translations = {
     lead: "Your coding agent is locked to one vendor's models. Want a second opinion from another lab, a cheaper model for grunt work, or a model that does not refuse? That means another account, another key, another bill.",
     p2: "{{appName}} speaks all three formats coding agents use: OpenAI chat completions, the OpenAI Responses API and the Anthropic Messages API. Nothing to install in between. Point a tool at us once, then switch between Claude, GPT, DeepSeek, GLM, Kimi, Qwen and the uncensored models by changing one model id.",
     access:
-      "Before you start: the API needs a paid account. Any plan, from {{subPrice}} a month, unlocks it. Free and bonus credits don't.",
-    accessLink: "Unlock the API",
+      "Before you start: the API needs a paid account. It comes with any plan, from {{subPrice}} a month. Free and bonus credits don't count.",
+    accessLink: "See plans with API access",
   },
   why: {
     title: "Why bother",

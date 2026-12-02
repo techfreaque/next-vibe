@@ -20,8 +20,8 @@ export const translations = {
     lead: "GPT from OpenAI, Claude from Anthropic, Gemini from Google. Three SDKs, three keys, three bills, three dashboards. Or worse: the tool you like only speaks one format, so it only gets one vendor's models.",
     p2: "{{appName}} puts {{modelCount}} chat models from {{providerCount}} labs behind one key and one credit balance. Call them in the OpenAI format, the Responses format or the Anthropic format. Same models on every endpoint. Here is exactly how it works, what it costs, and where going direct or using a router is the better call.",
     access:
-      "Up front: the API needs a paid account. Any plan, from {{subPrice}} a month, unlocks it. Free and bonus credits don't.",
-    accessLink: "Unlock the API",
+      "Up front: the API needs a paid account. It comes with any plan, from {{subPrice}} a month. Free and bonus credits don't count.",
+    accessLink: "See plans with API access",
   },
   endpoints: {
     title: "Every endpoint, one key",

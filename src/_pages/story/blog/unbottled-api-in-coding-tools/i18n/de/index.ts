@@ -22,8 +22,8 @@ export const translations: typeof enTranslations = {
     lead: "Dein Coding-Agent hängt an den Modellen eines einzigen Anbieters. Zweitmeinung von einem anderen Lab, ein günstiges Modell für Fleißarbeit oder eines, das nicht ablehnt? Heißt: noch ein Konto, noch ein Key, noch eine Rechnung.",
     p2: "{{appName}} spricht alle drei Formate, die Coding-Agents nutzen: OpenAI Chat Completions, die OpenAI Responses API und die Anthropic Messages API. Kein Zwischenstück, nichts zu installieren. Einmal eingerichtet, wechselst du zwischen Claude, GPT, DeepSeek, GLM, Kimi, Qwen und den unzensierten Modellen über eine einzige Modell-ID.",
     access:
-      "Bevor du loslegst: Die API braucht ein bezahltes Konto. Jeder Tarif schaltet sie frei, ab {{subPrice}} im Monat. Gratis- und Bonus-Credits nicht.",
-    accessLink: "API freischalten",
+      "Bevor du loslegst: Die API braucht ein bezahltes Konto. Sie ist in jedem Tarif ab {{subPrice}} im Monat enthalten. Gratis- und Bonus-Credits reichen nicht.",
+    accessLink: "Tarife mit API-Zugang ansehen",
   },
   why: {
     title: "Warum sich das lohnt",

@@ -58,7 +58,7 @@ export const translations: typeof enTranslations = {
     tagline: "Todo lo que tu AI sabe de ti, organizado y buscado",
     p1: "Todo lo que le dices a tu AI. tus metas, tu contexto, tu vida,  se organiza en un sistema de memoria persistente llamado Cortex. No es solo historia de chat. Está estructurado: recuerdos, documentos, hilos, subidas, habilidades. Todo incrustado, todo buscado.",
     p2: "El contexto adecuado se inyecta automáticamente cuando lo necesita. Piénsalo como un cerebro compartido entre usted y su AI. Puedes verlo y editarlo directamente, hay un botón Cortex en la entrada de chat.",
-    p3: "La visión es más grande: eventualmente una sincronización completa de escritorio, un editor de documentos, un reemplazo Google Drive. pero construido alrededor de su AI, no alrededor de carpetas. Por ahora, es una fundación poderosa.",
+    p3: "Lo siguiente: sincronización con el escritorio, un editor de documentos y un sustituto de Google Drive, pensados alrededor de tu IA y no de carpetas. Hoy el Cortex guarda y busca tus recuerdos, documentos, hilos, archivos subidos y skills.",
     note: "El UI sigue siendo refinado, pero el núcleo funciona. Su AI ya lo maneja bien.",
   },
 
@@ -82,7 +82,7 @@ export const translations: typeof enTranslations = {
     title: "Lo que estamos construyendo hacia",
     p1: "Discurso gratis AI. Reales opiniones. Modelos sin censura. Las voces de corriente principal y no corriente principal consiguen espacio aquí. No estamos aquí para sanitizar su pensamiento. estamos aquí para expandirlo.",
     p2: "Tu compañero de AI. No es una máquina sí. Un buen amigo que es honesto contigo, te desafía y realmente te ayuda a mejorarte. en tus metas, tus relaciones, tu trabajo, tu vida.",
-    p3: "El Cortex comienza con preguntas sobre las áreas que importan: carrera, salud, finanzas, relaciones, propósito, metas. Rellenarlas no es simplemente configurarlas. es reflejo. Y la reflexión es donde comienza el crecimiento.",
+    p3: "El Cortex empieza con preguntas sobre carrera, salud, finanzas, relaciones, propósito y metas. Tus respuestas se guardan como recuerdos, así tu IA conoce tu situación en los chats siguientes.",
     p4: "No te vamos a decir que eres perfecta como tú. No creemos eso. Tú tampoco, probablemente. Pero sí creemos que puedes llegar allí, donde sea que haya para ti.",
   },
 

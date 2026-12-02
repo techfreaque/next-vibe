@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
     apiLink: "API AI bez cenzury: zgodne z OpenAI i Anthropic",
   },
   cta: {
-    title: "Zachowaj UncensoredLM. Odblokuj też resztę modeli.",
+    title: "Zachowaj UncensoredLM. Dorzuć Claude'a, GPT i modele abliterowane.",
     subtitle:
       "{{guestCredits}} darmowych kredytów miesięcznie bez rejestracji. Wypróbuj {{ownModel}}, modele abliterowane i czołowe AI w jednej karcie.",
     start: "Rozpocznij czat incognito",

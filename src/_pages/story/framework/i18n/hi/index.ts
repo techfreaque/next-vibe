@@ -71,9 +71,9 @@ export const translations: typeof enTranslations = {
     intro:
       "API, OpenAI Chat Completions और Responses, और Anthropic Messages बोलता है। तीन बदलाव और आपका कोड यहाँ चलने लगता है: base URL, key और `GET /v1/models` से एक model id।",
     step1: {
-      title: "API अनलॉक करें और key बनाएँ",
+      title: "प्लान लें और key बनाएँ",
       description:
-        "{{subPrice}} महीने से शुरू कोई भी प्लान इसे अनलॉक करता है। फिर API keys खोलें, key को नाम दें और कॉपी करें। यह सिर्फ़ एक बार दिखती है।",
+        "API {{subPrice}} महीने से शुरू हर प्लान में शामिल है। फिर API keys खोलें, key को नाम दें और कॉपी करें। यह सिर्फ़ एक बार दिखती है।",
       ctaPlans: "प्लान देखें",
       ctaKeys: "API keys खोलें",
     },
@@ -103,12 +103,12 @@ export const translations: typeof enTranslations = {
   },
   pricing: {
     eyebrow: "कीमतें",
-    title: "प्लान से API अनलॉक होता है। हर कॉल का भुगतान क्रेडिट में।",
+    title: "API के लिए प्लान चाहिए। हर कॉल का भुगतान क्रेडिट में।",
     intro: "चैट ऐप जैसे ही रेट। न API सरचार्ज, न सीट फ़ीस, एक ही बैलेंस।",
-    unlockTitle: "API अनलॉक करता है",
+    unlockTitle: "इससे API एक्सेस मिलता है",
     unlockPlan: "कोई भी प्लान, {{subPrice}} महीने से",
     unlockGrant: "हमारी टीम के दिए क्रेडिट, जैसे टेस्टर क्रेडिट",
-    neverTitle: "कभी अनलॉक नहीं करता",
+    neverTitle: "इससे API एक्सेस कभी नहीं मिलता",
     never:
       "फ़्री टियर: मंथली अलाउंस, साइन अप और न्यूज़लेटर बोनस, रेफ़रल कमाई। प्लान या दिए गए क्रेडिट के बिना हर `/v1` कॉल का जवाब 402 `paid_plan_required` होता है।",
     billTitle: "एक कॉल का बिल कैसे बनता है",

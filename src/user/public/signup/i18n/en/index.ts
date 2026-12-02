@@ -231,7 +231,8 @@ export const translations = {
     },
     acceptTerms: {
       label: "I accept the terms",
-      description: "Our terms and privacy policy respect your freedom.",
+      description:
+        "Required. Confirms you accept our terms and privacy policy.",
       termsLink: "terms",
       conditionsLink: "privacy policy",
       descriptionPrefix: "Our",
@@ -477,10 +478,10 @@ export const translations = {
     subject: "You're in. {{appName}} is ready for you",
     previewText:
       "Hey {{privateName}}, your account is ready. Chat with Claude, GPT, Gemini, DeepSeek and {{modelCount}} more. Free, no card needed.",
-    headline: "Your AI is waiting.",
+    headline: "Your account is ready.",
     greeting: "Hey {{privateName}},",
     intro:
-      "Welcome to {{appName}}. Everything you like about ChatGPT, plus open-source and uncensored models. One account, one place.",
+      "Welcome to {{appName}}. Claude, GPT, Gemini and DeepSeek, plus open-source and uncensored models, on one account with one credit balance.",
     models: {
       title: "{{modelCount}} models across 3 categories",
       mainstream: "Mainstream",

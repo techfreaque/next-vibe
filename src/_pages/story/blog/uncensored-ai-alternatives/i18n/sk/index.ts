@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
     apiLink: "API pre AI bez cenzúry: kompatibilné s OpenAI a Anthropic",
   },
   cta: {
-    title: "Nechaj si UncensoredLM. Odomkni aj všetky ostatné modely.",
+    title: "Nechaj si UncensoredLM. Pridaj Claude, GPT a abliterované modely.",
     subtitle:
       "{{guestCredits}} kreditov zadarmo mesačne bez účtu. Vyskúšaj {{ownModel}}, abliterované modely aj špičkovú AI na jednej karte.",
     start: "Spustiť inkognito čet",

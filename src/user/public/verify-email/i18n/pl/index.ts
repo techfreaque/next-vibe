@@ -47,7 +47,7 @@ export const translations: typeof enTranslations = {
     dismiss: "Ukryj",
   },
   creditsPrompt: {
-    title: "Potwierdź e-mail, by odblokować darmowe kredyty",
+    title: "Potwierdź e-mail i odbierz darmowe kredyty",
     description:
       "Kliknij link z naszego maila, a Twoje konto będzie dostawać {{credits}} darmowych kredytów co miesiąc.",
     resend: "Wyślij link ponownie",
@@ -55,14 +55,14 @@ export const translations: typeof enTranslations = {
     sent: "Link wysłany na {{email}}. Zajrzyj też do spamu.",
   },
   email: {
-    subject: "Odblokuj {{credits}} darmowych kredytów w {{appName}}",
+    subject: "Potwierdź e-mail: {{credits}} darmowych kredytów w {{appName}}",
     title: "Potwierdź e-mail",
     previewText: "Jedno kliknięcie potwierdza adres i włącza darmowe kredyty.",
     greeting: "Cześć {{name}},",
     body: "Twoje konto jest gotowe. Potwierdź ten adres, a co miesiąc dostaniesz {{credits}} darmowych kredytów. Bez karty.",
     newsletter:
       "Ten sam klik potwierdza też Twoją subskrypcję newslettera: konto dostaje co miesiąc dodatkowe {{credits}} darmowych kredytów, dopóki subskrybujesz.",
-    button: "Potwierdź i odblokuj kredyty",
+    button: "Potwierdź i odbierz kredyty",
     reminder: {
       subject: "{{credits}} darmowych kredytów wciąż na Ciebie czeka",
       previewText: "Jedno kliknięcie w link je odblokuje.",

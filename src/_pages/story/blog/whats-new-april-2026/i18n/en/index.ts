@@ -45,7 +45,7 @@ export const translations = {
     visionLabel: "See, hear, and watch",
     vision:
       "Show any model a photo and it'll describe what it sees. Send a video and it'll tell you what's happening in it. Talk instead of type: some models hear your voice directly, others get a clean transcript. Either way, it works.",
-    localLabel: "Even cheap local models get powerful",
+    localLabel: "Small local models can browse and make images",
     local:
       "Run a small local model through {{appName}} and it can browse websites, summarize what it finds, generate images, because the right tool steps in when needed. You get the output. You don't need to think about what's running underneath.",
     note: "The foundation is solid. Not 100% smooth everywhere yet. We're still ironing out edge cases.",

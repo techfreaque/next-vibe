@@ -72,7 +72,7 @@ export const translations: typeof enTranslations = {
     label: "I termini",
     title: "Tutto quello che decide cosa si guadagna",
     intro:
-      "Non c'e' nessuno da sbloccare, non c'e' nessuna stampa che vada oltre questo tavolo.",
+      "Nessun livello da raggiungere. Tutto ciò che decide quanto guadagni è in questa tabella.",
     rows: {
       commission: {
         term: "Commissione",

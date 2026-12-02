@@ -72,9 +72,9 @@ export const translations: typeof enTranslations = {
     intro:
       "L'API parle OpenAI Chat Completions et Responses, ainsi qu'Anthropic Messages. Votre code tourne ici après trois changements : l'URL de base, la clé et un id de modèle tiré de `GET /v1/models`.",
     step1: {
-      title: "Débloquez l'API et créez une clé",
+      title: "Prenez un abonnement et créez une clé",
       description:
-        "N'importe quel abonnement dès {{subPrice}} par mois la débloque. Ouvrez ensuite les clés d'API, nommez une clé et copiez-la. Elle ne s'affiche qu'une fois.",
+        "L'API est incluse dans chaque abonnement dès {{subPrice}} par mois. Ouvrez ensuite les clés d'API, nommez une clé et copiez-la. Elle ne s'affiche qu'une fois.",
       ctaPlans: "Voir les abonnements",
       ctaKeys: "Ouvrir les clés d'API",
     },
@@ -104,14 +104,14 @@ export const translations: typeof enTranslations = {
   },
   pricing: {
     eyebrow: "Tarifs",
-    title: "Un abonnement la débloque. Vous payez à l'appel, en crédits.",
+    title: "L'API demande un abonnement. Vous payez à l'appel, en crédits.",
     intro:
       "Les mêmes tarifs que l'app de chat. Pas de supplément API, pas de frais par utilisateur, un seul solde.",
-    unlockTitle: "Débloque l'API",
+    unlockTitle: "Donne accès à l'API",
     unlockPlan: "N'importe quel abonnement, dès {{subPrice}} par mois",
     unlockGrant:
       "Des crédits attribués par notre équipe, comme les crédits testeurs",
-    neverTitle: "Ne la débloque jamais",
+    neverTitle: "Ne donne jamais accès à l'API",
     never:
       "L'offre gratuite : quota mensuel, bonus d'inscription et de newsletter, gains de parrainage. Sans abonnement ni crédits attribués, chaque appel `/v1` répond 402 `paid_plan_required`.",
     billTitle: "Comment un appel est facturé",

@@ -22,8 +22,8 @@ export const translations: typeof enTranslations = {
     lead: "Su agente de codificación está bloqueado a los modelos de un vendedor. ¿Quieres una segunda opinión de otro laboratorio, un modelo más barato para el trabajo gruñido, o un modelo que no se niega? Eso significa otra cuenta, otra clave, otra factura.",
     p2: "{{appName}} habla los tres formatos que usan los agentes de codificación: OpenAI concluciones de chat, OpenAI Responses API y el API Anthropic Messages. No hay nada que instalar. Indique una herramienta a nosotros una vez, luego cambie entre Claude, GPT, DeepSeek, GLM, Kimi, Qwen y los modelos sin censura al cambiar un modelo id.",
     access:
-      "Antes de comenzar: el API necesita una cuenta pagada. Cualquier plan, de {{subPrice}} al mes, lo desbloquea. Los créditos gratis y extras no.",
-    accessLink: "Desbloquear el API",
+      "Antes de empezar: la API necesita una cuenta de pago. Viene con cualquier plan, desde {{subPrice}} al mes. Los créditos gratis y de bonificación no cuentan.",
+    accessLink: "Ver planes con acceso a la API",
   },
   why: {
     title: "¿Por qué?",

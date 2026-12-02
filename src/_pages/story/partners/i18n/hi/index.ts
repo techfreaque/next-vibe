@@ -68,7 +68,7 @@ export const translations: typeof enTranslations = {
   terms: {
     label: "शर्तें",
     title: "आपकी कमाई तय करने वाली हर बात",
-    intro: "कोई टियर अनलॉक नहीं करना, इस टेबल के अलावा कोई बारीक शर्त नहीं।",
+    intro: "कोई टियर पार नहीं करना। आपकी कमाई तय करने वाली हर बात इसी टेबल में है।",
     rows: {
       commission: {
         term: "कमीशन",

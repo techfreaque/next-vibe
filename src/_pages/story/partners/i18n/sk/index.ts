@@ -69,7 +69,7 @@ export const translations: typeof enTranslations = {
     label: "Podmienky",
     title: "Čo určuje tvoj zárobok",
     intro:
-      "Netreba odomykať ďalšie úrovne. Všetky podmienky nájdeš v tejto tabuľke.",
+      "Žiadne úrovne, ktoré musíš dosiahnuť. Všetko, čo určuje tvoju výplatu, je v tejto tabuľke.",
     rows: {
       commission: {
         term: "Provízia",

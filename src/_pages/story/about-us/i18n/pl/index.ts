@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
   title: "O {{appName}}",
   subtitle: "Pionierzy nieocenzurowanych rozmów z AI",
   description:
-    "Od {{foundedYear}} roku {{appName}} daje Ci najlepsze modele AI na świecie, bez działu polityk, który decyduje, o co wolno Ci zapytać. Ty wybierasz model. Ty ustawiasz filtr.",
+    "Od {{foundedYear}} roku {{appName}} daje Ci modele AI z głównego nurtu, otwarte i bez cenzury, bez działu polityk, który decyduje, o co wolno Ci zapytać. Ty wybierasz model. Ty ustawiasz filtr.",
   values: {
     title: "Tu nie idziemy na kompromisy",
     description: "Cztery zasady, które musi spełnić każda funkcja {{appName}}.",
@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
   },
   mission: {
     title: "Twoje AI. Twoje zasady.",
-    subtitle: "Nieocenzurowane AI dla każdego",
+    subtitle: "Po co to robimy",
     description:
       "Każdy duży dostawca AI filtruje, o co możesz zapytać: a zasad nigdy nie widzisz. Uważamy, że dorośli potrafią decydować sami. Dlatego {{appName}} zbiera każdy model i każdy poziom filtra w jednym miejscu i oddaje Ci przełącznik.",
     vision: {

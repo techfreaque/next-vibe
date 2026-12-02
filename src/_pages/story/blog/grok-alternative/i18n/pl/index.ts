@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     policy:
       "Zasady. Pazur Groka zależy od bieżących ustawień xAI. Kto potrzebuje przewidywalności, chce modelu, którego odmowy usunięto z wag, a nie poluzowano promptem.",
     account:
-      "Konto. Aplikacje Groka żyją w ekosystemie X i xAI. Nie każdy chce wiązać z tym kontem swoje czaty.",
+      "Konto. Aplikacje Groka działają na koncie X albo xAI. Nie każdy chce wiązać z nim swoje czaty.",
     voice:
       "Jeden głos. Grok ma osobowość. Świetną do przekomarzania się, złą do chłodnej odpowiedzi technicznej, powieściowego złoczyńcy albo poglądu, którego go oduczono.",
   },

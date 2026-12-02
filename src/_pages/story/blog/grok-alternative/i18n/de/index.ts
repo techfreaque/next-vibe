@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     policy:
       "Die Regeln. Groks Biss hängt an den aktuellen Einstellungen von xAI. Wer verlässliches Verhalten braucht, will ein Modell, dessen Verweigerungen aus den Gewichten entfernt wurden, nicht per Prompt gelockert.",
     account:
-      "Das Konto. Groks eigene Apps leben im Ökosystem von X und xAI. Nicht jeder will seine Chats an dieses Konto binden.",
+      "Das Konto. Groks eigene Apps laufen über ein X- oder xAI-Konto. Nicht jeder will seine Chats daran binden.",
     voice:
       "Eine Stimme. Grok hat eine Persönlichkeit. Super für Schlagabtausch, falsch für eine nüchterne Fachantwort, den Schurken im Roman oder eine Sicht, die ihm abtrainiert wurde.",
   },

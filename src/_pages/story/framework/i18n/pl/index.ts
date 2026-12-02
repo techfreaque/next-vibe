@@ -71,9 +71,9 @@ export const translations: typeof enTranslations = {
     intro:
       "API obsługuje OpenAI Chat Completions i Responses oraz Anthropic Messages. Twój kod zadziała tu po trzech zmianach: adresu bazowego, klucza i ID modelu z `GET /v1/models`.",
     step1: {
-      title: "Odblokuj API i utwórz klucz",
+      title: "Wykup plan i utwórz klucz",
       description:
-        "Odblokowuje je każdy plan od {{subPrice}} miesięcznie. Potem otwórz klucze API, nazwij klucz i skopiuj go. Zobaczysz go tylko raz.",
+        "API jest w każdym planie od {{subPrice}} miesięcznie. Potem otwórz klucze API, nazwij klucz i skopiuj go. Zobaczysz go tylko raz.",
       ctaPlans: "Zobacz plany",
       ctaKeys: "Otwórz klucze API",
     },
@@ -103,14 +103,14 @@ export const translations: typeof enTranslations = {
   },
   pricing: {
     eyebrow: "Cennik",
-    title: "Plan odblokowuje API. Za wywołania płacisz kredytami.",
+    title: "API wymaga planu. Za każde wywołanie płacisz kredytami.",
     intro:
       "Te same stawki co w czacie. Bez dopłat za API, bez opłat za użytkownika, jedno saldo.",
-    unlockTitle: "Odblokowuje API",
+    unlockTitle: "Daje dostęp do API",
     unlockPlan: "Dowolny plan, od {{subPrice}} miesięcznie",
     unlockGrant:
       "Kredyty przyznane przez nasz zespół, na przykład kredyty testerskie",
-    neverTitle: "Nigdy go nie odblokowuje",
+    neverTitle: "Nigdy nie daje dostępu do API",
     never:
       "Darmowy plan: miesięczny przydział, bonusy za rejestrację i newsletter, zarobki z poleceń. Bez planu lub przyznanych kredytów każde wywołanie `/v1` zwraca 402 `paid_plan_required`.",
     billTitle: "Jak rozliczamy wywołanie",

@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
     apiLink: "Unzensierte KI-API: OpenAI- und Anthropic-kompatibel",
   },
   cta: {
-    title: "Behalte UncensoredLM. Nutze alle anderen Modelle dazu.",
+    title: "Behalte UncensoredLM. Dazu Claude, GPT und abliterierte Modelle.",
     subtitle:
       "{{guestCredits}} Gratis-Credits pro Monat, ohne Anmeldung. Teste {{ownModel}}, abliterierte Modelle und Spitzen-KI in einem Browser-Tab.",
     start: "Inkognito-Chat starten",

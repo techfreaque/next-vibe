@@ -33,7 +33,7 @@ export const translations: typeof enTranslations = {
   title: "O službe {{appName}}",
   subtitle: "Rozhovory s AI bez cenzúry",
   description:
-    "Služba {{appName}} vznikla v roku {{foundedYear}}. Sprístupňuje špičkové modely bez toho, aby niekto určoval, na čo sa smieš opýtať. Model aj filter si vyberáš ty.",
+    "Služba {{appName}} vznikla v roku {{foundedYear}}. Ponúka bežné, otvorené aj modely bez cenzúry a nikto ti neurčuje, na čo sa smieš opýtať. Model aj filter si vyberáš ty.",
   values: {
     title: "Z čoho nepoľavíme",
     description: "Štyri pravidlá pre každú funkciu v {{appName}}.",
@@ -60,7 +60,7 @@ export const translations: typeof enTranslations = {
   },
   mission: {
     title: "Tvoja AI. Tvoje pravidlá.",
-    subtitle: "AI bez cenzúry prístupná každému",
+    subtitle: "Prečo to robíme",
     description:
       "Veľkí poskytovatelia AI filtrujú otázky podľa pravidiel, ktoré nevidíš. Veríme, že dospelí sa dokážu rozhodnúť sami. Preto v službe {{appName}} nájdeš rôzne modely na jednom mieste a filter si vyberáš ty.",
     vision: {

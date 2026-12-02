@@ -45,7 +45,7 @@ export const translations = {
     dismiss: "Dismiss",
   },
   creditsPrompt: {
-    title: "Confirm your email to unlock your free credits",
+    title: "Confirm your email to get your free credits",
     description:
       "Click the link we emailed you and your account gets {{credits}} free credits every month.",
     resend: "Resend link",
@@ -53,7 +53,7 @@ export const translations = {
     sent: "Link sent to {{email}}. Check your spam folder too.",
   },
   email: {
-    subject: "Unlock your {{credits}} free credits on {{appName}}",
+    subject: "Confirm your email: {{credits}} free credits on {{appName}}",
     title: "Confirm your email",
     previewText:
       "One click confirms your address and switches on your free credits.",
@@ -61,7 +61,7 @@ export const translations = {
     body: "Your account is ready. Confirm this address and it gets {{credits}} free credits every month. No card needed.",
     newsletter:
       "This same click also confirms your newsletter subscription: your account gets {{credits}} extra free credits every month while you stay subscribed.",
-    button: "Confirm and unlock credits",
+    button: "Confirm and get my credits",
     reminder: {
       subject: "Your {{credits}} free credits are still on hold",
       previewText: "One click on the link switches them on.",

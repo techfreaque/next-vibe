@@ -125,7 +125,7 @@ export const translations = {
     apiLink: "Uncensored AI API: OpenAI and Anthropic compatible",
   },
   cta: {
-    title: "Keep UncensoredLM. Unlock every other model too.",
+    title: "Keep UncensoredLM. Add Claude, GPT and abliterated models.",
     subtitle:
       "{{guestCredits}} free credits a month, no account needed. Try {{ownModel}}, abliterated models and frontier AI in one browser tab.",
     start: "Start an incognito chat",

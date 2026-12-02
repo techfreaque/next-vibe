@@ -126,7 +126,7 @@ export const translations: typeof enTranslations = {
     apiLink: "अनसेंसर्ड AI API: OpenAI और Anthropic संगत",
   },
   cta: {
-    title: "UncensoredLM साथ रखें। हर दूसरा मॉडल भी अनलॉक करें।",
+    title: "UncensoredLM साथ रखें। Claude, GPT और abliterated मॉडल भी जोड़ें।",
     subtitle:
       "बिना अकाउंट हर महीने {{guestCredits}} फ़्री क्रेडिट। एक ही टैब में {{ownModel}}, abliterated मॉडल और टॉप AI आज़माएँ।",
     start: "इनकॉग्निटो चैट शुरू करें",

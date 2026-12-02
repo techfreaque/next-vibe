@@ -42,7 +42,7 @@ export const translations: typeof enTranslations = {
     policy:
       "Pravidlá: Priamosť modelu Grok závisí od aktuálnych nastavení xAI. Ak potrebuješ predvídateľnejšie správanie, hľadaj model s upravenými váhami, ktoré obmedzujú naučené odmietanie.",
     account:
-      "Účet: Aplikácie Grok závisia od ekosystému X a xAI. Nie každý chce čety prepojiť s týmto účtom.",
+      "Účet: Aplikácie Grok fungujú cez účet X alebo xAI. Nie každý chce čety prepojiť s týmto účtom.",
     voice:
       "Jeden štýl: Osobnosť Grok sa hodí na slovné prestrelky. Na vecnú technickú odpoveď, hlas zloducha alebo pohľad mimo jeho tréningu sa môže hodiť iný model.",
   },
