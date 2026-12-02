@@ -236,6 +236,7 @@ interface DropInfo {
   connectedForMs: number | null;
   handshakeMs: number;
   handshakeTimedOut: boolean;
+  handshakeVisibleAtStart: boolean;
   handshakeContext: ReturnType<typeof readHandshakeContext>;
   socketErrorPhase: "handshake" | "connected" | null;
   lastValidFrame:
@@ -268,6 +269,10 @@ let lastFailedHandshakeContext:
   | (ReturnType<typeof readHandshakeContext> & {
       timedOut: boolean;
       socketErrorPhase: DropInfo["socketErrorPhase"];
+      visibleAtStart: boolean;
+      visibleAtClose: boolean;
+      onlineAtClose: boolean;
+      msSinceVisibilityChange: number | null;
     })
   | null = null;
 let slowestFailedHandshake: {
@@ -530,6 +535,7 @@ function handleOpen(
           lastFailedHandshakeContext,
           slowestFailedHandshake,
           maxReconnectTimerOverrunMs,
+          reconnectHeldForVisibility,
           offlineMs: Date.now() - disconnectedAt,
           noticeableDownMs: currentNoticeableDownMs(),
           channelCount: channels.size,
@@ -803,6 +809,7 @@ function connect(logger: EndpointLogger): void {
   backgroundParkedAt = null;
   const handshakeContext = readHandshakeContext();
   const ws = new WebSocket(url);
+  const handshakeVisibleAtStart = isTabVisible();
   let socketErrorPhase: DropInfo["socketErrorPhase"] = null;
   let lastValidFrame: DropInfo["lastValidFrame"] = null;
   let serverRestartNotice: { reason: string } | null = null;
@@ -810,7 +817,7 @@ function connect(logger: EndpointLogger): void {
   pendingHandshake = {
     requestId,
     startedAt: connectStartedAt,
-    visibleAtStart: isTabVisible(),
+    visibleAtStart: handshakeVisibleAtStart,
     timedOut: false,
     resumedFromBackgroundPark,
   };
@@ -862,6 +869,12 @@ function connect(logger: EndpointLogger): void {
     pendingHandshake = null;
     refreshHandshakeDeadline();
     const closedAt = Date.now();
+    const visibleAtClose = isTabVisible();
+    const onlineAtClose = isOnline();
+    const msSinceVisibilityChange =
+      lastVisibilityChangeAt === null
+        ? null
+        : closedAt - lastVisibilityChangeAt;
     const socketOpenedAt = openedAt;
     const socketLastFrameAt = lastFrameAt;
     openedAt = null;
@@ -878,6 +891,10 @@ function connect(logger: EndpointLogger): void {
         ...handshakeContext,
         timedOut,
         socketErrorPhase,
+        visibleAtStart: handshakeVisibleAtStart,
+        visibleAtClose,
+        onlineAtClose,
+        msSinceVisibilityChange,
       };
       if (
         slowestFailedHandshake === null ||
@@ -918,14 +935,15 @@ function connect(logger: EndpointLogger): void {
         plannedRestart,
         resumedFromBackgroundPark,
         parkedForMs,
-        online: isOnline(),
-        hiddenAtClose: !isTabVisible(),
+        online: onlineAtClose,
+        hiddenAtClose: !visibleAtClose,
         backgroundParkScheduled: parkTimer !== null,
         channelCount: channels.size,
         connectedForMs:
           socketOpenedAt === null ? null : closedAt - socketOpenedAt,
         handshakeMs: (socketOpenedAt ?? closedAt) - connectStartedAt,
         handshakeTimedOut: timedOut,
+        handshakeVisibleAtStart,
         handshakeContext,
         socketErrorPhase,
         lastValidFrame,
@@ -935,10 +953,7 @@ function connect(logger: EndpointLogger): void {
             : [...channels.values()].filter((state) => state.acked).length,
         sinceLastFrameMs:
           socketLastFrameAt === null ? null : closedAt - socketLastFrameAt,
-        msSinceVisibilityChange:
-          lastVisibilityChangeAt === null
-            ? null
-            : closedAt - lastVisibilityChangeAt,
+        msSinceVisibilityChange,
         msSinceNetworkChange:
           lastNetworkChangeAt === null ? null : closedAt - lastNetworkChangeAt,
         deviceSuspendedMs:

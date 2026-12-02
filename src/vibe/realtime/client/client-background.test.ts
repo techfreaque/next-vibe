@@ -260,6 +260,20 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     expect(WrappedSocket.sockets).toHaveLength(socketsBeforeVisibilityWake + 1);
     const afterHeldWake = WrappedSocket.sockets.at(-1);
     afterHeldWake?.open();
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection lost",
+      context: {
+        reconnectHeldForVisibility: true,
+        reconnectOpenedVisible: true,
+        lastFailedHandshakeContext: {
+          visibleAtStart: false,
+          visibleAtClose: false,
+          onlineAtClose: true,
+          timedOut: false,
+          msSinceVisibilityChange: 1_000,
+        },
+      },
+    });
 
     // Firefox clean 1001 Going Away followed immediately by pagehide is part
     // of normal navigation/unload, not a mid-session error.
