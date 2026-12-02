@@ -316,6 +316,21 @@ it("ends a visible answer plus a successful rename in one model step", async () 
   expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
 });
 
+it("uses the same endLoop for the rename and the loop when the model nests it", async () => {
+  const { loop, replay, dispatch } = makeRenameReplay([
+    {
+      answer: "Hello!",
+      args: {
+        toolName: rename.toolName,
+        input: { ...rename.input, callbackMode: rename.callbackMode },
+      },
+    },
+  ]);
+  await loop.run();
+  expect(replay).toHaveBeenCalledTimes(1);
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+});
+
 it("validates a discovered tool before showing its confirmation", async () => {
   const { loop } = makeToolLoop({ creditBalance: 100_000 });
   const stored = spyOn(loop.p.ctx.dbWriter, "emitToolResult");
@@ -358,6 +373,7 @@ it("validates a discovered tool before showing its confirmation", async () => {
 it.each([
   {
     toolName: "rename-thread",
+    callbackMode: "wait",
     input: { title: "sample-secret", callbackMode: "endLoop" },
   },
   {
@@ -585,7 +601,7 @@ it("classifies a rejected nested wrapper by the repaired envelope", async () => 
   const badArgs = {
     input: {
       toolName: "rename-thread",
-      input: { title: "Weekend plans", callbackMode: "endLoop" },
+      input: { title: "Weekend plans", callbackMode: "detach" },
     },
   };
   const { loop, warnings } = makeRenameReplay([

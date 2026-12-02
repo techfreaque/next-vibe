@@ -377,6 +377,7 @@ describe("model tool arguments", () => {
     ).toBe(true);
     const nested = {
       toolName: "rename-thread",
+      callbackMode: "wait",
       input: { title: "Plans", callbackMode: "endLoop" },
     };
     expect(argumentsSchema.safeParse(nested).error?.message).toContain(

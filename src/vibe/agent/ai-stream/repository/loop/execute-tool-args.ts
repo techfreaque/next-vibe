@@ -21,14 +21,18 @@
  *     field would be overwritten.
  *  5. The tool-help lookup written backwards ({ toolName: "generate_image",
  *     input: { toolName: "tool-help" } }) becomes the lookup it names.
+ *  6. A rename-thread call with endLoop in its input puts the mode at the top
+ *     level so validation, the executor and the loop see the same control.
  *
  * Anything else is returned unchanged so genuine mistakes (e.g. no toolName at
  * all) still produce the validation error the model learns from.
  */
 
+import { THREAD_RENAME_ALIAS } from "next-vibe/agent/chat/threads/rename/constants";
 import { CORTEX_WRITE_ALIAS } from "next-vibe/agent/cortex/constants";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import {
+  CallbackMode,
   CallbackModeDB,
   EXECUTE_TOOL_ALIAS,
 } from "next-vibe/execute-tool/constants";
@@ -246,8 +250,7 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
 
   // When the outer envelope already names a non-wrapper target tool, strip a
   // redundant `input.toolName` that matches the outer `toolName` (kimi-k3,
-  // prod 2026-11-29). Misplaced `callbackMode` stays rejected so the model
-  // receives the explicit top-level callbackMode validation hint.
+  // prod 2026-11-29).
   const targetTool = out["toolName"];
   const targetInput = out["input"];
   if (
@@ -324,6 +327,23 @@ export function normalizeExecuteToolArgs(args: ArgsRecord): ArgsRecord {
   }
 
   const mode = out["callbackMode"];
+  const renameTarget = out["toolName"];
+  const renameInput = out["input"];
+  if (
+    typeof renameTarget === "string" &&
+    (renameTarget === THREAD_RENAME_ALIAS ||
+      renameTarget.endsWith(`__${THREAD_RENAME_ALIAS}`)) &&
+    isRecord(renameInput) &&
+    renameInput["callbackMode"] === CallbackMode.END_LOOP &&
+    (mode === undefined || mode === CallbackMode.END_LOOP)
+  ) {
+    return {
+      ...out,
+      callbackMode: CallbackMode.END_LOOP,
+      input: without(renameInput, "callbackMode"),
+    };
+  }
+
   if (mode !== undefined && mode !== null && !isKnownCallbackMode(mode)) {
     // A real mode in the wrong case ("Detach", "ENDLOOP") keeps its meaning -
     // dropping it would silently turn an async call synchronous.
