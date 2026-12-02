@@ -5,6 +5,10 @@
  * Main input area for sending messages with voice support
  */
 import { DefaultFolderId } from "next-vibe/core/execution-context";
+import {
+  getOversizedUploadBytes,
+  MAX_UPLOAD_BYTES,
+} from "next-vibe/core/route/body-limit";
 import { endpoints as cronIdEndpoints } from "next-vibe/tasks/cron/[id]/definition";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
@@ -33,7 +37,6 @@ import {
   TooltipTrigger,
 } from "next-vibe/ui/components/tooltip";
 import { P } from "next-vibe/ui/components/typography";
-import { toast } from "next-vibe/ui/hooks/use-toast";
 import { cn } from "next-vibe/unified-ui/_shared/cn";
 import {
   useWidgetLocale,
@@ -50,6 +53,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useState,
 } from "react";
 
 import { formatCreditAmount } from "@/products/credit-money";
@@ -102,7 +106,7 @@ import {
 } from "../hooks/input-store";
 import { RecordingInputArea } from "../hooks/recording-input-area";
 import { useAIStreamStore } from "../hooks/store";
-import { getStreamBodyLimitFailure } from "../hooks/upload-limit";
+import { getUploadTooLargeMessage } from "../hooks/upload-limit";
 import { useAIStream } from "../hooks/use-ai-stream";
 import {
   getDraftKey,
@@ -240,32 +244,36 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
     },
     [rawSetInput, draftKey, logger],
   );
+  const [attachmentRefusal, setAttachmentRefusal] = useState<{
+    draftKey: string;
+    uploadBytes: number;
+  } | null>(null);
   const setAttachments = useCallback(
     (newAttachments: File[] | ((prev: File[]) => File[])) => {
-      rawSetAttachments((prev) => {
-        const updated =
-          typeof newAttachments === "function"
-            ? newAttachments(prev)
-            : newAttachments;
-        if (updated.length > prev.length) {
-          const failure = getStreamBodyLimitFailure(
-            { attachments: updated },
-            locale,
-          );
-          if (failure) {
-            logger.warn("Draft attachment addition blocked: upload too large", {
-              rootFolderId: currentRootFolderId,
-              attachmentBytes: failure.uploadBytes,
-            });
-            toast({ title: failure.message, variant: "destructive" });
-            return prev;
-          }
-        }
-        void saveDraftAttachments(draftKey, updated, logger);
-        return updated;
-      });
+      const previous = useChatInputStore.getState().attachments;
+      const updated =
+        typeof newAttachments === "function"
+          ? newAttachments(previous)
+          : newAttachments;
+      const uploadBytes =
+        updated.length > previous.length
+          ? getOversizedUploadBytes(updated)
+          : null;
+      if (uploadBytes !== null) {
+        setAttachmentRefusal({ draftKey, uploadBytes });
+        logger.info("Draft attachment selection exceeded the upload limit", {
+          rootFolderId: currentRootFolderId,
+          attachmentBytes: uploadBytes,
+          uploadLimitBytes: MAX_UPLOAD_BYTES,
+        });
+        return false;
+      }
+      setAttachmentRefusal(null);
+      rawSetAttachments(updated);
+      void saveDraftAttachments(draftKey, updated, logger);
+      return true;
     },
-    [rawSetAttachments, draftKey, logger, locale, currentRootFolderId],
+    [rawSetAttachments, draftKey, logger, currentRootFolderId],
   );
 
   // AI stream - destructure callbacks directly so they are stable useCallback refs
@@ -997,6 +1005,16 @@ export function ChatInput({ className }: ChatInputProps): JSX.Element {
             ),
           )}
         </Div>
+      )}
+
+      {showTextarea && attachmentRefusal?.draftKey === draftKey && (
+        <P
+          role="alert"
+          accessibilityRole="alert"
+          className="mb-2 px-3 text-xs text-destructive"
+        >
+          {getUploadTooLargeMessage(attachmentRefusal.uploadBytes, locale)}
+        </P>
       )}
 
       {/* Controls */}

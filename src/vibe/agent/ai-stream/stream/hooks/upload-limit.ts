@@ -8,6 +8,7 @@
  */
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { scopedTranslation as sharedScopedTranslation } from "next-vibe/core/i18n/shared";
 import {
   bytesToMegabytes,
@@ -23,6 +24,26 @@ interface UploadSizeInput {
   audioInput?: { file?: { size: number } | null } | null;
   messageHistory?: readonly ChatMessage[] | null;
   content?: string | null;
+}
+
+export function getUploadTooLargeMessage(
+  uploadBytes: number,
+  locale: CountryLanguage,
+): string {
+  const { t } = sharedScopedTranslation.scopedT(locale);
+  const formatMegabytes = new Intl.NumberFormat(toIntlLocale(locale), {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  // Round the refused total up so a file just above the cap cannot appear
+  // to have the same size as the cap.
+  const bytesPerMegabyte = 1024 * 1024;
+  const roundedUploadMegabytes =
+    Math.ceil((uploadBytes * 10) / bytesPerMegabyte) / 10;
+  return t("errors.uploadTooLargeDetail", {
+    size: formatMegabytes.format(roundedUploadMegabytes),
+    limit: formatMegabytes.format(MAX_UPLOAD_BYTES / bytesPerMegabyte),
+  });
 }
 
 /** Report oversized new files or serialized incognito history before sending. */
@@ -41,12 +62,8 @@ export function getStreamBodyLimitFailure(
   ];
   const oversizedUpload = getOversizedUploadBytes(files);
   if (oversizedUpload !== null) {
-    const { t } = sharedScopedTranslation.scopedT(locale);
     return {
-      message: t("errors.uploadTooLargeDetail", {
-        size: bytesToMegabytes(oversizedUpload),
-        limit: MAX_UPLOAD_MEGABYTES,
-      }),
+      message: getUploadTooLargeMessage(oversizedUpload, locale),
       uploadBytes: oversizedUpload,
       historyBytes: 0,
       contentBytes: 0,

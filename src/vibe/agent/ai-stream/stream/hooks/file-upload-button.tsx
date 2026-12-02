@@ -37,7 +37,7 @@ interface FileUploadButtonProps {
   disabled?: boolean;
   locale: CountryLanguage;
   attachments: File[];
-  onFilesSelected: (files: File[] | ((prev: File[]) => File[])) => void;
+  onFilesSelected: (files: File[] | ((prev: File[]) => File[])) => boolean | void;
   onRemoveFile: (index: number) => void;
   /** Dynamic accept attribute based on model capabilities and env availability */
   accept?: string;
@@ -81,9 +81,8 @@ export const FileUploadButton = memo(function FileUploadButton({
     }
 
     if (validFiles.length > 0) {
-      onFilesSelected((prev) => [...prev, ...validFiles]);
-      // Open popover to show the files
-      setPopoverOpen(true);
+      const accepted = onFilesSelected((prev) => [...prev, ...validFiles]);
+      setPopoverOpen(accepted !== false);
     }
 
     // Reset input to allow selecting the same file again

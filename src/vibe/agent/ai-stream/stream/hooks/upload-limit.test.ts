@@ -38,8 +38,26 @@ describe("stream upload size guard", () => {
       "en-GLOBAL",
     );
     expect(failure?.message).toContain("45.3 MB");
-    expect(failure?.message).toContain("30 MB");
+    expect(failure?.message).toContain("29.5 MB");
     expect(failure?.message).not.toContain("rootFolderId");
+  });
+
+  it("uses the actual total file limit in the draft refusal copy", () => {
+    const failure = getStreamBodyLimitFailure(
+      { attachments: [{ size: 20 * MB }, { size: 10 * MB }] },
+      "de-DE",
+    );
+    expect(failure?.uploadBytes).toBe(30 * MB);
+    expect(failure?.message).toContain("29,5 MB");
+  });
+
+  it("shows a refused total just past the cap as larger than the cap", () => {
+    const failure = getStreamBodyLimitFailure(
+      { attachments: [{ size: MAX_UPLOAD_BYTES + 1 }] },
+      "en-GLOBAL",
+    );
+    expect(failure?.message).toContain("29.6 MB");
+    expect(failure?.message).toContain("29.5 MB");
   });
 
   it("sums attachments and the audio input", () => {
