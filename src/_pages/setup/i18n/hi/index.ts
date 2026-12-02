@@ -136,14 +136,14 @@ export const translations: typeof enTranslations = {
       optionS3: "S3 कम्पैटिबल स्टोरेज",
     },
     s3Endpoint: {
-      label: "Endpoint URL",
+      label: "एंडपॉइंट URL",
       help: "आपके प्रोवाइडर का S3 endpoint, जैसे https://s3.amazonaws.com।",
     },
     s3Region: {
       label: "रीजन",
       help: "जैसे us-east-1। कुछ प्रोवाइडर auto लेते हैं।",
     },
-    s3Bucket: { label: "Bucket", help: "Bucket पहले से मौजूद होना चाहिए।" },
+    s3Bucket: { label: "बकेट", help: "बकेट पहले से मौजूद होना चाहिए।" },
     s3AccessKey: {
       label: "Access key ID",
       help: "आपके स्टोरेज प्रोवाइडर के access keys पेज से।",

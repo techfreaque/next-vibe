@@ -170,7 +170,7 @@ export const translations: typeof enTranslations = {
         label: "सेशन प्रॉम्प्ट",
         placeholder: "इस सेशन में Thea किस पर ध्यान दे? डिफ़ॉल्ट के लिए खाली छोड़ें।",
         defaultPrompt:
-          "Run your dreaming session. Reorganize and consolidate the cortex - memories, documents, threads. Leave everything cleaner and more organized.",
+          "अपना ड्रीमिंग सेशन चलाएँ। Cortex को सुधारें और समेटें: मेमोरी, दस्तावेज़, थ्रेड्स। सब कुछ पहले से ज़्यादा साफ़ और व्यवस्थित छोड़ें।",
       },
       lastRun: "आख़िरी रन:",
       neverRun: "अभी तक नहीं चला",
@@ -204,7 +204,7 @@ export const translations: typeof enTranslations = {
         label: "सेशन प्रॉम्प्ट",
         placeholder: "इस सेशन में Hermes किस पर ध्यान दे? डिफ़ॉल्ट के लिए खाली छोड़ें।",
         defaultPrompt:
-          "Run your autopilot session. Pick up where active projects left off - advance next steps, handle queued work, keep things moving.",
+          "अपना ऑटोपायलट सेशन चलाएँ। सक्रिय प्रोजेक्ट जहाँ छूटे थे वहीं से आगे बढ़ाएँ, अगले स्टेप करें, कतार का काम निपटाएँ और गति बनाए रखें।",
       },
       lastRun: "आख़िरी रन:",
       neverRun: "अभी तक नहीं चला",
@@ -233,7 +233,7 @@ export const translations: typeof enTranslations = {
         label: "सेशन प्रॉम्प्ट",
         placeholder: "Thea किस पर ध्यान दे? डिफ़ॉल्ट के लिए खाली छोड़ें।",
         defaultPrompt:
-          "Run your mama session. Check platform health, review error logs, advance any pending feature work, and draft any needed announcements. Leave a summary in /documents/mama/log/.",
+          "अपना Mama सेशन चलाएँ। प्लेटफ़ॉर्म की सेहत जाँचें, एरर लॉग देखें, अटका फ़ीचर काम आगे बढ़ाएँ और ज़रूरी घोषणाओं का ड्राफ़्ट बनाएँ। /documents/mama/log/ में सारांश छोड़ें।",
       },
       lastRun: "आख़िरी रन:",
       neverRun: "अभी तक नहीं चला",

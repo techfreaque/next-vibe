@@ -10,13 +10,13 @@ export const translations: typeof enTranslations = {
   },
   enums: {
     versionIncrement: {
-      patch: "Patch",
-      minor: "Minor",
-      major: "Major",
-      prepatch: "Pre-patch",
-      preminor: "Pre-minor",
-      premajor: "Pre-major",
-      prerelease: "Prerelease",
+      patch: "पैच",
+      minor: "माइनर",
+      major: "मेजर",
+      prepatch: "प्री-पैच",
+      preminor: "प्री-माइनर",
+      premajor: "प्री-मेजर",
+      prerelease: "प्री-रिलीज़",
     },
     packageManager: {
       bun: "Bun",
@@ -94,7 +94,7 @@ export const translations: typeof enTranslations = {
       description: "चेंजलॉग जनरेशन छोड़ें",
     },
     prereleaseId: {
-      title: "Prerelease ID",
+      title: "प्री-रिलीज़ ID",
       description: "वर्शन बंप के लिए प्रीरिलीज़ आइडेंटिफ़ायर (alpha, beta, rc)",
     },
     versionIncrement: {
@@ -134,7 +134,7 @@ export const translations: typeof enTranslations = {
       title: "कमिट मैसेज",
       description:
         // eslint-disable-next-line no-template-curly-in-string -- Intentional template placeholder documentation
-        "Custom commit message for version bump (supports ${version} placeholder)",
+        "वर्ज़न बढ़ाने के लिए कस्टम कमिट मैसेज (${version} प्लेसहोल्डर सपोर्ट करता है)",
     },
     notifyWebhook: {
       title: "नोटिफ़िकेशन वेबहुक",
@@ -441,7 +441,7 @@ export const translations: typeof enTranslations = {
       title: "ड्राफ़्ट",
     },
     prerelease: {
-      title: "Prerelease",
+      title: "प्री-रिलीज़",
     },
     discussionCategory: {
       title: "डिस्कशन कैटेगरी",

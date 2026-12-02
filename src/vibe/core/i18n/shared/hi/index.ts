@@ -80,7 +80,7 @@ export const translations: typeof enTranslations = {
   },
   errors: {
     invalid_request_data: "रिक्वेस्ट डेटा अमान्य है",
-    invalidLocaleDetail: 'Invalid locale "{{locale}}"',
+    invalidLocaleDetail: 'अमान्य लोकेल "{{locale}}"',
     invalidRequestDataDetail: "रिक्वेस्ट डेटा अमान्य है: {{error}}",
     invalidResponseDetail: "रिस्पॉन्स डेटा अमान्य है: {{error}}",
     invalidErrorResponseDetail: "एरर रिस्पॉन्स ग़लत फ़ॉर्मेट में है: {{error}}",

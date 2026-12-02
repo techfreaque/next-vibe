@@ -48,7 +48,7 @@ export const translations: typeof enTranslations = {
       contentLevel: {
         label: "कंटेंट लेवल",
         description:
-          "कंटेंट पॉलिसी से फ़िल्टर करें। Mainstream = स्टैंडर्ड सेफ़्टी फ़िल्टर। Open = कम पाबंदियाँ। Uncensored = प्लेटफ़ॉर्म पर शून्य सेंसरशिप।",
+          "कंटेंट पॉलिसी से फ़िल्टर करें। मेनस्ट्रीम = स्टैंडर्ड सेफ़्टी फ़िल्टर। ओपन = कम पाबंदियाँ। अनसेंसर्ड = प्लेटफ़ॉर्म पर शून्य सेंसरशिप।",
         placeholder: "सभी कंटेंट लेवल",
       },
       intelligence: {
@@ -156,7 +156,7 @@ export const translations: typeof enTranslations = {
       statsLabel: "{{total}} में से {{matched}} मॉडल",
       free: "फ़्री",
       credits: "~{{cost}} क्रेडिट",
-      ctx: "ctx",
+      ctx: "कॉन्टेक्स्ट",
     },
   },
 };

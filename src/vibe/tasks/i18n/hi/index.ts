@@ -1275,7 +1275,7 @@ export const translations: typeof enTranslations = {
         disabled: "बंद",
         identity: "पहचान",
         id: "टास्क ID",
-        routeId: "Route ID",
+        routeId: "रूट ID",
         displayName: "डिस्प्ले नाम",
         version: "वर्ज़न",
         category: "कैटेगरी",
@@ -1382,7 +1382,7 @@ export const translations: typeof enTranslations = {
       },
     },
     tasks: {
-      category: "API Endpoint",
+      category: "API एंडपॉइंट",
       tags: {
         tasks: "टास्क",
         cron: "Cron",
@@ -1548,10 +1548,10 @@ export const translations: typeof enTranslations = {
             placeholder: "टास्क ID डालें...",
           },
           routeId: {
-            label: "Route ID",
+            label: "रूट ID",
             description:
               "हैंडलर की पहचान: टास्क का नाम, endpoint alias, या 'cron-steps'",
-            placeholder: "Route ID डालें...",
+            placeholder: "रूट ID डालें...",
           },
           displayName: {
             label: "डिस्प्ले नाम",
@@ -1707,7 +1707,7 @@ export const translations: typeof enTranslations = {
           never: "कभी नहीं",
           nextRun: "अगला रन:",
           notScheduled: "शेड्यूल नहीं",
-          routeId: "Route ID",
+          routeId: "रूट ID",
           hiddenBadge: "छिपा है",
           owner: {
             system: "सिस्टम",

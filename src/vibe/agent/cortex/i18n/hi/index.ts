@@ -8,50 +8,50 @@ export const translations: typeof enTranslations = {
   category: "Cortex",
   scaffold: {
     roots: {
-      memories: "memories",
-      documents: "documents",
+      memories: "मेमोरी",
+      documents: "दस्तावेज़",
     },
     memories: {
       identity: {
-        path: "identity",
+        path: "पहचान",
         purpose: "आप कौन हैं: नाम, भूमिका, लक्ष्य, बात करने का तरीका",
       },
       expertise: {
-        path: "expertise",
+        path: "विशेषज्ञता",
         purpose: "आप क्या जानते हैं: स्किल, टूल, बैकग्राउंड",
       },
       context: {
-        path: "context",
+        path: "संदर्भ",
         purpose: "अभी की स्थिति: चालू प्रोजेक्ट, पसंद, सीमाएँ",
       },
       life: {
-        path: "life",
+        path: "जीवन",
         purpose: "जीवन के लक्ष्य और मौजूदा हाल: करियर, सेहत, रिश्ते, पैसा, ग्रोथ, मक़सद",
       },
     },
     documents: {
       inbox: {
-        path: "inbox",
+        path: "इनबॉक्स",
         purpose: "कच्चे नोट्स: यहाँ जल्दी से डालें, संदर्भ साफ़ होने पर छाँटकर सही जगह रखें",
         icon: "inbox",
       },
       projects: {
-        path: "projects",
+        path: "प्रोजेक्ट्स",
         purpose: "चालू काम: हर प्रोजेक्ट का अलग सबफ़ोल्डर",
         icon: "folder-open",
       },
       knowledge: {
-        path: "knowledge",
+        path: "ज्ञान",
         purpose: "पक्का रेफ़रेंस: जो हमेशा रखने लायक है",
         icon: "book-open",
       },
       journal: {
-        path: "journal",
+        path: "जर्नल",
         purpose: "तारीख़वार एंट्री: आइडिया, सोच, अवलोकन",
         icon: "pen-line",
       },
       templates: {
-        path: "templates",
+        path: "टेम्पलेट्स",
         purpose: "बार-बार होने वाले कामों के लिए दोबारा इस्तेमाल होने वाले ढाँचे",
         icon: "layout-template",
       },

@@ -83,9 +83,9 @@ export const translations: typeof enTranslations = {
         placeholder: "जैसे payment/providers",
       },
       fingerprint: {
-        label: "Fingerprint",
+        label: "फ़िंगरप्रिंट",
         description: "सिर्फ़ एक एरर क्लास दिखाएँ",
-        placeholder: "Fingerprint",
+        placeholder: "फ़िंगरप्रिंट",
       },
       split: {
         label: "चार्ट स्प्लिट",
@@ -194,12 +194,12 @@ export const translations: typeof enTranslations = {
           "इस fingerprint जैसे ही मैसेज वाली हर क्लास को सुलझाएँ या दोबारा खोलें",
       },
       fingerprints: {
-        label: "Fingerprints",
+        label: "फ़िंगरप्रिंट्स",
         description:
           "एक साथ कई fingerprint (बल्क सुलझाना या दोबारा खोलना, ज़्यादा से ज़्यादा 200)",
       },
       fingerprint: {
-        label: "Fingerprint",
+        label: "फ़िंगरप्रिंट",
         description:
           "एरर लॉग का fingerprint (लिस्ट में `fingerprint` कॉलम)। ये या id दें।",
         placeholder: "fingerprint डालें",
@@ -217,7 +217,7 @@ export const translations: typeof enTranslations = {
     },
     response: {
       fingerprint: {
-        title: "Fingerprint",
+        title: "फ़िंगरप्रिंट",
       },
       resolved: {
         title: "सुलझा",
@@ -359,7 +359,7 @@ export const translations: typeof enTranslations = {
       endpointTitle: "कहाँ टूटता है",
       endpointSubtitle:
         "घटनाओं के हिसाब से endpoint और routes। फ़िल्टर करने के लिए किसी पंक्ति पर क्लिक करें।",
-      endpoint: "Endpoint / route",
+      endpoint: "एंडपॉइंट / रूट",
       occurrences: "घटनाएँ",
       classes: "क्लास",
       unresolved: "खुला",
@@ -430,7 +430,7 @@ export const translations: typeof enTranslations = {
       moreCount: "फ़िल्टर ({{count}})",
       moreDescription: "स्टेटस, गंभीरता या मूल से फ़िल्टर करें।",
       fingerprint: "क्लास",
-      endpoint: "Endpoint",
+      endpoint: "एंडपॉइंट",
       search: "खोजें",
       errorType: "टाइप",
       status: "स्टेटस",

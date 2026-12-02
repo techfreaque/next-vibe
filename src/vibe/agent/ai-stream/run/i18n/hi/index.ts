@@ -27,10 +27,10 @@ export const translations: typeof enTranslations = {
     cli: {
       submitting: "…",
       promptPrefix: "› ",
-      skillPrefix: "skill ",
-      promptHint: "enter: submit  ·  esc: exit  ·  tab: switch field",
+      skillPrefix: "स्किल ",
+      promptHint: "enter: भेजें  ·  esc: बाहर निकलें  ·  tab: फ़ील्ड बदलें",
       promptPlaceholder: "अपना प्रॉम्प्ट डालें...",
-      skillLabel: "skill: {{skill}}",
+      skillLabel: "स्किल: {{skill}}",
     },
   },
   models: { names: modelTranslations.names },

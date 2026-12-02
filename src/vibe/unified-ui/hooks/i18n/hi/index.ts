@@ -185,7 +185,7 @@ export const translations: typeof enTranslations = {
       validation_error: "वैलिडेशन एरर",
       internal_error: "आंतरिक एरर",
       auth_required: "ऑथेंटिकेशन ज़रूरी है",
-      missingUrlParam: 'Missing URL parameter "{{param}}" for {{path}}',
+      missingUrlParam: '{{path}} के लिए URL पैरामीटर "{{param}}" मौजूद नहीं है',
       httpStatus: "{{url}} की रिक्वेस्ट स्टेटस {{status}} के साथ विफल रही",
       responseValidation: "सर्वर रिस्पॉन्स वैलिडेशन में विफल रहा: {{error}}",
       malformedResponse: "{{url}} से रिस्पॉन्स ग़लत फ़ॉर्मेट में है",

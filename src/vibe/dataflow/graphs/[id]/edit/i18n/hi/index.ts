@@ -83,7 +83,7 @@ export const translations: typeof enTranslations = {
     palette: {
       dataSources: "डेटा सोर्स",
       indicators: "इंडिकेटर",
-      endpoints: "Endpoints",
+      endpoints: "एंडपॉइंट्स",
       transformers: "ट्रांसफ़ॉर्मर",
       evaluators: "इवैल्यूएटर",
       noIndicators: "कोई आइटम नहीं मिला",
@@ -121,7 +121,7 @@ export const translations: typeof enTranslations = {
       pane: "पेन",
       indicator: "इंडिकेटर",
       indicatorHint: "रेज़ोल्यूशन और परसिस्ट मोड इंडिकेटर रजिस्ट्री में तय हैं।",
-      endpoint: "Endpoint",
+      endpoint: "एंडपॉइंट",
       method: "मेथड",
       output: "आउटपुट",
       params: "पैरामीटर",

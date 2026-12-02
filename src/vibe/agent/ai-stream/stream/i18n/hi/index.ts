@@ -53,7 +53,7 @@ export const translations: typeof enTranslations = {
           label: "अतिरिक्त सिस्टम निर्देश",
           description:
             "सिस्टम प्रॉम्प्ट में जुड़ने वाले वैकल्पिक अतिरिक्त निर्देश। फ़ॉर्मेट, लहजा या आउटपुट की लंबाई तय करने के लिए (जैसे 'Be concise. JSON only.')।",
-          placeholder: "Be concise. One paragraph max.",
+          placeholder: "संक्षिप्त रहें। अधिकतम एक पैराग्राफ़।",
         },
         preCalls: {
           label: "प्री-कॉल",

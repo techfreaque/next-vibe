@@ -368,7 +368,7 @@ export const translations: typeof enTranslations = {
         text: {
           label: "टेक्स्ट",
           description: "फ़ोकस वाली विंडो में टाइप किया जाने वाला टेक्स्ट",
-          placeholder: "Hello, World!",
+          placeholder: "नमस्ते, दुनिया!",
         },
         delay: {
           label: "देरी (ms)",
@@ -1119,16 +1119,16 @@ export const translations: typeof enTranslations = {
     missingDep:
       "ज़रूरी सिस्टम पैकेज ग़ायब है: {{dep}}। सिस्टम ऑथ डायलॉग आया होगा, ऑटोमैटिक इंस्टॉल के लिए उसे मंज़ूर करें।",
     scriptWriteFailed: "स्क्रिप्ट लिखना फ़ेल हुआ: {{error}}",
-    monitorNotFoundByName: 'Monitor "{{monitorName}}" not found',
+    monitorNotFoundByName: 'मॉनिटर "{{monitorName}}" नहीं मिला',
     noMonitorsDetected: "कोई मॉनिटर नहीं मिला",
     invalidWindowHandle:
-      'Invalid windowId: "{{handle}}" is not a valid numeric window handle',
+      'अमान्य windowId: "{{handle}}" सही नंबर वाला विंडो हैंडल नहीं है',
     screenIndexOutOfRange: "स्क्रीन इंडेक्स {{screen}} रेंज से बाहर है",
     unknownKeyName: "अनजान कुंजी नाम: {{key}}",
     focusedWindowParseFailed: "फ़ोकस वाली विंडो का आउटपुट पार्स नहीं हुआ",
     couldNotListWindows: "विंडो की सूची नहीं बन सकी",
     noWindowWithPid: "PID {{pid}} की कोई विंडो नहीं",
-    noWindowWithTitle: 'No window with title containing "{{title}}"',
+    noWindowWithTitle: 'टाइटल में "{{title}}" वाली कोई विंडो नहीं मिली',
     provideMonitorNameOrIndex: "monitorName या monitorIndex दें",
     monitorNotFound: "मॉनिटर नहीं मिला: {{monitor}}",
     noActiveWindow: "कोई सक्रिय विंडो नहीं",

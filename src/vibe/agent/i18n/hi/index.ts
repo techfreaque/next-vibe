@@ -345,8 +345,8 @@ export const translations: typeof enTranslations = {
     },
     route: {
       debug: {
-        userObject: "AI Stream Route: User object",
-        extracted: "AI Stream Route: Extracted values",
+        userObject: "AI स्ट्रीम रूट: यूज़र ऑब्जेक्ट",
+        extracted: "AI स्ट्रीम रूट: निकाले गए मान",
       },
       errors: {
         invalidJson: "रिक्वेस्ट बॉडी में JSON अमान्य है",
@@ -836,39 +836,39 @@ export const translations: typeof enTranslations = {
           "कोई AI प्रोवाइडर कॉन्फ़िगर नहीं है। आगे बढ़ने के लिए OPENROUTER_API_KEY जोड़ें या Claude Code चालू करें (CLAUDE_CODE_ENABLED=true)।",
         coding: {
           label: "कोडिंग और टेक",
-          hint: "Vibe Coder, Coder",
+          hint: "Vibe Coder, कोडर",
         },
         research: {
           label: "रिसर्च और विश्लेषण",
-          hint: "Researcher, Data Analyst",
+          hint: "रिसर्चर, डेटा एनालिस्ट",
         },
         writing: {
           label: "लिखना और एडिटिंग",
-          hint: "Writer, Editor",
+          hint: "लेखक, एडिटर",
         },
         business: {
           label: "बिज़नेस और स्ट्रैटेजी",
-          hint: "Business Advisor, Product Manager",
+          hint: "बिज़नेस एडवाइज़र, प्रोडक्ट मैनेजर",
         },
         learning: {
           label: "सीखना और पढ़ाई",
-          hint: "Tutor, Socratic Questioner",
+          hint: "ट्यूटर, सुकराती सवाल पूछने वाला",
         },
         creative: {
           label: "क्रिएटिव और कहानियाँ",
-          hint: "Storyteller, Creative",
+          hint: "कहानीकार, क्रिएटिव",
         },
         health: {
           label: "सेहत और करियर",
-          hint: "Health Wellness, Career Coach",
+          hint: "हेल्थ वेलनेस, करियर कोच",
         },
         controversial: {
           label: "आज़ाद सोच",
-          hint: "Uncensored, Philosopher",
+          hint: "अनसेंसर्ड, दार्शनिक",
         },
         roleplay: {
           label: "रोलप्ले और किरदार",
-          hint: "Roleplay, Character Creator",
+          hint: "रोलप्ले, कैरेक्टर क्रिएटर",
         },
       },
     },

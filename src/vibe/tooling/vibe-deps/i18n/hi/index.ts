@@ -6,7 +6,7 @@ export const translations: typeof enTranslations = {
   description:
     "ऑल-इन-वन डिपेंडेंसी एनालाइज़र। पूरे कोडबेस का इम्पोर्ट ग्राफ़ बनाता है और पैकेज की सीमाएँ लागू करता है। इम्पोर्ट ग्राफ़ और डेड कोड के लिए --mode=files / categories / unused। --mode=boundaries दिखाता है कि कोई पैकेज ऐप कोड में कौन से इम्पोर्ट करता है (एक्सट्रैक्शन से पहले ठीक करने वाले मूव)। --mode=layers गलत क्रॉस-पैकेज दिशा को फ़्लैग करता है। --mode=shared-candidates उन ऐप प्रिमिटिव को रैंक करता है जिन पर पैकेज पहले से निर्भर हैं। --mode=importers --focus=X एक फ़ाइल के इम्पोर्टर को पैकेज के हिसाब से बाँटता है।",
   category: "डेवलपमेंट टूल्स",
-  tag: "analysis",
+  tag: "विश्लेषण",
 
   mode: {
     report: "रिपोर्ट",
@@ -16,7 +16,7 @@ export const translations: typeof enTranslations = {
     boundaries: "सीमाएँ",
     layers: "लेयर",
     sharedCandidates: "शेयर्ड कैंडिडेट",
-    importers: "Importers",
+    importers: "इम्पोर्ट करने वाले",
     needsMove: "मूव चाहिए",
     unusedSymbols: "अनउपयोगी सिंबल",
     unusedI18n: "अनउपयोगी i18n key",
@@ -65,7 +65,7 @@ export const translations: typeof enTranslations = {
       emptyState: {
         description: "दिए गए फ़िल्टर से कोई फ़ाइल मेल नहीं खाई।",
       },
-      importedBy: "imported by",
+      importedBy: "इम्पोर्ट करने वाले",
     },
     summary: {
       title: "सारांश",
@@ -113,8 +113,8 @@ export const translations: typeof enTranslations = {
       colTarget: "→ क्षेत्र",
       colPath: "फ़ाइल",
       emptyState: "दायरे की हर चीज़ अपनी जगह पर है। कुछ हिलाना नहीं।",
-      relocate: "relocate",
-      reorganize: "reorg",
+      relocate: "मूव करें",
+      reorganize: "रीऑर्ग",
     },
     unusedSymbols: {
       title: "अनउपयोगी पब्लिक सतह",
