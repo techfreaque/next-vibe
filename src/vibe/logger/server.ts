@@ -67,6 +67,7 @@ export const SERVER_LOG_FINGERPRINT_IGNORE_KEYS: ReadonlySet<string> = new Set([
   "rssMb",
   "recentRequests",
   "routerStateRequestEvidence",
+  "documentRequestContext",
   "httpFailureDetail",
   "validationIssueShapes",
   "csrfCallerContext",

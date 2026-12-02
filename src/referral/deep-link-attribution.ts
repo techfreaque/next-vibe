@@ -11,8 +11,11 @@
 import "server-only";
 
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { parseError } from "next-vibe/core/utils/parse-error";
+import { describeDocumentRequest } from "next-vibe/logger/document-request-evidence";
 import type { EndpointLogger } from "next-vibe/logger/types";
+import { headers } from "next-vibe/ui/lib/headers";
 
 import { ReferralRepository } from "./repository";
 
@@ -44,6 +47,8 @@ export async function linkDeepLinkAttribution({
   if (!refCode || !REF_CODE_PATTERN.test(refCode)) {
     return;
   }
+  const request = await headers().catch(() => undefined);
+  const requestEvidence = request ? describeDocumentRequest(request) : {};
   try {
     const linkResult = await ReferralRepository.linkReferralToLead(
       leadId,
@@ -60,6 +65,14 @@ export async function linkDeepLinkAttribution({
         skillId,
         errorType: linkResult.errorType.errorKey,
         reason: linkResult.message,
+        referralFailure:
+          linkResult.errorType.errorKey === ErrorResponseTypes.NOT_FOUND.errorKey
+            ? "code-not-found"
+            : linkResult.errorType.errorKey ===
+                ErrorResponseTypes.BAD_REQUEST.errorKey
+              ? "code-inactive"
+              : "lookup-or-write-failed",
+        ...requestEvidence,
       });
     }
   } catch (error) {
@@ -71,6 +84,7 @@ export async function linkDeepLinkAttribution({
         leadId,
         referralCode: refCode,
         skillId,
+        ...requestEvidence,
       },
     );
   }

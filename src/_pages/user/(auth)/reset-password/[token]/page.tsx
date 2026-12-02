@@ -10,6 +10,7 @@ import {
 import type { ResponseType } from "next-vibe/core/route/response.schema";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import { UserRepository } from "next-vibe/identity/user/repository";
+import { describeDocumentRequest } from "next-vibe/logger/document-request-evidence";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { Platform } from "next-vibe/platforms/platforms";
 import {
@@ -20,6 +21,7 @@ import {
 import { Div } from "next-vibe/ui/components/div";
 import { ErrorBoundary } from "next-vibe/ui/components/error-boundary";
 import { AlertCircle } from "next-vibe/ui/components/icons/AlertCircle";
+import { headers } from "next-vibe/ui/lib/headers";
 import { redirect } from "next-vibe/ui/lib/redirect";
 import type { JSX } from "react";
 
@@ -95,7 +97,14 @@ export async function tanstackLoader({
   const { locale, token } = await params;
   const { t: resetPasswordT } = resetPasswordScopedTranslation.scopedT(locale);
 
-  const logger = createEndpointLogger(false, locale);
+  const requestEvidence = describeDocumentRequest(await headers());
+  const logger = createEndpointLogger(
+    false,
+    locale,
+    requestEvidence.requestId
+      ? { requestId: requestEvidence.requestId }
+      : undefined,
+  );
   // Check if user is already logged in using repository-first pattern
   const verifiedUserResponse = await UserRepository.getUserByAuth(
     {},
@@ -132,12 +141,14 @@ export async function tanstackLoader({
       operation: "verifyResetToken",
       errorType: tokenValidationResponse.errorType.errorKey,
       reason: tokenValidationResponse.message,
+      documentRequestContext: requestEvidence.documentRequestContext,
     });
   } else if (!tokenValidationResponse.data?.response?.valid) {
     logger.warn("Password reset link reported invalid", {
       page: "reset-password/[token]",
       operation: "verifyResetToken",
       reason: tokenValidationResponse.data?.response?.message ?? null,
+      documentRequestContext: requestEvidence.documentRequestContext,
     });
   }
   if (!user) {
