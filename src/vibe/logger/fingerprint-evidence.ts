@@ -19,6 +19,7 @@ const SCRAPER_RECOVERY = "Fetch URL recovered via scraper request mode";
 const CLIENT_UNCAUGHT_PREFIX = "[client] Uncaught error";
 const CLIENT_REJECTION_PREFIX = "[client] Unhandled promise rejection";
 const HUB_WS_ERROR = "[KeyedRemoteSignal] hub WS error";
+const WS_UPGRADE_FAILED = "[WS] Authenticated upgrade failed";
 const INDEXED_DB_FAILURE =
   /^\[client\] \[storage\] indexedDB\.(?:get|set|remove|migrate) failed$/;
 const OPENUNCENSORED_ATTEMPT_ESTIMATE =
@@ -127,6 +128,17 @@ function getEvidence(
   if (message === NOWPAYMENTS_SIGNATURE_FAILURE) {
     const failure = field("verificationFailure");
     return typeof failure === "string" ? [failure] : undefined;
+  }
+
+  // One class per refusal shape. Request ids, retry linkage and timings
+  // split every attempt of one stuck client into its own row (2026-12-02: 9
+  // rows, 12 occurrences, one cause); they stay in the stored sample.
+  if (message === WS_UPGRADE_FAILED) {
+    const status = field("status");
+    const source = field("socketAuthSource");
+    return typeof status === "number" && typeof source === "string"
+      ? [status, source, field("browserHandshake"), field("requestedChannel")]
+      : undefined;
   }
 
   if (message === HUB_WS_ERROR) {
@@ -524,6 +536,7 @@ export function fingerprintFromEvidence(
     message !== SCRAPER_FAILURE &&
     message !== SCRAPER_RECOVERY &&
     message !== HUB_WS_ERROR &&
+    message !== WS_UPGRADE_FAILED &&
     message !== OPENUNCENSORED_ATTEMPT_ESTIMATE &&
     !OPENUNCENSORED_STEP_ESTIMATES.has(message) &&
     !INDEXED_DB_FAILURE.test(message) &&

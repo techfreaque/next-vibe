@@ -206,6 +206,35 @@ function unrefTimer(handle: number | { unref?: () => void }): void {
  * A socket whose subscribe ack is still being prepared gets the event queued
  * (see syncSubscription) instead of sent.
  */
+
+/**
+ * Shape of the upgrade request headers (never their values beyond the
+ * protocol tokens). Bun refuses to upgrade a request whose Connection/Upgrade
+ * pair or WebSocket key/version is missing or malformed, so a refused upgrade
+ * is only diagnosable from which of these the ingress forwarded.
+ */
+function describeUpgradeHeaders(headers: Headers): {
+  connectionHasUpgrade: boolean;
+  upgradeHeader: string | null;
+  hasWebSocketKey: boolean;
+  webSocketVersion: string | null;
+  forwardedProto: string | null;
+  viaPresent: boolean;
+  hasForwardedFor: boolean;
+} {
+  const connection = headers.get("connection");
+  const upgrade = headers.get("upgrade");
+  return {
+    connectionHasUpgrade: connection?.toLowerCase().includes("upgrade") ?? false,
+    upgradeHeader: upgrade ? upgrade.toLowerCase().slice(0, 24) : null,
+    hasWebSocketKey: headers.has("sec-websocket-key"),
+    webSocketVersion: headers.get("sec-websocket-version")?.slice(0, 8) ?? null,
+    forwardedProto: headers.get("x-forwarded-proto")?.slice(0, 8) ?? null,
+    viaPresent: headers.has("via"),
+    hasForwardedFor: headers.has("x-forwarded-for"),
+  };
+}
+
 export function broadcastLocalToAll(
   channel: string,
   event: string,
@@ -837,6 +866,7 @@ export function startWebSocketServer(
             clientRetry,
             requestedChannel: channel !== null,
             socketAuthSource,
+            upgradeEvidence: describeUpgradeHeaders(req.headers),
           });
           return new Response("WebSocket upgrade failed", { status: 426 });
         }

@@ -535,6 +535,13 @@ export async function middleware(
           "middleware-identity",
           caller,
           botTelemetry ? "bot-telemetry" : undefined,
+          [
+            request.method,
+            route,
+            leadIdCheck === LeadIdCheckResult.MISSING ? "missing" : "malformed",
+            identityRequestContext,
+            userAgentFamily(userAgent),
+          ],
         ),
         requestId,
         path: safePath,

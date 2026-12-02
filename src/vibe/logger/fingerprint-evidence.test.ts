@@ -132,3 +132,33 @@ it("groups an IndexedDB failure across keys while keeping the failing stage", ()
     indexedDbStage: "read-request",
   }])).not.toBe(fingerprint);
 });
+
+it("groups refused WebSocket upgrades by shape, not by request, retry link or timing", () => {
+  const message = "[WS] Authenticated upgrade failed";
+  const first = {
+    status: 426,
+    requestId: "cbce5c02-e105-4646-906d-652eb5e5d8cc",
+    clientRetry: false,
+    authElapsedMs: 0,
+    handshakeElapsedMs: 0,
+    browserHandshake: true,
+    requestedChannel: false,
+    socketAuthSource: "guest",
+  };
+  const retry = {
+    ...first,
+    requestId: "822140ff-f60c-4c15-a5cd-aee3cbfe493c",
+    firstDropRequestId: "cbce5c02-e105-4646-906d-652eb5e5d8cc",
+    clientRetry: true,
+    authElapsedMs: 38,
+    handshakeElapsedMs: 39,
+  };
+  const hash = fingerprintFromEvidence("warn", null, message, [first]);
+  expect(hash).toBeDefined();
+  expect(fingerprintFromEvidence("warn", null, message, [retry])).toBe(hash);
+  expect(
+    fingerprintFromEvidence("warn", null, message, [
+      { ...first, socketAuthSource: "browser-session" },
+    ]),
+  ).not.toBe(hash);
+});

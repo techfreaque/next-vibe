@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import {
@@ -100,9 +101,17 @@ export function httpRefusalMetadata(
   refusalClass: string,
   caller: HttpCaller,
   cohort?: "bot-telemetry" | "source-ip",
+  /**
+   * Stable request shape (route, reason, client family). When given it
+   * replaces the caller in the group, so one refusal class on one route is one
+   * row however many callers hit it. The caller stays in the stored sample.
+   */
+  shape?: readonly (string | number | boolean | null)[],
 ): HttpRefusalLog {
   const callerKey =
-    cohort === "bot-telemetry"
+    shape !== undefined && cohort === undefined
+      ? ["shape", ...shape]
+      : cohort === "bot-telemetry"
       ? ["bot-telemetry"]
       : cohort === "source-ip"
         ? ["ip", caller.ip]
