@@ -19,6 +19,59 @@ function proxyResponse(makeResponse: () => Response): typeof fetch {
 }
 
 describe("Scrappey proxy failures", () => {
+  it("decodes a large successful proxy envelope off the request thread", async () => {
+    const html = "<p>Saved page</p>".repeat(8_000);
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const result = await service.fetchRawHtml(
+      "https://example.test",
+      proxyResponse(() =>
+        Response.json({
+          data: "success",
+          solution: {
+            response: html,
+            verified: true,
+            statusCode: 200,
+          },
+        }),
+      ),
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      data: { html, statusCode: 200, currentUrl: "https://example.test" },
+      scraperAttempts: [
+        {
+          mode: "browser",
+          proxyBodyRead: "complete",
+          decodeMode: "worker",
+          decodeMs: expect.any(Number),
+        },
+      ],
+    });
+  });
+
+  it("preserves the fallback and diagnostics for malformed large JSON", async () => {
+    let calls = 0;
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const result = await service.fetchRawHtml(
+      "https://example.test",
+      proxyResponse(() =>
+        ++calls === 1
+          ? new Response(`{"solution":"${"x".repeat(80_000)}`)
+          : Response.json({
+              solution: { response: "<p>Recovered page</p>", statusCode: 200 },
+            }),
+      ),
+    );
+    expect(result).toMatchObject({
+      ok: true,
+      data: { html: "<p>Recovered page</p>" },
+      scraperAttempts: [
+        { mode: "browser", proxyBodyRead: "invalid-json", decodeMode: "worker" },
+        { mode: "request", proxyBodyRead: "complete", decodeMode: "inline" },
+      ],
+    });
+  });
+
   it("distinguishes missing and differently encoded target statuses", async () => {
     const service = FetchUrlContentRepository.getFetchUrlService();
     let attempts = 0;

@@ -19,7 +19,6 @@ import {
   success,
 } from "next-vibe/core/route/response.schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import { z } from "zod";
 
 import { createFixtureFetch } from "../ai-stream/testing/fetch-cache";
 import { getStorageAdapter } from "../chat/storage/index";
@@ -31,6 +30,7 @@ import { convertHtmlInWorker } from "./html-conversion";
 import type { FetchUrlContentT } from "./i18n";
 import { stripInlineImageData } from "./inline-image-data";
 import { fetchUrlRejection, PUBLIC_FETCH_URL_HINT } from "./public-url";
+import { decodeScrappeyBody } from "./scrappey-response";
 
 interface FetchUrlResult {
   url: string;
@@ -44,41 +44,21 @@ interface ScrappeyResponse {
   timeElapsed: number;
 }
 
-const httpStatusSchema = z.number().int().min(100).max(599);
-const proxyBodyStatusSchema = z.enum(["success", "error", "failed", "failure"]);
-
-// Extract status evidence even when the HTTP status and body disagree.
-const proxyStatusSchema = z.object({
-  data: proxyBodyStatusSchema.optional().catch(undefined),
-  status: proxyBodyStatusSchema.optional().catch(undefined),
-  session: z.uuid().optional().catch(undefined),
-  error: z.string().max(512).optional().catch(undefined),
-  timeElapsed: z.number().nonnegative().optional().catch(undefined),
-  solution: z
-    .object({
-      statusCode: httpStatusSchema.optional().catch(undefined),
-      verified: z.boolean().optional().catch(undefined),
-      currentUrl: z.string().max(8192).optional().catch(undefined),
-    })
-    .optional()
-    .catch(undefined),
-});
-
-const proxyPageSchema = z.object({
-  solution: z.object({
-    response: z.string().min(1),
-    currentUrl: z.string().min(1).optional().catch(undefined),
-    statusCode: httpStatusSchema,
-  }),
-});
-
 /** Scrappey render mode: a full browser (default) or a plain HTTP request. */
 type ScrapeMode = "browser" | "request";
 
 interface ScrapeResponseEvidence {
   headersMs?: number;
   bodyMs?: number;
-  proxyBodyRead?: "complete" | "deadline" | "stream-error" | "invalid-json";
+  bodyChars?: number;
+  decodeMs?: number;
+  decodeMode?: "inline" | "worker";
+  proxyBodyRead?:
+    | "complete"
+    | "deadline"
+    | "stream-error"
+    | "invalid-json"
+    | "decode-worker-failed";
   proxyPageIssues?: string[];
   invalidTargetStatusShape?:
     | "missing"
@@ -514,6 +494,9 @@ class FetchUrlService {
       failureStage: result.failureStage,
       headersMs: result.headersMs,
       bodyMs: result.bodyMs,
+      bodyChars: result.bodyChars,
+      decodeMs: result.decodeMs,
+      decodeMode: result.decodeMode,
       transportCode: result.transportCode,
       proxyBodyRead: result.proxyBodyRead,
       proxyPageIssues: result.proxyPageIssues,
@@ -582,70 +565,42 @@ class FetchUrlService {
       }
       evidence.bodyMs = Math.round(performance.now() - headersAt);
 
-      let page: z.infer<typeof proxyPageSchema> | undefined;
-      let proxyPageIssues: string[] | undefined;
-      if (
-        raw !== undefined &&
-        (response.ok ||
-          (raw.length <= 64_000 && raw.trimStart().startsWith("{")))
-      ) {
-        try {
-          const body = JSON.parse(raw);
-          const status = proxyStatusSchema.safeParse(body).data;
-          evidence.proxyBodyStatus = status?.data ?? status?.status;
-          evidence.proxySessionId = status?.session;
-          evidence.proxyReportedElapsedMs = status?.timeElapsed;
-          evidence.proxyErrorCode = status?.error?.match(/\bCODE-\d{4}\b/)?.[0];
-          evidence.targetStatusCode = status?.solution?.statusCode;
-          evidence.solutionVerified = status?.solution?.verified;
-          if (
-            response.ok &&
-            evidence.solutionVerified === true &&
-            evidence.targetStatusCode !== undefined &&
-            evidence.targetStatusCode >= 400
-          ) {
-            evidence.targetUrlEvidence = describeTargetUrl(
-              url,
-              status?.solution?.currentUrl,
-            );
-          }
-          if (response.ok) {
-            const parsed = proxyPageSchema.safeParse(body, {
-              reportInput: true,
-            });
-            if (parsed.success) {
-              page = parsed.data;
-            } else {
-              proxyPageIssues = parsed.error.issues.map(
-                (issue) => issue.path.join(".") || "envelope",
-              );
-              const statusIssue = parsed.error.issues.find(
-                (issue) => issue.path.join(".") === "solution.statusCode",
-              );
-              if (statusIssue) {
-                const rejected = statusIssue.input;
-                switch (typeof rejected) {
-                  case "undefined":
-                    evidence.invalidTargetStatusShape = "missing";
-                    break;
-                  case "string":
-                    evidence.invalidTargetStatusShape = /^[1-5][0-9]{2}$/.test(
-                      rejected,
-                    )
-                      ? "numeric-string"
-                      : "other-string";
-                    break;
-                  case "number":
-                    evidence.invalidTargetStatusShape = "number-outside-schema";
-                    break;
-                  default:
-                    evidence.invalidTargetStatusShape = "other-type";
-                }
-              }
-            }
-          }
-        } catch {
-          evidence.proxyBodyRead = "invalid-json";
+      evidence.bodyChars = raw?.length;
+      const decoded =
+        raw === undefined
+          ? undefined
+          : await decodeScrappeyBody(raw, response.ok, signal);
+      const envelope = decoded?.envelope;
+      const page = envelope?.page;
+      if (decoded) {
+        evidence.decodeMs = decoded.elapsedMs;
+        evidence.decodeMode = decoded.mode;
+        evidence.proxyBodyRead =
+          envelope?.outcome === "decoded"
+            ? "complete"
+            : envelope?.outcome === "invalid-json"
+              ? "invalid-json"
+              : signal.aborted
+                ? "deadline"
+                : "decode-worker-failed";
+        const status = envelope?.status;
+        evidence.proxyBodyStatus = status?.data ?? status?.status;
+        evidence.proxySessionId = status?.session;
+        evidence.proxyReportedElapsedMs = status?.timeElapsed;
+        evidence.proxyErrorCode = status?.error?.match(/\bCODE-\d{4}\b/)?.[0];
+        evidence.targetStatusCode = status?.solution?.statusCode;
+        evidence.solutionVerified = status?.solution?.verified;
+        evidence.invalidTargetStatusShape = envelope?.invalidTargetStatusShape;
+        if (
+          response.ok &&
+          evidence.solutionVerified === true &&
+          evidence.targetStatusCode !== undefined &&
+          evidence.targetStatusCode >= 400
+        ) {
+          evidence.targetUrlEvidence = describeTargetUrl(
+            url,
+            status?.solution?.currentUrl,
+          );
         }
       }
 
@@ -719,7 +674,7 @@ class FetchUrlService {
       if (!page) {
         return {
           ...failure,
-          proxyPageIssues,
+          proxyPageIssues: envelope?.pageIssues,
           ok: false,
           // eslint-disable-next-line i18next/no-literal-string
           error: "No content received from Scrappey API",
@@ -890,6 +845,9 @@ export class FetchUrlContentRepository {
         proxyElapsedMs: result.proxyElapsedMs,
         proxyBodyStatus: result.proxyBodyStatus,
         proxyBodyRead: result.proxyBodyRead,
+        bodyChars: result.bodyChars,
+        decodeMs: result.decodeMs,
+        decodeMode: result.decodeMode,
         proxyPageIssues: result.proxyPageIssues,
         invalidTargetStatusShape: result.invalidTargetStatusShape,
         targetStatusCode: result.targetStatusCode,
