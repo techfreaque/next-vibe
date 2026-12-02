@@ -491,6 +491,9 @@ describe("cortexFragment.build - structure and content", () => {
     expect(out).toContain(
       "`path`, `startLine`, `endLine`, and `newContent` together",
     );
+    expect(out).toContain(
+      '{"path":"/dokumente/notes.md","startLine":8,"endLine":8,"newContent":"New line text"}',
+    );
     expect(out).toContain("put the complete file arguments in `input`");
   });
 
