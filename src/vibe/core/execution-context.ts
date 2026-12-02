@@ -293,6 +293,8 @@ export interface ToolExecutionContext {
    * this side; this names the instance behind it for audit rows.
    */
   remoteOriginInstanceId?: string;
+  /** Authenticated inbound HTTP dispatch, including peers without an origin header. */
+  remoteHttpDispatch?: boolean;
   /**
    * The AI SDK toolCallId for the current tool call being executed.
    * Set by tools-loader execute() wrapper from options.toolCallId before calling execute().

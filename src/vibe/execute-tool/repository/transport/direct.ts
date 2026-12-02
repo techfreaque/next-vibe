@@ -19,6 +19,7 @@ import type { WidgetData } from "../../../core/utils/json";
 import { parseError } from "../../../core/utils/parse-error";
 import { mintRequestId } from "../../../logger/with-log-context";
 import type { AiT } from "../../../platforms/ai/i18n";
+import { REMOTE_ORIGIN_INSTANCE_HEADER } from "../../constants";
 import type { RouteExecuteResponseOutput } from "../../definition";
 import executeDefinition from "../../definition";
 import type { RouteExecuteContext } from "../types";
@@ -31,6 +32,7 @@ import type { RouteExecuteContext } from "../types";
  */
 export async function callToolDirect(params: {
   instanceId: string;
+  originInstanceId: string | undefined;
   remoteUrl: string;
   token: string;
   leadId: string;
@@ -43,6 +45,7 @@ export async function callToolDirect(params: {
 }): Promise<ResponseType<RouteExecuteResponseOutput>> {
   const {
     instanceId,
+    originInstanceId,
     remoteUrl,
     token,
     leadId,
@@ -74,6 +77,12 @@ export async function callToolDirect(params: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}${BEARER_LEAD_ID_SEPARATOR}${leadId}`,
           [REQUEST_ID_HEADER_NAME]: remoteRequestId,
+          ...(originInstanceId
+            ? {
+                [REMOTE_ORIGIN_INSTANCE_HEADER]:
+                  encodeURIComponent(originInstanceId),
+              }
+            : {}),
           // Keepalive socket reuse corrupts multi-MB bodies between Bun's
           // fetch and the peer's HTTP layer (measured: 3/6 uploads of a 5MB
           // JSON body stall ~12s and die with "socket closed unexpectedly";

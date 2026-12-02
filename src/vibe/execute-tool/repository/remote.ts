@@ -517,8 +517,20 @@ export class RemoteDispatch {
       connInfo.transportMode === "direct-http" &&
       (platform !== Platform.AI || isDirectHttpBlockingAi);
     if (token !== null && useInlineHttp) {
+      const { RemoteConnectionRepository } =
+        await import("../../remote-connection/repository");
+      const originInstanceId =
+        await RemoteConnectionRepository.getLocalInstanceId(user.id).catch(
+          (error: Error) => {
+            logger.warn("[RouteExecute] Remote caller identity lookup failed", {
+              error: error.message,
+            });
+            return undefined;
+          },
+        );
       const direct = await callToolDirect({
         instanceId,
+        originInstanceId,
         remoteUrl: connInfo.remoteUrl,
         token,
         leadId: connInfo.leadId,

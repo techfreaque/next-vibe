@@ -9,6 +9,7 @@ import executeDefinition from "./definition";
 import { RouteExecuteRepository } from "./repository";
 import { handleIncomingToolRequest } from "./repository/incoming";
 import { handleToolResult } from "./repository/result-handler";
+import { withDirectDispatchContext } from "./repository/transport/direct-context";
 
 export const { POST, tools } = endpointsHandler({
   endpoint: executeDefinition,
@@ -21,6 +22,7 @@ export const { POST, tools } = endpointsHandler({
       t,
       toolExecutionContext,
       platform,
+      request,
     }) =>
       RouteExecuteRepository.execute(
         data,
@@ -28,7 +30,12 @@ export const { POST, tools } = endpointsHandler({
         locale,
         logger,
         t,
-        toolExecutionContext,
+        await withDirectDispatchContext(
+          toolExecutionContext,
+          request?.headers,
+          user,
+          logger,
+        ),
         platform,
       ),
     onRemoteEvent: {

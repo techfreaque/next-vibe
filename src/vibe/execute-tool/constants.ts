@@ -1,5 +1,8 @@
 export const EXECUTE_TOOL_ALIAS = "execute-tool" as const;
 
+/** Calling instance hint on the authenticated inline HTTP transport. */
+export const REMOTE_ORIGIN_INSTANCE_HEADER = "x-vibe-origin-instance";
+
 /**
  * Controls how the stream and thread behave after a tool call.
  * All values are mutually exclusive. See ai-stream/spec.md for full details.

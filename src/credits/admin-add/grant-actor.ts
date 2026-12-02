@@ -4,6 +4,7 @@
  * the credit repository can depend on it.
  */
 
+import type { UserPermissionRoleValue } from "next-vibe/identity/roles/enum";
 import { Platform } from "next-vibe/platforms/platforms";
 
 import {
@@ -15,7 +16,7 @@ import {
 export interface CreditGrantActor {
   actorUserId: string | null;
   actorLeadId: string | null;
-  actorRoles: string[];
+  actorRoles: (typeof UserPermissionRoleValue)[];
   surface: CreditGrantSurfaceValue;
   platform: string;
   remoteInstanceId: string | null;

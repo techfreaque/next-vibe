@@ -20,6 +20,7 @@ import type { ToolExecutionContext } from "next-vibe/core/execution-context";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
+import { scopedTranslation as rolesTranslation } from "next-vibe/identity/roles/i18n";
 import { users } from "next-vibe/identity/user/db";
 import { readProxyCallerAddress } from "next-vibe/logger/http-client-address";
 import type { EndpointLogger } from "next-vibe/logger/types";
@@ -33,6 +34,7 @@ import {
 } from "@/messenger/system-mailbox/platform-send";
 
 import type { CreditGrantReasonValue } from "../enum";
+import { scopedTranslation as creditsTranslation } from "../i18n";
 import {
   type CreditGrantActor,
   maskGrantEmail,
@@ -44,6 +46,7 @@ export const CREDIT_GRANT_ALERT_RECIPIENTS: readonly string[] = [
   "hi@unbottled.ai",
   "thea@unbottled.ai",
 ];
+const CREDIT_GRANT_ALERT_LOCALE: CountryLanguage = "en-GLOBAL";
 
 /** Build the actor of a grant from the handler's own call context. */
 export async function buildCreditGrantActor(params: {
@@ -85,7 +88,9 @@ export async function buildCreditGrantActor(params: {
     surface: resolveGrantSurface({
       platform,
       remoteOriginInstanceId: ctx.remoteOriginInstanceId,
-      bearerAuth: authorization.toLowerCase().startsWith("bearer "),
+      bearerAuth:
+        ctx.remoteHttpDispatch === true ||
+        authorization.toLowerCase().startsWith("bearer "),
       cronTaskId: ctx.cronTaskId,
     }),
     platform,
@@ -113,8 +118,11 @@ export interface CreditGrantAlertInput {
 /** Plain-text alert body. Emails are masked; ids stay whole. */
 export async function buildCreditGrantAlert(
   input: CreditGrantAlertInput,
+  locale: CountryLanguage,
 ): Promise<{ subject: string; text: string }> {
   const { actor } = input;
+  const { t } = creditsTranslation.scopedT(locale);
+  const { t: tRole } = rolesTranslation.scopedT(locale);
   const [actorRow] =
     actor.actorUserId !== null
       ? await db
@@ -125,6 +133,7 @@ export async function buildCreditGrantAlert(
       : [];
   const amount = new Intl.NumberFormat("en-US").format(input.amount);
   const target = `${maskGrantEmail(input.targetEmail)} (${input.targetUserId})`;
+  const surface = t(actor.surface);
   const actorLabel =
     actor.actorUserId !== null
       ? `${actorRow ? maskGrantEmail(actorRow.email) : "unknown account"} (${actor.actorUserId})`
@@ -132,11 +141,14 @@ export async function buildCreditGrantAlert(
   const lines: Array<[string, string | null]> = [
     ["Target", target],
     ["Amount", `${amount} credits`],
-    ["Reason", input.reason],
+    ["Reason", t(input.reason)],
     ["Pack", input.packId],
     ["Granted by", actorLabel],
-    ["Actor roles", actor.actorRoles.join(", ") || "none"],
-    ["Surface", `${actor.surface} (platform ${actor.platform})`],
+    [
+      "Actor roles",
+      actor.actorRoles.map((role) => tRole(role)).join(", ") || "none",
+    ],
+    ["Surface", `${surface} (platform ${actor.platform})`],
     ["Remote instance", actor.remoteInstanceId],
     ["Remote account", actor.remoteUserId],
     ["Thread", actor.threadId],
@@ -157,7 +169,7 @@ export async function buildCreditGrantAlert(
     "If nobody on the team issued this grant, revoke it and treat it as a security incident.",
   ].join("\n");
   return {
-    subject: `[unbottled] Credit grant: ${amount} credits to ${maskGrantEmail(input.targetEmail)} via ${actor.surface}`,
+    subject: `[unbottled] Credit grant: ${amount} credits to ${maskGrantEmail(input.targetEmail)} via ${surface}`,
     text,
   };
 }
@@ -184,11 +196,10 @@ export const defaultCreditGrantAlertDeps: CreditGrantAlertDeps = {
 export async function sendCreditGrantAlert(
   input: CreditGrantAlertInput,
   logger: EndpointLogger,
-  locale: CountryLanguage,
   deps: CreditGrantAlertDeps = defaultCreditGrantAlertDeps,
 ): Promise<void> {
   try {
-    const mail = await buildCreditGrantAlert(input);
+    const mail = await buildCreditGrantAlert(input, CREDIT_GRANT_ALERT_LOCALE);
     if (!deps.enabled()) {
       logger.info("Credit grant alert (not mailed outside production)", {
         subject: mail.subject,
@@ -196,7 +207,11 @@ export async function sendCreditGrantAlert(
       return;
     }
     for (const to of CREDIT_GRANT_ALERT_RECIPIENTS) {
-      const result = await deps.send({ to, ...mail }, logger, locale);
+      const result = await deps.send(
+        { to, ...mail },
+        logger,
+        CREDIT_GRANT_ALERT_LOCALE,
+      );
       if (!result.ok) {
         logger.error("Credit grant alert mail failed", {
           to,

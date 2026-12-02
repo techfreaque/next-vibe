@@ -272,7 +272,6 @@ export class AdminAddCreditsRepository {
         grantedAt: new Date(),
       },
       logger,
-      locale,
       alertDeps,
     );
     return success({
