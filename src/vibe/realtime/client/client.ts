@@ -1068,12 +1068,20 @@ function refreshHandshakeDeadline(): void {
   ) {
     return;
   }
+  // A socket that dropped while hidden can leave its first foreground upgrade
+  // stuck just like a deliberately parked socket. Give that retry the same
+  // short deadline, even if a background upgrade already failed.
+  const firstWakeRetry =
+    reconnectHeldForVisibility &&
+    handshake.visibleAtStart &&
+    lastFailedHandshakeContext?.visibleAtStart !== true;
   const timeout =
     (pendingDrop?.plannedRestart ||
       pendingDrop?.code === WS_SERVICE_RESTART_CODE) &&
     failedHandshakesDuringDrop === 0
       ? FIRST_RESTART_HANDSHAKE_MS
-      : handshake.resumedFromBackgroundPark && pendingDrop === null
+      : (handshake.resumedFromBackgroundPark && pendingDrop === null) ||
+          firstWakeRetry
         ? FIRST_WAKE_HANDSHAKE_MS
         : HANDSHAKE_TIMEOUT_MS;
   const remaining = handshake.startedAt + timeout - Date.now();

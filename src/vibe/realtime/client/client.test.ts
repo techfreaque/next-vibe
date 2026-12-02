@@ -427,6 +427,53 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         recovered: true,
       },
     });
+
+    // An active socket can try once in the background. If that upgrade
+    // fails there, the first foreground retry still gets the wake deadline.
+    fakeDocument.visibilityState = "hidden";
+    fakeDocument.dispatchEvent(new Event("visibilitychange"));
+    TestSocket.sockets.at(-1)?.drop(1006, "");
+    jest.advanceTimersByTime(1_000);
+    TestSocket.sockets.at(-1)?.drop(1006, "");
+    const countBeforeWake = TestSocket.sockets.length;
+    jest.advanceTimersByTime(30_000);
+    expect(TestSocket.sockets).toHaveLength(countBeforeWake);
+
+    fakeDocument.visibilityState = "visible";
+    fakeDocument.dispatchEvent(new Event("visibilitychange"));
+    jest.advanceTimersByTime(200);
+    const stalledWake = TestSocket.sockets.at(-1);
+    expect(TestSocket.sockets).toHaveLength(countBeforeWake + 1);
+    jest.advanceTimersByTime(3_999);
+    expect(stalledWake?.closeRequest).toBeNull();
+    jest.advanceTimersByTime(1);
+    expect(stalledWake?.closeRequest?.code).toBe(4003);
+
+    stalledWake?.drop(1006, "");
+    jest.advanceTimersByTime(2_000);
+    const resumed = TestSocket.sockets.at(-1);
+    expect(resumed).not.toBe(stalledWake);
+    jest.advanceTimersByTime(4_000);
+    expect(resumed?.closeRequest).toBeNull();
+    resumed?.open();
+    expect(resumed?.sent).toContain(
+      JSON.stringify({
+        type: "subscribe",
+        channel: "test",
+        locale: "en-US",
+        replay: true,
+        since: 42,
+      }),
+    );
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection lost",
+      context: {
+        reconnectHeldForVisibility: true,
+        failedHandshakesDuringDrop: 2,
+        lastFailedHandshakeContext: { timedOut: true },
+        recovered: true,
+      },
+    });
   } finally {
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {
