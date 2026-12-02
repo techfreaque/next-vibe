@@ -7,7 +7,10 @@ import "server-only";
 
 import type { JSONValue } from "ai";
 import { and, eq, sql } from "drizzle-orm";
-import type { CountryLanguage, Languages } from "next-vibe/core/i18n/core/config";
+import type {
+  CountryLanguage,
+  Languages,
+} from "next-vibe/core/i18n/core/config";
 import { getLanguageFromLocale } from "next-vibe/core/i18n/core/language-utils";
 import {
   type ErrorResponseType,
@@ -56,6 +59,7 @@ import {
   createThreadsGetEmitter,
   createThreadsPostEmitter,
 } from "../../chat/threads/emitter";
+import { ThreadsRepository } from "../../chat/threads/repository";
 import { getEnvAvailability } from "../../env-availability";
 import type { ImageGenModelSelection } from "../../image-generation/models";
 import { UncensoredConsentRepository } from "../../models/uncensored-consent/repository";
@@ -960,6 +964,27 @@ export class AiStreamRepository {
       if (!consentGate.success) {
         return consentGate;
       }
+    }
+
+    // ================================================================
+    // Thread access gate: relay (ships the thread history), auto-queue
+    // (injects a user turn), headless intake (writes preCalls) and tool
+    // confirmations (execute a pending call) all touch data.threadId before
+    // ensureThread runs its permission check. Check it once, up front, for
+    // every mode: an existing thread needs post access, whatever rootFolderId
+    // the request claims.
+    // ================================================================
+    const threadAccess = await ThreadsRepository.verifyPostAccessIfThreadExists(
+      {
+        threadId: data.threadId,
+        userMessageId: data.userMessageId,
+        user,
+        logger,
+        locale,
+      },
+    );
+    if (!threadAccess.success) {
+      return threadAccess;
     }
 
     // ================================================================
@@ -2030,9 +2055,7 @@ export class AiStreamRepository {
             }
             const reason = streamAbortController.signal.reason;
             const streamAbort =
-              reason instanceof Error && isStreamAbort(reason)
-                ? reason
-                : null;
+              reason instanceof Error && isStreamAbort(reason) ? reason : null;
             const abortReason = streamAbort?.reason ?? null;
             logger.warn(
               "[AI Stream] Headless stream completed with no assistant message written",

@@ -78,6 +78,31 @@ export function isOwner(
 }
 
 /**
+ * Background and Remote roots hold one person's automation (cron runs,
+ * sub-agents, relayed loops). Their CUSTOMER role defaults only exist so the
+ * owner passes; another account must never read or post there. Returns true
+ * when the resource sits in such a root and the caller does not own it.
+ */
+export function isForeignOwnerOnlyResource(
+  user: JwtPayloadType,
+  resource: Pick<ChatThread, "rootFolderId" | "userId"> & {
+    leadId?: string | null;
+  },
+): boolean {
+  if (
+    resource.rootFolderId !== DefaultFolderId.BACKGROUND &&
+    resource.rootFolderId !== DefaultFolderId.REMOTE
+  ) {
+    return false;
+  }
+  if (resource.userId !== null) {
+    return user.isPublic || resource.userId !== user.id;
+  }
+  // Guest-created (lead-owned) rows: the same lead still owns them.
+  return !resource.leadId || resource.leadId !== user.leadId;
+}
+
+/**
  * Get effective roles for a permission type with inheritance
  * - null = inherit from parent folder
  * - [] (empty array) = no roles allowed (explicit deny)
@@ -273,6 +298,10 @@ export async function canViewFolder(
     return true;
   }
 
+  if (isForeignOwnerOnlyResource(user, folder)) {
+    return false;
+  }
+
   // Get effective rolesView (with inheritance)
   const effectiveRoles = getEffectiveRoles(folder, "rolesView", allFolders);
 
@@ -433,6 +462,10 @@ export async function canCreateThreadInFolder(
   // Admin can always create threads
   if (userId && (await isAdmin(userId, logger, locale))) {
     return true;
+  }
+
+  if (isForeignOwnerOnlyResource(user, folder)) {
+    return false;
   }
 
   // Get effective rolesCreateThread (with inheritance)
@@ -605,6 +638,10 @@ export async function canViewThread(
     return deny("moderation");
   }
 
+  if (isForeignOwnerOnlyResource(user, thread)) {
+    return deny("owner-only");
+  }
+
   // Build folder map for inheritance
   const folderMap: Record<string, ChatFolder> = { ...allFolders };
   if (folder && folder.id) {
@@ -654,6 +691,10 @@ export async function canEditThread(
   const folderMap: Record<string, ChatFolder> = { ...allFolders };
   if (folder && folder.id) {
     folderMap[folder.id] = folder;
+  }
+
+  if (isForeignOwnerOnlyResource(user, thread)) {
+    return false;
   }
 
   // Get effective rolesEdit (with inheritance from folder)
@@ -710,6 +751,10 @@ export async function canPostInThread(
   const folderMap: Record<string, ChatFolder> = { ...allFolders };
   if (folder && folder.id) {
     folderMap[folder.id] = folder;
+  }
+
+  if (isForeignOwnerOnlyResource(user, thread)) {
+    return false;
   }
 
   // Get effective rolesPost (with inheritance from folder)

@@ -170,6 +170,7 @@ export class CompactingHandler {
     if (currentUserMessage && !params.isIncognito) {
       await MessagesRepository.reparentUserMessage({
         messageId: currentUserMessage.id,
+        threadId,
         newParentId: compactingMessageId,
         logger,
       });
@@ -200,7 +201,8 @@ export class CompactingHandler {
       compactingMessages,
       providerModel,
       modelConfig: params.modelConfig,
-      remainingCredits: params.creditBalance - ctx.dbWriter.totalCreditsDeducted,
+      remainingCredits:
+        params.creditBalance - ctx.dbWriter.totalCreditsDeducted,
       model,
       compactingMessageId,
       threadId,

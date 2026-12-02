@@ -1,6 +1,7 @@
 import "server-only";
 
 import { and, eq } from "drizzle-orm";
+import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
   fail,
@@ -12,7 +13,8 @@ import { db } from "next-vibe/database";
 import type { JwtPayloadType } from "next-vibe/identity/auth/types";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
-import { chatMessages, chatThreads } from "../../../../../db";
+import { chatFolders, chatMessages, chatThreads } from "../../../../../db";
+import { canReadMessage } from "../../../../../permissions/permissions";
 import type {
   VotePostRequestOutput,
   VotePostResponseOutput,
@@ -34,6 +36,7 @@ export class voteRepository {
     user: JwtPayloadType,
     t: MessageVoteT,
     logger: EndpointLogger,
+    locale: CountryLanguage,
   ): Promise<ResponseType<VotePostResponseOutput>> {
     try {
       // Type guard to ensure user has id
@@ -79,11 +82,22 @@ export class voteRepository {
         });
       }
 
-      // Check voting permissions - simplified
-      if (!userId) {
+      // Only people who can read the thread may vote in it. Anything else
+      // reads as not found, so the endpoint is no oracle for foreign ids.
+      let folder = null;
+      if (thread.folderId) {
+        [folder] = await db
+          .select()
+          .from(chatFolders)
+          .where(eq(chatFolders.id, thread.folderId))
+          .limit(1);
+      }
+      if (
+        !(await canReadMessage(user, thread, folder ?? null, logger, locale))
+      ) {
         return fail({
-          message: t("post.errors.forbidden.title"),
-          errorType: ErrorResponseTypes.FORBIDDEN,
+          message: t("post.errors.notFound.title"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
         });
       }
 

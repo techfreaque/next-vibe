@@ -6,7 +6,7 @@
 
 import "server-only";
 
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   ErrorResponseTypes,
   fail,
@@ -116,6 +116,8 @@ export class FileAttachmentHandler {
    */
   static async updateMessageWithAttachments(params: {
     userMessageId: string;
+    /** The stream's thread: the message is only touched inside it. */
+    threadId: string;
     attachments: Array<{
       id: string;
       url: string;
@@ -125,7 +127,7 @@ export class FileAttachmentHandler {
     }>;
     logger: EndpointLogger;
   }): Promise<number> {
-    const { userMessageId, attachments, logger } = params;
+    const { userMessageId, threadId, attachments, logger } = params;
     const stored = attachments.map((attachment) => ({
       id: attachment.id,
       url: attachment.url,
@@ -139,7 +141,12 @@ export class FileAttachmentHandler {
       .set({
         metadata: sql`COALESCE(${chatMessages.metadata}, '{}'::jsonb) || ${JSON.stringify({ attachments: stored })}::jsonb`,
       })
-      .where(eq(chatMessages.id, userMessageId))
+      .where(
+        and(
+          eq(chatMessages.id, userMessageId),
+          eq(chatMessages.threadId, threadId),
+        ),
+      )
       .returning({ id: chatMessages.id });
 
     logger.debug("[File Processing] Message updated with attachments", {

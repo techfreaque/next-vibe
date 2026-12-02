@@ -35,7 +35,7 @@ import { leads } from "next-vibe/identity/lead/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { DEFAULT_FOLDER_CONFIGS } from "../config";
-import { type ChatFolder, chatFolders, chatThreads } from "../db";
+import { type ChatFolder, chatFolders, chatMessages, chatThreads } from "../db";
 import { ThreadStatus, ThreadStreamingState } from "../enum";
 import { scopedTranslation as chatScopedTranslation } from "../i18n";
 import {
@@ -132,6 +132,85 @@ export class ThreadsRepository {
     }
 
     return success(threadId);
+  }
+
+  /**
+   * Gate for any AI stream request that names a thread id: when a thread with
+   * that id exists in the DB, the caller must be allowed to post in it.
+   * Runs before relay, queue, intake and tool confirmations, which read or
+   * write the thread before ensureThread would check it. A foreign thread
+   * reads as not found (no ownership oracle). Unknown ids pass (new thread or
+   * incognito, which never has a row).
+   */
+  static async verifyPostAccessIfThreadExists(params: {
+    threadId: string | null | undefined;
+    /**
+     * Client-chosen id for the new user message. Writes use it with
+     * on-conflict-do-nothing and later update by id, so an id that already
+     * belongs to a message in another thread must never get that far.
+     */
+    userMessageId: string | null | undefined;
+    user: JwtPayloadType;
+    logger: EndpointLogger;
+    locale: CountryLanguage;
+  }): Promise<ResponseType<{ threadExists: boolean }>> {
+    const { threadId, userMessageId, user, logger, locale } = params;
+    if (userMessageId) {
+      const [taken] = await db
+        .select({ threadId: chatMessages.threadId })
+        .from(chatMessages)
+        .where(eq(chatMessages.id, userMessageId))
+        .limit(1);
+      if (taken && taken.threadId !== threadId) {
+        logger.warn(
+          "[AI Stream] userMessageId already used in another thread",
+          {
+            actor: user.isPublic ? "guest" : "authenticated",
+          },
+        );
+        const { t } = scopedTranslation.scopedT(locale);
+        return fail({
+          message: t("get.errors.notFound.title"),
+          errorType: ErrorResponseTypes.NOT_FOUND,
+        });
+      }
+    }
+    if (!threadId) {
+      return success({ threadExists: false });
+    }
+    const [existing] = await db
+      .select()
+      .from(chatThreads)
+      .where(eq(chatThreads.id, threadId))
+      .limit(1);
+    if (!existing) {
+      return success({ threadExists: false });
+    }
+    let folder: ChatFolder | null = null;
+    if (existing.folderId) {
+      const [folderResult] = await db
+        .select()
+        .from(chatFolders)
+        .where(eq(chatFolders.id, existing.folderId))
+        .limit(1);
+      folder = folderResult ?? null;
+    }
+    if (await canPostInThread(user, existing, folder, logger, locale)) {
+      return success({ threadExists: true });
+    }
+    logger.warn(
+      "[AI Stream] Stream request for a thread the caller cannot post in",
+      {
+        rootFolderId: existing.rootFolderId,
+        actor: user.isPublic ? "guest" : "authenticated",
+        sameAccount: !user.isPublic && existing.userId === user.id,
+      },
+    );
+    const { t } = scopedTranslation.scopedT(locale);
+    return fail({
+      message: t("get.errors.notFound.title"),
+      errorType: ErrorResponseTypes.NOT_FOUND,
+    });
   }
 
   /**

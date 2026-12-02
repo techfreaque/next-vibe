@@ -309,3 +309,41 @@ describe("stableImportUuid", () => {
     );
   });
 });
+
+describe("untrusted export fields", () => {
+  it("treats far-future timestamps as missing and strips control characters", () => {
+    const farFuture = "2099-01-01T00:00:00.000Z";
+    const before = Date.now();
+    const result = parseChatExport(
+      JSON.stringify([
+        {
+          uuid: "future-conv",
+          name: "Pinned\u001b]0;owned\u0007 forever",
+          created_at: farFuture,
+          updated_at: farFuture,
+          chat_messages: [
+            {
+              sender: "human",
+              text: "hi\u001b[2J there\nline two\tok",
+              created_at: farFuture,
+            },
+          ],
+        },
+      ]),
+      placeholders,
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) {
+      return;
+    }
+    const [conversation] = result.conversations;
+    expect(conversation?.title).toBe("Pinned]0;owned forever");
+    expect(conversation?.messages[0]?.content).toBe(
+      "hi[2J there\nline two\tok",
+    );
+    const limit = Date.now() + 60_000;
+    expect(conversation?.createdAt.getTime()).toBeGreaterThanOrEqual(before);
+    expect(conversation?.createdAt.getTime()).toBeLessThan(limit);
+    expect(conversation?.updatedAt.getTime()).toBeLessThan(limit);
+  });
+});

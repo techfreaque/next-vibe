@@ -176,6 +176,15 @@ async function waitForServer(port: number): Promise<boolean> {
 
 // ─── Window ───────────────────────────────────────────────────────────────────
 
+const EXTERNAL_OPEN_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
+
+function isExternalOpenAllowed(url: string): boolean {
+  if (!URL.canParse(url)) {
+    return false;
+  }
+  return EXTERNAL_OPEN_PROTOCOLS.has(new URL(url).protocol);
+}
+
 function createWindow(): BrowserWindow {
   // import.meta.url → .../app.asar/dist/electron/main.js
   // go up two levels to reach the asar root where assets/ lives
@@ -203,7 +212,11 @@ function createWindow(): BrowserWindow {
   });
 
   win.webContents.setWindowOpenHandler(({ url }: { url: string }) => {
-    void shell.openExternal(url);
+    // Links come from chat content too: only hand web and mail links to the
+    // OS. file:, smb: and custom schemes could open local files or apps.
+    if (isExternalOpenAllowed(url)) {
+      void shell.openExternal(url);
+    }
     return { action: "deny" };
   });
 

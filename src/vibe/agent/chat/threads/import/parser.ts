@@ -499,19 +499,35 @@ function buildTitle(
 }
 
 function collapseWhitespace(value: string): string {
-  return value.replaceAll(/\s+/g, " ").trim();
+  return stripControlChars(value).replaceAll(/\s+/g, " ").trim();
+}
+
+/**
+ * Drop C0/C1 control characters except tab and newline. Titles and messages
+ * end up in terminals (CLI) too, where ESC sequences could rewrite the screen.
+ */
+function stripControlChars(value: string): string {
+  // oxlint-disable-next-line no-control-regex -- the point is to match them
+  return value.replaceAll(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, "");
 }
 
 function normalizeText(
   value: string,
   placeholders: ChatImportPlaceholders,
 ): string {
-  const cleaned = value.replaceAll("\r\n", "\n").replaceAll("\0", "").trim();
+  const cleaned = stripControlChars(value.replaceAll("\r\n", "\n")).trim();
   if (cleaned.length <= CHAT_IMPORT_MAX_MESSAGE_CHARS) {
     return cleaned;
   }
   return `${cleaned.slice(0, CHAT_IMPORT_MAX_MESSAGE_CHARS)}\n\n${placeholders.truncated}`;
 }
+
+/**
+ * Export timestamps may be skewed by a few hours (time zones, clocks). Anything
+ * beyond this is not an export date: it would pin a thread above every real
+ * one, so it is treated as missing.
+ */
+const MAX_FUTURE_SKEW_MS = 24 * 60 * 60 * 1000;
 
 /** ChatGPT uses epoch seconds (float), Claude ISO strings. */
 function toDate(value: number | string | null | undefined): Date | null {
@@ -524,7 +540,7 @@ function toDate(value: number | string | null | undefined): Date | null {
         ? value * 1000
         : value
       : Date.parse(value);
-  if (!Number.isFinite(ms) || ms <= 0) {
+  if (!Number.isFinite(ms) || ms <= 0 || ms > Date.now() + MAX_FUTURE_SKEW_MS) {
     return null;
   }
   const date = new Date(ms);

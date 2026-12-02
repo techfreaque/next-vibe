@@ -303,7 +303,9 @@ export async function createUserMessageWithAttachments(params: {
     });
   }
 
-  const unsupported = attachments?.find((file) => !isAllowedFileType(file.type));
+  const unsupported = attachments?.find(
+    (file) => !isAllowedFileType(file.type),
+  );
   if (unsupported) {
     logger.error("[File Processing] File type not allowed", {
       mimeType: unsupported.type,
@@ -311,7 +313,9 @@ export async function createUserMessageWithAttachments(params: {
       isIncognito,
     });
     return fail({
-      message: t("route.errors.fileTypeNotAllowed", { fileType: unsupported.type }),
+      message: t("route.errors.fileTypeNotAllowed", {
+        fileType: unsupported.type,
+      }),
       errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
   }
@@ -394,6 +398,7 @@ export async function createUserMessageWithAttachments(params: {
         persist: (stored) =>
           FileAttachmentHandler.updateMessageWithAttachments({
             userMessageId,
+            threadId,
             attachments: stored,
             logger,
           }),

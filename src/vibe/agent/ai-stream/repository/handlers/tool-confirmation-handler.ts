@@ -4,7 +4,7 @@
 
 import "server-only";
 
-import { and, eq, gt, ne } from "drizzle-orm";
+import { and, eq, gt, isNull, ne, type SQL } from "drizzle-orm";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import {
   ErrorResponseTypes,
@@ -32,6 +32,16 @@ import { buildSseMessageRow } from "../core/db-writer/sse-row";
 import { walkToLeafMessage } from "../core/tree-walk";
 
 class ToolConfirmationHandler {
+  /**
+   * SQL filter for threads the caller owns: signed-in users by user id,
+   * guests by lead id (guest threads carry no user id).
+   */
+  static ownsThreadFilter(user: JwtPayloadType): SQL | undefined {
+    return user.isPublic
+      ? and(isNull(chatThreads.userId), eq(chatThreads.leadId, user.leadId))
+      : eq(chatThreads.userId, user.id);
+  }
+
   /**
    * Handle tool confirmation - execute tool and update message in DB/messageHistory
    */
@@ -81,10 +91,18 @@ class ToolConfirmationHandler {
         (msg) => msg.id === toolConfirmation.messageId,
       ) as ChatMessage | undefined;
     } else if (!isIncognito) {
+      // Only the thread owner may confirm (and so execute) a pending tool call.
+      // A message id from someone else's thread reads as not found.
       const [dbMessage] = await db
         .select(CHAT_MESSAGE_COLUMNS)
         .from(chatMessages)
-        .where(eq(chatMessages.id, toolConfirmation.messageId))
+        .innerJoin(chatThreads, eq(chatThreads.id, chatMessages.threadId))
+        .where(
+          and(
+            eq(chatMessages.id, toolConfirmation.messageId),
+            ToolConfirmationHandler.ownsThreadFilter(user),
+          ),
+        )
         .limit(1);
       toolMessage = dbMessage as ChatMessage | undefined;
     }

@@ -518,6 +518,8 @@ export class MessagesRepository {
    */
   static async reparentUserMessage(params: {
     messageId: string;
+    /** The stream's thread: the message is only touched inside it. */
+    threadId: string;
     newParentId: string;
     logger: EndpointLogger;
   }): Promise<void> {
@@ -529,7 +531,12 @@ export class MessagesRepository {
     const [updated] = await db
       .update(chatMessages)
       .set({ parentId: params.newParentId, updatedAt: now })
-      .where(eq(chatMessages.id, params.messageId))
+      .where(
+        and(
+          eq(chatMessages.id, params.messageId),
+          eq(chatMessages.threadId, params.threadId),
+        ),
+      )
       .returning({ threadId: chatMessages.threadId });
 
     // Also bump the THREAD updatedAt: the sync provider selects threads to
