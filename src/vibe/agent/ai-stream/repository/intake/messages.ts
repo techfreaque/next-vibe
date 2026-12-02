@@ -19,6 +19,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import type { ToolExecutionContext } from "../../../../core/execution-context";
 import type { DefaultFolderId } from "../../../../core/execution-context";
 import type { ChatMessageRole } from "../../../chat/enum";
+import { isAllowedFileType } from "../../../chat/incognito/file-utils";
 import { MessagesRepository } from "../../../chat/threads/[threadId]/messages/repository";
 import type { SttModelSelection } from "../../../speech-to-text/models";
 import { SpeechToTextRepository } from "../../../speech-to-text/repository";
@@ -299,6 +300,19 @@ export async function createUserMessageWithAttachments(params: {
     return fail({
       message: t("route.errors.invalidJson"),
       errorType: ErrorResponseTypes.BAD_REQUEST,
+    });
+  }
+
+  const unsupported = attachments?.find((file) => !isAllowedFileType(file.type));
+  if (unsupported) {
+    logger.error("[File Processing] File type not allowed", {
+      mimeType: unsupported.type,
+      fileCount: attachments?.length ?? 0,
+      isIncognito,
+    });
+    return fail({
+      message: t("route.errors.fileTypeNotAllowed", { fileType: unsupported.type }),
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
     });
   }
 

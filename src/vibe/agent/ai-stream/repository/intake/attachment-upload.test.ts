@@ -1,14 +1,69 @@
 import { describe, expect, spyOn, test } from "bun:test";
-
+import { DefaultFolderId } from "next-vibe/core/execution-context";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
+import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { ChatMessageRole } from "../../../chat/enum";
+import { scopedTranslation } from "../../stream/i18n";
 import {
   type AttachmentUploadResult,
   chainAttachmentPersist,
   type StoredAttachment,
   toStoredAttachments,
 } from "./attachment-upload";
+import { createUserMessageWithAttachments } from "./messages";
+
+test.each([DefaultFolderId.PRIVATE, DefaultFolderId.INCOGNITO])(
+  "rejects an unsupported attachment before reading bytes in %s",
+  async (rootFolderId) => {
+    const logger = createEndpointLogger(false, defaultLocale);
+    const error = spyOn(logger, "error").mockImplementation(() => undefined);
+    const valid = new File(["saved sample"], "notes.txt", { type: "text/plain" });
+    const invalid = new File(["<p>saved sample</p>"], "fixture.html", {
+      type: "text/html",
+    });
+    const validRead = spyOn(valid, "arrayBuffer");
+    const invalidRead = spyOn(invalid, "arrayBuffer");
+    const { t } = scopedTranslation.scopedT(defaultLocale);
+    const result = await createUserMessageWithAttachments({
+      userMessageId: "message-fixture",
+      operation: "send",
+      hasToolConfirmations: false,
+      isIncognito: rootFolderId === DefaultFolderId.INCOGNITO,
+      threadId: "thread-fixture",
+      rootFolderId,
+      effectiveRole: ChatMessageRole.USER,
+      effectiveContent: "",
+      effectiveParentMessageId: null,
+      userId: undefined,
+      user: {
+        isPublic: true,
+        leadId: "lead-fixture",
+        roles: [UserPermissionRole.PUBLIC],
+      },
+      attachments: [valid, invalid],
+      logger,
+      t,
+    });
+    expect(result).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+      message: t("route.errors.fileTypeNotAllowed", { fileType: invalid.type }),
+    });
+    expect(validRead).not.toHaveBeenCalled();
+    expect(invalidRead).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(
+      "[File Processing] File type not allowed",
+      {
+        mimeType: invalid.type,
+        fileCount: 2,
+        isIncognito: rootFolderId === DefaultFolderId.INCOGNITO,
+      },
+    );
+  },
+);
 
 const stored: StoredAttachment[] = [
   {
@@ -21,14 +76,6 @@ const stored: StoredAttachment[] = [
 ];
 
 const files = [{ mimeType: "image/png", size: 6 }];
-
-function deferred(): { promise: Promise<void>; resolve: () => void } {
-  let resolve: () => void = () => undefined;
-  const promise = new Promise<void>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
 
 describe("toStoredAttachments", () => {
   test("drops the inline base64 and every key outside the contract", () => {
@@ -52,7 +99,7 @@ describe("toStoredAttachments", () => {
 describe("chainAttachmentPersist", () => {
   test("waits for the row insert even when the upload finished first", async () => {
     const logger = createEndpointLogger(false, defaultLocale);
-    const row = deferred();
+    const row = Promise.withResolvers<void>();
     const order: string[] = [];
     const outcome = chainAttachmentPersist({
       uploadPromise: Promise.resolve({ success: true, data: stored }),

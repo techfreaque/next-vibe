@@ -53,9 +53,8 @@ const ALLOWED_MIME_TYPES = [
  * Validate file type
  */
 export function isAllowedFileType(mimeType: string): boolean {
-  return ALLOWED_MIME_TYPES.includes(
-    mimeType as (typeof ALLOWED_MIME_TYPES)[number],
-  );
+  const mediaType = mimeType.split(";", 1)[0]?.trim().toLowerCase();
+  return ALLOWED_MIME_TYPES.some((allowed) => allowed === mediaType);
 }
 
 /**
