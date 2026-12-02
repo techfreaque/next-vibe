@@ -25,10 +25,12 @@
  */
 
 import {
+  addDocumentListener,
   addWindowListener,
   getDocumentBody,
   getElementById,
   getReadyState,
+  getVisibilityState,
   querySelector,
 } from "next-vibe/ui/lib/dom";
 import { getCurrentPathname, reloadPage } from "next-vibe/ui/lib/location";
@@ -572,7 +574,12 @@ export function handleChunkLoadFailure(
     },
     { once: true },
   );
-  setTimeout(() => {
+  const requestReload = (): void => {
+    if (pendingReload !== record || reloadRequestedAt !== null) {
+      return;
+    }
+    stopWatchingVisibility();
+    clearTimeout(reloadTimer);
     reloadRequestedAt = Date.now();
     setSessionItem(
       CHUNK_RELOAD_KEY,
@@ -580,6 +587,16 @@ export function handleChunkLoadFailure(
       logger,
     );
     reloadPage();
-  }, CHUNK_RELOAD_DELAY_MS);
+  };
+  const reloadTimer = setTimeout(requestReload, CHUNK_RELOAD_DELAY_MS);
+  // Hidden tabs can defer the timer long after its wall-clock deadline.
+  const stopWatchingVisibility = addDocumentListener("visibilitychange", () => {
+    if (
+      getVisibilityState() === "visible" &&
+      Date.now() >= record.at + CHUNK_RELOAD_DELAY_MS
+    ) {
+      requestReload();
+    }
+  });
   return true;
 }

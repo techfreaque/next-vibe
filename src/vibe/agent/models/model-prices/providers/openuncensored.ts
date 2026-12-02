@@ -280,7 +280,13 @@ export async function fetchOpenUncensoredHostPrice(
       catalogHosts?: string[];
     }
 > {
-  const lookup = await fetchModelCatalog(providerModel, fetchImpl);
+  const first = await fetchModelCatalog(providerModel, fetchImpl);
+  const lookup =
+    !first.ok &&
+    first.catalogFailure.stage === "timeout" &&
+    first.catalogFailure.httpStatus === null
+      ? await fetchModelCatalog(providerModel, fetchImpl, 1_500)
+      : first;
   if (!lookup.ok) {
     return {
       rates: undefined,

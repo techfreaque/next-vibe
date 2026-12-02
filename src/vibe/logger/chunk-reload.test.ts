@@ -70,10 +70,14 @@ describe("handleChunkLoadFailure", () => {
   let session: FakeSessionStorage;
   let buildId = "old-build";
   let appRouter = false;
+  let visibilityEvents = new EventTarget();
+  let visibility: DocumentVisibilityState = "visible";
   let pagePath = "/en-US/chat";
   let pageEvents = new EventTarget();
 
   beforeEach(() => {
+    visibilityEvents = new EventTarget();
+    visibility = "visible";
     reloads = 0;
     buildId = "old-build";
     appRouter = false;
@@ -106,6 +110,11 @@ describe("handleChunkLoadFailure", () => {
     });
     Object.defineProperty(globalThis, "document", {
       value: {
+        addEventListener: visibilityEvents.addEventListener.bind(visibilityEvents),
+        removeEventListener: visibilityEvents.removeEventListener.bind(visibilityEvents),
+        get visibilityState(): DocumentVisibilityState {
+          return visibility;
+        },
         readyState: "complete",
         getElementById: () =>
           appRouter ? null : { textContent: JSON.stringify({ buildId }) },
@@ -150,6 +159,27 @@ describe("handleChunkLoadFailure", () => {
       ),
     ).toBe(true);
     expect(isChunkLoadError(new Error("boom"))).toBe(false);
+  });
+
+  it("reloads once on foreground return when the hidden timer is overdue", async () => {
+    const calls: LoggedCall[] = [];
+    const logger = createCapturingLogger(calls);
+    const started = Date.now();
+    const clock = spyOn(Date, "now").mockReturnValue(started);
+    visibility = "hidden";
+    try {
+      expect(handleChunkLoadFailure(logger, { source: "fixture", error: chunkError() })).toBe(true);
+      clock.mockReturnValue(started + 22_000);
+      visibilityEvents.dispatchEvent(new Event("visibilitychange"));
+      expect(reloads).toBe(0);
+      visibility = "visible";
+      visibilityEvents.dispatchEvent(new Event("visibilitychange"));
+      expect(reloads).toBe(1);
+      await waitForReload();
+      expect(reloads).toBe(1);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("keeps only the public same-origin bundle path for edge correlation", () => {
@@ -245,8 +275,11 @@ describe("handleChunkLoadFailure", () => {
     } finally {
       now.mockRestore();
       entries.mockRestore();
-      if (original) Object.defineProperty(globalThis, "PerformanceResourceTiming", original);
-      else Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+      if (original) {
+        Object.defineProperty(globalThis, "PerformanceResourceTiming", original);
+      } else {
+        Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+      }
     }
   });
 
@@ -306,8 +339,11 @@ describe("handleChunkLoadFailure", () => {
       now.mockRestore();
       byType.mockRestore();
       byName.mockRestore();
-      if (original) Object.defineProperty(globalThis, "PerformanceResourceTiming", original);
-      else Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+      if (original) {
+        Object.defineProperty(globalThis, "PerformanceResourceTiming", original);
+      } else {
+        Reflect.deleteProperty(globalThis, "PerformanceResourceTiming");
+      }
     }
   });
 

@@ -159,6 +159,23 @@ describe("fetchOpenUncensoredHostPrice", () => {
   const catalog = (providers: CatalogHost[]): typeof globalThis.fetch =>
     stubFetch(() => Response.json({ id: "kimi-k3.1-pro-uncensored", providers }));
 
+  it("retries a pre-header timeout and uses the named host's returned tariff", async () => {
+    let attempts = 0;
+    const lookup = await fetchOpenUncensoredHostPrice(
+      "glm-5.3-flash-uncensored",
+      "heabsy",
+      stubFetch(() => {
+        attempts++;
+        if (attempts === 1) {
+          return Promise.reject(new DOMException("Saved catalog timeout", "TimeoutError"));
+        }
+        return Response.json({ id: "glm-5.3-flash-uncensored", providers: [HOSTS[0]] });
+      }),
+    );
+    expect(attempts).toBe(2);
+    expect(lookup).toMatchObject({ status: "found", rates: { name: "heabsy" } });
+  });
+
   it("keeps only a recognized transport code from a failed catalog request", async () => {
     for (const code of ["EAI_AGAIN", "PRIVATE_FIXTURE_VALUE"]) {
       const error = new TypeError("fetch failed", {
