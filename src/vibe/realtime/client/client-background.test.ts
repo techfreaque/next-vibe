@@ -274,6 +274,29 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
         dropReportTrigger: "pagehide",
       },
     });
+
+    fakeWindow.dispatchEvent(new Event("pageshow"));
+    const restored = WrappedSocket.sockets.at(-1);
+    restored?.open();
+    hide();
+    restored?.drop(1006, "");
+    jest.advanceTimersByTime(19_985);
+    const backgroundHandshake = WrappedSocket.sockets.at(-1);
+    expect(backgroundHandshake).not.toBe(restored);
+    show();
+    jest.advanceTimersByTime(15);
+    expect(errors.at(-1)).toMatchObject({
+      message: "[WS Client] Connection lost",
+      context: {
+        dropReportTrigger: "deadline",
+        deadlineClock: "wall",
+        visibleAtReport: true,
+        pendingHandshakeVisibleAtStart: false,
+        msSinceVisibilityChangeAtReport: 15,
+        pendingHandshakeMs: 19_000,
+        noticeableDownMs: 15,
+      },
+    });
   } finally {
     jest.useRealTimers();
     Object.defineProperty(globalThis, "WebSocket", {

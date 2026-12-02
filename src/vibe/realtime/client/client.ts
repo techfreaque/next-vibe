@@ -168,6 +168,7 @@ let sharedWs: WebSocket | null = null;
 let pendingHandshake: {
   requestId: string;
   startedAt: number;
+  visibleAtStart: boolean;
   timedOut: boolean;
   resumedFromBackgroundPark: boolean;
 } | null = null;
@@ -389,6 +390,7 @@ function reportDrop(
     seamless || seamlessWakeRecovery || edgeStreamClose || firefoxUnloadClose
       ? logger.info
       : logger.error;
+  const reportedAt = Date.now();
   log(
     seamless
       ? "[WS Client] Planned reconnect after server restart"
@@ -408,7 +410,7 @@ function reportDrop(
         pendingDrop?.code === WS_ABNORMAL_CLOSE_CODE
           ? nearbyBrowserTransportFailure("http", pendingDrop.closedAtMs)
           : undefined,
-      offlineMs: Date.now() - disconnectedAt,
+      offlineMs: reportedAt - disconnectedAt,
       noticeableDownMs: currentNoticeableDownMs(),
       attempts: dropReconnectCount,
       failedHandshakesDuringDrop,
@@ -426,8 +428,13 @@ function reportDrop(
       ).length,
       pendingHandshakeRequestId: pendingHandshake?.requestId ?? null,
       pendingHandshakeMs: pendingHandshake
-        ? Date.now() - pendingHandshake.startedAt
+        ? reportedAt - pendingHandshake.startedAt
         : null,
+      pendingHandshakeVisibleAtStart: pendingHandshake?.visibleAtStart ?? null,
+      msSinceVisibilityChangeAtReport:
+        lastVisibilityChangeAt === null
+          ? null
+          : reportedAt - lastVisibilityChangeAt,
       retryScheduled: reconnectTimer !== null,
       recovered: dropReportTrigger === "reconnected",
       dropReportTrigger,
@@ -803,6 +810,7 @@ function connect(logger: EndpointLogger): void {
   pendingHandshake = {
     requestId,
     startedAt: connectStartedAt,
+    visibleAtStart: isTabVisible(),
     timedOut: false,
     resumedFromBackgroundPark,
   };
