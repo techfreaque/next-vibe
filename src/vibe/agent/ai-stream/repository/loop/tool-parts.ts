@@ -198,7 +198,7 @@ function mediaReferenceFormat(input: WidgetData): string | undefined {
   return URL.canParse(trimmed) ? "absolute-url" : "other-text";
 }
 
-function logValidationFailure(
+async function logValidationFailure(
   state: StreamLoopState,
   call: ToolCall,
   issues: string,
@@ -210,7 +210,7 @@ function logValidationFailure(
       | "fallback-result";
     response?: ErrorResponseType;
   },
-): string {
+): Promise<string> {
   const raw = call.rawArgs ?? call.args;
   const wire = takeToolCallWireEvidence(
     call.toolCallId.split("::dup")[0] ?? "",
@@ -228,6 +228,29 @@ function logValidationFailure(
     isExecuteWrapper && isPlainRecord(raw)
       ? normalizeExecuteToolArgs(raw)
       : undefined;
+  const targetInput = isExecuteWrapper ? normalized?.["input"] : raw;
+  const schemaTarget = isExecuteWrapper ? target : call.toolName;
+  const schemaInput =
+    !isExecuteWrapper && isPlainRecord(targetInput)
+      ? Object.fromEntries(
+          Object.entries(targetInput).filter(([key]) => key !== "callbackMode"),
+        )
+      : targetInput;
+  const targetFields =
+    !invalidJson &&
+    schemaTarget &&
+    !schemaTarget.includes("__") &&
+    !normalized?.["instanceId"]
+      ? await import("next-vibe/platforms/ai/tools-loader")
+          .then(({ modelTargetFieldEvidence }) =>
+            modelTargetFieldEvidence(schemaTarget, schemaInput, state.p.user),
+          )
+          .catch(() => undefined)
+      : undefined;
+  const arrayInput =
+    isPlainRecord(input) && typeof input["toolName"] === "string"
+      ? input["input"]
+      : input;
   state.p.logger.warn("[AI Stream] Invalid model tool arguments", {
     model: state.p.model,
     modelFamily: modelFamily(state.p.model),
@@ -248,7 +271,8 @@ function logValidationFailure(
       issues: invalidJson ? detail : safeToolIssues(detail, raw),
       mediaReferenceFormat: invalidJson
         ? undefined
-        : mediaReferenceFormat(isExecuteWrapper ? normalized?.["input"] : raw),
+        : mediaReferenceFormat(targetInput),
+      targetFields,
       wrapperInputEncoding: isExecuteWrapper
         ? describeExecuteToolInputEncoding(input)
         : undefined,
@@ -256,6 +280,19 @@ function logValidationFailure(
         ? describeToolArgShape(input)
         : undefined,
       ...(isExecuteWrapper ? describeNestedExecuteToolArgs(input) : {}),
+      ...(isExecuteWrapper && Array.isArray(arrayInput)
+        ? {
+            wrapperInputArrayLength: arrayInput.length,
+            wrapperInputSingletonShape:
+              arrayInput.length === 1
+                ? describeToolArgShape(arrayInput[0])
+                : undefined,
+            wrapperInputSingletonEncoding:
+              arrayInput.length === 1
+                ? describeExecuteToolInputEncoding(arrayInput[0])
+                : undefined,
+          }
+        : {}),
       normalizedWrapperValidationStage: normalized
         ? describeExecuteToolValidationStage(normalized)
         : undefined,
@@ -523,10 +560,15 @@ export async function onToolResult(
     toolError?.errorType.errorKey ===
     ErrorResponseTypes.VALIDATION_ERROR.errorKey
   ) {
-    logValidationFailure(state, toolCallData.toolCall, toolError.message, {
-      source: "tool-result",
-      response: toolError,
-    });
+    await logValidationFailure(
+      state,
+      toolCallData.toolCall,
+      toolError.message,
+      {
+        source: "tool-result",
+        response: toolError,
+      },
+    );
   } else {
     applyEndLoop(state, toolCallData.toolCall);
   }
@@ -840,7 +882,7 @@ export async function onToolError(
         state,
         {
           ...part,
-          error: logValidationFailure(state, recoveredToolCall, issues, {
+          error: await logValidationFailure(state, recoveredToolCall, issues, {
             source: "provider-input",
           }),
         },
@@ -855,7 +897,7 @@ export async function onToolError(
   const { messageId: toolMessageId, toolCallData } = pendingToolMessage;
 
   if (pendingToolMessage.validationIssues) {
-    const issues = logValidationFailure(
+    const issues = await logValidationFailure(
       state,
       toolCallData.toolCall,
       pendingToolMessage.validationIssues,
@@ -1066,10 +1108,15 @@ export async function onToolError(
       errorResponse.errorType.errorKey ===
       ErrorResponseTypes.VALIDATION_ERROR.errorKey
     ) {
-      logValidationFailure(state, toolCallData.toolCall, errorResponse.message, {
-        source: "fallback-result",
-        response: errorResponse,
-      });
+      await logValidationFailure(
+        state,
+        toolCallData.toolCall,
+        errorResponse.message,
+        {
+          source: "fallback-result",
+          response: errorResponse,
+        },
+      );
     }
     const toolCallWithError: ToolCall = {
       ...toolCallData.toolCall,

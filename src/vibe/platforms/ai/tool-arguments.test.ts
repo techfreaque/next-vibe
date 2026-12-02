@@ -26,6 +26,7 @@ import {
   rawToolArgumentSchema,
   safeToolIssues,
   toolArgsForLog,
+  toolFieldEvidence,
   toolSchemaSummary,
   unknownToolFields,
 } from "./tool-arguments";
@@ -157,6 +158,34 @@ describe("model tool arguments", () => {
     ).toBe(true);
   });
 
+  it("reports missing and supplied schema fields without including values or unknown keys", () => {
+    const schema = toolInputToJsonSchema(
+      z.object({
+        path: z.string(),
+        description: z.string(),
+        frameReferences: z.array(z.string()).optional(),
+        title: z.string().optional(),
+      }),
+    );
+    expect(
+      toolFieldEvidence(schema, {
+        description: null,
+        frameReferences: ["https://example.test/private"],
+        title: " ",
+        "private field name": 23456,
+      }),
+    ).toEqual({
+      inputShape: "object",
+      missingRequiredFields: ["path"],
+      suppliedFields: {
+        description: "null",
+        frameReferences: "array",
+        title: "blank-string",
+      },
+      unrecognizedFieldCount: 1,
+    });
+  });
+
   it("shows numeric limits before the model submits an argument", () => {
     const schema = z.object({ maxResults: z.number().min(1).max(10).optional() });
 
@@ -190,7 +219,14 @@ describe("model tool arguments", () => {
     const toolExecutionContext = rootlessToolExecutionContext();
     toolExecutionContext.rootFolderId = DefaultFolderId.INCOGNITO;
     const options = {
-      requestedTools: ["rename-thread", "ai-run", "cortex-write"],
+      requestedTools: [
+        "rename-thread",
+        "ai-run",
+        "cortex-write",
+        "cortex-edit",
+        "cortex-read",
+        "generate_video",
+      ],
       locale: defaultLocale,
       logger: createEndpointLogger(false, defaultLocale),
       systemPrompt: "offline fixture",
@@ -243,6 +279,19 @@ describe("model tool arguments", () => {
       '{"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}}',
     );
     expect(guestTools.systemPrompt).not.toContain('{"toolName":"cortex-write"');
+    expect(accountTools.systemPrompt).toContain(
+      '{"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
+    );
+    expect(accountTools.systemPrompt).toContain("Omit startLine.");
+    expect(guestTools.systemPrompt).toContain(
+      "Rename the current thread. Omit threadId.",
+    );
+    expect(accountTools.systemPrompt).toContain(
+      '{"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}',
+    );
+    expect(accountTools.systemPrompt).toContain(
+      "Omit duration, aspectRatio and resolution.",
+    );
     expect(accountTools.systemPrompt).toContain("endLoop (stop the turn");
     expect(accountTools.systemPrompt).not.toContain("detach (");
     expect(accountTools.systemPrompt).not.toContain("wakeUp (");
@@ -457,7 +506,7 @@ describe("model tool arguments", () => {
       input: {
         toolName: "rename-thread",
         input: { title: "Plans" },
-        name: "unaccounted",
+        title: "Conflicting title",
       },
     };
     expect(normalizeExecuteToolArgs(ambiguous)).toEqual(ambiguous);

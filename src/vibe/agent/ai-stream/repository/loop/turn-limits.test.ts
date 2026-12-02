@@ -451,6 +451,32 @@ it("reports the encoding of an invalid wrapped string without storing its conten
   expect(JSON.stringify(warning)).not.toContain("private plain text");
 });
 
+it("reports the shape of an unrecoverable singleton wrapper input", async () => {
+  const invalid = {
+    input: { toolName: "rename-thread", input: ["private plain text"] },
+  };
+  const { loop, dispatch, warnings } = makeRenameReplay([
+    { answer: "Hello!", args: invalid },
+    { args: rename },
+  ]);
+  await loop.run();
+  expect(dispatch.mock.calls.map(([data]) => data)).toEqual([rename]);
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    targetToolName: "rename-thread",
+    issueKind: "wrapper-input-not-object",
+    toolValidationTurnEvidence: {
+      wrapperInputArrayLength: 1,
+      wrapperInputSingletonShape: "string",
+      wrapperInputSingletonEncoding: "plain-text",
+      targetFields: { inputShape: "array", missingRequiredFields: ["title"] },
+    },
+  });
+  expect(JSON.stringify(warning)).not.toContain("private plain text");
+});
+
 it("reports malformed wire JSON separately from a missing wrapper target", async () => {
   const { loop, dispatch, stored, warnings } = makeRenameReplay([
     { answer: "Hello!", args: '{"toolName": "private marker' },
@@ -593,6 +619,7 @@ it("preserves a target validation error and lets the model correct an endLoop ca
     toolValidationTurnEvidence: {
       source: "tool-result",
       responseErrorKey: ErrorResponseTypes.VALIDATION_ERROR.errorKey,
+      targetFields: { inputShape: "missing", missingRequiredFields: ["title"] },
     },
   });
 });

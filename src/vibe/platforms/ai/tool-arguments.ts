@@ -81,6 +81,16 @@ export function toolCallbackModes(schema: JSONSchema7): CallbackModeValue[] {
   return CallbackModeDB.filter((mode) => field.enum?.includes(mode));
 }
 
+function toolFieldShape(value: WidgetData): string {
+  if (typeof value === "string" && value.trim().length === 0) {
+    return "blank-string";
+  }
+  if (value === null) {
+    return "null";
+  }
+  return Array.isArray(value) ? "array" : typeof value;
+}
+
 function isRecord(value: WidgetData): value is Record<string, WidgetData> {
   return (
     value !== null &&
@@ -88,6 +98,36 @@ function isRecord(value: WidgetData): value is Record<string, WidgetData> {
     !Array.isArray(value) &&
     !(value instanceof Date)
   );
+}
+
+/** Record field names from the offered schema and types from the submitted input. */
+export function toolFieldEvidence(
+  schema: JSONSchema7,
+  input: WidgetData,
+): {
+  inputShape: string;
+  missingRequiredFields: string[];
+  suppliedFields: Record<string, string>;
+  unrecognizedFieldCount: number;
+} {
+  const fields = schema.properties ?? {};
+  const record = isRecord(input) ? input : undefined;
+  const submitted = Object.keys(record ?? {});
+  return {
+    inputShape: input === undefined ? "missing" : toolFieldShape(input),
+    missingRequiredFields: (schema.required ?? []).filter(
+      (field) =>
+        !record || !Object.hasOwn(record, field) || record[field] === undefined,
+    ),
+    suppliedFields: Object.fromEntries(
+      submitted
+        .filter((field) => Object.hasOwn(fields, field))
+        .map((field) => [field, toolFieldShape(record?.[field])]),
+    ),
+    unrecognizedFieldCount: submitted.filter(
+      (field) => !Object.hasOwn(fields, field),
+    ).length,
+  };
 }
 
 /** Discriminated unions accept only fields from the selected variant. */

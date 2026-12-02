@@ -24,12 +24,17 @@ import {
 } from "../../agent/chat/config";
 import { withMediaMarkdownLink } from "../../agent/chat/storage/storage-url";
 import { THREAD_RENAME_ALIAS } from "../../agent/chat/threads/rename/constants";
-import { CORTEX_WRITE_ALIAS } from "../../agent/cortex/constants";
+import {
+  CORTEX_EDIT_ALIAS,
+  CORTEX_READ_ALIAS,
+  CORTEX_WRITE_ALIAS,
+} from "../../agent/cortex/constants";
 import { getEnvAvailability } from "../../agent/env-availability";
 import { FETCH_URL_ALIAS } from "../../agent/fetch-url-content/constants";
 import { publicFetchUrlSchema } from "../../agent/fetch-url-content/public-url";
 import { IMAGE_GEN_ALIAS } from "../../agent/image-generation/constants";
 import { getUnavailableModelIds } from "../../agent/models/all-models";
+import { VIDEO_GEN_ALIAS } from "../../agent/video-generation/constants";
 import { AGENT_VIEW_IMAGE_ALIAS } from "../../agent/view-image/constants";
 import { viewImageToolReferenceSchema } from "../../agent/view-image/reference";
 import {
@@ -62,6 +67,7 @@ import {
   EXECUTE_TOOL_ENVELOPE_HINT,
   rawToolArgumentSchema,
   toolCallbackModes,
+  toolFieldEvidence,
   toolSchemaSummary,
   unknownToolFields,
 } from "./tool-arguments";
@@ -678,13 +684,10 @@ export function generateInputSchema(
   }
 }
 
-/** Validate the model's own target fields before confirmation, dispatch or caller defaults. */
-export async function modelTargetIssues(
+async function getAccessibleModelTarget(
   toolName: string,
-  input: WidgetData,
   user: JwtPayloadType,
-  source: "model" | "remote-dispatch" = "model",
-): Promise<string[]> {
+): Promise<CreateApiEndpointAny | null> {
   // Match the executor's supported aliases, including older prefixed route IDs.
   const name = toolName.trim();
   const endpoint =
@@ -693,11 +696,39 @@ export async function modelTargetIssues(
       ? await getEndpoint(name.replaceAll("_", "-"))
       : null) ??
     (!name.startsWith("vibe_") ? await getEndpoint(`vibe_${name}`) : null);
-  if (
-    !endpoint ||
-    !permissionsRegistry.validateEndpointAccess(endpoint, user, Platform.AI)
+  return endpoint &&
+    permissionsRegistry.validateEndpointAccess(endpoint, user, Platform.AI)
       .allowed
-  ) {
+    ? endpoint
+    : null;
+}
+
+/** Source fields of a failed local model call, before dispatch defaults. */
+export async function modelTargetFieldEvidence(
+  toolName: string,
+  input: WidgetData,
+  user: JwtPayloadType,
+): Promise<ReturnType<typeof toolFieldEvidence> | undefined> {
+  const endpoint = await getAccessibleModelTarget(toolName, user);
+  if (!endpoint) {
+    return undefined;
+  }
+  const schema = generateInputSchema(
+    endpoint,
+    filterUserPermissionRoles(user.roles),
+  );
+  return toolFieldEvidence(toolInputToJsonSchema(schema), input);
+}
+
+/** Validate the model's own target fields before confirmation, dispatch or caller defaults. */
+export async function modelTargetIssues(
+  toolName: string,
+  input: WidgetData,
+  user: JwtPayloadType,
+  source: "model" | "remote-dispatch" = "model",
+): Promise<string[]> {
+  const endpoint = await getAccessibleModelTarget(toolName, user);
+  if (!endpoint) {
     return [];
   }
   const schema = generateInputSchema(
@@ -834,13 +865,25 @@ function buildToolCatalog(
       lines.push(
         'Cortex write needs both the destination path and the complete file text as a JSON string. Example arguments: {"toolName":"cortex-write","input":{"path":"/documents/notes/plan.md","content":"# Plan\\n\\nDraft the outline."}}',
       );
+    } else if (e.preferredName === CORTEX_EDIT_ALIAS) {
+      lines.push(
+        'Use input.path with the complete file path. For a text edit send find and replace. For a line edit send startLine, endLine, and newContent. Use one form per call. Example arguments: {"toolName":"cortex-edit","input":{"path":"/documents/notes/plan.md","find":"Draft","replace":"Final"}}',
+      );
+    } else if (e.preferredName === CORTEX_READ_ALIAS) {
+      lines.push(
+        "Send the complete file path in input.path. Use maxLines to limit the number of lines returned. Omit startLine.",
+      );
     } else if (e.preferredName === THREAD_RENAME_ALIAS) {
       lines.push(
-        'Example arguments: {"toolName":"rename-thread","input":{"title":"Trip plans"}}',
+        'Rename the current thread. Omit threadId. Example arguments: {"toolName":"rename-thread","input":{"title":"Trip plans","description":"The user is comparing train routes."}}',
       );
     } else if (e.preferredName === IMAGE_GEN_ALIAS) {
       lines.push(
         'Example arguments: {"toolName":"generate_image","input":{"prompt":"A goldfinch on a garden fence"}}',
+      );
+    } else if (e.preferredName === VIDEO_GEN_ALIAS) {
+      lines.push(
+        'For text-to-video, put the scene and motion in input.prompt. Example arguments: {"toolName":"generate_video","input":{"prompt":"A goldfinch takes off from a garden fence."}}. For image-to-video, include frameReferences inside input as an array of objects with url and role. Use role "first" for the starting image. Omit duration, aspectRatio and resolution. Video settings supply them.',
       );
     }
   }
