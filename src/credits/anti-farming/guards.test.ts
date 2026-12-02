@@ -2,13 +2,15 @@
  * Anti-farming guards added after the 2026-11-27 signup farm
  * (scratchpad/abuse/signup-farm-2026-11-27.md), thresholds in ./config.ts:
  * - hosting/VPN ASN: daily account-pool budget per ASN on top of the /24 one
- * - exact IP + same user agent as an account granted in the last 7 days:
- *   one shared pool
+ * - exact IP of an account granted in the last 7 days (any browser by
+ *   default, same browser only with FREE_IP_LINK_RULES=ip_ua): one shared pool
  * - newsletter bonus: one new bonus per network per month
  * - admin-revoked pools stay empty until a purchase
  * - log-only signals (random plus-tag, name + UA cluster) and the burst alert
- * Normal users stay unaffected: home IP, families (different devices), a
- * paying VPN user. Requires the dev DB, like the other anti-farming tests.
+ * - every guard has an env switch (FreePoolGuards)
+ * Normal users stay unaffected: home IP, other IPs in the same /24, a paying
+ * user, a paying VPN user. Requires the dev DB, like the other anti-farming
+ * tests.
  */
 
 import { gzipSync } from "node:zlib";
@@ -36,6 +38,9 @@ import { isHostingAsn } from "@/leads/geo/asn/hosting-asns";
 import { ASN_SOURCE_ID, hostingAsnForIp } from "@/leads/geo/asn/lookup";
 import { geoIpDatabases } from "@/leads/geo/db";
 import { storeAsnRelease } from "@/leads/geo/update/repository";
+import { NewsletterCreditOffer } from "@/newsletter/credit-bonus/enum";
+import { scopedTranslation as creditBonusTranslation } from "@/newsletter/credit-bonus/i18n";
+import { NewsletterCreditBonusRepository } from "@/newsletter/credit-bonus/repository";
 import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
@@ -54,7 +59,12 @@ import {
 } from "./config";
 import { antiFarmingEvents, freePoolClaims } from "./db";
 import { ipSubnetKey } from "./ip";
-import { resolveAccountFreeAccess } from "./quota";
+import {
+  type FreePoolGuards,
+  isNewsletterBonusNetworkLimited,
+  resolveAccountFreeAccess,
+  resolveNewsletterBonus,
+} from "./quota";
 import { hasRandomPlusTag } from "./signup-signals";
 
 const logger = createEndpointLogger(false, defaultLocale);
@@ -62,6 +72,12 @@ const { t } = scopedTranslation.scopedT(defaultLocale);
 const accountBase =
   FREE_CREDIT_ALLOWANCE.guest + FREE_CREDIT_ALLOWANCE.signedIn;
 const TIMEOUT_MS = 90_000;
+const ALL_GUARDS: FreePoolGuards = {
+  asnBudget: true,
+  ipLink: "ip",
+  newsletterNetwork: true,
+};
+const HOUSEHOLD_RULES: FreePoolGuards = { ...ALL_GUARDS, ipLink: "ip_ua" };
 
 /** Test hosting ASN (private-use range) and its fixture network */
 const TEST_ASN = 4_200_000_123;
@@ -349,7 +365,7 @@ describe("normal users", () => {
   );
 
   it(
-    "a family on one IP with different devices keeps 3 pools per /24",
+    "with FREE_IP_LINK_RULES=ip_ua a family on one IP with different devices keeps 3 pools per /24",
     async () => {
       const net = homeNet();
       const ip = `${net}.20`;
@@ -357,21 +373,37 @@ describe("normal users", () => {
       const teen = await account("family-b", ip, "family-phone");
       const other = await account("family-c", `${net}.21`, "family-laptop");
       for (const member of [parent, teen, other]) {
-        expect(await resolveAccountFreeAccess(member.id, logger)).toBe(
-          "active",
-        );
+        expect(
+          await resolveAccountFreeAccess(member.id, logger, HOUSEHOLD_RULES),
+        ).toBe("active");
       }
       // The per-/24 allowance is unchanged: a 4th account in the month waits
       const fourth = await account("family-d", `${net}.22`, "family-tablet");
-      expect(await resolveAccountFreeAccess(fourth.id, logger)).toBe(
-        "subnetLimit",
+      expect(
+        await resolveAccountFreeAccess(fourth.id, logger, HOUSEHOLD_RULES),
+      ).toBe("subnetLimit");
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    "other IPs in the same /24 are never linked",
+    async () => {
+      const net = homeNet();
+      const a = await account("neighbour-a", `${net}.24`, "same-ua");
+      const b = await account("neighbour-b", `${net}.25`, "same-ua");
+      expect(await resolveAccountFreeAccess(a.id, logger, ALL_GUARDS)).toBe(
+        "active",
+      );
+      expect(await resolveAccountFreeAccess(b.id, logger, ALL_GUARDS)).toBe(
+        "active",
       );
     },
     TIMEOUT_MS,
   );
 });
 
-describe("exact IP + same browser link", () => {
+describe("exact IP link", () => {
   it(
     "a second account from the same IP and browser shares the first pool",
     async () => {
@@ -391,6 +423,93 @@ describe("exact IP + same browser link", () => {
       expect(await eventCount("ip_link_limit", `${net}.0/24`)).toBe(1);
       // The first account keeps its pool
       expect(await freeBalance(first)).toBe(accountBase);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    "another browser on the same exact IP shares the pool too (default rule); a purchase lifts it",
+    async () => {
+      const net = homeNet();
+      const ip = `${net}.32`;
+      const first = await account("link-c", ip, "firefox-ua");
+      expect(await resolveAccountFreeAccess(first.id, logger, ALL_GUARDS)).toBe(
+        "active",
+      );
+      const second = await account("link-d", ip, "chrome-ua");
+      expect(
+        await resolveAccountFreeAccess(second.id, logger, ALL_GUARDS),
+      ).toBe("subnetLimit");
+      expect(await eventCount("ip_link_limit", `${net}.0/24`)).toBe(1);
+      // Paying users are never budgeted
+      await buyPack(second);
+      expect(
+        await resolveAccountFreeAccess(second.id, logger, ALL_GUARDS),
+      ).toBe("active");
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    "an account created after the 7-day window gets its own pool",
+    async () => {
+      const net = homeNet();
+      const ip = `${net}.34`;
+      const first = await account("link-e", ip, "old-ua");
+      expect(await resolveAccountFreeAccess(first.id, logger, ALL_GUARDS)).toBe(
+        "active",
+      );
+      await db
+        .update(users)
+        .set({ createdAt: new Date(postCutoff().getTime() - 8 * 86_400_000) })
+        .where(eq(users.id, first.id));
+      const later = await account("link-f", ip, "new-ua");
+      expect(await resolveAccountFreeAccess(later.id, logger, ALL_GUARDS)).toBe(
+        "active",
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    "a linked account gets its own pool from the next calendar month",
+    async () => {
+      const ip = `${homeNet()}.38`;
+      const now = new Date();
+      const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 20);
+      const first = await account("link-i", ip, "month-a");
+      const second = await account("link-j", ip, "month-b");
+      await db
+        .update(users)
+        .set({ createdAt: new Date(lastMonth.getTime() - 86_400_000) })
+        .where(eq(users.id, first.id));
+      expect(await resolveAccountFreeAccess(first.id, logger, ALL_GUARDS)).toBe(
+        "active",
+      );
+      await db
+        .update(users)
+        .set({ createdAt: lastMonth })
+        .where(eq(users.id, second.id));
+      expect(
+        await resolveAccountFreeAccess(second.id, logger, ALL_GUARDS),
+      ).toBe("active");
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    "FREE_IP_LINK_MODE=off never links",
+    async () => {
+      const ip = `${homeNet()}.36`;
+      const first = await account("link-g", ip, "off-ua");
+      const off: FreePoolGuards = { ...ALL_GUARDS, ipLink: "off" };
+      expect(await resolveAccountFreeAccess(first.id, logger, off)).toBe(
+        "active",
+      );
+      const second = await account("link-h", ip, "off-ua");
+      expect(await resolveAccountFreeAccess(second.id, logger, off)).toBe(
+        "active",
+      );
     },
     TIMEOUT_MS,
   );
@@ -429,6 +548,13 @@ describe("hosting / VPN ASN budget", () => {
       await buyPack(payer);
       expect(await resolveAccountFreeAccess(payer.id, logger)).toBe("active");
       expect(ipSubnetKey(`${net}.50`)).toBe(`${net}.0/24`);
+
+      // FREE_ASN_BUDGET_MODE=off: only the /24 budget applies
+      const off: FreePoolGuards = { ...ALL_GUARDS, asnBudget: false };
+      const unbudgeted = await account("asn-off", `${hostingNet()}.70`, "vpn-off");
+      expect(await resolveAccountFreeAccess(unbudgeted.id, logger, off)).toBe(
+        "active",
+      );
     },
     TIMEOUT_MS,
   );
@@ -477,6 +603,34 @@ describe("newsletter bonus per network", () => {
       expect(await eventCount("newsletter_network_limit", `${net}.0/24`)).toBe(
         1,
       );
+      // The bonus UI can tell the refused account why (not "active")
+      expect(await isNewsletterBonusNetworkLimited(second.id)).toBe(true);
+      expect(await isNewsletterBonusNetworkLimited(first.id)).toBe(false);
+      const bonusT = creditBonusTranslation.scopedT(defaultLocale).t;
+      const offerOf = async (
+        user: JwtPrivatePayloadType,
+      ): Promise<string | undefined> => {
+        const res = await NewsletterCreditBonusRepository.getOffer(
+          user,
+          logger,
+          bonusT,
+        );
+        return res.success ? res.data.offer : undefined;
+      };
+      expect(await offerOf(second)).toBe(NewsletterCreditOffer.NETWORK_LIMIT);
+      expect(await offerOf(first)).toBe(NewsletterCreditOffer.ACTIVE);
+      // FREE_NEWSLETTER_NETWORK_MODE=off: any confirmed account gets it
+      const off: FreePoolGuards = { ...ALL_GUARDS, newsletterNetwork: false };
+      expect(
+        await resolveNewsletterBonus(
+          { userId: second.id, leadIds: [second.leadId] },
+          logger,
+          off,
+        ),
+      ).toBe(true);
+      expect(
+        await isNewsletterBonusNetworkLimited(second.id, new Date(), off),
+      ).toBe(false);
 
       // Confirmed before the rule started: grandfathered
       const legacy = await account("nl-c", `${net}.72`, "nl-browser-c");

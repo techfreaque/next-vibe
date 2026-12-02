@@ -271,7 +271,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       content: "Stav bezplatných kreditov",
       subnetLimit:
-        "Z tvojej siete sa tento mesiac zaregistrovalo priveľa nových bezplatných účtov. Na tomto účte preto zatiaľ nemáš bezplatné kredity. Odomkneš ich nákupom kreditov alebo budúci mesiac, ak bude mať sieť voľný limit.",
+        "Iný účet na tvojom pripojení alebo v tvojej sieti už dostáva bezplatné kredity, preto tento účet zatiaľ nedostane žiadne. Akýkoľvek nákup kreditov ich hneď odomkne. Inak sa spustia, keď bude mať tvoja sieť znova voľný limit, najneskôr pri mesačnom doplnení.",
     },
     success: {
       title: "Zostatok načítaný",

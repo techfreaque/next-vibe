@@ -11,12 +11,14 @@
  * - hosting/VPN networks (DB-IP ASN, src/leads/geo/asn) additionally get
  *   ACCOUNT_POOLS_PER_HOSTING_ASN_PER_DAY new account pools per ASN per day,
  *   so rotating /24s inside one provider does not reset the budget
- * - an account sharing an exact IP AND user agent with an account granted in
- *   the IP_LINK_WINDOW_DAYS before it shares that account's pool (gets none)
+ * - an account sharing an exact IP (and, with FREE_IP_LINK_RULES=ip_ua, the
+ *   user agent) with an account granted in the IP_LINK_WINDOW_DAYS before it
+ *   shares that account's pool (gets none)
  * - the newsletter bonus needs a slot in its network's monthly newsletter
  *   budget (NEWSLETTER_BONUSES_PER_NETWORK_PER_MONTH)
  * - an admin-revoked pool (farm cleanup, kind account_revoked) gets no free
  *   tiers until the account buys credits
+ * Each guard can be switched off by env (./env.ts, FreePoolGuards below).
  */
 
 import "server-only";
@@ -63,10 +65,32 @@ import {
   type FreePoolClaimKind,
   freePoolClaims,
 } from "./db";
+import { protectionEnv } from "./env";
 import { recordAntiFarmingEvent } from "./events";
 
 /** Why an account pool gets (or does not get) its free tiers */
 export type AccountFreeAccess = "active" | "verifyEmail" | "subnetLimit";
+
+/** Which free-pool guards run (env toggles in ./env.ts) */
+export interface FreePoolGuards {
+  /** daily account pools per hosting/VPN ASN */
+  asnBudget: boolean;
+  /** exact-IP link to a recently granted account: off, IP alone, or IP + user agent */
+  ipLink: "off" | "ip" | "ip_ua";
+  /** one new newsletter bonus per network per month */
+  newsletterNetwork: boolean;
+}
+
+export function freePoolGuardsFromEnv(): FreePoolGuards {
+  return {
+    asnBudget: protectionEnv.FREE_ASN_BUDGET_MODE === "enforce",
+    ipLink:
+      protectionEnv.FREE_IP_LINK_MODE === "enforce"
+        ? protectionEnv.FREE_IP_LINK_RULES
+        : "off",
+    newsletterNetwork: protectionEnv.FREE_NEWSLETTER_NETWORK_MODE === "enforce",
+  };
+}
 
 const leadIp = sql<
   string | null
@@ -252,12 +276,20 @@ async function hasPurchased(userId: string): Promise<boolean> {
 /**
  * Another account, created in the IP_LINK_WINDOW_DAYS before this one and
  * already granted its free pool, that shares an exact IP (IPv4 /32, IPv6 /64)
- * AND the same user agent with any of this account's leads.
- * Loopback/private IPs and leads without a user agent never link.
+ * with any of this account's leads. With `matchUserAgent` the user agent must
+ * match too (leads without one then never link).
+ * Loopback/private IPs never link.
+ *
+ * Prod 2026-11-28..12-02: once exact IP + same user agent was enforced, the
+ * same people came back with another browser: 16 second accounts on an exact
+ * IP within 7 days of a granted one, all with a different user agent, most
+ * 1-3 h after the first account had spent its 40 free credits (2 such cases
+ * in the 24 days before). So the exact IP alone links by default.
  */
 export async function findIpLinkedGrantedAccount(
   userId: string,
   createdAt: Date,
+  matchUserAgent = false,
 ): Promise<string | null> {
   const mine = await db
     .selectDistinct({ ip: leadIp, userAgent: leads.userAgent })
@@ -267,17 +299,27 @@ export async function findIpLinkedGrantedAccount(
       and(
         eq(userLeadLinks.userId, userId),
         isNotNull(leadIp),
-        isNotNull(leads.userAgent),
+        matchUserAgent ? isNotNull(leads.userAgent) : undefined,
       ),
     );
   const since = new Date(
     createdAt.getTime() - IP_LINK_WINDOW_DAYS * 24 * 3_600_000,
   );
+  const checked = new Set<string>();
   for (const { ip, userAgent } of mine) {
     const key = ipPoolKey(ip);
-    if (!ip || !key || !userAgent || isPrivateAddress(ip)) {
+    if (!ip || !key || isPrivateAddress(ip)) {
       continue;
     }
+    if (matchUserAgent && !userAgent) {
+      continue;
+    }
+    // Without the user agent rule, one query per IP is enough
+    const probe = matchUserAgent ? `${ip}\n${userAgent ?? ""}` : ip;
+    if (checked.has(probe)) {
+      continue;
+    }
+    checked.add(probe);
     const [hit] = await db
       .select({ userId: users.id })
       .from(userLeadLinks)
@@ -288,7 +330,9 @@ export async function findIpLinkedGrantedAccount(
           ne(userLeadLinks.userId, userId),
           gte(users.createdAt, since),
           lte(users.createdAt, createdAt),
-          eq(leads.userAgent, userAgent),
+          matchUserAgent && userAgent
+            ? eq(leads.userAgent, userAgent)
+            : undefined,
           or(sql`${leads.metadata}->>'ipKey' = ${key}`, eq(leadIp, ip)),
           sql`EXISTS (
             SELECT 1 FROM ${freePoolClaims}
@@ -312,14 +356,16 @@ export async function findIpLinkedGrantedAccount(
  * what they were already granted this period, see
  * {@link grandfatheredUnverifiedCap}); an admin-revoked pool stays empty until
  * a purchase; a granted slot is kept for good; buyers are never budgeted.
- * A new pool then needs: no exact IP + user agent link to an account granted
- * in the IP_LINK_WINDOW_DAYS before it, a slot in its hosting ASN's daily
- * budget (hosting/VPN networks only; a refused account retries the next day),
- * and a slot in its subnet's monthly budget (retried each month).
+ * A new pool then needs: no exact IP link (FREE_IP_LINK_RULES) to an account
+ * granted in the IP_LINK_WINDOW_DAYS before it (checked in the account's
+ * creation month only), a slot in its hosting ASN's
+ * daily budget (hosting/VPN networks only; a refused account retries the next
+ * day), and a slot in its subnet's monthly budget (retried each month).
  */
 export async function resolveAccountFreeAccess(
   userId: string,
   logger: EndpointLogger,
+  guards: FreePoolGuards = freePoolGuardsFromEnv(),
 ): Promise<AccountFreeAccess> {
   const [user] = await db
     .select({ emailVerified: users.emailVerified, createdAt: users.createdAt })
@@ -360,8 +406,17 @@ export async function resolveAccountFreeAccess(
   if (decided) {
     return decided.granted ? "active" : "subnetLimit";
   }
-  // Same person, second account: exact IP + same browser as a granted account
-  const linkedTo = await findIpLinkedGrantedAccount(userId, user.createdAt);
+  // Same person, second account: exact IP of a recently granted account.
+  // Only in the account's first calendar month: from the next refill on it
+  // gets its own pool like any account (the subnet budget still applies).
+  const linkedTo =
+    guards.ipLink === "off" || monthPeriod(user.createdAt) !== month
+      ? null
+      : await findIpLinkedGrantedAccount(
+          userId,
+          user.createdAt,
+          guards.ipLink === "ip_ua",
+        );
   if (linkedTo) {
     await db
       .insert(freePoolClaims)
@@ -382,7 +437,9 @@ export async function resolveAccountFreeAccess(
   }
   // Hosting/VPN networks: a daily budget for the whole ASN comes first, so a
   // refusal there never uses up a slot of the subnet budget
-  const asnKey = await hostingNetworkKey(signupIp, logger);
+  const asnKey = guards.asnBudget
+    ? await hostingNetworkKey(signupIp, logger)
+    : null;
   if (asnKey) {
     const asnGranted = await claimSlot(
       {
@@ -438,10 +495,14 @@ async function everRevoked(poolKey: string): Promise<boolean> {
 export async function resolveNewsletterBonus(
   { userId, leadIds }: { userId: string; leadIds: string[] },
   logger: EndpointLogger,
+  guards: FreePoolGuards = freePoolGuardsFromEnv(),
 ): Promise<boolean> {
   const confirmedAt = await poolNewsletterConfirmedAt({ userId, leadIds });
   if (!confirmedAt) {
     return false;
+  }
+  if (!guards.newsletterNetwork) {
+    return true;
   }
   if (confirmedAt < NEWSLETTER_BONUS_CLAIMS_START) {
     return true;
@@ -474,6 +535,31 @@ export async function resolveNewsletterBonus(
       limit: NEWSLETTER_BONUSES_PER_NETWORK_PER_MONTH,
     },
     logger,
+  );
+}
+
+/**
+ * True when the account's confirmed newsletter bonus was refused this month
+ * because its network already got one (read-only: the balance read made the
+ * claim). Lets the bonus UI say so instead of showing "active".
+ */
+export async function isNewsletterBonusNetworkLimited(
+  userId: string,
+  now: Date = new Date(),
+  guards: FreePoolGuards = freePoolGuardsFromEnv(),
+): Promise<boolean> {
+  if (!guards.newsletterNetwork) {
+    return false;
+  }
+  const poolKey = `user:${userId}`;
+  const claim = await existingClaim("newsletter", monthPeriod(now), poolKey);
+  if (!claim || claim.granted) {
+    return false;
+  }
+  // Same exits as resolveNewsletterBonus: a buyer or an earlier grant keeps it
+  return !(
+    (await everGrantedClaim("newsletter", poolKey)) ||
+    (await hasPurchased(userId))
   );
 }
 

@@ -27,6 +27,7 @@ import { userLeadLinks } from "next-vibe/identity/lead/db";
 import { users } from "next-vibe/identity/user/db";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { isNewsletterBonusNetworkLimited } from "@/credits/anti-farming/quota";
 import { configScopedTranslation } from "@/env/i18n";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
@@ -368,11 +369,20 @@ export class NewsletterCreditBonusRepository {
           inArray(newsletterSubscriptions.leadId, account.leadIds),
         ),
       );
-    return decideCreditOffer({
+    const offer = decideCreditOffer({
       rows,
       userId: account.userId,
       leadIds: account.leadIds,
       accountEmail: account.email,
     });
+    // Confirmed, but the network's monthly bonus went to another account:
+    // say so instead of showing an active bonus that adds nothing
+    if (
+      offer === NewsletterCreditOffer.ACTIVE &&
+      (await isNewsletterBonusNetworkLimited(account.userId))
+    ) {
+      return NewsletterCreditOffer.NETWORK_LIMIT;
+    }
+    return offer;
   }
 }

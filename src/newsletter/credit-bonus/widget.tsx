@@ -54,6 +54,8 @@ export function NewsletterCreditBonusWidget(
         return t("widget.active", params);
       case NewsletterCreditOffer.NOT_ELIGIBLE:
         return t("widget.notEligible");
+      case NewsletterCreditOffer.NETWORK_LIMIT:
+        return t("widget.networkLimit", params);
     }
   })();
 

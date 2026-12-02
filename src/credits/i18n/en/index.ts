@@ -262,7 +262,7 @@ export const translations = {
     freeStatus: {
       content: "Free credits status",
       subnetLimit:
-        "Too many new free accounts came from your network this month, so this account gets no free credits for now. Buying credits unlocks them, or they start next month when the network has room again.",
+        "Another account on your connection or network already gets free credits, so this account gets none for now. Buying any credits unlocks them right away. Otherwise they start once your network has room again, at the latest with a monthly refill.",
     },
     success: {
       title: "Balance Retrieved",

@@ -10,6 +10,7 @@ export const translations = {
       pendingConfirmation: "Waiting for email confirmation",
       active: "Bonus active",
       notEligible: "Not available",
+      networkLimit: "Taken on your network this month",
     },
   },
   response: {
@@ -66,6 +67,8 @@ export const translations = {
       "Check {{email}}. Click the confirm link to unlock +{{bonusCredits}} credits/month.",
     active: "Newsletter bonus active: +{{bonusCredits}} credits/month.",
     notEligible: "Newsletter bonus not available for this account.",
+    networkLimit:
+      "Newsletter confirmed. Another account on your network already got this month's +{{bonusCredits}} bonus, so yours starts next month.",
     refill: "Free credits refill on {{date}}.",
   },
 };

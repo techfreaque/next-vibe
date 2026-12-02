@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
       pendingConfirmation: "Čaká na potvrdenie e-mailu",
       active: "Bonus aktívny",
       notEligible: "Nie je k dispozícii",
+      networkLimit: "Tento mesiac už využitý vo tvojej sieti",
     },
   },
   response: {
@@ -69,6 +70,8 @@ export const translations: typeof enTranslations = {
       "Skontroluj schránku {{email}}. Po potvrdení odberu dostaneš +{{bonusCredits}} kreditov mesačne.",
     active: "Bonus je aktívny: +{{bonusCredits}} kreditov mesačne.",
     notEligible: "Pre tento účet bonus za newsletter nie je dostupný.",
+    networkLimit:
+      "Newsletter potvrdený. Iný účet vo tvojej sieti už tento mesiac dostal bonus +{{bonusCredits}}, tvoj sa spustí budúci mesiac.",
     refill: "Bezplatné kredity sa obnovia {{date}}.",
   },
 };

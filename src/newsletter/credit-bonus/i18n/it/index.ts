@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
       pendingConfirmation: "In attesa di conferma e-mail",
       active: "Bonus attivo",
       notEligible: "Non disponibile",
+      networkLimit: "Già usato sulla tua rete questo mese",
     },
   },
   response: {
@@ -68,6 +69,8 @@ export const translations: typeof enTranslations = {
       "Controlla la posta di {{email}}. Apri il link di conferma per sbloccare +{{bonusCredits}} crediti al mese.",
     active: "Bonus newsletter attivo: +{{bonusCredits}} crediti al mese.",
     notEligible: "Bonus di newsletter non disponibile per questo account.",
+    networkLimit:
+      "Newsletter confermata. Un altro account sulla tua rete ha già ricevuto il bonus di +{{bonusCredits}} questo mese, quindi il tuo parte il mese prossimo.",
     refill: "I crediti gratuiti si rinnovano il {{date}}.",
   },
 };

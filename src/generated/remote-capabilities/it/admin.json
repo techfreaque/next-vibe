@@ -245936,6 +245936,10 @@
             {
               "value": "enum.offer.notEligible",
               "label": "enum.offer.notEligible"
+            },
+            {
+              "value": "enum.offer.networkLimit",
+              "label": "enum.offer.networkLimit"
             }
           ],
           "schema": {
@@ -245945,7 +245949,8 @@
                 "AVAILABLE": "enum.offer.available",
                 "PENDING_CONFIRMATION": "enum.offer.pendingConfirmation",
                 "ACTIVE": "enum.offer.active",
-                "NOT_ELIGIBLE": "enum.offer.notEligible"
+                "NOT_ELIGIBLE": "enum.offer.notEligible",
+                "NETWORK_LIMIT": "enum.offer.networkLimit"
               }
             },
             "type": "enum",
@@ -245953,13 +245958,15 @@
               "AVAILABLE": "enum.offer.available",
               "PENDING_CONFIRMATION": "enum.offer.pendingConfirmation",
               "ACTIVE": "enum.offer.active",
-              "NOT_ELIGIBLE": "enum.offer.notEligible"
+              "NOT_ELIGIBLE": "enum.offer.notEligible",
+              "NETWORK_LIMIT": "enum.offer.networkLimit"
             },
             "options": [
               "enum.offer.available",
               "enum.offer.pendingConfirmation",
               "enum.offer.active",
-              "enum.offer.notEligible"
+              "enum.offer.notEligible",
+              "enum.offer.networkLimit"
             ]
           },
           "usage": {
@@ -246168,6 +246175,10 @@
             {
               "value": "enum.offer.notEligible",
               "label": "enum.offer.notEligible"
+            },
+            {
+              "value": "enum.offer.networkLimit",
+              "label": "enum.offer.networkLimit"
             }
           ],
           "schema": {
@@ -246177,7 +246188,8 @@
                 "AVAILABLE": "enum.offer.available",
                 "PENDING_CONFIRMATION": "enum.offer.pendingConfirmation",
                 "ACTIVE": "enum.offer.active",
-                "NOT_ELIGIBLE": "enum.offer.notEligible"
+                "NOT_ELIGIBLE": "enum.offer.notEligible",
+                "NETWORK_LIMIT": "enum.offer.networkLimit"
               }
             },
             "type": "enum",
@@ -246185,13 +246197,15 @@
               "AVAILABLE": "enum.offer.available",
               "PENDING_CONFIRMATION": "enum.offer.pendingConfirmation",
               "ACTIVE": "enum.offer.active",
-              "NOT_ELIGIBLE": "enum.offer.notEligible"
+              "NOT_ELIGIBLE": "enum.offer.notEligible",
+              "NETWORK_LIMIT": "enum.offer.networkLimit"
             },
             "options": [
               "enum.offer.available",
               "enum.offer.pendingConfirmation",
               "enum.offer.active",
-              "enum.offer.notEligible"
+              "enum.offer.notEligible",
+              "enum.offer.networkLimit"
             ]
           },
           "usage": {
@@ -679877,6 +679891,150 @@
           "label": "Match IPv4 /24 or IPv6 /48, user-agent fingerprint, or both limits independently.",
           "description": "Match IPv4 /24 or IPv6 /48, user-agent fingerprint, or both limits independently.",
           "placeholder": "both",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "FREE_ASN_BUDGET_MODE": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Daily free account pools per hosting/VPN ASN (ACCOUNT_POOLS_PER_HOSTING_ASN_PER_DAY). off or enforce.",
+          "description": "Daily free account pools per hosting/VPN ASN (ACCOUNT_POOLS_PER_HOSTING_ASN_PER_DAY). off or enforce.",
+          "placeholder": "enforce",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "FREE_IP_LINK_MODE": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "A new account on the exact IP of an account granted free credits in the last 7 days shares that pool. off or enforce.",
+          "description": "A new account on the exact IP of an account granted free credits in the last 7 days shares that pool. off or enforce.",
+          "placeholder": "enforce",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "FREE_IP_LINK_RULES": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "ip: the exact IP alone links accounts. ip_ua: only exact IP plus the same user agent.",
+          "description": "ip: the exact IP alone links accounts. ip_ua: only exact IP plus the same user agent.",
+          "placeholder": "ip",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "FREE_NEWSLETTER_NETWORK_MODE": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "One new newsletter credit bonus per network (subnet or hosting ASN) per month. off or enforce.",
+          "description": "One new newsletter credit bonus per network (subnet or hosting ASN) per month. off or enforce.",
+          "placeholder": "enforce",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "FREE_BURST_ALERT_MODE": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Mail hi@ and thea@ when free-pool limit events burst (BURST_ALERT_THRESHOLD per hour). off or enforce.",
+          "description": "Mail hi@ and thea@ when free-pool limit events burst (BURST_ALERT_THRESHOLD per hour). off or enforce.",
+          "placeholder": "enforce",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "FREE_SIGNUP_SIGNALS_MODE": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Log-only signup signals (random plus-tag alias, name + user agent cluster). off or shadow.",
+          "description": "Log-only signup signals (random plus-tag alias, name + user agent cluster). off or shadow.",
+          "placeholder": "shadow",
           "columns": 12,
           "schema": {
             "def": {

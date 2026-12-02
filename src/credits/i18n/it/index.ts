@@ -275,7 +275,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       content: "Stato dei crediti gratuiti",
       subnetLimit:
-        "Questo mese sono stati creati troppi account gratuiti dalla tua rete. Per ora questo account non riceve crediti gratuiti. Puoi sbloccarli acquistando crediti oppure aspettare il mese prossimo, quando ci sarà di nuovo disponibilità sulla rete.",
+        "Un altro account sulla tua connessione o sulla tua rete riceve già crediti gratuiti, quindi per ora questo account non ne riceve. Qualsiasi acquisto di crediti li sblocca subito. Altrimenti partono quando la tua rete avrà di nuovo disponibilità, al più tardi con una ricarica mensile.",
     },
     success: {
       title: "Saldo caricato",

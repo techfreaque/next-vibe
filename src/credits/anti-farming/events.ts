@@ -12,6 +12,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { isBurstEventKind, maybeSendBurstAlert } from "./alerts";
 import { type AntiFarmingEventKind, antiFarmingEvents } from "./db";
+import { protectionEnv } from "./env";
 
 export async function recordAntiFarmingEvent(
   event: {
@@ -33,7 +34,10 @@ export async function recordAntiFarmingEvent(
     });
     return;
   }
-  if (isBurstEventKind(event.kind)) {
+  if (
+    protectionEnv.FREE_BURST_ALERT_MODE === "enforce" &&
+    isBurstEventKind(event.kind)
+  ) {
     // Fire and forget: the alert never delays or fails the request
     void maybeSendBurstAlert(logger);
   }

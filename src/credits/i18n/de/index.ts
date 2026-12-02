@@ -347,7 +347,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       content: "Status der Gratis-Credits",
       subnetLimit:
-        "Aus deinem Netzwerk kamen diesen Monat zu viele neue Gratis-Konten. Dieses Konto bekommt deshalb vorerst keine Gratis-Credits. Ein Credit-Kauf schaltet sie frei, sonst starten sie nächsten Monat, sobald das Netzwerk wieder Platz hat.",
+        "Ein anderes Konto auf deinem Anschluss oder in deinem Netzwerk bekommt schon Gratis-Credits. Dieses Konto bekommt deshalb vorerst keine. Ein beliebiger Credit-Kauf schaltet sie sofort frei. Sonst starten sie, sobald dein Netzwerk wieder Platz hat, spätestens mit einer monatlichen Auffüllung.",
     },
     success: {
       title: "Guthaben abgerufen",

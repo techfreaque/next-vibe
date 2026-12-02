@@ -25,6 +25,7 @@ import {
   SIGNUP_CLUSTER_MIN_SIGNUPS,
   SIGNUP_CLUSTER_WINDOW_HOURS,
 } from "./config";
+import { protectionEnv } from "./env";
 import { recordAntiFarmingEvent } from "./events";
 
 /** Free webmail providers where a random plus-tag is a farming signal */
@@ -129,6 +130,9 @@ export async function recordSignupSignals(
   logger: EndpointLogger,
   now: Date = new Date(),
 ): Promise<void> {
+  if (protectionEnv.FREE_SIGNUP_SIGNALS_MODE === "off") {
+    return;
+  }
   try {
     const [signup] = await db
       .select({

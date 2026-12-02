@@ -441,6 +441,23 @@ function MemberBody({ locale }: { locale: CountryLanguage }): JSX.Element {
     );
   }
 
+  // Anti-farming held this account's free credits back (another account on
+  // the same connection or network has them): say why, never a bare
+  // "out of credits", then the ways forward.
+  if (freeStatus === FreeCreditsStatus.SUBNET_LIMIT && !hasPlan) {
+    const { t: creditT } = creditMessages.scopedT(locale);
+    return (
+      <Div className="flex flex-col" data-testid="free-credits-paused">
+        <CardHead
+          icon={<Lock className="h-4 w-4" />}
+          title={creditT(FreeCreditsStatus.SUBNET_LIMIT)}
+          description={creditT("get.freeStatus.subnetLimit")}
+        />
+        <CreditOffers locale={locale} className="mt-3 @md/ooc:pl-11" />
+      </Div>
+    );
+  }
+
   const dateFormat: Intl.DateTimeFormatOptions = {
     month: "long",
     day: "numeric",

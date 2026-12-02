@@ -281,7 +281,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       content: "Statut des crédits gratuits",
       subnetLimit:
-        "Trop de nouveaux comptes gratuits ont été créés depuis votre réseau ce mois-ci : ce compte ne reçoit donc pas de crédits gratuits pour l'instant. Acheter des crédits les débloque, sinon ils arrivent le mois prochain, quand le réseau aura de nouveau de la place.",
+        "Un autre compte sur votre connexion ou votre réseau reçoit déjà des crédits gratuits, donc ce compte n'en reçoit pas pour l'instant. N'importe quel achat de crédits les débloque tout de suite. Sinon, ils arrivent dès que votre réseau a de nouveau de la place, au plus tard avec une recharge mensuelle.",
     },
     success: {
       title: "Solde récupéré",

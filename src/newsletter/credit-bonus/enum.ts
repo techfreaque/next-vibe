@@ -12,6 +12,9 @@ import { scopedTranslation } from "./i18n";
  * - ACTIVE: confirmed subscription in the account's pool, bonus is live
  * - NOT_ELIGIBLE: had the bonus before, or the account
  *   email's subscription belongs to someone else. Never offered again.
+ * - NETWORK_LIMIT: confirmed, but the account's network already got this
+ *   month's newsletter bonus (credits/anti-farming/quota.ts). Unlocks next
+ *   month.
  */
 export const {
   enum: NewsletterCreditOffer,
@@ -22,4 +25,5 @@ export const {
   PENDING_CONFIRMATION: "enum.offer.pendingConfirmation",
   ACTIVE: "enum.offer.active",
   NOT_ELIGIBLE: "enum.offer.notEligible",
+  NETWORK_LIMIT: "enum.offer.networkLimit",
 });

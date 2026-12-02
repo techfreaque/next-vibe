@@ -22,7 +22,7 @@ export const translations: typeof enTranslations = {
       active: "Créditos gratuitos activos",
       verifyEmail:
         "Confirma tu correo para desbloquear los créditos de tu cuenta",
-      subnetLimit: "Créditos gratuitos para esta red",
+      subnetLimit: "Créditos gratis pausados para esta red",
     },
     creditType: {
       userSubscription: "Créditos de suscripción",
@@ -280,7 +280,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       content: "Estado de los créditos gratis",
       subnetLimit:
-        "Este mes se crearon demasiadas cuentas gratis desde tu red. Tu cuenta queda temporalmente sin créditos gratis. Puedes desbloquearlos comprando créditos o esperar al mes que viene, cuando vuelva a haber cupo en la red.",
+        "Otra cuenta de tu conexión o de tu red ya recibe créditos gratis, así que esta cuenta se queda sin ellos por ahora. Cualquier compra de créditos los desbloquea al momento. Si no, empiezan cuando tu red vuelva a tener cupo, como tarde con una recarga mensual.",
     },
     success: {
       title: "Saldo cargado",

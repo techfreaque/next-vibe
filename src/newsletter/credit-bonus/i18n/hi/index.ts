@@ -12,6 +12,7 @@ export const translations: typeof enTranslations = {
       pendingConfirmation: "ईमेल कन्फ़र्मेशन का इंतज़ार",
       active: "बोनस चालू",
       notEligible: "उपलब्ध नहीं",
+      networkLimit: "इस महीने आपके नेटवर्क पर इस्तेमाल हो चुका",
     },
   },
   response: {
@@ -67,6 +68,8 @@ export const translations: typeof enTranslations = {
       "{{email}} देखें। +{{bonusCredits}} क्रेडिट/महीना अनलॉक करने के लिए कन्फ़र्म लिंक पर क्लिक करें।",
     active: "न्यूज़लेटर बोनस चालू: +{{bonusCredits}} क्रेडिट/महीना।",
     notEligible: "इस अकाउंट के लिए न्यूज़लेटर बोनस उपलब्ध नहीं है।",
+    networkLimit:
+      "न्यूज़लेटर कन्फ़र्म हो गया। आपके नेटवर्क के किसी दूसरे अकाउंट को इस महीने का +{{bonusCredits}} बोनस मिल चुका है, इसलिए आपका बोनस अगले महीने से शुरू होगा।",
     refill: "फ़्री क्रेडिट {{date}} को फिर से भरेंगे।",
   },
 };

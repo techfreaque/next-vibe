@@ -7754,6 +7754,10 @@
             {
               "value": "enum.offer.notEligible",
               "label": "enum.offer.notEligible"
+            },
+            {
+              "value": "enum.offer.networkLimit",
+              "label": "enum.offer.networkLimit"
             }
           ],
           "schema": {
@@ -7763,7 +7767,8 @@
                 "AVAILABLE": "enum.offer.available",
                 "PENDING_CONFIRMATION": "enum.offer.pendingConfirmation",
                 "ACTIVE": "enum.offer.active",
-                "NOT_ELIGIBLE": "enum.offer.notEligible"
+                "NOT_ELIGIBLE": "enum.offer.notEligible",
+                "NETWORK_LIMIT": "enum.offer.networkLimit"
               }
             },
             "type": "enum",
@@ -7771,13 +7776,15 @@
               "AVAILABLE": "enum.offer.available",
               "PENDING_CONFIRMATION": "enum.offer.pendingConfirmation",
               "ACTIVE": "enum.offer.active",
-              "NOT_ELIGIBLE": "enum.offer.notEligible"
+              "NOT_ELIGIBLE": "enum.offer.notEligible",
+              "NETWORK_LIMIT": "enum.offer.networkLimit"
             },
             "options": [
               "enum.offer.available",
               "enum.offer.pendingConfirmation",
               "enum.offer.active",
-              "enum.offer.notEligible"
+              "enum.offer.notEligible",
+              "enum.offer.networkLimit"
             ]
           },
           "usage": {
@@ -7986,6 +7993,10 @@
             {
               "value": "enum.offer.notEligible",
               "label": "enum.offer.notEligible"
+            },
+            {
+              "value": "enum.offer.networkLimit",
+              "label": "enum.offer.networkLimit"
             }
           ],
           "schema": {
@@ -7995,7 +8006,8 @@
                 "AVAILABLE": "enum.offer.available",
                 "PENDING_CONFIRMATION": "enum.offer.pendingConfirmation",
                 "ACTIVE": "enum.offer.active",
-                "NOT_ELIGIBLE": "enum.offer.notEligible"
+                "NOT_ELIGIBLE": "enum.offer.notEligible",
+                "NETWORK_LIMIT": "enum.offer.networkLimit"
               }
             },
             "type": "enum",
@@ -8003,13 +8015,15 @@
               "AVAILABLE": "enum.offer.available",
               "PENDING_CONFIRMATION": "enum.offer.pendingConfirmation",
               "ACTIVE": "enum.offer.active",
-              "NOT_ELIGIBLE": "enum.offer.notEligible"
+              "NOT_ELIGIBLE": "enum.offer.notEligible",
+              "NETWORK_LIMIT": "enum.offer.networkLimit"
             },
             "options": [
               "enum.offer.available",
               "enum.offer.pendingConfirmation",
               "enum.offer.active",
-              "enum.offer.notEligible"
+              "enum.offer.notEligible",
+              "enum.offer.networkLimit"
             ]
           },
           "usage": {

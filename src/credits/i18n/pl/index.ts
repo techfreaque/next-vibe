@@ -345,7 +345,7 @@ export const translations: typeof enTranslations = {
     freeStatus: {
       content: "Status darmowych kredytów",
       subnetLimit:
-        "Z twojej sieci powstało w tym miesiącu zbyt wiele nowych darmowych kont, więc to konto na razie nie dostaje darmowych kredytów. Zakup kredytów je odblokuje, albo ruszą w przyszłym miesiącu, gdy w sieci zwolni się miejsce.",
+        "Inne konto z Twojego łącza lub sieci już korzysta z darmowych kredytów, więc to konto na razie ich nie dostaje. Dowolny zakup kredytów od razu je odblokuje. W przeciwnym razie ruszą, gdy w sieci zwolni się miejsce, najpóźniej przy comiesięcznym odnowieniu.",
     },
     success: {
       title: "Saldo pobrane",
