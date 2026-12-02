@@ -179,8 +179,8 @@ export const translations: typeof enTranslations = {
   invoice: {
     category: "बिलिंग",
     tags: {
-      payment: "payment",
-      invoice: "invoice",
+      payment: "पेमेंट",
+      invoice: "इनवॉइस",
       transactions: "ट्रांज़ैक्शन",
     },
     defaultItem: "इनवॉइस आइटम",
@@ -366,8 +366,8 @@ export const translations: typeof enTranslations = {
     category: "पेमेंट रिफ़ंड",
 
     tags: {
-      refund: "refund",
-      transaction: "transaction",
+      refund: "रिफ़ंड",
+      transaction: "ट्रांज़ैक्शन",
     },
 
     success: {
@@ -851,10 +851,10 @@ export const translations: typeof enTranslations = {
 
   // Tags
   tags: {
-    payment: "payment",
+    payment: "पेमेंट",
     stripe: "stripe",
     checkout: "चेकआउट",
-    list: "list",
+    list: "सूची",
     transactions: "ट्रांज़ैक्शन",
     info: "जानकारी",
   },

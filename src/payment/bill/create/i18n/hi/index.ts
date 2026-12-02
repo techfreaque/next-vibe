@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: {
-    payment: "payment",
-    bill: "bill",
-    ap: "accounts-payable",
+    payment: "पेमेंट",
+    bill: "बिल",
+    ap: "देय खाते",
   },
   post: {
     title: "नया सप्लायर बिल",
@@ -129,7 +129,7 @@ export const translations: typeof enTranslations = {
   supplierName: {
     label: "सप्लायर का नाम",
     description: "उस सप्लायर का नाम जिसने ये बिल भेजा",
-    placeholder: "Acme GmbH",
+    placeholder: "उदाहरण कंपनी प्रा. लि.",
   },
   supplierVatNumber: {
     label: "सप्लायर का VAT नंबर",

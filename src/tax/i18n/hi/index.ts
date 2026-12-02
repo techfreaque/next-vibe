@@ -471,12 +471,12 @@ export const translations: typeof enTranslations = {
   },
 
   tags: {
-    tax: "tax",
-    rate: "rate",
-    create: "create",
-    list: "list",
-    update: "update",
-    delete: "delete",
-    report: "report",
+    tax: "टैक्स",
+    rate: "दर",
+    create: "बनाएँ",
+    list: "सूची",
+    update: "अपडेट करें",
+    delete: "हटाएँ",
+    report: "रिपोर्ट",
   },
 };

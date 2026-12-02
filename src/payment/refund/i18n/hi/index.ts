@@ -7,8 +7,8 @@ export const translations: typeof enTranslations = {
   category: "पेमेंट रिफ़ंड",
 
   tags: {
-    refund: "refund",
-    transaction: "transaction",
+    refund: "रिफ़ंड",
+    transaction: "ट्रांज़ैक्शन",
   },
 
   success: {

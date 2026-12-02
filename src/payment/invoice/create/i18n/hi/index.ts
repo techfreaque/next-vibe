@@ -3,9 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "बिलिंग",
   tags: {
-    payment: "payment",
-    invoice: "invoice",
-    ar: "accounts-receivable",
+    payment: "पेमेंट",
+    invoice: "इनवॉइस",
+    ar: "प्राप्य खाते",
   },
   post: {
     title: "नया इनवॉइस",

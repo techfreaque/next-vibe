@@ -41,7 +41,7 @@ export const translations: typeof enTranslations = {
       month: "महीना",
     },
     chart: {
-      points: "{{value}} pp",
+      points: "{{value}} प्रतिशत अंक",
       vsValue: "बनाम {{value}}",
       comparedTo: "बनाम {{period}}",
       vsPrevious: "पिछली अवधि के मुकाबले",
@@ -81,7 +81,7 @@ export const translations: typeof enTranslations = {
     description:
       "क्रेडिट पैक, नए सब्सक्रिप्शन और रिन्यूअल से राजस्व, प्रोसेसर, प्लान और मुद्रा के हिसाब से, रिफ़ंड, विवाद, MRR, सक्रिय सब्सक्रिप्शन और churn के साथ।",
     tags: {
-      revenue: "revenue",
+      revenue: "रेवेन्यू",
       mrr: "MRR",
     },
     fields: {

@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: {
-    payment: "payment",
-    recurring: "recurring",
-    settings: "settings",
+    payment: "पेमेंट",
+    recurring: "आवर्ती",
+    settings: "सेटिंग्स",
   },
   settings: {
     title: "कंपनी की पेमेंट सेटिंग्स",

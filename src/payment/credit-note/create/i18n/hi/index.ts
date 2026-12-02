@@ -3,10 +3,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "बिलिंग",
   tags: {
-    payment: "payment",
-    invoice: "invoice",
-    ar: "ar",
-    creditNote: "credit-note",
+    payment: "पेमेंट",
+    invoice: "इनवॉइस",
+    ar: "प्राप्य खाते",
+    creditNote: "क्रेडिट नोट",
   },
   post: {
     title: "क्रेडिट नोट बनाएँ",

@@ -3,9 +3,9 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   category: "अकाउंटिंग",
   tags: {
-    ledger: "ledger",
+    ledger: "लेजर",
     fx: "fx",
-    rates: "exchange-rates",
+    rates: "एक्सचेंज रेट",
   },
   fields: {
     companyId: "कंपनी",

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
       "जर्मन छोटे व्यवसाय व्यवस्था के तहत प्राप्त बिल पर पुष्टि किया हुआ आधार और दर दें।",
     cost: "कटौती के अयोग्य रिवर्स-चार्ज VAT",
   },
-  tags: { payment: "payment", bill: "bill", ap: "accounts-payable" },
+  tags: { payment: "पेमेंट", bill: "बिल", ap: "देय खाते" },
   enums: {
     billStatus: {
       DRAFT: "ड्राफ़्ट",

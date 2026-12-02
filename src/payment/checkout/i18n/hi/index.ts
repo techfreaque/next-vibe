@@ -7,8 +7,8 @@ export const translations: typeof enTranslations = {
   category: "सब्सक्रिप्शन",
 
   tags: {
-    subscription: "subscription",
-    checkout: "checkout",
+    subscription: "सब्सक्रिप्शन",
+    checkout: "चेकआउट",
     stripe: "stripe",
   },
 

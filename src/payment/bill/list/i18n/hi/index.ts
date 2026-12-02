@@ -2,9 +2,9 @@ import type { translations as enTranslations } from "../en";
 
 export const translations: typeof enTranslations = {
   tags: {
-    payment: "payment",
-    bill: "bill",
-    ap: "accounts-payable",
+    payment: "पेमेंट",
+    bill: "बिल",
+    ap: "देय खाते",
   },
   get: {
     title: "सप्लायर बिल",
