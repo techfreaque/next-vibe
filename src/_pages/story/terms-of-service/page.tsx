@@ -119,6 +119,16 @@ export function TanstackPage({
           ),
         },
         {
+          id: "minimum-age",
+          title: t("sections.age.title"),
+          content: (
+            <>
+              <LegalP>{t("sections.age.content", { appName })}</LegalP>
+              <LegalP>{t("sections.age.minors")}</LegalP>
+            </>
+          ),
+        },
+        {
           id: "subscriptions",
           title: t("sections.subscriptions.title"),
           content: (

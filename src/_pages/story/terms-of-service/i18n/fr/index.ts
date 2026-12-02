@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Sur cette page",
   printButton: "Imprimer",
   title: "Conditions d'utilisation",
-  lastUpdated: "Dernière mise à jour : 30 novembre 2026",
+  lastUpdated: "Dernière mise à jour : 2 décembre 2026",
   bindingVersionNotice:
     "Cette traduction est fournie à titre informatif. Seule la version allemande de ce document fait foi.",
   introduction:
@@ -34,24 +34,31 @@ export const translations: typeof enTranslations = {
     description: {
       title: "Description du service",
       content:
-        "{{appName}} donne accès à des modèles de chat IA non censurés provenant de divers fournisseurs. Nous proposons des formules gratuites et payantes, avec des fonctionnalités et des limites d'utilisation différentes. Le service est fourni « en l'état », sans garantie d'aucune sorte.",
+        "{{appName}} donne accès à des modèles de chat IA non censurés provenant de divers fournisseurs. Nous proposons des formules gratuites et payantes, avec des fonctionnalités et des limites d'utilisation différentes. Les modèles d'IA peuvent donner des réponses fausses ou incomplètes. Vérifiez vous-même les informations importantes avant de vous y fier.",
+    },
+    age: {
+      title: "Âge minimum et mineurs",
+      content:
+        "Vous devez avoir au moins 13 ans pour utiliser {{appName}}. Les modèles non censurés, y compris les modèles abliterated, ainsi que les contenus destinés aux adultes sont réservés aux personnes majeures (18 ans et plus). Avant d'utiliser un modèle non censuré pour la première fois, vous confirmez une seule fois que vous avez au moins 18 ans. Si vous êtes plus jeune, vous ne devez pas donner cette confirmation ni demander de contenus destinés aux adultes.",
+      minors:
+        "Si vous avez moins de 18 ans, vous ne pouvez conclure de contrat payant (abonnements et packs de crédits) qu'avec l'accord de vos parents ou d'un autre représentant légal (§§ 106 et suivants du Code civil allemand, BGB). Si vous avez moins de 16 ans, le consentement que vous donnez au traitement de vos données, par exemple pour la newsletter, n'est valable que s'il est donné ou autorisé par le titulaire de l'autorité parentale (article 8 du RGPD). Les détails figurent dans la politique de confidentialité.",
     },
     subscriptions: {
       title: "Abonnements et facturation",
       plans: {
         title: "Formules d'abonnement",
         content:
-          "Nous proposons une formule d'abonnement et des packs de crédits. Les packs de crédits n'expirent jamais, même après la fin de l'abonnement.",
+          "Nous proposons des abonnements à plusieurs niveaux et des packs de crédits. Les packs de crédits n'expirent jamais, même après la fin de l'abonnement.",
       },
       billing: {
         title: "Facturation",
         content:
-          "Les abonnements sont facturés au mois ou à l'année ; les formules annuelles reçoivent leurs crédits mensuels chaque mois. Les packs de crédits sont des recharges uniques réservées aux abonnés actifs et n'expirent jamais. Les nouveaux paiements par carte passent par Whop, les paiements en cryptomonnaies par NOWPayments. Les abonnements souscrits auparavant via Stripe continuent d'être facturés par Stripe jusqu'à leur fin ou jusqu'à leur transfert.",
+          "Les abonnements sont facturés au mois ou à l'année ; les formules annuelles reçoivent leurs crédits mensuels chaque mois. Les packs de crédits sont des recharges uniques réservées aux abonnés actifs et n'expirent jamais. Les nouveaux paiements par carte passent par Whop, les paiements en cryptomonnaies par NOWPayments. Les abonnements souscrits auparavant via Stripe continuent d'être facturés par Stripe jusqu'à leur fin ou jusqu'à leur transfert vers Whop.",
       },
       cancellation: {
         title: "Résiliation",
         content:
-          "Vous pouvez résilier votre abonnement à tout moment. La résiliation prend effet à la fin de la période de facturation en cours. Les packs de crédits ne sont pas remboursables, sauf si le droit légal de rétractation s'applique (voir la section Droit de rétractation des consommateurs).",
+          "Vous pouvez résilier votre abonnement à tout moment. La résiliation prend effet à la fin de la période de facturation en cours. Les packs de crédits ne sont pas remboursables, sauf si le droit légal de rétractation s'applique (voir la section Droit de rétractation des consommateurs). Vos droits légaux en cas de défaut de conformité ne sont pas affectés.",
       },
     },
     withdrawal: {
@@ -113,7 +120,7 @@ export const translations: typeof enTranslations = {
       responsibilities: {
         title: "Obligations de l'utilisateur",
         content:
-          "Vous êtes responsable de toute activité effectuée depuis votre compte. Vous ne devez pas partager votre compte avec d'autres personnes ni utiliser le service à des fins illégales.",
+          "Vous êtes responsable de l'activité effectuée depuis votre compte lorsqu'elle vous est imputable, par exemple parce que vous avez communiqué vos identifiants ou ne les avez pas conservés en sécurité. Vous ne devez pas partager votre compte avec d'autres personnes ni utiliser le service à des fins illégales.",
       },
     },
     userContent: {
@@ -138,7 +145,7 @@ export const translations: typeof enTranslations = {
     illegalUse: {
       title: "Usages illicites et personnes réelles",
       stance:
-        "Nous n'ajoutons aucun filtre de contenu ni aucune couche de refus de notre part. Vous êtes majeur et vous décidez de ce que vous demandez, lisez et créez. Les contenus choquants, provocateurs ou controversés mais licites sont autorisés. Vous êtes responsable de ce que vous générez et de l'usage que vous en faites, en particulier lorsque vous le publiez.",
+        "Nous n'ajoutons aucun filtre de contenu ni aucune couche de refus de notre part. Vous décidez de ce que vous demandez, lisez et créez, dans le respect des règles d'âge de la section Âge minimum et mineurs. Les contenus choquants, provocateurs ou controversés mais licites sont autorisés. Vous êtes responsable de ce que vous générez et de l'usage que vous en faites, en particulier lorsque vous le publiez.",
       intro:
         "Certains usages sont illicites, quel que soit le comportement d'un modèle. Ils sont interdits sur {{appName}} :",
       items: {
@@ -174,27 +181,27 @@ export const translations: typeof enTranslations = {
     limitation: {
       title: "Limitation de responsabilité",
       content:
-        "{{appName}} ne saurait être tenu responsable de tout dommage indirect, accessoire, spécial ou consécutif résultant de votre utilisation du service.",
+        "Nous sommes responsables sans limitation en cas de faute intentionnelle et de négligence grave, d'atteinte à la vie, à l'intégrité physique ou à la santé, en vertu de la loi allemande sur la responsabilité du fait des produits (Produkthaftungsgesetz) et lorsque nous avons accordé une garantie. En cas de négligence légère, nous ne sommes responsables qu'en cas de manquement à une obligation contractuelle essentielle. Il s'agit des obligations dont l'exécution conditionne la bonne exécution du contrat et au respect desquelles vous pouvez normalement vous fier. Dans ce cas, notre responsabilité est limitée au dommage prévisible lors de la conclusion du contrat et typique de ce type de contrat. Pour le reste, notre responsabilité pour négligence légère est exclue. Ces règles s'appliquent également à nos représentants légaux et aux personnes auxquelles nous faisons appel pour exécuter le contrat. Vos droits légaux en cas de défaut de conformité ne sont pas affectés.",
     },
     indemnification: {
-      title: "Indemnisation",
+      title: "Garantie contre les réclamations de tiers",
       content:
-        "Vous acceptez d'indemniser {{appName}} et de le garantir contre toute réclamation, tout dommage ou toute dépense résultant de votre utilisation du service ou d'une violation des présentes conditions.",
+        "Si un tiers fait valoir une réclamation contre nous parce que vous avez violé de manière fautive les présentes conditions ou la loi applicable, par exemple par des contenus que vous avez publiés, vous nous garantissez contre cette réclamation. Cela inclut les frais raisonnables de notre défense juridique.",
     },
     termination: {
       title: "Résiliation du compte",
       content:
-        "Nous nous réservons le droit de résilier ou de suspendre votre compte en cas de violation des présentes conditions. Vous pouvez résilier votre compte à tout moment.",
+        "Si vous violez les présentes conditions, nous pouvons suspendre temporairement votre compte ou résilier le contrat sans préavis pour motif grave. Pour les manquements moins graves, nous vous adressons d'abord un avertissement. Vous pouvez supprimer votre compte à tout moment dans les paramètres. Vos droits légaux ne sont pas affectés.",
     },
     changes: {
       title: "Modification des conditions",
       content:
-        "Nous pouvons mettre à jour les présentes conditions d'utilisation de temps à autre. La poursuite de l'utilisation du service après une modification vaut acceptation des nouvelles conditions.",
+        "Nous pouvons modifier les présentes conditions d'utilisation pour l'avenir. Les modifications ne s'appliquent aux contrats que vous avez déjà conclus avec nous que si vous les acceptez. Jusque-là, ces contrats restent régis par les conditions précédentes.",
     },
     governingLaw: {
       title: "Droit applicable",
       content:
-        "Les présentes conditions d'utilisation sont régies par le droit de la République fédérale d'Allemagne. Si vous êtes un consommateur, ce choix de loi ne vous prive pas de la protection que vous assurent les dispositions impératives du droit du pays dans lequel vous avez votre résidence habituelle. Si vous êtes commerçant, personne morale de droit public ou établissement public doté d'un patrimoine distinct (Sondervermögen), le tribunal compétent pour tout litige découlant des présentes conditions est celui du siège de l'exploitant à Simbach am Inn, Allemagne. Dans tous les autres cas, la compétence juridictionnelle légale s'applique.",
+        "Les présentes conditions d'utilisation sont régies par le droit de la République fédérale d'Allemagne. Si vous êtes un consommateur, ce choix de loi ne vous prive pas de la protection que vous assurent les dispositions impératives du droit du pays dans lequel vous avez votre résidence habituelle. Si vous êtes commerçant (Kaufmann au sens du Code de commerce allemand, HGB), personne morale de droit public ou établissement public doté d'un patrimoine distinct (Sondervermögen), le tribunal compétent pour tout litige découlant des présentes conditions est celui du siège de l'exploitant à Simbach am Inn, Allemagne. Dans tous les autres cas, la compétence juridictionnelle légale s'applique.",
     },
   },
   post: {

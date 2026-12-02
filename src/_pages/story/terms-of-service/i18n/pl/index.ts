@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tej stronie",
   printButton: "Drukuj",
   title: "Warunki korzystania z usługi",
-  lastUpdated: "Ostatnia aktualizacja: 30 listopada 2026",
+  lastUpdated: "Ostatnia aktualizacja: 2 grudnia 2026",
   bindingVersionNotice:
     "Tłumaczenie ma charakter wyłącznie informacyjny. Wiążąca prawnie jest niemiecka wersja tego dokumentu.",
   introduction:
@@ -34,24 +34,31 @@ export const translations: typeof enTranslations = {
     description: {
       title: "Opis usługi",
       content:
-        "{{appName}} zapewnia dostęp do modeli czatu AI różnych dostawców. Oferujemy bezpłatne i płatne poziomy z różnymi funkcjami.",
+        "{{appName}} zapewnia dostęp do modeli czatu AI różnych dostawców. Oferujemy bezpłatne i płatne poziomy z różnymi funkcjami. Modele AI mogą udzielać błędnych lub niepełnych odpowiedzi. Zanim na nich polegasz, sprawdź ważne informacje samodzielnie.",
+    },
+    age: {
+      title: "Minimalny wiek i osoby niepełnoletnie",
+      content:
+        "Aby korzystać z {{appName}}, musisz mieć ukończone 13 lat. Modele bez cenzury, w tym abliterowane modele, oraz treści przeznaczone dla dorosłych są tylko dla osób pełnoletnich (od 18 lat). Przed pierwszym użyciem modelu bez cenzury jednorazowo potwierdzasz, że masz ukończone 18 lat. Jeśli jesteś młodszy, nie możesz składać tego potwierdzenia ani prosić o treści przeznaczone dla dorosłych.",
+      minors:
+        "Jeśli nie masz ukończonych 18 lat, umowy odpłatne (subskrypcje i pakiety kredytów) możesz zawierać tylko za zgodą rodziców lub innego przedstawiciela ustawowego (§§ 106 i nast. niemieckiego kodeksu cywilnego, BGB). Jeśli nie masz ukończonych 16 lat, zgoda na przetwarzanie Twoich danych, na przykład na newsletter, jest ważna tylko wtedy, gdy wyrazi ją lub zaakceptuje osoba sprawująca władzę rodzicielską (art. 8 RODO). Szczegóły znajdziesz w polityce prywatności.",
     },
     subscriptions: {
       title: "Subskrypcje i rozliczenia",
       plans: {
         title: "Plany subskrypcji",
         content:
-          "Oferujemy plan subskrypcji i pakiety kredytów. Pakiety kredytów nigdy nie wygasają, nawet po zakończeniu subskrypcji.",
+          "Oferujemy subskrypcje w kilku wariantach oraz pakiety kredytów. Pakiety kredytów nigdy nie wygasają, nawet po zakończeniu subskrypcji.",
       },
       billing: {
         title: "Rozliczenia",
         content:
-          "Subskrypcje są rozliczane miesięcznie lub rocznie; plany roczne dostają miesięczne kredyty co miesiąc. Pakiety kredytów to jednorazowe doładowania dla aktywnych subskrybentów i nigdy nie wygasają. Nowe płatności kartą obsługuje Whop, kryptowaluty NOWPayments. Subskrypcje rozpoczęte wcześniej przez Stripe są nadal rozliczane przez Stripe, dopóki się nie zakończą lub nie zostaną przeniesione.",
+          "Subskrypcje są rozliczane miesięcznie lub rocznie; plany roczne dostają miesięczne kredyty co miesiąc. Pakiety kredytów to jednorazowe doładowania dla aktywnych subskrybentów i nigdy nie wygasają. Nowe płatności kartą obsługuje Whop, kryptowaluty NOWPayments. Subskrypcje rozpoczęte wcześniej przez Stripe są nadal rozliczane przez Stripe, dopóki się nie zakończą lub nie zostaną przeniesione do Whop.",
       },
       cancellation: {
         title: "Anulowanie",
         content:
-          "Możesz anulować subskrypcję w dowolnym momencie. Anulowanie wchodzi w życie na koniec bieżącego okresu rozliczeniowego. Pakiety kredytów nie podlegają zwrotowi, chyba że przysługuje ci ustawowe prawo odstąpienia od umowy (zob. sekcja Prawo odstąpienia od umowy dla konsumentów).",
+          "Możesz anulować subskrypcję w dowolnym momencie. Anulowanie wchodzi w życie na koniec bieżącego okresu rozliczeniowego. Pakiety kredytów nie podlegają zwrotowi, chyba że przysługuje ci ustawowe prawo odstąpienia od umowy (zob. sekcja Prawo odstąpienia od umowy dla konsumentów). Twoje ustawowe uprawnienia z tytułu wad pozostają nienaruszone.",
       },
     },
     withdrawal: {
@@ -112,7 +119,7 @@ export const translations: typeof enTranslations = {
       responsibilities: {
         title: "Obowiązki użytkownika",
         content:
-          "Jesteś odpowiedzialny za wszystkie działania na swoim koncie. Nie możesz udostępniać konta innym osobom.",
+          "Odpowiadasz za działania na swoim koncie, jeśli ponosisz za nie winę, na przykład gdy udostępniłeś dane logowania lub nie zabezpieczyłeś ich należycie. Nie możesz udostępniać konta innym osobom.",
       },
     },
     userContent: {
@@ -137,7 +144,7 @@ export const translations: typeof enTranslations = {
     illegalUse: {
       title: "Nielegalne użycie i prawdziwe osoby",
       stance:
-        "Nie dodajemy własnych filtrów treści ani warstw odmów. Jesteś osobą dorosłą i sam decydujesz, o co pytasz, co czytasz i co tworzysz. Treści obraźliwe, prowokacyjne lub kontrowersyjne, ale legalne, są dozwolone. Odpowiadasz za to, co generujesz, i za to, co z tym robisz, w szczególności gdy to publikujesz.",
+        "Nie dodajemy własnych filtrów treści ani warstw odmów. Sam decydujesz, o co pytasz, co czytasz i co tworzysz, z zachowaniem zasad dotyczących wieku z sekcji Minimalny wiek i osoby niepełnoletnie. Treści obraźliwe, prowokacyjne lub kontrowersyjne, ale legalne, są dozwolone. Odpowiadasz za to, co generujesz, i za to, co z tym robisz, w szczególności gdy to publikujesz.",
       intro:
         "Niektóre sposoby użycia są nielegalne bez względu na to, jak zachowuje się model. W {{appName}} są zabronione:",
       items: {
@@ -173,22 +180,22 @@ export const translations: typeof enTranslations = {
     limitation: {
       title: "Ograniczenie odpowiedzialności",
       content:
-        "{{appName}} nie ponosi odpowiedzialności za jakiekolwiek pośrednie, przypadkowe, specjalne lub wynikowe szkody wynikające z korzystania z usługi.",
+        "Odpowiadamy bez ograniczeń za winę umyślną i rażące niedbalstwo, za szkody na życiu, ciele lub zdrowiu, na podstawie niemieckiej ustawy o odpowiedzialności za produkt (Produkthaftungsgesetz) oraz w zakresie udzielonej przez nas gwarancji. W przypadku lekkiego niedbalstwa odpowiadamy tylko za naruszenie istotnych obowiązków umownych. Są to obowiązki, których wykonanie w ogóle umożliwia prawidłową realizację umowy i na których dotrzymanie możesz regularnie liczyć. W takim przypadku nasza odpowiedzialność jest ograniczona do szkody przewidywalnej w chwili zawarcia umowy i typowej dla tego rodzaju umowy. Poza tym nie odpowiadamy za lekkie niedbalstwo. Zasady te dotyczą także naszych przedstawicieli ustawowych i osób, którymi posługujemy się przy wykonywaniu umowy. Twoje ustawowe uprawnienia z tytułu wad pozostają nienaruszone.",
     },
     indemnification: {
-      title: "Odszkodowanie",
+      title: "Zwolnienie z roszczeń osób trzecich",
       content:
-        "Zgadzasz się zabezpieczyć {{appName}} przed wszelkimi roszczeniami, szkodami lub wydatkami wynikającymi z korzystania z usługi.",
+        "Jeśli osoba trzecia wystąpi przeciwko nam z roszczeniem, ponieważ z własnej winy naruszyłeś niniejsze warunki lub obowiązujące prawo, na przykład przez opublikowane przez Ciebie treści, zwalniasz nas z tego roszczenia. Obejmuje to także uzasadnione koszty naszej obrony prawnej.",
     },
     termination: {
       title: "Rozwiązanie umowy",
       content:
-        "Zastrzegamy sobie prawo do rozwiązania lub zawieszenia Twojego konta za naruszenie niniejszych warunków.",
+        "Jeśli naruszysz niniejsze warunki, możemy tymczasowo zablokować Twoje konto lub z ważnego powodu wypowiedzieć umowę bez zachowania okresu wypowiedzenia. Przy mniej poważnych naruszeniach najpierw wysyłamy Ci ostrzeżenie. Możesz w każdej chwili usunąć swoje konto w ustawieniach. Twoje ustawowe prawa pozostają nienaruszone.",
     },
     changes: {
       title: "Zmiany warunków",
       content:
-        "Możemy od czasu do czasu aktualizować niniejsze Warunki korzystania z usługi. Dalsze korzystanie z usługi po zmianach stanowi akceptację nowych warunków.",
+        "Możemy zmieniać niniejsze Warunki korzystania z usługi na przyszłość. Zmiany obowiązują w umowach, które już z nami zawarłeś, tylko wtedy, gdy je zaakceptujesz. Do tego czasu do tych umów stosuje się dotychczasowe warunki.",
     },
     governingLaw: {
       title: "Prawo właściwe",

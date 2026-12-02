@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tejto stránke",
   printButton: "Vytlačiť",
   title: "Podmienky používania",
-  lastUpdated: "Posledná aktualizácia: 30. novembra 2026",
+  lastUpdated: "Posledná aktualizácia: 2. decembra 2026",
   bindingVersionNotice:
     "Preklad je určený na uľahčenie porozumenia. Právne záväzné je nemecké znenie tohto dokumentu.",
   introduction:
@@ -34,24 +34,31 @@ export const translations: typeof enTranslations = {
     description: {
       title: "Opis služby",
       content:
-        "Služba {{appName}} poskytuje prístup k četovacím modelom AI bez cenzúry od rôznych poskytovateľov. Ponúkame bezplatné aj platené plány s rôznymi funkciami a limitmi používania. Služba sa poskytuje v stave, v akom je, bez záruk akéhokoľvek druhu.",
+        "Služba {{appName}} poskytuje prístup k četovacím modelom AI bez cenzúry od rôznych poskytovateľov. Ponúkame bezplatné aj platené plány s rôznymi funkciami a limitmi používania. Modely AI môžu dávať nesprávne alebo neúplné odpovede. Dôležité informácie si pred použitím overte sami.",
+    },
+    age: {
+      title: "Minimálny vek a maloletí",
+      content:
+        "Na používanie služby {{appName}} musíte mať aspoň 13 rokov. Modely bez cenzúry vrátane abliterated modelov a obsah pre dospelých sú len pre plnoleté osoby (od 18 rokov). Pred prvým použitím modelu bez cenzúry jednorazovo potvrdíte, že máte aspoň 18 rokov. Ak ste mladší, toto potvrdenie nesmiete dať ani žiadať obsah pre dospelých.",
+      minors:
+        "Ak ste mladší ako 18 rokov, platené zmluvy (predplatné a balíky kreditov) môžete uzavrieť len so súhlasom rodičov alebo iného zákonného zástupcu (§ 106 a nasl. nemeckého Občianskeho zákonníka, BGB). Ak ste mladší ako 16 rokov, súhlas so spracúvaním vašich údajov, napríklad pre newsletter, je platný len vtedy, ak ho udelí alebo schváli nositeľ rodičovských práv a povinností (čl. 8 GDPR). Podrobnosti nájdete v zásadách ochrany osobných údajov.",
     },
     subscriptions: {
       title: "Predplatné a platby",
       plans: {
         title: "Plány predplatného",
         content:
-          "Ponúkame predplatné a balíky kreditov. Balíky kreditov nemajú obmedzenú platnosť a zachovajú sa aj po skončení predplatného.",
+          "Ponúkame predplatné v niekoľkých úrovniach a balíky kreditov. Balíky kreditov nemajú obmedzenú platnosť a zachovajú sa aj po skončení predplatného.",
       },
       billing: {
         title: "Vyúčtovanie",
         content:
-          "Predplatné účtujeme mesačne alebo ročne. Pri ročnom predplatnom pripisujeme mesačné kredity každý mesiac. Balíky kreditov si môžu jednorazovo dokúpiť predplatitelia s aktívnym predplatným. Platnosť balíkov nekončí. Nové platby kartou spracúva Whop, platby kryptomenami NOWPayments. Predplatné uzavreté skôr cez Stripe naďalej účtuje Stripe, kým neskončí alebo kým ho neprevediete k inému poskytovateľovi.",
+          "Predplatné účtujeme mesačne alebo ročne. Pri ročnom predplatnom pripisujeme mesačné kredity každý mesiac. Balíky kreditov si môžu jednorazovo dokúpiť predplatitelia s aktívnym predplatným. Platnosť balíkov nekončí. Nové platby kartou spracúva Whop, platby kryptomenami NOWPayments. Predplatné uzavreté skôr cez Stripe naďalej účtuje Stripe, kým neskončí alebo kým nebude prevedené na Whop.",
       },
       cancellation: {
         title: "Zrušenie predplatného",
         content:
-          "Predplatné môžete kedykoľvek zrušiť. Zrušenie nadobudne účinnosť na konci aktuálneho fakturačného obdobia. Platby za balíky kreditov sa nevracajú, pokiaľ sa neuplatní zákonné právo na odstúpenie od zmluvy. Pozri časť Právo spotrebiteľa na odstúpenie od zmluvy.",
+          "Predplatné môžete kedykoľvek zrušiť. Zrušenie nadobudne účinnosť na konci aktuálneho fakturačného obdobia. Platby za balíky kreditov sa nevracajú, pokiaľ sa neuplatní zákonné právo na odstúpenie od zmluvy. Pozri časť Právo spotrebiteľa na odstúpenie od zmluvy. Vaše zákonné práva zo zodpovednosti za vady zostávajú nedotknuté.",
       },
     },
     withdrawal: {
@@ -112,7 +119,7 @@ export const translations: typeof enTranslations = {
       responsibilities: {
         title: "Povinnosti používateľa",
         content:
-          "Zodpovedáte za všetku činnosť na svojom účte. Účet nesmiete zdieľať s inými osobami ani službu používať na nezákonné účely.",
+          "Za činnosť na svojom účte zodpovedáte, ak ste ju zavinili, napríklad ak ste prezradili prihlasovacie údaje alebo ste ich dostatočne nechránili. Účet nesmiete zdieľať s inými osobami ani službu používať na nezákonné účely.",
       },
     },
     userContent: {
@@ -138,7 +145,7 @@ export const translations: typeof enTranslations = {
     illegalUse: {
       title: "Nezákonné použitie a skutočné osoby",
       stance:
-        "Nepridávame žiadne vlastné obsahové filtre ani vrstvy odmietania. Ste dospelí a sami rozhodujete, na čo sa pýtate, čo čítate a čo vytvárate. Obsah, ktorý je urážlivý, provokatívny alebo kontroverzný, no zákonný, je povolený. Za to, čo vygenerujete a čo s tým urobíte, zodpovedáte vy, najmä ak to zverejníte.",
+        "Nepridávame žiadne vlastné obsahové filtre ani vrstvy odmietania. Sami rozhodujete, na čo sa pýtate, čo čítate a čo vytvárate, v rámci vekových pravidiel z časti Minimálny vek a maloletí. Obsah, ktorý je urážlivý, provokatívny alebo kontroverzný, no zákonný, je povolený. Za to, čo vygenerujete a čo s tým urobíte, zodpovedáte vy, najmä ak to zverejníte.",
       intro:
         "Niektoré spôsoby použitia sú nezákonné bez ohľadu na to, ako sa model správa. V službe {{appName}} sú zakázané:",
       items: {
@@ -174,27 +181,27 @@ export const translations: typeof enTranslations = {
     limitation: {
       title: "Obmedzenie zodpovednosti",
       content:
-        "Služba {{appName}} nezodpovedá za žiadne nepriame, vedľajšie, osobitné ani následné škody vzniknuté používaním služby.",
+        "Bez obmedzenia zodpovedáme za úmysel a hrubú nedbanlivosť, za ujmu na živote, tele alebo zdraví, podľa nemeckého zákona o zodpovednosti za výrobok (Produkthaftungsgesetz) a v rozsahu, v akom sme poskytli záruku. Pri ľahkej nedbanlivosti zodpovedáme len za porušenie podstatných zmluvných povinností. Sú to povinnosti, ktorých splnenie vôbec umožňuje riadne plnenie zmluvy a na ktorých dodržanie sa môžete bežne spoliehať. V takom prípade je naša zodpovednosť obmedzená na škodu, ktorá bola predvídateľná pri uzavretí zmluvy a je pre tento druh zmluvy typická. Inak za ľahkú nedbanlivosť nezodpovedáme. Tieto pravidlá platia aj pre našich zákonných zástupcov a osoby, ktoré používame na plnenie zmluvy. Vaše zákonné práva zo zodpovednosti za vady zostávajú nedotknuté.",
     },
     indemnification: {
-      title: "Odškodnenie",
+      title: "Oslobodenie od nárokov tretích osôb",
       content:
-        "Zaväzujete sa odškodniť {{appName}} a chrániť ju pred nárokmi, škodami alebo výdavkami, ktoré vzniknú vaším používaním služby alebo porušením týchto podmienok.",
+        "Ak voči nám tretia osoba uplatní nárok, pretože ste zavinene porušili tieto podmienky alebo platné právo, napríklad obsahom, ktorý ste zverejnili, odškodníte nás v rozsahu tohto nároku. Zahŕňa to aj primerané náklady našej právnej obrany.",
     },
     termination: {
       title: "Ukončenie účtu",
       content:
-        "Pri porušení týchto podmienok si vyhradzujeme právo váš účet zrušiť alebo pozastaviť. Svoj účet môžete kedykoľvek zrušiť.",
+        "Ak porušíte tieto podmienky, môžeme váš účet dočasne zablokovať alebo zmluvu z dôležitého dôvodu vypovedať bez výpovednej lehoty. Pri menej závažných porušeniach vás najprv upozorníme. Svoj účet môžete kedykoľvek zrušiť v nastaveniach. Vaše zákonné práva zostávajú nedotknuté.",
     },
     changes: {
       title: "Zmeny podmienok",
       content:
-        "Tieto podmienky používania môžeme priebežne aktualizovať. Ak po zmene naďalej používate službu, súhlasíte s novými podmienkami.",
+        "Tieto podmienky používania môžeme do budúcnosti meniť. Na zmluvy, ktoré ste s nami už uzavreli, sa zmeny vzťahujú len vtedy, ak s nimi súhlasíte. Dovtedy sa na tieto zmluvy vzťahujú doterajšie podmienky.",
     },
     governingLaw: {
       title: "Rozhodné právo a príslušnosť súdu",
       content:
-        "Tieto podmienky sa riadia právom Spolkovej republiky Nemecko. Ak ste spotrebiteľom, táto voľba práva vás nezbavuje ochrany podľa kogentných ustanovení práva krajiny vášho obvyklého pobytu. Ak ste obchodníkom, právnickou osobou verejného práva alebo osobitným fondom verejného práva, súdne príslušným miestom pre všetky spory z týchto podmienok je sídlo prevádzkovateľa v meste Simbach am Inn v Nemecku. V ostatných prípadoch sa príslušnosť súdu určuje podľa zákona.",
+        "Tieto podmienky sa riadia právom Spolkovej republiky Nemecko. Ak ste spotrebiteľom, táto voľba práva vás nezbavuje ochrany podľa kogentných ustanovení práva krajiny vášho obvyklého pobytu. Ak ste obchodníkom (Kaufmann podľa nemeckého Obchodného zákonníka, HGB), právnickou osobou verejného práva alebo osobitným fondom verejného práva, súdne príslušným miestom pre všetky spory z týchto podmienok je sídlo prevádzkovateľa v meste Simbach am Inn v Nemecku. V ostatných prípadoch sa príslušnosť súdu určuje podľa zákona.",
     },
   },
   post: {

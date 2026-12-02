@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Auf dieser Seite",
   printButton: "Drucken",
   title: "Datenschutzrichtlinie",
-  lastUpdated: "Zuletzt aktualisiert: 30. November 2026",
+  lastUpdated: "Zuletzt aktualisiert: 2. Dezember 2026",
   bindingVersionNotice:
     "Diese Übersetzung dient nur der Information. Rechtsverbindlich ist die deutsche Fassung dieses Dokuments.",
   introduction:
@@ -277,7 +277,17 @@ export const translations: typeof enTranslations = {
     legal: {
       title: "Rechtsgrundlage der Verarbeitung",
       description:
-        "Wir verarbeiten Ihre personenbezogenen Daten auf der Grundlage Ihrer Einwilligung, vertraglicher Notwendigkeit, rechtlicher Verpflichtungen und unserer berechtigten Interessen.",
+        "Wir verarbeiten Ihre personenbezogenen Daten auf folgenden Rechtsgrundlagen der DSGVO:",
+      items: {
+        contract:
+          "Vertrag (Art. 6 Abs. 1 lit. b DSGVO): Ihr Konto, Ihre Chats, Dateien und Erinnerungen, die Weiterleitung Ihrer Anfragen an den Anbieter des gewählten Modells, Zahlungen, Kundensupport und die Speicherung Ihrer 18+-Bestätigung für unzensierte Modelle.",
+        consent:
+          "Einwilligung (Art. 6 Abs. 1 lit. a DSGVO): der Newsletter. Sie können Ihre Einwilligung jederzeit mit Wirkung für die Zukunft widerrufen.",
+        legalObligation:
+          "Rechtliche Verpflichtung (Art. 6 Abs. 1 lit. c DSGVO): die Aufbewahrung von Rechnungen und Zahlungsbelegen nach Steuer- und Handelsrecht sowie Auskünfte an Behörden, wenn das Gesetz sie verlangt.",
+        legitimateInterests:
+          "Berechtigte Interessen (Art. 6 Abs. 1 lit. f DSGVO): die Sicherheit der Plattform, die Abwehr von Missbrauch und Betrug, Fehlerprotokolle, die Verbesserung des Dienstes anhand aggregierter Nutzungsdaten und die aggregierte Auswertung, über welche Kanäle Menschen zu uns kommen.",
+      },
     },
     security: {
       title: "Sicherheitsmaßnahmen",
@@ -327,9 +337,13 @@ export const translations: typeof enTranslations = {
         "Unser Dienst kann Links zu Websites Dritter enthalten. Wir sind nicht verantwortlich für deren Datenschutzpraktiken.",
     },
     children: {
-      title: "Datenschutz für Kinder",
+      title: "Kinder und Jugendliche",
       description:
-        "Unser Dienst ist nicht für Kinder unter 13 Jahren bestimmt. Wir sammeln wissentlich keine Daten von Kindern.",
+        "Unser Dienst ist für Personen ab 13 Jahren bestimmt. Von Kindern unter 13 Jahren erheben wir wissentlich keine Daten. Erfahren wir, dass das doch geschehen ist, löschen wir diese Daten.",
+      consent:
+        "Soweit wir Daten auf Grundlage einer Einwilligung verarbeiten, etwa für den Newsletter, ist die Einwilligung einer Person unter 16 Jahren nur wirksam, wenn ein Träger der elterlichen Verantwortung sie erteilt oder ihr zustimmt (Art. 8 DSGVO).",
+      adult:
+        "Unzensierte Modelle sind nur für Erwachsene. Vor der ersten Nutzung bestätigen Sie einmalig, dass Sie mindestens 18 Jahre alt sind. Wir speichern, dass und wann Sie das bestätigt haben und welche Fassung des Bestätigungstexts Sie akzeptiert haben, bei Ihrem Konto oder, ohne Konto, bei Ihrer Browsersitzung. Sie können die Bestätigung in den Einstellungen widerrufen.",
     },
     changes: {
       title: "Änderungen dieser Richtlinie",

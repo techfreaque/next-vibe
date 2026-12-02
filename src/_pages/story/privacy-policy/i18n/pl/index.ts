@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tej stronie",
   printButton: "Drukuj",
   title: "Polityka prywatności",
-  lastUpdated: "Ostatnia aktualizacja: 30 listopada 2026",
+  lastUpdated: "Ostatnia aktualizacja: 2 grudnia 2026",
   bindingVersionNotice:
     "Tłumaczenie ma charakter wyłącznie informacyjny. Wiążąca prawnie jest niemiecka wersja tego dokumentu.",
   introduction:
@@ -276,7 +276,17 @@ export const translations: typeof enTranslations = {
     legal: {
       title: "Podstawa prawna przetwarzania",
       description:
-        "Przetwarzamy Twoje dane osobowe na podstawie Twojej zgody, konieczności umownej, zobowiązań prawnych i naszych uzasadnionych interesów.",
+        "Przetwarzamy Twoje dane osobowe na następujących podstawach prawnych RODO:",
+      items: {
+        contract:
+          "Umowa (art. 6 ust. 1 lit. b RODO): Twoje konto, czaty, pliki i wspomnienia, przekazywanie Twoich zapytań do dostawcy wybranego modelu, płatności, obsługa klienta oraz przechowywanie Twojego potwierdzenia 18+ dla modeli bez cenzury.",
+        consent:
+          "Zgoda (art. 6 ust. 1 lit. a RODO): newsletter. Zgodę możesz w każdej chwili wycofać ze skutkiem na przyszłość.",
+        legalObligation:
+          "Obowiązek prawny (art. 6 ust. 1 lit. c RODO): przechowywanie faktur i dowodów płatności zgodnie z prawem podatkowym i handlowym oraz udzielanie informacji organom, gdy wymaga tego prawo.",
+        legitimateInterests:
+          "Prawnie uzasadnione interesy (art. 6 ust. 1 lit. f RODO): bezpieczeństwo platformy, zapobieganie nadużyciom i oszustwom, logi błędów, ulepszanie usługi na podstawie zagregowanych danych o korzystaniu oraz zagregowana analiza tego, przez jakie kanały ludzie do nas trafiają.",
+      },
     },
     security: {
       title: "Środki bezpieczeństwa",
@@ -326,9 +336,13 @@ export const translations: typeof enTranslations = {
         "Nasza usługa może zawierać linki do stron trzecich. Nie jesteśmy odpowiedzialni za ich praktyki dotyczące prywatności.",
     },
     children: {
-      title: "Prywatność dzieci",
+      title: "Dzieci i młodzież",
       description:
-        "Nasza usługa nie jest przeznaczona dla dzieci poniżej 13 roku życia. Świadomie nie zbieramy danych od dzieci.",
+        "Nasza usługa jest przeznaczona dla osób, które ukończyły 13 lat. Świadomie nie zbieramy danych dzieci poniżej 13 roku życia. Jeśli dowiemy się, że tak się stało, usuwamy te dane.",
+      consent:
+        "Jeśli przetwarzamy dane na podstawie zgody, na przykład w przypadku newslettera, zgoda osoby poniżej 16 roku życia jest ważna tylko wtedy, gdy wyrazi ją lub zaakceptuje osoba sprawująca władzę rodzicielską (art. 8 RODO).",
+      adult:
+        "Modele bez cenzury są tylko dla dorosłych. Przed pierwszym użyciem jednorazowo potwierdzasz, że masz ukończone 18 lat. Zapisujemy, że i kiedy to potwierdziłeś oraz którą wersję tekstu potwierdzenia zaakceptowałeś, przy Twoim koncie albo, jeśli nie masz konta, przy sesji Twojej przeglądarki. Potwierdzenie możesz wycofać w ustawieniach.",
     },
     changes: {
       title: "Zmiany w polityce",

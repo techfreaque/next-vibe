@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "En esta página",
   printButton: "Imprimir",
   title: "Política de privacidad",
-  lastUpdated: "Última actualización: 30 de noviembre de 2026",
+  lastUpdated: "Última actualización: 2 de diciembre de 2026",
   bindingVersionNotice:
     "Esta traducción se facilita a título informativo. La versión en alemán es la jurídicamente vinculante.",
   introduction:
@@ -278,7 +278,17 @@ export const translations: typeof enTranslations = {
     legal: {
       title: "Base jurídica del tratamiento",
       description:
-        "Tratamos tus datos personales sobre la base de tu consentimiento, de la necesidad de ejecutar el contrato, de nuestras obligaciones legales y de nuestros intereses legítimos en prestar y mejorar los servicios.",
+        "Tratamos tus datos personales sobre las siguientes bases jurídicas del RGPD:",
+      items: {
+        contract:
+          "Contrato (art. 6.1.b RGPD): tu cuenta, tus chats, archivos y recuerdos, el envío de tus solicitudes al proveedor del modelo que elijas, los pagos, la atención al cliente y la conservación de tu confirmación de mayoría de edad para los modelos sin censura.",
+        consent:
+          "Consentimiento (art. 6.1.a RGPD): el boletín. Puedes retirar tu consentimiento en cualquier momento con efectos para el futuro.",
+        legalObligation:
+          "Obligación legal (art. 6.1.c RGPD): la conservación de facturas y justificantes de pago que exige la normativa fiscal y mercantil, y las comunicaciones a autoridades cuando la ley lo exige.",
+        legitimateInterests:
+          "Intereses legítimos (art. 6.1.f RGPD): la seguridad de la plataforma, la prevención de abusos y fraudes, los registros de errores, la mejora del servicio con datos de uso agregados y el análisis agregado de los canales por los que nos llegan las personas.",
+      },
     },
     security: {
       title: "Medidas de seguridad",
@@ -327,9 +337,13 @@ export const translations: typeof enTranslations = {
         "Nuestro servicio puede contener enlaces a sitios de terceros. No somos responsables de las prácticas de privacidad de esos sitios. Te recomendamos consultar sus políticas de privacidad.",
     },
     children: {
-      title: "Privacidad de menores",
+      title: "Menores de edad",
       description:
-        "Nuestro servicio no está dirigido a menores de 13 años. No recopilamos deliberadamente datos de menores.",
+        "Nuestro servicio está dirigido a personas de 13 años o más. No recopilamos deliberadamente datos de menores de 13 años. Si sabemos que lo hemos hecho, eliminamos esos datos.",
+      consent:
+        "Cuando tratamos datos sobre la base del consentimiento, por ejemplo para el boletín, el consentimiento de una persona menor de 16 años solo es válido si lo da o autoriza el titular de la patria potestad o tutela (art. 8 del RGPD).",
+      adult:
+        "Los modelos sin censura son solo para adultos. Antes del primer uso confirmas una sola vez que tienes al menos 18 años. Guardamos que lo confirmaste, cuándo y qué versión del texto de confirmación aceptaste, vinculado a tu cuenta o, si no tienes cuenta, a tu sesión del navegador. Puedes retirar la confirmación en los ajustes.",
     },
     changes: {
       title: "Cambios en esta política",

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Sur cette page",
   printButton: "Imprimer",
   title: "Politique de confidentialité",
-  lastUpdated: "Dernière mise à jour : 30 novembre 2026",
+  lastUpdated: "Dernière mise à jour : 2 décembre 2026",
   bindingVersionNotice:
     "Cette traduction est fournie à titre informatif. Seule la version allemande de ce document fait foi.",
   introduction:
@@ -279,7 +279,17 @@ export const translations: typeof enTranslations = {
     legal: {
       title: "Base juridique du traitement",
       description:
-        "Nous traitons vos données personnelles sur la base de votre consentement, de la nécessité contractuelle, de nos obligations légales et de notre intérêt légitime à fournir et à améliorer nos services.",
+        "Nous traitons vos données personnelles sur les bases juridiques suivantes du RGPD :",
+      items: {
+        contract:
+          "Contrat (art. 6.1.b RGPD) : votre compte, vos conversations, fichiers et souvenirs, la transmission de vos requêtes au fournisseur du modèle choisi, les paiements, le support client et la conservation de votre confirmation de majorité pour les modèles non censurés.",
+        consent:
+          "Consentement (art. 6.1.a RGPD) : la newsletter. Vous pouvez retirer votre consentement à tout moment pour l'avenir.",
+        legalObligation:
+          "Obligation légale (art. 6.1.c RGPD) : la conservation des factures et justificatifs de paiement exigée par le droit fiscal et commercial, et les communications aux autorités lorsque la loi l'exige.",
+        legitimateInterests:
+          "Intérêts légitimes (art. 6.1.f RGPD) : la sécurité de la plateforme, la prévention des abus et de la fraude, les journaux d'erreurs, l'amélioration du service à partir de données d'utilisation agrégées et l'analyse agrégée des canaux par lesquels les gens nous trouvent.",
+      },
     },
     security: {
       title: "Mesures de sécurité",
@@ -329,9 +339,13 @@ export const translations: typeof enTranslations = {
         "Notre service peut contenir des liens vers des sites web tiers. Nous ne sommes pas responsables des pratiques de ces sites externes en matière de confidentialité. Nous vous invitons à consulter leurs politiques de confidentialité.",
     },
     children: {
-      title: "Protection des enfants",
+      title: "Enfants et adolescents",
       description:
-        "Notre service ne s'adresse pas aux enfants de moins de 13 ans. Nous ne collectons pas sciemment de données concernant des enfants.",
+        "Notre service s'adresse aux personnes âgées de 13 ans et plus. Nous ne collectons pas sciemment de données concernant des enfants de moins de 13 ans. Si nous apprenons que cela s'est produit, nous supprimons ces données.",
+      consent:
+        "Lorsque nous traitons des données sur la base du consentement, par exemple pour la newsletter, le consentement d'une personne de moins de 16 ans n'est valable que s'il est donné ou autorisé par le titulaire de l'autorité parentale (article 8 du RGPD).",
+      adult:
+        "Les modèles non censurés sont réservés aux adultes. Avant la première utilisation, vous confirmez une seule fois que vous avez au moins 18 ans. Nous enregistrons que vous l'avez confirmé, à quelle date et quelle version du texte de confirmation vous avez acceptée, avec votre compte ou, si vous n'en avez pas, avec la session de votre navigateur. Vous pouvez retirer cette confirmation dans les paramètres.",
     },
     changes: {
       title: "Modifications de la présente politique",

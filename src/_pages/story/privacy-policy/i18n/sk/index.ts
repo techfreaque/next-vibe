@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tejto stránke",
   printButton: "Vytlačiť",
   title: "Zásady ochrany osobných údajov",
-  lastUpdated: "Posledná aktualizácia: 30. novembra 2026",
+  lastUpdated: "Posledná aktualizácia: 2. decembra 2026",
   bindingVersionNotice:
     "Preklad je určený na uľahčenie porozumenia. Právne záväzné je nemecké znenie tohto dokumentu.",
   introduction:
@@ -276,7 +276,17 @@ export const translations: typeof enTranslations = {
     legal: {
       title: "Právny základ spracúvania",
       description:
-        "Vaše osobné údaje spracúvame na základe vášho súhlasu, nevyhnutnosti na plnenie zmluvy, zákonných povinností a našich oprávnených záujmov pri poskytovaní a zlepšovaní služieb.",
+        "Vaše osobné údaje spracúvame na týchto právnych základoch podľa GDPR:",
+      items: {
+        contract:
+          "Zmluva (čl. 6 ods. 1 písm. b) GDPR): váš účet, chaty, súbory a spomienky, odosielanie vašich požiadaviek poskytovateľovi zvoleného modelu, platby, zákaznícka podpora a uloženie vášho potvrdenia veku 18+ pre modely bez cenzúry.",
+        consent:
+          "Súhlas (čl. 6 ods. 1 písm. a) GDPR): newsletter. Súhlas môžete kedykoľvek odvolať s účinkom do budúcnosti.",
+        legalObligation:
+          "Zákonná povinnosť (čl. 6 ods. 1 písm. c) GDPR): uchovávanie faktúr a platobných dokladov podľa daňových a obchodných predpisov a poskytovanie informácií úradom, ak to vyžaduje zákon.",
+        legitimateInterests:
+          "Oprávnené záujmy (čl. 6 ods. 1 písm. f) GDPR): bezpečnosť platformy, predchádzanie zneužitiu a podvodom, protokoly chýb, zlepšovanie služby na základe súhrnných údajov o používaní a súhrnná analýza toho, cez aké kanály k nám ľudia prichádzajú.",
+      },
     },
     security: {
       title: "Bezpečnostné opatrenia",
@@ -326,9 +336,13 @@ export const translations: typeof enTranslations = {
         "Naša služba môže obsahovať odkazy na weby tretích strán. Za spôsob ochrany súkromia na týchto weboch nezodpovedáme. Odporúčame prečítať si ich zásady ochrany osobných údajov.",
     },
     children: {
-      title: "Ochrana súkromia detí",
+      title: "Deti a mladiství",
       description:
-        "Naša služba nie je určená deťom mladším ako 13 rokov. Údaje od detí vedome nezhromažďujeme.",
+        "Naša služba je určená osobám od 13 rokov. Údaje detí mladších ako 13 rokov vedome nezhromažďujeme. Ak zistíme, že sa to stalo, tieto údaje vymažeme.",
+      consent:
+        "Ak spracúvame údaje na základe súhlasu, napríklad pri newsletteri, súhlas osoby mladšej ako 16 rokov je platný len vtedy, ak ho udelí alebo schváli nositeľ rodičovských práv a povinností (čl. 8 GDPR).",
+      adult:
+        "Modely bez cenzúry sú len pre dospelých. Pred prvým použitím jednorazovo potvrdíte, že máte aspoň 18 rokov. Ukladáme, že a kedy ste to potvrdili a ktorú verziu potvrdzujúceho textu ste prijali, pri vašom účte alebo, ak účet nemáte, pri relácii vášho prehliadača. Potvrdenie môžete odvolať v nastaveniach.",
     },
     changes: {
       title: "Zmeny týchto zásad",

@@ -164,6 +164,14 @@ export function TanstackPage({
               <LegalP>{t("sections.businessTransfers.description")}</LegalP>
               <LegalH3>{t("sections.legal.title")}</LegalH3>
               <LegalP>{t("sections.legal.description")}</LegalP>
+              <LegalList
+                items={[
+                  t("sections.legal.items.contract"),
+                  t("sections.legal.items.consent"),
+                  t("sections.legal.items.legalObligation"),
+                  t("sections.legal.items.legitimateInterests"),
+                ]}
+              />
             </>
           ),
         },
@@ -346,7 +354,13 @@ export function TanstackPage({
         {
           id: "children",
           title: t("sections.children.title"),
-          content: <LegalP>{t("sections.children.description")}</LegalP>,
+          content: (
+            <>
+              <LegalP>{t("sections.children.description")}</LegalP>
+              <LegalP>{t("sections.children.consent")}</LegalP>
+              <LegalP>{t("sections.children.adult")}</LegalP>
+            </>
+          ),
         },
         {
           id: "changes",

@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "In questa pagina",
   printButton: "Stampa",
   title: "Condizioni di servizio",
-  lastUpdated: "Ultimo aggiornamento: 30 novembre 2026",
+  lastUpdated: "Ultimo aggiornamento: 2 dicembre 2026",
   bindingVersionNotice:
     "Questa traduzione è fornita a titolo informativo. Fa fede la versione in lingua tedesca.",
   introduction:
@@ -34,24 +34,31 @@ export const translations: typeof enTranslations = {
     description: {
       title: "Descrizione del servizio",
       content:
-        "{{appName}} offre accesso a modelli di chat IA senza censura di diversi fornitori. Offriamo piani gratuiti e a pagamento con funzionalità e limiti di utilizzo differenti. Il servizio è fornito nello stato in cui si trova, senza garanzie di alcun tipo.",
+        "{{appName}} offre accesso a modelli di chat IA senza censura di diversi fornitori. Offriamo piani gratuiti e a pagamento con funzionalità e limiti di utilizzo differenti. I modelli di IA possono dare risposte errate o incomplete. Verifica le informazioni importanti prima di farvi affidamento.",
+    },
+    age: {
+      title: "Età minima e minori",
+      content:
+        "Per usare {{appName}} devi avere almeno 13 anni. I modelli senza censura, compresi i modelli abliterati, e i contenuti per adulti sono riservati ai maggiorenni (dai 18 anni in su). Prima di usare per la prima volta un modello senza censura, confermi una sola volta di avere almeno 18 anni. Se sei più giovane, non puoi dare questa conferma né richiedere contenuti per adulti.",
+      minors:
+        "Se hai meno di 18 anni, puoi concludere contratti a pagamento (abbonamenti e pacchetti di crediti) solo con il consenso dei genitori o di un altro rappresentante legale (§§ 106 e seguenti del codice civile tedesco, BGB). Se hai meno di 16 anni, il consenso al trattamento dei tuoi dati, per esempio per la newsletter, è valido solo se prestato o autorizzato da chi esercita la responsabilità genitoriale (art. 8 GDPR). I dettagli sono nell'informativa sulla privacy.",
     },
     subscriptions: {
       title: "Abbonamenti e fatturazione",
       plans: {
         title: "Piani di abbonamento",
         content:
-          "Offriamo un piano in abbonamento e pacchetti di crediti. I pacchetti di crediti non scadono mai, neppure al termine dell’abbonamento.",
+          "Offriamo abbonamenti su più livelli e pacchetti di crediti. I pacchetti di crediti non scadono mai, neppure al termine dell’abbonamento.",
       },
       billing: {
         title: "Fatturazione",
         content:
-          "Gli abbonamenti si pagano ogni mese o ogni anno. Anche con il piano annuale i crediti vengono accreditati ogni mese. I pacchetti di crediti sono ricariche acquistabili singolarmente da chi ha un abbonamento attivo e non scadono mai. I nuovi pagamenti con carta passano tramite Whop, quelli in criptovalute tramite NOWPayments. Gli abbonamenti sottoscritti in precedenza tramite Stripe continuano a essere addebitati da Stripe finché non terminano o non vengono trasferiti.",
+          "Gli abbonamenti si pagano ogni mese o ogni anno. Anche con il piano annuale i crediti vengono accreditati ogni mese. I pacchetti di crediti sono ricariche acquistabili singolarmente da chi ha un abbonamento attivo e non scadono mai. I nuovi pagamenti con carta passano tramite Whop, quelli in criptovalute tramite NOWPayments. Gli abbonamenti sottoscritti in precedenza tramite Stripe continuano a essere addebitati da Stripe finché non terminano o non vengono trasferiti su Whop.",
       },
       cancellation: {
         title: "Disdetta",
         content:
-          "Puoi disdire l’abbonamento in qualsiasi momento. La disdetta ha effetto alla fine del periodo di fatturazione in corso. I pacchetti di crediti non sono rimborsabili, salvo nei casi in cui si applichi il diritto di recesso previsto dalla legge (vedi la sezione Diritto di recesso dei consumatori).",
+          "Puoi disdire l’abbonamento in qualsiasi momento. La disdetta ha effetto alla fine del periodo di fatturazione in corso. I pacchetti di crediti non sono rimborsabili, salvo nei casi in cui si applichi il diritto di recesso previsto dalla legge (vedi la sezione Diritto di recesso dei consumatori). Restano salvi i tuoi diritti di legge in caso di difetto di conformità.",
       },
     },
     withdrawal: {
@@ -112,7 +119,7 @@ export const translations: typeof enTranslations = {
       responsibilities: {
         title: "Responsabilità dell’utente",
         content:
-          "Sei responsabile di tutte le attività svolte con il tuo account. Non puoi condividere l’account con altri o usare il servizio per scopi illeciti.",
+          "Sei responsabile delle attività svolte con il tuo account quando ti sono imputabili, per esempio perché hai condiviso le credenziali di accesso o non le hai custodite in modo sicuro. Non puoi condividere l’account con altri o usare il servizio per scopi illeciti.",
       },
     },
     userContent: {
@@ -138,7 +145,7 @@ export const translations: typeof enTranslations = {
     illegalUse: {
       title: "Uso illecito e persone reali",
       stance:
-        "Non aggiungiamo filtri sui contenuti né meccanismi di rifiuto propri. Sei una persona adulta e decidi tu cosa chiedere, leggere e creare. I contenuti offensivi, provocatori o controversi ma leciti sono consentiti. Sei responsabile di ciò che generi e dell'uso che ne fai, in particolare quando lo pubblichi.",
+        "Non aggiungiamo filtri sui contenuti né meccanismi di rifiuto propri. Decidi tu cosa chiedere, leggere e creare, nel rispetto delle regole sull'età della sezione Età minima e minori. I contenuti offensivi, provocatori o controversi ma leciti sono consentiti. Sei responsabile di ciò che generi e dell'uso che ne fai, in particolare quando lo pubblichi.",
       intro:
         "Alcuni usi sono illeciti a prescindere dal comportamento di un modello. Su {{appName}} sono vietati:",
       items: {
@@ -174,27 +181,27 @@ export const translations: typeof enTranslations = {
     limitation: {
       title: "Limitazione di responsabilità",
       content:
-        "{{appName}} non risponde di danni indiretti, incidentali, speciali o consequenziali derivanti dall’uso del servizio.",
+        "Rispondiamo senza limiti in caso di dolo e colpa grave, di lesioni alla vita, all'integrità fisica o alla salute, ai sensi della legge tedesca sulla responsabilità per danno da prodotti (Produkthaftungsgesetz) e quando abbiamo prestato una garanzia. In caso di colpa lieve rispondiamo solo se violiamo un obbligo contrattuale essenziale. Si tratta degli obblighi il cui adempimento rende possibile la corretta esecuzione del contratto e sul cui rispetto puoi normalmente fare affidamento. In tal caso la nostra responsabilità è limitata al danno prevedibile al momento della conclusione del contratto e tipico per questo tipo di contratto. Per il resto, la nostra responsabilità per colpa lieve è esclusa. Queste regole valgono anche per i nostri rappresentanti legali e per le persone di cui ci avvaliamo per eseguire il contratto. Restano salvi i tuoi diritti di legge in caso di difetto di conformità.",
     },
     indemnification: {
       title: "Manleva",
       content:
-        "Accetti di indennizzare e tenere indenne {{appName}} da qualsiasi pretesa, danno o spesa derivante dall’uso del servizio o dalla violazione di queste condizioni.",
+        "Se un terzo avanza una pretesa nei nostri confronti perché hai violato con colpa queste condizioni o la legge applicabile, per esempio con contenuti che hai pubblicato, ci tieni indenni da tale pretesa. Ciò comprende le spese ragionevoli della nostra difesa legale.",
     },
     termination: {
       title: "Cessazione",
       content:
-        "Ci riserviamo il diritto di chiudere o sospendere il tuo account in caso di violazione di queste condizioni. Puoi chiudere il tuo account in qualsiasi momento.",
+        "Se violi queste condizioni, possiamo sospendere temporaneamente il tuo account o recedere dal contratto senza preavviso per giusta causa. Per le violazioni meno gravi ti inviamo prima un avvertimento. Puoi eliminare il tuo account in qualsiasi momento dalle impostazioni. Restano salvi i tuoi diritti di legge.",
     },
     changes: {
       title: "Modifica delle condizioni",
       content:
-        "Possiamo aggiornare queste condizioni di servizio periodicamente. Continuando a usare il servizio dopo le modifiche, accetti le nuove condizioni.",
+        "Possiamo modificare queste condizioni di servizio per il futuro. Le modifiche si applicano ai contratti che hai già concluso con noi solo se le accetti. Fino ad allora, a tali contratti si applicano le condizioni precedenti.",
     },
     governingLaw: {
       title: "Legge applicabile",
       content:
-        "Queste condizioni di servizio sono disciplinate dalla legge della Repubblica federale di Germania. Se sei un consumatore, questa scelta non ti priva della tutela offerta dalle norme inderogabili del paese in cui risiedi abitualmente. Se sei un commerciante, una persona giuridica di diritto pubblico o un patrimonio speciale di diritto pubblico, il foro competente per tutte le controversie derivanti da queste condizioni è quello della sede del gestore a Simbach am Inn, in Germania. In tutti gli altri casi si applica il foro previsto dalla legge.",
+        "Queste condizioni di servizio sono disciplinate dalla legge della Repubblica federale di Germania. Se sei un consumatore, questa scelta non ti priva della tutela offerta dalle norme inderogabili del paese in cui risiedi abitualmente. Se sei un commerciante (Kaufmann ai sensi del codice di commercio tedesco, HGB), una persona giuridica di diritto pubblico o un patrimonio speciale di diritto pubblico, il foro competente per tutte le controversie derivanti da queste condizioni è quello della sede del gestore a Simbach am Inn, in Germania. In tutti gli altri casi si applica il foro previsto dalla legge.",
     },
   },
   post: {

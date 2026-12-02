@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "In questa pagina",
   printButton: "Stampa",
   title: "Informativa sulla privacy",
-  lastUpdated: "Ultimo aggiornamento: 30 novembre 2026",
+  lastUpdated: "Ultimo aggiornamento: 2 dicembre 2026",
   bindingVersionNotice:
     "Questa traduzione è fornita a titolo informativo. Fa fede la versione in lingua tedesca.",
   introduction:
@@ -277,7 +277,17 @@ export const translations: typeof enTranslations = {
     legal: {
       title: "Base giuridica del trattamento",
       description:
-        "Trattiamo i tuoi dati personali sulla base del tuo consenso, della necessità di eseguire il contratto, degli obblighi di legge e del nostro legittimo interesse a fornire e migliorare i servizi.",
+        "Trattiamo i tuoi dati personali sulle seguenti basi giuridiche del GDPR:",
+      items: {
+        contract:
+          "Contratto (art. 6, par. 1, lett. b GDPR): il tuo account, le chat, i file e i ricordi, l'invio delle tue richieste al fornitore del modello scelto, i pagamenti, l'assistenza clienti e la conservazione della tua conferma di maggiore età per i modelli senza censura.",
+        consent:
+          "Consenso (art. 6, par. 1, lett. a GDPR): la newsletter. Puoi revocare il consenso in qualsiasi momento con effetto per il futuro.",
+        legalObligation:
+          "Obbligo di legge (art. 6, par. 1, lett. c GDPR): la conservazione di fatture e ricevute di pagamento prevista dalla normativa fiscale e commerciale e le comunicazioni alle autorità quando la legge lo richiede.",
+        legitimateInterests:
+          "Legittimo interesse (art. 6, par. 1, lett. f GDPR): la sicurezza della piattaforma, la prevenzione di abusi e frodi, i log degli errori, il miglioramento del servizio con dati di utilizzo aggregati e l'analisi aggregata dei canali da cui arrivano le persone.",
+      },
     },
     security: {
       title: "Misure di sicurezza",
@@ -326,9 +336,13 @@ export const translations: typeof enTranslations = {
         "Il nostro servizio può contenere link a siti di terze parti. Non siamo responsabili di come questi siti trattano i dati personali. Ti invitiamo a consultare le rispettive informative sulla privacy.",
     },
     children: {
-      title: "Privacy dei minori",
+      title: "Minori",
       description:
-        "Il servizio non è destinato ai minori di 13 anni. Non raccogliamo consapevolmente dati di minori.",
+        "Il servizio è destinato a persone dai 13 anni in su. Non raccogliamo consapevolmente dati di minori di 13 anni. Se veniamo a sapere che è successo, li cancelliamo.",
+      consent:
+        "Quando trattiamo dati sulla base del consenso, per esempio per la newsletter, il consenso di una persona con meno di 16 anni è valido solo se prestato o autorizzato da chi esercita la responsabilità genitoriale (art. 8 GDPR).",
+      adult:
+        "I modelli senza censura sono riservati agli adulti. Prima del primo utilizzo confermi una sola volta di avere almeno 18 anni. Registriamo che lo hai confermato, quando e quale versione del testo di conferma hai accettato, insieme al tuo account o, se non hai un account, alla sessione del tuo browser. Puoi revocare la conferma nelle impostazioni.",
     },
     changes: {
       title: "Modifiche a questa informativa",

@@ -18,7 +18,7 @@ export const translations = {
   onThisPage: "On this page",
   printButton: "Print",
   title: "Privacy Policy",
-  lastUpdated: "Last updated: 30 November 2026",
+  lastUpdated: "Last updated: 2 December 2026",
   bindingVersionNotice:
     "Translation provided for convenience. The German version of this document is the legally binding one.",
   introduction:
@@ -152,7 +152,7 @@ export const translations = {
         },
         nanogpt: {
           purpose: "Chat, image and video models, text to speech.",
-          data: "Content of the AI request, text you have read aloud.",
+          data: "Content of the AI request, text you want read aloud.",
           location: "USA",
           training:
             "NanoGPT states that it does not train on requests and stores no prompt content by default. According to NanoGPT, a few specially marked models and routes are an exception.",
@@ -202,7 +202,7 @@ export const translations = {
         edenAi: {
           purpose:
             "Speech to text and text to speech. Passes audio or text on to the speech engine it uses.",
-          data: "Voice recordings you transcribe, text you have read aloud.",
+          data: "Voice recordings you transcribe, text you want read aloud.",
           location: "France (EU)",
           training:
             "Eden AI states that customer data is never used to train AI models and that request content is not stored by default. It is certified to ISO/IEC 27001.",
@@ -275,7 +275,17 @@ export const translations = {
     legal: {
       title: "Legal Basis for Processing",
       description:
-        "We process your personal data based on your consent, contractual necessity, legal obligations, and our legitimate interests in providing and improving our services.",
+        "We process your personal data on these legal bases under the GDPR:",
+      items: {
+        contract:
+          "Contract (Article 6(1)(b) GDPR): your account, chats, files and memories, sending your requests to the provider of the model you choose, payments, customer support and storing your 18+ confirmation for uncensored models.",
+        consent:
+          "Consent (Article 6(1)(a) GDPR): the newsletter. You can withdraw your consent at any time with effect for the future.",
+        legalObligation:
+          "Legal obligation (Article 6(1)(c) GDPR): keeping invoices and payment records as tax and commercial law require, and disclosures to authorities where the law requires them.",
+        legitimateInterests:
+          "Legitimate interests (Article 6(1)(f) GDPR): the security of the platform, preventing abuse and fraud, error logs, improving the service with aggregated usage data, and the aggregated analysis of which channels bring people to us.",
+      },
     },
     security: {
       title: "Security Measures",
@@ -324,9 +334,13 @@ export const translations = {
         "Our service may contain links to third-party websites. We are not responsible for the privacy practices of these external sites. We encourage you to review their privacy policies.",
     },
     children: {
-      title: "Children's Privacy",
+      title: "Children and Teenagers",
       description:
-        "Our service is not intended for children under 13. We do not knowingly collect data from children.",
+        "Our service is for people aged 13 and older. We do not knowingly collect data from children under 13. If we learn that we have, we delete that data.",
+      consent:
+        "Where we process data based on consent, for example for the newsletter, the consent of a person under 16 is only valid if a parent or other holder of parental responsibility gives or approves it (Article 8 GDPR).",
+      adult:
+        "Uncensored models are for adults only. Before the first use you confirm once that you are at least 18. We store that you confirmed it, when, and which version of the confirmation text you accepted, with your account or, if you have no account, with your browser session. You can withdraw the confirmation in the settings.",
     },
     changes: {
       title: "Changes to This Policy",

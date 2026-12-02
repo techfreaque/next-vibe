@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Auf dieser Seite",
   printButton: "Drucken",
   title: "Nutzungsbedingungen",
-  lastUpdated: "Zuletzt aktualisiert: 30. November 2026",
+  lastUpdated: "Zuletzt aktualisiert: 2. Dezember 2026",
   bindingVersionNotice:
     "Diese Übersetzung dient nur der Information. Rechtsverbindlich ist die deutsche Fassung dieses Dokuments.",
   introduction:
@@ -34,24 +34,31 @@ export const translations: typeof enTranslations = {
     description: {
       title: "Dienst-Beschreibung",
       content:
-        "{{appName}} bietet Zugang zu KI-Chat-Modellen verschiedener Anbieter. Wir bieten kostenlose und kostenpflichtige Tarife mit unterschiedlichen Funktionen an.",
+        "{{appName}} bietet Zugang zu KI-Chat-Modellen verschiedener Anbieter. Wir bieten kostenlose und kostenpflichtige Tarife mit unterschiedlichen Funktionen an. KI-Modelle können falsche oder unvollständige Antworten geben. Prüfen Sie wichtige Angaben selbst, bevor Sie sich darauf verlassen.",
+    },
+    age: {
+      title: "Mindestalter und Minderjährige",
+      content:
+        "Sie müssen mindestens 13 Jahre alt sein, um {{appName}} zu nutzen. Unzensierte Modelle, einschließlich abliterierter Modelle, und Inhalte für Erwachsene sind nur für Volljährige (ab 18 Jahren) bestimmt. Vor der ersten Nutzung eines unzensierten Modells bestätigen Sie einmalig, dass Sie mindestens 18 Jahre alt sind. Sind Sie jünger, dürfen Sie diese Bestätigung nicht abgeben und keine Inhalte für Erwachsene anfordern.",
+      minors:
+        "Sind Sie unter 18 Jahre alt, dürfen Sie kostenpflichtige Verträge (Abonnements und Kredit-Pakete) nur mit Zustimmung Ihrer Eltern oder eines anderen gesetzlichen Vertreters abschließen (§§ 106 ff. BGB). Sind Sie unter 16 Jahre alt, ist eine Einwilligung in die Verarbeitung Ihrer Daten, etwa für den Newsletter, nur wirksam, wenn ein Träger der elterlichen Verantwortung sie erteilt oder ihr zustimmt (Art. 8 DSGVO). Einzelheiten stehen in der Datenschutzrichtlinie.",
     },
     subscriptions: {
       title: "Abonnements und Abrechnung",
       plans: {
         title: "Abonnement-Pläne",
         content:
-          "Wir bieten einen Abonnement-Plan und Kredit-Pakete an. Kredit-Pakete laufen nie ab, auch nicht nach dem Ende des Abonnements.",
+          "Wir bieten Abonnements in mehreren Stufen sowie Kredit-Pakete an. Kredit-Pakete laufen nie ab, auch nicht nach dem Ende des Abonnements.",
       },
       billing: {
         title: "Abrechnung",
         content:
-          "Abonnements werden monatlich oder jährlich abgerechnet; Jahrespläne erhalten ihre monatlichen Credits jeden Monat. Kredit-Pakete sind einmalige Aufstockungen für aktive Abonnenten und laufen nie ab. Neue Kartenzahlungen werden über Whop abgewickelt, Zahlungen mit Kryptowährung über NOWPayments. Früher über Stripe abgeschlossene Abonnements werden weiterhin über Stripe abgerechnet, bis sie enden oder umgestellt werden.",
+          "Abonnements werden monatlich oder jährlich abgerechnet; Jahrespläne erhalten ihre monatlichen Credits jeden Monat. Kredit-Pakete sind einmalige Aufstockungen für aktive Abonnenten und laufen nie ab. Neue Kartenzahlungen werden über Whop abgewickelt, Zahlungen mit Kryptowährung über NOWPayments. Früher über Stripe abgeschlossene Abonnements werden weiterhin über Stripe abgerechnet, bis sie enden oder auf Whop umgestellt werden.",
       },
       cancellation: {
         title: "Kündigung",
         content:
-          "Sie können Ihr Abonnement jederzeit kündigen. Kündigungen werden am Ende des aktuellen Abrechnungszeitraums wirksam. Kredit-Pakete sind nicht erstattungsfähig, soweit nicht das gesetzliche Widerrufsrecht greift (siehe Abschnitt Widerrufsrecht für Verbraucher).",
+          "Sie können Ihr Abonnement jederzeit kündigen. Kündigungen werden am Ende des aktuellen Abrechnungszeitraums wirksam. Kredit-Pakete sind nicht erstattungsfähig, soweit nicht das gesetzliche Widerrufsrecht greift (siehe Abschnitt Widerrufsrecht für Verbraucher). Ihre gesetzlichen Rechte bei Mängeln bleiben unberührt.",
       },
     },
     withdrawal: {
@@ -112,7 +119,7 @@ export const translations: typeof enTranslations = {
       responsibilities: {
         title: "Benutzerverantwortlichkeiten",
         content:
-          "Sie sind für alle Aktivitäten unter Ihrem Konto verantwortlich. Sie dürfen Ihr Konto nicht mit anderen teilen.",
+          "Sie sind für Aktivitäten unter Ihrem Konto verantwortlich, soweit Sie diese zu vertreten haben, etwa weil Sie Ihre Zugangsdaten weitergegeben oder nicht sicher aufbewahrt haben. Sie dürfen Ihr Konto nicht mit anderen teilen.",
       },
     },
     userContent: {
@@ -137,7 +144,7 @@ export const translations: typeof enTranslations = {
     illegalUse: {
       title: "Rechtswidrige Nutzung und reale Personen",
       stance:
-        "Wir setzen keine eigenen Inhaltsfilter oder Verweigerungsmechanismen ein. Sie sind volljährig und entscheiden selbst, was Sie fragen, lesen und erstellen. Inhalte, die anstößig, provokant oder umstritten, aber rechtmäßig sind, sind erlaubt. Sie sind für das verantwortlich, was Sie erzeugen, und für das, was Sie damit tun, insbesondere wenn Sie es veröffentlichen.",
+        "Wir setzen keine eigenen Inhaltsfilter oder Verweigerungsmechanismen ein. Sie entscheiden selbst, was Sie fragen, lesen und erstellen; dabei gelten die Altersregeln im Abschnitt Mindestalter und Minderjährige. Inhalte, die anstößig, provokant oder umstritten, aber rechtmäßig sind, sind erlaubt. Sie sind für das verantwortlich, was Sie erzeugen, und für das, was Sie damit tun, insbesondere wenn Sie es veröffentlichen.",
       intro:
         "Manche Nutzungen sind rechtswidrig, unabhängig davon, wie sich ein Modell verhält. Auf {{appName}} sind sie verboten:",
       items: {
@@ -173,22 +180,22 @@ export const translations: typeof enTranslations = {
     limitation: {
       title: "Haftungsbeschränkung",
       content:
-        "{{appName}} haftet nicht für indirekte, zufällige, besondere oder Folgeschäden, die durch Ihre Nutzung des Dienstes entstehen.",
+        "Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit, bei Verletzung des Lebens, des Körpers oder der Gesundheit, nach dem Produkthaftungsgesetz sowie soweit wir eine Garantie übernommen haben. Bei leichter Fahrlässigkeit haften wir nur für die Verletzung wesentlicher Vertragspflichten (Kardinalpflichten). Das sind Pflichten, deren Erfüllung die ordnungsgemäße Durchführung des Vertrags überhaupt erst ermöglicht und auf deren Einhaltung Sie regelmäßig vertrauen dürfen. In diesem Fall ist unsere Haftung auf den bei Vertragsschluss vorhersehbaren, vertragstypischen Schaden begrenzt. Im Übrigen ist unsere Haftung für leichte Fahrlässigkeit ausgeschlossen. Diese Regelungen gelten auch zugunsten unserer gesetzlichen Vertreter und Erfüllungsgehilfen. Ihre gesetzlichen Rechte bei Mängeln bleiben unberührt.",
     },
     indemnification: {
-      title: "Schadloshaltung",
+      title: "Freistellung von Ansprüchen Dritter",
       content:
-        "Sie stimmen zu, {{appName}} von Ansprüchen, Schäden oder Ausgaben freizustellen, die aus Ihrer Nutzung des Dienstes entstehen.",
+        "Nehmen Dritte uns in Anspruch, weil Sie schuldhaft gegen diese Bedingungen oder gegen geltendes Recht verstoßen haben, etwa durch von Ihnen veröffentlichte Inhalte, stellen Sie uns von diesen Ansprüchen frei. Das umfasst auch die angemessenen Kosten unserer Rechtsverteidigung.",
     },
     termination: {
-      title: "Kündigung",
+      title: "Sperrung und Vertragsende",
       content:
-        "Wir behalten uns das Recht vor, Ihr Konto bei Verstößen gegen diese Bedingungen zu kündigen oder zu sperren.",
+        "Verstoßen Sie gegen diese Bedingungen, können wir Ihr Konto vorübergehend sperren oder den Vertrag aus wichtigem Grund fristlos kündigen. Bei weniger schweren Verstößen mahnen wir Sie vorher ab. Sie können Ihr Konto jederzeit in den Einstellungen löschen. Ihre gesetzlichen Rechte bleiben unberührt.",
     },
     changes: {
       title: "Änderungen der Bedingungen",
       content:
-        "Wir können diese Nutzungsbedingungen von Zeit zu Zeit aktualisieren. Die weitere Nutzung des Dienstes nach Änderungen gilt als Akzeptanz der neuen Bedingungen.",
+        "Wir können diese Nutzungsbedingungen für die Zukunft ändern. Für Verträge, die Sie bereits mit uns geschlossen haben, gelten Änderungen nur, wenn Sie ihnen zustimmen. Bis dahin gelten für diese Verträge die bisherigen Bedingungen.",
     },
     governingLaw: {
       title: "Anwendbares Recht",

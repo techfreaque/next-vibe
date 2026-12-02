@@ -18,7 +18,7 @@ export const translations = {
   onThisPage: "On this page",
   printButton: "Print",
   title: "Terms of Service",
-  lastUpdated: "Last updated: 30 November 2026",
+  lastUpdated: "Last updated: 2 December 2026",
   bindingVersionNotice:
     "Translation provided for convenience. The German version of this document is the legally binding one.",
   introduction:
@@ -32,24 +32,31 @@ export const translations = {
     description: {
       title: "Service Description",
       content:
-        "{{appName}} provides access to uncensored AI chat models from various providers. We offer free and paid tiers with different features and usage limits. The service is provided 'as is' without warranties of any kind.",
+        "{{appName}} provides access to uncensored AI chat models from various providers. We offer free and paid tiers with different features and usage limits. AI models can give wrong or incomplete answers. Check important information yourself before you rely on it.",
+    },
+    age: {
+      title: "Minimum Age and Minors",
+      content:
+        "You must be at least 13 years old to use {{appName}}. Uncensored models, including abliterated models, and content meant for adults are only for adults (18 and older). Before you use an uncensored model for the first time, you confirm once that you are at least 18. If you are younger, you must not give this confirmation or request content meant for adults.",
+      minors:
+        "If you are under 18, you may only take out paid contracts (subscriptions and credit packs) with the consent of your parents or another legal guardian (Sections 106 ff. of the German Civil Code, BGB). If you are under 16, consent you give to the processing of your data, for example for the newsletter, is only valid if a parent or other holder of parental responsibility gives or approves it (Article 8 GDPR). Details are in the privacy policy.",
     },
     subscriptions: {
       title: "Subscriptions and Billing",
       plans: {
         title: "Subscription Plans",
         content:
-          "We offer a subscription plan and credit packs. Credit packs never expire, even after subscription ends.",
+          "We offer subscriptions in several tiers and credit packs. Credit packs never expire, even after the subscription ends.",
       },
       billing: {
         title: "Billing",
         content:
-          "Subscriptions are billed monthly or yearly; yearly plans get their monthly credits every month. Credit packs are one-time top-ups for active subscribers and never expire. New card payments run through Whop, cryptocurrency through NOWPayments. Subscriptions started earlier through Stripe keep being billed by Stripe until they end or are switched.",
+          "Subscriptions are billed monthly or yearly; yearly plans get their monthly credits every month. Credit packs are one-time top-ups for active subscribers and never expire. New card payments run through Whop, cryptocurrency through NOWPayments. Subscriptions started earlier through Stripe keep being billed by Stripe until they end or are switched to Whop.",
       },
       cancellation: {
         title: "Cancellation",
         content:
-          "You can cancel your subscription at any time. Cancellations take effect at the end of the current billing period. Credit packs are non-refundable unless the statutory right of withdrawal applies (see the section Right of Withdrawal for Consumers).",
+          "You can cancel your subscription at any time. Cancellations take effect at the end of the current billing period. Credit packs are non-refundable unless the statutory right of withdrawal applies (see the section Right of Withdrawal for Consumers). Your statutory rights in case of defects remain unaffected.",
       },
     },
     withdrawal: {
@@ -110,7 +117,7 @@ export const translations = {
       responsibilities: {
         title: "User Responsibilities",
         content:
-          "You are responsible for all activity under your account. You must not share your account with others or use the service for illegal purposes.",
+          "You are responsible for activity under your account where you are at fault, for example because you shared your login details or did not keep them safe. You must not share your account with others or use the service for illegal purposes.",
       },
     },
     userContent: {
@@ -135,7 +142,7 @@ export const translations = {
     illegalUse: {
       title: "Illegal Use and Real People",
       stance:
-        "We add no content filters or refusal layers of our own. You are an adult and you decide what you ask, read and create. Content that is offensive, provocative or controversial but legal is allowed. You are responsible for what you generate and for what you do with it, in particular when you publish it.",
+        "We add no content filters or refusal layers of our own. You decide what you ask, read and create, within the age rules in the section Minimum Age and Minors. Content that is offensive, provocative or controversial but legal is allowed. You are responsible for what you generate and for what you do with it, in particular when you publish it.",
       intro:
         "Some uses are illegal no matter how a model behaves. They are forbidden on {{appName}}:",
       items: {
@@ -171,27 +178,27 @@ export const translations = {
     limitation: {
       title: "Limitation of Liability",
       content:
-        "{{appName}} shall not be liable for any indirect, incidental, special, or consequential damages arising from your use of the service.",
+        "We are liable without limitation for intent and gross negligence, for injury to life, body or health, under the German Product Liability Act (Produkthaftungsgesetz) and where we have given a guarantee. For slight negligence we are liable only if we breach an essential contractual obligation. These are obligations whose fulfilment makes proper performance of the contract possible in the first place and on whose fulfilment you may regularly rely. In that case our liability is limited to the damage that was foreseeable when the contract was concluded and is typical for this kind of contract. Apart from that, we are not liable for slight negligence. These rules also apply to our legal representatives and to the people we use to perform the contract. Your statutory rights in case of defects remain unaffected.",
     },
     indemnification: {
       title: "Indemnification",
       content:
-        "You agree to indemnify and hold harmless {{appName}} from any claims, damages, or expenses arising from your use of the service or violation of these terms.",
+        "If a third party makes a claim against us because you culpably breached these terms or applicable law, for example through content you published, you indemnify us against that claim. This includes the reasonable costs of our legal defence.",
     },
     termination: {
       title: "Termination",
       content:
-        "We reserve the right to terminate or suspend your account for violations of these terms. You may terminate your account at any time.",
+        "If you breach these terms, we may suspend your account temporarily or terminate the contract for good cause without notice. For less serious breaches we send you a warning first. You can delete your account at any time in the settings. Your statutory rights remain unaffected.",
     },
     changes: {
       title: "Changes to Terms",
       content:
-        "We may update these Terms of Service from time to time. Continued use of the service after changes constitutes acceptance of the new terms.",
+        "We may change these Terms of Service for the future. Changes apply to contracts you have already concluded with us only if you agree to them. Until then, the previous terms continue to apply to those contracts.",
     },
     governingLaw: {
       title: "Governing Law",
       content:
-        "These Terms of Service are governed by the laws of the Federal Republic of Germany. If you are a consumer, this choice of law does not take away the protection of mandatory provisions of the law of the country where you habitually reside. If you are a merchant, a legal entity under public law or a special fund under public law, the place of jurisdiction for all disputes arising from these terms is the operator's seat in Simbach am Inn, Germany. In all other cases, the statutory place of jurisdiction applies.",
+        "These Terms of Service are governed by the laws of the Federal Republic of Germany. If you are a consumer, this choice of law does not take away the protection of mandatory provisions of the law of the country where you habitually reside. If you are a merchant (Kaufmann within the meaning of the German Commercial Code, HGB), a legal entity under public law or a special fund under public law, the place of jurisdiction for all disputes arising from these terms is the operator's seat in Simbach am Inn, Germany. In all other cases, the statutory place of jurisdiction applies.",
     },
   },
   post: {
