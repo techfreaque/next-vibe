@@ -270,7 +270,11 @@ const oxlint: CheckConfig["oxlint"] = {
     "typescript/prefer-includes": "error",
     "typescript/prefer-string-starts-ends-with": "error",
     "typescript/ban-ts-comment": "error",
-    "typescript/consistent-type-definitions": "error",
+    // OFF on purpose: its autofix rewrites `type X = {...}` to `interface X`,
+    // and interfaces have no implicit index signature, so objects typed with
+    // them stop being assignable to LoggerMetadata (TS2345). Autofix and the
+    // type system must agree; either form is allowed.
+    "typescript/consistent-type-definitions": "off",
     "typescript/no-empty-object-type": "error",
     "typescript/no-unsafe-function-type": "error",
     "typescript/no-wrapper-object-types": "error",

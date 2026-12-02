@@ -448,6 +448,11 @@ export class VibeCheckRepository {
       // Run checkers for all paths in parallel
       // Oxlint supports multiple paths natively, but TypeScript and ESLint need separate runs per path
       const promises: Promise<CheckResult>[] = [];
+      // Autofix rewrites source files (e.g. `type X = {}` -> `interface X {}`).
+      // The typecheck must read the files AFTER those rewrites, otherwise its
+      // result depends on the race between the two tools (flaky TS2345 on
+      // LoggerMetadata). Resolves once every fixing checker has finished.
+      const fixers: Promise<CheckResult | undefined>[] = [];
 
       // Oxlint can handle multiple paths efficiently in a single run
       if (!effectiveData.skipOxlint && configResult.config.oxlint.enabled) {
@@ -456,26 +461,28 @@ export class VibeCheckRepository {
             ? baseDir
             : pathsToCheck.map((p) => p || baseDir);
         phases.push({ id: "oxlint", tool: "Oxlint", status: "running" });
-        promises.push(
-          this.runOxlintCheck(
-            Array.isArray(oxlintPaths) ? oxlintPaths : [oxlintPaths],
-            effectiveData.fix,
-            effectiveData.timeout,
-            configResult.config,
-            logger,
-            platform,
-            isExtensive,
-            isStrict,
-            signal,
-          ).then((result) => {
-            if (firstCheckStart === 0) {
-              firstCheckStart = Date.now();
-            }
-            lastCheckEnd = Date.now();
-            completePhase(result);
-            return result;
-          }),
-        );
+        const oxlintPromise = this.runOxlintCheck(
+          Array.isArray(oxlintPaths) ? oxlintPaths : [oxlintPaths],
+          effectiveData.fix,
+          effectiveData.timeout,
+          configResult.config,
+          logger,
+          platform,
+          isExtensive,
+          isStrict,
+          signal,
+        ).then((result) => {
+          if (firstCheckStart === 0) {
+            firstCheckStart = Date.now();
+          }
+          lastCheckEnd = Date.now();
+          completePhase(result);
+          return result;
+        });
+        promises.push(oxlintPromise);
+        if (effectiveData.fix) {
+          fixers.push(oxlintPromise.catch(() => undefined));
+        }
       }
 
       // ESLint: single run for all paths
@@ -489,27 +496,29 @@ export class VibeCheckRepository {
             ? eslintPaths[0]
             : eslintPaths;
         phases.push({ id: "eslint", tool: "ESLint", status: "running" });
-        promises.push(
-          this.runEslintCheck(
-            eslintPath,
-            // ESLint only knows the boolean form; "lint-only" is an
-            // oxlint-side distinction (rule fixes without the oxfmt pass).
-            effectiveData.fix === true,
-            effectiveData.timeout,
-            configResult.config,
-            logger,
-            platform,
-            isExtensive,
-            signal,
-          ).then((result) => {
-            if (firstCheckStart === 0) {
-              firstCheckStart = Date.now();
-            }
-            lastCheckEnd = Date.now();
-            completePhase(result);
-            return result;
-          }),
-        );
+        const eslintPromise = this.runEslintCheck(
+          eslintPath,
+          // ESLint only knows the boolean form; "lint-only" is an
+          // oxlint-side distinction (rule fixes without the oxfmt pass).
+          effectiveData.fix === true,
+          effectiveData.timeout,
+          configResult.config,
+          logger,
+          platform,
+          isExtensive,
+          signal,
+        ).then((result) => {
+          if (firstCheckStart === 0) {
+            firstCheckStart = Date.now();
+          }
+          lastCheckEnd = Date.now();
+          completePhase(result);
+          return result;
+        });
+        promises.push(eslintPromise);
+        if (effectiveData.fix) {
+          fixers.push(eslintPromise.catch(() => undefined));
+        }
       }
 
       // TypeScript: single run for all paths combined
@@ -528,31 +537,33 @@ export class VibeCheckRepository {
               : nonEmptyPaths;
         phases.push({ id: "typecheck", tool: "TypeScript", status: "running" });
         promises.push(
-          this.runTypecheckCheck(
-            typecheckPath,
-            effectiveData.timeout,
-            configResult.config,
-            logger,
-            platform,
-            isExtensive,
-            isStrict,
-            signal,
-            (checked, total) => {
-              const phase = phases.find((entry) => entry.id === "typecheck");
-              if (phase && phase.status === "running") {
-                phase.filesChecked = checked;
-                phase.totalFiles = total;
-                publishProgress();
+          Promise.all(fixers).then(() =>
+            this.runTypecheckCheck(
+              typecheckPath,
+              effectiveData.timeout,
+              configResult.config,
+              logger,
+              platform,
+              isExtensive,
+              isStrict,
+              signal,
+              (checked, total) => {
+                const phase = phases.find((entry) => entry.id === "typecheck");
+                if (phase && phase.status === "running") {
+                  phase.filesChecked = checked;
+                  phase.totalFiles = total;
+                  publishProgress();
+                }
+              },
+            ).then((result) => {
+              if (firstCheckStart === 0) {
+                firstCheckStart = Date.now();
               }
-            },
-          ).then((result) => {
-            if (firstCheckStart === 0) {
-              firstCheckStart = Date.now();
-            }
-            lastCheckEnd = Date.now();
-            completePhase(result);
-            return result;
-          }),
+              lastCheckEnd = Date.now();
+              completePhase(result);
+              return result;
+            }),
+          ),
         );
       }
 
