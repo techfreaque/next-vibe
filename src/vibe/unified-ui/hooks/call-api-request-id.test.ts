@@ -114,6 +114,7 @@ void mock.module("../../logger/db-persist", () => ({
 
 const originalFetch = globalThis.fetch;
 const sentHeaders: Array<Partial<Record<string, string>>> = [];
+const sentBodies: Array<RequestInit["body"]> = [];
 const sentKeepalive: Array<boolean | undefined> = [];
 const queuedResponses: Array<Response | Promise<Response>> = [];
 function recordedResponse(): Response {
@@ -131,6 +132,7 @@ describe("request id propagation", () => {
         ...args: [input: string | URL | Request, init?: RequestInit]
       ): Promise<Response> => {
         const headers = args[1]?.headers;
+        sentBodies.push(args[1]?.body);
         sentKeepalive.push(args[1]?.keepalive);
         sentHeaders.push(
           headers && !Array.isArray(headers) && !(headers instanceof Headers)
@@ -408,6 +410,89 @@ describe("request id propagation", () => {
       queuedResponses.length = 0;
     }
   });
+
+  it.each([true, false])(
+    "replays a POST only when the edge proves it was rejected before dispatch (%s)",
+    async (rejectedBeforeDispatch) => {
+      const { callApi } = await import("./call-api");
+      const originalIsBrowser = platform.isBrowser;
+      platform.isBrowser = true;
+      const origin = spyOn(location, "getCurrentOrigin").mockReturnValue(
+        new URL(coreClientEnv.NEXT_PUBLIC_APP_URL).origin,
+      );
+      const currentPath = spyOn(location, "getCurrentPathname").mockReturnValue(
+        "/en-US/story",
+      );
+      const rows: LogRow[] = [];
+      const before = sentHeaders.length;
+      const edgeRequestId = "00000000-0000-4000-8000-000000000022";
+      queuedResponses.push(
+        Response.json(
+          {
+            success: false,
+            message: "Service temporarily unavailable",
+            errorType: { errorKey: "errorTypes.internal_error", errorCode: 503 },
+          },
+          {
+            status: 503,
+            headers: {
+              "server-timing": `vibe-edge;desc="s2", vibe-edge-request;desc="${edgeRequestId}"`,
+              ...(rejectedBeforeDispatch
+                ? { "x-ha-request-outcome": "pre-dispatch" }
+                : {}),
+            },
+          },
+        ),
+      );
+      if (rejectedBeforeDispatch) {
+        queuedResponses.push(
+          Response.json({
+            success: true,
+            data: trackingDefinition.POST.examples.responses?.default,
+          }),
+        );
+      }
+      try {
+        const result = await callApi<CreateApiEndpointAny>(
+          trackingDefinition.POST,
+          recordingLogger(rows),
+          {
+            isPublic: true,
+            leadId: "00000000-0000-4000-8000-000000000002",
+            roles: [],
+          },
+          "en-US",
+          { engagementType: EngagementTypes.WEBSITE_VISIT },
+          undefined,
+        );
+        expect(result.success).toBe(rejectedBeforeDispatch);
+        const requestIds = sentHeaders
+          .slice(before)
+          .map((headers) => headers[REQUEST_ID_HEADER_NAME]);
+        expect(requestIds).toHaveLength(rejectedBeforeDispatch ? 2 : 1);
+        if (rejectedBeforeDispatch) {
+          expect(requestIds[0]).toBe(requestIds[1]);
+          expect(sentBodies[before]).toBe(sentBodies[before + 1]);
+          expect(
+            rows.filter(({ level }) => level === "error" || level === "warn"),
+          ).toEqual([]);
+          expect(rows).toContainEqual(
+            expect.objectContaining({
+              level: "info",
+              message: "API request completed after edge admission retry",
+            }),
+          );
+        } else {
+          expect(rows.some(({ level }) => level === "error")).toBe(true);
+        }
+      } finally {
+        platform.isBrowser = originalIsBrowser;
+        origin.mockRestore();
+        currentPath.mockRestore();
+        queuedResponses.length = 0;
+      }
+    },
+  );
 
   it.each([
     {

@@ -45,7 +45,7 @@ def write_atomic(dest, data):
             Path(pending.name).unlink(missing_ok=True)
 
 
-def stage(source, root, patched=True, authoritative=frozenset()):
+def stage(source, root, patched=True, authoritative=frozenset(), shared_media=None):
     """Copy release assets into the edge cache; returns the staged names.
 
     The filename hash is computed BEFORE the container patches its runtime env
@@ -78,21 +78,50 @@ def stage(source, root, patched=True, authoritative=frozenset()):
                 os.utime(dest, None)
             else:
                 write_atomic(dest, data)
+            # CSS-relative font and image URLs need their content-hashed
+            # files at the legacy path as well; the browser drops the query.
+            if shared_media is not None and name.startswith("media/"):
+                shared = shared_media / name
+                if not shared.is_file():
+                    write_atomic(shared, data)
+                elif shared.read_bytes() != data:
+                    raise ValueError(f"colliding immutable media asset: {name}")
+                else:
+                    os.utime(shared, None)
             staged.add(name)
     if not recognized:
         raise ValueError("release has no recognized immutable browser assets")
     return staged
 
 
-def stage_release(command, root, patched=True, authoritative=frozenset()):
+def stage_release(command, root, patched=True, authoritative=frozenset(), shared_media=None):
     with subprocess.Popen(["timeout", "180", *command], stdout=subprocess.PIPE) as proc:
         try:
-            names = stage(proc.stdout, root, patched, authoritative)
+            names = stage(proc.stdout, root, patched, authoritative, shared_media)
         finally:
             proc.stdout.close()
         if proc.wait() != 0:
             raise RuntimeError("could not read release static directory")
         return names
+
+
+def running_deployment(app):
+    result = subprocess.run(
+        ["timeout", "10", "docker", "exec", app, "sh", "-c",
+         "if test -f /app/.vibe-next-deployment-id; then cat /app/.vibe-next-deployment-id; fi"],
+        text=True, capture_output=True, check=True,
+    )
+    revision = result.stdout.strip()
+    if revision and not re.fullmatch(r"[a-f0-9]{40}", revision):
+        raise ValueError("invalid Next deployment ID")
+    return revision
+
+
+def expire_assets(cache, cutoff):
+    for file in cache.rglob("*"):
+        if is_asset(file.relative_to(cache).as_posix()) and file.is_file():
+            if file.stat().st_mtime < cutoff:
+                file.unlink()
 
 
 def main(app, image, edge_dir):
@@ -102,18 +131,41 @@ def main(app, image, edge_dir):
     with (public / ".next-assets.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         args = ["-C", "/app/.next-prod/static", "-cf", "-", "."]
-        outgoing = stage_release(["docker", "exec", app, "tar", *args], cache)
+        revision = running_deployment(app)
+        releases = public / "releases"
+        releases.mkdir(exist_ok=True)
+        running_cache = releases / revision / "_next" / "static" if revision else cache
+        outgoing = stage_release(
+            ["docker", "exec", app, "tar", *args], running_cache,
+            shared_media=cache if revision else None,
+        )
+        if image == "--running":
+            # The replacement app has patched its runtime environment and
+            # passed its health check. Publish those bytes before rejoining.
+            print(f"Staged {len(outgoing)} running immutable assets")
+            return
+        candidate = subprocess.check_output(
+            ["timeout", "10", "docker", "image", "inspect", "-f",
+             '{{index .Config.Labels "org.opencontainers.image.revision"}}', image],
+            text=True,
+        ).strip()
+        if not re.fullmatch(r"[a-f0-9]{40}", candidate):
+            raise ValueError("candidate image is missing its OCI revision")
+        # Prestage immutable image bytes on both edges. Files patched inside
+        # the container are published by --running, after health succeeds.
         incoming = stage_release(
             ["docker", "run", "--rm", "--network", "none", "--read-only",
-             "--pull", "never", "--entrypoint", "tar", image, *args], cache,
-            patched=False, authoritative=frozenset(outgoing),
+             "--pull", "never", "--entrypoint", "tar", image, *args],
+            releases / candidate / "_next" / "static",
+            patched=False,
+            authoritative=frozenset(outgoing) if revision == candidate else frozenset(),
+            shared_media=cache,
         )
-        # Only published asset names are eligible for cache eviction.
         cutoff = time.time() - RETENTION_SECONDS
-        for file in cache.rglob("*"):
-            if is_asset(file.relative_to(cache).as_posix()) and file.is_file():
-                if file.stat().st_mtime < cutoff:
-                    file.unlink()
+        expire_assets(cache, cutoff)
+        for release in releases.iterdir():
+            if re.fullmatch(r"[a-f0-9]{40}", release.name):
+                expire_assets(release / "_next" / "static", cutoff)
         print(f"Staged {len(outgoing)} outgoing and {len(incoming)} incoming immutable assets")
 
 

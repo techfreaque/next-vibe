@@ -16,8 +16,8 @@
 #   node's box:  app-wait             ask the app to report its in-flight work
 #                                     (AI runs/loops, async tool tasks, cron
 #                                     attempts; cron stops claiming), wait for
-#                                     0 (stable for HA_DRAIN_STABLE s) or
-#                                     HA_DRAIN_TIMEOUT, then close every
+#                                     0 (stable for HA_DRAIN_STABLE s);
+#                                     abort on timeout. Then close every
 #                                     client WebSocket with 1012 so browsers
 #                                     reconnect to the peer.
 #                (deploy script recreates the app + health-checks it)
@@ -141,6 +141,7 @@ cmd_status() {
 cmd_preflight() {
   local target="$1" other
   check_node "$target"
+  bash scripts/ha-edge-canary.sh --rollout-config || die "release-aware edge routing is required on both nodes"
   other="$([ "$target" = "$NODE" ] && echo "$PEER" || echo "$NODE")"
   [ -f "$ZONE_DIR/drain.$other" ] && die "$other is drained in DNS on this box: never drain both nodes"
   if [ "$other" = "$NODE" ]; then
@@ -174,7 +175,10 @@ cmd_edge_off() {
   local target="$1" wait="${2:-}" i
   check_node "$target"
   if [ "$target" = "$NODE" ]; then
-    [ -f "$CADDY_DRAIN_DIR/$NODE" ] && warm_up
+    if [ -f "$CADDY_DRAIN_DIR/$NODE" ]; then
+      warm_up
+      stage_running_assets || die "running release assets could not be staged; keeping $NODE drained"
+    fi
     bash scripts/ha-edge-canary.sh || die "edge canary failed; keeping $NODE drained"
     rm -f "$CADDY_DRAIN_DIR/$NODE"
     log "caddy: $NODE serves its own traffic again"
@@ -203,6 +207,7 @@ cmd_swap() {
     local_probe || die "this box's app fails the DB-backed probe: not taking traffic back"
     bash scripts/ha-edge-canary.sh || die "edge canary failed; refusing the swap"
     warm_up
+    stage_running_assets || die "running release assets could not be staged; refusing the swap"
     rm -f "$CADDY_DRAIN_DIR/$NODE"
     log "caddy: $NODE serves its own traffic again"
   fi
@@ -216,7 +221,7 @@ cmd_swap() {
   log "dns: drain moved from $from to $to"
 }
 
-# Sum of in-flight work over both status files; empty when none is fresh.
+# Both processes must report fresh status before the deploy can declare idle.
 app_busy() {
   app_exec "cat $APP_DRAIN_DIR/status-next.json 2>/dev/null; echo; cat $APP_DRAIN_DIR/status-server.json 2>/dev/null" 2>/dev/null |
     python3 -c '
@@ -247,7 +252,7 @@ for line in sys.stdin:
             busy += v
         if v:
             parts.append("%s.%s=%s" % (s["role"], k, v))
-if fresh:
+if fresh == 2:
     print(busy, ws, int(hub_drained), " ".join(parts) or "idle")
 '
 }
@@ -257,9 +262,9 @@ if fresh:
 # than 20 min are skipped: a run never lives that long (900 s maxDuration),
 # so those are stale leftovers of killed processes, not work in flight.
 db_streaming() {
-  [ -n "$PG_CONTAINER" ] || { echo 0; return; }
+  [ -n "$PG_CONTAINER" ] || return 1
   docker exec "$PG_CONTAINER" psql -U postgres -d "$PG_DB" -Atc \
-    "select count(*) from chat_threads where id in ($1) and streaming_state in ('streaming','aborting')" 2>/dev/null || echo 0
+    "select count(*) from chat_threads where id in ($1) and streaming_state in ('streaming','aborting')" 2>/dev/null
 }
 
 cmd_app_wait() {
@@ -268,26 +273,36 @@ cmd_app_wait() {
     die "cannot write the drain request into $APP"
   log "app: drain requested in $APP (timeout ${DRAIN_TIMEOUT}s, stable ${DRAIN_STABLE}s)"
 
-  local start now zero_since="" mode="" snapshot="" line busy ws last_log=0 saw_status=0
+  local start now zero_since="" mode="" snapshot="" line busy ws last_log=0 supports_status=0
+  if app_exec "test -f /app/src/vibe/platforms/web/drain.ts"; then
+    supports_status=1
+  fi
   start="$(date +%s)"
   while :; do
     now="$(date +%s)"
     line="$(app_busy || true)"
     if [ -n "$line" ]; then
       mode=app
-      saw_status=1
+      supports_status=1
       read -r busy ws _ parts <<<"$line"
+    elif [ "$supports_status" = 1 ]; then
+      mode=app
+      busy="?"; ws="?"; parts="waiting for both drain status files"
     elif [ -z "$mode" ] && [ $((now - start)) -lt 10 ]; then
       sleep 2; continue
     else
       if [ "$mode" != db ]; then
         mode=db
+        [ -n "$PG_CONTAINER" ] || die "no PostgreSQL container for the legacy drain check"
         snapshot="$(docker exec "$PG_CONTAINER" psql -U postgres -d "$PG_DB" -Atc \
-          "select string_agg(quote_literal(id::text), ',') from chat_threads where streaming_state in ('streaming','aborting') and updated_at > now() - interval '20 minutes'" 2>/dev/null || true)"
+          "select string_agg(quote_literal(id::text), ',') from chat_threads where streaming_state in ('streaming','aborting') and updated_at > now() - interval '20 minutes'" 2>/dev/null)" ||
+          die "could not read active threads for the legacy drain check"
         log "app: no drain status from $APP (image without drain support): DB fallback, ${snapshot:+$(echo "$snapshot" | tr ',' '\n' | wc -l) thread(s) streaming at start, }min wait ${FALLBACK_MIN}s"
       fi
       busy=0; ws="?"; parts="db"
-      [ -n "$snapshot" ] && busy="$(db_streaming "$snapshot")"
+      if [ -n "$snapshot" ]; then
+        busy="$(db_streaming "$snapshot")" || die "could not check whether legacy streams finished"
+      fi
       [ $((now - start)) -lt "$FALLBACK_MIN" ] && [ "$busy" = 0 ] && parts="db min-wait"
     fi
 
@@ -301,8 +316,7 @@ cmd_app_wait() {
       zero_since=""
     fi
     if [ $((now - start)) -ge "$DRAIN_TIMEOUT" ]; then
-      log "WARN: drain timeout ${DRAIN_TIMEOUT}s reached with busy=${busy} (${parts}); the SIGTERM drain gets the rest"
-      break
+      die "drain timeout ${DRAIN_TIMEOUT}s reached with busy=${busy} (${parts}); leaving the app running"
     fi
     if [ $((now - last_log)) -ge 15 ]; then
       last_log="$now"
@@ -314,7 +328,7 @@ cmd_app_wait() {
   # Work done: move the WebSocket clients to the peer now, while this app is
   # still up (a recreate would drop them with a bare 1006 instead).
   app_exec "date -u +%FT%TZ > $APP_DRAIN_DIR/ws-close" || die "cannot request WebSocket migration"
-  if [ "$saw_status" = 0 ] && ! app_exec "test -f /app/src/vibe/platforms/web/drain.ts"; then
+  if [ "$supports_status" = 0 ]; then
     log "legacy drain: no app status available to confirm WebSocket migration"
     sleep "$WS_GRACE"
     return 0
@@ -326,6 +340,7 @@ cmd_app_wait() {
     [ -n "$line" ] || continue
     hub_seen=1
     read -r busy ws hub_drained parts <<<"$line"
+    [ "$busy" = 0 ] || die "new work appeared during WebSocket migration; leaving the app running"
     if [ "$hub_drained" = 1 ]; then
       log "app: WS hub acknowledged the 1012 sweep and has zero clients"
       return 0
@@ -347,6 +362,9 @@ cmd_app_undrain() {
 }
 
 verb="${1:-status}"; shift || true
+stage_running_assets() {
+  python3 scripts/ha-stage-next-assets.py "$APP" --running "$(dirname "$CADDY_DRAIN_DIR")"
+}
 case "$verb" in
 status) cmd_status ;;
 preflight) cmd_preflight "${1:?node}" ;;

@@ -33,10 +33,19 @@ def listens(server, port):
 origins = [s for s in servers.values() if listens(s, "19381")]
 if not any(listens(s, "443") for s in servers.values()):
     sys.exit("Missing HTTPS listener")
+if sys.argv[1] == "--rollout-config":
+    active = json.dumps(servers)
+    if not all(token in active for token in ("asset_root", "drain-peer", "pre-dispatch")):
+        sys.exit("Deploy blocked: activate release-aware edge routing first")
+    sys.exit(0)
 if any(json.dumps("/_ha/admit") in json.dumps(s) for s in origins):
     print("v1")
 else:
-    print("gated" if origins else "legacy")')
+    print("gated" if origins else "legacy")' "${1:-}")
+if [[ ${1:-} == --rollout-config ]]; then
+  echo "$HA_NODE release-aware edge routing is active"
+  exit 0
+fi
 
 # Keep headers and body together from one request. A redirect, peer response
 # or diagnostic HTML must never satisfy an own-origin canary.

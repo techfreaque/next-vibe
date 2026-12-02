@@ -283,6 +283,7 @@ interface CallDiagnostics {
   via?: string | null;
   responseRequestId?: string | null;
   responseServerTiming?: string | null;
+  admissionRejections?: Array<{ edgeRequestId: string | null }>;
   /** Page visibility when the call started (network-failure diagnosis). */
   visibilityAtStart?: string | null;
   /**
@@ -336,6 +337,7 @@ function currentVisibility(): string | null {
 const HIDDEN_FAILURE_WAIT_MS = 10 * 60 * 1000;
 /** A retry without a response must not hold the first failure report indefinitely. */
 const RETRY_REPORT_WAIT_MS = 5000;
+const ADMISSION_RETRY_DELAYS_MS = [1_000, 2_000];
 
 /**
  * Resolves true once the page is visible (at once if it is), false after
@@ -432,6 +434,9 @@ function requestProgress(
       diag.headersReceivedAt !== undefined
         ? Math.max(0, Date.now() - diag.headersReceivedAt)
         : null,
+    ...(diag.admissionRejections
+      ? { admissionRejections: diag.admissionRejections }
+      : {}),
   };
 }
 
@@ -844,6 +849,13 @@ export async function callApi<TEndpoint extends CreateApiEndpointAny>(
     );
     reportPrevious(result.success);
     if (result.success) {
+      if (diag.admissionRejections?.length) {
+        logger.info("API request completed after edge admission retry", {
+          endpoint: `${endpoint.path.join("/")}/${endpoint.method}`,
+          requestId,
+          admissionRejections: diag.admissionRejections,
+        });
+      }
       return result;
     }
     const failedAt = Date.now();
@@ -1138,9 +1150,37 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
 
     diag.phase = "fetch";
     diag.fetchUrl = url;
-    diag.fetchStartedAt = Date.now();
-    // oxlint-disable-next-line restricted/no-raw-fetch
-    let response = await fetch(url, options);
+    const fetchWithAdmissionRetry = async (): Promise<Response> => {
+      for (;;) {
+        diag.fetchStartedAt = Date.now();
+        // oxlint-disable-next-line restricted/no-raw-fetch
+        const response = await fetch(url, options);
+        const timing = response.headers.get("server-timing");
+        if (
+          !platform.isBrowser ||
+          urlOrigin !== getCurrentOrigin() ||
+          response.redirected ||
+          response.status !== 503 ||
+          response.headers.get("x-ha-request-outcome") !== "pre-dispatch" ||
+          !readEdgeTimingHeader(timing)
+        ) {
+          return response;
+        }
+        // The edge proved that the app never received the body. The browser
+        // can resend the original JSON or FormData with the same request ID.
+        const rejections = (diag.admissionRejections ??= []);
+        const delay = ADMISSION_RETRY_DELAYS_MS[rejections.length];
+        rejections.push({ edgeRequestId: readEdgeRequestTimingHeader(timing) });
+        if (delay === undefined) {
+          return response;
+        }
+        await response.body?.cancel().catch(() => undefined);
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, delay);
+        });
+      }
+    };
+    let response = await fetchWithAdmissionRetry();
     diag.headersReceivedAt = Date.now();
     diag.status = response.status;
     // CSRF race: a parallel response (first visit, or the 1-day cookie expired
@@ -1179,10 +1219,8 @@ async function callApiInner<TEndpoint extends CreateApiEndpointAny>(
         if (reportTrackingCookieRead) {
           headers[CSRF_COOKIE_READABLE_HEADER_NAME] = "1";
         }
-        diag.fetchStartedAt = Date.now();
         diag.csrfHeaderSent = true;
-        // oxlint-disable-next-line restricted/no-raw-fetch
-        response = await fetch(url, options);
+        response = await fetchWithAdmissionRetry();
       }
     }
     diag.headersReceivedAt = Date.now();

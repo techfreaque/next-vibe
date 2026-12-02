@@ -17,6 +17,7 @@ spec.loader.exec_module(assets)
 
 OLD_CHUNK = "chunks/552793.c92bc34adbec4758.js"
 NEW_CHUNK = "chunks/486147-49ed48a3f953da9b.js"
+NEW_RELEASE = "a" * 40
 LOCALE = "chunks/locales/V3icjTMls73LWteelCsVU/991135.js"
 # Names from the prod static tree of 998a07d72b: App Router segment chunks were
 # origin-only, so every old tab 404'd on its next client navigation after a deploy.
@@ -55,12 +56,15 @@ class ReleaseAssetsTest(unittest.TestCase):
                **{k: b"private" for k in rejected}}
         commands = []
 
-        def staged(command, root, patched=True, authoritative=frozenset()):
+        def staged(command, root, patched=True, authoritative=frozenset(), shared_media=None):
             commands.append(command)
             files = old if command[1] == "exec" else {NEW_CHUNK: b"new"}
-            return assets.stage(bundle(files), root, patched, authoritative)
+            return assets.stage(bundle(files), root, patched, authoritative, shared_media)
 
-        with tempfile.TemporaryDirectory() as folder, patch.object(assets, "stage_release", staged):
+        with (tempfile.TemporaryDirectory() as folder,
+              patch.object(assets, "stage_release", staged),
+              patch.object(assets, "running_deployment", return_value=""),
+              patch.object(assets.subprocess, "check_output", return_value=NEW_RELEASE + "\n")):
             root = Path(folder) / "ha-public" / "_next" / "static"
             expired = root / "chunks" / "expired-deadbeef.js"
             expired.parent.mkdir(parents=True)
@@ -70,12 +74,14 @@ class ReleaseAssetsTest(unittest.TestCase):
             assets.main("fixture-app", "fixture:candidate", folder)
             self.assertEqual(commands[0][:3], ["docker", "exec", "fixture-app"])
             self.assertIn("fixture:candidate", commands[1])
-            for key in (OLD_CHUNK, LOCALE, NEW_CHUNK, *APP_CHUNKS, *MEDIA):
+            for key in (OLD_CHUNK, LOCALE, *APP_CHUNKS, *MEDIA):
                 self.assertTrue((root / key).is_file(), key)
+            self.assertEqual((root.parent.parent / "releases" / NEW_RELEASE /
+                              "_next/static" / NEW_CHUNK).read_bytes(), b"new")
             self.assertFalse(expired.exists())
             self.assertFalse((root / "chunks/secret-deadbeef.js").exists())
             self.assertFalse((Path(folder) / "ha-public" / "escape-deadbeef.js").exists())
-            self.assertEqual(len([p for p in root.rglob("*") if p.is_file()]), 3 + len(APP_CHUNKS + MEDIA))
+            self.assertEqual(len([p for p in root.rglob("*") if p.is_file()]), 2 + len(APP_CHUNKS + MEDIA))
         config = (HERE.parent / "ha/edge-lb/routing/ingress.caddy").read_text()
         matcher = re.search(r"path_regexp (\^/_next/static/[^\n]+)", config).group(1)
         for name in [OLD_CHUNK, NEW_CHUNK, LOCALE, "css/96fc339f.css", *APP_CHUNKS, *MEDIA, *rejected]:
@@ -120,6 +126,26 @@ class ReleaseAssetsTest(unittest.TestCase):
             root = Path(folder)
             self.assertEqual(assets.stage(bundle({name: raw}), root, patched=False), set())
             self.assertFalse((root / name).exists())
+
+    def test_running_release_publishes_patched_bytes_without_overwriting_older_page(self):
+        old_release = "b" * 40
+        with tempfile.TemporaryDirectory() as folder:
+            public = Path(folder) / "ha-public"
+            previous = public / "releases" / old_release / "_next/static"
+            assets.stage(bundle({NEW_CHUNK: b"old-runtime-env"}), previous)
+            current = public / "releases" / NEW_RELEASE / "_next/static"
+            assets.stage(bundle({NEW_CHUNK: b"raw"}), current, patched=False)
+
+            def staged(command, root, patched=True, authoritative=frozenset(), shared_media=None):
+                return assets.stage(bundle({NEW_CHUNK: b"new-runtime-env", MEDIA[0]: b"font"}),
+                                    root, patched, authoritative, shared_media)
+
+            with (patch.object(assets, "stage_release", staged),
+                  patch.object(assets, "running_deployment", return_value=NEW_RELEASE)):
+                assets.main("fixture-app", "--running", folder)
+            self.assertEqual((current / NEW_CHUNK).read_bytes(), b"new-runtime-env")
+            self.assertEqual((previous / NEW_CHUNK).read_bytes(), b"old-runtime-env")
+            self.assertEqual((public / "_next/static" / MEDIA[0]).read_bytes(), b"font")
 
     def test_unrecognized_release_fails_preflight(self):
         with tempfile.TemporaryDirectory() as folder, self.assertRaises(ValueError):

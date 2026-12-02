@@ -7,9 +7,9 @@
  * a plain long HTTP request (image generation POST: 30-120 s) was not, so the
  * recreate cut it off and the browser got a bare 502 from Caddy.
  *
- * Every API route handler (createNextHandler) brackets its request with
- * {@link trackInFlightRequest}; the `next` drain watcher (instrumentation.ts)
- * reports {@link inFlightRequestCount} as the `http` counter.
+ * The API handler brackets the request with {@link trackInFlightRequest}.
+ * Streaming responses keep the counter open until their bodies settle. The
+ * Next drain watcher reports {@link inFlightRequestCount} as the http counter.
  *
  * State lives on globalThis: instrumentation.ts and the route handlers can be
  * separate bundles in the Next server, and a module-local counter would then
@@ -42,4 +42,37 @@ export function trackInFlightRequest(): () => void {
 /** API requests currently being handled by this process. */
 export function inFlightRequestCount(): number {
   return state().count;
+}
+
+/** Hold the drain open after the handler has returned the stream's headers. */
+export function trackStreamingResponse(response: Response): Response {
+  if (!response.body) {
+    return response;
+  }
+  const reader = response.body.getReader();
+  const finish = trackInFlightRequest();
+  const stream = new ReadableStream({
+    async pull(controller): Promise<void> {
+      try {
+        const chunk = await reader.read();
+        if (chunk.done) {
+          controller.close();
+          finish();
+        } else {
+          controller.enqueue(chunk.value);
+        }
+      } catch (error) {
+        controller.error(error);
+        finish();
+      }
+    },
+    async cancel(reason): Promise<void> {
+      try {
+        await reader.cancel(reason);
+      } finally {
+        finish();
+      }
+    },
+  });
+  return new Response(stream, response);
 }

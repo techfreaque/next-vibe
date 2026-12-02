@@ -40,7 +40,10 @@ import {
 } from "../../logger/security-event";
 import { createEndpointLogger } from "../../logger/server";
 import { Platform } from "../../platforms/platforms";
-import { trackInFlightRequest } from "../../platforms/web/in-flight-requests";
+import {
+  trackInFlightRequest,
+  trackStreamingResponse,
+} from "../../platforms/web/in-flight-requests";
 import type { CreateApiEndpointAny } from "../definition/endpoint-base";
 import { Methods } from "../definition/enums";
 import type { CountryLanguage } from "../i18n/core/config";
@@ -554,7 +557,7 @@ export function createNextHandler<T extends CreateApiEndpointAny>(
       if (isStreamingResponse(result)) {
         responseStatus = result.response.status;
         logger.debug("Returning streaming response");
-        return result.response;
+        return trackStreamingResponse(result.response);
       }
 
       // Handle content responses - return content blocks as JSON

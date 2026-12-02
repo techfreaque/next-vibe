@@ -13,20 +13,92 @@ route {
 		header X-HA-Relay 1
 		import /data/ha-relay/accept.caddy
 	}
-	handle @from_peer {
-		vars edge_phase peer-relay
-		reverse_proxy 127.0.0.1:19381 {
-			stream_close_delay 10m
-		}
+	vars @from_peer edge_verified_relay 1
+	@unexpected_relay {
+		header X-HA-Relay 1
+		not vars edge_verified_relay 1
 	}
-	@unexpected_relay header X-HA-Relay 1
 	respond @unexpected_relay 403
 	request_header -Proxy-Authorization
-	request_header -X-HA-Relay
 	request_header -X-HA-DB-Path
 	request_header -X-HA-First
-	request_header X-HA-Client {remote_host}
-	request_header X-HA-Host {host}
+	@direct not vars edge_verified_relay 1
+	request_header @direct X-HA-Client {remote_host}
+	request_header @direct X-HA-Host {host}
+	# Resolve an exact release before admission or a drain. A peer can serve
+	# the new release while its patched assets are still being staged locally.
+	@asset {
+		method GET HEAD
+		path_regexp ^/_next/static/((chunks|css)/([a-zA-Z0-9_.~()\[\]@-]+/)*[a-zA-Z0-9_.~-]*[0-9a-f]{8,}[a-zA-Z0-9_.~-]*\.(js|css)|chunks/locales/[a-zA-Z0-9_-]{8,}/[0-9]+\.js|media/[a-zA-Z0-9_.~-]*[0-9a-f]{8,}[a-zA-Z0-9_.~-]*\.(woff2?|ttf|otf|eot|png|jpe?g|gif|svg|webp|avif|ico))$
+	}
+	handle @asset {
+		route {
+			@release query dpl=*
+			@valid_release expression `{query.dpl}.matches("^[a-f0-9]{40}$")`
+			vars asset_root /data/ha-public
+			vars @valid_release asset_root /data/ha-public/releases/{query.dpl}
+			@invalid_release {
+				query dpl=*
+				not expression `{query.dpl}.matches("^[a-f0-9]{40}$")`
+			}
+			header @invalid_release Cache-Control no-store
+			respond @invalid_release 404
+			@cached_asset file {
+				root {vars.asset_root}
+			}
+			handle @cached_asset {
+				vars edge_phase release-cache-hit
+				root * {vars.asset_root}
+				header Cache-Control "public, max-age=31536000, immutable"
+				header Access-Control-Allow-Origin "*"
+				header Timing-Allow-Origin "*"
+				encode zstd gzip
+				file_server
+			}
+			@relayed_asset vars edge_verified_relay 1
+			handle @relayed_asset {
+				route {
+					vars edge_phase release-peer-miss
+					header @release Cache-Control no-store
+					respond @release 404
+					reverse_proxy {args[0]} {
+						import /data/ha-routing/headers.caddy
+					}
+				}
+			}
+			reverse_proxy 127.0.0.1:19382 {
+				@asset_miss status 404 502 503 504
+				handle_response @asset_miss {
+					route {
+						copy_response @release
+						reverse_proxy {args[0]} {
+							import /data/ha-routing/headers.caddy
+						}
+					}
+				}
+			}
+		}
+	}
+	@verified_relay vars edge_verified_relay 1
+	handle @verified_relay {
+		route {
+			@peer_admission_closed file {
+				root /data/ha-drain
+				try_files /{args[2]}
+			}
+			handle @peer_admission_closed {
+				vars edge_phase drained-peer-admission
+				header X-HA-Request-Outcome pre-dispatch
+				import /data/ha-routing/unavailable.caddy
+			}
+			handle {
+				vars edge_phase peer-relay
+				reverse_proxy 127.0.0.1:19381 {
+					stream_close_delay 10m
+				}
+			}
+		}
+	}
 	# Read-only drill from the other host. With the marker enabled, deliberately
 	# exercise a stale local selection using the real first-attempt/replay path.
 	@drill {
@@ -82,24 +154,6 @@ route {
 			request_header -X-HA-DB-Path
 		}
 	}
-	# Only release assets explicitly staged from the same image on both edges.
-	# Keep in sync with ASSET in scripts/ha-stage-next-assets.py. Caddy matches
-	# the decoded path, so App Router segments appear as [locale] / (auth).
-	@asset {
-		method GET HEAD
-		path_regexp ^/_next/static/((chunks|css)/([a-zA-Z0-9_.~()\[\]@-]+/)*[a-zA-Z0-9_.~-]*[0-9a-f]{8,}[a-zA-Z0-9_.~-]*\.(js|css)|chunks/locales/[a-zA-Z0-9_-]{8,}/[0-9]+\.js|media/[a-zA-Z0-9_.~-]*[0-9a-f]{8,}[a-zA-Z0-9_.~-]*\.(woff2?|ttf|otf|eot|png|jpe?g|gif|svg|webp|avif|ico))$
-		file {
-			root /data/ha-public
-		}
-	}
-	handle @asset {
-		root * /data/ha-public
-		header Cache-Control "public, max-age=31536000, immutable"
-		header Access-Control-Allow-Origin "*"
-		header Timing-Allow-Origin "*"
-		encode zstd gzip
-		file_server
-	}
 	import /data/ha-routing/pause.caddy
 	# After proving the writer cut, skip stale load-balancer cooldowns.
 	@handoff file {
@@ -125,8 +179,12 @@ route {
 		try_files /{args[2]}
 	}
 	handle @prefer_peer {
-		vars edge_phase peer-first-selection
-		import /data/ha-routing/select.caddy 127.0.0.1:19382 127.0.0.1:19381 {args[0]}
+		vars edge_phase drain-peer
+		# The deploy can recreate the local origin at any time after the
+		# marker appears. Bypass health cooldowns and local fallback.
+		reverse_proxy 127.0.0.1:19382 {
+			stream_close_delay 10m
+		}
 	}
 	handle {
 		vars edge_phase local-first-selection

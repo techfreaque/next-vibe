@@ -46,6 +46,17 @@ class App(BaseHTTPRequestHandler):
             body = json.dumps([self.command, self.path, payload.decode(), self.headers.get("Cookie")]).encode()
             server.calls.append((self.command, self.path))
             status = server.page_status
+            if self.path == "/api/en-US/open-stream":
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Content-Length", "6")
+                self.end_headers()
+                self.wfile.write(b"one")
+                self.wfile.flush()
+                server.stream_started.set()
+                if server.stream_release.wait(timeout=5):
+                    self.wfile.write(b"two")
+                return
         self.send_response(status)
         self.send_header("X-HA-Upstream", server.name)
         if probe and server.reason:
@@ -70,6 +81,8 @@ def backend(name):
     server.probe_delay = 0
     server.page_status = 200
     server.calls = []
+    server.stream_started = threading.Event()
+    server.stream_release = threading.Event()
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
 
@@ -86,17 +99,21 @@ def free_port():
 
 def run(caddy, work):
     own, peer, warm = backend("own"), backend("peer"), backend("warm")
-    origin, ingress, s1_ingress = free_port(), free_port(), free_port()
+    origin, ingress, s1_ingress, peer_ingress, peer_lane = [free_port() for _ in range(5)]
     local_app = address(own.server_port)
     (work / "accept.caddy").write_text('header Proxy-Authorization "Bearer fixture"\n')
     (work / "send.caddy").write_text('header_up Proxy-Authorization "Bearer fixture"\n')
     for source in (Path(__file__).parent / "routing").glob("*.caddy"):
         s = source.read_text().replace("/data/ha-routing", str(work)).replace("/data/ha-drain", str(work)).replace("/data/ha-relay", str(work))
-        s = s.replace("127.0.0.1:19381", address(origin)).replace("127.0.0.1:19382", address(peer.server_port))
+        s = s.replace("127.0.0.1:19381", address(origin)).replace("127.0.0.1:19382", address(peer_lane))
         if source.name == "origin.caddy":
             s = s.replace("{args[3]}:3000", address(warm.server_port)).replace("{args[3]}:3099", address(warm.server_port))
         s = s.replace("/data/ha-public", str(work / "public"))
         (work / source.name).write_text(s)
+        if source.name == "ingress.caddy":
+            (work / "peer-ingress.caddy").write_text(
+                s.replace(str(work / "public"), str(work / "peer-public"))
+            )
     config = work / "Caddyfile"
     config.write_text(f"""{{ 
     admin off
@@ -121,6 +138,21 @@ http://:{ingress} {{
 http://:{s1_ingress} {{
     bind 127.0.0.1
     import {work}/ingress.caddy {local_app} 192.0.2.1 s1
+}}
+http://:{peer_ingress} {{
+    bind 127.0.0.1
+    import {work}/peer-ingress.caddy {address(peer.server_port)} 127.0.0.1 s1
+}}
+http://:{peer_lane} {{
+    bind 127.0.0.1
+    route {{
+        @assets path /_next/static/*
+        reverse_proxy @assets {address(peer_ingress)} {{
+            header_up X-HA-Relay 1
+            import {work}/send.caddy
+        }}
+        reverse_proxy {address(peer.server_port)}
+    }}
 }}
 """)
     def request(path, method="GET", data=None, headers=None, port=ingress):
@@ -195,16 +227,35 @@ http://:{s1_ingress} {{
             own.ready = False
             response, _ = request("/_ha/ready")
             assert response.status == 503 and response.getheader("X-HA-Upstream") == local_app
+            own.calls.clear()
+            response, body = request("/api/en-US/stream", "POST", "never-dispatched", port=origin)
+            assert response.status == 503 and response.getheader("X-HA-Request-Outcome") == "pre-dispatch"
+            assert response.getheader("X-HA-Readiness") == "v1-db-unavailable" and not own.calls
+            assert json.loads(body)["errorType"]["errorCode"] == 503
             response, body = request("/checkout", "POST", "new-write")
             assert response.status == 200 and json.loads(body) == ["POST", "/checkout", "new-write", "fixture=1"]
             own.ready = True
             own.page_status = 200
-            (work / "s2").touch()
-            response, _ = request("/cached-dns")
-            assert response.getheader("X-HA-Upstream") == "peer"
-            peer.ready = False
-            response, _ = request("/peer-down")
-            assert response.status == 200 and response.getheader("X-HA-Upstream") == local_app
+            for attempt in range(25):
+                response, _ = request("/wait-for-local")
+                if response.getheader("X-HA-Upstream") == local_app:
+                    break
+                time.sleep(.1)
+            assert response.getheader("X-HA-Upstream") == local_app
+            with concurrent.futures.ThreadPoolExecutor() as pool:
+                running = pool.submit(request, "/api/en-US/open-stream", "POST", "original")
+                assert own.stream_started.wait(timeout=3)
+                (work / "s2").touch()
+                response, _ = request("/cached-dns")
+                assert response.getheader("X-HA-Upstream") == "peer"
+                own.calls.clear()
+                peer.ready = False
+                response, _ = request("/cached-dns-write", "POST", "signed-once")
+                assert response.status == 200 and response.getheader("X-HA-Upstream") == "peer"
+                assert not own.calls and peer.calls[-1] == ("POST", "/cached-dns-write")
+                own.stream_release.set()
+                response, body = running.result()
+                assert response.status == 200 and body == b"onetwo"
             (work / "s2").rename(work / "drain-finished")
             marker = work / "switchover.pause"
             marker.touch()
@@ -265,6 +316,26 @@ http://:{s1_ingress} {{
                             assert gzip.decompress(body) == asset_bytes
                         else:
                             assert body.startswith(b"\x28\xb5\x2f\xfd")
+            old_release, new_release, unknown_release = ("a" * 40, "b" * 40, "c" * 40)
+            for edge, release, content in (
+                ("public", old_release, b"old runtime bytes"),
+                ("peer-public", new_release, b"new runtime bytes"),
+            ):
+                released = work / edge / "releases" / release / asset_path.lstrip("/")
+                released.parent.mkdir(parents=True, exist_ok=True)
+                released.write_bytes(content)
+            response, body = request(f"{asset_path}?dpl={old_release}")
+            assert response.status == 200 and body == b"old runtime bytes"
+            response, body = request(f"{asset_path}?dpl={new_release}")
+            assert response.status == 200 and body == b"new runtime bytes"
+            response, _ = request(f"{asset_path}?dpl={unknown_release}")
+            assert response.status == 404
+            response, _ = request(f"{asset_path}?dpl=..%2fprivate")
+            assert response.status == 404
+            response, _ = request(asset_path, port=peer_ingress, headers={
+                "X-HA-Relay": "1", "Proxy-Authorization": "Bearer invalid",
+            })
+            assert response.status == 403
             # Previous-release App Router, dynamic, locale and font files come
             # from the edge cache, not the origin (which only has its own build).
             for staged, requested in [
@@ -321,7 +392,9 @@ http://:{s1_ingress} {{
             ), evidence
             print("PASS: paused POST waits across the origin switch and reaches the warm instance exactly once; readiness bypasses the pause; a missing gate returns retryable 503.")
             print("PASS: S1 forwards to the selected S2, released public document and immutable asset remain readable; RSC and writes keep admission.")
-            print("PASS: original POST body, cookie and URI; local 503 GET replay; ambiguous POST delivered once; unhealthy origin rejects admission; drained peer-first and local fallback.")
+            print("PASS: original POST body, cookie and URI; local 503 GET replay; ambiguous POST delivered once; pre-dispatch 503 is JSON; drained ingress sends writes only to the peer.")
+            print("PASS: a stream admitted before the drain finishes while new requests use the peer.")
+            print("PASS: identical asset URLs resolve by release; cache misses fetch from the authenticated peer and an unknown release ends with a 404.")
         finally:
             gate.terminate()
             gate.wait(timeout=3)
@@ -332,5 +405,5 @@ http://:{s1_ingress} {{
             warm.server_close()
 
 
-with tempfile.TemporaryDirectory() as tmp:
+with tempfile.TemporaryDirectory(dir=Path.home() / ".cache") as tmp:
     run(sys.argv[1], Path(tmp))

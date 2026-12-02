@@ -1,3 +1,11 @@
-header Retry-After 1
-header Cache-Control no-store
-respond "Service temporarily unavailable" 503
+route {
+	header Retry-After 1
+	header Cache-Control no-store
+	@v1_unavailable path /v1/* /api/v1/* /api/*/v1/*
+	header @v1_unavailable Content-Type application/json
+	respond @v1_unavailable `{"error":{"message":"Service temporarily unavailable","type":"server_error","code":"service_unavailable"}}` 503
+	@api_unavailable path /api/*
+	header @api_unavailable Content-Type application/json
+	respond @api_unavailable `{"success":false,"message":"Service temporarily unavailable","errorType":{"errorKey":"errorTypes.internal_error","errorCode":503}}` 503
+	respond "Service temporarily unavailable" 503
+}

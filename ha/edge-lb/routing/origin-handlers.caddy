@@ -53,13 +53,27 @@ handle /_ha/admit {
 }
 import /data/ha-routing/pause.caddy
 # Admission happens before Caddy sends a body to the application.
-forward_auth 127.0.0.1:19381 {
-	uri /_ha/admit?
-	copy_headers X-HA-DB-Path
+reverse_proxy 127.0.0.1:19381 {
+	method GET
+	rewrite /_ha/admit?
 	header_up -*
 	transport http {
 		dial_timeout 500ms
 		response_header_timeout 2s
+	}
+	@admitted status 2xx
+	handle_response @admitted {
+		request_header X-HA-DB-Path {rp.header.X-HA-DB-Path}
+	}
+	handle_response {
+		route {
+			# This probe did not dispatch the original request to the app.
+			header X-HA-Request-Outcome pre-dispatch
+			copy_response_headers {
+				include X-HA-Readiness
+			}
+			import /data/ha-routing/unavailable.caddy
+		}
 	}
 }
 @ws path /ws*
@@ -83,4 +97,5 @@ reverse_proxy @public_read {args[0]} {
 }
 reverse_proxy {args[0]} {
 	import /data/ha-routing/headers.caddy
+	header_down -X-HA-Request-Outcome
 }
