@@ -188,6 +188,12 @@ describe("foreignPageEvidence", () => {
   it("counts repeats of one foreign class per page and skips our own errors", () => {
     expect(foreignPageEvidence(injected, null, "/fixture")).toMatchObject({
       pageOccurrence: 1,
+      foreignDocumentState: {
+        readyState: null,
+        firstContentfulPaintMs: null,
+        hasBeenActive: null,
+        activationInProgress: null,
+      },
       foreignRepeatDetail: {
         pathChanged: null,
         previousOccurrenceAgeMs: null,

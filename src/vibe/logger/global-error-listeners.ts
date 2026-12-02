@@ -18,7 +18,11 @@ import {
   getCurrentPathname,
   getCurrentUrl,
 } from "next-vibe/ui/lib/location";
-import { getMaxTouchPoints, getUserAgent } from "next-vibe/ui/lib/media";
+import {
+  getMaxTouchPoints,
+  getUserActivation,
+  getUserAgent,
+} from "next-vibe/ui/lib/media";
 
 import {
   nearbyBrowserTransportFailure,
@@ -287,6 +291,12 @@ export function foreignPageEvidence(
     ageMs: number;
     samePath: boolean | null;
   }[];
+  foreignDocumentState: {
+    readyState: DocumentReadyState | null;
+    firstContentfulPaintMs: number | null;
+    hasBeenActive: boolean | null;
+    activationInProgress: boolean | null;
+  };
 } | null {
   if (!isForeignErrorSource(source.errorSource)) {
     return null;
@@ -335,6 +345,10 @@ export function foreignPageEvidence(
     path,
     ageMs: pageAgeMs,
   });
+  const activation = getUserActivation();
+  const firstPaint = globalThis.performance
+    ?.getEntriesByName("first-contentful-paint", "paint")
+    .at(0);
   return {
     pageOccurrence,
     pageAgeMs,
@@ -348,6 +362,14 @@ export function foreignPageEvidence(
     nearbyForeignSources:
       nearbyForeignSourceDetail.map(({ source: name }) => name).join(",") || null,
     nearbyForeignSourceDetail,
+    foreignDocumentState: {
+      readyState: typeof document === "undefined" ? null : getReadyState(),
+      firstContentfulPaintMs: firstPaint
+        ? Math.round(firstPaint.startTime)
+        : null,
+      hasBeenActive: activation.hasBeenActive,
+      activationInProgress: activation.isActive,
+    },
   };
 }
 
