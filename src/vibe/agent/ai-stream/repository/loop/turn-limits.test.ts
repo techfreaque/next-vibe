@@ -597,6 +597,49 @@ it("preserves a target validation error and lets the model correct an endLoop ca
   });
 });
 
+it("reports a rejected image reference's format without logging its value", async () => {
+  const reference = "[image](https://storage.example/private-image.png)";
+  const input = { prompt: "Draw a sketch", inputMediaUrl: reference };
+  const { loop, warnings, dispatch } = makeRenameReplay([
+    {
+      answer: "Working on the image.",
+      args: {
+        toolName: "generate_image",
+        input,
+      },
+    },
+    { args: rename },
+  ]);
+  const handler = await getRouteHandler("generate_image");
+  const rejected = await handler?.({
+    data: input,
+    urlPathParams: {},
+    user: loop.p.user,
+    platform: Platform.AI,
+    locale,
+    logger: loop.p.logger,
+    toolExecutionContext: loop.p.toolExecutionContext,
+  });
+  expect(rejected).toMatchObject({
+    success: false,
+    errorType: ErrorResponseTypes.VALIDATION_ERROR,
+  });
+  if (!rejected || !("success" in rejected) || rejected.success) {
+    return;
+  }
+  dispatch.mockResolvedValueOnce(rejected);
+  await loop.run();
+
+  const warning = warnings.mock.calls.find(
+    ([message]) => message === "[AI Stream] Invalid model tool arguments",
+  );
+  expect(warning?.[1]).toMatchObject({
+    targetToolName: "generate_image",
+    toolValidationTurnEvidence: { mediaReferenceFormat: "markdown-link" },
+  });
+  expect(JSON.stringify(warning)).not.toContain("storage.example");
+});
+
 it("classifies a rejected nested wrapper by the repaired envelope", async () => {
   const badArgs = {
     input: {

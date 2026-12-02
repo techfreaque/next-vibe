@@ -170,6 +170,33 @@ function validationIssueKind(toolName: string, raw: WidgetData): string {
     : "target-input-rejected";
 }
 
+function mediaReferenceFormat(input: WidgetData): string | undefined {
+  if (!isPlainRecord(input) || !Object.hasOwn(input, "inputMediaUrl")) {
+    return undefined;
+  }
+  const value = input["inputMediaUrl"];
+  if (typeof value !== "string") {
+    return describeToolArgShape(value);
+  }
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return "empty";
+  }
+  if (/^!?\[[^\]\n]*\]\(/.test(trimmed)) {
+    return "markdown-link";
+  }
+  if (/^[`"'(<]/.test(trimmed)) {
+    return "wrapped-text";
+  }
+  if (trimmed.startsWith("/uploads/")) {
+    return "cortex-upload-path";
+  }
+  if (trimmed.startsWith("/")) {
+    return "relative-path";
+  }
+  return URL.canParse(trimmed) ? "absolute-url" : "other-text";
+}
+
 function logValidationFailure(
   state: StreamLoopState,
   call: ToolCall,
@@ -217,6 +244,9 @@ function logValidationFailure(
       responseErrorKey: evidence.response?.errorType.errorKey,
       causeErrorKey: evidence.response?.cause?.errorType.errorKey,
       issues: invalidJson ? detail : safeToolIssues(detail, raw),
+      mediaReferenceFormat: invalidJson
+        ? undefined
+        : mediaReferenceFormat(isExecuteWrapper ? normalized?.["input"] : raw),
       wrapperInputEncoding: isExecuteWrapper
         ? describeExecuteToolInputEncoding(input)
         : undefined,
