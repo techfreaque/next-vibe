@@ -6,6 +6,7 @@ import {
   describeCspViolation,
   foreignPageEvidence,
   inferOpaqueCrossOriginHint,
+  opaqueScriptTimingEvidence,
 } from "./global-error-listeners";
 
 describe("inferOpaqueCrossOriginHint", () => {
@@ -86,6 +87,75 @@ describe("inferOpaqueCrossOriginHint", () => {
     expect(inferOpaqueCrossOriginHint(base)).toBe(
       "extension-or-content-script",
     );
+  });
+});
+
+describe("opaqueScriptTimingEvidence", () => {
+  it("keeps the most recent prior transfer by script kind without URLs", () => {
+    const origin = "https://app.example.com";
+    const evidence = opaqueScriptTimingEvidence(
+      [
+        {
+          name: `${origin}/_next/static/chunks/current.js?secret=private`,
+          initiatorType: "link",
+          responseEnd: 99.3,
+          responseStatus: 200,
+        },
+        {
+          name: `${origin}/_next/static/chunks/previous.js`,
+          initiatorType: "script",
+          responseEnd: 73,
+          responseStatus: 404,
+        },
+        {
+          name: `${origin}/path-with-private-data.js`,
+          initiatorType: "script",
+          responseEnd: 90,
+        },
+        {
+          name: "https://private.example.com/user-specific.js#private",
+          initiatorType: "script",
+          responseEnd: 98,
+          responseStatus: 0,
+        },
+        {
+          name: "https://private.example.com/user-specific.css",
+          initiatorType: "link",
+          responseEnd: 100,
+          responseStatus: 200,
+        },
+        {
+          name: "data:text/javascript,private",
+          initiatorType: "script",
+          responseEnd: 96,
+        },
+        {
+          name: "https://another.example.com/unfinished.js",
+          initiatorType: "script",
+          responseEnd: 0,
+        },
+        {
+          name: "https://another.example.com/future.js",
+          initiatorType: "script",
+          responseEnd: 101,
+        },
+      ],
+      origin,
+      100,
+    );
+    expect(evidence).toEqual({
+      applicationBundle: { responseEndAgeMs: 1, responseStatus: 200 },
+      sameOriginScript: { responseEndAgeMs: 10, responseStatus: null },
+      crossOriginScript: { responseEndAgeMs: 2, responseStatus: 0 },
+      nonHttpScript: { responseEndAgeMs: 4, responseStatus: null },
+    });
+    expect(JSON.stringify(evidence)).not.toContain("private");
+    expect(opaqueScriptTimingEvidence([], origin, 100)).toEqual({
+      applicationBundle: null,
+      sameOriginScript: null,
+      crossOriginScript: null,
+      nonHttpScript: null,
+    });
   });
 });
 

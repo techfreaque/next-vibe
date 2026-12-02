@@ -764,9 +764,7 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     });
     return;
   }
-  // Cross-origin scripts surface only as "Script error." with no detail.
-  // No file + line 0 = an opaque cross-origin script (extension or third-party
-  // embed), never our bundle: our chunks are same-origin and report in full.
+  // Browsers can hide an uncaught script exception's source and stack.
   const opaqueCrossOrigin = !event.filename && event.lineno === 0;
   const message = event.message || "unknown";
   const attributed = attributeErrorSource({
@@ -775,6 +773,10 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     lineno: event.lineno,
   });
   const report = sourceReport("Uncaught error", message, attributed);
+  const opaqueScriptTiming =
+    attributed.errorSource === "opaque-cross-origin"
+      ? readOpaqueScriptTiming()
+      : null;
   const opaqueDom = opaqueCrossOrigin ? getDomEnvironmentHints() : null;
   const opaqueDiag = opaqueDom
     ? collectOpaqueCrossOriginDiagnostics(
@@ -793,8 +795,17 @@ function handleWindowError(logger: EndpointLogger, event: Event): void {
     ...report.meta,
     ...(foreignPage ?? {}),
     opaqueCrossOrigin,
-    // Which cross-origin scripts this page ran: the opaque error came from
-    // one of them (or from an extension / browser WKUserScript when empty)
+    ...(attributed.errorSource === "opaque-cross-origin"
+      ? {
+          browserTransportDetail: {
+            ...context.browserTransportDetail,
+            opaqueErrorEventTrusted: event.isTrusted,
+            opaqueScriptTiming,
+          },
+        }
+      : {}),
+    // DOM and timing observations can suggest a source. The error itself
+    // does not identify a script.
     ...(opaqueDom && opaqueDiag
       ? {
           pageOrigin: opaqueDiag.pageOrigin,
@@ -948,6 +959,94 @@ interface OpaqueCrossOriginDiagnostics {
   crossOriginIframes: string;
   isEmbeddedDocument: boolean;
   opaqueErrorHint: OpaqueCrossOriginHint;
+}
+
+type OpaqueScriptResource = Pick<
+  PerformanceResourceTiming,
+  "name" | "initiatorType" | "responseEnd"
+> & { responseStatus?: number };
+
+type OpaqueScriptKind =
+  | "applicationBundle"
+  | "sameOriginScript"
+  | "crossOriginScript"
+  | "nonHttpScript";
+
+type OpaqueScriptTiming = Record<
+  OpaqueScriptKind,
+  { responseEndAgeMs: number; responseStatus: number | null } | null
+>;
+
+/** Record the nearest observed transfers for each script kind. Resource timing
+ * shows fetch completion, and may omit scripts injected by the browser. */
+export function opaqueScriptTimingEvidence(
+  entries: readonly OpaqueScriptResource[],
+  pageOrigin: string,
+  reportedAt: number,
+): OpaqueScriptTiming {
+  const latest: OpaqueScriptTiming = {
+    applicationBundle: null,
+    sameOriginScript: null,
+    crossOriginScript: null,
+    nonHttpScript: null,
+  };
+  for (const entry of entries) {
+    if (
+      (entry.initiatorType !== "script" && entry.initiatorType !== "link") ||
+      !(entry.responseEnd > 0 && entry.responseEnd <= reportedAt)
+    ) {
+      continue;
+    }
+    let url: URL;
+    try {
+      url = new URL(entry.name);
+    } catch {
+      continue;
+    }
+    const applicationBundle =
+      url.origin === pageOrigin &&
+      isApplicationBundlePath(url.pathname) &&
+      url.pathname.endsWith(".js");
+    if (entry.initiatorType === "link" && !applicationBundle) {
+      continue;
+    }
+    const kind = applicationBundle
+      ? "applicationBundle"
+      : url.protocol !== "https:" && url.protocol !== "http:"
+        ? "nonHttpScript"
+        : url.origin === pageOrigin
+          ? "sameOriginScript"
+          : "crossOriginScript";
+    const age = reportedAt - entry.responseEnd;
+    const previous = latest[kind];
+    if (!previous || age < previous.responseEndAgeMs) {
+      latest[kind] = {
+        responseEndAgeMs: age,
+        responseStatus: entry.responseStatus ?? null,
+      };
+    }
+  }
+  for (const sample of Object.values(latest)) {
+    if (sample) {
+      sample.responseEndAgeMs = Math.round(sample.responseEndAgeMs);
+    }
+  }
+  return latest;
+}
+
+function readOpaqueScriptTiming(): OpaqueScriptTiming | null {
+  try {
+    if (typeof PerformanceResourceTiming === "undefined") {
+      return null;
+    }
+    const reportedAt = performance.now();
+    const entries = performance
+      .getEntriesByType("resource")
+      .filter((entry) => entry instanceof PerformanceResourceTiming);
+    return opaqueScriptTimingEvidence(entries, getCurrentOrigin(), reportedAt);
+  } catch {
+    return null;
+  }
 }
 
 /** Inspect DOM scripts, iframes, and CORS attributes when an opaque Script error fires. */
