@@ -376135,6 +376135,30 @@
                         }
                       },
                       "type": "optional"
+                    },
+                    "cancelCryptoEligible": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "optional"
+                    },
+                    "cryptoRefundReview": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "boolean"
+                          },
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "optional"
                     }
                   }
                 },
@@ -376202,6 +376226,30 @@
                     "type": "string"
                   },
                   "refundEligible": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "boolean"
+                        },
+                        "type": "boolean"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "cancelCryptoEligible": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "boolean"
+                        },
+                        "type": "boolean"
+                      }
+                    },
+                    "type": "optional"
+                  },
+                  "cryptoRefundReview": {
                     "def": {
                       "type": "optional",
                       "innerType": {
@@ -679704,8 +679752,8 @@
         "FREE_CRAWLER_MODE": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Skip anonymous crawler lead creation. off, shadow or enforce.",
-          "description": "Skip anonymous crawler lead creation. off, shadow or enforce.",
+          "label": "Log crawler signals during guest lead creation. off, shadow or enforce (logging only).",
+          "description": "Log crawler signals during guest lead creation. off, shadow or enforce (logging only).",
           "placeholder": "off",
           "columns": 12,
           "schema": {
@@ -679848,8 +679896,32 @@
         "FREE_ASN_BUDGET_MODE": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "Daily free account pools per hosting/VPN ASN (ACCOUNT_POOLS_PER_HOSTING_ASN_PER_DAY). off or enforce.",
-          "description": "Daily free account pools per hosting/VPN ASN (ACCOUNT_POOLS_PER_HOSTING_ASN_PER_DAY). off or enforce.",
+          "label": "Share free credits for related signups and guests across hosting/VPN subnets in the same ASN. off or enforce.",
+          "description": "Share free credits for related signups and guests across hosting/VPN subnets in the same ASN. off or enforce.",
+          "placeholder": "enforce",
+          "columns": 12,
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "string"
+                },
+                "type": "string"
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "FREE_RELATED_POOL_MODE": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "Share free credits for rapid signups and guest creation on the same subnet or with matching signup and device signals. off or enforce.",
+          "description": "Share free credits for rapid signups and guest creation on the same subnet or with matching signup and device signals. off or enforce.",
           "placeholder": "enforce",
           "columns": 12,
           "schema": {
@@ -679872,8 +679944,8 @@
         "FREE_IP_LINK_MODE": {
           "type": "form_field",
           "fieldType": "text",
-          "label": "A new account on the exact IP of an account granted free credits in the last 7 days shares that pool. off or enforce.",
-          "description": "A new account on the exact IP of an account granted free credits in the last 7 days shares that pool. off or enforce.",
+          "label": "Share free credits between accounts created within 7 days on the same exact public IP. off or enforce.",
+          "description": "Share free credits between accounts created within 7 days on the same exact public IP. off or enforce.",
           "placeholder": "enforce",
           "columns": 12,
           "schema": {
