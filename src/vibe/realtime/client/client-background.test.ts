@@ -294,21 +294,40 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
     restored?.open();
     hide();
     restored?.drop(1006, "");
-    jest.advanceTimersByTime(19_985);
+    jest.advanceTimersByTime(2_000);
     const backgroundHandshake = WrappedSocket.sockets.at(-1);
     expect(backgroundHandshake).not.toBe(restored);
     show();
-    jest.advanceTimersByTime(15);
+    jest.advanceTimersByTime(2_999);
+    expect(backgroundHandshake?.closeRequest).toBeNull();
+    jest.advanceTimersByTime(1);
+    expect(backgroundHandshake?.closeRequest).toEqual({
+      code: 4003,
+      reason: "reconnect-handshake-timeout",
+    });
+    backgroundHandshake?.drop(1006, "");
+    jest.advanceTimersByTime(2_000);
+    const foregroundRetry = WrappedSocket.sockets.at(-1);
+    expect(foregroundRetry).not.toBe(backgroundHandshake);
+    foregroundRetry?.open();
+    expect(foregroundRetry?.sent).toContain(
+      JSON.stringify({
+        type: "subscribe",
+        channel: "idle",
+        locale: "en-US",
+        replay: true,
+        since: 20,
+      }),
+    );
     expect(errors.at(-1)).toMatchObject({
       message: "[WS Client] Connection lost",
       context: {
-        dropReportTrigger: "deadline",
-        deadlineClock: "wall",
-        visibleAtReport: true,
-        pendingHandshakeVisibleAtStart: false,
-        msSinceVisibilityChangeAtReport: 15,
-        pendingHandshakeMs: 19_000,
-        noticeableDownMs: 15,
+        dropReportTrigger: "reconnected",
+        lastFailedHandshakeContext: {
+          visibleAtStart: false,
+          visibleAtClose: true,
+          timedOut: true,
+        },
       },
     });
   } finally {
