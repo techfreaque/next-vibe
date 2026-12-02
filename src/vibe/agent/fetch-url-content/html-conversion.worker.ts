@@ -2,7 +2,7 @@ import { parentPort, workerData } from "node:worker_threads";
 
 import { z } from "zod";
 
-import { convertFetchedHtml } from "./html-to-markdown";
+import { convertFetchedHtml } from "#fetch-url-content/html-to-markdown";
 
 function convertWorkerInput():
   | { ok: true; data: string }

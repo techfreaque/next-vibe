@@ -1,6 +1,6 @@
 import TurndownService from "turndown";
 
-import { stripInlineImageData } from "./inline-image-data";
+import { stripInlineImageData } from "#fetch-url-content/inline-image-data";
 
 /** Convert documents against the final fetched URL, including redirects. */
 export function htmlToMarkdown(html: string, sourceUrl: string): string {
