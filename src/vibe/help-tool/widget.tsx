@@ -3008,16 +3008,14 @@ export function HelpToolsWidget(): JSX.Element {
           onReportAction={contextualActions ? updateReportAction : undefined}
           companyId={report.scope === "company" ? activeCompany?.id : undefined}
           queryKey={
-            home &&
-            report.scope === "company" &&
-            activeCompany &&
-            !user.isPublic
+            report.scope === "company" && activeCompany && !user.isPublic
               ? JSON.stringify([
-                  "admin-home",
+                  home ? "admin-home" : "admin-category",
                   report.alias,
                   user.id,
                   activeCompany.id,
                   locale,
+                  report.args,
                 ])
               : undefined
           }
