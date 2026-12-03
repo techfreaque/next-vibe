@@ -154,53 +154,10 @@ export const cortexFragment: SystemPromptFragment = {
           ]
         : [];
 
-      // Await the just-written user message's embed (FIRED at write time,
-      // overlapped with setup work) so its stored vector is present for the
-      // search below — no race, and the message write itself never blocked on
-      // the embedding. Best-effort: a failed embed just means one fewer vector.
-      if (params.messageEmbedReady) {
-        await params.messageEmbedReady.catch(() => undefined);
-      }
-
-      // Cortex search uses this thread's STORED message embeddings (written at
-      // message-write time) as its query vectors — no embedding is generated
-      // here. It's a single SQL query; an empty thread (no vectors yet) yields
-      // no relevant nodes, which is fine (cortex data is optional).
-      const allRelevant = currentThreadId
-        ? await trackQuery(
-            "vector-search",
-            vectorSearch({
-              userId,
-              threadId: currentThreadId,
-              excludePrefixes: threadExcludePrefixes,
-              limit: 40,
-              threshold: 0.4,
-              excerptLen: 200,
-              logger,
-            }),
-          )
-        : [];
-
-      const memRelevant = allRelevant.filter((n) =>
-        n.path.startsWith("/memories"),
-      );
-      const docRelevant = allRelevant.filter((n) =>
-        n.path.startsWith("/documents"),
-      );
-      // Thread exclusion is now handled in vectorSearch via excludePrefixes —
-      // the path prefix cleanly covers all thread chunk paths.
-      const threadRelevant = allRelevant.filter(
-        (n) =>
-          /^\/threads\/(private|shared|public)\//.test(n.path) &&
-          n.score >= 0.65,
-      );
-      const skillRelevant = allRelevant.filter(
-        (n) => n.path.startsWith("/skills") && n.score >= 0.7,
-      );
-
       await import("../skills/db").catch(() => null);
 
       const [
+        allRelevant,
         counts,
         memCtx,
         docTree,
@@ -210,6 +167,26 @@ export const cortexFragment: SystemPromptFragment = {
         tasks,
         favs,
       ] = await Promise.all([
+        // The vector search needs the just-written message embedding. The
+        // remaining prompt reads use their own tables and can start now.
+        trackQuery(
+          "vector-search",
+          (async (): ReturnType<typeof vectorSearch> => {
+            if (!currentThreadId) {
+              return [];
+            }
+            await params.messageEmbedReady?.catch(() => undefined);
+            return vectorSearch({
+              userId,
+              threadId: currentThreadId,
+              excludePrefixes: threadExcludePrefixes,
+              limit: 40,
+              threshold: 0.4,
+              excerptLen: 200,
+              logger,
+            });
+          })(),
+        ),
         getVirtualMountCounts(
           userId,
           !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN),
@@ -229,6 +206,23 @@ export const cortexFragment: SystemPromptFragment = {
         trackQuery("tasks", loadTasksForCortex(userId, logger)),
         trackQuery("favorites", loadFavoritesForCortex(userId, logger)),
       ]);
+
+      const memRelevant = allRelevant.filter((n) =>
+        n.path.startsWith("/memories"),
+      );
+      const docRelevant = allRelevant.filter((n) =>
+        n.path.startsWith("/documents"),
+      );
+      // Thread exclusion is now handled in vectorSearch via excludePrefixes —
+      // the path prefix cleanly covers all thread chunk paths.
+      const threadRelevant = allRelevant.filter(
+        (n) =>
+          /^\/threads\/(private|shared|public)\//.test(n.path) &&
+          n.score >= 0.65,
+      );
+      const skillRelevant = allRelevant.filter(
+        (n) => n.path.startsWith("/skills") && n.score >= 0.7,
+      );
 
       const uploadCount = counts.uploads;
       const searchCount = counts.searches;

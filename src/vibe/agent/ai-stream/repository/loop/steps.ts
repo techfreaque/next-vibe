@@ -574,18 +574,18 @@ async function refreshCortexContext(
   try {
     const { buildSystemPrompt } = await import("../../system-prompt/builder");
 
-    // Await the previous assistant message's write-time embed so the cortex
-    // search below sees this turn's assistant vector. The search reads STORED
-    // message vectors only — no query is re-embedded here. Best-effort: a failed
-    // embed just means one fewer query vector, never a blocked refresh.
-    if (ctx.dbWriter.assistantEmbedPromise) {
-      await ctx.dbWriter.assistantEmbedPromise.catch(() => undefined);
-    }
-
-    const refreshed = await buildSystemPrompt({
-      ...state.p.systemPromptParams,
-      voiceTranscription: null,
-    });
+    // Only the Cortex vector search needs the previous assistant's embed.
+    // Other prompt fragments and Cortex reads can run while it lands.
+    const refreshed = await buildSystemPrompt(
+      {
+        ...state.p.systemPromptParams,
+        messageEmbedReady:
+          ctx.dbWriter.assistantEmbedPromise ??
+          state.p.systemPromptParams.messageEmbedReady,
+        voiceTranscription: null,
+      },
+      "trailing",
+    );
 
     // Find the trailing system message index and replace it.
     // It's the last system message before the context line.
