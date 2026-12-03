@@ -33,6 +33,16 @@ export function recordWsPingWrite(
   }
 }
 
+export function recordWsBrowserHeartbeatWrite(
+  data: WsConnectionData,
+  bytes: number,
+  now: number,
+): void {
+  data.lastBrowserHeartbeatWriteAt = now;
+  data.lastBrowserHeartbeatWrite =
+    bytes === 0 ? "dropped" : bytes < 0 ? "queued" : "sent";
+}
+
 export function shouldCloseIdleWs(
   data: Pick<WsConnectionData, "lastInboundAt" | "lastPingAt">,
   now: number,
@@ -93,6 +103,10 @@ export interface WsCloseDiagnosis {
     lastPongAgeMs: number | null;
     idleTimeoutMs: number;
     heartbeatLagMs?: number;
+    browserHeartbeatWrite?: {
+      status: WsConnectionData["lastBrowserHeartbeatWrite"] | null;
+      ageMs: number | null;
+    };
     lastInboundFrame: NonNullable<WsConnectionData["lastInboundFrame"]> | null;
     inboundActivity: "answered-ping" | "application-traffic" | "silent";
     channelCount: number;
@@ -155,6 +169,17 @@ export function diagnoseWsClose(
         data.lastPongAt === undefined ? null : now - data.lastPongAt,
       idleTimeoutMs: WS_IDLE_TIMEOUT_SECONDS * 1000,
       heartbeatLagMs,
+      ...(data.browserHeartbeat
+        ? {
+            browserHeartbeatWrite: {
+              status: data.lastBrowserHeartbeatWrite ?? null,
+              ageMs:
+                data.lastBrowserHeartbeatWriteAt === undefined
+                  ? null
+                  : now - data.lastBrowserHeartbeatWriteAt,
+            },
+          }
+        : {}),
       lastInboundFrame: data.lastInboundFrame ?? null,
       inboundActivity:
         data.pongCount > 0

@@ -10,6 +10,7 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import type { WsConnectionData } from "../core/types";
 import {
   diagnoseWsClose,
+  recordWsBrowserHeartbeatWrite,
   recordWsPingWrite,
   shouldCloseIdleWs,
   WS_HEARTBEAT_TIMEOUT_CODE,
@@ -118,6 +119,21 @@ describe("WS keepalive", () => {
         ).meta.heartbeatDelivery,
       ).toBe(delivery);
     }
+  });
+
+  it("records the text heartbeat write independently of the protocol pong", () => {
+    const data = {
+      ...socketData(90_000, 1_000, 3),
+      browserHeartbeat: true,
+      lastPongAt: NOW - 1_000,
+    };
+    recordWsBrowserHeartbeatWrite(data, -1, NOW - 1_000);
+    const { meta } = diagnoseWsClose(data, 1006, "", NOW, 2);
+    expect(meta).toMatchObject({
+      lastPongAgeMs: 1_000,
+      browserHeartbeatWrite: { status: "queued", ageMs: 1_000 },
+      heartbeatLagMs: 2,
+    });
   });
 
   it("identifies an explicit heartbeat close", () => {

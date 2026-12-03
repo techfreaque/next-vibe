@@ -82,6 +82,7 @@ import {
 import { closeSockets, terminateStragglers } from "./ws-drain-sweep";
 import {
   diagnoseWsClose,
+  recordWsBrowserHeartbeatWrite,
   recordWsPingWrite,
   shouldCloseIdleWs,
   WS_HEARTBEAT_TIMEOUT_CODE,
@@ -230,7 +231,8 @@ function describeUpgradeHeaders(headers: Headers): {
   const connection = headers.get("connection");
   const upgrade = headers.get("upgrade");
   return {
-    connectionHasUpgrade: connection?.toLowerCase().includes("upgrade") ?? false,
+    connectionHasUpgrade:
+      connection?.toLowerCase().includes("upgrade") ?? false,
     upgradeHeader: upgrade ? upgrade.toLowerCase().slice(0, 24) : null,
     hasWebSocketKey: headers.has("sec-websocket-key"),
     webSocketVersion: headers.get("sec-websocket-version")?.slice(0, 8) ?? null,
@@ -915,7 +917,11 @@ export function startWebSocketServer(
         ws.data.lastInboundFrame = "pong";
         ws.data.pongCount++;
         if (ws.data.browserHeartbeat) {
-          ws.send(WS_BROWSER_HEARTBEAT_FRAME);
+          recordWsBrowserHeartbeatWrite(
+            ws.data,
+            ws.send(WS_BROWSER_HEARTBEAT_FRAME),
+            ws.data.lastInboundAt,
+          );
         }
       },
       ping(ws): void {
@@ -957,7 +963,11 @@ export function startWebSocketServer(
         // Acknowledge support before the first protocol ping so the browser
         // can detect a tunnel that never carries any pong back to this hub.
         if (ws.data.browserHeartbeat) {
-          ws.send(WS_BROWSER_HEARTBEAT_FRAME);
+          recordWsBrowserHeartbeatWrite(
+            ws.data,
+            ws.send(WS_BROWSER_HEARTBEAT_FRAME),
+            Date.now(),
+          );
         }
         const initialChannels = [...ws.data.channels];
         // Clear first since subscribeToChannel() re-adds them

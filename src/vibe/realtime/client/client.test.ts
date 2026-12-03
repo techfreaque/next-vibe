@@ -383,7 +383,7 @@ it("reports quick reconnects and holds hidden drops until the tab is back", asyn
         lastFailedHandshakeContext: { timedOut: false },
         slowestFailedHandshake: {
           durationMs: expect.any(Number),
-          closeCode: 1006,
+          closeCode: 4003,
           timedOut: true,
         },
         recovered: true,

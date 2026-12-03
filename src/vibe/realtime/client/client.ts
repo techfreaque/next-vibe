@@ -179,6 +179,7 @@ let pendingHandshake: {
   startedAt: number;
   visibleAtStart: boolean;
   timedOut: boolean;
+  expire: () => void;
   resumedFromBackgroundPark: boolean;
   wakeVisibleMs: number;
   wakeVisibleSince: number | null;
@@ -356,8 +357,12 @@ function currentWakeVisibleMs(
 function updateDropVisibility(): void {
   if (pendingHandshake?.resumedFromBackgroundPark) {
     const now = Date.now();
-    pendingHandshake.wakeVisibleMs = currentWakeVisibleMs(pendingHandshake, now);
-    pendingHandshake.wakeVisibleSince = isTabVisible() && isOnline() ? now : null;
+    pendingHandshake.wakeVisibleMs = currentWakeVisibleMs(
+      pendingHandshake,
+      now,
+    );
+    pendingHandshake.wakeVisibleSince =
+      isTabVisible() && isOnline() ? now : null;
   }
   if (disconnectedAt !== null) {
     noticeableDownMs = currentNoticeableDownMs();
@@ -878,19 +883,6 @@ function connect(logger: EndpointLogger): void {
   let serverRestartNotice: { reason: string } | null = null;
   let lastBrowserHeartbeatAt: number | null = null;
   sharedWs = ws;
-  pendingHandshake = {
-    requestId,
-    startedAt: connectStartedAt,
-    visibleAtStart: handshakeVisibleAtStart,
-    timedOut: false,
-    resumedFromBackgroundPark,
-    wakeVisibleMs: 0,
-    wakeVisibleSince:
-      resumedFromBackgroundPark && handshakeVisibleAtStart && isOnline()
-        ? connectStartedAt
-        : null,
-  };
-  refreshHandshakeDeadline();
   if (pendingDrop !== null) {
     dropReconnectCount++;
   }
@@ -1159,9 +1151,35 @@ function connect(logger: EndpointLogger): void {
     // A broken tunnel can withhold the native close event too. Reuse outage
     // handling immediately so the replacement resubscribes from its cursor.
     const code = WS_BROWSER_HEARTBEAT_STALE_CODE;
-    handleClose({ code, reason: BROWSER_HEARTBEAT_STALE_REASON, wasClean: false });
+    handleClose({
+      code,
+      reason: BROWSER_HEARTBEAT_STALE_REASON,
+      wasClean: false,
+    });
     ws.close(code, BROWSER_HEARTBEAT_STALE_REASON);
   };
+
+  pendingHandshake = {
+    requestId,
+    startedAt: connectStartedAt,
+    visibleAtStart: handshakeVisibleAtStart,
+    timedOut: false,
+    expire: (): void => {
+      // The browser can defer the native close event while its transport is
+      // suspended. Release this attempt now so a fresh upgrade can start.
+      const code = 4003;
+      const reason = "reconnect-handshake-timeout";
+      handleClose({ code, reason, wasClean: false });
+      ws.close(code, reason);
+    },
+    resumedFromBackgroundPark,
+    wakeVisibleMs: 0,
+    wakeVisibleSince:
+      resumedFromBackgroundPark && handshakeVisibleAtStart && isOnline()
+        ? connectStartedAt
+        : null,
+  };
+  refreshHandshakeDeadline();
 
   ws.addEventListener("open", () => {
     if (sharedWs === ws) {
@@ -1222,7 +1240,7 @@ function refreshHandshakeDeadline(): void {
         isOnline()
       ) {
         handshake.timedOut = true;
-        ws.close(4003, "reconnect-handshake-timeout");
+        handshake.expire();
       }
     },
     Math.max(0, remaining),

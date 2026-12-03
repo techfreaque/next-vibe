@@ -356,6 +356,8 @@ export interface WsConnectionData {
   restartFrame?: boolean;
   /** Browser understands the opted-in text heartbeat. */
   browserHeartbeat?: boolean;
+  lastBrowserHeartbeatWriteAt?: number;
+  lastBrowserHeartbeatWrite?: "sent" | "queued" | "dropped";
   /** User-Agent of the upgrade request (deploy-drain diagnostics only). */
   userAgent?: string;
   /**

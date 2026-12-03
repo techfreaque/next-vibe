@@ -316,11 +316,13 @@ it("parks a quiet hidden socket, keeps an active one, and survives a wrapped Web
       code: 4003,
       reason: "reconnect-handshake-timeout",
     });
-    backgroundHandshake?.drop(1006, "");
+    // A suspended transport may deliver no close until after recovery.
     jest.advanceTimersByTime(2_000);
     const foregroundRetry = WrappedSocket.sockets.at(-1);
     expect(foregroundRetry).not.toBe(backgroundHandshake);
     foregroundRetry?.open();
+    backgroundHandshake?.drop(1006, "");
+    expect(WrappedSocket.sockets.at(-1)).toBe(foregroundRetry);
     expect(foregroundRetry?.sent).toContain(
       JSON.stringify({
         type: "subscribe",
