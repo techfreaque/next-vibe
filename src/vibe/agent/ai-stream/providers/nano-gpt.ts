@@ -37,6 +37,13 @@ import {
 
 const NANO_GPT_BASE_URL = "https://api.nano-gpt.com/api/v1";
 
+const nanoGptModelUnavailableSchema = z.object({
+  error: z.object({
+    type: z.literal("service_unavailable"),
+    code: z.literal("model_temporarily_unavailable"),
+  }),
+});
+
 const nanoGptRequestSchema = z.object({
   model: z.string(),
   messages: z.array(
@@ -221,6 +228,33 @@ export function createNanoGPT(
         response.headers,
         await response.text(),
       );
+      const requestEvidence = await describeRequestShape(init?.body);
+      const modelUnavailable =
+        response.status === 503 &&
+        !upstreamError.isHtmlPage &&
+        (await safeParseJSON({
+          text: upstreamError.body,
+          schema: nanoGptModelUnavailableSchema,
+        })).success;
+      if (modelUnavailable) {
+        // The supplier can reject several SDK attempts for the same model.
+        // Keep the request and retry evidence outside the outage fingerprint.
+        logger.error("[NanoGPT] API Error", {
+          status: response.status,
+          upstreamResponseKind: "api",
+          upstreamErrorCode: "model_temporarily_unavailable",
+          model: requestEvidence.model,
+          providerStepEvidence: {
+            providerRequestId: response.headers.get("x-request-id"),
+            cfRay: upstreamError.cfRay,
+            retryAfter: response.headers.get("retry-after"),
+            retryAfterMs: response.headers.get("retry-after-ms"),
+            requestShape: requestEvidence.requestShape,
+            imageTransportCounts: requestEvidence.imageTransportCounts,
+          },
+        });
+        return upstreamErrorResponse(response, upstreamError);
+      }
       logger.error("[NanoGPT] API Error", {
         status: response.status,
         statusText: response.statusText,
@@ -240,7 +274,7 @@ export function createNanoGPT(
             : undefined,
         // Some upstreams report unsupported images for multipart requests.
         // Record the actual wire shape and separate media from text arrays.
-        ...(await describeRequestShape(init?.body)),
+        ...requestEvidence,
       });
       return upstreamErrorResponse(response, upstreamError);
     }
