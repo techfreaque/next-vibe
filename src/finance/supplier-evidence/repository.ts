@@ -46,10 +46,7 @@ import {
 } from "@/finance/bank/followup/bill-provenance";
 import { outreachDeals } from "@/leads/outreach/db";
 import { creatorDealBillDate } from "@/leads/outreach/deal/bill-date";
-import {
-  paymentAccountingEvidence,
-  paymentAccountingOffers,
-} from "@/payment/accounting/db";
+import { paymentAccountingEvidence } from "@/payment/accounting/db";
 import { calculateBillLine } from "@/payment/bill/create/amounts";
 import { billDueDateFromTerms } from "@/payment/bill/create/dates";
 import { paymentBillLines, paymentBills } from "@/payment/db";
@@ -74,6 +71,7 @@ import {
 } from "./monthly";
 import { getMonthlyProviderReview } from "./monthly-review";
 import { getSupplierPrepaidBalances } from "./prepaid-balances";
+import { processorFeeOwners } from "./processor-fee-ownership";
 import {
   evidenceAmounts,
   evidenceCurrencies,
@@ -453,7 +451,7 @@ export class SupplierEvidenceRepository {
         ? null
         : operation === "sponsorship"
           ? await SupplierEvidenceRepository.sponsorship(tx, sourceId)
-          : await SupplierEvidenceRepository.processorFee(
+          : await SupplierEvidenceRepository.getVerifiedProcessorFee(
               tx,
               companyId,
               sourceId,
@@ -1113,7 +1111,7 @@ export class SupplierEvidenceRepository {
       : null;
   }
 
-  private static async processorFee(
+  static async getVerifiedProcessorFee(
     tx: LedgerTransaction,
     companyId: string,
     evidenceId: string | null,
@@ -1127,38 +1125,34 @@ export class SupplierEvidenceRepository {
     if (!evidenceId) {
       return null;
     }
-    const [fee] = await tx
-      .select()
+    const [row] = await tx
+      .select({
+        fee: paymentAccountingEvidence,
+        owner: sql<string | null>`(
+          select case when count(*) = 1 then min(owner.company_id::text) end
+          from (${processorFeeOwners()}) owner
+        )`,
+      })
       .from(paymentAccountingEvidence)
       .where(
         and(
           eq(paymentAccountingEvidence.id, evidenceId),
-          eq(paymentAccountingEvidence.provider, PaymentProvider.STRIPE),
+          inArray(paymentAccountingEvidence.provider, [
+            PaymentProvider.STRIPE,
+            PaymentProvider.WHOP,
+          ]),
           eq(paymentAccountingEvidence.sourceKind, "fee"),
         ),
       )
       .for("share");
+    const fee = row?.fee;
     if (
       !fee ||
+      row?.owner !== companyId ||
       !fee.feeMinor ||
       !Number.isSafeInteger(fee.feeMinor) ||
       fee.feeMinor <= 0
     ) {
-      return null;
-    }
-    const [owner, ambiguous] = await tx
-      .selectDistinct({ companyId: paymentAccountingOffers.companyId })
-      .from(paymentAccountingOffers)
-      .where(
-        and(
-          eq(paymentAccountingOffers.provider, fee.provider),
-          eq(paymentAccountingOffers.merchantId, fee.merchantId),
-          eq(paymentAccountingOffers.currency, fee.currency),
-          eq(paymentAccountingOffers.active, true),
-        ),
-      )
-      .limit(2);
-    if (!owner || ambiguous || owner.companyId !== companyId) {
       return null;
     }
     return {

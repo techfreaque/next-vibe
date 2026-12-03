@@ -22,6 +22,7 @@ export const mailboxBindingSchema = z.object({
     .transform((address) => address.toLowerCase())
     .optional(),
   providerSubjectPrefix: z.string().trim().min(4).max(100).optional(),
+  costDocument: z.enum(["prepaidFunding", "supplierExpense"]).optional(),
   allowAiReview: z.boolean().optional(),
 });
 
@@ -46,7 +47,7 @@ export const {
     schema: z.string().max(30000).optional(),
     example: "[]",
     comment:
-      "JSON array of explicit mail recipient, sender, company, supplier and debit account bindings. For autoDraft, use a trusted Bills folder and set recipient, providerSender and providerSubjectPrefix.",
+      "JSON array of explicit mail recipient, sender, company, supplier and debit account bindings. For autoDraft, use a trusted Bills folder and set recipient, providerSender and providerSubjectPrefix. The supplier cost job also requires costDocument to distinguish prepaid funding from supplier expenses.",
     commented: true,
   },
   THEA_MAIL_BILLS_UNATTENDED_APPLY: {

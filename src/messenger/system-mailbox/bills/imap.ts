@@ -71,6 +71,7 @@ function search(
   imap: Imap,
   sender: string,
   skipProcessed: boolean,
+  receivedRange?: { since: Date; before: Date },
 ): Promise<number[] | null> {
   const criteria = skipProcessed
     ? [
@@ -78,6 +79,12 @@ function search(
         ["UNKEYWORD", processedFlag],
       ]
     : [["FROM", sender]];
+  if (receivedRange) {
+    criteria.push(
+      ["SINCE", receivedRange.since.toUTCString()],
+      ["BEFORE", receivedRange.before.toUTCString()],
+    );
+  }
   return new Promise((resolve) => {
     imap.search(criteria, (error, uids) => resolve(error ? null : uids));
   });
@@ -133,6 +140,7 @@ export async function openBillMailbox(
     namespace: string,
     uidValidity: string,
   ) => Promise<ReadonlySet<number>>,
+  receivedRange?: { since: Date; before: Date },
 ): Promise<BillMailbox | null> {
   const imap = await connect(config);
   if (!imap) {
@@ -151,7 +159,7 @@ export async function openBillMailbox(
   const supportsFlag = box.newKeywords || box.permFlags.includes(processedFlag);
   const matches = await Promise.all(
     [...new Set(senders)].map((sender) =>
-      search(imap, sender, supportsFlag && !includeProcessed),
+      search(imap, sender, supportsFlag && !includeProcessed, receivedRange),
     ),
   );
   if (matches.some((set) => set === null)) {

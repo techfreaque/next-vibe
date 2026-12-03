@@ -81,6 +81,11 @@ export class BillMailboxRepository {
     locale: CountryLanguage,
     logger: EndpointLogger,
     scheduled = false,
+    costs?: {
+      companyId: string;
+      supplierVendorIds: ReadonlySet<string>;
+      receivedRange?: { since: Date; before: Date };
+    },
   ): Promise<ResponseType<typeof syncDefinition.POST.types.ResponseOutput>> {
     const { t } = scopedTranslation.scopedT(locale);
     const actor = billMailboxEnv.THEA_MAIL_BILLS_ACTOR;
@@ -102,15 +107,23 @@ export class BillMailboxRepository {
         errorType: ErrorResponseTypes.VALIDATION_ERROR,
       });
     }
+    const configuredBindings = readMailboxBindings();
     return BillMailboxRepository.runConfigured(
       {
-        requestedPreview: dryRun,
+        requestedPreview: dryRun || Boolean(costs?.receivedRange),
         scheduled,
         allowScheduledDrafts:
           billMailboxEnv.THEA_MAIL_BILLS_UNATTENDED_APPLY === "true",
         configuredActorId: actor,
         actorId: userId,
-        bindings: readMailboxBindings(),
+        bindings: costs
+          ? configuredBindings.filter(
+              (binding) =>
+                binding.companyId === costs.companyId &&
+                costs.supplierVendorIds.has(binding.vendorId) &&
+                binding.costDocument !== undefined,
+            )
+          : configuredBindings,
         open: (bindings, readOnly, excludeUids): Promise<BillMailbox | null> =>
           openBillMailbox(
             config.imap,
@@ -118,8 +131,9 @@ export class BillMailboxRepository {
             bindings.map(({ sender }) => sender),
             limit,
             readOnly,
-            false,
-            excludeUids,
+            Boolean(costs?.receivedRange),
+            costs?.receivedRange ? undefined : excludeUids,
+            costs?.receivedRange,
           ),
       },
       locale,
@@ -218,6 +232,12 @@ export class BillMailboxRepository {
           const prepaid =
             account.type === AccountType.ASSET &&
             account.subtype === AccountSubtype.PREPAID;
+          if (binding.costDocument) {
+            return binding.costDocument === "prepaidFunding"
+              ? prepaid
+              : account.type === AccountType.EXPENSE &&
+                  binding.providerSender !== "receipts@openrouter.ai";
+          }
           const fundingReceipt =
             input.scheduled &&
             binding.providerSender === "receipts@openrouter.ai";
@@ -361,6 +381,9 @@ export class BillMailboxRepository {
         binding.autoDraft === true &&
         Boolean(binding.recipient) &&
         providerCandidates.length === 1;
+      const prepaidRequired =
+        binding.costDocument === "prepaidFunding" ||
+        (ownerRequired && provider.sender === "receipts@openrouter.ai");
       const extraction = extractSupplierDocument(
         mail.texts,
         binding.nativeCurrency,
@@ -404,6 +427,7 @@ export class BillMailboxRepository {
           userId,
           locale,
           logger,
+          prepaidRequired,
         );
         if (preview === "skipped") {
           result.skipped++;
@@ -554,7 +578,7 @@ export class BillMailboxRepository {
           userId,
           locale,
           logger,
-          ownerRequired && provider.sender === "receipts@openrouter.ai",
+          prepaidRequired,
         );
         if (!response.success) {
           await tx
@@ -602,6 +626,7 @@ export class BillMailboxRepository {
     userId: string,
     locale: CountryLanguage,
     logger: EndpointLogger,
+    prepaidRequired: boolean,
   ): Promise<"skipped" | "review" | "existing" | "draft"> {
     return db.transaction(async (tx) => {
       const company = await lockLedgerCompany(tx, binding.companyId);
@@ -662,6 +687,7 @@ export class BillMailboxRepository {
         locale,
         logger,
         true,
+        prepaidRequired,
       );
       if (!result.success) {
         return "review";

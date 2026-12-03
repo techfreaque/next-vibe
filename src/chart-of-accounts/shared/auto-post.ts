@@ -18,7 +18,7 @@ import {
   type LineTypeDB,
 } from "../enum";
 import { convertToFunctional, lookupExchangeRate } from "../exchange-rates/ecb";
-import { validateJournalLines } from "./journal-validation";
+import { journalAmountUnits, validateJournalLines } from "./journal-validation";
 import {
   findOpenPeriod,
   type LedgerTransaction,
@@ -77,6 +77,17 @@ export async function postJournalEntry(
   const hasForeignLine = lines.some(
     (l) => l.currency.toUpperCase() !== functionalCurrency,
   );
+  const nativeCurrency = lines[0]?.currency.toUpperCase();
+  const translateTogether =
+    hasForeignLine &&
+    lines.every(
+      (line) =>
+        line.currency.toUpperCase() === nativeCurrency &&
+        line.functionalAmount === undefined &&
+        line.exchangeRate === undefined,
+    );
+  const nativeTotals = new Map<AutoPostLine["type"], bigint>();
+  let sharedRate: number | undefined;
 
   const translatedLines: Array<
     AutoPostLine & {
@@ -110,6 +121,7 @@ export async function postJournalEntry(
     } else {
       const rate =
         line.exchangeRate ??
+        sharedRate ??
         (await lookupExchangeRate(tx, lineCurrency, functionalCurrency, date))
           ?.rate;
       if (!rate || !Number.isFinite(rate) || rate <= 0) {
@@ -122,10 +134,33 @@ export async function postJournalEntry(
         });
         return null;
       }
+      let translatedAmount = convertToFunctional(line.amount, rate);
+      if (translateTogether) {
+        sharedRate = rate;
+        const units = journalAmountUnits(line.amount);
+        if (units === null) {
+          return null;
+        }
+        const previous = nativeTotals.get(line.type) ?? BigInt(0);
+        const total = previous + units;
+        nativeTotals.set(line.type, total);
+        const translatedTotal = convertToFunctional(
+          Number(total) / 10_000,
+          rate,
+        );
+        const translatedPrevious = convertToFunctional(
+          Number(previous) / 10_000,
+          rate,
+        );
+        translatedAmount =
+          (Math.round(translatedTotal * 10_000) -
+            Math.round(translatedPrevious * 10_000)) /
+          10_000;
+      }
       translatedLines.push({
         ...line,
         currency: lineCurrency,
-        resolvedFunctionalAmount: convertToFunctional(line.amount, rate),
+        resolvedFunctionalAmount: translatedAmount,
         resolvedFunctionalCurrency: functionalCurrency,
         resolvedExchangeRate: rate,
       });

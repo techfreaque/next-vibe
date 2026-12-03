@@ -1,0 +1,41 @@
+import type { translations as enTranslations } from "../en";
+
+export const translations: typeof enTranslations = {
+  title: "आपूर्तिकर्ता लागत का स्वचालित लेखांकन",
+  description: "दस्तावेज़ देखें और कर जाँच पूरी होने पर प्राप्त बिल खाते में दर्ज करें।",
+  company: "कंपनी",
+  preview: "केवल पूर्वावलोकन",
+  from: "आरंभ तारीख (YYYY-MM-DD)",
+  through: "अंतिम तारीख (YYYY-MM-DD)",
+  scanMailbox: "बिल का मेलबॉक्स देखें",
+  mailLimit: "संदेशों की सीमा",
+  reviewedBills: "जाँचे गए बिलों की मंज़ूरी",
+  result: "काम का सारांश",
+  providerBindings: "जुड़े आपूर्तिकर्ता",
+  monitoringReadings: "लेखांकन से बाहर निगरानी रीडिंग",
+  providerDocuments: "दर्ज आपूर्तिकर्ता दस्तावेज़",
+  prepaidFunding: "दर्ज प्रीपेड रिचार्ज",
+  processorFeeSources: "सत्यापित भुगतान शुल्क",
+  processorFeesWithoutBill: "दस्तावेज़ के बिना भुगतान शुल्क",
+  processorFeesWithAmbiguousOwner:
+    "भुगतान शुल्क जिनका किसी कंपनी से स्पष्ट मिलान नहीं है",
+  mailbox: "मेलबॉक्स",
+  scanned: "देखे गए संदेश",
+  newDrafts: "नए ड्राफ़्ट",
+  existing: "मौजूदा ड्राफ़्ट",
+  review: "जाँच के लिए दस्तावेज़",
+  skipped: "छोड़े गए संदेश",
+  limitReached: "संदेशों की सीमा पूरी हुई",
+  eligible: "दर्ज करने के लिए तैयार मंज़ूरियाँ",
+  posted: "खाते में दर्ज बिल",
+  replayed: "पहले से दर्ज",
+  blocked: "रुका हुआ",
+  disabled: "बंद",
+  errors: {
+    fields:
+      "कंपनी और सही तारीखें चुनें। पिछली अवधि के बिल दर्ज करने के लिए जाँचे गए बिलों की सूची दें और मेलबॉक्स की जाँच बंद करें।",
+    forbidden: "यह काम केवल कंपनी का मालिक चला सकता है।",
+    read: "आपूर्तिकर्ता लागत दर्ज करने का काम पूरा नहीं हो सका।",
+    conflict: "लेखा दस्तावेज़ किसी मौजूदा दस्तावेज़ से मेल नहीं खाता।",
+  },
+};
