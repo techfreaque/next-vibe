@@ -60,8 +60,17 @@ const veniceCostSchema = z.object({
   cost: z.object({ usd: z.number().nullish() }).nullish(),
 });
 
-const openUncensoredCostSchema = z.object({
-  ou: z.object({ cost_usd: z.number().nullish() }).nullish(),
+const openUncensoredReceiptSchema = z.object({
+  ou: z
+    .object({
+      cost_usd: z.number().nullish().catch(undefined),
+      provider: z
+        .string()
+        .regex(/^[a-z0-9_.-]{1,64}$/i)
+        .optional()
+        .catch(undefined),
+    })
+    .nullish(),
 });
 
 const uncensoredAiCostSchema = z.object({
@@ -144,8 +153,16 @@ export function readVeniceCostUsd(
 export function readOpenUncensoredCostUsd(
   body: Parameters<MetadataExtractor["extractMetadata"]>[0]["parsedBody"],
 ): number | null {
-  const parsed = openUncensoredCostSchema.safeParse(body);
-  return parsed.success ? positiveCost(parsed.data.ou?.cost_usd) : null;
+  return readOpenUncensoredReceipt(body).cost;
+}
+
+/** Retain the serving provider even when the response carries no charge. */
+export function readOpenUncensoredReceipt(
+  body: Parameters<MetadataExtractor["extractMetadata"]>[0]["parsedBody"],
+): { cost: number | null; host: string | undefined } {
+  const parsed = openUncensoredReceiptSchema.safeParse(body);
+  const receipt = parsed.success ? parsed.data.ou : undefined;
+  return { cost: positiveCost(receipt?.cost_usd), host: receipt?.provider };
 }
 
 /** USD an Uncensored.ai response or stream chunk reports, null when none. */

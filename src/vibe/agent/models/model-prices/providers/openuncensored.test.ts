@@ -13,6 +13,7 @@ import { ApiProvider } from "../../models";
 import {
   cheapestServingHost,
   fetchOpenUncensoredHostPrice,
+  fetchOpenUncensoredPricedHost,
   OpenUncensoredPriceFetcher,
 } from "./openuncensored";
 
@@ -147,6 +148,34 @@ describe("OpenUncensoredPriceFetcher", () => {
       expect(result.error).toContain("no online host");
     } finally {
       fetchMock.mockRestore();
+    }
+  });
+});
+
+describe("fetchOpenUncensoredPricedHost", () => {
+  it("reuses a verified quote across requests until it expires", async () => {
+    let catalogRequests = 0;
+    const fetchImpl = stubFetch(() => {
+      catalogRequests++;
+      return catalogRequests === 1
+        ? Response.json({ id: "glm-5.3-uncensored", providers: HOSTS })
+        : new Response(null, { status: 503 });
+    });
+    const now = spyOn(Date, "now").mockReturnValue(10_000);
+    try {
+      const first = await fetchOpenUncensoredPricedHost("glm-5.3-uncensored", fetchImpl);
+      expect(first).toMatchObject({ status: "found", rates: { name: "heabsy" } });
+      now.mockReturnValue(69_999);
+      expect(await fetchOpenUncensoredPricedHost("glm-5.3-uncensored", fetchImpl)).toEqual(first);
+      expect(catalogRequests).toBe(1);
+      now.mockReturnValue(70_000);
+      expect(await fetchOpenUncensoredPricedHost("glm-5.3-uncensored", fetchImpl)).toEqual({
+        status: "catalog-unavailable",
+        catalogFailure: { stage: "http", httpStatus: 503 },
+      });
+      expect(catalogRequests).toBe(2);
+    } finally {
+      now.mockRestore();
     }
   });
 });

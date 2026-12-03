@@ -13,7 +13,7 @@ import {
   type StreamTimeoutDetail,
 } from "../repository/core/constants";
 import { isJsonRecord } from "./openrouter/routing";
-import { readOpenUncensoredCostUsd } from "./shared/upstream-cost";
+import { readOpenUncensoredReceipt } from "./shared/upstream-cost";
 
 function identifier(value: string | null | undefined): string | null {
   return value && /^[a-z0-9_.:-]{1,128}$/i.test(value) ? value : null;
@@ -69,8 +69,12 @@ function requestInfo(
       streamUsageRequested: null,
     };
   }
-  const { messages, tools, routing, stream_options: streamOptions } =
-    request.data;
+  const {
+    messages,
+    tools,
+    routing,
+    stream_options: streamOptions,
+  } = request.data;
   const bytes = messages.reduce<number>((sum, message) => {
     if (!isJsonRecord(message) || !Array.isArray(message.content)) {
       return sum + Buffer.byteLength(JSON.stringify(message));
@@ -154,6 +158,7 @@ export interface OpenUncensoredAttempt {
   status: number | null;
   requestId: string | null;
   costUsd: number | null;
+  reportedHost?: string;
   attempt: number;
   usage: Record<string, JSONValue>;
   usageEstimated: boolean;
@@ -195,7 +200,8 @@ function finishAttempt(
 ): void {
   attempt.endedBy = endedBy;
   attempt.endedAt = Date.now();
-  const abort = endedBy === "body" ? undefined : readAttemptAbort(attempt.signal);
+  const abort =
+    endedBy === "body" ? undefined : readAttemptAbort(attempt.signal);
   attempt.abortReason = abort?.abortReason;
   attempt.timeout = abort?.timeout;
   attempt.readErrorName = readErrorName;
@@ -309,8 +315,9 @@ export class OpenUncensoredAttempts {
             mergeUsageFields(attempt.usage, usage);
           }
           if (isJsonRecord(ou)) {
-            attempt.costUsd =
-              readOpenUncensoredCostUsd(payload) ?? attempt.costUsd;
+            const receipt = readOpenUncensoredReceipt(payload);
+            attempt.costUsd = receipt.cost ?? attempt.costUsd;
+            attempt.reportedHost = receipt.host ?? attempt.reportedHost;
             if (typeof ou.request_id === "string") {
               attempt.requestId ??= identifier(ou.request_id);
             }

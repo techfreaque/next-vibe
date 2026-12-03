@@ -208,16 +208,36 @@ async function fetchModelCatalog(
   }
 }
 
+const ROUTING_QUOTE_FRESHNESS_MS = 60_000;
+
+interface PricedRoutingQuote {
+  status: "found";
+  rates: PricedHost;
+  upstreamModel: string | null;
+}
+
+type RoutingQuote =
+  | PricedRoutingQuote
+  | { status: "catalog-unavailable"; catalogFailure: CatalogFailure }
+  | { status: "model-unavailable" | "no-eligible-tariff" };
+
+// Scope the cache to the transport so replay and recording keep their own
+// catalogue evidence. A failed refresh never extends a quote's lifetime.
+const freshQuotes = new WeakMap<
+  typeof globalThis.fetch,
+  Map<string, { quote: PricedRoutingQuote; expiresAt: number }>
+>();
+
 /** Select one published host before making a request that needs an agreed tariff. */
 export async function fetchOpenUncensoredPricedHost(
   providerModel: string,
   fetchImpl: typeof globalThis.fetch,
   requestSignal?: AbortSignal,
-): Promise<
-  | { status: "found"; rates: PricedHost; upstreamModel: string | null }
-  | { status: "catalog-unavailable"; catalogFailure: CatalogFailure }
-  | { status: "model-unavailable" | "no-eligible-tariff" }
-> {
+): Promise<RoutingQuote> {
+  const cached = freshQuotes.get(fetchImpl)?.get(providerModel);
+  if (cached && Date.now() < cached.expiresAt && !requestSignal?.aborted) {
+    return cached.quote;
+  }
   const first = await fetchModelCatalog(
     providerModel,
     fetchImpl,
@@ -246,15 +266,24 @@ export async function fetchOpenUncensoredPricedHost(
       typeof host?.pricing?.cache_read_per_mtok === "number",
   );
   const rates = cheapestServingHost(hosts);
-  return rates === undefined
-    ? { status: "no-eligible-tariff" }
-    : {
-        status: "found",
-        rates,
-        upstreamModel:
-          hosts.find((host) => host.name === rates.name)?.upstream_model ??
-          null,
-      };
+  if (rates === undefined) {
+    return { status: "no-eligible-tariff" };
+  }
+  const quote: PricedRoutingQuote = {
+    status: "found",
+    rates,
+    upstreamModel:
+      hosts.find((host) => host.name === rates.name)?.upstream_model ?? null,
+  };
+  const transportQuotes =
+    freshQuotes.get(fetchImpl) ??
+    new Map<string, { quote: PricedRoutingQuote; expiresAt: number }>();
+  transportQuotes.set(providerModel, {
+    quote,
+    expiresAt: Date.now() + ROUTING_QUOTE_FRESHNESS_MS,
+  });
+  freshQuotes.set(fetchImpl, transportQuotes);
+  return quote;
 }
 
 /** Look up the host that already served the call, irrespective of current status. */

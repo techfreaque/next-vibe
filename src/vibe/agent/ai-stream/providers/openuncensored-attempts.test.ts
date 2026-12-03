@@ -62,6 +62,67 @@ function catalog(): Response {
 }
 
 describe("OpenUncensored attempt settlement", () => {
+  it("prices complete long-context usage at the provider named in the final event", async () => {
+    if (!BILLING_ROUTE) {
+      expect.unreachable("missing OpenUncensored GLM 5.3 route");
+    }
+    let catalogRequests = 0;
+    const model = createOpenUncensored(
+      logger,
+      fakeFetch((url) => {
+        if (url.endsWith("/chat/completions")) {
+          return sse("req_long_context", [
+            'data: {"choices":[{"index":0,"delta":{"content":"hi"},"finish_reason":"stop"}]}',
+            'data: {"choices":[],"usage":{"prompt_tokens":573355,"completion_tokens":195,"total_tokens":573550,"prompt_tokens_details":{"cached_tokens":572800}},"ou":{"provider":"uncensuredai","usage_estimated":false}}',
+            "data: [DONE]",
+          ]);
+        }
+        catalogRequests++;
+        if (catalogRequests === 1) {
+          return new Response(null, { status: 503 });
+        }
+        return Response.json({
+          id: BILLING_ROUTE.providerModel,
+          providers: [
+            {
+              name: "uncensuredai",
+              status: "online",
+              pricing: {
+                input_per_mtok: 0.39,
+                output_per_mtok: 1.32,
+                cache_read_per_mtok: 0.15,
+              },
+            },
+            {
+              name: "refuseless",
+              status: "online",
+              pricing: { input_per_mtok: 1, output_per_mtok: 2 },
+            },
+          ],
+        });
+      }),
+      undefined,
+      BILLING_ROUTE,
+    ).chat(BILLING_ROUTE.providerModel);
+    const result = streamText({ model, prompt: "Hi" });
+    expect(await result.text).toBe("hi");
+    const cost = ((555 * 0.39 + 572800 * 0.15 + 195 * 1.32) * 1.2) / 1_000_000;
+    expect(readStepUpstreamCost(await result.providerMetadata)).toMatchObject({
+      costUsd: expect.closeTo(cost, 12),
+      provider: "uncensuredai",
+    });
+    expect((await takeOpenUncensoredCharge(model, "v1"))?.upstreamCost).toMatchObject({
+      upstreamCostUsd: expect.closeTo(cost, 12),
+      fallbackCostUsd: 0,
+      providerRequests: [{
+        host: "uncensuredai",
+        billingBasis: "host-tariff",
+        tokens: { input: 573355, output: 195, cacheRead: 572800 },
+      }],
+    });
+    expect(catalogRequests).toBe(2);
+  });
+
   it("counts split UTF-8 output and preserves valid receipt fields beside malformed choices", async () => {
     const body =
       'data: {"choices":[null,{"delta":{"content":"café"}}]}\r\n\r\n' +

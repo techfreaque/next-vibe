@@ -61,7 +61,7 @@ import { OPENUNCENSORED_SETTLEMENT_MULTIPLIER } from "./openuncensored-pricing";
 import { logProviderRequest } from "./shared/debug-file-logger";
 import type { ClientPromptCache } from "./shared/prompt-cache";
 import { withBufferedToolCalls } from "./shared/tool-call-delta-buffer";
-import { readOpenUncensoredCostUsd } from "./shared/upstream-cost";
+import { readOpenUncensoredReceipt } from "./shared/upstream-cost";
 import {
   summarizeUpstreamError,
   upstreamErrorResponse,
@@ -77,20 +77,31 @@ const MODELS_REQUIRING_PRICED_HOST = new Set([
 ]);
 
 const costExtractor: MetadataExtractor = {
-  extractMetadata: ({ parsedBody }) =>
-    Promise.resolve({
+  extractMetadata: ({ parsedBody }) => {
+    const receipt = readOpenUncensoredReceipt(parsedBody);
+    return Promise.resolve({
       [ApiProvider.OPENUNCENSORED]: {
-        reportedCost: readOpenUncensoredCostUsd(parsedBody),
+        reportedCost: receipt.cost,
+        reportedHost: receipt.host ?? null,
       },
-    }),
+    });
+  },
   createStreamExtractor() {
     let cost: number | null = null;
+    let host: string | undefined;
     return {
       processChunk(chunk) {
-        cost = readOpenUncensoredCostUsd(chunk) ?? cost;
+        const receipt = readOpenUncensoredReceipt(chunk);
+        cost = receipt.cost ?? cost;
+        host = receipt.host ?? host;
       },
       buildMetadata() {
-        return { [ApiProvider.OPENUNCENSORED]: { reportedCost: cost } };
+        return {
+          [ApiProvider.OPENUNCENSORED]: {
+            reportedCost: cost,
+            reportedHost: host ?? null,
+          },
+        };
       },
     };
   },
@@ -326,7 +337,6 @@ function missingPriceEvidence(
 }
 
 class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
-  private streamHostQuote?: ReturnType<typeof fetchOpenUncensoredPricedHost>;
   private readonly hostPrices = new Map<
     string,
     ReturnType<OpenUncensoredChatModel["lookupHostPrice"]>
@@ -404,7 +414,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       attempt;
     const { routingQuote } = attempt;
     const model = headers.get("x-ou-model")?.trim() || this.modelId;
-    const host = readResponseHost(headers) ?? null;
+    const headerHost = readResponseHost(headers);
+    const host = servingHost(headerHost, attempt.reportedHost);
     const upstreamModel = headers.get("x-ou-upstream-model")?.trim() ?? "";
     const readErrorName = attempt.readErrorName ?? "";
     const rawInput = wireTokenCount(usage.prompt_tokens);
@@ -437,6 +448,8 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       operation,
       model,
       host,
+      responseHeaderHost: headerHost ?? null,
+      responseBodyHost: attempt.reportedHost ?? null,
       requestId,
       status,
       endedBy,
@@ -518,8 +531,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
       inputTokens - cachedInputTokens,
       cache.cacheWriteTokens,
     );
-    const quote = await this.streamHostQuote;
-    const quoted = quote?.status === "found" ? quote : undefined;
+    const quoted = routingQuote?.status === "found" ? routingQuote : undefined;
     const pinnedRates =
       quoted &&
       attempt.pinnedHost === quoted.rates.name &&
@@ -672,23 +684,6 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     return lookup;
   }
 
-  private getStreamHostQuote(
-    signal?: AbortSignal,
-  ): ReturnType<typeof fetchOpenUncensoredPricedHost> {
-    this.streamHostQuote ??= fetchOpenUncensoredPricedHost(
-      this.modelId,
-      this.fetchImpl,
-      signal,
-    ).then((quote) => {
-      if (quote.status !== "found") {
-        // Let the next step recover from a temporary catalog failure.
-        this.streamHostQuote = undefined;
-      }
-      return quote;
-    });
-    return this.streamHostQuote;
-  }
-
   private priceUsage(
     usage: ReturnType<typeof readBillableUsage>,
     rates: HostPriceLookup["rates"],
@@ -778,7 +773,12 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     this.attempts.beginCall();
     const result = await super.doGenerate(options);
     const headers = new Headers(result.response?.headers);
-    const host = headers.get("x-ou-provider")?.trim() || null;
+    const providerMetadata =
+      result.providerMetadata?.[ApiProvider.OPENUNCENSORED];
+    const host = servingHost(
+      readResponseHost(headers),
+      providerMetadata?.reportedHost,
+    );
     const model = headers.get("x-ou-model")?.trim() || this.modelId;
     const reportedCost =
       result.providerMetadata?.[ApiProvider.OPENUNCENSORED]?.reportedCost;
@@ -854,7 +854,11 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     const quote =
       this.listedRoute?.providerModel === this.modelId &&
       MODELS_REQUIRING_PRICED_HOST.has(this.modelId)
-        ? await this.getStreamHostQuote(options.abortSignal)
+        ? await fetchOpenUncensoredPricedHost(
+            this.modelId,
+            this.fetchImpl,
+            options.abortSignal,
+          )
         : undefined;
     this.attempts.beginCall(quote);
     const quoted = quote?.status === "found" ? quote : undefined;
@@ -877,7 +881,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
     );
     const headersAt = performance.now();
     const headers = new Headers(result.response?.headers);
-    const host = headers.get("x-ou-provider")?.trim() || null;
+    const host = readResponseHost(headers) ?? null;
     const model = headers.get("x-ou-model")?.trim() || this.modelId;
     const upstreamModel = headers.get("x-ou-upstream-model")?.trim();
     const agreedRates =
@@ -890,8 +894,10 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
             upstreamModel === this.modelId)))
         ? quoted.rates
         : undefined;
+    // A generic header may be resolved by the final OU event. Defer that
+    // lookup until its serving provider is known.
     const hostPrice =
-      !agreedRates && host
+      !agreedRates && host && host.toLowerCase() !== "openuncensored"
         ? this.getHostPrice(model, host, upstreamModel)
         : undefined;
     const { logger } = this;
@@ -942,12 +948,25 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               return;
             }
 
-            const reportedCost =
-              part.providerMetadata?.[ApiProvider.OPENUNCENSORED]?.reportedCost;
+            const providerMetadata =
+              part.providerMetadata?.[ApiProvider.OPENUNCENSORED];
+            const reportedCost = providerMetadata?.reportedCost;
+            const resolvedHost = servingHost(
+              host,
+              providerMetadata?.reportedHost,
+            );
+            const pinnedRates =
+              resolvedHost === host ||
+              resolvedHost?.toLowerCase() === agreedRates?.name.toLowerCase()
+                ? agreedRates
+                : undefined;
             // The SDK retains the last usage payload. The wire observer
             // merges fragments, but only one attempt is safe to match here.
             const attempt = attempts.singleStreamAttempt();
-            const streamUsage = mergeSingleAttemptStreamUsage(part.usage, attempt);
+            const streamUsage = mergeSingleAttemptStreamUsage(
+              part.usage,
+              attempt,
+            );
             const tokens = readBillableUsage(
               streamUsage,
               outputChars,
@@ -994,14 +1013,18 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                           inputTokens:
                             wireTokenCount(attempt.usage.prompt_tokens) ?? null,
                           outputTokens:
-                            wireTokenCount(attempt.usage.completion_tokens) ?? null,
+                            wireTokenCount(attempt.usage.completion_tokens) ??
+                            null,
                         }
                       : null,
                   }
                 : null;
             const lookup =
-              typeof reportedCost === "number" ? undefined : await hostPrice;
-            const rates = agreedRates ?? lookup?.rates;
+              typeof reportedCost === "number" || pinnedRates || !resolvedHost
+                ? undefined
+                : await (hostPrice ??
+                    this.getHostPrice(model, resolvedHost, upstreamModel));
+            const rates = pinnedRates ?? lookup?.rates;
             const pricing =
               typeof reportedCost === "number"
                 ? { cost: reportedCost, estimatedCost: null }
@@ -1021,10 +1044,10 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               hostPriceStatus:
                 typeof reportedCost === "number"
                   ? "reported-cost"
-                  : agreedRates
+                  : pinnedRates
                     ? "found"
                     : (lookup?.status ?? "host-header-missing"),
-              catalogModel: agreedRates
+              catalogModel: pinnedRates
                 ? model
                 : (lookup?.catalogModel ?? null),
               responseModelLookup: lookup?.responseModelLookup ?? null,
@@ -1033,11 +1056,13 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
               ...(quote?.status === "catalog-unavailable"
                 ? { quoteCatalogFailure: { ...quote.catalogFailure } }
                 : {}),
-              hostAttribution: agreedRates
+              hostAttribution: pinnedRates
                 ? "agreed-route"
-                : hostPrice
+                : resolvedHost
                   ? "serving-host-catalog"
                   : "no-serving-host",
+              responseHeaderHost: host,
+              responseBodyHost: providerMetadata?.reportedHost ?? null,
               servingModelDiffersFromRequested: model !== this.modelId,
               ...(streamFailureEvidence ? { streamFailureEvidence } : {}),
               ...(pricing.cost === null
@@ -1051,7 +1076,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
             if (estimatedOutput || estimatedInput) {
               logger.warn("[OpenUncensored] Stream missing output usage", {
                 model,
-                host: agreedRates?.name ?? host,
+                host: rates?.name ?? resolvedHost,
                 inputTokens,
                 estimatedInput,
                 estimatedOutput,
@@ -1070,7 +1095,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
             if (pricing.cost !== null) {
               logger.info("[OpenUncensored] Stream cost", {
                 model,
-                host: agreedRates?.name ?? host,
+                host: rates?.name ?? resolvedHost,
                 inputTokenCost: rates?.input,
                 outputTokenCost: rates?.output,
                 cacheReadTokenCost: rates?.cacheRead ?? rates?.input,
@@ -1102,7 +1127,7 @@ class OpenUncensoredChatModel extends OpenAICompatibleChatLanguageModel {
                 ...part.providerMetadata,
                 [ApiProvider.OPENUNCENSORED]: {
                   ...part.providerMetadata?.[ApiProvider.OPENUNCENSORED],
-                  provider: agreedRates?.name ?? host,
+                  provider: rates?.name ?? resolvedHost,
                   model,
                   requestId,
                   usage,
@@ -1120,6 +1145,20 @@ function readResponseHost(headers: Headers): string | undefined {
   return boundedHost(headers.get("x-ou-provider")?.trim()) ?? undefined;
 }
 
+function servingHost(
+  header: string | null | undefined,
+  reported: JSONValue | undefined,
+): string | null {
+  if (header && header.toLowerCase() !== "openuncensored") {
+    return header;
+  }
+  return (
+    (typeof reported === "string" ? boundedHost(reported) : null) ??
+    header ??
+    null
+  );
+}
+
 function boundedHost(host: string | undefined): string | null {
   return host && /^[a-z0-9_.-]{1,64}$/i.test(host) ? host : null;
 }
@@ -1134,6 +1173,7 @@ export function createOpenUncensored(
   fetchImpl: typeof globalThis.fetch,
   clientCache?: ClientPromptCache,
   listedRoute?: ModelOptionBase,
+  catalogFetch = fetchImpl,
 ): {
   chat: (modelId: string) => OpenAICompatibleChatLanguageModel;
 } {
@@ -1234,7 +1274,7 @@ export function createOpenUncensored(
           }),
         },
         logger,
-        fetchImpl,
+        catalogFetch,
         attempts,
         listedRoute,
       );

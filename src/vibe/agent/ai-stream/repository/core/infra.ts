@@ -71,7 +71,9 @@ export class ProviderFactory {
     | { chat: (modelId: string) => LanguageModelV4 } {
     const rawFetchImpl = createFixtureFetch(toolExecutionContext, logger);
     const fetchImpl =
-      mode === "chat-stream" ? waitForProviderStream(rawFetchImpl) : rawFetchImpl;
+      mode === "chat-stream"
+        ? waitForProviderStream(rawFetchImpl)
+        : rawFetchImpl;
     switch (modelOption.apiProvider) {
       case ApiProvider.CLAUDE_CODE:
         return createClaudeCode(logger, undefined, toolExecutionContext);
@@ -97,6 +99,7 @@ export class ProviderFactory {
           fetchImpl,
           clientCache,
           modelOption,
+          rawFetchImpl,
         );
 
       case ApiProvider.REFUSELESS:
