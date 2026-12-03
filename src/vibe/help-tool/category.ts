@@ -10,9 +10,9 @@ import { SYSTEM_SETTINGS_ALIAS } from "../env/settings/constants";
 import { UserPermissionRole } from "../identity/roles/enum";
 import type { AdminStartView, AdminTask } from "./admin-task-types";
 import type { CategoryDefinition } from "./category-types";
-import type { adminTaskTranslations } from "./i18n/en/admin-tasks";
+import type { translations } from "./i18n/en";
 
-type AdminTaskKey = keyof typeof adminTaskTranslations.jobs;
+type AdminTaskKey = keyof typeof translations.taskHome.jobs;
 
 export const category: CategoryDefinition = {
   key: "devTools",

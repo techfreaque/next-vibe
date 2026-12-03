@@ -247,7 +247,7 @@ export function CoaPeriodCloseWidget({
                       ? "success"
                       : matchedPeriod.status === PeriodStatus.LOCKED
                         ? "danger"
-                        : "neutral"
+                        : "muted"
                   }
                 />
               }

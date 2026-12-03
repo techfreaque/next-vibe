@@ -137,7 +137,7 @@ export function CoaPeriodGetWidget({
       ? "success"
       : period.status === PeriodStatus.LOCKED
         ? "danger"
-        : "neutral";
+        : "muted";
 
   return (
     <WidgetShell layout="page">

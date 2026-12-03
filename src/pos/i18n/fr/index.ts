@@ -89,13 +89,7 @@ export const translations: typeof enTranslations = {
         kpiTillsTotal: "{{active}} actives sur {{total}}",
         kpiRefunds: "Remboursements du jour",
         kpiRefundsCount: "Remboursements : {{count}}",
-        kpiNet: "Ventes après remboursements",
         netUnavailable: "Indisponible",
-        kpiNetHint:
-          "Ventes finalisées moins les remboursements enregistrés ce jour-là.",
-        salesDayLabel: "Date de vente",
-        salesDay: "Ventes du {{date}} (UTC)",
-        viewDaySales: "Voir les ventes du jour",
         kpiNet: "Ventes après remboursements",
         kpiNetHint:
           "Ventes finalisées moins les remboursements enregistrés ce jour-là.",
@@ -1171,16 +1165,6 @@ export const translations: typeof enTranslations = {
         colStatus: "Statut",
         colTotal: "Total",
         count: "Ventes : {{count}}",
-        receiptNumber: "Numéro de ticket",
-        receiptNumberHint:
-          "Saisissez le numéro complet figurant sur le ticket de caisse.",
-        completedOnHint: "Date de clôture de la vente en UTC (AAAA-MM-JJ).",
-        completedAt: "Vente finalisée le (UTC)",
-        allDates: "Toutes les dates",
-        noMatch: "Aucune vente correspondante",
-        noMatchHint: "Vérifiez le numéro de ticket ou effacez les filtres.",
-        clearFilters: "Effacer les filtres",
-        pageTotal: "Total de la page {{amount}}",
         receiptNumber: "Numéro de ticket",
         receiptNumberHint:
           "Saisissez le numéro complet figurant sur le ticket de caisse.",

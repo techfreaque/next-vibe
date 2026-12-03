@@ -189,65 +189,62 @@ export function AccountingDashboardWidget(
     () => import("../period/list/definition"),
   );
   const handleNavBalanceSheet = (): void => {
-    void import("../reports/balance-sheet/definition").then((mod) => {
+    void import("../reports/balance-sheet/definition").then((mod) =>
       navigation.push(mod.default.GET, {
         data: selectedCompanyId
           ? {
               companyId: selectedCompanyId,
               ...(data?.currentPeriodEndDate
-                ? { asOfDate: data.currentPeriodEndDate }
+                ? { asOfDate: new Date(data.currentPeriodEndDate) }
                 : {}),
             }
           : undefined,
-      });
-    });
+      }),
+    );
   };
   const handleNavProfitLoss = (): void => {
-    void import("../reports/profit-loss/definition").then((mod) => {
+    void import("../reports/profit-loss/definition").then((mod) =>
       navigation.push(mod.default.GET, {
         data: selectedCompanyId
           ? {
               companyId: selectedCompanyId,
               ...(data?.currentPeriodStartDate && data?.currentPeriodEndDate
                 ? {
-                    from: data.currentPeriodStartDate,
-                    to: data.currentPeriodEndDate,
+                    from: new Date(data.currentPeriodStartDate),
+                    to: new Date(data.currentPeriodEndDate),
                   }
                 : {}),
             }
           : undefined,
-      });
-    });
+      }),
+    );
   };
   const handleNavProfitLossMtd = (): void => {
     const today = new Date();
     const monthStart = new Date(
       Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1),
-    )
-      .toISOString()
-      .slice(0, 10);
-    const todayDay = today.toISOString().slice(0, 10);
-    void import("../reports/profit-loss/definition").then((mod) => {
+    );
+    void import("../reports/profit-loss/definition").then((mod) =>
       navigation.push(mod.default.GET, {
         data: selectedCompanyId
-          ? { companyId: selectedCompanyId, from: monthStart, to: todayDay }
+          ? { companyId: selectedCompanyId, from: monthStart, to: today }
           : undefined,
-      });
-    });
+      }),
+    );
   };
   const handleNavTrialBalance = (): void => {
-    void import("../reports/trial-balance/definition").then((mod) => {
+    void import("../reports/trial-balance/definition").then((mod) =>
       navigation.push(mod.default.GET, {
         data: selectedCompanyId
           ? {
               companyId: selectedCompanyId,
               ...(data?.currentPeriodEndDate
-                ? { asOfDate: data.currentPeriodEndDate }
+                ? { asOfDate: new Date(data.currentPeriodEndDate) }
                 : {}),
             }
           : undefined,
-      });
-    });
+      }),
+    );
   };
   const handleNavPostingReview = handleNavGet(
     () => import("../reports/posting-review/definition"),
@@ -278,21 +275,21 @@ export function AccountingDashboardWidget(
     false,
   );
   const handleNavJournalExport = (): void => {
-    void import("../reports/journal-export/definition").then((mod) => {
+    void import("../reports/journal-export/definition").then((mod) =>
       navigation.push(mod.default.GET, {
         data: selectedCompanyId
           ? {
               companyId: selectedCompanyId,
               ...(data?.currentPeriodStartDate && data?.currentPeriodEndDate
                 ? {
-                    dateFrom: data.currentPeriodStartDate,
-                    dateTo: data.currentPeriodEndDate,
+                    dateFrom: new Date(data.currentPeriodStartDate),
+                    dateTo: new Date(data.currentPeriodEndDate),
                   }
                 : {}),
             }
           : undefined,
-      });
-    });
+      }),
+    );
   };
   const handleNavSetup = handleNavPost(() => import("../setup/definition"));
   const handleNavCreatePeriod = handleNavPost(

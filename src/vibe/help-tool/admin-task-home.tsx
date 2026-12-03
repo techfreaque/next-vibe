@@ -73,24 +73,23 @@ export function AdminTaskHome({
 
   return (
     <Div className="flex min-w-0 flex-col gap-4">
-      <Div
-        role="group"
-        aria-label={t("taskHome.startView")}
-        className="flex flex-wrap gap-2"
-      >
-        {adminStartViewSchema.options.map((option) => (
-          <Button
-            key={option}
-            type="button"
-            size="sm"
-            variant={view === option ? "default" : "outline"}
-            aria-pressed={view === option}
-            className="h-auto min-h-11 max-w-full whitespace-normal text-start"
-            onClick={() => onView(option)}
-          >
-            {t(`taskHome.${option}`)}
-          </Button>
-        ))}
+      <Div className="flex flex-col gap-2">
+        <H2 className="sr-only">{t("taskHome.startView")}</H2>
+        <Div className="flex flex-wrap gap-2">
+          {adminStartViewSchema.options.map((option) => (
+            <Button
+              key={option}
+              type="button"
+              size="sm"
+              variant={view === option ? "default" : "outline"}
+              aria-pressed={view === option}
+              className="h-auto min-h-11 max-w-full whitespace-normal text-start"
+              onClick={() => onView(option)}
+            >
+              {t(`taskHome.${option}`)}
+            </Button>
+          ))}
+        </Div>
       </Div>
       <Div className="flex min-w-0 flex-col gap-2">
         <H2 className="border-0 text-base font-semibold">

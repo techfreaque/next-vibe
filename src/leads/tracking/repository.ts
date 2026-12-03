@@ -54,6 +54,7 @@ import type {
   LeadEngagementRequestOutput,
   LeadEngagementResponseOutput,
 } from "./definition";
+import type { TrackingEngagementT } from "./i18n";
 import { resolveSafeRedirect, signRedirectUrl } from "./redirect-signature";
 
 interface AnonymousLeadResult {
@@ -711,6 +712,36 @@ export class LeadTrackingRepository {
         errorType: ErrorResponseTypes.INTERNAL_ERROR,
       });
     }
+  }
+
+  static async handleTrackingRequest(
+    data: LeadEngagementRequestOutput,
+    request: NextRequest | undefined,
+    platform: Platform,
+    locale: CountryLanguage,
+    user: JwtPayloadType,
+    logger: EndpointLogger,
+    t: TrackingEngagementT,
+  ): Promise<ResponseType<LeadEngagementResponseOutput>> {
+    // Refuse stale clients that still send automatic analytics.
+    if (
+      (data.engagementType === EngagementTypes.WEBSITE_VISIT ||
+        (data.engagementType === EngagementTypes.LEAD_ATTRIBUTION &&
+          data.metadata?.customData?.["experiment"] === "model-starter-v1")) &&
+      (user.isPublic || !user.roles.includes(UserPermissionRole.ADMIN))
+    ) {
+      return fail({
+        message: t("post.errors.forbidden.description"),
+        errorType: ErrorResponseTypes.FORBIDDEN,
+      });
+    }
+    return LeadTrackingRepository.handleEngagementWithRelationship(
+      data,
+      LeadTrackingRepository.extractClientInfo(request, platform),
+      locale,
+      user,
+      logger,
+    );
   }
 
   /**

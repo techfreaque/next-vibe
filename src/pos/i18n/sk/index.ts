@@ -86,13 +86,7 @@ export const translations: typeof enTranslations = {
         kpiTillsTotal: "Aktívne: {{active}} z {{total}}",
         kpiRefunds: "Vrátenia dnes",
         kpiRefundsCount: "Vrátenia: {{count}}",
-        kpiNet: "Tržby po vrátení platieb",
         netUnavailable: "Nedostupné",
-        kpiNetHint:
-          "Dokončené predaje po odpočítaní platieb vrátených v daný deň.",
-        salesDayLabel: "Dátum predaja",
-        salesDay: "Predaje za {{date}} (UTC)",
-        viewDaySales: "Zobraziť denné predaje",
         kpiNet: "Tržby po vrátení platieb",
         kpiNetHint:
           "Dokončené predaje po odpočítaní platieb vrátených v daný deň.",
@@ -1143,16 +1137,6 @@ export const translations: typeof enTranslations = {
         colStatus: "Stav",
         colTotal: "Spolu",
         count: "Predaje: {{count}}",
-        receiptNumber: "Číslo účtenky",
-        receiptNumberHint:
-          "Zadajte celé číslo uvedené na pokladničnej účtenke.",
-        completedOnHint: "Dátum dokončenia predaja v UTC (RRRR-MM-DD).",
-        completedAt: "Dokončené (UTC)",
-        allDates: "Všetky dátumy",
-        noMatch: "Nenašli sa žiadne predaje",
-        noMatchHint: "Skontrolujte číslo účtenky alebo zrušte filtre.",
-        clearFilters: "Zrušiť filtre",
-        pageTotal: "Súčet na stránke {{amount}}",
         receiptNumber: "Číslo účtenky",
         receiptNumberHint:
           "Zadajte celé číslo uvedené na pokladničnej účtenke.",

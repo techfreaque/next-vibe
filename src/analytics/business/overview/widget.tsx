@@ -147,7 +147,6 @@ export function BusinessOverviewWidget(): JSX.Element {
   const interactive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const navigate = useRelatedEntityNavigation();
-  const today = reportDay(new Date());
 
   const openTopCustomers = (): void =>
     navigate(
@@ -205,14 +204,15 @@ export function BusinessOverviewWidget(): JSX.Element {
                 size="sm"
                 variant="outline"
                 disabled={isFetching}
-                onClick={() =>
+                onClick={(): void => {
+                  const today = reportDay(new Date());
                   onWindowChange({
                     range: AnalyticsRange.CUSTOM,
                     from: today,
                     to: today,
                     granularity: AnalyticsGranularity.DAY,
-                  })
-                }
+                  });
+                }}
               >
                 {t("get.widget.today")}
               </Button>

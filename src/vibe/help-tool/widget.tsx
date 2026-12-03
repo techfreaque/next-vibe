@@ -3413,10 +3413,10 @@ export function HelpToolsWidget(): JSX.Element {
                     hasCompany={!!activeCompany}
                     onView={selectStartView}
                     onTask={openTask}
-                    onBrowse={() => browseDirectory()}
+                    onBrowse={(): void => browseDirectory()}
                     onCreateCompany={
                       createCompanyAction
-                        ? () => openTool(createCompanyAction.alias)
+                        ? (): void => openTool(createCompanyAction.alias)
                         : undefined
                     }
                   />

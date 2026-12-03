@@ -6,7 +6,7 @@ import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { H2, P } from "next-vibe/ui/components/typography";
-import { type JSX, type ReactNode, useMemo } from "react";
+import { type JSX, type ReactNode, useMemo, useState } from "react";
 
 import businessOverview from "@/analytics/business/overview/definition";
 import { reportDay } from "@/finance/report-period";
@@ -194,7 +194,7 @@ export function AdminBusinessToday({
   t,
   onOpen,
 }: TodayProps): JSX.Element {
-  const day = reportDay(new Date());
+  const [day] = useState(() => reportDay(new Date()));
   const userId = user.isPublic ? user.leadId : user.id;
   const options = useMemo(
     () => ({

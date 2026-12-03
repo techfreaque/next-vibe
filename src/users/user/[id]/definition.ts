@@ -28,6 +28,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { PayerFilter } from "../../list/enum";
 import {
   USER_DELETE_ALIAS,
   USER_UPDATE_ALIAS,
@@ -537,37 +538,40 @@ const { PUT } = createEndpoint({
         const listDefinition = await import("../../list/definition");
 
         // Optimistically update user in list
-        apiClient.updateEndpointData(
-          listDefinition.default.GET,
-          data.logger,
-          (oldData) => {
-            if (!oldData?.success) {
-              return oldData;
-            }
-            return {
-              success: true,
-              data: {
-                ...oldData.data,
-                users: oldData.data.users.map((u) =>
-                  u.id === data.pathParams.id
-                    ? {
-                        ...u,
-                        email: data.responseData.email ?? u.email,
-                        privateName:
-                          data.responseData.privateName ?? u.privateName,
-                        publicName:
-                          data.responseData.publicName ?? u.publicName,
-                        isActive: data.responseData.isActive ?? u.isActive,
-                        emailVerified:
-                          data.responseData.emailVerified ?? u.emailVerified,
-                        isBanned: data.responseData.isBanned ?? u.isBanned,
-                      }
-                    : u,
-                ),
-              },
-            };
-          },
-        );
+        for (const payer of [undefined, ...Object.values(PayerFilter)]) {
+          apiClient.updateEndpointData(
+            listDefinition.default.GET,
+            data.logger,
+            (oldData) => {
+              if (!oldData?.success) {
+                return oldData;
+              }
+              return {
+                success: true,
+                data: {
+                  ...oldData.data,
+                  users: oldData.data.users.map((u) =>
+                    u.id === data.pathParams.id
+                      ? {
+                          ...u,
+                          email: data.responseData.email ?? u.email,
+                          privateName:
+                            data.responseData.privateName ?? u.privateName,
+                          publicName:
+                            data.responseData.publicName ?? u.publicName,
+                          isActive: data.responseData.isActive ?? u.isActive,
+                          emailVerified:
+                            data.responseData.emailVerified ?? u.emailVerified,
+                          isBanned: data.responseData.isBanned ?? u.isBanned,
+                        }
+                      : u,
+                  ),
+                },
+              };
+            },
+            { requestData: { payer } },
+          );
+        }
         await apiClient.refetchEndpoint(GET, data.logger, {
           urlPathParams: { id: data.pathParams.id },
         });
@@ -836,28 +840,31 @@ const { DELETE } = createEndpoint({
         const listDefinition = await import("../../list/definition");
 
         // Optimistically remove deleted user from list
-        apiClient.updateEndpointData(
-          listDefinition.default.GET,
-          data.logger,
-          (oldData) => {
-            if (!oldData?.success) {
-              return oldData;
-            }
-            return {
-              success: true,
-              data: {
-                ...oldData.data,
-                users: oldData.data.users.filter(
-                  (u) => u.id !== data.pathParams.id,
-                ),
-                summary: {
-                  ...oldData.data.summary,
-                  totalCount: Math.max(0, oldData.data.summary.totalCount - 1),
+        for (const payer of [undefined, ...Object.values(PayerFilter)]) {
+          apiClient.updateEndpointData(
+            listDefinition.default.GET,
+            data.logger,
+            (oldData) => {
+              if (!oldData?.success || !oldData.data.users.some((u) => u.id === data.pathParams.id)) {
+                return oldData;
+              }
+              return {
+                success: true,
+                data: {
+                  ...oldData.data,
+                  users: oldData.data.users.filter(
+                    (u) => u.id !== data.pathParams.id,
+                  ),
+                  summary: {
+                    ...oldData.data.summary,
+                    totalCount: Math.max(0, oldData.data.summary.totalCount - 1),
+                  },
                 },
-              },
-            };
-          },
-        );
+              };
+            },
+            { requestData: { payer } },
+          );
+        }
       },
     },
   },

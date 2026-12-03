@@ -213,10 +213,12 @@ export function CoaJournalListWidget(
   const selectedStatus = form.watch("status") ?? "";
   const selectedSource = form.watch("sourceType") ?? "";
   const appliedSearch = form.watch("search") ?? "";
+  const [lastAppliedSearch, setLastAppliedSearch] = useState(appliedSearch);
   const [searchDraft, setSearchDraft] = useState(appliedSearch);
-  useEffect(() => {
+  if (lastAppliedSearch !== appliedSearch) {
+    setLastAppliedSearch(appliedSearch);
     setSearchDraft(appliedSearch);
-  }, [appliedSearch]);
+  }
   const applyStatus = (nextStatus?: string): void => {
     form.setValue("status", nextStatus, { shouldDirty: true });
     form.setValue("page", 1, { shouldDirty: true });

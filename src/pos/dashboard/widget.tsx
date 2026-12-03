@@ -76,7 +76,7 @@ export function PosDashboardWidget(
         data: { details: { terminalId: terminal.id, openingFloat: 0 } },
         replaceOnSuccess: {
           endpoint: registerDef.default.GET,
-          getUrlPathParams: (response) => ({ sessionId: response.result.id }),
+          getUrlPathParams: (result) => ({ sessionId: result.result.id }),
         },
       }),
     );

@@ -296,8 +296,7 @@ export function RevenueReportWidget({
 
   const kpis = value?.kpis;
   const win = value?.window;
-  const today = reportDay(new Date());
-  const granularity = form.watch("granularity");
+  const [reportOpenedOn] = useState(() => reportDay(new Date()));
   const collections = value?.collectionsTrend;
   const grossSeries = collections?.series.find(
     (series) => series.key === "grossRevenueUsd",
@@ -314,6 +313,7 @@ export function RevenueReportWidget({
   };
 
   const showToday = (): void => {
+    const today = reportDay(new Date());
     form.setValue("range", AnalyticsRange.CUSTOM, { shouldDirty: true });
     form.setValue("from", today, { shouldDirty: true });
     form.setValue("to", today, { shouldDirty: true });
@@ -501,7 +501,7 @@ export function RevenueReportWidget({
               <Span className="font-medium text-foreground">
                 {formatRevenueWindow(win.from, win.to, locale)}
               </Span>
-              {win.to >= today && <Span>{t("widget.todayInProgress")}</Span>}
+              {win.to >= reportOpenedOn && <Span>{t("widget.todayInProgress")}</Span>}
               {win.previousFrom && win.previousTo && (
                 <Span>
                   {t("analytics.chart.comparedTo", {
