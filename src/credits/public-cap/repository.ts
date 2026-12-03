@@ -714,6 +714,9 @@ export class PublicCapRepository {
             ? {
                 scope: outcome.scope,
                 remaining: roundCredits(outcome.left),
+                ...(outcome.event?.kind === "single-request"
+                  ? { requestedCredits: expectedCost }
+                  : {}),
                 resetsAt: PublicCapRepository.nextReset().toISOString(),
               }
             : undefined,

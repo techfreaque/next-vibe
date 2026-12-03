@@ -6,17 +6,20 @@
 
 import { describe, expect, it, mock } from "bun:test";
 import type { AgentEnvAvailability } from "next-vibe/agent/env-availability";
+import * as availabilityStoreModule from "next-vibe/agent/env-availability-store";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import type { AllowanceRefusal } from "next-vibe/core/route/response.schema";
+import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
 import { createEndpointLogger } from "next-vibe/logger/server";
-import { renderToStaticMarkup } from "react-dom/server";
-import * as widgetContextModule from "next-vibe/unified-ui/_shared/use-widget-context";
-import * as availabilityStoreModule from "next-vibe/agent/env-availability-store";
 import * as navigationModule from "next-vibe/ui/hooks/use-navigation";
-import * as creditOffersModule from "@/subscription/create/credit-offers";
+import * as widgetContextModule from "next-vibe/unified-ui/_shared/use-widget-context";
+import type { JSX } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
 import * as creditHooksModule from "@/credits/hooks";
-import * as subscriptionHooksModule from "@/subscription/hooks";
 import * as newsletterHooksModule from "@/newsletter/credit-bonus/hooks";
+import * as creditOffersModule from "@/subscription/create/credit-offers";
+import * as subscriptionHooksModule from "@/subscription/hooks";
 
 import type { AiStreamTranslationKey } from "../i18n";
 
@@ -26,6 +29,8 @@ const ALL: AgentEnvAvailability = {
   voice: true,
   braveSearch: true,
   kagiSearch: true,
+  mojeekSearch: true,
+  yepSearch: true,
   anySearch: true,
   uncensoredAI: true,
   freedomGPT: true,
@@ -48,11 +53,11 @@ const ALL: AgentEnvAvailability = {
 };
 
 const logger = createEndpointLogger(false, defaultLocale);
-const member = {
+const member: JwtPrivatePayloadType = {
   id: "fixture-user",
   leadId: "fixture-lead",
   roles: [],
-  isPublic: false as const,
+  isPublic: false,
 };
 
 const widgetContext = { ...widgetContextModule };
@@ -65,35 +70,41 @@ const newsletterHooks = { ...newsletterHooksModule };
 
 void mock.module("next-vibe/unified-ui/_shared/use-widget-context", () => ({
   ...widgetContext,
-  useWidgetUser: () => member,
-  useWidgetLogger: () => logger,
+  useWidgetUser: (): JwtPrivatePayloadType => member,
+  useWidgetLogger: (): typeof logger => logger,
 }));
 void mock.module("next-vibe/agent/env-availability-store", () => ({
   ...availabilityStore,
-  useProviderAvailability: () => ALL,
+  useProviderAvailability: (): AgentEnvAvailability => ALL,
 }));
 void mock.module("next-vibe/ui/hooks/use-navigation", () => ({
   ...navigation,
-  usePathname: () => "/en-GLOBAL/threads/private",
+  usePathname: (): string => "/en-GLOBAL/threads/private",
 }));
 void mock.module("@/subscription/create/credit-offers", () => ({
   ...creditOffers,
-  CreditOffers: () => <div data-testid="credit-offers" />,
+  CreditOffers: (): JSX.Element => <div data-testid="credit-offers" />,
 }));
 void mock.module("@/credits/hooks", () => ({
   ...creditHooks,
-  useFreeCreditsStatus: () => undefined,
-  useCreditsTotal: () => 37.02,
+  useFreeCreditsStatus: (): undefined => undefined,
+  useCreditsTotal: (): number => 37.02,
 }));
 void mock.module("@/subscription/hooks", () => ({
   ...subscriptionHooks,
-  useSubscription: () => ({ read: { data: undefined } }),
+  useSubscription: (): { read: { data: undefined } } => ({
+    read: { data: undefined },
+  }),
 }));
 void mock.module("@/newsletter/credit-bonus/hooks", () => ({
   ...newsletterHooks,
-  useNewsletterCreditBonus: () => ({
+  useNewsletterCreditBonus: (): {
+    data: undefined;
+    claim: () => Promise<{ kind: "done" }>;
+    isClaiming: boolean;
+  } => ({
     data: undefined,
-    claim: () => Promise.resolve({ kind: "done" }),
+    claim: (): Promise<{ kind: "done" }> => Promise.resolve({ kind: "done" }),
     isClaiming: false,
   }),
 }));
@@ -145,6 +156,20 @@ describe("OutOfCreditsCard per refusal reason", () => {
     expect(markup).toContain(t("outOfCredits.dailyLimit.whyPool"));
     expect(markup).toContain('data-testid="daily-limit-lighter"');
     expect(markup).toContain(t("outOfCredits.dailyLimit.pickLighter"));
+  });
+
+  it("explains why a guest's turn costs more than today's remaining allowance", async () => {
+    const t = await texts();
+    const markup = await render(
+      { scope: "pool", remaining: 0.17, requestedCredits: 6.5, resetsAt },
+      true,
+    );
+    expect(markup).toContain(t("outOfCredits.dailyLimit.requestTitle"));
+    expect(markup).toContain("6.5");
+    expect(markup).toContain("0.17");
+    expect(markup).toContain("/user/signup?callbackUrl=");
+    expect(markup).not.toContain(t("outOfCredits.dailyLimit.whyPool"));
+    expect(markup).toContain('data-testid="daily-limit-lighter"');
   });
 
   it("daily limit for a guest points to an account, not plan tiles", async () => {

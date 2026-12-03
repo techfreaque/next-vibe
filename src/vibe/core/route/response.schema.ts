@@ -357,7 +357,7 @@ export type ErrorResponseType<
  * Machine-readable side of a daily-allowance refusal (402), so a client can
  * explain it (reset time in the viewer's zone, what still fits) instead of
  * showing a generic "not enough credits".
- * - `pool`: the allowance shared by every free caller is used up.
+ * - `pool`: the allowance shared by every free caller cannot cover the request.
  * - `caller`: this caller's own daily share (device / network) is used up.
  * - `inFlight`: the caller's credits are held by a request still running.
  */
@@ -365,6 +365,8 @@ export const allowanceRefusalSchema = z.object({
   scope: z.enum(["pool", "caller", "inFlight"]),
   /** Credits still spendable under the allowance today (0 when none). */
   remaining: z.number(),
+  /** Estimated cost when some shared allowance remains but this turn exceeds it. */
+  requestedCredits: z.number().optional(),
   /** ISO time the allowance resets. */
   resetsAt: z.string(),
 });

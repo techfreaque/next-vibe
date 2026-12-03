@@ -119,7 +119,13 @@ describe("PublicCapRepository", () => {
       logger,
       defaultLocale,
     );
-    expect(res.success).toBe(false);
+    assert(!res.success);
+    expect(res.allowance).toEqual({
+      scope: "pool",
+      remaining: 1,
+      requestedCredits: 5,
+      resetsAt: expect.any(String),
+    });
     const ok = await PublicCapRepository.gate(
       {
         leadId: lead("c"),
@@ -320,7 +326,7 @@ describe("PublicCapRepository", () => {
     const ip = `198.51.100.${Math.floor(Math.random() * 250)}`;
     testIpHashes.push(PublicCapRepository.hashIp(ip));
     const results = await Promise.all(
-      Array.from({ length: 10 }, (_, i) =>
+      Array.from(Array.from({ length: 10 }).keys(), (i) =>
         PublicCapRepository.gate(
           {
             leadId: lead(`ip-par-${i}`),

@@ -70,12 +70,14 @@ it("keeps the allowance scope in both the response and the setup evidence", asyn
     message: t("route.errors.creditValidationFailed"),
     errorType: ErrorResponseTypes.PAYMENT_REQUIRED,
     allowance: {
-      scope: "inFlight",
+      scope: "pool",
       remaining: 0.1,
+      requestedCredits: 1,
       resetsAt: "2026-12-03T00:00:00.000Z",
     },
   });
   spyOn(CreditRepository, "gateFreeTierCap").mockResolvedValue(refusal);
+  const info = spyOn(params.logger, "info");
   const onCreditRefusal = mock<(evidence: SetupCreditRefusal) => void>();
   const result = await CreditValidatorHandler.validateCredits({
     ...params,
@@ -83,11 +85,18 @@ it("keeps the allowance scope in both the response and the setup evidence", asyn
   });
 
   expect(result).toEqual(refusal);
+  expect(info).toHaveBeenCalledWith(
+    "[AiStream] Daily free-tier gate refused generation",
+    expect.objectContaining({
+      outcome: "handled-allowance-refusal",
+      allowanceRemainingCredits: 0.1,
+    }),
+  );
   expect(onCreditRefusal).toHaveBeenCalledWith({
     gate: "daily-allowance",
     requiredCredits: expect.any(Number),
     spendableCredits: 0.1,
-    allowanceScope: "inFlight",
+    allowanceScope: "pool",
   });
 });
 

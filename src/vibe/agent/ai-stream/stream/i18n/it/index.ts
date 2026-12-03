@@ -768,6 +768,9 @@ export const translations: typeof enTranslations = {
     dismiss: "Chiudi",
     dailyLimit: {
       title: "Limite gratuito di oggi raggiunto",
+      requestTitle: "Il limite gratuito di oggi non basta per questo messaggio",
+      whyRequest:
+        "Per questo messaggio servono circa {{required}} crediti. Al momento puoi ancora usare {{remaining}} crediti gratuiti.",
       whyCaller:
         "I crediti gratuiti hanno un limite giornaliero per dispositivo e rete.",
       whyPool:

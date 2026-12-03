@@ -753,6 +753,9 @@ export const translations: typeof enTranslations = {
     dismiss: "Zavrieť",
     dailyLimit: {
       title: "Dnešný bezplatný limit je vyčerpaný",
+      requestTitle: "Na túto správu už dnešný bezplatný limit nestačí",
+      whyRequest:
+        "Na túto správu potrebuješ približne {{required}} kreditov. Teraz môžeš využiť ešte {{remaining}} bezplatných kreditov.",
       whyCaller: "Bezplatné kredity majú denný limit na zariadenie a sieť.",
       whyPool:
         "Všetci návštevníci zdieľajú jeden denný limit bezplatných kreditov a ten dnešný sa minul.",

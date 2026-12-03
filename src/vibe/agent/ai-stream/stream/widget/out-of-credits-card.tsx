@@ -221,10 +221,16 @@ function DailyLimitBody({
     user,
     availability,
   });
+  const requestedCredits = allowance.requestedCredits;
   const why =
-    allowance.scope === "pool"
-      ? t("outOfCredits.dailyLimit.whyPool")
-      : t("outOfCredits.dailyLimit.whyCaller");
+    requestedCredits !== undefined
+      ? t("outOfCredits.dailyLimit.whyRequest", {
+          required: formatCreditAmount(requestedCredits, locale),
+          remaining: formatCreditAmount(allowance.remaining, locale),
+        })
+      : allowance.scope === "pool"
+        ? t("outOfCredits.dailyLimit.whyPool")
+        : t("outOfCredits.dailyLimit.whyCaller");
   const kept =
     balance !== undefined && balance >= MIN_SHORT_OF_CREDITS_BALANCE
       ? t("outOfCredits.dailyLimit.kept", {
@@ -242,7 +248,11 @@ function DailyLimitBody({
     <Div data-testid="daily-limit-card" className="flex flex-col">
       <CardHead
         icon={<Clock className="h-4 w-4" />}
-        title={t("outOfCredits.dailyLimit.title")}
+        title={t(
+          requestedCredits === undefined
+            ? "outOfCredits.dailyLimit.title"
+            : "outOfCredits.dailyLimit.requestTitle",
+        )}
         description={`${why} ${kept}`}
       />
       {lighter && (

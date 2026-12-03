@@ -748,6 +748,9 @@ export const translations = {
     dismiss: "Dismiss",
     dailyLimit: {
       title: "Free limit for today reached",
+      requestTitle: "This message exceeds today's free limit",
+      whyRequest:
+        "This message needs about {{required}} credits. You can use {{remaining}} free credits right now.",
       whyCaller: "Free credits have a daily limit per device and network.",
       whyPool:
         "Free credits share one daily limit across all visitors, and today's is used up.",

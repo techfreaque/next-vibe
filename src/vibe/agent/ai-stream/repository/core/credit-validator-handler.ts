@@ -192,6 +192,12 @@ export class CreditValidatorHandler {
         requiredCredits: modelCost,
         spendableCredits: eligible.data,
         gateErrorKey: capGate.errorType.errorKey,
+        ...(capGate.allowance?.requestedCredits !== undefined
+          ? {
+              outcome: "handled-allowance-refusal",
+              allowanceRemainingCredits: capGate.allowance.remaining,
+            }
+          : {}),
       });
       return fail({
         message: capGate.message,
