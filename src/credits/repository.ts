@@ -79,6 +79,7 @@ import { geoCountryForIp } from "@/leads/geo/lookup";
 import { paymentInvoices, paymentTransactions } from "@/payment/db";
 import { PaymentProvider } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
+import { decimalToMinor } from "@/payment/money";
 import type { CreditPackCheckoutSession } from "@/payment/providers/types";
 import { subscriptions } from "@/subscription/db";
 import { SubscriptionStatus } from "@/subscription/enum";
@@ -5874,10 +5875,11 @@ export class CreditRepository {
                 offer: opsT("email.creditPack.admin.offer", {
                   credits: totalCredits.toLocaleString("en"),
                 }),
-                amountMinor: transaction
-                  ? Math.round(Number(transaction.amount) * 100)
-                  : null,
-                currency: transaction?.currency ?? null,
+                amountMinor:
+                  session.paid?.amountMinor ??
+                  (transaction ? decimalToMinor(transaction.amount) : null),
+                currency:
+                  session.paid?.currency ?? transaction?.currency ?? null,
                 provider: transaction
                   ? paymentScopedTranslation
                       .scopedT(defaultLocale)

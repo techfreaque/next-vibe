@@ -6,12 +6,22 @@
  * / Dispute schemas in api.whop.com/api/v1/openapi.json, 2026-11-25).
  */
 
-import { describe, expect, it } from "vitest";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { formatMoney } from "next-vibe/unified-ui/_shared/format-money";
+import { describe, expect, it, vi } from "vitest";
 
-import { PROVIDER_SUBSCRIPTION_STATE_EVENT, mapWhopWebhook, whopEnvelopeSchema, whopRelatedLookups } from "./events";
 import { ProductIds, productsRepository } from "../../../products/repository-client";
+import { decimalToMinor, minorToDecimal } from "../../money";
 import { whopMoneyToMinor } from "./api";
-import { allWhopVariantSpecs, whopVariantKey, whopVariantSpec } from "./catalog";
+import {
+  allWhopVariantSpecs,
+  ensureWhopVariant,
+  resetWhopCatalogCache,
+  whopVariantKey,
+  whopVariantSpec,
+} from "./catalog";
+import * as whopConfig from "./config";
+import { PROVIDER_SUBSCRIPTION_STATE_EVENT, mapWhopWebhook, whopEnvelopeSchema, whopRelatedLookups } from "./events";
 import { whopRedirectUrl } from "./repository";
 import {
   decodeWhopSignatureHeaders,
@@ -408,6 +418,75 @@ describe("Whop helpers", () => {
     expect(whopMoneyToMinor(6.9)).toBe(690);
     expect(whopMoneyToMinor("20")).toBe(2000);
     expect(whopMoneyToMinor(null)).toBeNull();
+    expect(whopMoneyToMinor("8.005")).toBeNull();
+    expect(whopMoneyToMinor("20.00USD")).toBeNull();
+    expect(whopMoneyToMinor({ amount: "20", decimals: 0 })).toBeNull();
+  });
+
+  it.each([
+    ["8.00", "usd", 800, "$8.00"],
+    ["20.00", "usd", 2000, "$20.00"],
+    ["45.00", "eur", 4500, "€45.00"],
+    ["0.29", "usd", 29, "$0.29"],
+    ["12.37", "eur", 1237, "€12.37"],
+  ])("preserves %s %s from the webhook through display", (amount, currency, cents, formatted) => {
+    const result = mapWhopWebhook(
+      envelope("payment.succeeded", {
+        id: "pay_exact",
+        billing_reason: "one_time",
+        subtotal: money(amount, currency),
+        currency,
+        metadata: { userId: "user_fixture", type: "credit_pack" },
+      }),
+      noRelated,
+    );
+    expect(result.kind).toBe("event");
+    if (result.kind === "event") {
+      expect(result.event.data.amount_total).toBe(cents);
+      expect(result.event.data.currency).toBe(currency);
+    }
+    const stored = minorToDecimal(cents);
+    expect(stored).toBe(amount);
+    expect(formatMoney(stored, currency, "en-US")).toBe(formatted);
+  });
+
+  it("uses the signed merchant amount for existing adaptive checkouts", () => {
+    const result = mapWhopWebhook(
+      envelope("payment.succeeded", {
+        id: "pay_adaptive",
+        billing_reason: "one_time",
+        currency: "usd",
+        subtotal: money("20.01"),
+        total: money("20.01"),
+        presentment_total: money("18.84", "eur"),
+        usd_total: money("20.00"),
+        metadata: { userId: "user_fixture", type: "credit_pack", totalAmount: "20" },
+      }),
+      noRelated,
+    );
+    expect(result).toMatchObject({
+      kind: "event",
+      event: { data: { amount_total: 2001, currency: "usd" } },
+    });
+  });
+
+  it("excludes tax and card surcharges when only the total is reported", () => {
+    const result = mapWhopWebhook(
+      envelope("payment.succeeded", {
+        id: "pay_gross",
+        billing_reason: "one_time",
+        currency: "eur",
+        total: money("24.39", "eur"),
+        tax_amount: money("4.00", "eur"),
+        surcharge: money("0.39", "eur"),
+        metadata: { userId: "user_fixture", type: "credit_pack" },
+      }),
+      noRelated,
+    );
+    expect(result).toMatchObject({
+      kind: "event",
+      event: { data: { amount_total: 2000, currency: "eur" } },
+    });
   });
 
   it("drops the redirect-fulfilment token and Stripe placeholder from the return URL", () => {
@@ -452,13 +531,95 @@ describe("Whop helpers", () => {
       whopVariantSpec({
         productId: starter.id,
         interval: "month",
-        price: starter.price,
+        amountMinor: decimalToMinor(starter.price) ?? 0,
         currency: starter.currency,
       }),
     ).toMatchObject({
       key: "ub_subscription_month_gbp_800",
-      amount: 8,
+      amountMinor: 800,
       currency: "gbp",
     });
+  });
+
+  it("disables adaptive pricing on existing USD and newly created EUR variants", async () => {
+    const logger = createEndpointLogger(false, "en-US");
+    const pack = whopVariantSpec({
+      productId: ProductIds.CREDIT_PACK,
+      interval: "one_time",
+      amountMinor: 2000,
+      currency: "USD",
+    });
+    const starter = whopVariantSpec({
+      productId: ProductIds.SUBSCRIPTION,
+      interval: "month",
+      amountMinor: 800,
+      currency: "EUR",
+    });
+    const packVariant = {
+      id: "plan_fixture_pack",
+      billing_type: "one_time",
+      initial_price: money("20.00"),
+      currency: "usd",
+      adaptive_pricing_enabled: true,
+      metadata: { ubKey: pack.key },
+    };
+    const writes: { method: string; path: string; body: BodyInit | null | undefined }[] = [];
+    const credentials = vi.spyOn(whopConfig, "getWhopCredentials").mockReturnValue({
+      environment: "sandbox",
+      baseUrl: "https://whop.example.test/api/v1",
+      apiKey: "fixture",
+      accountId: "biz_fixture",
+      webhookSecret: undefined,
+    });
+    const mockedFetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      const { pathname } = new URL(String(input));
+      const method = init?.method ?? "GET";
+      if (method !== "GET") {
+        writes.push({ method, path: pathname, body: init?.body });
+      }
+      if (pathname === "/api/v1/products") {
+        return Response.json({
+          data: [ProductIds.CREDIT_PACK, ProductIds.SUBSCRIPTION].map((id) => ({
+            id: `prod_${id}`,
+            title: id,
+            metadata: { ubProductId: id },
+          })),
+        });
+      }
+      if (method === "GET") {
+        return Response.json({ data: [packVariant] });
+      }
+      if (method === "PATCH") {
+        return Response.json({ ...packVariant, adaptive_pricing_enabled: false });
+      }
+      return Response.json({ id: "plan_fixture_starter", adaptive_pricing_enabled: false });
+    });
+    resetWhopCatalogCache();
+    try {
+      expect(await ensureWhopVariant(pack, logger, { create: false })).toMatchObject({
+        ok: true,
+        data: { status: "existing" },
+      });
+      expect(writes).toEqual([]);
+      expect(await ensureWhopVariant(pack, logger)).toMatchObject({ ok: true });
+      expect(await ensureWhopVariant(pack, logger)).toMatchObject({ ok: true });
+      expect(await ensureWhopVariant(starter, logger)).toMatchObject({ ok: true });
+      expect(writes).toEqual([
+        {
+          method: "PATCH",
+          path: "/api/v1/variants/plan_fixture_pack",
+          body: '{"adaptive_pricing_enabled":false}',
+        },
+        {
+          method: "POST",
+          path: "/api/v1/variants",
+          body: expect.stringContaining('"initial_price":0,"renewal_price":8,"currency":"eur","adaptive_pricing_enabled":false'),
+        },
+      ]);
+    } finally {
+      resetWhopCatalogCache();
+      mockedFetch.mockRestore();
+      credentials.mockRestore();
+    }
   });
 });

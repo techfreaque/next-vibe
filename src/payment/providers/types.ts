@@ -45,6 +45,7 @@ export interface CustomerResult {
  */
 export interface CreditPackCheckoutSession {
   id: string;
+  paid?: { amountMinor: number; currency: string };
   metadata?: {
     userId?: string;
     totalCredits?: string;

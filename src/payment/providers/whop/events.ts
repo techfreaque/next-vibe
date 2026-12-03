@@ -33,6 +33,7 @@ import {
   whopDisputeSchema,
   type WhopMembership,
   whopMembershipSchema,
+  type WhopMoney,
   whopMoneyToMinor,
   type WhopPayment,
   whopPaymentSchema,
@@ -91,6 +92,36 @@ function stringMetadata(
 
 function isRenewal(payment: WhopPayment): boolean {
   return payment.billing_reason === "subscription_cycle";
+}
+
+function merchantMinor(
+  amount: WhopMoney | null | undefined,
+  currency: WhopPayment["currency"],
+): number | null {
+  if (
+    typeof amount === "object" &&
+    amount?.currency &&
+    currency &&
+    amount.currency.toUpperCase() !== currency.toUpperCase()
+  ) {
+    return null;
+  }
+  return whopMoneyToMinor(amount);
+}
+
+function paymentSubtotalMinor(payment: WhopPayment): number | null {
+  const { currency, subtotal, total, tax_amount: tax, surcharge } = payment;
+  if (subtotal !== null && subtotal !== undefined) {
+    return merchantMinor(subtotal, currency);
+  }
+  const totalMinor = merchantMinor(total, currency);
+  const taxMinor = merchantMinor(tax ?? 0, currency);
+  const surchargeMinor = merchantMinor(surcharge ?? 0, currency);
+  if (totalMinor === null || taxMinor === null || surchargeMinor === null) {
+    return null;
+  }
+  const subtotalMinor = totalMinor - taxMinor - surchargeMinor;
+  return subtotalMinor >= 0 ? subtotalMinor : null;
 }
 
 export function whopRelatedLookups(envelope: WhopEnvelope): WhopRelatedLookups {
@@ -152,10 +183,6 @@ function mapPayment(
   }
   const payment = parsed.data;
   const metadata = stringMetadata(payment.metadata);
-  // Revenue is the pre-tax subtotal: tax is added on top and remitted by
-  // Whop (account tax_remitted_by=whop), it is never ours.
-  const amountMinor =
-    whopMoneyToMinor(payment.subtotal) ?? whopMoneyToMinor(payment.total);
   const membershipId = payment.membership_id ?? undefined;
 
   if (envelope.type === "payment.failed") {
@@ -197,6 +224,8 @@ function mapPayment(
     return { kind: "ignored", reason: `${envelope.type} needs no action` };
   }
 
+  // Keep the merchant-currency subtotal. Whop remits buyer tax separately.
+  const amountMinor = paymentSubtotalMinor(payment);
   if (isRenewal(payment)) {
     if (!membershipId) {
       return { kind: "ignored", reason: "renewal without membership" };

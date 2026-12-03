@@ -63,6 +63,7 @@ beforeAll(async () => {
     CREATE TABLE journal_entry_lines (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(), journal_entry_id uuid REFERENCES journal_entries(id),
       account_id uuid REFERENCES account_nodes(id), type text, amount numeric(14,4),
+      functional_amount numeric(14,4), functional_currency text, exchange_rate numeric(16,8),
       currency text, description text, sort_order int, created_at timestamp
     );
 

@@ -4,6 +4,7 @@ import { CurrenciesArr } from "next-vibe/core/i18n/core/config";
 import { z } from "zod";
 
 import { PaymentProvider } from "../enum";
+import { decimalToMinor } from "../money";
 import type { paymentAccountingEvidence } from "./db";
 
 type Provider = typeof paymentAccountingEvidence.$inferInsert.provider;
@@ -33,14 +34,6 @@ const stripeEvent = z.object({
 
 export function merchantCredentialId(secret: string): string {
   return `credential:${createHmac("sha256", secret).update("next-vibe:payment-accounting:v1").digest("hex")}`;
-}
-
-function exactMinor(value: string | number): number | undefined {
-  const digits = /^(0|[1-9]\d{0,7})(?:\.(\d{1,2}))?$/u.exec(String(value));
-  if (!digits?.[1]) {
-    return undefined;
-  }
-  return Number(digits[1]) * 100 + Number((digits[2] ?? "").padEnd(2, "0"));
 }
 
 const stripeCheckout = z.object({
@@ -445,7 +438,7 @@ function whopRefundScope(
   const refund = parsed.data;
   const accountId = signedWhopAccount(envelope, refund);
   const paymentId = refund.payment_id ?? refund.payment?.id;
-  const refundedMinor = exactMinor(refund.amount.amount);
+  const refundedMinor = decimalToMinor(refund.amount.amount);
   if (
     !accountId ||
     !paymentId ||
@@ -487,8 +480,8 @@ function whopSaleScope(
     total,
     tax_amount: buyerTax,
   } = amounts.data;
-  const totalMinor = exactMinor(total.amount);
-  const proceedsMinor = exactMinor(proceeds.amount);
+  const totalMinor = decimalToMinor(total.amount);
+  const proceedsMinor = decimalToMinor(proceeds.amount);
   const currency = sale.currency;
   if (
     !totalMinor ||
@@ -497,9 +490,9 @@ function whopSaleScope(
     subtotal.currency !== currency ||
     total.currency !== currency ||
     proceeds.currency !== currency ||
-    exactMinor(subtotal.amount) !== totalMinor ||
+    decimalToMinor(subtotal.amount) !== totalMinor ||
     (buyerTax &&
-      (buyerTax.currency !== currency || exactMinor(buyerTax.amount) !== 0))
+      (buyerTax.currency !== currency || decimalToMinor(buyerTax.amount) !== 0))
   ) {
     return undefined;
   }
@@ -674,11 +667,11 @@ export function readVerifiedAccountingEvidence(
     return undefined;
   }
   const payment = parsed.data;
-  const gross = exactMinor(payment.price_amount);
-  const outcome = exactMinor(payment.outcome_amount);
+  const gross = decimalToMinor(payment.price_amount);
+  const outcome = decimalToMinor(payment.outcome_amount);
   if (
     !gross ||
-    exactMinor(payment.actually_paid) !== gross ||
+    decimalToMinor(payment.actually_paid) !== gross ||
     !outcome ||
     outcome > gross ||
     payment.price_currency !== payment.pay_currency ||

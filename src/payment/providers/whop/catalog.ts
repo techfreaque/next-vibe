@@ -15,7 +15,7 @@ import "server-only";
 
 import { parseError } from "next-vibe/core/utils/parse-error";
 import type { EndpointLogger } from "next-vibe/logger/types";
-import type { z } from "zod";
+import { z } from "zod";
 
 import { scopedTranslation as productsScopedTranslation } from "../../../products/i18n";
 import {
@@ -24,6 +24,7 @@ import {
   productsRepository,
   SUBSCRIPTION_TIER_PRODUCT_IDS,
 } from "../../../products/repository-client";
+import { decimalToMinor, minorToDecimal } from "../../money";
 import type { PaymentInterval } from "../types";
 import {
   getWhopAccountId,
@@ -43,6 +44,9 @@ const WHOP_PRODUCT_VISIBILITY = "hidden";
 
 const MONTH_DAYS = 30;
 const YEAR_DAYS = 365;
+const fixedWhopVariantSchema = whopVariantSchema.extend({
+  adaptive_pricing_enabled: z.literal(false),
+});
 
 /** Stable key of one sellable variant (same shape as the Stripe lookup key). */
 export function whopVariantKey(params: {
@@ -65,29 +69,27 @@ export interface WhopVariantSpec {
   productId: ProductIds;
   interval: PaymentInterval;
   currency: string;
-  /** Major units, what Whop's initial_price / renewal_price take. */
-  amount: number;
+  amountMinor: number;
 }
 
 /** Variant spec for a product + interval in the locale's currency and price. */
 export function whopVariantSpec(params: {
   productId: ProductIds;
   interval: PaymentInterval;
-  price: number;
+  amountMinor: number;
   currency: string;
 }): WhopVariantSpec {
-  const amount = Math.round(params.price * 100) / 100;
   return {
     key: whopVariantKey({
       productId: params.productId,
       interval: params.interval,
       currency: params.currency,
-      unitAmountMinor: Math.round(amount * 100),
+      unitAmountMinor: params.amountMinor,
     }),
     productId: params.productId,
     interval: params.interval,
     currency: params.currency.toLowerCase(),
-    amount,
+    amountMinor: params.amountMinor,
   };
 }
 
@@ -101,13 +103,14 @@ export function allWhopVariantSpecs(): WhopVariantSpec[] {
     prices: { price: number; currency: string }[],
   ): void => {
     for (const price of prices) {
-      if (price.price <= 0) {
+      const amountMinor = decimalToMinor(price.price);
+      if (!amountMinor) {
         continue;
       }
       const spec = whopVariantSpec({
         productId,
         interval,
-        price: price.price,
+        amountMinor,
         currency: price.currency,
       });
       specs.set(spec.key, spec);
@@ -148,7 +151,7 @@ function variantTitle(spec: WhopVariantSpec): string {
       : spec.interval === "year"
         ? "yearly"
         : "pack";
-  return `${interval} ${spec.amount} ${spec.currency.toUpperCase()}`.slice(
+  return `${interval} ${Number(minorToDecimal(spec.amountMinor))} ${spec.currency.toUpperCase()}`.slice(
     0,
     30,
   );
@@ -276,7 +279,7 @@ export interface EnsuredWhopVariant {
   variantId: string;
   interval: PaymentInterval;
   currency: string;
-  amount: number;
+  amountMinor: number;
   purchaseUrl: string | null;
   /** existing = found, created = made now, missing = dry run */
   status: "existing" | "created" | "missing";
@@ -338,20 +341,18 @@ export async function ensureWhopVariant(
       productId: spec.productId,
       interval: spec.interval,
       currency: spec.currency,
-      amount: spec.amount,
+      amountMinor: spec.amountMinor,
     };
-    const fixedCurrency = spec.currency === "gbp";
     let existing = state.variants.get(spec.key);
     if (
       existing &&
       options.create &&
-      fixedCurrency &&
       existing.adaptive_pricing_enabled !== false
     ) {
       const updated = await whopRequest({
         method: "PATCH",
         path: `/variants/${existing.id}`,
-        schema: whopVariantSchema,
+        schema: fixedWhopVariantSchema,
         body: { adaptive_pricing_enabled: false },
       });
       if (!updated.ok) {
@@ -385,10 +386,11 @@ export async function ensureWhopVariant(
       };
     }
     const recurring = spec.interval !== "one_time";
+    const price = Number(minorToDecimal(spec.amountMinor));
     const created = await whopRequest({
       method: "POST",
       path: "/variants",
-      schema: whopVariantSchema,
+      schema: fixedWhopVariantSchema,
       idempotencyKey: `ub-variant-v2-${state.accountId}-${spec.key}`,
       body: {
         account_id: state.accountId,
@@ -399,12 +401,12 @@ export async function ensureWhopVariant(
           ? {
               billing_period: spec.interval === "year" ? YEAR_DAYS : MONTH_DAYS,
               initial_price: 0,
-              renewal_price: spec.amount,
+              renewal_price: price,
             }
-          : { initial_price: spec.amount }),
+          : { initial_price: price }),
         currency: spec.currency,
-        // The shop already selected the billing currency for UK visitors.
-        ...(fixedCurrency ? { adaptive_pricing_enabled: false } : {}),
+        // The shop already selects the currency and price for each checkout.
+        adaptive_pricing_enabled: false,
         visibility: WHOP_VARIANT_VISIBILITY,
         unlimited_stock: true,
         metadata: { ubKey: spec.key, ubProductId: spec.productId },

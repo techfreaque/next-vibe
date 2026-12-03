@@ -12,6 +12,7 @@
  */
 
 import { FINANCE_CONFIG } from "@/finance/config";
+import { decimalToMinor } from "@/payment/money";
 
 /**
  * Convert an amount in the currency's minor unit (cents, groszy) to USD cents.
@@ -22,11 +23,15 @@ export function paidMinorToUsdCents(
   amountMinor: number,
   currency: string,
 ): number | null {
-  const rate = FINANCE_CONFIG.fxToUsd[currency.toLowerCase()];
+  const code = currency.toLowerCase();
+  const rate = FINANCE_CONFIG.fxToUsd[code];
   if (rate === undefined || !Number.isFinite(amountMinor)) {
     return null;
   }
-  return Math.max(0, Math.round(amountMinor * rate));
+  return Math.max(
+    0,
+    code === "usd" ? amountMinor : Math.round(amountMinor * rate),
+  );
 }
 
 /**
@@ -66,8 +71,8 @@ export function checkoutRevenueUsdCents(input: {
       input.amountTotalCurrency,
     );
   }
-  return paidMinorToUsdCents(
-    Math.round(Number(input.transactionAmount) * 100),
-    input.transactionCurrency,
-  );
+  const amountMinor = decimalToMinor(input.transactionAmount);
+  return amountMinor === undefined
+    ? null
+    : paidMinorToUsdCents(amountMinor, input.transactionCurrency);
 }

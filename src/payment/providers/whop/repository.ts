@@ -35,6 +35,7 @@ import {
   CheckoutMode,
   PaymentProvider as PaymentProviderEnum,
 } from "../../enum";
+import { decimalToMinor, minorToDecimal } from "../../money";
 import type {
   CancelSubscriptionFeedback,
   CheckoutSessionParams,
@@ -175,8 +176,8 @@ export class WhopProvider implements PaymentProvider {
         params.interval === "one_time"
           ? Math.max(1, Number.parseInt(params.metadata.quantity || "1", 10))
           : 1;
-      const total = product.price * quantity;
-      if (!(total > 0)) {
+      const totalMinor = (decimalToMinor(product.price) ?? 0) * quantity;
+      if (!Number.isSafeInteger(totalMinor) || totalMinor <= 0) {
         return fail({
           message: t("errors.productNotFound"),
           errorType: ErrorResponseTypes.BAD_REQUEST,
@@ -186,7 +187,7 @@ export class WhopProvider implements PaymentProvider {
         whopVariantSpec({
           productId: params.productId,
           interval: params.interval,
-          price: total,
+          amountMinor: totalMinor,
           currency: product.currency,
         }),
         logger,
@@ -246,7 +247,7 @@ export class WhopProvider implements PaymentProvider {
       await ensureCheckoutTransaction({
         userId: params.userId,
         providerSessionId: checkout.data.id,
-        amount: total.toFixed(2),
+        amount: minorToDecimal(totalMinor),
         currency: product.currency,
         provider: PaymentProviderEnum.WHOP,
         mode:

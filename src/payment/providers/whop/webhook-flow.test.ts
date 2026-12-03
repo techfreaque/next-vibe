@@ -147,7 +147,10 @@ it.skipIf(!secret)(
         substatus: "succeeded",
         billing_reason: "one_time",
         currency: "usd",
-        total: money("10.00"),
+        subtotal: money("20.00"),
+        total: money("24.00"),
+        tax_amount: money("4.00"),
+        usd_total: money("24.01"),
         paid_at: new Date().toISOString(),
         created_at: new Date().toISOString(),
         membership_id: null,
@@ -156,9 +159,9 @@ it.skipIf(!secret)(
           userId,
           type: "credit_pack",
           productId: "credit_pack",
-          quantity: "2",
-          totalAmount: "10",
-          totalCredits: "1000",
+          quantity: "4",
+          totalAmount: "20",
+          totalCredits: "2000",
           provider: PaymentProvider.WHOP,
         },
       };
@@ -167,7 +170,7 @@ it.skipIf(!secret)(
       const again = await deliver("payment.succeeded", payment);
       expect(again.success).toBe(true);
 
-      expect(await packsFor(checkoutId)).toEqual([1000]);
+      expect(await packsFor(checkoutId)).toEqual([2000]);
       const [transaction] = await db
         .select()
         .from(paymentTransactions)
@@ -181,7 +184,7 @@ it.skipIf(!secret)(
         userId,
         status: PaymentStatus.SUCCEEDED,
         providerPaymentIntentId: paymentId,
-        amount: "10.00",
+        amount: "20.00",
         currency: "USD",
       });
     } finally {

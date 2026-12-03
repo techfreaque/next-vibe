@@ -49,6 +49,7 @@ import { subscriptionRenewalSessionKey } from "@/subscription/renewal-key";
 import { paymentTransactions, paymentWebhooks } from "../db";
 import { CheckoutMode, PaymentProvider, PaymentStatus } from "../enum";
 import { scopedTranslation } from "../i18n";
+import { minorToDecimal } from "../money";
 
 /** Stripe billing reason of the first invoice (recorded by the checkout flow) */
 const INITIAL_BILLING_REASON = "subscription_create";
@@ -110,10 +111,10 @@ export class PaymentRenewalRepository {
       }
       const { t } = scopedTranslation.scopedT(locale);
       const amountPaidMinor = invoice.amountPaidMinor;
-      if (amountPaidMinor === null) {
+      if (amountPaidMinor === null || !Number.isSafeInteger(amountPaidMinor)) {
         return fail({
           message: t("errors.server.detail", {
-            error: `Missing amount paid for ${invoice.invoiceId}`,
+            error: `Missing or invalid amount paid for ${invoice.invoiceId}`,
           }),
           errorType: ErrorResponseTypes.INTERNAL_ERROR,
         });
@@ -202,7 +203,7 @@ export class PaymentRenewalRepository {
           providerInvoiceId: invoice.invoiceId,
           providerSessionId: creditSessionId,
           providerPaymentIntentId: invoice.paymentIntentId,
-          amount: (amountPaidMinor / 100).toFixed(2),
+          amount: minorToDecimal(amountPaidMinor),
           currency,
           status: PaymentStatus.SUCCEEDED,
           provider: subscription?.provider ?? PaymentProvider.STRIPE,

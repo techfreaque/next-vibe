@@ -13,6 +13,7 @@ import "server-only";
 import { parseError } from "next-vibe/core/utils/parse-error";
 import { z } from "zod";
 
+import { decimalToMinor } from "../../money";
 import { getWhopCredentials } from "./config";
 
 export const WHOP_API_VERSION_DATE = "2026-11-25";
@@ -36,12 +37,12 @@ export function whopMoneyToMinor(
   if (value === null || value === undefined) {
     return null;
   }
-  const raw = typeof value === "object" ? value.amount : value;
-  const amount = typeof raw === "number" ? raw : Number.parseFloat(raw);
-  if (!Number.isFinite(amount)) {
-    return null;
+  if (typeof value !== "object") {
+    return decimalToMinor(value) ?? null;
   }
-  return Math.round(amount * 100);
+  return value.decimals === undefined || value.decimals === 2
+    ? (decimalToMinor(value.amount) ?? null)
+    : null;
 }
 
 const metadataSchema = z
@@ -57,6 +58,8 @@ export const whopPaymentSchema = z.object({
   currency: z.string().nullable().optional(),
   total: whopMoneySchema.nullable().optional(),
   subtotal: whopMoneySchema.nullable().optional(),
+  surcharge: whopMoneySchema.nullable().optional(),
+  tax_amount: whopMoneySchema.nullable().optional(),
   refunded_amount: whopMoneySchema.nullable().optional(),
   paid_at: z.string().nullable().optional(),
   created_at: z.string().nullable().optional(),

@@ -16,6 +16,7 @@ import {
 } from "next-vibe/core/route/response.schema";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
+import { minorToDecimal } from "../money";
 import { getWhopAccountId } from "../providers/whop/api";
 import { ensureAllWhopVariants } from "../providers/whop/catalog";
 import { getWhopCredentials } from "../providers/whop/config";
@@ -61,7 +62,7 @@ export class WhopCatalogRepository {
       key: row.key,
       variantId: row.variantId,
       productId: row.whopProductId,
-      amount: `${row.amount.toFixed(2)} ${row.currency.toUpperCase()}`,
+      amount: `${minorToDecimal(row.amountMinor)} ${row.currency.toUpperCase()}`,
       status: row.status,
       purchaseUrl: row.purchaseUrl,
     }));

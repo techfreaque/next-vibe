@@ -28,6 +28,7 @@ import type { QueryResultRow } from "pg";
 
 import { paymentTransactions } from "@/payment/db";
 import { PaymentStatus } from "@/payment/enum";
+import { decimalToMinor } from "@/payment/money";
 import { referralCodes, userReferrals } from "@/referral/db";
 import { isDisposableEmail } from "@/user/public/signup/email-identity";
 import { USERS_VIEW_ALIAS } from "@/users/view/constants";
@@ -363,17 +364,14 @@ async function loadPayments(
   );
   const revenue = new Map<string, number>();
   for (const row of prior) {
-    const amount = Number(row.amount);
-    if (amount > 0) {
-      revenue.set(row.currency, (revenue.get(row.currency) ?? 0) + amount);
+    const amountMinor = decimalToMinor(row.amount);
+    if (amountMinor) {
+      revenue.set(row.currency, (revenue.get(row.currency) ?? 0) + amountMinor);
     }
   }
   if (input.amountMinor && input.currency) {
     const currency = input.currency.toUpperCase();
-    revenue.set(
-      currency,
-      (revenue.get(currency) ?? 0) + input.amountMinor / 100,
-    );
+    revenue.set(currency, (revenue.get(currency) ?? 0) + input.amountMinor);
   }
   return {
     priorCount: prior.length,
@@ -586,7 +584,9 @@ export async function loadConversionContext(
   const signedUpAt = journey?.signedUpAt ?? user.createdAt;
   const revenue = payments
     ? [...payments.revenue.entries()]
-        .map(([currency, amount]) => formatMoney(amount, currency))
+        .map(([currency, amountMinor]) =>
+          formatMoney(amountMinor / 100, currency),
+        )
         .join(" + ")
     : "";
 

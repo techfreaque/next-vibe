@@ -91,6 +91,7 @@ import type {
   PaymentInvoiceRequestOutput,
   PaymentInvoiceResponseOutput,
 } from "./invoice/definition";
+import { minorToDecimal } from "./money";
 import type {
   PaymentPortalRequestOutput,
   PaymentPortalResponseOutput,
@@ -1312,12 +1313,13 @@ export class PaymentRepository {
       const settledCurrency = CurrenciesArr.find(
         (code) => code === data.currency?.toUpperCase(),
       );
-      if (
-        !transaction &&
-        data.customer &&
+      const paid =
         settledCurrency &&
-        typeof data.amount_total === "number"
-      ) {
+        typeof data.amount_total === "number" &&
+        Number.isSafeInteger(data.amount_total)
+          ? { amountMinor: data.amount_total, currency: settledCurrency }
+          : undefined;
+      if (!transaction && data.customer && paid) {
         const [owner] = await db
           .select({ id: users.id })
           .from(users)
@@ -1332,8 +1334,8 @@ export class PaymentRepository {
             userId: owner.id,
             provider,
             providerSessionId: sessionId,
-            amount: (data.amount_total / 100).toFixed(2),
-            currency: settledCurrency,
+            amount: minorToDecimal(paid.amountMinor),
+            currency: paid.currency,
             mode:
               provider !== PaymentProvider.NOWPAYMENTS &&
               (data.subscription || type === "subscription")
@@ -1387,23 +1389,19 @@ export class PaymentRepository {
 
       // Stripe's settled total includes discounts and local currency pricing.
       // NOWPayments checkouts store their fiat price when the invoice is opened.
-      // Whop reports its settled total too; a settlement currency we do not
-      // book keeps the checkout price (the variant's own amount).
+      // Whop reports its merchant-currency subtotal. Keep the checkout price
+      // when the webhook provides no amount in a supported currency.
       let settlement;
-      if (
-        transaction.provider === PaymentProvider.WHOP &&
-        settledCurrency &&
-        typeof data.amount_total === "number"
-      ) {
+      if (transaction.provider === PaymentProvider.WHOP && paid) {
         settlement = {
-          amount: (data.amount_total / 100).toFixed(2),
-          currency: settledCurrency,
+          amount: minorToDecimal(paid.amountMinor),
+          currency: paid.currency,
         };
       } else if (
         transaction.provider === PaymentProvider.STRIPE &&
         transaction.mode !== CheckoutMode.SETUP
       ) {
-        if (!settledCurrency || typeof data.amount_total !== "number") {
+        if (!paid) {
           return fail({
             message: t("errors.server.detail", {
               error: `Missing or unsupported settlement amount/currency for ${sessionId}`,
@@ -1412,8 +1410,8 @@ export class PaymentRepository {
           });
         }
         settlement = {
-          amount: (data.amount_total / 100).toFixed(2),
-          currency: settledCurrency,
+          amount: minorToDecimal(paid.amountMinor),
+          currency: paid.currency,
         };
       }
 
@@ -1424,6 +1422,7 @@ export class PaymentRepository {
         // Convert to provider-agnostic format
         const creditPackSession: CreditPackCheckoutSession = {
           id: sessionId,
+          paid: settlement ? paid : undefined,
           metadata:
             metadata && typeof metadata === "object"
               ? Object.fromEntries(

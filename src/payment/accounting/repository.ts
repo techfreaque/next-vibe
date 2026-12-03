@@ -66,6 +66,7 @@ import {
   PaymentStatus,
 } from "../enum";
 import { paymentEnv } from "../env";
+import { decimalToMinor, minorToDecimal } from "../money";
 import {
   paymentAccountingEvidence,
   paymentAccountingOffers,
@@ -904,7 +905,7 @@ export class SalesAccountingRepository {
         ) {
           return { status: "missingMapping" };
         }
-        const transactionMinor = Math.round(Number(transaction.amount) * 100);
+        const transactionMinor = decimalToMinor(transaction.amount);
         if (
           !Number.isSafeInteger(evidence.grossMinor) ||
           evidence.grossMinor <= 0 ||
@@ -1267,9 +1268,9 @@ export class SalesAccountingRepository {
               invoiceNumber: `${evidence.sourceKind === "refund" ? "CN" : "INV"}-${sequence}`,
               invoiceSequenceNumber: sequence,
               currency: transaction.currency,
-              amount: (
-                (evidence.sourceKind === "refund" ? -gross : gross) / 100
-              ).toFixed(2),
+              amount: minorToDecimal(
+                evidence.sourceKind === "refund" ? -gross : gross,
+              ),
               status:
                 evidence.sourceKind === "refund"
                   ? InvoiceStatus.OPEN
