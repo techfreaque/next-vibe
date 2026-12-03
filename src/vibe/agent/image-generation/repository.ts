@@ -921,6 +921,13 @@ export class ImageGenerationRepository {
     }
 
     if (!result.success) {
+      // The headless credit gate already recorded the refusal. Forward its
+      // envelope so Studio can display the credit recovery actions.
+      if (
+        result.errorType.errorCode === ErrorResponseTypes.PAYMENT_REQUIRED.errorCode
+      ) {
+        return result;
+      }
       return fail({
         message: result.message,
         errorType: ErrorResponseTypes.EXTERNAL_SERVICE_ERROR,
