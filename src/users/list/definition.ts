@@ -96,9 +96,10 @@ const { GET } = createEndpoint({
   scopedTranslation,
   method: Methods.GET,
   path: ["users", "list"],
-  aliases: [USERS_LIST_ALIAS],
+  aliases: [USERS_LIST_ALIAS, "customer-find"],
   allowedRoles: [UserRole.ADMIN] as const,
   defaultWebPinned: [UserRole.ADMIN] as const,
+  cli: { firstCliArgKey: "search" },
 
   title: "get.title" as const,
   titleShort: "get.titleShort",
