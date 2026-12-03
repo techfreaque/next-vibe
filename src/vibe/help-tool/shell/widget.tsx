@@ -152,6 +152,11 @@ export function ToolsShell({
         <Span className="min-w-0 flex-1 truncate text-sm font-semibold md:hidden">
           {title}
         </Span>
+        {companyChip && (
+          <Span className="inline-flex min-w-0 max-w-[48%] items-center gap-1.5 rounded-md border px-2 py-1 text-xs md:hidden">
+            {companyChip}
+          </Span>
+        )}
         <Nav
           aria-label={t("navigation")}
           className="hidden shrink-0 items-center gap-1 md:flex"

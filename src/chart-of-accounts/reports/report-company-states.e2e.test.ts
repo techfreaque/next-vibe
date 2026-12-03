@@ -18,7 +18,8 @@ import { describe, expect } from "vitest";
 import { z } from "zod";
 
 import { workspaceCompanyCookieName } from "@/companies/_shared/workspace-company";
-import { scopedTranslation as helpTranslation } from "@/vibe/help-tool/i18n";
+import { scopedTranslation as shellTranslation } from "@/vibe/help-tool/shell/i18n";
+import { toolsShellNavigation } from "@/vibe/help-tool/shell/test-helpers";
 import { scopedTranslation as documentsTranslation } from "@/finance/i18n";
 
 import {
@@ -289,7 +290,7 @@ describe("Ledger report company selection", () => {
       for (const locale of ["en-US", "de-DE", "sk-SK"] as const) {
         const { t } = scopedTranslation.scopedT(locale);
         const { t: docs } = documentsTranslation.scopedT(locale);
-        const { t: help } = helpTranslation.scopedT(locale);
+        const { t: shell } = shellTranslation.scopedT(locale);
         for (const report of reports.filter(
           ({ key }) => !taxOnly || key === "tax-report",
         )) {
@@ -336,10 +337,10 @@ describe("Ledger report company selection", () => {
             .waitFor();
           const view = page.locator(`#admin-tool-${reportSlug}`);
           const prompt = view.getByText(t(report.prompt), { exact: true });
-          const picker = page.locator("#erp-company-switch");
-          expect(await picker.textContent()).toContain(
-            "Disposable Alternative Ledger",
-          );
+          const toolbar = page.locator("#admin-tools-toolbar");
+          await toolbar
+            .getByText("Disposable Alternative Ledger", { exact: true })
+            .waitFor();
           expect(
             await view
               .getByRole("button", {
@@ -348,7 +349,9 @@ describe("Ledger report company selection", () => {
               })
               .count(),
           ).toBe(0);
-          await picker.click();
+          await toolsShellNavigation(page, locale)
+            .getByRole("button", { name: shell("you"), exact: true })
+            .click();
           const reportResponse = (): Promise<Response> =>
             page.waitForResponse(
               (reply) => {
@@ -429,11 +432,8 @@ describe("Ledger report company selection", () => {
                 },
               ],
             });
-            await page
-              .getByRole("button", {
-                name: help("erp.companySwitch.current", { name: companyName }),
-                exact: true,
-              })
+            await toolbar
+              .getByText(companyName, { exact: true })
               .waitFor();
             const payable = view.getByRole("heading", {
               name: t("taxReport.response.netVatPayable"),
@@ -592,6 +592,9 @@ describe("Ledger report company selection", () => {
                   })
                   .count(),
               ).toBe(1);
+            }
+            if (process.env["REPORT_COMPANY_SHOTS"] === "1") {
+              await saveAdminViewMatrix(page, "concept-r-reports", alias);
             }
             await page.keyboard.press("Escape");
             await dialog.waitFor({ state: "hidden" });
