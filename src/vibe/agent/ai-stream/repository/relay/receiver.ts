@@ -23,8 +23,13 @@ import type {
   JwtPayloadType,
   JwtPrivatePayloadType,
 } from "next-vibe/identity/auth/types";
+import {
+  describeHttpCaller,
+  httpRefusalMetadata,
+} from "next-vibe/logger/http-refusal";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import type { CoreTool } from "next-vibe/platforms/ai/tools-loader";
+import { scopedTranslation as remoteAccessTranslation } from "next-vibe/remote-connection/customer-access/i18n";
 import { remoteConnections } from "next-vibe/remote-connection/db";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
@@ -200,20 +205,35 @@ export async function runWsProviderStream(params: {
     //     connect-reverse when the peer registered). Incident 2026-12-01: a
     //     customer cookie session used this branch to run admin tools.
     const [callerConnection] = await db
-      .select({ id: remoteConnections.id })
+      .select({ isActive: remoteConnections.isActive })
       .from(remoteConnections)
       .where(
         and(
           eq(remoteConnections.userId, dbOwnerUser.id),
           eq(remoteConnections.instanceId, callerInstanceId),
-          eq(remoteConnections.isActive, true),
         ),
       )
       .limit(1);
-    if (!callerConnection) {
+    if (!callerConnection?.isActive) {
+      const connectionState = callerConnection ? "inactive" : "missing";
+      const claimedInstanceId = /^[a-z0-9._-]{1,80}$/i.test(callerInstanceId)
+        ? callerInstanceId
+        : null;
+      const caller = request
+        ? describeHttpCaller(request, {
+            userId: dbOwnerUser.id,
+            leadId: dbOwnerUser.leadId ?? null,
+          })
+        : undefined;
       logger.warn("[WsProvider] Relay request without an active connection", {
+        ...(caller
+          ? httpRefusalMetadata(`relay-connection-${connectionState}`, caller)
+          : {}),
         userId: dbOwnerUser.id,
-        claimedInstanceId: callerInstanceId,
+        claimedInstanceId,
+        claimedInstanceIdLength: callerInstanceId.length,
+        connectionState,
+        transport: request ? "http" : "in-process",
         mode: ctx.mode,
         hasToolConfirmations: (data.toolConfirmations?.length ?? 0) > 0,
       });
@@ -221,13 +241,15 @@ export async function runWsProviderStream(params: {
         await import("next-vibe/remote-connection/customer-access/access");
       recordRemoteAudit({
         userId: dbOwnerUser.id,
-        instanceId: callerInstanceId || null,
+        instanceId: claimedInstanceId,
         action: "denied",
         reason: `relay:noConnection:${ctx.mode}`,
         logger,
       });
       return fail({
-        message: t("post.errors.unauthorized.title"),
+        message: remoteAccessTranslation
+          .scopedT(locale)
+          .t("denied.noConnection"),
         errorType: ErrorResponseTypes.FORBIDDEN,
       });
     }
