@@ -5,10 +5,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
   get: {
-    title: "Przychody",
-    titleShort: "Przychody",
+    title: "Wpływy z płatności",
+    titleShort: "Wpływy",
     description:
-      "Przychody z pakietów kredytów, nowych subskrypcji i odnowień według operatora płatności, planu i waluty, ze zwrotami, sporami, MRR, aktywnymi subskrypcjami i rezygnacjami.",
+      "Sprawdź wpływy, zwroty i kwotę po zwrotach w ujęciu dziennym lub miesięcznym. Zobacz przychody cykliczne na koniec okresu.",
     tags: {
       revenue: "przychody",
       mrr: "MRR",
@@ -95,8 +95,16 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     loadingReport: "Wczytywanie raportu przychodów…",
-    operatingTitle: "Przychody operacyjne",
-    currencyBasis: "Kwoty w przybliżeniu w USD.",
+    operatingTitle: "Wpływy z płatności",
+    currencyBasis: "Kwoty w przybliżeniu w USD. Daty w UTC.",
+    today: "Dzisiaj",
+    todayInProgress: "Dzisiejszy dzień jeszcze się nie skończył.",
+    collectionsTrend: "Wpływy i zwroty w czasie",
+    collectionsTrendHint:
+      "Płatności i zwroty są ujmowane w dniach, w których je zapisano.",
+    showMetrics: "Więcej wskaźników",
+    hideMetrics: "Mniej wskaźników",
+    emptyHint: "Zmień daty albo usuń filtr, aby zobaczyć więcej wyników.",
     filterDisclosure: "Filtry",
     extra: {
       grossHint: "Subskrypcje {{subs}} · pakiety {{packs}} · ok. USD",
@@ -133,8 +141,8 @@ export const translations: typeof enTranslations = {
       volume: "Wolumen płatności",
     },
     kpi: {
-      grossRevenueUsd: "Przychód brutto",
-      netRevenueUsd: "Przychód netto",
+      grossRevenueUsd: "Wpływy przed zwrotami",
+      netRevenueUsd: "Wpływy po zwrotach",
       refundsUsd: "Zwroty",
       mrrUsd: "MRR",
       payingCustomers: "Płacący klienci",
@@ -147,9 +155,9 @@ export const translations: typeof enTranslations = {
       failedPayments: "Nieudane płatności",
     },
     hint: {
-      grossRevenueUsd: "Pobrane płatności, ok. USD",
+      grossRevenueUsd: "Otrzymane płatności przed zwrotami",
       netRevenueUsd: "Brutto minus zwroty wydane w okresie",
-      refundsUsd: "Zwroty wydane w okresie",
+      refundsUsd: "Zrealizowane zwroty z wybranego okresu",
       mrrUsd: "Aktywne subskrypcje na koniec okresu, roczne / 12",
       payingCustomers: "Konta z co najmniej jedną pobraną płatnością",
       activeSubscriptions: "Aktywne na koniec okresu",
@@ -212,7 +220,7 @@ export const translations: typeof enTranslations = {
       plan: "Plan",
       internal: "Z adminami",
     },
-    empty: "Brak płatności w tym okresie.",
+    empty: "Brak wpływów i zwrotów w tym okresie",
     includeInternal: "Uwzględnij adminów",
   },
   enums: {

@@ -19,6 +19,7 @@ import {
   KpiTile,
   TimeSeriesChart,
 } from "next-vibe/ui/components/analytics";
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { ChevronDown } from "next-vibe/ui/components/icons/ChevronDown";
@@ -49,7 +50,11 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
+import {
+  AnalyticsGranularity,
+  AnalyticsRange,
+  type AnalyticsGranularityValue,
+} from "next-vibe/unified-ui/analytics/enum";
 import {
   formatAnalyticsValue,
   formatPeriod,
@@ -59,6 +64,7 @@ import { NavigateButtonWidget } from "next-vibe/unified-ui/widgets/interactive/n
 import { type JSX, useId, useState } from "react";
 
 import { ReportAnalyticsPeriod } from "@/finance/report-analytics-period";
+import { reportDay } from "@/finance/report-period";
 import { SubscriptionStatusAdminFilter } from "@/subscription/admin/enum";
 import {
   SubscriptionPlan,
@@ -140,6 +146,7 @@ export function RevenueReportWidget({
   field: typeof definitions.GET.fields;
 }): JSX.Element {
   const locale = useWidgetLocale();
+  const intlLocale = toIntlLocale(locale);
   const t = useWidgetTranslation<typeof definitions.GET>();
   const form = useWidgetForm<typeof definitions.GET>();
   const onSubmit = useWidgetOnSubmit();
@@ -150,6 +157,7 @@ export function RevenueReportWidget({
     useWidgetPlatform() === Platform.NEXT_PAGE && isInteractive;
   const filtersId = useId();
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const { endpointMutations } = useWidgetContext();
   const navigate = useRelatedEntityNavigation();
   const read = endpointMutations?.read;
@@ -197,16 +205,16 @@ export function RevenueReportWidget({
       return;
     }
     form.setValue("range", AnalyticsRange.CUSTOM, { shouldDirty: true });
-    form.setValue("from", start, { shouldDirty: true });
-    form.setValue("to", bucketEnd(start, value.window.bucket), {
-      shouldDirty: true,
-    });
+    const { from, to, bucket } = value.window;
+    const end = bucketEnd(start, bucket);
+    form.setValue("from", start < from ? from : start, { shouldDirty: true });
+    form.setValue("to", end > to ? to : end, { shouldDirty: true });
     submit();
   };
 
   const openProcessor = (
     data: {
-      status?: typeof PaymentStatus.FAILED | typeof PaymentStatus.REFUNDED;
+      status?: typeof PaymentStatus.FAILED;
       provider?: typeof PaymentProviderValue;
       transactionId?: string;
     } = {},
@@ -288,6 +296,29 @@ export function RevenueReportWidget({
 
   const kpis = value?.kpis;
   const win = value?.window;
+  const today = reportDay(new Date());
+  const granularity = form.watch("granularity");
+  const collections = value?.collectionsTrend;
+  const grossSeries = collections?.series.find(
+    (series) => series.key === "grossRevenueUsd",
+  )?.values;
+  const refundsSeries = collections?.series.find(
+    (series) => series.key === "refundsUsd",
+  )?.values;
+  const hasCollections =
+    !!kpis && (kpis.grossRevenueUsd.value !== 0 || kpis.refundsUsd.value !== 0);
+
+  const setGranularity = (next: AnalyticsGranularityValue): void => {
+    form.setValue("granularity", next, { shouldDirty: true });
+    submit();
+  };
+
+  const showToday = (): void => {
+    form.setValue("range", AnalyticsRange.CUSTOM, { shouldDirty: true });
+    form.setValue("from", today, { shouldDirty: true });
+    form.setValue("to", today, { shouldDirty: true });
+    setGranularity(AnalyticsGranularity.DAY);
+  };
 
   const keyLabel = (key: string | null): string => {
     if (key === null) {
@@ -315,7 +346,7 @@ export function RevenueReportWidget({
   const moneyColumns = [
     {
       key: "revenueUsd",
-      label: t("widget.column.revenueUsd"),
+      label: t("widget.kpi.grossRevenueUsd"),
       format: "currency",
       currency: REPORT_CURRENCY,
     },
@@ -366,7 +397,7 @@ export function RevenueReportWidget({
     if (!code || code === REPORT_CURRENCY) {
       return undefined;
     }
-    const native = formatMoney(row.metrics.amount ?? 0, code, locale);
+    const native = formatMoney(row.metrics.amount ?? 0, code, intlLocale);
     const rate = value?.fxRates.find((r) => r.currency === code);
     return rate
       ? `${native} · ${t("widget.label.rate", {
@@ -393,14 +424,15 @@ export function RevenueReportWidget({
 
   const recentRows: BreakdownTableRow[] = (value?.recentPayments ?? []).map(
     (payment) => {
-      const date = new Date(payment.createdAt).toLocaleDateString(locale, {
+      const date = new Date(payment.createdAt).toLocaleDateString(intlLocale, {
         month: "short",
         day: "numeric",
+        timeZone: "UTC",
       });
       const collected =
         payment.status === PaymentStatus.SUCCEEDED ||
         payment.status === PaymentStatus.REFUNDED;
-      const native = formatMoney(payment.amount, payment.currency, locale);
+      const native = formatMoney(payment.amount, payment.currency, intlLocale);
       const parts: string[] = [kindLabel(payment.kind)];
       if (payment.plan) {
         parts.push(keyLabel(payment.plan));
@@ -469,6 +501,7 @@ export function RevenueReportWidget({
               <Span className="font-medium text-foreground">
                 {formatRevenueWindow(win.from, win.to, locale)}
               </Span>
+              {win.to >= today && <Span>{t("widget.todayInProgress")}</Span>}
               {win.previousFrom && win.previousTo && (
                 <Span>
                   {t("analytics.chart.comparedTo", {
@@ -598,6 +631,15 @@ export function RevenueReportWidget({
               />
               <Button
                 type="button"
+                size="sm"
+                variant="outline"
+                onClick={showToday}
+                disabled={isLoading}
+              >
+                {t("widget.today")}
+              </Button>
+              <Button
+                type="button"
                 variant="ghost"
                 aria-pressed={includeInternal}
                 disabled={isLoading}
@@ -637,10 +679,24 @@ export function RevenueReportWidget({
                 }),
               })}
               locale={locale}
-              sparkline={value.revenueByKind.series.reduce<number[]>(
-                (sum, s) => s.values.map((v, i) => v + (sum[i] ?? 0)),
-                [],
-              )}
+              sparkline={
+                grossSeries ??
+                value.revenueByKind.series.reduce<number[]>(
+                  (sum, s) => s.values.map((v, i) => v + (sum[i] ?? 0)),
+                  [],
+                )
+              }
+            />
+            <KpiTile
+              label={t("widget.kpi.refundsUsd")}
+              value={kpis.refundsUsd.value}
+              previous={kpis.refundsUsd.previous}
+              format="currency"
+              currency={REPORT_CURRENCY}
+              invertDelta
+              tone={kpis.refundsUsd.value > 0 ? "warning" : undefined}
+              hint={t("widget.hint.refundsUsd")}
+              locale={locale}
             />
             <KpiTile
               label={t("widget.kpi.netRevenueUsd")}
@@ -662,131 +718,180 @@ export function RevenueReportWidget({
               locale={locale}
               sparkline={mrrSeries}
             />
-            <KpiTile
-              label={t("widget.kpi.refundsUsd")}
-              value={kpis.refundsUsd.value}
-              previous={kpis.refundsUsd.previous}
-              format="currency"
-              currency={REPORT_CURRENCY}
-              invertDelta
-              tone={kpis.refundsUsd.value > 0 ? "warning" : undefined}
-              hint={t("widget.hint.refundsUsd")}
-              locale={locale}
-              onClick={
-                isInteractive
-                  ? () => openProcessor({ status: PaymentStatus.REFUNDED })
-                  : undefined
-              }
-            />
-            <KpiTile
-              label={t("widget.kpi.payingCustomers")}
-              value={kpis.payingCustomers.value}
-              previous={kpis.payingCustomers.previous}
-              format="number"
-              hint={t("widget.hint.payingCustomers")}
-              locale={locale}
-            />
-            <KpiTile
-              label={t("widget.kpi.activeSubscriptions")}
-              value={kpis.activeSubscriptions.value}
-              previous={kpis.activeSubscriptions.previous}
-              format="number"
-              hint={subHint(t("widget.hint.activeSubscriptions"))}
-              tone={subTone}
-              sparkline={activeSeries}
-              locale={locale}
-              onClick={
-                isInteractive
-                  ? () =>
-                      openSubscriptions(SubscriptionStatusAdminFilter.ACTIVE)
-                  : undefined
-              }
-            />
-            <KpiTile
-              label={t("widget.kpi.newSubscriptions")}
-              value={kpis.newSubscriptions.value}
-              previous={kpis.newSubscriptions.previous}
-              format="number"
-              hint={subHint(t("widget.hint.newSubscriptions"))}
-              tone={subTone}
-              locale={locale}
-              onClick={
-                isInteractive
-                  ? () => setKind(RevenueKind.NEW_SUBSCRIPTION)
-                  : undefined
-              }
-            />
-            <KpiTile
-              label={t("widget.kpi.churnedSubscriptions")}
-              value={kpis.churnedSubscriptions.value}
-              previous={kpis.churnedSubscriptions.previous}
-              format="number"
-              invertDelta
-              tone={
-                subTone ??
-                (kpis.churnedSubscriptions.value > 0 ? "warning" : undefined)
-              }
-              hint={subHint(t("widget.extra.churn30Hint", { rate: churn30 }))}
-              locale={locale}
-              onClick={
-                isInteractive
-                  ? () =>
-                      openSubscriptions(SubscriptionStatusAdminFilter.CANCELED)
-                  : undefined
-              }
-            />
-            <KpiTile
-              label={t("widget.kpi.renewals")}
-              value={kpis.renewals.value}
-              previous={kpis.renewals.previous}
-              format="number"
-              hint={t("widget.hint.renewals")}
-              locale={locale}
-              onClick={
-                isInteractive ? () => setKind(RevenueKind.RENEWAL) : undefined
-              }
-            />
-            <KpiTile
-              label={t("widget.kpi.packPurchases")}
-              value={kpis.packPurchases.value}
-              previous={kpis.packPurchases.previous}
-              format="number"
-              hint={t("widget.hint.packPurchases")}
-              locale={locale}
-              onClick={
-                isInteractive ? () => setKind(RevenueKind.PACK) : undefined
-              }
-            />
-            <KpiTile
-              label={t("widget.kpi.failedPayments")}
-              wrapLabel
-              value={kpis.failedPayments.value}
-              previous={kpis.failedPayments.previous}
-              format="number"
-              invertDelta
-              tone={kpis.failedPayments.value > 0 ? "warning" : undefined}
-              hint={t("widget.hint.failedPayments")}
-              locale={locale}
-              onClick={
-                isInteractive
-                  ? () => openProcessor({ status: PaymentStatus.FAILED })
-                  : undefined
-              }
-            />
-            <KpiTile
-              label={t("widget.kpi.disputes")}
-              value={kpis.disputes.value}
-              previous={kpis.disputes.previous}
-              format="number"
-              invertDelta
-              tone={kpis.disputes.value > 0 ? "negative" : undefined}
-              hint={t("widget.hint.disputes")}
-              locale={locale}
-            />
           </KpiGrid>
           <Span className="text-xs text-muted-foreground">
             {t("widget.fxNote", { rates })} {t("widget.extra.subscriptionNote")}
           </Span>
+          {!hasCollections && (
+            <ResultBanner
+              variant="info"
+              title={t("widget.empty")}
+              message={t("widget.emptyHint")}
+            >
+              {isInteractive && filters.length > 0 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={clearFilters}
+                >
+                  {t("analytics.chart.clearFilters")}
+                </Button>
+              )}
+            </ResultBanner>
+          )}
+          {collections && grossSeries && refundsSeries && hasCollections && (
+            <TimeSeriesChart
+              title={t("widget.collectionsTrend")}
+              subtitle={t("widget.collectionsTrendHint")}
+              buckets={collections.buckets}
+              bucket={win.bucket}
+              series={[
+                {
+                  key: "gross",
+                  label: t("widget.kpi.grossRevenueUsd"),
+                  values: grossSeries,
+                  color: "positive",
+                },
+                {
+                  key: "refunds",
+                  label: t("widget.kpi.refundsUsd"),
+                  values: refundsSeries.map((amount) =>
+                    amount === 0 ? 0 : -amount,
+                  ),
+                  color: "negative",
+                },
+              ]}
+              variant="bar"
+              format="currency"
+              currency={REPORT_CURRENCY}
+              locale={locale}
+              onBucketClick={isInteractive ? drillBucket : undefined}
+            />
+          )}
+          {isInteractive && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="self-start"
+              aria-expanded={detailsOpen}
+              onClick={() => setDetailsOpen((open) => !open)}
+            >
+              {t(detailsOpen ? "widget.hideMetrics" : "widget.showMetrics")}
+            </Button>
+          )}
+          {(!isInteractive || detailsOpen) && (
+            <KpiGrid columns={4}>
+              <KpiTile
+                label={t("widget.kpi.payingCustomers")}
+                value={kpis.payingCustomers.value}
+                previous={kpis.payingCustomers.previous}
+                format="number"
+                hint={t("widget.hint.payingCustomers")}
+                locale={locale}
+              />
+              <KpiTile
+                label={t("widget.kpi.activeSubscriptions")}
+                value={kpis.activeSubscriptions.value}
+                previous={kpis.activeSubscriptions.previous}
+                format="number"
+                hint={subHint(t("widget.hint.activeSubscriptions"))}
+                tone={subTone}
+                sparkline={activeSeries}
+                locale={locale}
+                onClick={
+                  isInteractive
+                    ? () =>
+                        openSubscriptions(SubscriptionStatusAdminFilter.ACTIVE)
+                    : undefined
+                }
+              />
+              <KpiTile
+                label={t("widget.kpi.newSubscriptions")}
+                value={kpis.newSubscriptions.value}
+                previous={kpis.newSubscriptions.previous}
+                format="number"
+                hint={subHint(t("widget.hint.newSubscriptions"))}
+                tone={subTone}
+                locale={locale}
+                onClick={
+                  isInteractive
+                    ? () => setKind(RevenueKind.NEW_SUBSCRIPTION)
+                    : undefined
+                }
+              />
+              <KpiTile
+                label={t("widget.kpi.churnedSubscriptions")}
+                value={kpis.churnedSubscriptions.value}
+                previous={kpis.churnedSubscriptions.previous}
+                format="number"
+                invertDelta
+                tone={
+                  subTone ??
+                  (kpis.churnedSubscriptions.value > 0 ? "warning" : undefined)
+                }
+                hint={subHint(t("widget.extra.churn30Hint", { rate: churn30 }))}
+                locale={locale}
+                onClick={
+                  isInteractive
+                    ? () =>
+                        openSubscriptions(
+                          SubscriptionStatusAdminFilter.CANCELED,
+                        )
+                    : undefined
+                }
+              />
+              <KpiTile
+                label={t("widget.kpi.renewals")}
+                value={kpis.renewals.value}
+                previous={kpis.renewals.previous}
+                format="number"
+                hint={t("widget.hint.renewals")}
+                locale={locale}
+                onClick={
+                  isInteractive ? () => setKind(RevenueKind.RENEWAL) : undefined
+                }
+              />
+              <KpiTile
+                label={t("widget.kpi.packPurchases")}
+                value={kpis.packPurchases.value}
+                previous={kpis.packPurchases.previous}
+                format="number"
+                hint={t("widget.hint.packPurchases")}
+                locale={locale}
+                onClick={
+                  isInteractive ? () => setKind(RevenueKind.PACK) : undefined
+                }
+              />
+              <KpiTile
+                label={t("widget.kpi.failedPayments")}
+                wrapLabel
+                value={kpis.failedPayments.value}
+                previous={kpis.failedPayments.previous}
+                format="number"
+                invertDelta
+                tone={kpis.failedPayments.value > 0 ? "warning" : undefined}
+                hint={t("widget.hint.failedPayments")}
+                locale={locale}
+                onClick={
+                  isInteractive
+                    ? () => openProcessor({ status: PaymentStatus.FAILED })
+                    : undefined
+                }
+              />
+              <KpiTile
+                label={t("widget.kpi.disputes")}
+                value={kpis.disputes.value}
+                previous={kpis.disputes.previous}
+                format="number"
+                invertDelta
+                tone={kpis.disputes.value > 0 ? "negative" : undefined}
+                hint={t("widget.hint.disputes")}
+                locale={locale}
+              />
+            </KpiGrid>
+          )}
 
           <Div className="grid min-w-0 gap-4 lg:grid-cols-2">
             <TimeSeriesChart
@@ -945,15 +1050,15 @@ export function RevenueReportWidget({
               columns={[
                 {
                   key: "revenueUsd",
-                  label: t("widget.column.revenueUsd"),
+                  label: t("widget.kpi.grossRevenueUsd"),
                   format: "currency",
                   currency: REPORT_CURRENCY,
                 },
                 {
-                  key: "payments",
-                  label: t("widget.extra.paid"),
-                  format: "number",
-                  secondary: true,
+                  key: "refundsUsd",
+                  label: t("widget.column.refundsUsd"),
+                  format: "currency",
+                  currency: REPORT_CURRENCY,
                 },
               ]}
               rows={rowsFor(

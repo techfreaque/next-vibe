@@ -65,6 +65,8 @@ export const translations: typeof enTranslations = {
       ops: "Operazioni",
     },
     widget: {
+      today: "Oggi (UTC)",
+      topCustomers: "Clienti per importo pagato",
       kpi: {
         visits: "Visite umane",
         humanLeads: "Nuovi lead",
@@ -82,8 +84,9 @@ export const translations: typeof enTranslations = {
         signups: "Registrazioni",
         signupRateHint: "{{rate}} dei nuovi lead",
         payers: "Clienti che hanno pagato",
-        revenue: "Ricavi",
-        revenueHint: "Incassato, circa USD",
+        revenue: "Incassi lordi",
+        revenueHint:
+          "Pagamenti ricevuti prima dei rimborsi, in USD approssimativi",
         revenueNetHint:
           "Incassato, circa USD. {{net}} dopo i costi dei fornitori AI.",
         creditSpend: "Uso AI (crediti consumati)",
@@ -107,8 +110,8 @@ export const translations: typeof enTranslations = {
       },
       trafficChart: "Lead umani e registrazioni",
       trafficChartHint: "Bot esclusi",
-      moneyChart: "Ricavi",
-      moneyChartHint: "Incassi per intervallo",
+      moneyChart: "Andamento degli incassi lordi",
+      moneyChartHint: "Pagamenti ricevuti per periodo, prima dei rimborsi.",
       series: {
         visits: "Visite",
         leads: "Nuovi lead",

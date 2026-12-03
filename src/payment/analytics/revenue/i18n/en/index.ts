@@ -3,10 +3,10 @@ import { translations as analyticsTranslations } from "next-vibe/unified-ui/anal
 export const translations = {
   ...analyticsTranslations,
   get: {
-    title: "Revenue",
-    titleShort: "Revenue",
+    title: "Payment collections",
+    titleShort: "Collections",
     description:
-      "Revenue from credit packs, new subscriptions and renewals by processor, plan and currency, with refunds, disputes, MRR, active subscriptions and churn.",
+      "See daily or monthly payments received, refunds and collections after refunds. Review recurring revenue at period end.",
     tags: {
       revenue: "revenue",
       mrr: "MRR",
@@ -91,8 +91,16 @@ export const translations = {
   },
   widget: {
     loadingReport: "Loading operating revenue…",
-    operatingTitle: "Operating revenue",
-    currencyBasis: "Amounts shown in approximate USD.",
+    operatingTitle: "Payment collections",
+    currencyBasis: "Amounts are approximate USD. Dates use UTC.",
+    today: "Today",
+    todayInProgress: "Today is still in progress.",
+    collectionsTrend: "Collections and refunds over time",
+    collectionsTrendHint:
+      "Payments use the recorded transaction date. Refunds use the recorded refund date.",
+    showMetrics: "More metrics",
+    hideMetrics: "Fewer metrics",
+    emptyHint: "Change the dates or clear a filter to widen the report.",
     filterDisclosure: "Filters",
     extra: {
       grossHint: "Subscriptions {{subs}} · packs {{packs}} · approx. USD",
@@ -130,8 +138,8 @@ export const translations = {
       volume: "Payment volume",
     },
     kpi: {
-      grossRevenueUsd: "Gross revenue",
-      netRevenueUsd: "Net revenue",
+      grossRevenueUsd: "Gross collections",
+      netRevenueUsd: "Net collections",
       refundsUsd: "Refunds",
       mrrUsd: "MRR",
       payingCustomers: "Paying customers",
@@ -144,9 +152,9 @@ export const translations = {
       failedPayments: "Failed payments",
     },
     hint: {
-      grossRevenueUsd: "Collected payments, approx. USD",
+      grossRevenueUsd: "Money received before refunds",
       netRevenueUsd: "Gross minus refunds issued in the period",
-      refundsUsd: "Refunds issued in the period",
+      refundsUsd: "Successful refunds dated in the selected period",
       mrrUsd: "Active subscriptions at period end, yearly / 12",
       payingCustomers: "Accounts with at least one collected payment",
       activeSubscriptions: "Running at period end",
@@ -208,7 +216,7 @@ export const translations = {
       plan: "Plan",
       internal: "Admins included",
     },
-    empty: "No payments in this period.",
+    empty: "No collections or refunds in this period",
     includeInternal: "Include admins",
   },
   enums: {

@@ -5,10 +5,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
   get: {
-    title: "Revenus",
-    titleShort: "Revenus",
+    title: "Encaissements",
+    titleShort: "Encaissements",
     description:
-      "Revenus des packs de crédits, nouveaux abonnements et renouvellements par prestataire, offre et devise, avec remboursements, litiges, MRR, abonnements actifs et résiliations.",
+      "Consultez les encaissements, les remboursements et le solde par jour ou par mois. Retrouvez le revenu récurrent en fin de période.",
     tags: {
       revenue: "revenus",
       mrr: "MRR",
@@ -97,8 +97,17 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     loadingReport: "Chargement du rapport des recettes…",
-    operatingTitle: "Revenus d’exploitation",
-    currencyBasis: "Montants approximatifs en USD.",
+    operatingTitle: "Encaissements",
+    currencyBasis: "Montants approximatifs en USD. Dates en UTC.",
+    today: "Aujourd’hui",
+    todayInProgress: "La journée est encore en cours.",
+    collectionsTrend: "Évolution des encaissements et remboursements",
+    collectionsTrendHint:
+      "Chaque paiement et chaque remboursement apparaissent à leur date d’enregistrement.",
+    showMetrics: "Plus d’indicateurs",
+    hideMetrics: "Moins d’indicateurs",
+    emptyHint:
+      "Modifiez les dates ou retirez un filtre pour élargir le rapport.",
     filterDisclosure: "Filtres",
     extra: {
       grossHint: "Abonnements {{subs}} · packs {{packs}} · env. USD",
@@ -136,8 +145,8 @@ export const translations: typeof enTranslations = {
       volume: "Volume de paiements",
     },
     kpi: {
-      grossRevenueUsd: "Revenu brut",
-      netRevenueUsd: "Revenu net",
+      grossRevenueUsd: "Encaissements bruts",
+      netRevenueUsd: "Encaissements nets",
       refundsUsd: "Remboursements",
       mrrUsd: "MRR",
       payingCustomers: "Clients payants",
@@ -150,9 +159,9 @@ export const translations: typeof enTranslations = {
       failedPayments: "Paiements échoués",
     },
     hint: {
-      grossRevenueUsd: "Paiements encaissés, env. USD",
+      grossRevenueUsd: "Paiements reçus avant remboursements",
       netRevenueUsd: "Brut moins remboursements de la période",
-      refundsUsd: "Remboursements émis sur la période",
+      refundsUsd: "Remboursements réussis datés de la période sélectionnée",
       mrrUsd: "Abonnements actifs en fin de période, annuel / 12",
       payingCustomers: "Comptes avec au moins un paiement encaissé",
       activeSubscriptions: "En cours en fin de période",
@@ -215,7 +224,7 @@ export const translations: typeof enTranslations = {
       plan: "Offre",
       internal: "Admins inclus",
     },
-    empty: "Aucun paiement sur cette période.",
+    empty: "Aucun encaissement ni remboursement sur cette période",
     includeInternal: "Inclure les admins",
   },
   enums: {

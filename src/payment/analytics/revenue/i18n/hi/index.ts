@@ -76,10 +76,10 @@ export const translations: typeof enTranslations = {
     },
   },
   get: {
-    title: "राजस्व",
-    titleShort: "राजस्व",
+    title: "पेमेंट से मिली रकम",
+    titleShort: "मिली रकम",
     description:
-      "क्रेडिट पैक, नए सब्सक्रिप्शन और रिन्यूअल से राजस्व, प्रोसेसर, प्लान और मुद्रा के हिसाब से, रिफ़ंड, विवाद, MRR, सक्रिय सब्सक्रिप्शन और churn के साथ।",
+      "दिन या महीने के हिसाब से मिले पेमेंट, रिफ़ंड और बची रकम देखें। अवधि के अंत में सदस्यताओं से होने वाली नियमित आय जाँचें।",
     tags: {
       revenue: "रेवेन्यू",
       mrr: "MRR",
@@ -164,8 +164,15 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     loadingReport: "परिचालन राजस्व लोड हो रहा है…",
-    operatingTitle: "परिचालन राजस्व",
-    currencyBasis: "राशियाँ लगभग USD में दिखाई गई हैं।",
+    operatingTitle: "पेमेंट से मिली रकम",
+    currencyBasis: "रकम का अनुमान USD में है। तारीखें UTC में हैं।",
+    today: "आज",
+    todayInProgress: "आज का दिन अभी बाकी है।",
+    collectionsTrend: "समय के साथ पेमेंट और रिफ़ंड",
+    collectionsTrendHint: "पेमेंट और रिफ़ंड अपनी दर्ज तारीख पर दिखते हैं।",
+    showMetrics: "और आँकड़े",
+    hideMetrics: "कम आँकड़े",
+    emptyHint: "ज़्यादा नतीजे देखने के लिए तारीखें बदलें या फ़िल्टर हटाएँ।",
     filterDisclosure: "फ़िल्टर",
     extra: {
       grossHint: "सब्सक्रिप्शन {{subs}} · पैक {{packs}} · लगभग USD",
@@ -200,8 +207,8 @@ export const translations: typeof enTranslations = {
       volume: "भुगतान की मात्रा",
     },
     kpi: {
-      grossRevenueUsd: "सकल राजस्व",
-      netRevenueUsd: "शुद्ध राजस्व",
+      grossRevenueUsd: "रिफ़ंड से पहले मिली रकम",
+      netRevenueUsd: "रिफ़ंड के बाद बची रकम",
       refundsUsd: "रिफ़ंड",
       mrrUsd: "MRR",
       payingCustomers: "भुगतान करने वाले ग्राहक",
@@ -214,9 +221,9 @@ export const translations: typeof enTranslations = {
       failedPayments: "फ़ेल भुगतान",
     },
     hint: {
-      grossRevenueUsd: "वसूल हुए भुगतान, लगभग USD",
+      grossRevenueUsd: "रिफ़ंड घटाने से पहले मिले पेमेंट",
       netRevenueUsd: "सकल घटा अवधि में जारी रिफ़ंड",
-      refundsUsd: "अवधि में जारी रिफ़ंड",
+      refundsUsd: "चुनी हुई अवधि में दर्ज सफल रिफ़ंड",
       mrrUsd: "अवधि के अंत में सक्रिय सब्सक्रिप्शन, सालाना / 12",
       payingCustomers: "कम से कम एक वसूल भुगतान वाले अकाउंट",
       activeSubscriptions: "अवधि के अंत में चल रहे",
@@ -277,7 +284,7 @@ export const translations: typeof enTranslations = {
       plan: "प्लान",
       internal: "एडमिन शामिल",
     },
-    empty: "इस अवधि में कोई भुगतान नहीं।",
+    empty: "इस अवधि में कोई पेमेंट या रिफ़ंड नहीं",
     includeInternal: "एडमिन शामिल करें",
   },
   enums: {

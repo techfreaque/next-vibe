@@ -28,21 +28,34 @@ import { isValidEnumValue } from "next-vibe/unified-ui/_shared/enum";
 import {
   useWidgetContext,
   useWidgetForm,
+  useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetOnSubmit,
   useWidgetPlatform,
   useWidgetResponse,
+  useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { useRelatedEntityNavigation } from "next-vibe/unified-ui/_shared/related-entities";
+import {
+  AnalyticsGranularity,
+  AnalyticsRange,
+} from "next-vibe/unified-ui/analytics/enum";
 import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
 import { resolveEndpoint } from "next-vibe/unified-ui/hooks/resolve-endpoint";
 import type { JSX } from "react";
 
 import { ReportAnalyticsPeriod } from "@/finance/report-analytics-period";
+import { reportDay } from "@/finance/report-period";
 import { LeadChannelFilter } from "@/leads/analytics/enum";
+import {
+  ListSortOrder,
+  PayerFilter,
+  UserListSortField,
+} from "@/users/list/enum";
 
 import type definition from "./definition";
 import type { BusinessOverviewTranslationKey } from "./i18n";
@@ -131,6 +144,22 @@ export function BusinessOverviewWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const { endpointMutations } = useWidgetContext();
   const isFetching = endpointMutations?.read?.isFetching ?? false;
+  const interactive = useWidgetIsInteractive();
+  const responseOnly = useWidgetResponseOnly();
+  const navigate = useRelatedEntityNavigation();
+  const today = reportDay(new Date());
+
+  const openTopCustomers = (): void =>
+    navigate(
+      async () => (await import("@/users/list/definition")).default.GET,
+      {
+        data: {
+          payer: PayerFilter.PAID,
+          sortBy: UserListSortField.TOTAL_PAID,
+          sortOrder: ListSortOrder.DESC,
+        },
+      },
+    );
 
   const windowValue: AnalyticsWindowValue = {
     range: form.watch("range"),
@@ -164,7 +193,41 @@ export function BusinessOverviewWidget(): JSX.Element {
 
   return (
     <WidgetShell layout="page" className="min-w-0 gap-4">
-      <WidgetHeader size="page" title={t("get.title")} />
+      <WidgetHeader
+        size="page"
+        title={t("get.title")}
+        actions={
+          interactive &&
+          !responseOnly && (
+            <Div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={isFetching}
+                onClick={() =>
+                  onWindowChange({
+                    range: AnalyticsRange.CUSTOM,
+                    from: today,
+                    to: today,
+                    granularity: AnalyticsGranularity.DAY,
+                  })
+                }
+              >
+                {t("get.widget.today")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={openTopCustomers}
+              >
+                {t("get.widget.topCustomers")}
+              </Button>
+            </Div>
+          )
+        }
+      />
       <AnalyticsToolbar
         rangeControls={
           <ReportAnalyticsPeriod
@@ -187,6 +250,16 @@ export function BusinessOverviewWidget(): JSX.Element {
           <EmptyBlock
             title={t("get.errors.server.title")}
             message={t("get.errors.server.description")}
+            action={
+              interactive && !responseOnly
+                ? {
+                    label: t("analytics.chart.refresh"),
+                    onClick: () => {
+                      void endpointMutations?.read?.refetch?.();
+                    },
+                  }
+                : undefined
+            }
           />
         </Div>
       ) : !value ? (

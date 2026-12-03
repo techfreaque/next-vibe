@@ -63,6 +63,8 @@ export const translations = {
       ops: "Operations",
     },
     widget: {
+      today: "Today (UTC)",
+      topCustomers: "Top customers",
       kpi: {
         visits: "Human visits",
         humanLeads: "New leads",
@@ -80,8 +82,8 @@ export const translations = {
         signups: "Signups",
         signupRateHint: "{{rate}} of new leads",
         payers: "Customers who paid",
-        revenue: "Revenue",
-        revenueHint: "Cash collected, approx. USD",
+        revenue: "Gross collections",
+        revenueHint: "Payments received before refunds, in approximate USD",
         revenueNetHint:
           "Cash collected, approx. USD. {{net}} after AI provider cost.",
         creditSpend: "AI usage (credits consumed)",
@@ -104,8 +106,8 @@ export const translations = {
       },
       trafficChart: "Human leads and signups",
       trafficChartHint: "Bots excluded",
-      moneyChart: "Revenue",
-      moneyChartHint: "Cash collected per bucket",
+      moneyChart: "Gross collections over time",
+      moneyChartHint: "Payments received per period, before refunds.",
       series: {
         visits: "Visits",
         leads: "New leads",

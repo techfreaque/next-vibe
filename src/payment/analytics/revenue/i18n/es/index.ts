@@ -5,10 +5,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
   get: {
-    title: "Ingresos",
-    titleShort: "Ingresos",
+    title: "Cobros",
+    titleShort: "Cobros",
     description:
-      "Ingresos por paquetes de créditos, nuevas suscripciones y renovaciones por pasarela, plan y moneda, con reembolsos, disputas, MRR, suscripciones activas y bajas.",
+      "Consulta por día o mes los cobros, los reembolsos y el importe restante. Revisa los ingresos recurrentes al cierre del periodo.",
     tags: {
       revenue: "ingresos",
       mrr: "MRR",
@@ -96,8 +96,16 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     loadingReport: "Cargando el informe de ingresos…",
-    operatingTitle: "Ingresos operativos",
-    currencyBasis: "Importes aproximados en USD.",
+    operatingTitle: "Cobros",
+    currencyBasis: "Importes aproximados en USD. Fechas en UTC.",
+    today: "Hoy",
+    todayInProgress: "El día de hoy aún está en curso.",
+    collectionsTrend: "Evolución de cobros y reembolsos",
+    collectionsTrendHint:
+      "Los cobros cuentan en la fecha del pago y los reembolsos en la fecha del reembolso, tal como se registraron.",
+    showMetrics: "Más indicadores",
+    hideMetrics: "Menos indicadores",
+    emptyHint: "Cambia las fechas o elimina un filtro para ampliar el informe.",
     filterDisclosure: "Filtros",
     extra: {
       grossHint: "Suscripciones {{subs}} · paquetes {{packs}} · aprox. USD",
@@ -137,8 +145,8 @@ export const translations: typeof enTranslations = {
       volume: "Volumen de pagos",
     },
     kpi: {
-      grossRevenueUsd: "Ingresos brutos",
-      netRevenueUsd: "Ingresos netos",
+      grossRevenueUsd: "Cobros brutos",
+      netRevenueUsd: "Cobros netos",
       refundsUsd: "Reembolsos",
       mrrUsd: "MRR",
       payingCustomers: "Clientes de pago",
@@ -151,9 +159,9 @@ export const translations: typeof enTranslations = {
       failedPayments: "Pagos fallidos",
     },
     hint: {
-      grossRevenueUsd: "Pagos cobrados, aprox. USD",
+      grossRevenueUsd: "Pagos recibidos antes de reembolsos",
       netRevenueUsd: "Bruto menos reembolsos emitidos en el periodo",
-      refundsUsd: "Reembolsos emitidos en el periodo",
+      refundsUsd: "Reembolsos completados con fecha dentro del periodo elegido",
       mrrUsd: "Suscripciones activas al cierre, anuales / 12",
       payingCustomers: "Cuentas con al menos un pago cobrado",
       activeSubscriptions: "Activas al cierre del periodo",
@@ -216,7 +224,7 @@ export const translations: typeof enTranslations = {
       plan: "Plan",
       internal: "Admins incluidos",
     },
-    empty: "Sin pagos en este periodo.",
+    empty: "Sin cobros ni reembolsos en este periodo",
     includeInternal: "Incluir admins",
   },
   enums: {

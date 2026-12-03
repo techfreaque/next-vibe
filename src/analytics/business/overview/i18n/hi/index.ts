@@ -64,6 +64,8 @@ export const translations: typeof enTranslations = {
       ops: "ऑपरेशंस",
     },
     widget: {
+      today: "आज (UTC)",
+      topCustomers: "सबसे ज़्यादा भुगतान करने वाले ग्राहक",
       kpi: {
         visits: "इंसानी विज़िट",
         humanLeads: "नई लीड",
@@ -79,8 +81,8 @@ export const translations: typeof enTranslations = {
         signups: "साइनअप",
         signupRateHint: "नई लीड का {{rate}}",
         payers: "पेमेंट करने वाले कस्टमर",
-        revenue: "रेवेन्यू",
-        revenueHint: "जमा हुआ कैश, लगभग USD",
+        revenue: "रिफ़ंड से पहले मिली रकम",
+        revenueHint: "रिफ़ंड घटाने से पहले मिले पेमेंट का अनुमान USD में",
         revenueNetHint: "जमा हुआ कैश, लगभग USD। AI प्रोवाइडर कॉस्ट के बाद {{net}}।",
         creditSpend: "AI यूसेज (ख़र्च हुए क्रेडिट)",
         guestSpendHint: "गेस्ट द्वारा {{amount}}",
@@ -102,8 +104,8 @@ export const translations: typeof enTranslations = {
       },
       trafficChart: "इंसानी लीड और साइन अप",
       trafficChartHint: "बॉट बाहर रखे गए",
-      moneyChart: "रेवेन्यू",
-      moneyChartHint: "हर बकेट में जमा कैश",
+      moneyChart: "मिली रकम का रुझान",
+      moneyChartHint: "हर अवधि में मिले पेमेंट, रिफ़ंड घटाने से पहले।",
       series: {
         visits: "विज़िट",
         leads: "नई लीड",

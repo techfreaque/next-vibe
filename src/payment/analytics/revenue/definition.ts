@@ -167,6 +167,11 @@ const { GET } = createEndpoint({
         label: "get.response.kpis" as const,
         schema: revenueKpisSchema,
       }),
+      collectionsTrend: responseField(scopedTranslation, {
+        type: WidgetType.TEXT,
+        label: "widget.collectionsTrend",
+        schema: timeSeriesSchema.optional(),
+      }),
       revenueByKind: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "get.response.revenueByKind" as const,
@@ -297,6 +302,14 @@ const { GET } = createEndpoint({
           packPurchases: { value: 27, previous: 19 },
           disputes: { value: 1, previous: 0 },
           failedPayments: { value: 4, previous: 2 },
+        },
+        collectionsTrend: {
+          buckets: ["2026-11-20", "2026-11-21"],
+          series: [
+            { key: "grossRevenueUsd", values: [89, 168] },
+            { key: "refundsUsd", values: [0, 20] },
+            { key: "netRevenueUsd", values: [89, 148] },
+          ],
         },
         revenueByKind: {
           buckets: ["2026-11-20", "2026-11-21"],

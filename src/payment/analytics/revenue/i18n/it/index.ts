@@ -5,10 +5,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
   get: {
-    title: "Ricavi",
-    titleShort: "Ricavi",
+    title: "Incassi",
+    titleShort: "Incassi",
     description:
-      "Ricavi da pacchetti di crediti, nuovi abbonamenti e rinnovi per gestore, piano e valuta, con rimborsi, contestazioni, MRR, abbonamenti attivi e disdette.",
+      "Consulta per giorno o mese i pagamenti ricevuti, i rimborsi e gli incassi al netto dei rimborsi. Controlla i ricavi ricorrenti a fine periodo.",
     tags: {
       revenue: "ricavi",
       mrr: "MRR",
@@ -95,8 +95,16 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     loadingReport: "Caricamento del rapporto sui ricavi…",
-    operatingTitle: "Ricavi operativi",
-    currencyBasis: "Importi approssimativi in USD.",
+    operatingTitle: "Incassi",
+    currencyBasis: "Importi approssimativi in USD. Date in UTC.",
+    today: "Oggi",
+    todayInProgress: "La giornata è ancora in corso.",
+    collectionsTrend: "Andamento di incassi e rimborsi",
+    collectionsTrendHint:
+      "Ogni pagamento e ogni rimborso conta alla data in cui è stato registrato.",
+    showMetrics: "Altri indicatori",
+    hideMetrics: "Meno indicatori",
+    emptyHint: "Cambia le date o rimuovi un filtro per ampliare il report.",
     filterDisclosure: "Filtri",
     extra: {
       grossHint: "Abbonamenti {{subs}} · pacchetti {{packs}} · ca. USD",
@@ -134,8 +142,8 @@ export const translations: typeof enTranslations = {
       volume: "Volume pagamenti",
     },
     kpi: {
-      grossRevenueUsd: "Ricavi lordi",
-      netRevenueUsd: "Ricavi netti",
+      grossRevenueUsd: "Incassi lordi",
+      netRevenueUsd: "Incassi netti",
       refundsUsd: "Rimborsi",
       mrrUsd: "MRR",
       payingCustomers: "Clienti paganti",
@@ -148,9 +156,9 @@ export const translations: typeof enTranslations = {
       failedPayments: "Pagamenti falliti",
     },
     hint: {
-      grossRevenueUsd: "Pagamenti incassati, circa USD",
+      grossRevenueUsd: "Pagamenti ricevuti prima dei rimborsi",
       netRevenueUsd: "Lordo meno rimborsi emessi nel periodo",
-      refundsUsd: "Rimborsi emessi nel periodo",
+      refundsUsd: "Rimborsi riusciti con data nel periodo selezionato",
       mrrUsd: "Abbonamenti attivi a fine periodo, annuali / 12",
       payingCustomers: "Account con almeno un pagamento incassato",
       activeSubscriptions: "Attivi a fine periodo",
@@ -213,7 +221,7 @@ export const translations: typeof enTranslations = {
       plan: "Piano",
       internal: "Admin inclusi",
     },
-    empty: "Nessun pagamento in questo periodo.",
+    empty: "Nessun incasso o rimborso in questo periodo",
     includeInternal: "Includi admin",
   },
   enums: {

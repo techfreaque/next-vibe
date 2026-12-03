@@ -65,6 +65,8 @@ export const translations: typeof enTranslations = {
       ops: "Prevádzka",
     },
     widget: {
+      today: "Dnes (UTC)",
+      topCustomers: "Zákazníci podľa zaplatenej sumy",
       kpi: {
         visits: "Návštevy od ľudí",
         humanLeads: "Nové kontakty",
@@ -82,8 +84,9 @@ export const translations: typeof enTranslations = {
         signups: "Registrácie",
         signupRateHint: "{{rate}} z nových kontaktov",
         payers: "Zákazníci, ktorí zaplatili",
-        revenue: "Tržby",
-        revenueHint: "Prijaté platby, približne v USD",
+        revenue: "Prijaté platby pred vrátením",
+        revenueHint:
+          "Prijaté platby pred odpočítaním vrátených súm, približne v USD",
         revenueNetHint:
           "Prijaté platby, približne v USD. Po odpočítaní nákladov na AI: {{net}}.",
         creditSpend: "Spotreba AI (spotrebované kredity)",
@@ -108,8 +111,9 @@ export const translations: typeof enTranslations = {
       },
       trafficChart: "Kontakty od ľudí a registrácie",
       trafficChartHint: "Bez botov",
-      moneyChart: "Tržby",
-      moneyChartHint: "Prijaté platby podľa časových intervalov",
+      moneyChart: "Vývoj prijatých platieb",
+      moneyChartHint:
+        "Prijaté platby po obdobiach pred odpočítaním vrátených súm.",
       series: {
         visits: "Návštevy",
         leads: "Nové kontakty",

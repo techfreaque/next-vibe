@@ -5,10 +5,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
   get: {
-    title: "Umsatz",
-    titleShort: "Umsatz",
+    title: "Zahlungseingänge",
+    titleShort: "Zahlungseingänge",
     description:
-      "Umsatz aus Credit-Paketen, Neuabos und Verlängerungen nach Zahlungsanbieter, Plan und Währung, mit Erstattungen, Rückbuchungen, MRR, aktiven Abos und Kündigungen.",
+      "Zahlungseingänge, Erstattungen und den verbleibenden Betrag nach Tag oder Monat prüfen. Wiederkehrende Umsätze zum Periodenende ansehen.",
     tags: {
       revenue: "Umsatz",
       mrr: "MRR",
@@ -95,8 +95,17 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     loadingReport: "Umsatzbericht wird geladen…",
-    operatingTitle: "Operativer Umsatz",
-    currencyBasis: "Beträge als Näherungswerte in USD.",
+    operatingTitle: "Zahlungseingänge",
+    currencyBasis:
+      "Beträge in ungefährer USD-Umrechnung. Datumsangaben in UTC.",
+    today: "Heute",
+    todayInProgress: "Der heutige Tag ist noch nicht abgeschlossen.",
+    collectionsTrend: "Zahlungseingänge und Erstattungen im Zeitverlauf",
+    collectionsTrendHint:
+      "Zahlungen zählen am erfassten Zahlungstag, Erstattungen am erfassten Erstattungstag.",
+    showMetrics: "Weitere Kennzahlen",
+    hideMetrics: "Weniger Kennzahlen",
+    emptyHint: "Ändern Sie den Zeitraum oder entfernen Sie einen Filter.",
     filterDisclosure: "Filter",
     extra: {
       grossHint: "Abos {{subs}} · Pakete {{packs}} · ca. USD",
@@ -133,8 +142,8 @@ export const translations: typeof enTranslations = {
       volume: "Zahlungsvolumen",
     },
     kpi: {
-      grossRevenueUsd: "Bruttoumsatz",
-      netRevenueUsd: "Nettoumsatz",
+      grossRevenueUsd: "Zahlungseingänge vor Erstattungen",
+      netRevenueUsd: "Zahlungseingänge nach Erstattungen",
       refundsUsd: "Erstattungen",
       mrrUsd: "MRR",
       payingCustomers: "Zahlende Kunden",
@@ -147,9 +156,9 @@ export const translations: typeof enTranslations = {
       failedPayments: "Fehlgeschlagene Zahlungen",
     },
     hint: {
-      grossRevenueUsd: "Eingegangene Zahlungen, ca. USD",
+      grossRevenueUsd: "Eingegangene Zahlungen vor Erstattungen",
       netRevenueUsd: "Brutto minus Erstattungen im Zeitraum",
-      refundsUsd: "Im Zeitraum erstattet",
+      refundsUsd: "Erfolgreiche Erstattungen mit Datum im gewählten Zeitraum",
       mrrUsd: "Aktive Abos zum Periodenende, jährlich / 12",
       payingCustomers: "Konten mit mindestens einer eingegangenen Zahlung",
       activeSubscriptions: "Laufend zum Periodenende",
@@ -212,7 +221,7 @@ export const translations: typeof enTranslations = {
       plan: "Plan",
       internal: "Inkl. Admins",
     },
-    empty: "Keine Zahlungen in diesem Zeitraum.",
+    empty: "Keine Zahlungseingänge oder Erstattungen im Zeitraum",
     includeInternal: "Admins einbeziehen",
   },
   enums: {

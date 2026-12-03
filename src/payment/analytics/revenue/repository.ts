@@ -527,6 +527,7 @@ export class RevenueReportRepository {
       subsNow,
       subsPrev,
       series,
+      refundSeries,
       subSeries,
       byPlan,
       byCurrency,
@@ -557,6 +558,13 @@ export class RevenueReportRepository {
         SELECT ${bucket} AS bucket, kind, provider, sum(usd) AS usd
         FROM pa WHERE paid AND at >= ${from} AND at < ${to}
         GROUP BY 1, 2, 3`),
+      db.execute<QueryResultRow & { bucket: string; usd: NumLike }>(sql`${cte}
+        SELECT ${bucketSql(sql.raw("r.created_at"), win.bucket)} AS bucket,
+          sum(${usdSql("r.amount", "r.currency")}) AS usd
+        FROM payment_refunds r JOIN pa ON pa.id = r.transaction_id
+        WHERE r.status = ${RefundStatus.SUCCEEDED}
+          AND r.created_at >= ${from} AND r.created_at < ${to}
+        GROUP BY 1`),
       db.execute<
         QueryResultRow & { bucket: string; created: NumLike; churned: NumLike }
       >(sql`
@@ -607,6 +615,18 @@ export class RevenueReportRepository {
           .filter((r) => r[column] === key)
           .map((r) => ({ bucket: r.bucket, value: round(num(r.usd)) })),
       );
+
+    const grossByBucket = fillBuckets(
+      win.buckets,
+      series.rows.map((row) => ({ bucket: row.bucket, value: num(row.usd) })),
+    );
+    const refundsByBucket = fillBuckets(
+      win.buckets,
+      refundSeries.rows.map((row) => ({
+        bucket: row.bucket,
+        value: num(row.usd),
+      })),
+    );
 
     const toBreakdown = (
       rows: BreakdownSqlRow[],
@@ -679,6 +699,25 @@ export class RevenueReportRepository {
         packPurchases: kpi(current.packs, previous?.packs ?? null),
         disputes: kpi(current.disputes, previous?.disputes ?? null),
         failedPayments: kpi(current.failed, previous?.failed ?? null),
+      },
+      collectionsTrend: {
+        buckets: win.buckets,
+        series: [
+          {
+            key: "grossRevenueUsd",
+            values: grossByBucket.map((value) => round(value)),
+          },
+          {
+            key: "refundsUsd",
+            values: refundsByBucket.map((value) => round(value)),
+          },
+          {
+            key: "netRevenueUsd",
+            values: grossByBucket.map((value, index) =>
+              round(value - (refundsByBucket[index] ?? 0)),
+            ),
+          },
+        ],
       },
       revenueByKind: {
         buckets: win.buckets,

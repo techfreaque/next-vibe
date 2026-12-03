@@ -5,10 +5,10 @@ import type { translations as enTranslations } from "../en";
 export const translations: typeof enTranslations = {
   ...analyticsTranslations,
   get: {
-    title: "Tržby",
-    titleShort: "Tržby",
+    title: "Prijaté platby",
+    titleShort: "Prijaté platby",
     description:
-      "Tržby z balíkov kreditov, nových predplatných a obnovení podľa spracovateľa platieb, plánu a meny. Zahŕňa vrátené platby, platobné spory, mesačné opakované tržby (MRR), aktívne predplatné a mieru ukončenia.",
+      "Pozrite si prijaté a vrátené platby aj čistú sumu za deň alebo mesiac. Skontrolujte opakované príjmy ku koncu obdobia.",
     tags: {
       revenue: "príjmy",
       mrr: "MRR",
@@ -94,8 +94,16 @@ export const translations: typeof enTranslations = {
   },
   widget: {
     loadingReport: "Načítava sa prehľad tržieb…",
-    operatingTitle: "Prevádzkové tržby",
-    currencyBasis: "Sumy sú uvádzané v približnej hodnote v USD.",
+    operatingTitle: "Prijaté platby",
+    currencyBasis: "Sumy sú približné v USD. Dátumy sú v UTC.",
+    today: "Dnes",
+    todayInProgress: "Dnešný deň ešte prebieha.",
+    collectionsTrend: "Vývoj prijatých a vrátených platieb",
+    collectionsTrendHint:
+      "Prijaté aj vrátené platby sa zobrazujú k dátumu zaevidovania.",
+    showMetrics: "Viac ukazovateľov",
+    hideMetrics: "Menej ukazovateľov",
+    emptyHint: "Zmeňte dátumy alebo zrušte filter a rozšírte výber.",
     filterDisclosure: "Filtre",
     extra: {
       grossHint: "Predplatné {{subs}} · balíky {{packs}} · cca. USD",
@@ -135,8 +143,8 @@ export const translations: typeof enTranslations = {
       volume: "Objem platieb",
     },
     kpi: {
-      grossRevenueUsd: "Hrubé tržby",
-      netRevenueUsd: "Čisté tržby",
+      grossRevenueUsd: "Prijaté platby pred vrátením",
+      netRevenueUsd: "Prijaté platby po vrátení",
       refundsUsd: "Vrátené platby",
       mrrUsd: "MRR",
       payingCustomers: "Platiaci zákazníci",
@@ -149,9 +157,9 @@ export const translations: typeof enTranslations = {
       failedPayments: "Zlyhané platby",
     },
     hint: {
-      grossRevenueUsd: "Prijaté platby, približne v USD",
+      grossRevenueUsd: "Prijaté platby pred odpočítaním vrátených súm",
       netRevenueUsd: "Hrubé tržby po odpočítaní platieb vrátených v období",
-      refundsUsd: "Platby vrátené v období",
+      refundsUsd: "Úspešne vrátené platby s dátumom vo vybranom období",
       mrrUsd: "Aktívne predplatné na konci obdobia, ročne / 12",
       payingCustomers: "Účty s aspoň jednou prijatou platbou",
       activeSubscriptions: "Aktívne na konci obdobia",
@@ -214,7 +222,7 @@ export const translations: typeof enTranslations = {
       plan: "Plán",
       internal: "Vrátane správcov",
     },
-    empty: "Žiadne platby v tomto období.",
+    empty: "V tomto období nie sú prijaté ani vrátené platby",
     includeInternal: "Zahrnúť správcov",
   },
   enums: {
