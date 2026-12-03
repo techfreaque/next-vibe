@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   saleType: "Vente",
   feeType: "Frais",
   refundType: "Remboursement",
+  chargebackType: "Rétrofacturation",
 
   title: "Comptabilisation des paiements",
   review: "Vérifier ou comptabiliser les paiements",

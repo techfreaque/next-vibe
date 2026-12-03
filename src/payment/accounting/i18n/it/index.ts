@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   saleType: "Vendita",
   feeType: "Commissione",
   refundType: "Rimborso",
+  chargebackType: "Storno per contestazione",
 
   title: "Contabilità dei pagamenti",
   review: "Verifica o registra pagamenti",

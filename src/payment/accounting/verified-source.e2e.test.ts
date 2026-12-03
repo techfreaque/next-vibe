@@ -1156,11 +1156,13 @@ describe("E2E: processor accounting source", () => {
           id: whopPayment, status: "paid", billing_reason: "one_time", variant_id: whopVariant,
           checkout_configuration_id: checkoutId, currency: "usd", paid_at: date.toISOString(),
           total: { amount: "7.20", currency: "usd", decimals: 2 },
+          subtotal: { amount: "6.00", currency: "usd", decimals: 2 },
+          amount_after_fees: { amount: "4.50", currency: "usd", decimals: 2 },
           tax_amount: { amount: "1.20", currency: "usd", decimals: 2 },
         },
       }), PaymentProvider.WHOP, "sandbox", undefined, {
         accountId: whopAccount, paymentId: whopPayment, currency: "USD",
-        considerationMinor: 450, sourceDate: date,
+        considerationMinor: 600, sourceDate: date,
       });
       expect(whopEvidence).toBeDefined();
       if (!whopEvidence) return;
@@ -1172,7 +1174,7 @@ describe("E2E: processor accounting source", () => {
         eq(journalEntryLines.journalEntryId, whop.journalEntryId),
       );
       expect(whopLines).toHaveLength(2);
-      expect(whopLines.every(({ amount, functionalAmount }) => amount === 4.5 && functionalAmount === 1.5)).toBe(true);
+      expect(whopLines.every(({ amount, functionalAmount }) => amount === 6 && functionalAmount === 2)).toBe(true);
 
       const refundDate = new Date("1998-02-02T12:00:00.000Z");
       const whopRefund = readVerifiedAccountingEvidence(JSON.stringify({

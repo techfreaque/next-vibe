@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  printf 'Usage: %s COMPANY_UUID FROM_DAY THROUGH_DAY [--supplier-bills FILE] [--apply REVIEWED_PLAN_SHA256]\n' "$0" >&2
+  printf 'Usage: %s COMPANY_UUID FROM_DAY THROUGH_DAY [--prepare-sales | --supplier-bills FILE | --supplier-documents FILE --reviewer UUID] [--apply REVIEWED_PLAN_SHA256]\n' "$0" >&2
   exit 2
 }
 
@@ -10,23 +10,47 @@ usage() {
 company_id=$1
 from_day=$2
 through_day=$3
-backfill=(bun scripts/erp-accounting-backfill.ts "$company_id" "$from_day" "$through_day")
 shift 3
 supplier_bills=
+supplier_documents=
+reviewer=
+prepare_sales=
 approved_digest=
 while [[ $# -gt 0 ]]; do
+  if [[ $1 == --prepare-sales ]]; then
+    [[ -z "$prepare_sales" ]] || usage
+    prepare_sales=--prepare-sales
+    shift
+    continue
+  fi
   [[ $# -ge 2 && -n $2 ]] || usage
   case $1 in
     --supplier-bills) [[ -z "$supplier_bills" && -r $2 && -f $2 ]] || usage; supplier_bills=$2 ;;
+    --supplier-documents) [[ -z "$supplier_documents" && -r $2 && -f $2 ]] || usage; supplier_documents=$2 ;;
+    --reviewer) [[ -z "$reviewer" && $2 =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]] || usage; reviewer=$2 ;;
     --apply) [[ -z "$approved_digest" && $2 =~ ^[a-f0-9]{64}$ ]] || usage; approved_digest=$2 ;;
     *) usage ;;
   esac
   shift 2
 done
 
+if [[ -n "$supplier_documents" ]]; then
+  [[ -n "$reviewer" && -z "$supplier_bills" && -z "$prepare_sales" ]] || usage
+else
+  [[ -z "$reviewer" && ( -z "$prepare_sales" || -z "$supplier_bills" ) ]] || usage
+fi
+backfill=(bun scripts/erp-accounting-backfill.ts)
+if [[ -n "$prepare_sales" ]]; then
+  backfill+=("$prepare_sales")
+fi
+backfill+=("$company_id" "$from_day" "$through_day")
+
 app_container=${ERP_APP_CONTAINER:-next-vibe-app}
 pg_container=${ERP_PG_CONTAINER:-prod-postgres}
 docker exec "$app_container" test -r /app/scripts/erp-accounting-backfill.ts
+if [[ -n "$supplier_documents" ]]; then
+  docker exec "$app_container" test -r /app/scripts/erp-accounting-supplier-import.ts
+fi
 app_args=(-w /app)
 pg_args=(-e "ERP_PG_USER=${ERP_PG_USER:-}" -e "ERP_PG_DATABASE=${ERP_PG_DATABASE:-}")
 
@@ -91,13 +115,24 @@ if [[ -n "$approved_digest" ]]; then
   test -s "$backup"
   docker exec -i "$pg_container" pg_restore --file=/dev/null < "$backup"
   sha256sum -- "$backup" > "$backup.sha256"
+  sha256sum --check --status "$backup.sha256"
   if [[ $(verify_primary) != "$fingerprint" ]]; then
     printf 'The primary database changed while taking the backup.\n' >&2
     exit 2
   fi
   printf 'Verified pre-backfill archive %s\n' "$backup"
-  app_args+=(-e ERP_BACKFILL_BACKUP_VERIFIED=true)
+  app_args+=(-e ERP_BACKFILL_BACKUP_VERIFIED=true -e "ERP_SUPPLIER_BACKUP_FINGERPRINT=$fingerprint")
   backfill+=("$approved_digest")
+fi
+
+if [[ -n "$supplier_documents" ]]; then
+  supplier_import=(bun scripts/erp-accounting-supplier-import.ts)
+  if [[ -n "$approved_digest" ]]; then
+    supplier_import+=(--apply "$company_id" "$from_day" "$through_day" "$reviewer" "$approved_digest")
+  else
+    supplier_import+=(--preview "$company_id" "$from_day" "$through_day" "$reviewer")
+  fi
+  exec docker exec -i "${app_args[@]}" "$app_container" "${supplier_import[@]}" < "$supplier_documents"
 fi
 
 if [[ -n "$supplier_bills" ]]; then

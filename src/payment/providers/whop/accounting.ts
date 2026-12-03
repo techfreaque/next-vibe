@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type {
   WhopMerchantEvidence,
+  WhopDisputeScope,
   WhopRefundScope,
   WhopSaleScope,
 } from "../../accounting/evidence";
@@ -21,25 +22,26 @@ const ledgerMovement = z.object({
   payment_id: z.string(),
   posted_at: z.iso.datetime({ offset: true }),
 });
-const refundLedger = z.object({
-  data: z.tuple([
-    ledgerMovement.extend({
-      line_type: z.literal("payment_refund"),
-      resource: ledgerReference,
-      source: ledgerReference,
-    }),
-  ]),
-  page_info: z.object({ has_next_page: z.literal(false) }),
-});
+const saleFeeTypes = [
+  "payment_processing_fixed_fee",
+  "payment_processing_percentage_fee",
+  "whop_processing_fee",
+  "fraud_prevention_fee",
+  "fx_percentage_fee",
+  "billing_percentage_fee",
+  "orchestration_percentage_fee",
+  "cross_border_percentage_fee",
+  "sales_tax_fee",
+  "three_ds_fixed_fee",
+] as const;
 const saleLedger = z.object({
   data: z
     .array(
       ledgerMovement.extend({
         line_type: z.enum([
           "payment_gross",
-          "payment_processing_fixed_fee",
-          "payment_processing_percentage_fee",
-          "whop_processing_fee",
+          "sales_tax_remittance",
+          ...saleFeeTypes,
           "payment_refund",
           "payment_refund_reversal",
           "payment_dispute",
@@ -61,6 +63,45 @@ function ledgerMinor(line: z.infer<typeof ledgerMovement>): number | undefined {
   return scaled % precision === BigInt(0) && Math.abs(minor) <= 9_999_999_999
     ? minor
     : undefined;
+}
+
+/** Confirm the Whop account lost the stated amount and never received a reversal. */
+export async function verifyWhopDisputeDebit(
+  dispute: WhopDisputeScope,
+): Promise<boolean> {
+  const result = await whopRequest({
+    method: "GET",
+    path: "/financial_activity",
+    schema: saleLedger,
+    query: {
+      account_id: dispute.accountId,
+      payment_id: dispute.paymentId,
+      balance_type: "total",
+      include_resource: "true",
+      limit: "25",
+    },
+  });
+  if (!result.ok) {
+    return false;
+  }
+  const lines = result.data.data.filter(
+    (line) =>
+      line.payment_id === dispute.paymentId &&
+      (line.source?.id === dispute.disputeId ||
+        line.resource?.id === dispute.disputeId),
+  );
+  const debits = lines.filter(
+    ({ line_type }) => line_type === "payment_dispute",
+  );
+  const [debit] = debits;
+  return (
+    !!debit &&
+    debits.length === 1 &&
+    !lines.some(({ line_type }) => line_type === "payment_dispute_reversal") &&
+    debit.currency.code.toUpperCase() === dispute.currency &&
+    ledgerMinor(debit) === -dispute.grossMinor &&
+    new Date(debit.posted_at) <= dispute.closedAt
+  );
 }
 
 /** Reconcile sale-time credits and debits in a complete account snapshot. */
@@ -91,6 +132,7 @@ export async function readWhopSaleCredit(sale: WhopSaleScope): Promise<
     return undefined;
   }
   let total = 0;
+  let taxRemittance = 0;
   const fees: { id: string; minor: number; sourceDate: Date }[] = [];
   for (const line of lines) {
     if (
@@ -134,6 +176,15 @@ export async function readWhopSaleCredit(sale: WhopSaleScope): Promise<
         return undefined;
       }
       total = minor;
+    } else if (line.line_type === "sales_tax_remittance") {
+      if (
+        taxRemittance ||
+        minor !== sale.subtotalMinor - sale.totalMinor ||
+        minor >= 0
+      ) {
+        return undefined;
+      }
+      taxRemittance = -minor;
     } else {
       if (minor === undefined || minor >= 0) {
         return undefined;
@@ -147,7 +198,9 @@ export async function readWhopSaleCredit(sale: WhopSaleScope): Promise<
   }
   if (
     !total ||
-    total - fees.reduce((sum, fee) => sum + fee.minor, 0) !== sale.proceedsMinor
+    total - taxRemittance !== sale.subtotalMinor ||
+    sale.subtotalMinor - fees.reduce((sum, fee) => sum + fee.minor, 0) !==
+      sale.proceedsMinor
   ) {
     return undefined;
   }
@@ -156,40 +209,53 @@ export async function readWhopSaleCredit(sale: WhopSaleScope): Promise<
       accountId: sale.accountId,
       paymentId: sale.paymentId,
       currency: sale.currency,
-      considerationMinor: total,
+      considerationMinor: sale.subtotalMinor,
       sourceDate: sale.paidAt,
     },
     fees,
   };
 }
 
-/** Call only for a refund of a sale with proven zero buyer tax. */
+/** Match the debit in the complete payment ledger by the signed refund id. */
 export async function readWhopRefundDebit(
   refund: WhopRefundScope,
 ): Promise<WhopMerchantEvidence | undefined> {
   const result = await whopRequest({
     method: "GET",
     path: "/financial_activity",
-    schema: refundLedger,
+    schema: saleLedger,
     query: {
       account_id: refund.accountId,
       payment_id: refund.paymentId,
-      resource_id: refund.refundId,
       balance_type: "total",
       include_resource: "true",
-      limit: "2",
+      limit: "25",
     },
   });
   if (!result.ok) {
     return undefined;
   }
-  const [line] = result.data.data;
+  const movements = result.data.data.filter(
+    (line) =>
+      line.payment_id === refund.paymentId &&
+      (line.source?.id === refund.refundId ||
+        line.resource?.id === refund.refundId),
+  );
+  const debits = movements.filter(
+    ({ line_type }) => line_type === "payment_refund",
+  );
+  const [line] = debits;
+  const debit = line && ledgerMinor(line);
   if (
-    line.payment_id !== refund.paymentId ||
-    (line.source?.id !== refund.refundId &&
-      line.resource?.id !== refund.refundId) ||
+    !line ||
+    debits.length !== 1 ||
+    movements.some(
+      ({ line_type }) => line_type === "payment_refund_reversal",
+    ) ||
     line.currency.code.toUpperCase() !== refund.currency ||
-    ledgerMinor(line) !== -refund.refundedMinor
+    debit === undefined ||
+    debit >= 0 ||
+    debit < -refund.refundedMinor
   ) {
     return undefined;
   }
@@ -197,7 +263,7 @@ export async function readWhopRefundDebit(
     accountId: refund.accountId,
     paymentId: refund.paymentId,
     refundId: refund.refundId,
-    considerationMinor: refund.refundedMinor,
+    considerationMinor: -debit,
     currency: refund.currency,
     sourceDate: new Date(line.posted_at),
   };

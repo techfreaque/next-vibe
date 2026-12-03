@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   saleType: "बिक्री",
   feeType: "प्रोसेसर फ़ीस",
   refundType: "रिफ़ंड",
+  chargebackType: "चार्जबैक",
 
   title: "प्रोसेसर अकाउंटिंग",
   review: "सत्यापित पेमेंट देखें या पोस्ट करें",

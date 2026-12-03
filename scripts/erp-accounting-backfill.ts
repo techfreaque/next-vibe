@@ -7,7 +7,12 @@ import { closeDatabase, db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { z } from "zod";
 
-import { accountingPeriods, exchangeRates } from "@/chart-of-accounts/db";
+import {
+  accountNodes,
+  accountingPeriods,
+  exchangeRates,
+} from "@/chart-of-accounts/db";
+import { lookupExchangeRate } from "@/chart-of-accounts/exchange-rates/ecb";
 import { companies } from "@/companies/db";
 import { supplierEvidenceRecords } from "@/finance/supplier-evidence/db";
 import {
@@ -21,8 +26,13 @@ import {
   mergeHistoricalAccountingEvidence,
   readVerifiedAccountingEvidence,
 } from "@/payment/accounting/evidence";
+import { matchAccountingTransaction } from "@/payment/accounting/match-transaction";
 import { SalesAccountingRepository } from "@/payment/accounting/repository";
 import { readStripeProcessorFeeEvidence } from "@/payment/accounting/stripe-fee";
+import {
+  readStripeInvoiceLink,
+  type StripeInvoiceLink,
+} from "@/payment/accounting/stripe-links";
 import {
   paymentBillLines,
   paymentBills,
@@ -31,8 +41,16 @@ import {
 } from "@/payment/db";
 import { PaymentProvider } from "@/payment/enum";
 import { paymentEnv } from "@/payment/env";
+import { getWhopAccountId } from "@/payment/providers/whop/api";
 import { getWhopCredentials } from "@/payment/providers/whop/config";
+import { catalogProducts } from "@/products/db";
 import { companyTaxRegimes } from "@/tax/regime/db";
+
+import { prepareSales } from "./erp-accounting-prepare";
+import {
+  readPrimaryFingerprint,
+  verifiedBackupPrimary,
+} from "./erp-accounting-primary";
 
 const argsSchema = z.tuple([
   z.uuid(),
@@ -48,6 +66,7 @@ const webhookEventTypes = [
   "checkout.session.async_payment_succeeded",
   "invoice.paid",
   "invoice.payment_succeeded",
+  "invoice_payment.paid",
   "charge.succeeded",
   "charge.updated",
   "charge.refunded",
@@ -55,20 +74,27 @@ const webhookEventTypes = [
   "refund.updated",
   "credit_note.created",
   "credit_note.updated",
+  "charge.dispute.closed",
+  "whop.ignored",
 ];
 const envelope = z.object({
   type: z.string().optional(),
   livemode: z.boolean().optional(),
   payment_id: z.union([z.string(), z.number().int()]).optional(),
-  invoice_id: z.union([z.string(), z.number().int()]).optional(),
+  invoice_id: z.union([z.string(), z.number().int()]).nullish(),
+  order_id: z.string().nullish(),
+  payment_status: z.string().optional(),
 });
-const metadata = z.object({ productId: z.string().min(1) });
+const metadata = z.object({
+  productId: z.string().min(1),
+  billingInterval: z.string().optional(),
+});
 const apiReference = z.object({
-  account: z.string().optional(),
+  account: z.string().nullish(),
   data: z.object({
     id: z.string().optional(),
-    paid_at: z.iso.datetime({ offset: true }).optional(),
-    created_at: z.iso.datetime({ offset: true }).optional(),
+    paid_at: z.iso.datetime({ offset: true }).nullish(),
+    created_at: z.iso.datetime({ offset: true }).nullish(),
     object: z
       .object({
         id: z.string().optional(),
@@ -100,8 +126,10 @@ function identity(evidence: AccountingEvidence): string {
 async function recover(
   data: z.infer<ReturnType<typeof z.json>>,
   body: string,
+  receivedAt: Date,
   until: Date,
   external: Map<string, AccountingEvidence[]>,
+  salesOnly: boolean,
 ): Promise<AccountingEvidence[]> {
   const parsed = envelope.safeParse(data);
   if (!parsed.success) {
@@ -120,7 +148,10 @@ async function recover(
       credentialId,
     );
     if (evidence) {
-      return [evidence];
+      return !salesOnly || evidence.sourceKind === "sale" ? [evidence] : [];
+    }
+    if (salesOnly) {
+      return [];
     }
     const reference = apiReference.safeParse(data);
     const charge = reference.data?.data.object;
@@ -151,18 +182,30 @@ async function recover(
   if (event.livemode === false) {
     return [];
   }
-  if (event.payment_id && event.invoice_id) {
+  if (
+    event.payment_id &&
+    event.payment_status === "finished" &&
+    (event.invoice_id || event.order_id)
+  ) {
     const secret = paymentEnv.NOWPAYMENTS_IPN_SECRET;
     if (!secret) {
       return [];
     }
     const transactions = await db
-      .select({ metadata: paymentTransactions.metadata })
+      .select({
+        metadata: paymentTransactions.metadata,
+        checkoutId: paymentTransactions.providerSessionId,
+      })
       .from(paymentTransactions)
       .where(
         and(
           eq(paymentTransactions.provider, PaymentProvider.NOWPAYMENTS),
-          eq(paymentTransactions.providerSessionId, String(event.invoice_id)),
+          event.invoice_id
+            ? eq(
+                paymentTransactions.providerSessionId,
+                String(event.invoice_id),
+              )
+            : sql`${paymentTransactions.metadata}->>'nowpaymentsOrderId' = ${event.order_id}`,
         ),
       )
       .limit(2);
@@ -174,14 +217,34 @@ async function recover(
             body,
             PaymentProvider.NOWPAYMENTS,
             merchantCredentialId(secret),
-            product.data.productId,
+            product.data.billingInterval === "year" ||
+              product.data.billingInterval === "YEARLY" ||
+              product.data.billingInterval?.endsWith(".yearly")
+              ? `${product.data.productId}-yearly`
+              : product.data.productId,
+            undefined,
+            receivedAt,
+            transaction?.checkoutId ?? undefined,
           )
         : undefined;
+    if (!evidence) {
+      count(PaymentProvider.NOWPAYMENTS, "sale", "unverifiedSource");
+    }
     return evidence ? [evidence] : [];
   }
-  if (event.type?.startsWith("payment.") || event.type?.startsWith("refund.")) {
+  if (
+    event.type === "payment.succeeded" ||
+    event.type === "refund.created" ||
+    event.type === "refund.updated" ||
+    event.type === "dispute.updated"
+  ) {
     const merchant = getWhopCredentials();
-    if (merchant.environment !== "production" || !merchant.accountId) {
+    if (salesOnly && event.type !== "payment.succeeded") {
+      return [];
+    }
+    const account = await getWhopAccountId();
+    if (merchant.environment !== "production" || !account.ok) {
+      count(PaymentProvider.WHOP, "webhook", "merchantUnavailable");
       return [];
     }
     const source = apiReference.safeParse(data).data?.data;
@@ -192,11 +255,25 @@ async function recover(
     ) {
       return [];
     }
-    return readWhopAccountingEvidence(
+    const result = await readWhopAccountingEvidence(
       body,
       merchant.environment,
-      merchant.accountId,
+      account.data,
     );
+    if (!result.length) {
+      count(
+        PaymentProvider.WHOP,
+        event.type.startsWith("refund.")
+          ? "refund"
+          : event.type === "dispute.updated"
+            ? "chargeback"
+            : "sale",
+        "unverifiedSource",
+      );
+    }
+    return salesOnly
+      ? result.filter((entry) => entry.sourceKind === "sale")
+      : result;
   }
   return [];
 }
@@ -204,18 +281,26 @@ async function recover(
 async function loadEvidence(
   from: Date,
   until: Date,
+  salesOnly: boolean,
 ): Promise<AccountingEvidence[]> {
   const candidates = new Map<string, AccountingEvidence | null>();
   const external = new Map<string, AccountingEvidence[]>();
+  const invoiceLinks = new Map<string, StripeInvoiceLink[]>();
   let after: string | undefined;
   for (;;) {
     const rows = await db
-      .select({ id: paymentWebhooks.id, data: paymentWebhooks.data })
+      .select({
+        id: paymentWebhooks.id,
+        data: paymentWebhooks.data,
+        providerEventId: paymentWebhooks.providerEventId,
+        createdAt: paymentWebhooks.createdAt,
+      })
       .from(paymentWebhooks)
       .where(
         and(
           eq(paymentWebhooks.processed, true),
           gte(paymentWebhooks.createdAt, from),
+          lt(paymentWebhooks.createdAt, until),
           inArray(paymentWebhooks.eventType, webhookEventTypes),
           after ? gt(paymentWebhooks.id, after) : undefined,
         ),
@@ -241,7 +326,30 @@ async function loadEvidence(
         count("source", "webhook", "unreadable");
         continue;
       }
-      const recovered = await recover(payload, body, until, external);
+      const stripeSecret = paymentEnv.STRIPE_WEBHOOK_SECRET;
+      const link =
+        stripeSecret &&
+        readStripeInvoiceLink(
+          payload,
+          row.providerEventId,
+          merchantCredentialId(stripeSecret),
+        );
+      if (link) {
+        const key = JSON.stringify([link.merchantId, link.invoiceId]);
+        const links = invoiceLinks.get(key) ?? [];
+        links.push(link);
+        invoiceLinks.set(key, links);
+        count(PaymentProvider.STRIPE, "invoiceLink", "verified");
+        continue;
+      }
+      const recovered = await recover(
+        payload,
+        body,
+        row.createdAt,
+        until,
+        external,
+        salesOnly,
+      );
       if (!recovered.length) {
         count("source", "webhook", "unsupported");
       }
@@ -271,7 +379,51 @@ async function loadEvidence(
     }
   }
   return [...candidates.values()]
-    .flatMap((evidence) => (evidence ? [evidence] : []))
+    .flatMap((evidence) => {
+      if (!evidence) {
+        return [];
+      }
+      if (
+        !salesOnly ||
+        evidence.provider !== PaymentProvider.STRIPE ||
+        evidence.sourceKind !== "sale" ||
+        !evidence.invoiceReference
+      ) {
+        return [evidence];
+      }
+      const links =
+        invoiceLinks.get(
+          JSON.stringify([evidence.merchantId, evidence.invoiceReference]),
+        ) ?? [];
+      const disagrees = links.some(
+        (link) =>
+          link.currency !== evidence.currency ||
+          link.grossMinor !== evidence.grossMinor,
+      );
+      const checkoutIds = new Set(
+        links.flatMap((link) => (link.checkoutId ? [link.checkoutId] : [])),
+      );
+      const intentIds = new Set(
+        links.flatMap((link) =>
+          link.paymentIntentId ? [link.paymentIntentId] : [],
+        ),
+      );
+      if (disagrees || checkoutIds.size > 1 || intentIds.size > 1) {
+        count(
+          evidence.provider,
+          evidence.sourceKind,
+          "conflictingInvoiceLinks",
+        );
+        return [];
+      }
+      return [
+        {
+          ...evidence,
+          checkoutId: [...checkoutIds][0],
+          paymentIntentId: [...intentIds][0],
+        },
+      ];
+    })
     .toSorted(
       (left, right) =>
         left.sourceDate.getTime() - right.sourceDate.getTime() ||
@@ -283,15 +435,11 @@ async function primaryFingerprint(companyId: string): Promise<number> {
   if (!z.uuid().safeParse(companyId).success) {
     return 2;
   }
-  const { rows } = await db.execute<{ fingerprint: string }>(sql`
-    select md5(current_database() || '|' || extract(epoch from pg_postmaster_start_time())::text || '|' || id::text) as fingerprint
-    from ${companies} where id = ${companyId}::uuid and not pg_is_in_recovery()
-  `);
-  const [result] = rows;
-  if (!result?.fingerprint) {
+  const fingerprint = await readPrimaryFingerprint(db, companyId);
+  if (!fingerprint) {
     return 2;
   }
-  process.stdout.write(result.fingerprint + "\n");
+  process.stdout.write(fingerprint + "\n");
   return 0;
 }
 
@@ -400,58 +548,29 @@ async function supplierPlanFingerprint(args: string[]): Promise<number> {
   return 0;
 }
 
-async function run(): Promise<number> {
-  const [mode, companyIdArg] = Bun.argv.slice(2);
-  if (mode === "--database-fingerprint" && companyIdArg) {
-    return primaryFingerprint(companyIdArg);
-  }
-  if (mode === "--supplier-plan-state") {
-    return supplierPlanFingerprint(Bun.argv.slice(3));
-  }
-  const args = argsSchema.safeParse(Bun.argv.slice(2));
-  if (!args.success || args.data[1] > args.data[2]) {
-    process.stderr.write(
-      "Usage: bun scripts/erp-accounting-backfill.ts COMPANY_UUID FROM_DAY THROUGH_DAY [REVIEWED_PLAN_SHA256]\n",
-    );
-    return 2;
-  }
-  const [companyId, fromDay, throughDay, approvedDigest] = args.data;
-  const [company] = await db
-    .select({ owner: companies.ownerUserId, currency: companies.currency })
-    .from(companies)
-    .where(and(eq(companies.id, companyId), eq(companies.isActive, true)));
-  if (!company?.owner) {
-    process.stderr.write("The active company has no owner.\n");
-    return 2;
-  }
-  const from = new Date(fromDay);
-  const until = new Date(throughDay);
-  until.setUTCDate(until.getUTCDate() + 1);
-  const candidates = await loadEvidence(from, until);
-  const ready: AccountingEvidence[] = [];
-  const currencies = [
-    ...new Set([
-      ...candidates.map(({ currency }) => currency),
-      company.currency ?? "EUR",
-    ]),
-  ];
-  const [offers, periods, regimes, rates] = await Promise.all([
-    db
+async function salesState(
+  reader: Pick<typeof db, "select">,
+  companyId: string,
+  currencies: string[],
+  until: Date,
+): Promise<string> {
+  const state = await Promise.all([
+    reader
       .select()
       .from(paymentAccountingOffers)
       .where(eq(paymentAccountingOffers.companyId, companyId))
       .orderBy(asc(paymentAccountingOffers.id)),
-    db
+    reader
       .select()
       .from(accountingPeriods)
       .where(eq(accountingPeriods.companyId, companyId))
       .orderBy(asc(accountingPeriods.id)),
-    db
+    reader
       .select()
       .from(companyTaxRegimes)
       .where(eq(companyTaxRegimes.companyId, companyId))
       .orderBy(asc(companyTaxRegimes.effectiveFrom)),
-    db
+    reader
       .select({ id: exchangeRates.id, rate: exchangeRates.rate })
       .from(exchangeRates)
       .where(
@@ -462,33 +581,170 @@ async function run(): Promise<number> {
         ),
       )
       .orderBy(asc(exchangeRates.id)),
+    reader
+      .select()
+      .from(accountNodes)
+      .where(eq(accountNodes.companyId, companyId))
+      .orderBy(asc(accountNodes.id)),
+    reader
+      .select()
+      .from(catalogProducts)
+      .where(eq(catalogProducts.companyId, companyId))
+      .orderBy(asc(catalogProducts.id)),
+    reader
+      .select({
+        currency: companies.currency,
+        owner: companies.ownerUserId,
+        active: companies.isActive,
+      })
+      .from(companies)
+      .where(eq(companies.id, companyId)),
   ]);
-  const plan = createHash("sha256").update(
-    JSON.stringify([
+  return createHash("sha256").update(JSON.stringify(state)).digest("hex");
+}
+
+async function run(): Promise<number> {
+  const [mode, companyIdArg] = Bun.argv.slice(2);
+  if (mode === "--database-fingerprint" && companyIdArg) {
+    return primaryFingerprint(companyIdArg);
+  }
+  if (mode === "--supplier-plan-state") {
+    return supplierPlanFingerprint(Bun.argv.slice(3));
+  }
+  const preparing = mode === "--prepare-sales";
+  const args = argsSchema.safeParse(Bun.argv.slice(preparing ? 3 : 2));
+  if (!args.success || args.data[1] > args.data[2]) {
+    process.stderr.write(
+      "Usage: bun scripts/erp-accounting-backfill.ts [--prepare-sales] COMPANY_UUID FROM_DAY THROUGH_DAY [REVIEWED_PLAN_SHA256]\n",
+    );
+    return 2;
+  }
+  const [companyId, fromDay, throughDay, approvedDigest] = args.data;
+  const [company] = await db
+    .select({
+      owner: companies.ownerUserId,
+      currency: companies.currency,
+      country: companies.country,
+    })
+    .from(companies)
+    .where(and(eq(companies.id, companyId), eq(companies.isActive, true)));
+  if (!company?.owner) {
+    process.stderr.write("The active company has no owner.\n");
+    return 2;
+  }
+  const from = new Date(fromDay);
+  const until = new Date(throughDay);
+  until.setUTCDate(until.getUTCDate() + 1);
+  if (preparing && (company.country !== "DE" || company.currency !== "EUR")) {
+    process.stderr.write(
+      "The preparation profile requires a German company with EUR functional currency.\n",
+    );
+    return 2;
+  }
+  const candidates = await loadEvidence(from, until, preparing);
+  if (preparing) {
+    return prepareSales(
       companyId,
-      company,
       fromDay,
       throughDay,
-      offers,
-      periods,
-      regimes,
-      rates,
+      candidates,
+      approvedDigest,
+    );
+  }
+  const ready: AccountingEvidence[] = [];
+  const currencies = [
+    ...new Set([
+      ...candidates.map(({ currency }) => currency),
+      company.currency ?? "EUR",
     ]),
+  ];
+  const state = await salesState(db, companyId, currencies, until);
+  const plan = createHash("sha256").update(
+    JSON.stringify([companyId, fromDay, throughDay, state]),
   );
-  for (const evidence of candidates) {
+  const totals = new Map<
+    string,
+    { count: number; nativeMinor: number; functionalUnits: number }
+  >();
+  const preparedSales = new Map<
+    string,
+    NonNullable<
+      Extract<
+        Awaited<ReturnType<typeof SalesAccountingRepository.previewEvidence>>,
+        { status: "ready" }
+      >["sale"]
+    >
+  >();
+  const reversals = new Set<string>();
+  const orderedCandidates = candidates.toSorted(
+    (a, b) => Number(b.sourceKind === "sale") - Number(a.sourceKind === "sale"),
+  );
+  for (const evidence of orderedCandidates) {
+    const linked =
+      evidence.sourceKind === "sale"
+        ? undefined
+        : await matchAccountingTransaction(db, evidence);
+    const preparedSale = linked && preparedSales.get(linked.id);
     const preview = await SalesAccountingRepository.previewEvidence(
       company.owner,
       companyId,
       evidence,
       logger,
       defaultLocale,
+      preparedSale,
     );
-    count(evidence.provider, evidence.sourceKind, preview.status);
-    plan.update(JSON.stringify([evidence, preview]));
-    if (preview.status === "ready" || preview.status === "feeNeedsBill") {
+    if (preview.status === "ready" && preview.sale) {
+      preparedSales.set(preview.sale.transactionId, preview.sale);
+    }
+    const isReversal =
+      evidence.sourceKind === "refund" || evidence.sourceKind === "chargeback";
+    const transactionId = isReversal ? linked?.id : undefined;
+    let status: string = preview.status;
+    if (
+      preview.status === "unmatchedTransaction" &&
+      isReversal &&
+      preparedSale
+    ) {
+      status = "requiresPostedSale";
+    } else if (preview.status === "ready" && transactionId) {
+      if (reversals.has(transactionId)) {
+        status = "requiresSeparateReview";
+      }
+      reversals.add(transactionId);
+    }
+    count(evidence.provider, evidence.sourceKind, status);
+    const key = `${evidence.provider}/${evidence.sourceKind}/${status}/${evidence.currency}`;
+    const total = totals.get(key) ?? {
+      count: 0,
+      nativeMinor: 0,
+      functionalUnits: 0,
+    };
+    const minor =
+      evidence.sourceKind === "fee"
+        ? (evidence.feeMinor ?? 0)
+        : evidence.grossMinor;
+    const rate = await lookupExchangeRate(
+      db,
+      evidence.currency,
+      company.currency ?? "EUR",
+      evidence.sourceDate,
+    );
+    total.count++;
+    total.nativeMinor += minor;
+    if (rate && (status === "ready" || status === "feeNeedsBill")) {
+      total.functionalUnits += Number(
+        (BigInt(minor) * BigInt(Math.round(rate.rate * 100_000_000)) +
+          BigInt(500_000)) /
+          BigInt(1_000_000),
+      );
+    }
+    totals.set(key, total);
+    plan.update(JSON.stringify([evidence, preview, linked?.id, rate]));
+    if (status === "ready" || status === "feeNeedsBill") {
       ready.push(evidence);
     }
   }
+  plan.update(JSON.stringify([...counts].toSorted()));
   const digest = plan.digest("hex");
   process.stdout.write(
     JSON.stringify(
@@ -500,6 +756,7 @@ async function run(): Promise<number> {
         candidates: candidates.length,
         ready: ready.length,
         counts: Object.fromEntries([...counts].toSorted()),
+        totals: Object.fromEntries([...totals].toSorted()),
       },
       null,
       2,
@@ -510,7 +767,7 @@ async function run(): Promise<number> {
   }
   if (
     approvedDigest !== digest ||
-    process.env.ERP_BACKFILL_BACKUP_VERIFIED !== "true"
+    !(await verifiedBackupPrimary(db, companyId))
   ) {
     process.stderr.write(
       "Apply requires the reviewed plan for this run and a verified pre-write backup.\n",
@@ -520,12 +777,15 @@ async function run(): Promise<number> {
   counts.clear();
   let failed = false;
   for (const evidence of ready) {
-    const evidenceId = await persistVerifiedAccountingEvidence(evidence);
+    const evidenceId = await persistVerifiedAccountingEvidence(evidence, (tx) =>
+      verifiedBackupPrimary(tx, companyId),
+    );
     if (!evidenceId) {
       failed = true;
       count(evidence.provider, evidence.sourceKind, "evidenceConflict");
       continue;
     }
+    let reviewStateChanged = false;
     const result = await SalesAccountingRepository.reconcile(
       company.owner,
       companyId,
@@ -533,7 +793,18 @@ async function run(): Promise<number> {
       false,
       logger,
       defaultLocale,
+      async (tx) => {
+        reviewStateChanged =
+          !(await verifiedBackupPrimary(tx, companyId)) ||
+          state !== (await salesState(tx, companyId, currencies, until));
+        return !reviewStateChanged;
+      },
     );
+    if (reviewStateChanged) {
+      count(evidence.provider, evidence.sourceKind, "reviewStateChanged");
+      failed = true;
+      break;
+    }
     count(evidence.provider, evidence.sourceKind, result.status);
     failed ||= ![
       "posted",

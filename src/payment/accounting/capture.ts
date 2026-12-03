@@ -1,7 +1,10 @@
 import "server-only";
 
+import type { LedgerTransaction } from "@/chart-of-accounts/shared/ledger-write";
+
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 import { db } from "next-vibe/database";
+import { z } from "zod";
 
 import { paymentTransactions, paymentWebhooks } from "../db";
 import { PaymentProvider } from "../enum";
@@ -14,9 +17,11 @@ import {
   merchantCredentialId,
   readVerifiedAccountingEvidence,
   readVerifiedWhopRefundScope,
+  readVerifiedWhopDisputeScope,
   readVerifiedWhopSaleScope,
   type WhopMerchantEvidence,
 } from "./evidence";
+import { readStripeInvoiceLink } from "./stripe-links";
 
 export async function captureVerifiedAccountingEvidence(
   provider: typeof paymentAccountingEvidence.$inferInsert.provider,
@@ -30,6 +35,7 @@ export async function captureVerifiedAccountingEvidence(
         "checkout.session.completed",
         "invoice.paid",
         "charge.refunded",
+        "charge.dispute.closed",
       ].includes(event.type)
     ) {
       return undefined;
@@ -60,13 +66,70 @@ export async function captureVerifiedAccountingEvidence(
     return undefined;
   }
   const credentialId = merchantCredentialId(credential);
+  const [delivery] =
+    provider === PaymentProvider.NOWPAYMENTS
+      ? await db
+          .select({ createdAt: paymentWebhooks.createdAt })
+          .from(paymentWebhooks)
+          .where(
+            and(
+              eq(paymentWebhooks.providerEventId, event.id),
+              eq(paymentWebhooks.processed, true),
+            ),
+          )
+      : [];
+  const productId = event.data.metadata?.productId;
+  const interval = event.data.metadata?.billingInterval;
+  const offerId =
+    productId &&
+    (interval === "YEARLY" ||
+      interval === "year" ||
+      interval?.endsWith(".yearly"))
+      ? `${productId}-yearly`
+      : productId;
   let evidence = readVerifiedAccountingEvidence(
     body,
     provider,
     credentialId,
-    event.data.metadata?.productId,
+    offerId,
+    undefined,
+    delivery?.createdAt,
+    provider === PaymentProvider.NOWPAYMENTS
+      ? event.data.metadata?.invoiceId
+      : undefined,
   );
   if (!evidence && provider === PaymentProvider.STRIPE) {
+    if (
+      event.type === "checkout.session.completed" ||
+      event.type === "checkout.session.async_payment_succeeded" ||
+      event.type === "invoice_payment.paid"
+    ) {
+      try {
+        const payload = z.json().safeParse(JSON.parse(body));
+        const link =
+          payload.success &&
+          readStripeInvoiceLink(payload.data, event.id, credentialId);
+        if (!link) {
+          return undefined;
+        }
+        const [invoiceSale] = await db
+          .select({ id: paymentAccountingEvidence.id })
+          .from(paymentAccountingEvidence)
+          .where(
+            and(
+              eq(paymentAccountingEvidence.provider, PaymentProvider.STRIPE),
+              eq(paymentAccountingEvidence.merchantId, link.merchantId),
+              eq(paymentAccountingEvidence.sourceKind, "sale"),
+              eq(paymentAccountingEvidence.externalId, link.invoiceId),
+              eq(paymentAccountingEvidence.currency, link.currency),
+              eq(paymentAccountingEvidence.grossMinor, link.grossMinor),
+            ),
+          );
+        return invoiceSale?.id;
+      } catch {
+        return undefined;
+      }
+    }
     const { readStripeProcessorFeeEvidence } = await import("./stripe-fee");
     evidence = await readStripeProcessorFeeEvidence(body, credentialId);
   }
@@ -138,6 +201,29 @@ export async function readWhopAccountingEvidence(
       })),
     ];
   }
+  const dispute = readVerifiedWhopDisputeScope(body);
+  if (
+    dispute &&
+    (!configuredAccountId || dispute.accountId === configuredAccountId)
+  ) {
+    const { verifyWhopDisputeDebit } =
+      await import("../providers/whop/accounting");
+    if (await verifyWhopDisputeDebit(dispute)) {
+      return [
+        {
+          provider,
+          merchantId: `${environment}:${dispute.accountId}`,
+          sourceKind: "chargeback",
+          externalId: dispute.disputeId,
+          paymentIntentId: dispute.paymentId,
+          currency: dispute.currency,
+          grossMinor: dispute.grossMinor,
+          sourceDate: dispute.closedAt,
+        },
+      ];
+    }
+    return [];
+  }
   const verified = await verifyWhopRefundDebit(
     body,
     environment,
@@ -179,10 +265,14 @@ export async function verifyWhopRefundDebit(
         eq(paymentWebhooks.processed, true),
       ),
     );
-  if (typeof original?.body !== "string") {
+  if (!original) {
     return undefined;
   }
-  const sale = readVerifiedWhopSaleScope(original.body);
+  const sale = readVerifiedWhopSaleScope(
+    typeof original.body === "string"
+      ? original.body
+      : JSON.stringify(original.body),
+  );
   if (
     !sale ||
     sale.paymentId !== refund.paymentId ||
@@ -199,11 +289,15 @@ export async function verifyWhopRefundDebit(
 /** Persist normalized evidence from a verified provider source, including replay. */
 export async function persistVerifiedAccountingEvidence(
   evidence: AccountingEvidence,
+  verify?: (tx: LedgerTransaction) => Promise<boolean>,
 ): Promise<string | undefined> {
   if (evidence.grossMinor <= 0) {
     return undefined;
   }
   return db.transaction(async (tx) => {
+    if (verify && !(await verify(tx))) {
+      return undefined;
+    }
     if (
       evidence.sourceKind === "refund" &&
       (evidence.paymentIntentId || evidence.invoiceReference)

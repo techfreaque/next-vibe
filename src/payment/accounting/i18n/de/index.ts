@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   saleType: "Verkauf",
   feeType: "Anbietergebühr",
   refundType: "Erstattung",
+  chargebackType: "Rückbuchung",
 
   title: "Zahlungsbuchhaltung",
   review: "Verifizierte Zahlungen prüfen oder buchen",

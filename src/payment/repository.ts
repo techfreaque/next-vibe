@@ -508,47 +508,6 @@ export class PaymentRepository {
           await import("./providers/nowpayments/checkout-policy")
         ).withholdNowPaymentsEvent(event, logger));
 
-      let accountingEvidenceId: string | undefined;
-      try {
-        const { paymentAccountingEnv } = await import("./accounting/env");
-        if (
-          !withheld &&
-          paymentAccountingEnv.PAYMENT_ACCOUNTING_WEBHOOK_CAPTURE === "true"
-        ) {
-          const { captureVerifiedAccountingEvidence } =
-            await import("./accounting/capture");
-          accountingEvidenceId = await captureVerifiedAccountingEvidence(
-            provider,
-            body,
-            event,
-          );
-          if (
-            !accountingEvidenceId &&
-            provider === PaymentProvider.WHOP &&
-            [
-              "checkout.session.completed",
-              "invoice.paid",
-              "charge.refunded",
-            ].includes(event.type)
-          ) {
-            logger.warn(
-              "Whop accounting capture skipped without verified merchant evidence",
-              {
-                eventType: event.type,
-                eventId: event.id,
-              },
-            );
-          }
-        }
-      } catch {
-        logger.error(
-          "Verified payment accounting evidence could not be saved",
-          {
-            eventId: event.id,
-          },
-        );
-      }
-
       logger.debug("Webhook verified", {
         eventType: event.type,
         eventId: event.id,
@@ -580,13 +539,14 @@ export class PaymentRepository {
         logger.debug("Webhook already recorded, skipping", {
           eventId: event.id,
         });
-        if (accountingEvidenceId) {
-          await this.postAccountingEvidence(
-            accountingEvidenceId,
-            logger,
-            locale,
-          );
-        }
+        await this.captureAndPostAccounting(
+          provider,
+          body,
+          event,
+          withheld,
+          logger,
+          locale,
+        );
         return success({ received: true });
       }
 
@@ -736,16 +696,20 @@ export class PaymentRepository {
           });
       }
 
-      if (accountingEvidenceId) {
-        await this.postAccountingEvidence(accountingEvidenceId, logger, locale);
-      }
-
       // Mark webhook as processed
       await db
         .update(paymentWebhooks)
         .set({ processed: true, processedAt: new Date() })
         .where(eq(paymentWebhooks.providerEventId, event.id));
 
+      await this.captureAndPostAccounting(
+        provider,
+        body,
+        event,
+        withheld,
+        logger,
+        locale,
+      );
       return success({ received: true });
     } catch (error) {
       const parsedError = parseError(error);
@@ -756,6 +720,55 @@ export class PaymentRepository {
       return fail({
         message: t("errors.server.detail", { error: parsedError.message }),
         errorType: ErrorResponseTypes.BAD_REQUEST,
+      });
+    }
+  }
+
+  private static async captureAndPostAccounting(
+    provider: typeof PaymentProviderValue,
+    body: string,
+    event: WebhookEvent,
+    withheld: boolean,
+    logger: EndpointLogger,
+    locale: CountryLanguage,
+  ): Promise<void> {
+    try {
+      const { paymentAccountingEnv } = await import("./accounting/env");
+      if (
+        withheld ||
+        paymentAccountingEnv.PAYMENT_ACCOUNTING_WEBHOOK_CAPTURE !== "true"
+      ) {
+        return;
+      }
+      const { captureVerifiedAccountingEvidence } =
+        await import("./accounting/capture");
+      const evidenceId = await captureVerifiedAccountingEvidence(
+        provider,
+        body,
+        event,
+      );
+      if (evidenceId) {
+        await this.postAccountingEvidence(evidenceId, logger, locale);
+      } else if (
+        provider === PaymentProvider.WHOP &&
+        [
+          "checkout.session.completed",
+          "invoice.paid",
+          "charge.refunded",
+          "charge.dispute.closed",
+        ].includes(event.type)
+      ) {
+        logger.warn(
+          "Whop accounting capture skipped without verified merchant evidence",
+          {
+            eventType: event.type,
+            eventId: event.id,
+          },
+        );
+      }
+    } catch {
+      logger.error("Verified payment accounting evidence could not be saved", {
+        eventId: event.id,
       });
     }
   }
@@ -780,7 +793,10 @@ export class PaymentRepository {
       ) {
         logger.warn(
           "Verified accounting evidence is waiting for reconciliation",
-          { evidenceId, status },
+          {
+            evidenceId,
+            status,
+          },
         );
       }
     } catch (error) {

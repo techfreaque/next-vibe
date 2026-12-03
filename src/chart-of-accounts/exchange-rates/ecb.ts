@@ -17,6 +17,8 @@ import type { LedgerTransaction } from "../shared/ledger-write";
 
 export const ECB_DAILY_XML_URL =
   "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml";
+export const ECB_HISTORY_XML_URL =
+  "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml";
 
 export interface ParsedEcbRates {
   rateDate: string;
@@ -56,6 +58,26 @@ export function parseEcbDailyXml(xml: string): ParsedEcbRates | null {
     return null;
   }
   return { rateDate, rates };
+}
+
+/** Separate the ECB's dated observations before parsing their currency rates. */
+export function parseEcbHistoryXml(
+  xml: string,
+  fromDay: string,
+  throughDay: string,
+): ParsedEcbRates[] {
+  const observations: ParsedEcbRates[] = [];
+  const dates =
+    /<Cube\s+time=['"](\d{4}-\d{2}-\d{2})['"]\s*>[\s\S]*?<\/Cube>/gu;
+  for (const match of xml.matchAll(dates)) {
+    if (match[1] >= fromDay && match[1] <= throughDay) {
+      const observation = parseEcbDailyXml(match[0]);
+      if (observation) {
+        observations.push(observation);
+      }
+    }
+  }
+  return observations.toSorted((a, b) => a.rateDate.localeCompare(b.rateDate));
 }
 
 /** Round translated monetary amount to 4 decimal places (ledger storage precision). */

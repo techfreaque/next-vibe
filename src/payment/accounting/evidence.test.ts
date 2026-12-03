@@ -2,6 +2,7 @@ import { expect, it, mock } from "bun:test";
 import { z } from "zod";
 
 import { PaymentProvider } from "../enum";
+import { readStripeInvoiceLink } from "./stripe-links";
 import {
   merchantCredentialId,
   mergeHistoricalAccountingEvidence,
@@ -509,4 +510,122 @@ it("accepts explicit native tax only for a fully allocated signed credit note", 
     read({ ...note, out_of_band_amount: null, post_payment_amount: 700 }),
   ).toBeUndefined();
   expect(read({ ...note, total_taxes: [{ amount: 601 }] })).toBeUndefined();
+});
+
+it("links a paid Stripe subscription invoice only through its verified live delivery", () => {
+  const event = {
+    id: "evt_Checkout1",
+    account: "acct_Account1",
+    livemode: true,
+    type: "checkout.session.completed",
+    data: {
+      object: {
+        id: "cs_live_Checkout1",
+        invoice: "in_Invoice1",
+        mode: "subscription",
+        payment_status: "paid",
+        amount_total: 800,
+        currency: "usd",
+      },
+    },
+  };
+  expect(readStripeInvoiceLink(event, event.id, "fixture")).toEqual({
+    merchantId: "live:acct_Account1",
+    invoiceId: "in_Invoice1",
+    currency: "USD",
+    grossMinor: 800,
+    checkoutId: "cs_live_Checkout1",
+  });
+  expect(readStripeInvoiceLink(event, "evt_Wrong", "fixture")).toBeUndefined();
+  expect(
+    readStripeInvoiceLink({ ...event, livemode: false }, event.id, "fixture"),
+  ).toBeUndefined();
+});
+
+it("values a completed crypto payment in its invoiced fiat without treating crypto as fees", () => {
+  const receive = (payload: Record<string, string | number>) =>
+    readVerifiedAccountingEvidence(
+      JSON.stringify({
+        payment_id: 12345,
+        invoice_id: 97865,
+        payment_status: "finished",
+        price_currency: "usd",
+        price_amount: "8.00",
+        pay_currency: "xmr",
+        pay_amount: 0.00047333,
+        actually_paid: 0.00047333,
+        outcome_currency: "usdttrc20",
+        outcome_amount: 7.012345,
+        ...payload,
+      }),
+      PaymentProvider.NOWPAYMENTS,
+      "merchant",
+      "subscription",
+      undefined,
+      new Date(date),
+    );
+  expect(receive({})).toMatchObject({
+    sourceKind: "sale",
+    externalId: "12345",
+    checkoutId: "97865",
+    currency: "USD",
+    grossMinor: 800,
+    sourceDate: new Date(date),
+  });
+  expect(receive({})?.feeMinor).toBeUndefined();
+  expect(receive({ actually_paid: 0.0004 })).toBeUndefined();
+  expect(receive({ outcome_amount: 0 })).toBeUndefined();
+  expect(receive({ price_amount: "8.001" })).toBeUndefined();
+});
+
+it("uses the provider's legacy Whop refund amount and initiation timestamp", () => {
+  const body = JSON.stringify({
+    id: "msg_legacy",
+    type: "refund.updated",
+    account_id: "biz_fixture",
+    data: {
+      id: "rf_fixture",
+      status: "succeeded",
+      payment: { id: "pay_fixture" },
+      amount: 8,
+      currency: "usd",
+      created_at: "2026-11-26T12:00:00.000Z",
+      provider_created_at: date,
+    },
+  });
+  expect(readVerifiedWhopRefundScope(body)).toMatchObject({
+    currency: "USD",
+    refundedMinor: 800,
+    requestedAt: new Date(date),
+  });
+});
+
+it("accepts a final Stripe chargeback only with a matching withdrawn balance", () => {
+  const read = (status: string, balanceAmount: number) =>
+    readVerifiedAccountingEvidence(
+      JSON.stringify({
+        livemode: true,
+        type: "charge.dispute.closed",
+        created: 1795608000,
+        data: {
+          object: {
+            id: "dp_Fixture",
+            status,
+            payment_intent: "pi_Fixture",
+            amount: 800,
+            currency: "usd",
+            balance_transactions: [{ amount: balanceAmount, currency: "usd" }],
+          },
+        },
+      }),
+      PaymentProvider.STRIPE,
+      "fixture",
+    );
+  expect(read("lost", -800)).toMatchObject({
+    sourceKind: "chargeback",
+    grossMinor: 800,
+    externalId: "dp_Fixture",
+  });
+  expect(read("won", -800)).toBeUndefined();
+  expect(read("lost", -790)).toBeUndefined();
 });

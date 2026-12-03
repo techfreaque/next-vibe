@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   saleType: "Penjualan",
   feeType: "Biaya pemrosesan",
   refundType: "Pengembalian dana",
+  chargebackType: "Pembalikan pembayaran",
 
   title: "Akuntansi pemrosesan pembayaran",
   review: "Tinjau atau bukukan pembayaran terverifikasi",

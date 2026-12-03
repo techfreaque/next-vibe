@@ -16,7 +16,7 @@ const chargeReference = z
     account: z
       .string()
       .regex(/^acct_[a-zA-Z0-9]+$/u)
-      .optional(),
+      .nullish(),
     data: z.object({
       object: z
         .object({

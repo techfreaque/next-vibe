@@ -119,7 +119,9 @@ export function AccountingListWidget({
                           ? "saleType"
                           : row.sourceKind === "fee"
                             ? "feeType"
-                            : "refundType",
+                            : row.sourceKind === "chargeback"
+                              ? "chargebackType"
+                              : "refundType",
                       )}
                     </Span>
                   </Div>

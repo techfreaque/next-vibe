@@ -71,7 +71,10 @@ import {
 } from "./monthly";
 import { getMonthlyProviderReview } from "./monthly-review";
 import { getSupplierPrepaidBalances } from "./prepaid-balances";
-import { processorFeeOwners } from "./processor-fee-ownership";
+import {
+  hasDirectProcessorFeePosting,
+  processorFeeOwners,
+} from "./processor-fee-ownership";
 import {
   evidenceAmounts,
   evidenceCurrencies,
@@ -245,6 +248,7 @@ export class SupplierEvidenceRepository {
     userId: string,
     t: FinanceT,
     logger: EndpointLogger,
+    billProvider?: SupplierEvidenceInput["provider"],
   ): Promise<ResponseType<SupplierEvidenceOutput>> {
     const { companyId, vendorId, operation, externalReference } = data;
     const requestedProvider =
@@ -253,7 +257,9 @@ export class SupplierEvidenceRepository {
       operation === "fundBill" ||
       operation === "consume"
         ? data.provider
-        : undefined;
+        : operation === "bill"
+          ? billProvider
+          : undefined;
     const company = await lockLedgerCompany(tx, companyId);
     const access = await getDocumentAccess(userId, { companyId }, tx);
     if (!company || !access?.canManage) {
@@ -1142,6 +1148,7 @@ export class SupplierEvidenceRepository {
             PaymentProvider.WHOP,
           ]),
           eq(paymentAccountingEvidence.sourceKind, "fee"),
+          sql`not (${hasDirectProcessorFeePosting()})`,
         ),
       )
       .for("share");

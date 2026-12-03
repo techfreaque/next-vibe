@@ -41,7 +41,10 @@ import { reverseChargeDecision } from "@/tax/regime/reverse-charge";
 
 import { financeProviderSnapshots } from "../../db";
 import { supplierEvidenceRecords, supplierProviderBindings } from "../db";
-import { processorFeeOwners } from "../processor-fee-ownership";
+import {
+  hasDirectProcessorFeePosting,
+  processorFeeOwners,
+} from "../processor-fee-ownership";
 import { SupplierEvidenceRepository } from "../repository";
 import { evidenceDay, parseEvidenceAmount } from "../rules";
 import { mailboxTaxPending } from "../tax-pending";
@@ -338,6 +341,7 @@ export class SupplierCostAutomationRepository {
         missing: sql<number>`count(*) filter (
           where ${supplierEvidenceRecords.billId} is null
           and not (${competingCompany})
+          and not (${hasDirectProcessorFeePosting()})
         )::integer`,
         ambiguous: sql<number>`count(*) filter (where ${competingCompany})::integer`,
       })

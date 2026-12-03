@@ -34,14 +34,14 @@ mock.module("next-vibe/database", () => ({ db: testDb }));
 const {
   lookupExchangeRate,
   parseEcbDailyXml,
+  parseEcbHistoryXml,
   syncEcbDailyRates,
 } = await import("./ecb");
 const { postJournalEntry } = await import("../shared/auto-post");
 const { buildRealizedFxSettlement } = await import("../shared/fx-settlement");
 const { runUnrealizedFxRevaluation } = await import("../revaluation/engine");
-const { TrialBalanceRepository } = await import(
-  "../reports/trial-balance/repository"
-);
+const { TrialBalanceRepository } =
+  await import("../reports/trial-balance/repository");
 
 const logger = createEndpointLogger(false, defaultLocale);
 const userId = crypto.randomUUID();
@@ -138,6 +138,23 @@ afterAll(async () => {
 });
 
 describe("ECB XML parser & exchange rate lookup", () => {
+  it("selects only the requested ECB history dates and retains each day's own rates", () => {
+    const xml =
+      "<Cube><Cube time='2026-12-02'><Cube currency='USD' rate='1.2'/></Cube>" +
+      "<Cube time='2026-12-01'><Cube currency='USD' rate='1.1'/><Cube currency='PLN' rate='4.4'/></Cube>" +
+      "<Cube time='2026-11-30'><Cube currency='USD' rate='1.0'/></Cube></Cube>";
+    expect(parseEcbHistoryXml(xml, "2026-12-01", "2026-12-02")).toEqual([
+      {
+        rateDate: "2026-12-01",
+        rates: [
+          { currency: "USD", rate: 1.1 },
+          { currency: "PLN", rate: 4.4 },
+        ],
+      },
+      { rateDate: "2026-12-02", rates: [{ currency: "USD", rate: 1.2 }] },
+    ]);
+  });
+
   it("parses ECB XML, upserts rates, resolves inverse/cross-EUR and prefers MANUAL overrides", async () => {
     const parsed = parseEcbDailyXml(SAMPLE_ECB_XML);
     expect(parsed?.rateDate).toBe("2026-01-10");

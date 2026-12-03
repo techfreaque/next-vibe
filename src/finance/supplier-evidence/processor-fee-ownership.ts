@@ -10,6 +10,19 @@ import {
 import { paymentTransactions } from "@/payment/db";
 import { PaymentProvider } from "@/payment/enum";
 
+/** A fee already debited to the processor expense must never produce a second expense bill. */
+export function hasDirectProcessorFeePosting(): SQL {
+  const fee = paymentAccountingEvidence;
+  return sql`
+    exists (
+      select 1 from ${paymentAccountingPostings} as posting
+      where posting.source_kind = 'fee'
+        and posting.provider = ${fee.provider}
+        and posting.merchant_id = ${fee.merchantId}
+        and posting.external_id = ${fee.externalId}
+    )`;
+}
+
 /** Resolve ownership independently of a processor's settlement currency when a sale is linked. */
 export function processorFeeOwners(): SQL {
   const fee = paymentAccountingEvidence;

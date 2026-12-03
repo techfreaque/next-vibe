@@ -215,12 +215,23 @@ async function listAll<S extends z.ZodType>(
     }
     items.push(...result.data.data);
     const next = result.data.page_info;
-    if (!next?.has_next_page || !next.end_cursor) {
-      break;
+    if (!next?.has_next_page) {
+      return { ok: true, data: items };
+    }
+    if (!next.end_cursor || after === next.end_cursor) {
+      return {
+        ok: false,
+        status: 502,
+        message: "Whop catalogue did not provide a valid next page",
+      };
     }
     after = next.end_cursor;
   }
-  return { ok: true, data: items };
+  return {
+    ok: false,
+    status: 502,
+    message: "Whop catalogue exceeded the page limit",
+  };
 }
 
 async function loadCatalog(): Promise<WhopResult<CatalogState>> {
@@ -283,6 +294,31 @@ export interface EnsuredWhopVariant {
   purchaseUrl: string | null;
   /** existing = found, created = made now, missing = dry run */
   status: "existing" | "created" | "missing";
+}
+
+/** Read the existing fixed-price variants without provisioning provider objects. */
+export async function listWhopAccountingVariants(): Promise<
+  WhopResult<{
+    accountId: string;
+    variants: { id: string; spec: WhopVariantSpec }[];
+  }>
+> {
+  const catalog = await loadCatalog();
+  if (!catalog.ok) {
+    return catalog;
+  }
+  return {
+    ok: true,
+    data: {
+      accountId: catalog.data.accountId,
+      variants: allWhopVariantSpecs().flatMap((spec) => {
+        const variant = catalog.data.variants.get(spec.key);
+        return variant?.adaptive_pricing_enabled === false
+          ? [{ id: variant.id, spec }]
+          : [];
+      }),
+    },
+  };
 }
 
 async function ensureProduct(

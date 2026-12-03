@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   saleType: "Predaj",
   feeType: "Poplatok brány",
   refundType: "Vrátená platba",
+  chargebackType: "Spätné zúčtovanie platby",
 
   title: "Účtovanie platieb z brány",
   review: "Skontrolovať alebo zaúčtovať overené platby",

@@ -2,6 +2,7 @@ export const translations = {
   saleType: "Sale",
   feeType: "Processor fee",
   refundType: "Refund",
+  chargebackType: "Chargeback",
 
   title: "Processor accounting",
   review: "Review or post verified payments",

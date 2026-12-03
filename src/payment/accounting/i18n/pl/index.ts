@@ -4,6 +4,7 @@ export const translations: typeof enTranslations = {
   saleType: "Sprzedaż",
   feeType: "Prowizja",
   refundType: "Zwrot",
+  chargebackType: "Obciążenie zwrotne",
 
   title: "Księgowanie płatności",
   review: "Sprawdź lub zaksięguj zweryfikowane płatności",
