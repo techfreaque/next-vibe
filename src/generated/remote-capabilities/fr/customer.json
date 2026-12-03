@@ -12191,19 +12191,22 @@
                         "entries": {
                           "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                           "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                          "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                          "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                          "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                         "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                        "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                       },
                       "options": [
                         "enums.payoutCurrency.btc",
                         "enums.payoutCurrency.usdc",
-                        "enums.payoutCurrency.credits"
+                        "enums.payoutCurrency.credits",
+                        "enums.payoutCurrency.paypal"
                       ]
                     },
                     "status": {
@@ -12309,19 +12312,22 @@
                       "entries": {
                         "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                         "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                        "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                       }
                     },
                     "type": "enum",
                     "enum": {
                       "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                       "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                      "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                      "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                      "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                     },
                     "options": [
                       "enums.payoutCurrency.btc",
                       "enums.payoutCurrency.usdc",
-                      "enums.payoutCurrency.credits"
+                      "enums.payoutCurrency.credits",
+                      "enums.payoutCurrency.paypal"
                     ]
                   },
                   "status": {

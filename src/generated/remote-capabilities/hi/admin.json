@@ -314616,19 +314616,22 @@
                         "entries": {
                           "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                           "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                          "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                          "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                          "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                         "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                        "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                       },
                       "options": [
                         "enums.payoutCurrency.btc",
                         "enums.payoutCurrency.usdc",
-                        "enums.payoutCurrency.credits"
+                        "enums.payoutCurrency.credits",
+                        "enums.payoutCurrency.paypal"
                       ]
                     },
                     "status": {
@@ -314709,19 +314712,22 @@
                       "entries": {
                         "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                         "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                        "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                       }
                     },
                     "type": "enum",
                     "enum": {
                       "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                       "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                      "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                      "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                      "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                     },
                     "options": [
                       "enums.payoutCurrency.btc",
                       "enums.payoutCurrency.usdc",
-                      "enums.payoutCurrency.credits"
+                      "enums.payoutCurrency.credits",
+                      "enums.payoutCurrency.paypal"
                     ]
                   },
                   "status": {
@@ -316506,19 +316512,22 @@
                   "entries": {
                     "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                     "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                    "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                    "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                    "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                   }
                 },
                 "type": "enum",
                 "enum": {
                   "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                   "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                  "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                  "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                  "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                 },
                 "options": [
                   "enums.payoutCurrency.btc",
                   "enums.payoutCurrency.usdc",
-                  "enums.payoutCurrency.credits"
+                  "enums.payoutCurrency.credits",
+                  "enums.payoutCurrency.paypal"
                 ]
               }
             },
@@ -316536,6 +316545,10 @@
             {
               "value": "enums.payoutCurrency.credits",
               "label": "enums.payoutCurrency.credits"
+            },
+            {
+              "value": "enums.payoutCurrency.paypal",
+              "label": "enums.payoutCurrency.paypal"
             }
           ],
           "usage": {
@@ -316710,19 +316723,22 @@
                         "entries": {
                           "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                           "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                          "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                          "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                          "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                         "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                        "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                       },
                       "options": [
                         "enums.payoutCurrency.btc",
                         "enums.payoutCurrency.usdc",
-                        "enums.payoutCurrency.credits"
+                        "enums.payoutCurrency.credits",
+                        "enums.payoutCurrency.paypal"
                       ]
                     },
                     "status": {
@@ -316766,6 +316782,24 @@
                         }
                       },
                       "type": "nullable"
+                    },
+                    "externalReference": {
+                      "def": {
+                        "type": "optional",
+                        "innerType": {
+                          "def": {
+                            "type": "nullable",
+                            "innerType": {
+                              "def": {
+                                "type": "string"
+                              },
+                              "type": "string"
+                            }
+                          },
+                          "type": "nullable"
+                        }
+                      },
+                      "type": "optional"
                     },
                     "adminNotes": {
                       "def": {
@@ -316971,19 +317005,22 @@
                       "entries": {
                         "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                         "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                        "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                       }
                     },
                     "type": "enum",
                     "enum": {
                       "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                       "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                      "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                      "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                      "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                     },
                     "options": [
                       "enums.payoutCurrency.btc",
                       "enums.payoutCurrency.usdc",
-                      "enums.payoutCurrency.credits"
+                      "enums.payoutCurrency.credits",
+                      "enums.payoutCurrency.paypal"
                     ]
                   },
                   "status": {
@@ -317027,6 +317064,24 @@
                       }
                     },
                     "type": "nullable"
+                  },
+                  "externalReference": {
+                    "def": {
+                      "type": "optional",
+                      "innerType": {
+                        "def": {
+                          "type": "nullable",
+                          "innerType": {
+                            "def": {
+                              "type": "string"
+                            },
+                            "type": "string"
+                          }
+                        },
+                        "type": "nullable"
+                      }
+                    },
+                    "type": "optional"
                   },
                   "adminNotes": {
                     "def": {
@@ -317430,6 +317485,316 @@
     "instanceId": "local",
     "category": "referral",
     "tags": ["रेफ़रल"],
+    "credits": 0
+  },
+  {
+    "toolName": "record-referral-payout",
+    "title": "मैन्युअल रेफ़रल भुगतान दर्ज करें",
+    "titleShort": "भुगतान दर्ज करें",
+    "description": "पहले से किया गया भुगतान दर्ज करें। यह रकम रेफ़र करने वाले की उपलब्ध कमाई से कट जाएगी।",
+    "fields": {
+      "usage": {
+        "request": "data",
+        "response": true
+      },
+      "children": {
+        "backButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "navigate_button",
+          "icon": "arrow-left",
+          "variant": "outline",
+          "prefillFromGet": false,
+          "renderInModal": false
+        },
+        "submitButton": {
+          "schemaType": "widget",
+          "usage": {
+            "request": "data"
+          },
+          "type": "submit_button",
+          "text": "admin.payouts.manual.submit",
+          "variant": "default",
+          "size": "default"
+        },
+        "userId": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "रेफ़र करने वाले की यूज़र आईडी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "amountCents": {
+          "type": "form_field",
+          "fieldType": "number",
+          "label": "रकम (अमेरिकी सेंट में)",
+          "schema": {
+            "def": {
+              "type": "number",
+              "checks": [
+                {
+                  "def": {
+                    "type": "number",
+                    "check": "number_format",
+                    "abort": false,
+                    "format": "safeint"
+                  },
+                  "type": "number",
+                  "isFinite": true
+                },
+                {},
+                {}
+              ]
+            },
+            "type": "number",
+            "isFinite": true
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "currency": {
+          "type": "form_field",
+          "fieldType": "select",
+          "label": "भुगतान का तरीका",
+          "options": [
+            {
+              "value": "enums.payoutCurrency.btc",
+              "label": "enums.payoutCurrency.btc"
+            },
+            {
+              "value": "enums.payoutCurrency.usdc",
+              "label": "enums.payoutCurrency.usdc"
+            },
+            {
+              "value": "enums.payoutCurrency.credits",
+              "label": "enums.payoutCurrency.credits"
+            },
+            {
+              "value": "enums.payoutCurrency.paypal",
+              "label": "enums.payoutCurrency.paypal"
+            }
+          ],
+          "schema": {
+            "def": {
+              "type": "enum",
+              "entries": {
+                "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
+                "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
+                "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
+              }
+            },
+            "type": "enum",
+            "enum": {
+              "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
+              "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
+              "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+              "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
+            },
+            "options": [
+              "enums.payoutCurrency.btc",
+              "enums.payoutCurrency.usdc",
+              "enums.payoutCurrency.credits",
+              "enums.payoutCurrency.paypal"
+            ]
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "externalReference": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "भुगतान का बाहरी रेफ़रेंस",
+          "description": "लेन-देन की आईडी दें। उसी वॉलेट पते को फिर इस्तेमाल करने पर भुगतान की अलग पहचान भी जोड़ें।",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "paidOn": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "भुगतान की तारीख",
+          "description": "YYYY-MM-DD में तारीख लिखें। खाली छोड़ने पर आज की तारीख लगेगी।",
+          "schema": {
+            "def": {
+              "type": "optional",
+              "innerType": {
+                "def": {
+                  "type": "union",
+                  "options": [
+                    {
+                      "def": {
+                        "type": "string",
+                        "format": "date",
+                        "check": "string_format",
+                        "pattern": {}
+                      },
+                      "type": "string"
+                    },
+                    {
+                      "def": {
+                        "type": "literal",
+                        "values": [""]
+                      },
+                      "type": "literal",
+                      "values": {}
+                    }
+                  ]
+                },
+                "type": "union",
+                "options": [
+                  {
+                    "def": {
+                      "type": "string",
+                      "format": "date",
+                      "check": "string_format",
+                      "pattern": {}
+                    },
+                    "type": "string"
+                  },
+                  {
+                    "def": {
+                      "type": "literal",
+                      "values": [""]
+                    },
+                    "type": "literal",
+                    "values": {}
+                  }
+                ]
+              }
+            },
+            "type": "optional"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "adminNotes": {
+          "type": "form_field",
+          "fieldType": "text",
+          "label": "आंतरिक नोट",
+          "schema": {
+            "def": {
+              "type": "string",
+              "checks": [{}, {}, {}]
+            },
+            "type": "string"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "allowBelowMinimum": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "न्यूनतम रकम से कम का भुगतान मंज़ूर करें",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "sendEmail": {
+          "type": "form_field",
+          "fieldType": "boolean",
+          "label": "रेफ़र करने वाले को ईमेल भेजें",
+          "schema": {
+            "def": {
+              "type": "default",
+              "innerType": {
+                "def": {
+                  "type": "boolean"
+                },
+                "type": "boolean"
+              }
+            },
+            "type": "default"
+          },
+          "usage": {
+            "request": "data"
+          },
+          "schemaType": "primitive"
+        },
+        "payoutRequestId": {
+          "type": "text",
+          "label": "भुगतान आईडी",
+          "schema": {
+            "def": {
+              "type": "string",
+              "format": "uuid",
+              "check": "string_format",
+              "abort": false,
+              "pattern": {}
+            },
+            "type": "string"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        },
+        "alreadyRecorded": {
+          "type": "text",
+          "schema": {
+            "def": {
+              "type": "boolean"
+            },
+            "type": "boolean"
+          },
+          "usage": {
+            "response": true
+          },
+          "schemaType": "primitive"
+        }
+      },
+      "type": "custom-widget",
+      "schemaType": "object"
+    },
+    "executionMode": "via-execute-route",
+    "isAsync": true,
+    "instanceId": "local",
+    "category": "referral",
+    "tags": ["रेफ़रल"],
+    "aliases": ["record-referral-payout"],
     "credits": 0
   },
   {
@@ -325583,19 +325948,22 @@
                         "entries": {
                           "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                           "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                          "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                          "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                          "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                         }
                       },
                       "type": "enum",
                       "enum": {
                         "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                         "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                        "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                       },
                       "options": [
                         "enums.payoutCurrency.btc",
                         "enums.payoutCurrency.usdc",
-                        "enums.payoutCurrency.credits"
+                        "enums.payoutCurrency.credits",
+                        "enums.payoutCurrency.paypal"
                       ]
                     },
                     "status": {
@@ -325701,19 +326069,22 @@
                       "entries": {
                         "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                         "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                        "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                        "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                       }
                     },
                     "type": "enum",
                     "enum": {
                       "enums.payoutCurrency.btc": "enums.payoutCurrency.btc",
                       "enums.payoutCurrency.usdc": "enums.payoutCurrency.usdc",
-                      "enums.payoutCurrency.credits": "enums.payoutCurrency.credits"
+                      "enums.payoutCurrency.credits": "enums.payoutCurrency.credits",
+                      "enums.payoutCurrency.paypal": "enums.payoutCurrency.paypal"
                     },
                     "options": [
                       "enums.payoutCurrency.btc",
                       "enums.payoutCurrency.usdc",
-                      "enums.payoutCurrency.credits"
+                      "enums.payoutCurrency.credits",
+                      "enums.payoutCurrency.paypal"
                     ]
                   },
                   "status": {
