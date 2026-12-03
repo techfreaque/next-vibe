@@ -3,6 +3,7 @@ import { rootlessToolExecutionContext } from "next-vibe/core/execution-context";
 import { ErrorResponseTypes } from "next-vibe/core/route/response.schema";
 import { createEndpointLogger } from "next-vibe/logger/server";
 
+import { getStorageAdapter } from "../chat/storage";
 import { agentEnv } from "../env";
 import * as htmlConversion from "./html-conversion";
 import { scopedTranslation } from "./i18n";
@@ -98,6 +99,83 @@ describe("Scrappey proxy failures", () => {
         },
       ],
     });
+  });
+
+  it("tries request mode first for a verified URL after the browser header deadline", async () => {
+    const service = FetchUrlContentRepository.getFetchUrlService();
+    const storage = getStorageAdapter();
+    const list = spyOn(storage, "listFilesByThread").mockResolvedValue([]);
+    const write = spyOn(storage, "uploadFile").mockImplementation(() =>
+      Promise.reject(new Error("Fixture cache disabled")),
+    );
+    const deadline = new DOMException("Fixture deadline", "TimeoutError");
+    const timeout = spyOn(AbortSignal, "timeout").mockImplementationOnce(() =>
+      AbortSignal.abort(deadline),
+    );
+    const url = `https://example.test/${crypto.randomUUID()}?view=full`;
+    const modes: ScrapeAttempt["mode"][] = [];
+    const fixture = Object.assign(
+      async (
+        ...[, init]: [input: RequestInfo | URL, init?: RequestInit]
+      ): Promise<Response> => {
+        modes.push(
+          typeof init?.body === "string" && init.body.includes('"requestType"')
+            ? "request"
+            : "browser",
+        );
+        if (init?.signal?.aborted) {
+          return Promise.reject(deadline);
+        }
+        if (modes.length === 4) {
+          return Response.json({ data: "error" }, { status: 500 });
+        }
+        return Response.json({
+          data: "success",
+          solution: {
+            currentUrl: url,
+            response: "<p>Recovered fixture page</p>",
+            statusCode: 200,
+            verified: true,
+          },
+        });
+      },
+      { preconnect: fetch.preconnect },
+    );
+    try {
+      expect(await service.fetchUrl(url, fixture)).toMatchObject({
+        ok: true,
+        scraperAttempts: [
+          { mode: "browser", failureStage: "proxy-headers", deadlineFired: true },
+          { mode: "request", ok: true },
+        ],
+      });
+      expect(
+        await service.fetchUrl(url.replace("?view=full", "?view=summary"), fixture),
+      ).toMatchObject({ ok: true, scraperAttempts: [{ mode: "browser" }] });
+      expect(await service.fetchUrl(url, fixture)).toMatchObject({
+        ok: true,
+        scraperAttempts: [
+          { mode: "request", upstreamStatus: 500 },
+          { mode: "browser", ok: true },
+        ],
+      });
+      expect(await service.fetchUrl(url, fixture)).toMatchObject({
+        ok: true,
+        scraperAttempts: [{ mode: "browser" }],
+      });
+      expect(modes).toEqual([
+        "browser",
+        "request",
+        "browser",
+        "request",
+        "browser",
+        "browser",
+      ]);
+    } finally {
+      timeout.mockRestore();
+      write.mockRestore();
+      list.mockRestore();
+    }
   });
 
   it("preserves the fallback and diagnostics for malformed large JSON", async () => {

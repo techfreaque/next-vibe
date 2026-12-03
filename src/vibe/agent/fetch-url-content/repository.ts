@@ -404,6 +404,9 @@ class FetchUrlService {
   /** Worst case of both attempts, still under the 90 s tool timeout. */
   readonly TIMEOUT = this.BROWSER_DEADLINE_MS + this.REQUEST_MODE_DEADLINE_MS;
   private readonly SCRAPPEY_API_URL = "https://publisher.scrappey.com/api/v1";
+  private readonly REQUEST_MODE_PREFERENCE_MS = 30 * 60 * 1000;
+  private readonly MAX_REQUEST_MODE_PREFERENCES = 256;
+  private readonly requestModeUntil = new Map<string, number>();
   private activeScrappeyAttempts = 0;
 
   async fetchUrl(
@@ -446,7 +449,22 @@ class FetchUrlService {
       };
     }
 
-    const scrappeyResult = await this.fetchFromScrappey(url, fetchImpl, false);
+    const urlKey = cacheKey(url);
+    const preference = this.requestModeUntil.get(urlKey);
+    const preferRequest = preference !== undefined && preference > Date.now();
+    const scrappeyResult = await this.fetchFromScrappey(
+      url,
+      fetchImpl,
+      false,
+      preferRequest,
+    );
+    if (
+      preference !== undefined &&
+      (!preferRequest || scrappeyResult.scraperAttempts?.[0]?.ok === false) &&
+      this.requestModeUntil.get(urlKey) === preference
+    ) {
+      this.requestModeUntil.delete(urlKey);
+    }
 
     if (!scrappeyResult.ok) {
       return { ...scrappeyResult, cacheLookup };
@@ -474,6 +492,33 @@ class FetchUrlService {
     }
 
     const content = markdownResult.data;
+
+    const [browserAttempt, requestAttempt] =
+      scrappeyResult.scraperAttempts ?? [];
+    // Remember only a verified page that the direct request delivered after
+    // the browser deadline. The URL hash includes the query, so other pages
+    // on the same host keep their normal rendering mode.
+    if (
+      browserAttempt?.mode === "browser" &&
+      browserAttempt.failureStage === "proxy-headers" &&
+      browserAttempt.deadlineFired &&
+      requestAttempt?.mode === "request" &&
+      requestAttempt.solutionVerified === true &&
+      scrappeyResponse.solution.statusCode === 200 &&
+      requestAttempt.targetUrlEvidence?.reportedRelation === "same-url" &&
+      content.trim().length > 0
+    ) {
+      this.requestModeUntil.set(
+        urlKey,
+        Date.now() + this.REQUEST_MODE_PREFERENCE_MS,
+      );
+      if (this.requestModeUntil.size > this.MAX_REQUEST_MODE_PREFERENCES) {
+        const oldest = this.requestModeUntil.keys().next().value;
+        if (oldest !== undefined) {
+          this.requestModeUntil.delete(oldest);
+        }
+      }
+    }
 
     // Write to cache (non-blocking, fire-and-forget)
     void writeToCache(url, content);
@@ -526,12 +571,13 @@ class FetchUrlService {
     url: string,
     fetchImpl: typeof globalThis.fetch,
     allowTargetErrorHtml: boolean,
+    preferRequest = false,
   ): Promise<FetchResult<ScrappeyResponse>> {
     // GitHub serves raw repository files from its download origin. The
     // browser lane took 50 s to time out on a saved production sample that
     // plain request mode fetched in 4 s. Keep the browser fallback.
     const requestFirst =
-      URL.parse(url)?.hostname === "raw.githubusercontent.com";
+      preferRequest || URL.parse(url)?.hostname === "raw.githubusercontent.com";
     const attempts: ScrapeAttempt[] = [];
     const first = await this.timedScrappeyAttempt(
       url,
@@ -721,8 +767,7 @@ class FetchUrlService {
         if (
           response.ok &&
           evidence.solutionVerified === true &&
-          evidence.targetStatusCode !== undefined &&
-          evidence.targetStatusCode >= 400
+          evidence.targetStatusCode !== undefined
         ) {
           evidence.targetUrlEvidence = describeTargetUrl(
             url,
