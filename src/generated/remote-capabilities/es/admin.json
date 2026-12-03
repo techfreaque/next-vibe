@@ -119872,6 +119872,8 @@
                     "def": {
                       "type": "enum",
                       "entries": {
+                        "BR": "BR",
+                        "ID": "ID",
                         "DE": "DE",
                         "PL": "PL",
                         "FR": "FR",
@@ -119988,6 +119990,7 @@
                         "PM": "PM",
                         "PN": "PN",
                         "PR": "PR",
+                        "PT": "PT",
                         "PW": "PW",
                         "PY": "PY",
                         "RE": "RE",
@@ -120032,6 +120035,8 @@
                     },
                     "type": "enum",
                     "enum": {
+                      "BR": "BR",
+                      "ID": "ID",
                       "DE": "DE",
                       "PL": "PL",
                       "FR": "FR",
@@ -120148,6 +120153,7 @@
                       "PM": "PM",
                       "PN": "PN",
                       "PR": "PR",
+                      "PT": "PT",
                       "PW": "PW",
                       "PY": "PY",
                       "RE": "RE",
@@ -120190,6 +120196,8 @@
                       "ZW": "ZW"
                     },
                     "options": [
+                      "BR",
+                      "ID",
                       "DE",
                       "PL",
                       "FR",
@@ -120306,6 +120314,7 @@
                       "PM",
                       "PN",
                       "PR",
+                      "PT",
                       "PW",
                       "PY",
                       "RE",
@@ -120367,6 +120376,8 @@
                         "ES": "es",
                         "SK": "sk",
                         "HI": "hi",
+                        "PT": "pt",
+                        "ID": "id",
                         "EN": "en"
                       }
                     },
@@ -120379,9 +120390,22 @@
                       "ES": "es",
                       "SK": "sk",
                       "HI": "hi",
+                      "PT": "pt",
+                      "ID": "id",
                       "EN": "en"
                     },
-                    "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+                    "options": [
+                      "de",
+                      "pl",
+                      "fr",
+                      "it",
+                      "es",
+                      "sk",
+                      "hi",
+                      "pt",
+                      "id",
+                      "en"
+                    ]
                   },
                   "usage": {
                     "response": true
@@ -123761,6 +123785,14 @@
               "label": "countries.global"
             },
             {
+              "value": "BR",
+              "label": "countries.br"
+            },
+            {
+              "value": "ID",
+              "label": "countries.id"
+            },
+            {
               "value": "DE",
               "label": "countries.de"
             },
@@ -124221,6 +124253,10 @@
               "label": "countries.pr"
             },
             {
+              "value": "PT",
+              "label": "countries.pt"
+            },
+            {
               "value": "PW",
               "label": "countries.pw"
             },
@@ -124388,6 +124424,8 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "BR": "BR",
+                    "ID": "ID",
                     "DE": "DE",
                     "PL": "PL",
                     "FR": "FR",
@@ -124504,6 +124542,7 @@
                     "PM": "PM",
                     "PN": "PN",
                     "PR": "PR",
+                    "PT": "PT",
                     "PW": "PW",
                     "PY": "PY",
                     "RE": "RE",
@@ -124548,6 +124587,8 @@
                 },
                 "type": "enum",
                 "enum": {
+                  "BR": "BR",
+                  "ID": "ID",
                   "DE": "DE",
                   "PL": "PL",
                   "FR": "FR",
@@ -124664,6 +124705,7 @@
                   "PM": "PM",
                   "PN": "PN",
                   "PR": "PR",
+                  "PT": "PT",
                   "PW": "PW",
                   "PY": "PY",
                   "RE": "RE",
@@ -124706,6 +124748,8 @@
                   "ZW": "ZW"
                 },
                 "options": [
+                  "BR",
+                  "ID",
                   "DE",
                   "PL",
                   "FR",
@@ -124822,6 +124866,7 @@
                   "PM",
                   "PN",
                   "PR",
+                  "PT",
                   "PW",
                   "PY",
                   "RE",
@@ -124911,6 +124956,14 @@
             {
               "value": "hi",
               "label": "languages.hi"
+            },
+            {
+              "value": "pt",
+              "label": "languages.pt"
+            },
+            {
+              "value": "id",
+              "label": "languages.id"
             }
           ],
           "schema": {
@@ -124927,6 +124980,8 @@
                     "ES": "es",
                     "SK": "sk",
                     "HI": "hi",
+                    "PT": "pt",
+                    "ID": "id",
                     "EN": "en"
                   }
                 },
@@ -124939,9 +124994,22 @@
                   "ES": "es",
                   "SK": "sk",
                   "HI": "hi",
+                  "PT": "pt",
+                  "ID": "id",
                   "EN": "en"
                 },
-                "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+                "options": [
+                  "de",
+                  "pl",
+                  "fr",
+                  "it",
+                  "es",
+                  "sk",
+                  "hi",
+                  "pt",
+                  "id",
+                  "en"
+                ]
               }
             },
             "type": "optional"
@@ -125752,6 +125820,8 @@
                     "def": {
                       "type": "enum",
                       "entries": {
+                        "BR": "BR",
+                        "ID": "ID",
                         "DE": "DE",
                         "PL": "PL",
                         "FR": "FR",
@@ -125868,6 +125938,7 @@
                         "PM": "PM",
                         "PN": "PN",
                         "PR": "PR",
+                        "PT": "PT",
                         "PW": "PW",
                         "PY": "PY",
                         "RE": "RE",
@@ -125912,6 +125983,8 @@
                     },
                     "type": "enum",
                     "enum": {
+                      "BR": "BR",
+                      "ID": "ID",
                       "DE": "DE",
                       "PL": "PL",
                       "FR": "FR",
@@ -126028,6 +126101,7 @@
                       "PM": "PM",
                       "PN": "PN",
                       "PR": "PR",
+                      "PT": "PT",
                       "PW": "PW",
                       "PY": "PY",
                       "RE": "RE",
@@ -126070,6 +126144,8 @@
                       "ZW": "ZW"
                     },
                     "options": [
+                      "BR",
+                      "ID",
                       "DE",
                       "PL",
                       "FR",
@@ -126186,6 +126262,7 @@
                       "PM",
                       "PN",
                       "PR",
+                      "PT",
                       "PW",
                       "PY",
                       "RE",
@@ -126247,6 +126324,8 @@
                         "ES": "es",
                         "SK": "sk",
                         "HI": "hi",
+                        "PT": "pt",
+                        "ID": "id",
                         "EN": "en"
                       }
                     },
@@ -126259,9 +126338,22 @@
                       "ES": "es",
                       "SK": "sk",
                       "HI": "hi",
+                      "PT": "pt",
+                      "ID": "id",
                       "EN": "en"
                     },
-                    "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+                    "options": [
+                      "de",
+                      "pl",
+                      "fr",
+                      "it",
+                      "es",
+                      "sk",
+                      "hi",
+                      "pt",
+                      "id",
+                      "en"
+                    ]
                   },
                   "usage": {
                     "response": true
@@ -148944,6 +149036,14 @@
                   "label": "countries.global"
                 },
                 {
+                  "value": "BR",
+                  "label": "countries.br"
+                },
+                {
+                  "value": "ID",
+                  "label": "countries.id"
+                },
+                {
                   "value": "DE",
                   "label": "countries.de"
                 },
@@ -149404,6 +149504,10 @@
                   "label": "countries.pr"
                 },
                 {
+                  "value": "PT",
+                  "label": "countries.pt"
+                },
+                {
                   "value": "PW",
                   "label": "countries.pw"
                 },
@@ -149568,6 +149672,8 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "BR": "BR",
+                    "ID": "ID",
                     "DE": "DE",
                     "PL": "PL",
                     "FR": "FR",
@@ -149684,6 +149790,7 @@
                     "PM": "PM",
                     "PN": "PN",
                     "PR": "PR",
+                    "PT": "PT",
                     "PW": "PW",
                     "PY": "PY",
                     "RE": "RE",
@@ -149728,6 +149835,8 @@
                 },
                 "type": "enum",
                 "enum": {
+                  "BR": "BR",
+                  "ID": "ID",
                   "DE": "DE",
                   "PL": "PL",
                   "FR": "FR",
@@ -149844,6 +149953,7 @@
                   "PM": "PM",
                   "PN": "PN",
                   "PR": "PR",
+                  "PT": "PT",
                   "PW": "PW",
                   "PY": "PY",
                   "RE": "RE",
@@ -149886,6 +149996,8 @@
                   "ZW": "ZW"
                 },
                 "options": [
+                  "BR",
+                  "ID",
                   "DE",
                   "PL",
                   "FR",
@@ -150002,6 +150114,7 @@
                   "PM",
                   "PN",
                   "PR",
+                  "PT",
                   "PW",
                   "PY",
                   "RE",
@@ -150088,6 +150201,14 @@
                 {
                   "value": "hi",
                   "label": "languages.hi"
+                },
+                {
+                  "value": "pt",
+                  "label": "languages.pt"
+                },
+                {
+                  "value": "id",
+                  "label": "languages.id"
                 }
               ],
               "schema": {
@@ -150101,6 +150222,8 @@
                     "ES": "es",
                     "SK": "sk",
                     "HI": "hi",
+                    "PT": "pt",
+                    "ID": "id",
                     "EN": "en"
                   }
                 },
@@ -150113,9 +150236,22 @@
                   "ES": "es",
                   "SK": "sk",
                   "HI": "hi",
+                  "PT": "pt",
+                  "ID": "id",
                   "EN": "en"
                 },
-                "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+                "options": [
+                  "de",
+                  "pl",
+                  "fr",
+                  "it",
+                  "es",
+                  "sk",
+                  "hi",
+                  "pt",
+                  "id",
+                  "en"
+                ]
               },
               "usage": {
                 "request": "data"
@@ -156149,6 +156285,14 @@
                   "label": "countries.global"
                 },
                 {
+                  "value": "BR",
+                  "label": "countries.br"
+                },
+                {
+                  "value": "ID",
+                  "label": "countries.id"
+                },
+                {
                   "value": "DE",
                   "label": "countries.de"
                 },
@@ -156609,6 +156753,10 @@
                   "label": "countries.pr"
                 },
                 {
+                  "value": "PT",
+                  "label": "countries.pt"
+                },
+                {
                   "value": "PW",
                   "label": "countries.pw"
                 },
@@ -156773,6 +156921,8 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "BR": "BR",
+                    "ID": "ID",
                     "DE": "DE",
                     "PL": "PL",
                     "FR": "FR",
@@ -156889,6 +157039,7 @@
                     "PM": "PM",
                     "PN": "PN",
                     "PR": "PR",
+                    "PT": "PT",
                     "PW": "PW",
                     "PY": "PY",
                     "RE": "RE",
@@ -156933,6 +157084,8 @@
                 },
                 "type": "enum",
                 "enum": {
+                  "BR": "BR",
+                  "ID": "ID",
                   "DE": "DE",
                   "PL": "PL",
                   "FR": "FR",
@@ -157049,6 +157202,7 @@
                   "PM": "PM",
                   "PN": "PN",
                   "PR": "PR",
+                  "PT": "PT",
                   "PW": "PW",
                   "PY": "PY",
                   "RE": "RE",
@@ -157091,6 +157245,8 @@
                   "ZW": "ZW"
                 },
                 "options": [
+                  "BR",
+                  "ID",
                   "DE",
                   "PL",
                   "FR",
@@ -157207,6 +157363,7 @@
                   "PM",
                   "PN",
                   "PR",
+                  "PT",
                   "PW",
                   "PY",
                   "RE",
@@ -157293,6 +157450,14 @@
                 {
                   "value": "hi",
                   "label": "languages.hi"
+                },
+                {
+                  "value": "pt",
+                  "label": "languages.pt"
+                },
+                {
+                  "value": "id",
+                  "label": "languages.id"
                 }
               ],
               "schema": {
@@ -157306,6 +157471,8 @@
                     "ES": "es",
                     "SK": "sk",
                     "HI": "hi",
+                    "PT": "pt",
+                    "ID": "id",
                     "EN": "en"
                   }
                 },
@@ -157318,9 +157485,22 @@
                   "ES": "es",
                   "SK": "sk",
                   "HI": "hi",
+                  "PT": "pt",
+                  "ID": "id",
                   "EN": "en"
                 },
-                "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+                "options": [
+                  "de",
+                  "pl",
+                  "fr",
+                  "it",
+                  "es",
+                  "sk",
+                  "hi",
+                  "pt",
+                  "id",
+                  "en"
+                ]
               },
               "usage": {
                 "request": "data"
@@ -178040,6 +178220,14 @@
               "label": "countries.global"
             },
             {
+              "value": "BR",
+              "label": "countries.br"
+            },
+            {
+              "value": "ID",
+              "label": "countries.id"
+            },
+            {
               "value": "DE",
               "label": "countries.de"
             },
@@ -178500,6 +178688,10 @@
               "label": "countries.pr"
             },
             {
+              "value": "PT",
+              "label": "countries.pt"
+            },
+            {
               "value": "PW",
               "label": "countries.pw"
             },
@@ -178668,6 +178860,8 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "BR": "BR",
+                    "ID": "ID",
                     "DE": "DE",
                     "PL": "PL",
                     "FR": "FR",
@@ -178784,6 +178978,7 @@
                     "PM": "PM",
                     "PN": "PN",
                     "PR": "PR",
+                    "PT": "PT",
                     "PW": "PW",
                     "PY": "PY",
                     "RE": "RE",
@@ -178828,6 +179023,8 @@
                 },
                 "type": "enum",
                 "enum": {
+                  "BR": "BR",
+                  "ID": "ID",
                   "DE": "DE",
                   "PL": "PL",
                   "FR": "FR",
@@ -178944,6 +179141,7 @@
                   "PM": "PM",
                   "PN": "PN",
                   "PR": "PR",
+                  "PT": "PT",
                   "PW": "PW",
                   "PY": "PY",
                   "RE": "RE",
@@ -178986,6 +179184,8 @@
                   "ZW": "ZW"
                 },
                 "options": [
+                  "BR",
+                  "ID",
                   "DE",
                   "PL",
                   "FR",
@@ -179102,6 +179302,7 @@
                   "PM",
                   "PN",
                   "PR",
+                  "PT",
                   "PW",
                   "PY",
                   "RE",
@@ -179189,6 +179390,14 @@
             {
               "value": "hi",
               "label": "languages.hi"
+            },
+            {
+              "value": "pt",
+              "label": "languages.pt"
+            },
+            {
+              "value": "id",
+              "label": "languages.id"
             }
           ],
           "columns": 6,
@@ -179206,6 +179415,8 @@
                     "ES": "es",
                     "SK": "sk",
                     "HI": "hi",
+                    "PT": "pt",
+                    "ID": "id",
                     "EN": "en"
                   }
                 },
@@ -179218,9 +179429,22 @@
                   "ES": "es",
                   "SK": "sk",
                   "HI": "hi",
+                  "PT": "pt",
+                  "ID": "id",
                   "EN": "en"
                 },
-                "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+                "options": [
+                  "de",
+                  "pl",
+                  "fr",
+                  "it",
+                  "es",
+                  "sk",
+                  "hi",
+                  "pt",
+                  "id",
+                  "en"
+                ]
               }
             },
             "type": "optional"
@@ -185183,6 +185407,14 @@
               "label": "countries.global"
             },
             {
+              "value": "BR",
+              "label": "countries.br"
+            },
+            {
+              "value": "ID",
+              "label": "countries.id"
+            },
+            {
               "value": "DE",
               "label": "countries.de"
             },
@@ -185643,6 +185875,10 @@
               "label": "countries.pr"
             },
             {
+              "value": "PT",
+              "label": "countries.pt"
+            },
+            {
               "value": "PW",
               "label": "countries.pw"
             },
@@ -185807,6 +186043,8 @@
             "def": {
               "type": "enum",
               "entries": {
+                "BR": "BR",
+                "ID": "ID",
                 "DE": "DE",
                 "PL": "PL",
                 "FR": "FR",
@@ -185923,6 +186161,7 @@
                 "PM": "PM",
                 "PN": "PN",
                 "PR": "PR",
+                "PT": "PT",
                 "PW": "PW",
                 "PY": "PY",
                 "RE": "RE",
@@ -185967,6 +186206,8 @@
             },
             "type": "enum",
             "enum": {
+              "BR": "BR",
+              "ID": "ID",
               "DE": "DE",
               "PL": "PL",
               "FR": "FR",
@@ -186083,6 +186324,7 @@
               "PM": "PM",
               "PN": "PN",
               "PR": "PR",
+              "PT": "PT",
               "PW": "PW",
               "PY": "PY",
               "RE": "RE",
@@ -186125,6 +186367,8 @@
               "ZW": "ZW"
             },
             "options": [
+              "BR",
+              "ID",
               "DE",
               "PL",
               "FR",
@@ -186241,6 +186485,7 @@
               "PM",
               "PN",
               "PR",
+              "PT",
               "PW",
               "PY",
               "RE",
@@ -186327,6 +186572,14 @@
             {
               "value": "hi",
               "label": "languages.hi"
+            },
+            {
+              "value": "pt",
+              "label": "languages.pt"
+            },
+            {
+              "value": "id",
+              "label": "languages.id"
             }
           ],
           "schema": {
@@ -186340,6 +186593,8 @@
                 "ES": "es",
                 "SK": "sk",
                 "HI": "hi",
+                "PT": "pt",
+                "ID": "id",
                 "EN": "en"
               }
             },
@@ -186352,9 +186607,22 @@
               "ES": "es",
               "SK": "sk",
               "HI": "hi",
+              "PT": "pt",
+              "ID": "id",
               "EN": "en"
             },
-            "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+            "options": [
+              "de",
+              "pl",
+              "fr",
+              "it",
+              "es",
+              "sk",
+              "hi",
+              "pt",
+              "id",
+              "en"
+            ]
           },
           "usage": {
             "request": "data"
@@ -191806,6 +192074,14 @@
                   "label": "countries.global"
                 },
                 {
+                  "value": "BR",
+                  "label": "countries.br"
+                },
+                {
+                  "value": "ID",
+                  "label": "countries.id"
+                },
+                {
                   "value": "DE",
                   "label": "countries.de"
                 },
@@ -192266,6 +192542,10 @@
                   "label": "countries.pr"
                 },
                 {
+                  "value": "PT",
+                  "label": "countries.pt"
+                },
+                {
                   "value": "PW",
                   "label": "countries.pw"
                 },
@@ -192436,6 +192716,8 @@
                         "def": {
                           "type": "enum",
                           "entries": {
+                            "BR": "BR",
+                            "ID": "ID",
                             "DE": "DE",
                             "PL": "PL",
                             "FR": "FR",
@@ -192552,6 +192834,7 @@
                             "PM": "PM",
                             "PN": "PN",
                             "PR": "PR",
+                            "PT": "PT",
                             "PW": "PW",
                             "PY": "PY",
                             "RE": "RE",
@@ -192596,6 +192879,8 @@
                         },
                         "type": "enum",
                         "enum": {
+                          "BR": "BR",
+                          "ID": "ID",
                           "DE": "DE",
                           "PL": "PL",
                           "FR": "FR",
@@ -192712,6 +192997,7 @@
                           "PM": "PM",
                           "PN": "PN",
                           "PR": "PR",
+                          "PT": "PT",
                           "PW": "PW",
                           "PY": "PY",
                           "RE": "RE",
@@ -192754,6 +193040,8 @@
                           "ZW": "ZW"
                         },
                         "options": [
+                          "BR",
+                          "ID",
                           "DE",
                           "PL",
                           "FR",
@@ -192870,6 +193158,7 @@
                           "PM",
                           "PN",
                           "PR",
+                          "PT",
                           "PW",
                           "PY",
                           "RE",
@@ -192918,6 +193207,8 @@
                       "def": {
                         "type": "enum",
                         "entries": {
+                          "BR": "BR",
+                          "ID": "ID",
                           "DE": "DE",
                           "PL": "PL",
                           "FR": "FR",
@@ -193034,6 +193325,7 @@
                           "PM": "PM",
                           "PN": "PN",
                           "PR": "PR",
+                          "PT": "PT",
                           "PW": "PW",
                           "PY": "PY",
                           "RE": "RE",
@@ -193078,6 +193370,8 @@
                       },
                       "type": "enum",
                       "enum": {
+                        "BR": "BR",
+                        "ID": "ID",
                         "DE": "DE",
                         "PL": "PL",
                         "FR": "FR",
@@ -193194,6 +193488,7 @@
                         "PM": "PM",
                         "PN": "PN",
                         "PR": "PR",
+                        "PT": "PT",
                         "PW": "PW",
                         "PY": "PY",
                         "RE": "RE",
@@ -193236,6 +193531,8 @@
                         "ZW": "ZW"
                       },
                       "options": [
+                        "BR",
+                        "ID",
                         "DE",
                         "PL",
                         "FR",
@@ -193352,6 +193649,7 @@
                         "PM",
                         "PN",
                         "PR",
+                        "PT",
                         "PW",
                         "PY",
                         "RE",
@@ -193441,6 +193739,14 @@
                 {
                   "value": "hi",
                   "label": "languages.hi"
+                },
+                {
+                  "value": "pt",
+                  "label": "languages.pt"
+                },
+                {
+                  "value": "id",
+                  "label": "languages.id"
                 }
               ],
               "schema": {
@@ -193460,6 +193766,8 @@
                             "ES": "es",
                             "SK": "sk",
                             "HI": "hi",
+                            "PT": "pt",
+                            "ID": "id",
                             "EN": "en"
                           }
                         },
@@ -193472,6 +193780,8 @@
                           "ES": "es",
                           "SK": "sk",
                           "HI": "hi",
+                          "PT": "pt",
+                          "ID": "id",
                           "EN": "en"
                         },
                         "options": [
@@ -193482,6 +193792,8 @@
                           "es",
                           "sk",
                           "hi",
+                          "pt",
+                          "id",
                           "en"
                         ]
                       }
@@ -193498,6 +193810,8 @@
                           "ES": "es",
                           "SK": "sk",
                           "HI": "hi",
+                          "PT": "pt",
+                          "ID": "id",
                           "EN": "en"
                         }
                       },
@@ -193510,6 +193824,8 @@
                         "ES": "es",
                         "SK": "sk",
                         "HI": "hi",
+                        "PT": "pt",
+                        "ID": "id",
                         "EN": "en"
                       },
                       "options": [
@@ -193520,6 +193836,8 @@
                         "es",
                         "sk",
                         "hi",
+                        "pt",
+                        "id",
                         "en"
                       ]
                     }
@@ -194940,6 +195258,14 @@
                         "label": "countries.global"
                       },
                       {
+                        "value": "BR",
+                        "label": "countries.br"
+                      },
+                      {
+                        "value": "ID",
+                        "label": "countries.id"
+                      },
+                      {
                         "value": "DE",
                         "label": "countries.de"
                       },
@@ -195400,6 +195726,10 @@
                         "label": "countries.pr"
                       },
                       {
+                        "value": "PT",
+                        "label": "countries.pt"
+                      },
+                      {
                         "value": "PW",
                         "label": "countries.pw"
                       },
@@ -195564,6 +195894,8 @@
                       "def": {
                         "type": "enum",
                         "entries": {
+                          "BR": "BR",
+                          "ID": "ID",
                           "DE": "DE",
                           "PL": "PL",
                           "FR": "FR",
@@ -195680,6 +196012,7 @@
                           "PM": "PM",
                           "PN": "PN",
                           "PR": "PR",
+                          "PT": "PT",
                           "PW": "PW",
                           "PY": "PY",
                           "RE": "RE",
@@ -195724,6 +196057,8 @@
                       },
                       "type": "enum",
                       "enum": {
+                        "BR": "BR",
+                        "ID": "ID",
                         "DE": "DE",
                         "PL": "PL",
                         "FR": "FR",
@@ -195840,6 +196175,7 @@
                         "PM": "PM",
                         "PN": "PN",
                         "PR": "PR",
+                        "PT": "PT",
                         "PW": "PW",
                         "PY": "PY",
                         "RE": "RE",
@@ -195882,6 +196218,8 @@
                         "ZW": "ZW"
                       },
                       "options": [
+                        "BR",
+                        "ID",
                         "DE",
                         "PL",
                         "FR",
@@ -195998,6 +196336,7 @@
                         "PM",
                         "PN",
                         "PR",
+                        "PT",
                         "PW",
                         "PY",
                         "RE",
@@ -196080,6 +196419,14 @@
                       {
                         "value": "hi",
                         "label": "languages.hi"
+                      },
+                      {
+                        "value": "pt",
+                        "label": "languages.pt"
+                      },
+                      {
+                        "value": "id",
+                        "label": "languages.id"
                       }
                     ],
                     "schema": {
@@ -196093,6 +196440,8 @@
                           "ES": "es",
                           "SK": "sk",
                           "HI": "hi",
+                          "PT": "pt",
+                          "ID": "id",
                           "EN": "en"
                         }
                       },
@@ -196105,6 +196454,8 @@
                         "ES": "es",
                         "SK": "sk",
                         "HI": "hi",
+                        "PT": "pt",
+                        "ID": "id",
                         "EN": "en"
                       },
                       "options": [
@@ -196115,6 +196466,8 @@
                         "es",
                         "sk",
                         "hi",
+                        "pt",
+                        "id",
                         "en"
                       ]
                     },
@@ -201764,6 +202117,8 @@
                         "def": {
                           "type": "enum",
                           "entries": {
+                            "BR": "BR",
+                            "ID": "ID",
                             "DE": "DE",
                             "PL": "PL",
                             "FR": "FR",
@@ -201880,6 +202235,7 @@
                             "PM": "PM",
                             "PN": "PN",
                             "PR": "PR",
+                            "PT": "PT",
                             "PW": "PW",
                             "PY": "PY",
                             "RE": "RE",
@@ -201924,6 +202280,8 @@
                         },
                         "type": "enum",
                         "enum": {
+                          "BR": "BR",
+                          "ID": "ID",
                           "DE": "DE",
                           "PL": "PL",
                           "FR": "FR",
@@ -202040,6 +202398,7 @@
                           "PM": "PM",
                           "PN": "PN",
                           "PR": "PR",
+                          "PT": "PT",
                           "PW": "PW",
                           "PY": "PY",
                           "RE": "RE",
@@ -202082,6 +202441,8 @@
                           "ZW": "ZW"
                         },
                         "options": [
+                          "BR",
+                          "ID",
                           "DE",
                           "PL",
                           "FR",
@@ -202198,6 +202559,7 @@
                           "PM",
                           "PN",
                           "PR",
+                          "PT",
                           "PW",
                           "PY",
                           "RE",
@@ -202251,6 +202613,8 @@
                             "ES": "es",
                             "SK": "sk",
                             "HI": "hi",
+                            "PT": "pt",
+                            "ID": "id",
                             "EN": "en"
                           }
                         },
@@ -202263,6 +202627,8 @@
                           "ES": "es",
                           "SK": "sk",
                           "HI": "hi",
+                          "PT": "pt",
+                          "ID": "id",
                           "EN": "en"
                         },
                         "options": [
@@ -202273,6 +202639,8 @@
                           "es",
                           "sk",
                           "hi",
+                          "pt",
+                          "id",
                           "en"
                         ]
                       },
@@ -204582,6 +204950,14 @@
               "label": "countries.global"
             },
             {
+              "value": "BR",
+              "label": "countries.br"
+            },
+            {
+              "value": "ID",
+              "label": "countries.id"
+            },
+            {
               "value": "DE",
               "label": "countries.de"
             },
@@ -205042,6 +205418,10 @@
               "label": "countries.pr"
             },
             {
+              "value": "PT",
+              "label": "countries.pt"
+            },
+            {
               "value": "PW",
               "label": "countries.pw"
             },
@@ -205211,6 +205591,8 @@
                   "type": "enum",
                   "entries": {
                     "ALL": "all",
+                    "BR": "BR",
+                    "ID": "ID",
                     "DE": "DE",
                     "PL": "PL",
                     "FR": "FR",
@@ -205327,6 +205709,7 @@
                     "PM": "PM",
                     "PN": "PN",
                     "PR": "PR",
+                    "PT": "PT",
                     "PW": "PW",
                     "PY": "PY",
                     "RE": "RE",
@@ -205372,6 +205755,8 @@
                 "type": "enum",
                 "enum": {
                   "ALL": "all",
+                  "BR": "BR",
+                  "ID": "ID",
                   "DE": "DE",
                   "PL": "PL",
                   "FR": "FR",
@@ -205488,6 +205873,7 @@
                   "PM": "PM",
                   "PN": "PN",
                   "PR": "PR",
+                  "PT": "PT",
                   "PW": "PW",
                   "PY": "PY",
                   "RE": "RE",
@@ -205531,6 +205917,8 @@
                 },
                 "options": [
                   "all",
+                  "BR",
+                  "ID",
                   "DE",
                   "PL",
                   "FR",
@@ -205647,6 +206035,7 @@
                   "PM",
                   "PN",
                   "PR",
+                  "PT",
                   "PW",
                   "PY",
                   "RE",
@@ -205738,6 +206127,14 @@
             {
               "value": "hi",
               "label": "languages.hi"
+            },
+            {
+              "value": "pt",
+              "label": "languages.pt"
+            },
+            {
+              "value": "id",
+              "label": "languages.id"
             }
           ],
           "columns": 4,
@@ -205756,6 +206153,8 @@
                     "ES": "es",
                     "SK": "sk",
                     "HI": "hi",
+                    "PT": "pt",
+                    "ID": "id",
                     "EN": "en"
                   }
                 },
@@ -205769,6 +206168,8 @@
                   "ES": "es",
                   "SK": "sk",
                   "HI": "hi",
+                  "PT": "pt",
+                  "ID": "id",
                   "EN": "en"
                 },
                 "options": [
@@ -205780,6 +206181,8 @@
                   "es",
                   "sk",
                   "hi",
+                  "pt",
+                  "id",
                   "en"
                 ]
               }
@@ -212253,6 +212656,14 @@
               "label": "countries.global"
             },
             {
+              "value": "BR",
+              "label": "countries.br"
+            },
+            {
+              "value": "ID",
+              "label": "countries.id"
+            },
+            {
               "value": "DE",
               "label": "countries.de"
             },
@@ -212713,6 +213124,10 @@
               "label": "countries.pr"
             },
             {
+              "value": "PT",
+              "label": "countries.pt"
+            },
+            {
               "value": "PW",
               "label": "countries.pw"
             },
@@ -212883,6 +213298,8 @@
                     "def": {
                       "type": "enum",
                       "entries": {
+                        "BR": "BR",
+                        "ID": "ID",
                         "DE": "DE",
                         "PL": "PL",
                         "FR": "FR",
@@ -212999,6 +213416,7 @@
                         "PM": "PM",
                         "PN": "PN",
                         "PR": "PR",
+                        "PT": "PT",
                         "PW": "PW",
                         "PY": "PY",
                         "RE": "RE",
@@ -213043,6 +213461,8 @@
                     },
                     "type": "enum",
                     "enum": {
+                      "BR": "BR",
+                      "ID": "ID",
                       "DE": "DE",
                       "PL": "PL",
                       "FR": "FR",
@@ -213159,6 +213579,7 @@
                       "PM": "PM",
                       "PN": "PN",
                       "PR": "PR",
+                      "PT": "PT",
                       "PW": "PW",
                       "PY": "PY",
                       "RE": "RE",
@@ -213201,6 +213622,8 @@
                       "ZW": "ZW"
                     },
                     "options": [
+                      "BR",
+                      "ID",
                       "DE",
                       "PL",
                       "FR",
@@ -213317,6 +213740,7 @@
                       "PM",
                       "PN",
                       "PR",
+                      "PT",
                       "PW",
                       "PY",
                       "RE",
@@ -213365,6 +213789,8 @@
                   "def": {
                     "type": "enum",
                     "entries": {
+                      "BR": "BR",
+                      "ID": "ID",
                       "DE": "DE",
                       "PL": "PL",
                       "FR": "FR",
@@ -213481,6 +213907,7 @@
                       "PM": "PM",
                       "PN": "PN",
                       "PR": "PR",
+                      "PT": "PT",
                       "PW": "PW",
                       "PY": "PY",
                       "RE": "RE",
@@ -213525,6 +213952,8 @@
                   },
                   "type": "enum",
                   "enum": {
+                    "BR": "BR",
+                    "ID": "ID",
                     "DE": "DE",
                     "PL": "PL",
                     "FR": "FR",
@@ -213641,6 +214070,7 @@
                     "PM": "PM",
                     "PN": "PN",
                     "PR": "PR",
+                    "PT": "PT",
                     "PW": "PW",
                     "PY": "PY",
                     "RE": "RE",
@@ -213683,6 +214113,8 @@
                     "ZW": "ZW"
                   },
                   "options": [
+                    "BR",
+                    "ID",
                     "DE",
                     "PL",
                     "FR",
@@ -213799,6 +214231,7 @@
                     "PM",
                     "PN",
                     "PR",
+                    "PT",
                     "PW",
                     "PY",
                     "RE",
@@ -213889,6 +214322,14 @@
             {
               "value": "hi",
               "label": "languages.hi"
+            },
+            {
+              "value": "pt",
+              "label": "languages.pt"
+            },
+            {
+              "value": "id",
+              "label": "languages.id"
             }
           ],
           "schema": {
@@ -213908,6 +214349,8 @@
                         "ES": "es",
                         "SK": "sk",
                         "HI": "hi",
+                        "PT": "pt",
+                        "ID": "id",
                         "EN": "en"
                       }
                     },
@@ -213920,9 +214363,22 @@
                       "ES": "es",
                       "SK": "sk",
                       "HI": "hi",
+                      "PT": "pt",
+                      "ID": "id",
                       "EN": "en"
                     },
-                    "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+                    "options": [
+                      "de",
+                      "pl",
+                      "fr",
+                      "it",
+                      "es",
+                      "sk",
+                      "hi",
+                      "pt",
+                      "id",
+                      "en"
+                    ]
                   }
                 },
                 "type": "array",
@@ -213937,6 +214393,8 @@
                       "ES": "es",
                       "SK": "sk",
                       "HI": "hi",
+                      "PT": "pt",
+                      "ID": "id",
                       "EN": "en"
                     }
                   },
@@ -213949,9 +214407,22 @@
                     "ES": "es",
                     "SK": "sk",
                     "HI": "hi",
+                    "PT": "pt",
+                    "ID": "id",
                     "EN": "en"
                   },
-                  "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+                  "options": [
+                    "de",
+                    "pl",
+                    "fr",
+                    "it",
+                    "es",
+                    "sk",
+                    "hi",
+                    "pt",
+                    "id",
+                    "en"
+                  ]
                 }
               }
             },
@@ -215758,6 +216229,8 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "BR": "BR",
+                    "ID": "ID",
                     "DE": "DE",
                     "PL": "PL",
                     "FR": "FR",
@@ -215874,6 +216347,7 @@
                     "PM": "PM",
                     "PN": "PN",
                     "PR": "PR",
+                    "PT": "PT",
                     "PW": "PW",
                     "PY": "PY",
                     "RE": "RE",
@@ -215918,6 +216392,8 @@
                 },
                 "type": "enum",
                 "enum": {
+                  "BR": "BR",
+                  "ID": "ID",
                   "DE": "DE",
                   "PL": "PL",
                   "FR": "FR",
@@ -216034,6 +216510,7 @@
                   "PM": "PM",
                   "PN": "PN",
                   "PR": "PR",
+                  "PT": "PT",
                   "PW": "PW",
                   "PY": "PY",
                   "RE": "RE",
@@ -216076,6 +216553,8 @@
                   "ZW": "ZW"
                 },
                 "options": [
+                  "BR",
+                  "ID",
                   "DE",
                   "PL",
                   "FR",
@@ -216192,6 +216671,7 @@
                   "PM",
                   "PN",
                   "PR",
+                  "PT",
                   "PW",
                   "PY",
                   "RE",
@@ -216240,6 +216720,8 @@
               "def": {
                 "type": "enum",
                 "entries": {
+                  "BR": "BR",
+                  "ID": "ID",
                   "DE": "DE",
                   "PL": "PL",
                   "FR": "FR",
@@ -216356,6 +216838,7 @@
                   "PM": "PM",
                   "PN": "PN",
                   "PR": "PR",
+                  "PT": "PT",
                   "PW": "PW",
                   "PY": "PY",
                   "RE": "RE",
@@ -216400,6 +216883,8 @@
               },
               "type": "enum",
               "enum": {
+                "BR": "BR",
+                "ID": "ID",
                 "DE": "DE",
                 "PL": "PL",
                 "FR": "FR",
@@ -216516,6 +217001,7 @@
                 "PM": "PM",
                 "PN": "PN",
                 "PR": "PR",
+                "PT": "PT",
                 "PW": "PW",
                 "PY": "PY",
                 "RE": "RE",
@@ -216558,6 +217044,8 @@
                 "ZW": "ZW"
               },
               "options": [
+                "BR",
+                "ID",
                 "DE",
                 "PL",
                 "FR",
@@ -216674,6 +217162,7 @@
                 "PM",
                 "PN",
                 "PR",
+                "PT",
                 "PW",
                 "PY",
                 "RE",
@@ -216739,6 +217228,8 @@
                     "ES": "es",
                     "SK": "sk",
                     "HI": "hi",
+                    "PT": "pt",
+                    "ID": "id",
                     "EN": "en"
                   }
                 },
@@ -216751,9 +217242,22 @@
                   "ES": "es",
                   "SK": "sk",
                   "HI": "hi",
+                  "PT": "pt",
+                  "ID": "id",
                   "EN": "en"
                 },
-                "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+                "options": [
+                  "de",
+                  "pl",
+                  "fr",
+                  "it",
+                  "es",
+                  "sk",
+                  "hi",
+                  "pt",
+                  "id",
+                  "en"
+                ]
               }
             },
             "type": "array",
@@ -216768,6 +217272,8 @@
                   "ES": "es",
                   "SK": "sk",
                   "HI": "hi",
+                  "PT": "pt",
+                  "ID": "id",
                   "EN": "en"
                 }
               },
@@ -216780,9 +217286,22 @@
                 "ES": "es",
                 "SK": "sk",
                 "HI": "hi",
+                "PT": "pt",
+                "ID": "id",
                 "EN": "en"
               },
-              "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+              "options": [
+                "de",
+                "pl",
+                "fr",
+                "it",
+                "es",
+                "sk",
+                "hi",
+                "pt",
+                "id",
+                "en"
+              ]
             }
           },
           "usage": {
@@ -218848,6 +219367,14 @@
               "label": "countries.global"
             },
             {
+              "value": "BR",
+              "label": "countries.br"
+            },
+            {
+              "value": "ID",
+              "label": "countries.id"
+            },
+            {
               "value": "DE",
               "label": "countries.de"
             },
@@ -219308,6 +219835,10 @@
               "label": "countries.pr"
             },
             {
+              "value": "PT",
+              "label": "countries.pt"
+            },
+            {
               "value": "PW",
               "label": "countries.pw"
             },
@@ -219475,6 +220006,8 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "BR": "BR",
+                    "ID": "ID",
                     "DE": "DE",
                     "PL": "PL",
                     "FR": "FR",
@@ -219591,6 +220124,7 @@
                     "PM": "PM",
                     "PN": "PN",
                     "PR": "PR",
+                    "PT": "PT",
                     "PW": "PW",
                     "PY": "PY",
                     "RE": "RE",
@@ -219635,6 +220169,8 @@
                 },
                 "type": "enum",
                 "enum": {
+                  "BR": "BR",
+                  "ID": "ID",
                   "DE": "DE",
                   "PL": "PL",
                   "FR": "FR",
@@ -219751,6 +220287,7 @@
                   "PM": "PM",
                   "PN": "PN",
                   "PR": "PR",
+                  "PT": "PT",
                   "PW": "PW",
                   "PY": "PY",
                   "RE": "RE",
@@ -219793,6 +220330,8 @@
                   "ZW": "ZW"
                 },
                 "options": [
+                  "BR",
+                  "ID",
                   "DE",
                   "PL",
                   "FR",
@@ -219909,6 +220448,7 @@
                   "PM",
                   "PN",
                   "PR",
+                  "PT",
                   "PW",
                   "PY",
                   "RE",
@@ -219957,6 +220497,8 @@
               "def": {
                 "type": "enum",
                 "entries": {
+                  "BR": "BR",
+                  "ID": "ID",
                   "DE": "DE",
                   "PL": "PL",
                   "FR": "FR",
@@ -220073,6 +220615,7 @@
                   "PM": "PM",
                   "PN": "PN",
                   "PR": "PR",
+                  "PT": "PT",
                   "PW": "PW",
                   "PY": "PY",
                   "RE": "RE",
@@ -220117,6 +220660,8 @@
               },
               "type": "enum",
               "enum": {
+                "BR": "BR",
+                "ID": "ID",
                 "DE": "DE",
                 "PL": "PL",
                 "FR": "FR",
@@ -220233,6 +220778,7 @@
                 "PM": "PM",
                 "PN": "PN",
                 "PR": "PR",
+                "PT": "PT",
                 "PW": "PW",
                 "PY": "PY",
                 "RE": "RE",
@@ -220275,6 +220821,8 @@
                 "ZW": "ZW"
               },
               "options": [
+                "BR",
+                "ID",
                 "DE",
                 "PL",
                 "FR",
@@ -220391,6 +220939,7 @@
                 "PM",
                 "PN",
                 "PR",
+                "PT",
                 "PW",
                 "PY",
                 "RE",
@@ -220479,6 +221028,14 @@
             {
               "value": "hi",
               "label": "languages.hi"
+            },
+            {
+              "value": "pt",
+              "label": "languages.pt"
+            },
+            {
+              "value": "id",
+              "label": "languages.id"
             }
           ],
           "schema": {
@@ -220495,6 +221052,8 @@
                     "ES": "es",
                     "SK": "sk",
                     "HI": "hi",
+                    "PT": "pt",
+                    "ID": "id",
                     "EN": "en"
                   }
                 },
@@ -220507,9 +221066,22 @@
                   "ES": "es",
                   "SK": "sk",
                   "HI": "hi",
+                  "PT": "pt",
+                  "ID": "id",
                   "EN": "en"
                 },
-                "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+                "options": [
+                  "de",
+                  "pl",
+                  "fr",
+                  "it",
+                  "es",
+                  "sk",
+                  "hi",
+                  "pt",
+                  "id",
+                  "en"
+                ]
               }
             },
             "type": "array",
@@ -220524,6 +221096,8 @@
                   "ES": "es",
                   "SK": "sk",
                   "HI": "hi",
+                  "PT": "pt",
+                  "ID": "id",
                   "EN": "en"
                 }
               },
@@ -220536,9 +221110,22 @@
                 "ES": "es",
                 "SK": "sk",
                 "HI": "hi",
+                "PT": "pt",
+                "ID": "id",
                 "EN": "en"
               },
-              "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+              "options": [
+                "de",
+                "pl",
+                "fr",
+                "it",
+                "es",
+                "sk",
+                "hi",
+                "pt",
+                "id",
+                "en"
+              ]
             }
           },
           "usage": {
@@ -238192,6 +238779,14 @@
             {
               "value": "hi",
               "label": "languages.hi"
+            },
+            {
+              "value": "pt",
+              "label": "languages.pt"
+            },
+            {
+              "value": "id",
+              "label": "languages.id"
             }
           ],
           "schema": {
@@ -238205,6 +238800,8 @@
                 "es": "es",
                 "sk": "sk",
                 "hi": "hi",
+                "pt": "pt",
+                "id": "id",
                 "en": "en"
               }
             },
@@ -238217,9 +238814,22 @@
               "es": "es",
               "sk": "sk",
               "hi": "hi",
+              "pt": "pt",
+              "id": "id",
               "en": "en"
             },
-            "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+            "options": [
+              "de",
+              "pl",
+              "fr",
+              "it",
+              "es",
+              "sk",
+              "hi",
+              "pt",
+              "id",
+              "en"
+            ]
           },
           "usage": {
             "request": "data"
@@ -238236,6 +238846,14 @@
             {
               "value": "GLOBAL",
               "label": "countries.global"
+            },
+            {
+              "value": "BR",
+              "label": "countries.br"
+            },
+            {
+              "value": "ID",
+              "label": "countries.id"
             },
             {
               "value": "DE",
@@ -238698,6 +239316,10 @@
               "label": "countries.pr"
             },
             {
+              "value": "PT",
+              "label": "countries.pt"
+            },
+            {
               "value": "PW",
               "label": "countries.pw"
             },
@@ -238862,6 +239484,8 @@
             "def": {
               "type": "enum",
               "entries": {
+                "BR": "BR",
+                "ID": "ID",
                 "DE": "DE",
                 "PL": "PL",
                 "FR": "FR",
@@ -238978,6 +239602,7 @@
                 "PM": "PM",
                 "PN": "PN",
                 "PR": "PR",
+                "PT": "PT",
                 "PW": "PW",
                 "PY": "PY",
                 "RE": "RE",
@@ -239022,6 +239647,8 @@
             },
             "type": "enum",
             "enum": {
+              "BR": "BR",
+              "ID": "ID",
               "DE": "DE",
               "PL": "PL",
               "FR": "FR",
@@ -239138,6 +239765,7 @@
               "PM": "PM",
               "PN": "PN",
               "PR": "PR",
+              "PT": "PT",
               "PW": "PW",
               "PY": "PY",
               "RE": "RE",
@@ -239180,6 +239808,8 @@
               "ZW": "ZW"
             },
             "options": [
+              "BR",
+              "ID",
               "DE",
               "PL",
               "FR",
@@ -239296,6 +239926,7 @@
               "PM",
               "PN",
               "PR",
+              "PT",
               "PW",
               "PY",
               "RE",
@@ -239624,6 +240255,14 @@
             {
               "value": "hi",
               "label": "languages.hi"
+            },
+            {
+              "value": "pt",
+              "label": "languages.pt"
+            },
+            {
+              "value": "id",
+              "label": "languages.id"
             }
           ],
           "schema": {
@@ -239637,6 +240276,8 @@
                 "es": "es",
                 "sk": "sk",
                 "hi": "hi",
+                "pt": "pt",
+                "id": "id",
                 "en": "en"
               }
             },
@@ -239649,9 +240290,22 @@
               "es": "es",
               "sk": "sk",
               "hi": "hi",
+              "pt": "pt",
+              "id": "id",
               "en": "en"
             },
-            "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+            "options": [
+              "de",
+              "pl",
+              "fr",
+              "it",
+              "es",
+              "sk",
+              "hi",
+              "pt",
+              "id",
+              "en"
+            ]
           },
           "usage": {
             "request": "data"
@@ -239668,6 +240322,14 @@
             {
               "value": "GLOBAL",
               "label": "countries.global"
+            },
+            {
+              "value": "BR",
+              "label": "countries.br"
+            },
+            {
+              "value": "ID",
+              "label": "countries.id"
             },
             {
               "value": "DE",
@@ -240130,6 +240792,10 @@
               "label": "countries.pr"
             },
             {
+              "value": "PT",
+              "label": "countries.pt"
+            },
+            {
               "value": "PW",
               "label": "countries.pw"
             },
@@ -240294,6 +240960,8 @@
             "def": {
               "type": "enum",
               "entries": {
+                "BR": "BR",
+                "ID": "ID",
                 "DE": "DE",
                 "PL": "PL",
                 "FR": "FR",
@@ -240410,6 +241078,7 @@
                 "PM": "PM",
                 "PN": "PN",
                 "PR": "PR",
+                "PT": "PT",
                 "PW": "PW",
                 "PY": "PY",
                 "RE": "RE",
@@ -240454,6 +241123,8 @@
             },
             "type": "enum",
             "enum": {
+              "BR": "BR",
+              "ID": "ID",
               "DE": "DE",
               "PL": "PL",
               "FR": "FR",
@@ -240570,6 +241241,7 @@
               "PM": "PM",
               "PN": "PN",
               "PR": "PR",
+              "PT": "PT",
               "PW": "PW",
               "PY": "PY",
               "RE": "RE",
@@ -240612,6 +241284,8 @@
               "ZW": "ZW"
             },
             "options": [
+              "BR",
+              "ID",
               "DE",
               "PL",
               "FR",
@@ -240728,6 +241402,7 @@
               "PM",
               "PN",
               "PR",
+              "PT",
               "PW",
               "PY",
               "RE",
@@ -362577,6 +363252,14 @@
                   "label": "countries.global"
                 },
                 {
+                  "value": "BR",
+                  "label": "countries.br"
+                },
+                {
+                  "value": "ID",
+                  "label": "countries.id"
+                },
+                {
                   "value": "DE",
                   "label": "countries.de"
                 },
@@ -363037,6 +363720,10 @@
                   "label": "countries.pr"
                 },
                 {
+                  "value": "PT",
+                  "label": "countries.pt"
+                },
+                {
                   "value": "PW",
                   "label": "countries.pw"
                 },
@@ -363202,6 +363889,8 @@
                 "def": {
                   "type": "enum",
                   "entries": {
+                    "BR": "BR",
+                    "ID": "ID",
                     "DE": "DE",
                     "PL": "PL",
                     "FR": "FR",
@@ -363318,6 +364007,7 @@
                     "PM": "PM",
                     "PN": "PN",
                     "PR": "PR",
+                    "PT": "PT",
                     "PW": "PW",
                     "PY": "PY",
                     "RE": "RE",
@@ -363362,6 +364052,8 @@
                 },
                 "type": "enum",
                 "enum": {
+                  "BR": "BR",
+                  "ID": "ID",
                   "DE": "DE",
                   "PL": "PL",
                   "FR": "FR",
@@ -363478,6 +364170,7 @@
                   "PM": "PM",
                   "PN": "PN",
                   "PR": "PR",
+                  "PT": "PT",
                   "PW": "PW",
                   "PY": "PY",
                   "RE": "RE",
@@ -363520,6 +364213,8 @@
                   "ZW": "ZW"
                 },
                 "options": [
+                  "BR",
+                  "ID",
                   "DE",
                   "PL",
                   "FR",
@@ -363636,6 +364331,7 @@
                   "PM",
                   "PN",
                   "PR",
+                  "PT",
                   "PW",
                   "PY",
                   "RE",
@@ -363721,6 +364417,14 @@
                 {
                   "value": "hi",
                   "label": "languages.hi"
+                },
+                {
+                  "value": "pt",
+                  "label": "languages.pt"
+                },
+                {
+                  "value": "id",
+                  "label": "languages.id"
                 }
               ],
               "columns": 6,
@@ -363735,6 +364439,8 @@
                     "ES": "es",
                     "SK": "sk",
                     "HI": "hi",
+                    "PT": "pt",
+                    "ID": "id",
                     "EN": "en"
                   }
                 },
@@ -363747,9 +364453,22 @@
                   "ES": "es",
                   "SK": "sk",
                   "HI": "hi",
+                  "PT": "pt",
+                  "ID": "id",
                   "EN": "en"
                 },
-                "options": ["de", "pl", "fr", "it", "es", "sk", "hi", "en"]
+                "options": [
+                  "de",
+                  "pl",
+                  "fr",
+                  "it",
+                  "es",
+                  "sk",
+                  "hi",
+                  "pt",
+                  "id",
+                  "en"
+                ]
               },
               "usage": {
                 "request": "data"

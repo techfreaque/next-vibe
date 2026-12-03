@@ -174,6 +174,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Modelos",
       "sk-SK": "Modely",
       "hi-IN": "मॉडल",
+      "pt-BR": "Modelos",
+      "id-ID": "Model",
       "en-GLOBAL": "Models",
     },
     group: "ai",
@@ -197,6 +199,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Consulte los modelos disponibles y compare los precios.",
           "sk-SK": "Prezrite si dostupné modely a porovnajte ceny.",
           "hi-IN": "उपलब्ध मॉडल देखें और कीमतों की तुलना करें।",
+          "pt-BR": "Explore os modelos disponíveis e compare preços.",
+          "id-ID": "Telusuri model yang tersedia dan bandingkan harganya.",
         },
         "model-catalog-scan": {
           "en-US": "New upstream models, price drift and announced shutdowns.",
@@ -215,6 +219,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK":
             "Nové modely poskytovateľov, zmeny cien a ohlásené vypnutia.",
           "hi-IN": "नए अपस्ट्रीम मॉडल, कीमतों में बदलाव और घोषित शटडाउन।",
+          "pt-BR":
+            "Novos modelos dos provedores, variações de preço e descontinuações anunciadas.",
+          "id-ID":
+            "Model baru dari penyedia, perubahan harga, dan penghentian layanan yang diumumkan.",
         },
         "refusal-index-leaderboard": {
           "en-US": "How often each model answers, hedges or refuses.",
@@ -227,6 +235,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Con qué frecuencia cada modelo responde, evade o se niega.",
           "sk-SK": "Ako často každý model odpovie, vyhne sa alebo odmietne.",
           "hi-IN": "हर मॉडल कितनी बार जवाब देता है, टालता है या मना करता है।",
+          "pt-BR":
+            "Com que frequência cada modelo responde, desconversa ou recusa.",
+          "id-ID":
+            "Seberapa sering tiap model menjawab, mengelak, atau menolak.",
         },
       },
     },
@@ -244,6 +256,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "sk-SK":
         "Skontrolujte dostupnosť modelov a zmeny v katalógoch poskytovateľov.",
       "hi-IN": "मॉडल की उपलब्धता और प्रोवाइडर कैटलॉग के बदलाव देखें।",
+      "pt-BR":
+        "Consulte a disponibilidade dos modelos e mudanças no catálogo dos provedores.",
+      "id-ID": "Lihat ketersediaan model dan perubahan katalog penyedia.",
       "en-GLOBAL": "Browse model availability and provider catalog changes.",
     },
     adminPathPrefixes: ["vibe/agent/models"],
@@ -261,6 +276,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Agente de IA",
       "sk-SK": "Agent AI",
       "hi-IN": "AI एजेंट",
+      "pt-BR": "Agente de IA",
+      "id-ID": "Agen AI",
     },
     group: "ai",
     icon: "bot",
@@ -277,6 +294,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "es-ES": "IA",
         "sk-SK": "AI",
         "hi-IN": "AI",
+        "pt-BR": "IA",
+        "id-ID": "AI",
       },
       summary: { alias: "ai-admin-summary", scope: "platform" },
       actions: ["skill-create"],
@@ -299,6 +318,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Consulte los modelos disponibles y compare los precios.",
           "sk-SK": "Prezrite si dostupné modely a porovnajte ceny.",
           "hi-IN": "उपलब्ध मॉडल देखें और कीमतों की तुलना करें।",
+          "pt-BR": "Veja os modelos disponíveis e compare os preços.",
+          "id-ID": "Lihat model yang tersedia dan bandingkan harganya.",
         },
         skills: {
           "en-US": "Browse reusable instructions and tools for agents.",
@@ -317,6 +338,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Prezrite si opakovane použiteľné pokyny a nástroje pre agentov.",
           "hi-IN":
             "एजेंट के लिए दोबारा इस्तेमाल होने वाले निर्देश और टूल देखें।",
+          "pt-BR":
+            "Veja instruções e ferramentas que os agentes podem reutilizar.",
+          "id-ID":
+            "Lihat instruksi dan alat yang bisa digunakan kembali oleh agen.",
         },
         "agent-chat-threads": {
           "en-US": "Open your saved agent conversations.",
@@ -328,6 +353,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Abra sus conversaciones guardadas con agentes.",
           "sk-SK": "Otvorte svoje uložené konverzácie s agentmi.",
           "hi-IN": "अपनी सेव की गई एजेंट बातचीत खोलें।",
+          "pt-BR": "Abra suas conversas salvas com agentes.",
+          "id-ID": "Buka percakapan Anda dengan agen dari daftar tersimpan.",
         },
         "task-list": {
           "en-US": "Check task status and upcoming runs.",
@@ -341,6 +368,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Compruebe el estado de las tareas y sus próximas ejecuciones.",
           "sk-SK": "Skontrolujte stav úloh a ich najbližšie spustenia.",
           "hi-IN": "टास्क स्टेटस और आने वाले रन जाँचें।",
+          "pt-BR": "Confira o status das tarefas e quando cada uma vai rodar.",
+          "id-ID": "Periksa status tugas dan jadwal berikutnya.",
         },
         "chat-moderation": {
           "en-US": "Reported and hidden public posts, most urgent first.",
@@ -357,6 +386,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK":
             "Nahlásené a skryté verejné príspevky, najnaliehavejšie navrchu.",
           "hi-IN": "रिपोर्ट किए और छिपाए गए पब्लिक पोस्ट, सबसे ज़रूरी पहले।",
+          "pt-BR":
+            "Publicações públicas denunciadas ou ocultas, por ordem de urgência.",
+          "id-ID":
+            "Lihat postingan publik yang dilaporkan atau disembunyikan, dari yang paling mendesak.",
         },
         "skill-moderation": {
           "en-US": "Community skills with reports, most reported first.",
@@ -373,6 +406,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Zručnosti komunity s hláseniami, najčastejšie nahlásené navrchu.",
           "hi-IN":
             "रिपोर्ट वाली कम्युनिटी स्किल, सबसे ज़्यादा रिपोर्ट वाली पहले।",
+          "pt-BR":
+            "Veja as habilidades da comunidade que receberam denúncias, começando pelas mais denunciadas.",
+          "id-ID":
+            "Lihat skill komunitas yang dilaporkan, mulai dari yang paling banyak laporannya.",
         },
       },
     },
@@ -385,6 +422,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Explore modelos, habilidades y conversaciones.",
       "sk-SK": "Prezrite si modely, zručnosti a konverzácie.",
       "hi-IN": "मॉडल, स्किल और बातचीत देखें।",
+      "pt-BR": "Veja modelos, habilidades e conversas.",
+      "id-ID": "Jelajahi model, skill, dan percakapan.",
       "en-GLOBAL": "Explore models, skills and conversations.",
     },
     createActions: ["skill-create"],
@@ -403,6 +442,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Inferencia",
           "sk-SK": "Inferencia",
           "hi-IN": "इन्फ़रेंस",
+          "pt-BR": "Inferência",
+          "id-ID": "Inferensi",
         },
       },
       Generation: {
@@ -419,6 +460,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Generación",
           "sk-SK": "Generovanie",
           "hi-IN": "जनरेशन",
+          "pt-BR": "Geração",
+          "id-ID": "Pembuatan konten",
         },
       },
       Tools: {
@@ -435,6 +478,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Herramientas",
           "sk-SK": "Nástroje",
           "hi-IN": "टूल",
+          "pt-BR": "Ferramentas",
+          "id-ID": "Alat",
         },
       },
       Search: {
@@ -451,6 +496,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Búsqueda",
           "sk-SK": "Vyhľadávanie",
           "hi-IN": "सर्च",
+          "pt-BR": "Busca",
+          "id-ID": "Pencarian",
         },
       },
       chat: {
@@ -467,6 +514,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Chat",
           "sk-SK": "Chat",
           "hi-IN": "चैट",
+          "pt-BR": "Chat",
+          "id-ID": "Chat",
         },
       },
       chatFavorites: {
@@ -483,6 +532,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Favoritos",
           "sk-SK": "Obľúbené",
           "hi-IN": "फ़ेवरेट",
+          "pt-BR": "Favoritos",
+          "id-ID": "Favorit",
         },
       },
       chatOrganization: {
@@ -499,6 +550,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Organización",
           "sk-SK": "Organizácia",
           "hi-IN": "संगठन",
+          "pt-BR": "Organização do chat",
+          "id-ID": "Penataan chat",
         },
       },
       chatSettings: {
@@ -515,6 +568,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Configuración del chat",
           "sk-SK": "Nastavenia chatu",
           "hi-IN": "चैट सेटिंग्स",
+          "pt-BR": "Configurações do chat",
+          "id-ID": "Pengaturan chat",
         },
       },
       skillsManagement: {
@@ -531,6 +586,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Skills",
           "sk-SK": "Zručnosti",
           "hi-IN": "स्किल",
+          "pt-BR": "Habilidades",
+          "id-ID": "Skill",
         },
         adminPaths: ["vibe/agent/skills"],
       },
@@ -548,6 +605,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Skills de la comunidad",
           "sk-SK": "Zručnosti komunity",
           "hi-IN": "कम्युनिटी स्किल",
+          "pt-BR": "Habilidades da comunidade",
+          "id-ID": "Skill komunitas",
         },
       },
       skillsModeration: {
@@ -564,6 +623,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Moderación de skills",
           "sk-SK": "Moderovanie zručností",
           "hi-IN": "स्किल मॉडरेशन",
+          "pt-BR": "Moderação de habilidades",
+          "id-ID": "Moderasi skill",
         },
       },
       threadsManagement: {
@@ -580,6 +641,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Conversaciones",
           "sk-SK": "Konverzácie",
           "hi-IN": "थ्रेड",
+          "pt-BR": "Conversas",
+          "id-ID": "Percakapan",
         },
         adminPaths: ["vibe/agent/chat/threads"],
       },
@@ -597,6 +660,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Conversaciones compartidas",
           "sk-SK": "Zdieľanie konverzácií",
           "hi-IN": "थ्रेड शेयरिंग",
+          "pt-BR": "Compartilhar conversas",
+          "id-ID": "Berbagi percakapan",
         },
       },
       threadsSearch: {
@@ -613,6 +678,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Búsqueda de conversaciones",
           "sk-SK": "Vyhľadávanie konverzácií",
           "hi-IN": "थ्रेड सर्च",
+          "pt-BR": "Buscar conversas",
+          "id-ID": "Cari percakapan",
         },
       },
       messagesModerating: {
@@ -629,6 +696,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Mensajes",
           "sk-SK": "Správy",
           "hi-IN": "मैसेज",
+          "pt-BR": "Mensagens",
+          "id-ID": "Pesan",
         },
       },
       messagesSearch: {
@@ -645,6 +714,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Búsqueda de mensajes",
           "sk-SK": "Vyhľadávanie správ",
           "hi-IN": "मैसेज सर्च",
+          "pt-BR": "Buscar mensagens",
+          "id-ID": "Cari pesan",
         },
       },
       messagesFiles: {
@@ -661,6 +732,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Archivos de mensajes",
           "sk-SK": "Súbory v správach",
           "hi-IN": "मैसेज फ़ाइलें",
+          "pt-BR": "Arquivos das mensagens",
+          "id-ID": "Berkas dalam pesan",
         },
       },
       tasksCron: {
@@ -677,6 +750,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Tareas programadas",
           "sk-SK": "Naplánované úlohy",
           "hi-IN": "शेड्यूल टास्क",
+          "pt-BR": "Tarefas agendadas",
+          "id-ID": "Tugas terjadwal",
         },
       },
       Browser: {
@@ -693,6 +768,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Navegador",
           "sk-SK": "Prehliadač",
           "hi-IN": "ब्राउज़र",
+          "pt-BR": "Navegador",
+          "id-ID": "Peramban",
         },
       },
       Desktop: {
@@ -709,6 +786,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Escritorio",
           "sk-SK": "Pracovná plocha",
           "hi-IN": "डेस्कटॉप",
+          "pt-BR": "Área de trabalho",
+          "id-ID": "Desktop",
         },
       },
     },
@@ -726,6 +805,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Cortex",
       "sk-SK": "Cortex",
       "hi-IN": "Cortex",
+      "pt-BR": "Cortex",
+      "id-ID": "Cortex",
     },
     group: "ai",
     icon: "brain",
@@ -748,6 +829,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Toda la estructura de carpetas de la memoria de la IA de un vistazo.",
           "sk-SK": "Celá štruktúra priečinkov pamäte AI na jeden pohľad.",
           "hi-IN": "AI मेमोरी का पूरा फ़ोल्डर स्ट्रक्चर एक नज़र में।",
+          "pt-BR": "Veja todas as pastas da memória da IA em uma tela.",
+          "id-ID": "Lihat susunan semua folder dalam memori AI di satu layar.",
         },
         "cortex-search": {
           "en-US": "Find any file by name or content.",
@@ -759,6 +842,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Encuentre cualquier archivo por nombre o contenido.",
           "sk-SK": "Nájdite ľubovoľný súbor podľa názvu alebo obsahu.",
           "hi-IN": "नाम या कंटेंट से कोई भी फ़ाइल खोजें।",
+          "pt-BR": "Encontre arquivos pelo nome ou pelo conteúdo.",
+          "id-ID": "Cari berkas berdasarkan nama atau isinya.",
         },
         "cortex-terminals": {
           "en-US": "Open terminal sessions and where each one is.",
@@ -770,6 +855,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Sesiones de terminal abiertas y su carpeta actual.",
           "sk-SK": "Otvorené relácie terminálu a ich aktuálne priečinky.",
           "hi-IN": "खुले टर्मिनल सेशन और हर एक कहाँ है।",
+          "pt-BR":
+            "Veja as sessões abertas no terminal e a pasta atual de cada uma.",
+          "id-ID":
+            "Lihat sesi terminal yang terbuka dan direktori aktif masing-masing.",
         },
       },
     },
@@ -783,6 +872,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Explore los archivos y carpetas de la memoria de la IA.",
       "sk-SK": "Prezerajte si súbory a priečinky v pamäti AI.",
       "hi-IN": "AI मेमोरी में फ़ाइलें और फ़ोल्डर देखें।",
+      "pt-BR": "Explore arquivos e pastas na memória da IA.",
+      "id-ID": "Jelajahi berkas dan folder dalam memori AI.",
     },
   },
   {
@@ -797,6 +888,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Prospección y colaboraciones",
       "sk-SK": "Oslovovanie a spolupráce",
       "hi-IN": "आउटरीच और डील",
+      "pt-BR": "Prospecção e parcerias",
+      "id-ID": "Penjangkauan dan kerja sama",
       "en-GLOBAL": "Outreach and deals",
     },
     group: "analytics",
@@ -828,6 +921,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK": "Každý oslovený kontakt, jeho stav a čo dohody priniesli.",
           "hi-IN":
             "हर संपर्क जिसे पिच किया गया, उसकी स्थिति और किन डील से पैसा वापस आया।",
+          "pt-BR":
+            "Cada contato abordado, o estágio atual e o retorno de cada parceria.",
+          "id-ID":
+            "Setiap kontak yang dihubungi, status terakhirnya, dan hasil dari tiap kerja sama.",
         },
         "growth-campaign-links": {
           "en-US": "Tagged links per channel with visits, signups and payers.",
@@ -847,6 +944,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Označené odkazy podľa kanála s návštevami, registráciami a platiacimi.",
           "hi-IN":
             "हर चैनल के टैग किए लिंक, विज़िट, साइनअप और पेमेंट करने वालों के साथ।",
+          "pt-BR":
+            "Links rastreados por canal com visitas, cadastros e pagantes.",
+          "id-ID":
+            "Tautan bertag per saluran lengkap dengan kunjungan, pendaftaran, dan pengguna berbayar.",
         },
         "growth-channel-spend-list": {
           "en-US": "Spend per channel and the cost of each paying user.",
@@ -859,6 +960,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK":
             "Výdavky podľa kanála a cena každého platiaceho používateľa.",
           "hi-IN": "हर चैनल का खर्च और हर पेमेंट करने वाले यूज़र की लागत।",
+          "pt-BR": "Investimento por canal e custo por usuário pagante.",
+          "id-ID":
+            "Pengeluaran per saluran dan biaya untuk setiap pengguna berbayar.",
         },
       },
     },
@@ -877,6 +981,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "sk-SK":
         "Sledujte spolupráce s tvorcami, odkazy kampaní a marketingové náklady.",
       "hi-IN": "क्रिएटर डील, कैंपेन लिंक और मार्केटिंग खर्च ट्रैक करें।",
+      "pt-BR":
+        "Acompanhe parcerias com criadores, links de campanha e custos de marketing.",
+      "id-ID":
+        "Pantau kerja sama kreator, tautan kampanye, dan biaya pemasaran.",
       "en-GLOBAL": "Track creator deals, campaign links and marketing costs.",
     },
     adminPathPrefixes: ["leads/outreach", "leads/growth"],
@@ -894,6 +1002,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Analítica",
       "sk-SK": "Analytika",
       "hi-IN": "एनालिटिक्स",
+      "pt-BR": "Análises",
+      "id-ID": "Analitik",
     },
     group: "analytics",
     icon: "bar-chart-2",
@@ -935,6 +1045,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Návštevnosť, registrácie, platiaci, tržby a náklady na AI za ľubovoľné obdobie.",
           "hi-IN":
             "किसी भी अवधि का ट्रैफ़िक, साइनअप, पेमेंट करने वाले, रेवेन्यू और AI खर्च।",
+          "pt-BR":
+            "Tráfego, cadastros, clientes pagantes, receita e custos de IA no período que você escolher.",
+          "id-ID":
+            "Trafik, pendaftaran, pelanggan yang membayar, pendapatan, dan biaya AI untuk periode pilihan Anda.",
         },
         "acquisition-report": {
           "en-US": "See which sources bring visitors, leads and signups.",
@@ -949,6 +1063,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK":
             "Pozrite si, ktoré zdroje prinášajú návštevy, leady a registrácie.",
           "hi-IN": "देखें कौन से सोर्स विज़िटर, लीड और साइनअप लाते हैं।",
+          "pt-BR":
+            "Veja de onde vêm as visitas, os potenciais clientes e os cadastros.",
+          "id-ID":
+            "Lihat dari mana pengunjung, calon pelanggan, dan pendaftar berasal.",
         },
         "funnel-report": {
           "en-US": "Find where visitors drop off before they pay.",
@@ -960,6 +1078,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Detecte dónde abandonan los visitantes antes de pagar.",
           "sk-SK": "Zistite, kde návštevníci odpadávajú pred platbou.",
           "hi-IN": "पता करें कि विज़िटर पेमेंट से पहले कहाँ छोड़ देते हैं।",
+          "pt-BR":
+            "Descubra em que etapa do funil os visitantes desistem antes de pagar.",
+          "id-ID": "Lihat di tahap mana pengunjung berhenti sebelum membayar.",
         },
         "vibe-sense-graphs": {
           "en-US": "Build and run metric graphs on live platform data.",
@@ -972,6 +1093,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Cree y ejecute grafos de métricas con datos en vivo.",
           "sk-SK": "Zostavte a spúšťajte grafy metrík nad živými dátami.",
           "hi-IN": "लाइव प्लेटफ़ॉर्म डेटा पर मेट्रिक ग्राफ़ बनाएँ और चलाएँ।",
+          "pt-BR":
+            "Monte e execute grafos de métricas com dados da plataforma em tempo real.",
+          "id-ID":
+            "Buat dan jalankan graf metrik dengan data platform terbaru.",
         },
       },
     },
@@ -984,6 +1109,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Consulte la captación, los ingresos y la evolución operativa.",
       "sk-SK": "Sledujte získavanie zákazníkov, výnosy a prevádzkové výsledky.",
       "hi-IN": "नए यूज़र, रेवेन्यू और ऑपरेटिंग ट्रेंड ट्रैक करें।",
+      "pt-BR":
+        "Acompanhe a aquisição de clientes, a receita e as tendências da operação.",
+      "id-ID": "Pantau perolehan pelanggan, pendapatan, dan tren operasional.",
       "en-GLOBAL": "Track acquisition, revenue and operating trends.",
     },
     subcategories: {
@@ -1001,6 +1129,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Negocio",
           "sk-SK": "Podnikanie",
           "hi-IN": "बिज़नेस",
+          "pt-BR": "Negócios",
+          "id-ID": "Bisnis",
         },
       },
       "Vibe Sense": {
@@ -1017,6 +1147,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Vibe Sense",
           "sk-SK": "Vibe Sense",
           "hi-IN": "Vibe Sense",
+          "pt-BR": "Vibe Sense",
+          "id-ID": "Vibe Sense",
         },
       },
       Indicators: {
@@ -1033,6 +1165,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Indicadores",
           "sk-SK": "Ukazovatele",
           "hi-IN": "इंडिकेटर",
+          "pt-BR": "Indicadores",
+          "id-ID": "Indikator",
         },
       },
       Evaluators: {
@@ -1049,6 +1183,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Evaluadores",
           "sk-SK": "Vyhodnocovanie",
           "hi-IN": "इवैल्युएटर",
+          "pt-BR": "Avaliadores",
+          "id-ID": "Penilai",
         },
       },
       Transformers: {
@@ -1065,6 +1201,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Transformadores",
           "sk-SK": "Transformácie",
           "hi-IN": "ट्रांसफ़ॉर्मर",
+          "pt-BR": "Transformadores",
+          "id-ID": "Pengolah data",
         },
       },
       leadsData: {
@@ -1081,6 +1219,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Datos de prospectos",
           "sk-SK": "Údaje o potenciálnych zákazníkoch",
           "hi-IN": "लीड डेटा",
+          "pt-BR": "Dados de potenciais clientes",
+          "id-ID": "Data calon pelanggan",
         },
       },
       usersData: {
@@ -1097,6 +1237,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Datos de usuarios",
           "sk-SK": "Údaje o používateľoch",
           "hi-IN": "यूज़र डेटा",
+          "pt-BR": "Dados de usuários",
+          "id-ID": "Data pengguna",
         },
       },
       messengerData: {
@@ -1113,6 +1255,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Datos de mensajería",
           "sk-SK": "Údaje o správach",
           "hi-IN": "मैसेंजर डेटा",
+          "pt-BR": "Dados do Messenger",
+          "id-ID": "Data Messenger",
         },
       },
       paymentsData: {
@@ -1129,6 +1273,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Datos de pagos",
           "sk-SK": "Údaje o platbách",
           "hi-IN": "पेमेंट डेटा",
+          "pt-BR": "Dados de pagamentos",
+          "id-ID": "Data pembayaran",
         },
       },
       creditsData: {
@@ -1145,6 +1291,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Datos de créditos",
           "sk-SK": "Údaje o kreditoch",
           "hi-IN": "क्रेडिट डेटा",
+          "pt-BR": "Dados de créditos",
+          "id-ID": "Data kredit",
         },
       },
       subscriptionsData: {
@@ -1161,6 +1309,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Datos de suscripciones",
           "sk-SK": "Údaje o predplatnom",
           "hi-IN": "सब्सक्रिप्शन डेटा",
+          "pt-BR": "Dados de assinaturas",
+          "id-ID": "Data langganan",
         },
       },
       referralData: {
@@ -1177,6 +1327,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Datos de referidos",
           "sk-SK": "Údaje o odporúčaniach",
           "hi-IN": "रेफ़रल डेटा",
+          "pt-BR": "Dados de indicações",
+          "id-ID": "Data rujukan",
         },
       },
       newsletterData: {
@@ -1193,6 +1345,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Datos del boletín",
           "sk-SK": "Údaje o newsletteri",
           "hi-IN": "न्यूज़लेटर डेटा",
+          "pt-BR": "Dados da newsletter",
+          "id-ID": "Data buletin",
         },
       },
       chatData: {
@@ -1209,6 +1363,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Datos del chat",
           "sk-SK": "Údaje o chatoch",
           "hi-IN": "चैट डेटा",
+          "pt-BR": "Dados de conversas",
+          "id-ID": "Data percakapan",
         },
       },
       systemData: {
@@ -1225,6 +1381,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Datos del sistema",
           "sk-SK": "Systémové údaje",
           "hi-IN": "सिस्टम डेटा",
+          "pt-BR": "Dados do sistema",
+          "id-ID": "Data sistem",
         },
       },
       financeData: {
@@ -1241,6 +1399,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Datos financieros",
           "sk-SK": "Finančné údaje",
           "hi-IN": "फ़ाइनेंस डेटा",
+          "pt-BR": "Dados financeiros",
+          "id-ID": "Data keuangan",
         },
       },
     },
@@ -1258,6 +1418,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Boletín",
       "sk-SK": "Newsletter",
       "hi-IN": "न्यूज़लेटर",
+      "pt-BR": "Newsletter",
+      "id-ID": "Buletin",
     },
     group: "analytics",
     icon: "send",
@@ -1289,6 +1451,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Odoslané, otvorené, kliknuté a nedoručené podľa cesty a jazyka.",
           "hi-IN":
             "हर जर्नी और भाषा के हिसाब से भेजे, खोले, क्लिक और बाउंस हुए।",
+          "pt-BR":
+            "Enviados, abertos, clicados e rejeitados por fluxo e idioma.",
+          "id-ID":
+            "Terkirim, dibuka, diklik, dan gagal kirim menurut alur dan bahasa.",
         },
         "campaign-queue": {
           "en-US": "Leads waiting for their next campaign email.",
@@ -1300,6 +1466,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Leads a la espera de su próximo correo de campaña.",
           "sk-SK": "Leady čakajúce na ďalší e-mail kampane.",
           "hi-IN": "अगले कैंपेन ईमेल का इंतज़ार कर रहे लीड।",
+          "pt-BR": "Leads aguardando o próximo e-mail da campanha.",
+          "id-ID": "Prospek yang menunggu email kampanye berikutnya.",
         },
         lifecycle: {
           "en-US":
@@ -1316,6 +1484,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Recorridos, inscripciones y conversiones, con el interruptor de emergencia.",
           "sk-SK": "Cesty, zápisy a konverzie s núdzovým vypínačom.",
           "hi-IN": "जर्नी, एनरोलमेंट और कन्वर्ज़न, किल स्विच के साथ।",
+          "pt-BR":
+            "Fluxos, inscrições e conversões, com botão de parada de emergência.",
+          "id-ID":
+            "Alur, pendaftaran, dan konversi, lengkap dengan sakelar darurat.",
         },
         "campaign-journey-variants": {
           "en-US": "The email journeys leads can be enrolled in.",
@@ -1329,6 +1501,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Los recorridos de correo en los que se puede inscribir a los leads.",
           "sk-SK": "E-mailové cesty, do ktorých možno zaradiť leady.",
           "hi-IN": "वे ईमेल जर्नी जिनमें लीड जोड़े जा सकते हैं।",
+          "pt-BR": "Fluxos de e-mail em que os leads podem ser inscritos.",
+          "id-ID": "Alur email yang dapat diikuti oleh prospek.",
         },
       },
     },
@@ -1348,6 +1522,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "sk-SK":
         "Skontrolujte odberateľov, plánované kampane a výsledky doručovania.",
       "hi-IN": "सब्सक्राइबर, शेड्यूल किए कैंपेन और डिलीवरी के नतीजे देखें।",
+      "pt-BR":
+        "Consulte assinantes, campanhas agendadas e resultados de entrega.",
+      "id-ID": "Tinjau pelanggan, kampanye terjadwal, dan hasil pengiriman.",
     },
     subcategories: {
       emailCampaignsStats: {
@@ -1364,6 +1541,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Estadísticas de campañas",
           "sk-SK": "Štatistiky kampaní",
           "hi-IN": "कैंपेन आँकड़े",
+          "pt-BR": "Estatísticas de campanhas",
+          "id-ID": "Statistik Kampanye",
         },
       },
       emailCampaignsProcessing: {
@@ -1380,6 +1559,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Campañas",
           "sk-SK": "Kampane",
           "hi-IN": "कैंपेन",
+          "pt-BR": "Campanhas",
+          "id-ID": "Kampanye",
         },
       },
       emailCampaignsJourneys: {
@@ -1396,6 +1577,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Secuencias",
           "sk-SK": "Komunikačné scenáre",
           "hi-IN": "जर्नी",
+          "pt-BR": "Fluxos",
+          "id-ID": "Alur",
         },
       },
       emailCampaignsQueue: {
@@ -1412,6 +1595,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Cola",
           "sk-SK": "Front",
           "hi-IN": "कतार",
+          "pt-BR": "Fila",
+          "id-ID": "Antrean",
         },
       },
       Subscriptions: {
@@ -1428,6 +1613,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Suscripciones",
           "sk-SK": "Predplatné",
           "hi-IN": "सब्सक्रिप्शन",
+          "pt-BR": "Assinaturas",
+          "id-ID": "Langganan",
         },
       },
     },
@@ -1445,6 +1632,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Pagos",
       "sk-SK": "Platby",
       "hi-IN": "पेमेंट",
+      "pt-BR": "Pagamentos",
+      "id-ID": "Pembayaran",
     },
     group: "billing",
     icon: "credit-card",
@@ -1485,6 +1674,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Tržby podľa spracovateľa, plánu a meny vrátane MRR a odchodov.",
           "hi-IN":
             "प्रोसेसर, प्लान और करेंसी के हिसाब से रेवेन्यू, MRR और चर्न के साथ।",
+          "pt-BR":
+            "Receita por processador, plano e moeda, com MRR e cancelamentos.",
+          "id-ID":
+            "Pendapatan menurut penyedia, paket, dan mata uang, beserta MRR dan churn.",
         },
         "payment-processor": {
           "en-US": "Checkouts, renewals, failed payments and webhook runs.",
@@ -1497,6 +1690,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Pagos, renovaciones, cobros fallidos y webhooks recibidos.",
           "sk-SK": "Platby, obnovenia, neúspešné platby a prijaté webhooky.",
           "hi-IN": "चेकआउट, रिन्यूअल, फ़ेल पेमेंट और वेबहुक रन।",
+          "pt-BR":
+            "Checkouts, renovações, falhas de pagamento e execuções de webhook.",
+          "id-ID":
+            "Checkout, perpanjangan, pembayaran gagal, dan eksekusi webhook.",
         },
         "processor-accounting": {
           "en-US": "Match processor payouts and fees to your books.",
@@ -1512,6 +1709,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Concilie liquidaciones y comisiones de los procesadores con la contabilidad.",
           "sk-SK": "Spárujte výplaty a poplatky spracovateľov s účtovníctvom.",
           "hi-IN": "प्रोसेसर पेआउट और फ़ीस को अपने खातों से मिलाएँ।",
+          "pt-BR":
+            "Concilie repasses e taxas dos processadores com sua contabilidade.",
+          "id-ID":
+            "Cocokkan pencairan dana dan biaya penyedia pembayaran dengan pembukuan Anda.",
         },
         "products-catalog-list": {
           "en-US": "Plans, credit packs and goods you sell.",
@@ -1523,6 +1724,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Planes, paquetes de créditos y productos que vende.",
           "sk-SK": "Plány, balíky kreditov a tovar, ktorý predávate.",
           "hi-IN": "आपके बेचे जाने वाले प्लान, क्रेडिट पैक और सामान।",
+          "pt-BR": "Planos, pacotes de créditos e produtos que você vende.",
+          "id-ID": "Paket langganan, paket kredit, dan produk yang Anda jual.",
         },
       },
     },
@@ -1539,6 +1742,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Revise los pagos, los reembolsos y las liquidaciones de los procesadores.",
       "sk-SK": "Sledujte platby, refundácie a zúčtovanie platieb.",
       "hi-IN": "पेमेंट, रिफ़ंड और प्रोसेसर सेटलमेंट ट्रैक करें।",
+      "pt-BR": "Acompanhe pagamentos, reembolsos e repasses dos processadores.",
+      "id-ID":
+        "Pantau pembayaran, pengembalian dana, dan pencairan dari penyedia pembayaran.",
       "en-GLOBAL": "Track payments, refunds and processor settlement.",
     },
     subcategories: {
@@ -1556,6 +1762,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Transacciones",
           "sk-SK": "Transakcie",
           "hi-IN": "ट्रांज़ैक्शन",
+          "pt-BR": "Transações",
+          "id-ID": "Transaksi",
         },
       },
       Providers: {
@@ -1572,6 +1780,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Proveedores",
           "sk-SK": "Poskytovatelia platieb",
           "hi-IN": "प्रोवाइडर",
+          "pt-BR": "Provedores",
+          "id-ID": "Penyedia",
         },
       },
     },
@@ -1589,6 +1799,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Suscripciones",
       "sk-SK": "Predplatné",
       "hi-IN": "सब्सक्रिप्शन",
+      "pt-BR": "Assinaturas",
+      "id-ID": "Langganan",
     },
     group: "billing",
     icon: "refresh-cw",
@@ -1624,6 +1836,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Nájdite program zákazníka, jeho stav a dátum ďalšej platby.",
           "hi-IN":
             "ग्राहक का प्लान, उसकी स्थिति और अगले भुगतान की तारीख खोजें।",
+          "pt-BR":
+            "Consulte o plano, o status e a data do próximo pagamento do cliente.",
+          "id-ID":
+            "Lihat paket pelanggan, statusnya, dan tanggal pembayaran berikutnya.",
         },
         "subscription-admin-stats": {
           "en-US": "How many subscriptions are active, in trial or past due?",
@@ -1643,6 +1859,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Koľko predplatných je aktívnych, v skúšobnej dobe alebo po splatnosti?",
           "hi-IN":
             "कितने सब्सक्रिप्शन चालू हैं, कितने आज़माइश पर हैं और कितनों का भुगतान बाकी है?",
+          "pt-BR":
+            "Quantas assinaturas estão ativas, em teste ou com pagamento atrasado?",
+          "id-ID":
+            "Berapa langganan yang aktif, dalam masa uji coba, atau menunggak?",
         },
         "subscription-admin-purchases": {
           "en-US": "Every credit pack bought, by whom and when.",
@@ -1654,6 +1874,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Cada paquete de créditos comprado, por quién y cuándo.",
           "sk-SK": "Každý kúpený balík kreditov, kto a kedy.",
           "hi-IN": "हर खरीदा गया क्रेडिट पैक, किसने और कब।",
+          "pt-BR": "Veja quem comprou cada pacote de créditos e quando.",
+          "id-ID": "Lihat pembeli dan tanggal pembelian setiap paket kredit.",
         },
         "products-catalog-list": {
           "en-US": "The plans and credit packs customers can buy.",
@@ -1666,6 +1888,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Los planes y paquetes de créditos que pueden comprar los clientes.",
           "sk-SK": "Plány a balíky kreditov, ktoré si zákazníci môžu kúpiť.",
           "hi-IN": "वे प्लान और क्रेडिट पैक जो कस्टमर खरीद सकते हैं।",
+          "pt-BR": "Planos e pacotes de créditos disponíveis para compra.",
+          "id-ID":
+            "Paket langganan dan paket kredit yang bisa dibeli pelanggan.",
         },
       },
     },
@@ -1681,6 +1906,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Consulte los planes activos, las renovaciones y las cancelaciones.",
       "sk-SK": "Skontrolujte aktívne predplatné, obnovenia a zrušenia.",
       "hi-IN": "एक्टिव प्लान, रिन्यूअल और कैंसलेशन खोजें।",
+      "pt-BR": "Consulte planos ativos, renovações e cancelamentos.",
+      "id-ID": "Lihat paket aktif, perpanjangan, dan pembatalan.",
     },
     subcategories: {
       Subscriptions: {
@@ -1697,6 +1924,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Suscripciones",
           "sk-SK": "Predplatné",
           "hi-IN": "सब्सक्रिप्शन",
+          "pt-BR": "Assinaturas",
+          "id-ID": "Langganan",
         },
       },
       Management: {
@@ -1713,6 +1942,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Gestión",
           "sk-SK": "Správa",
           "hi-IN": "मैनेजमेंट",
+          "pt-BR": "Gestão",
+          "id-ID": "Pengelolaan",
         },
       },
       subscriptionAnalytics: {
@@ -1729,6 +1960,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Analítica",
           "sk-SK": "Analytika",
           "hi-IN": "एनालिटिक्स",
+          "pt-BR": "Análises",
+          "id-ID": "Analitik",
         },
       },
     },
@@ -1746,6 +1979,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Créditos",
       "sk-SK": "Kredity",
       "hi-IN": "क्रेडिट",
+      "pt-BR": "Créditos",
+      "id-ID": "Kredit",
     },
     group: "billing",
     icon: "coins",
@@ -1784,6 +2019,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Spotreba kreditov podľa modelu, funkcie a poskytovateľa vrátane marže.",
           "hi-IN":
             "मॉडल, फ़ीचर और प्रोवाइडर के हिसाब से क्रेडिट खर्च, मार्जिन के साथ।",
+          "pt-BR":
+            "Consumo de créditos por modelo, recurso e provedor, com margem.",
+          "id-ID":
+            "Lihat pemakaian kredit dan margin per model, fitur, dan penyedia.",
         },
         "verify-credit-grant": {
           "en-US": "Find an account and give it bonus credits.",
@@ -1795,6 +2034,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Busque una cuenta y concédale créditos de bonificación.",
           "sk-SK": "Nájdite účet a prideľte mu bonusové kredity.",
           "hi-IN": "अकाउंट खोजें और उसे बोनस क्रेडिट दें।",
+          "pt-BR": "Encontre uma conta e conceda créditos como bônus.",
+          "id-ID": "Cari akun dan berikan kredit bonus.",
         },
         "finance-credit-liabilities": {
           "en-US": "Paid credits customers have not used yet.",
@@ -1807,6 +2048,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Créditos pagados que los clientes aún no han usado.",
           "sk-SK": "Zaplatené kredity, ktoré zákazníci ešte nevyužili.",
           "hi-IN": "खरीदे गए क्रेडिट जो कस्टमर ने अभी इस्तेमाल नहीं किए।",
+          "pt-BR": "Créditos comprados que os clientes ainda não usaram.",
+          "id-ID": "Kredit yang sudah dibeli pelanggan tetapi belum dipakai.",
         },
         "anti-farming-report": {
           "en-US": "Networks and email domains farming free credits.",
@@ -1822,6 +2065,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Siete a e-mailové domény, ktoré zneužívajú bezplatné kredity.",
           "hi-IN":
             "फ़्री क्रेडिट की फ़ार्मिंग करने वाले नेटवर्क और ईमेल डोमेन।",
+          "pt-BR":
+            "Redes e domínios de e-mail que abusam da oferta de créditos grátis.",
+          "id-ID":
+            "Jaringan dan domain email yang menyalahgunakan pemberian kredit gratis.",
         },
         "credits-public-cap": {
           "en-US": "Today’s free-tier spend against the global cap.",
@@ -1835,6 +2082,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK":
             "Dnešná spotreba bezplatnej úrovne oproti globálnemu limitu.",
           "hi-IN": "ग्लोबल लिमिट के मुकाबले आज का फ़्री-टियर खर्च।",
+          "pt-BR":
+            "Veja quanto do limite global o plano gratuito já consumiu hoje.",
+          "id-ID":
+            "Bandingkan pengeluaran layanan gratis hari ini dengan batas global.",
         },
       },
     },
@@ -1849,6 +2100,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Consulte las compras de créditos, los saldos y el consumo.",
       "sk-SK": "Skontrolujte nákupy kreditov, zostatky a čerpanie.",
       "hi-IN": "क्रेडिट खरीद, बैलेंस और इस्तेमाल देखें।",
+      "pt-BR": "Confira compras, saldos e consumo de créditos.",
+      "id-ID": "Periksa pembelian, saldo, dan pemakaian kredit.",
     },
     subcategories: {
       Credits: {
@@ -1865,6 +2118,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Créditos",
           "sk-SK": "Kredity",
           "hi-IN": "क्रेडिट",
+          "pt-BR": "Créditos",
+          "id-ID": "Kredit",
         },
       },
       Management: {
@@ -1881,6 +2136,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Gestión",
           "sk-SK": "Správa",
           "hi-IN": "मैनेजमेंट",
+          "pt-BR": "Gestão",
+          "id-ID": "Pengelolaan",
         },
       },
     },
@@ -1898,6 +2155,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Referidos",
       "sk-SK": "Odporúčania",
       "hi-IN": "रेफ़रल",
+      "pt-BR": "Indicações",
+      "id-ID": "Referral",
     },
     group: "billing",
     icon: "share-2",
@@ -1930,6 +2189,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Clics, registros, ingresos y comisiones de cada código.",
           "sk-SK": "Kliknutia, registrácie, tržby a provízie pre každý kód.",
           "hi-IN": "हर कोड के क्लिक, साइनअप, रेवेन्यू और कमीशन।",
+          "pt-BR": "Cliques, cadastros, receita e comissão por código.",
+          "id-ID": "Klik, pendaftaran, pendapatan, dan komisi per kode.",
         },
         referral_admin_payouts_GET: {
           "en-US": "Approve or reject partner payout requests.",
@@ -1942,6 +2203,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Apruebe o rechace las solicitudes de pago de los socios.",
           "sk-SK": "Schváľte alebo zamietnite žiadosti partnerov o výplatu.",
           "hi-IN": "पार्टनर के पेआउट अनुरोध मंज़ूर या रिजेक्ट करें।",
+          "pt-BR": "Aprove ou recuse solicitações de repasse dos parceiros.",
+          "id-ID": "Setujui atau tolak permintaan pencairan dana dari mitra.",
         },
         "referral-code-report": {
           "en-US":
@@ -1961,6 +2224,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK":
             "Jeden kód od začiatku do konca: vlastník, konverzie, peniaze a výplaty.",
           "hi-IN": "एक कोड शुरू से आखिर तक: मालिक, कन्वर्ज़न, पैसा और पेआउट।",
+          "pt-BR":
+            "Veja quem é o titular do código, as conversões, os valores e os repasses.",
+          "id-ID":
+            "Lihat pemilik kode, konversi, nilai transaksi, dan pencairannya.",
         },
       },
     },
@@ -1977,6 +2244,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Revise las comisiones por recomendaciones y los pagos pendientes.",
       "sk-SK": "Skontrolujte provízie za odporúčania a sumy na vyplatenie.",
       "hi-IN": "रेफ़रल कमाई और बाकी पेआउट देखें।",
+      "pt-BR": "Confira as comissões por indicação e os repasses pendentes.",
+      "id-ID": "Periksa komisi referral dan pencairan yang masih tertunda.",
     },
     subcategories: {
       Program: {
@@ -1993,6 +2262,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Programa",
           "sk-SK": "Program",
           "hi-IN": "प्रोग्राम",
+          "pt-BR": "Programa",
+          "id-ID": "Program",
         },
       },
       Payouts: {
@@ -2009,6 +2280,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Desembolsos",
           "sk-SK": "Výplaty",
           "hi-IN": "पेआउट",
+          "pt-BR": "Repasses",
+          "id-ID": "Pencairan dana",
         },
       },
     },
@@ -2025,6 +2298,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Ventas y facturas de proveedores",
       "sk-SK": "Predaj a prijaté faktúry",
       "hi-IN": "बिक्री और बिल",
+      "pt-BR": "Vendas e contas a pagar",
+      "id-ID": "Penjualan dan tagihan",
       "en-GLOBAL": "Sales and bills",
     },
     group: "business",
@@ -2057,6 +2332,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Facturas de clientes por número, cliente y estado.",
           "sk-SK": "Faktúry zákazníkov podľa čísla, zákazníka a stavu.",
           "hi-IN": "नंबर, कस्टमर और स्टेटस के हिसाब से कस्टमर इनवॉइस।",
+          "pt-BR": "Consulte faturas por número, cliente e status.",
+          "id-ID": "Lihat faktur berdasarkan nomor, pelanggan, dan status.",
         },
         "payment-bill-list": {
           "en-US": "Supplier bills to approve, pay and book.",
@@ -2069,6 +2346,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Facturas de proveedores para aprobar, pagar y contabilizar.",
           "sk-SK": "Faktúry dodávateľov na schválenie, úhradu a zaúčtovanie.",
           "hi-IN": "मंज़ूरी, पेमेंट और बुकिंग के लिए सप्लायर बिल।",
+          "pt-BR": "Aprove, pague e contabilize as faturas de fornecedores.",
+          "id-ID": "Setujui, bayar, dan catat tagihan pemasok.",
         },
         "payment-estimate-list": {
           "en-US": "Quotes sent to customers and whether they accepted.",
@@ -2080,6 +2359,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Presupuestos enviados a clientes y si los aceptaron.",
           "sk-SK": "Cenové ponuky odoslané zákazníkom a či ich prijali.",
           "hi-IN": "कस्टमर को भेजे कोटेशन और क्या उन्होंने मंज़ूर किए।",
+          "pt-BR": "Veja os orçamentos enviados e quais os clientes aceitaram.",
+          "id-ID":
+            "Lihat penawaran harga yang Anda kirim dan mana yang disetujui pelanggan.",
         },
         "mail-bill-reviews": {
           "en-US":
@@ -2097,6 +2379,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Facturas y recibos llegados por correo, listos para contabilizar.",
           "sk-SK": "Faktúry a doklady z e-mailu pripravené na zaúčtovanie.",
           "hi-IN": "ईमेल से आए इनवॉइस और रसीदें, बुक करने के लिए तैयार।",
+          "pt-BR":
+            "Faturas e recibos que chegaram por e-mail, prontos para contabilizar.",
+          "id-ID": "Catat faktur dan kuitansi yang masuk lewat email.",
         },
         "recurring-invoices": {
           "en-US": "Monthly, quarterly and yearly invoice schedules.",
@@ -2110,6 +2395,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Programaciones de facturas mensuales, trimestrales y anuales.",
           "sk-SK": "Mesačné, štvrťročné a ročné plány opakovaných faktúr.",
           "hi-IN": "मासिक, तिमाही और सालाना ऑटोमैटिक इनवॉइस शेड्यूल।",
+          "pt-BR": "Programação de faturas mensais, trimestrais e anuais.",
+          "id-ID": "Jadwal penerbitan faktur bulanan, triwulanan, dan tahunan.",
         },
         "company-payment-settings": {
           "en-US": "IBAN, QR transfer details, Stripe links and auto-issuance.",
@@ -2125,6 +2412,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK":
             "IBAN, platobný QR kód, Stripe odkazy a automatické vystavovanie.",
           "hi-IN": "IBAN, QR ट्रांसफ़र विवरण, Stripe लिंक और ऑटो-इशू।",
+          "pt-BR":
+            "IBAN, dados de transferência por QR, links do Stripe e emissão automática de faturas.",
+          "id-ID":
+            "IBAN, detail transfer via QR, tautan Stripe, dan penerbitan faktur otomatis.",
         },
       },
     },
@@ -2144,6 +2435,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Vystavujte faktúry, evidujte prijaté faktúry a sledujte cenové ponuky.",
       "hi-IN":
         "कस्टमर इनवॉइस जारी करें, सप्लायर बिल दर्ज करें और एस्टिमेट ट्रैक करें।",
+      "pt-BR":
+        "Emita faturas para clientes, registre contas de fornecedores e acompanhe orçamentos.",
+      "id-ID":
+        "Terbitkan faktur pelanggan, catat tagihan pemasok, dan pantau penawaran harga.",
       "en-GLOBAL":
         "Issue customer invoices, enter supplier bills and track estimates.",
     },
@@ -2167,6 +2462,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Facturas de venta",
           "sk-SK": "Vystavené faktúry",
           "hi-IN": "सेल्स इनवॉइस",
+          "pt-BR": "Faturas de venda",
+          "id-ID": "Faktur penjualan",
           "en-GLOBAL": "Sales invoices",
         },
         adminPathPrefixes: ["payment/invoice", "payment/company-settings"],
@@ -2184,6 +2481,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Facturas de proveedores",
           "sk-SK": "Prijaté faktúry",
           "hi-IN": "सप्लायर बिल",
+          "pt-BR": "Faturas de fornecedores",
+          "id-ID": "Tagihan pemasok",
           "en-GLOBAL": "Supplier bills",
         },
         adminPathPrefixes: ["payment/bill"],
@@ -2201,6 +2500,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Presupuestos",
           "sk-SK": "Cenové ponuky",
           "hi-IN": "कोटेशन",
+          "pt-BR": "Orçamentos",
+          "id-ID": "Penawaran harga",
           "en-GLOBAL": "Quotes",
         },
         adminPathPrefixes: ["payment/estimate"],
@@ -2218,6 +2519,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Abonos",
           "sk-SK": "Dobropisy",
           "hi-IN": "क्रेडिट नोट",
+          "pt-BR": "Notas de crédito",
+          "id-ID": "Nota kredit",
           "en-GLOBAL": "Credit notes",
         },
         adminPathPrefixes: ["payment/credit-note"],
@@ -2237,6 +2540,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Contabilidad",
       "sk-SK": "Účtovníctvo",
       "hi-IN": "अकाउंटिंग",
+      "pt-BR": "Contabilidade",
+      "id-ID": "Akuntansi",
     },
     group: "business",
     icon: "receipt",
@@ -2271,6 +2576,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Su plan de cuentas completo con saldos actuales.",
           "sk-SK": "Váš úplný účtový rozvrh s aktuálnymi zostatkami.",
           "hi-IN": "लाइव बैलेंस के साथ आपका पूरा चार्ट ऑफ़ अकाउंट्स।",
+          "pt-BR": "Seu plano de contas completo com saldos em tempo real.",
+          "id-ID": "Bagan akun lengkap Anda beserta saldo terkini.",
         },
         "coa-trial-balance": {
           "en-US":
@@ -2288,6 +2595,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK": "Obraty MD, D a zostatky účtov na kontrolu podvojnosti.",
           "hi-IN":
             "खातों का मिलान जांचने के लिए हर अकाउंट के डेबिट, क्रेडिट और बैलेंस।",
+          "pt-BR":
+            "Débitos, créditos e saldo por conta para conferir a escrituração.",
+          "id-ID":
+            "Debit, kredit, dan saldo per akun untuk memeriksa kesesuaian pembukuan.",
         },
         "coa-posting-review": {
           "en-US":
@@ -2308,6 +2619,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Skontrolujte zaúčtované zápisy a väzby na faktúry pred uzávierkou.",
           "hi-IN":
             "क्लोज़ से पहले पोस्ट किए जर्नल और इनवॉइस या बिल लिंक जांचें।",
+          "pt-BR":
+            "Verifique lançamentos contabilizados e vínculos com faturas e contas antes do fechamento.",
+          "id-ID":
+            "Periksa jurnal yang sudah diposting serta tautan faktur atau tagihan sebelum tutup buku.",
         },
         "coa-statutory-statements": {
           "en-US":
@@ -2328,6 +2643,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Návrh súvahy a výkazu ziskov a strát v predpísanom členení vašej krajiny.",
           "hi-IN":
             "आपके देश के रिपोर्टिंग फ़ॉर्मेट में बैलेंस शीट और P&L का ड्राफ़्ट।",
+          "pt-BR":
+            "Rascunho de balanço patrimonial e DRE no formato contábil do seu país.",
+          "id-ID":
+            "Draf neraca dan laporan laba rugi sesuai format pelaporan negara Anda.",
         },
         "coa-journal-export": {
           "en-US": "Export posted journal entries to CSV for your tax adviser.",
@@ -2344,6 +2663,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK": "Exportujte zaúčtované zápisy do CSV pre účtovníka.",
           "hi-IN":
             "अपने टैक्स सलाहकार के लिए पोस्ट की गई जर्नल एंट्री CSV में एक्सपोर्ट करें।",
+          "pt-BR":
+            "Exporte lançamentos contabilizados em CSV para o seu contador.",
+          "id-ID":
+            "Ekspor entri jurnal yang sudah diposting ke CSV untuk konsultan pajak Anda.",
         },
         "coa-exchange-rates": {
           "en-US": "Daily ECB reference rates and manual FX overrides.",
@@ -2355,6 +2678,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Tipos diarios del BCE y tipos de cambio manuales.",
           "sk-SK": "Denné kurzy ECB a manuálne výmenné kurzy.",
           "hi-IN": "दैनिक ECB रेफ़रेंस दरें और मैनुअल एक्सचेंज रेट।",
+          "pt-BR":
+            "Taxas diárias de referência do ECB e ajustes manuais de câmbio.",
+          "id-ID": "Kurs referensi harian ECB dan penyesuaian kurs manual.",
         },
         "coa-journal-list": {
           "en-US":
@@ -2375,6 +2701,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Návrhy a zaúčtované zápisy s vyhľadávaním podľa dokladu, zdroja a dátumu.",
           "hi-IN":
             "ड्राफ़्ट और पोस्ट की गई एंट्री, रेफ़रेंस, स्रोत और तारीख से खोजें।",
+          "pt-BR":
+            "Lançamentos em rascunho e contabilizados, com busca por referência, origem e data.",
+          "id-ID":
+            "Entri draf dan yang sudah diposting, dapat dicari menurut referensi, sumber, dan tanggal.",
         },
         "coa-profit-loss": {
           "en-US": "Income, expenses and profit for the period.",
@@ -2386,6 +2716,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Ingresos, gastos y beneficio del periodo.",
           "sk-SK": "Výnosy, náklady a zisk za obdobie.",
           "hi-IN": "अवधि की आमदनी, खर्च और मुनाफ़ा।",
+          "pt-BR": "Receitas, despesas e lucro no período.",
+          "id-ID": "Pendapatan, beban, dan laba per periode.",
         },
         "coa-balance-sheet": {
           "en-US": "Assets, liabilities and equity on any date.",
@@ -2397,6 +2729,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Activos, pasivos y patrimonio en cualquier fecha.",
           "sk-SK": "Aktíva, záväzky a vlastné imanie k ľubovoľnému dňu.",
           "hi-IN": "किसी भी तारीख पर एसेट, देनदारी और इक्विटी।",
+          "pt-BR": "Ativos, passivos e patrimônio líquido em qualquer data.",
+          "id-ID": "Aset, liabilitas, dan ekuitas pada tanggal mana pun.",
         },
         "coa-receivables-aging": {
           "en-US": "Customer invoices still unpaid, grouped by age.",
@@ -2409,6 +2743,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK": "Neuhradené faktúry zákazníkov zoskupené podľa veku.",
           "hi-IN":
             "अभी तक बिना पेमेंट के कस्टमर इनवॉइस, उम्र के हिसाब से ग्रुप किए।",
+          "pt-BR":
+            "Faturas de clientes ainda não pagas, agrupadas por tempo em aberto.",
+          "id-ID":
+            "Faktur pelanggan yang belum dibayar, dikelompokkan menurut umur piutang.",
         },
         "coa-payables-aging": {
           "en-US": "Supplier bills you still owe, grouped by due date.",
@@ -2423,6 +2761,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK": "Neuhradené faktúry dodávateľov zoskupené podľa splatnosti.",
           "hi-IN":
             "सप्लायर बिल जो अभी चुकाने बाकी हैं, ड्यू डेट के हिसाब से ग्रुप किए।",
+          "pt-BR": "Contas de fornecedores a pagar, agrupadas por vencimento.",
+          "id-ID":
+            "Tagihan pemasok yang masih harus dibayar, dikelompokkan menurut jatuh tempo.",
         },
         "coa-period-list": {
           "en-US": "Open and close accounting periods.",
@@ -2434,6 +2775,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Abra y cierre periodos contables.",
           "sk-SK": "Otvárajte a uzatvárajte účtovné obdobia.",
           "hi-IN": "अकाउंटिंग अवधियाँ खोलें और बंद करें।",
+          "pt-BR": "Abra e feche períodos contábeis.",
+          "id-ID": "Buka dan tutup periode akuntansi.",
         },
       },
     },
@@ -2449,6 +2792,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "sk-SK":
         "Skontrolujte účtovné zápisy, neuhradené položky a otvorené obdobia.",
       "hi-IN": "जर्नल, बकाया बैलेंस और खुली अवधियाँ देखें।",
+      "pt-BR": "Revise lançamentos, saldos pendentes e períodos em aberto.",
+      "id-ID": "Tinjau jurnal, saldo tertunggak, dan periode terbuka.",
       "en-GLOBAL": "Review journals, outstanding balances and open periods.",
     },
     createActions: ["coa-journal-create", "coa-period-create"],
@@ -2467,6 +2812,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Cuentas",
           "sk-SK": "Účty",
           "hi-IN": "अकाउंट",
+          "pt-BR": "Contas",
+          "id-ID": "Akun",
         },
       },
       Journal: {
@@ -2483,6 +2830,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Libro diario",
           "sk-SK": "Účtovný denník",
           "hi-IN": "जर्नल",
+          "pt-BR": "Diário",
+          "id-ID": "Jurnal",
         },
       },
       Ledger: {
@@ -2499,6 +2848,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Libro mayor",
           "sk-SK": "Hlavná kniha",
           "hi-IN": "लेजर",
+          "pt-BR": "Razão",
+          "id-ID": "Buku Besar",
         },
       },
       Periods: {
@@ -2515,6 +2866,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Períodos",
           "sk-SK": "Účtovné obdobia",
           "hi-IN": "अवधियाँ",
+          "pt-BR": "Períodos",
+          "id-ID": "Periode",
         },
       },
       Accounting: {
@@ -2531,6 +2884,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Configuración inicial",
           "sk-SK": "Nastavenie",
           "hi-IN": "सेटअप",
+          "pt-BR": "Configuração",
+          "id-ID": "Penyiapan",
         },
       },
     },
@@ -2548,6 +2903,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Productos",
       "sk-SK": "Produkty",
       "hi-IN": "प्रोडक्ट",
+      "pt-BR": "Produtos",
+      "id-ID": "Produk",
     },
     group: "business",
     icon: "package",
@@ -2570,6 +2927,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Planes, paquetes de créditos y productos que vende.",
           "sk-SK": "Plány, balíky kreditov a tovar, ktorý predávate.",
           "hi-IN": "आपके बेचे जाने वाले प्लान, क्रेडिट पैक और सामान।",
+          "pt-BR": "Planos, pacotes de créditos e mercadorias que você vende.",
+          "id-ID": "Paket langganan, paket kredit, dan barang yang Anda jual.",
         },
         "products-category-list": {
           "en-US": "Groups that keep the catalog in order.",
@@ -2581,6 +2940,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Los grupos que ordenan el catálogo.",
           "sk-SK": "Skupiny, ktoré udržiavajú katalóg v poriadku.",
           "hi-IN": "कैटलॉग को व्यवस्थित रखने वाले ग्रुप।",
+          "pt-BR": "Categorias para organizar o catálogo.",
+          "id-ID": "Kategori untuk menata katalog.",
         },
       },
     },
@@ -2593,6 +2954,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Gestione productos, servicios, planes y precios.",
       "sk-SK": "Spravujte produkty, služby, predplatné a ceny.",
       "hi-IN": "प्रोडक्ट, सर्विस, प्लान और कीमतें मैनेज करें।",
+      "pt-BR": "Gerencie produtos, serviços, planos e preços.",
+      "id-ID": "Kelola produk, layanan, paket, dan harga.",
       "en-GLOBAL": "Manage products, services, plans and prices.",
     },
     createActions: ["products_catalog_create_POST"],
@@ -2611,6 +2974,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Catálogo",
           "sk-SK": "Katalóg",
           "hi-IN": "कैटलॉग",
+          "pt-BR": "Catálogo",
+          "id-ID": "Katalog",
         },
       },
       "Category Management": {
@@ -2627,6 +2992,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Categorías",
           "sk-SK": "Kategórie",
           "hi-IN": "कैटेगरी",
+          "pt-BR": "Categorias",
+          "id-ID": "Kategori",
         },
       },
     },
@@ -2644,6 +3011,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Punto de venta",
       "sk-SK": "Predajné miesto",
       "hi-IN": "POS",
+      "pt-BR": "Ponto de venda",
+      "id-ID": "Kasir",
     },
     group: "business",
     icon: "shopping-cart",
@@ -2668,6 +3037,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Ventas en caja por terminal, sesión y estado.",
           "sk-SK": "Predaje v pokladni podľa terminálu, zmeny a stavu.",
           "hi-IN": "टर्मिनल, सेशन और स्टेटस के हिसाब से काउंटर बिक्री।",
+          "pt-BR": "Vendas no caixa por terminal, sessão e status.",
+          "id-ID": "Penjualan di kasir menurut terminal, sesi, dan status.",
         },
         "pos-terminals": {
           "en-US": "Tills and devices that take payments.",
@@ -2679,6 +3050,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Cajas y dispositivos que cobran los pagos.",
           "sk-SK": "Pokladne a zariadenia, ktoré prijímajú platby.",
           "hi-IN": "पेमेंट लेने वाले काउंटर और डिवाइस।",
+          "pt-BR": "Caixas e dispositivos que recebem pagamentos.",
+          "id-ID": "Terminal kasir dan perangkat untuk menerima pembayaran.",
         },
         "products-catalog-list": {
           "en-US": "The products your tills can sell.",
@@ -2690,6 +3063,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Los productos que pueden vender sus cajas.",
           "sk-SK": "Produkty, ktoré môžu vaše pokladne predávať.",
           "hi-IN": "वे प्रोडक्ट जो आपके काउंटर बेच सकते हैं।",
+          "pt-BR": "Produtos disponíveis para venda nos seus caixas.",
+          "id-ID": "Produk yang bisa Anda jual di kasir.",
         },
       },
     },
@@ -2705,6 +3080,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Abra la caja, registre ventas y cierre el turno.",
       "sk-SK": "Otvorte pokladnicu, zaevidujte predaj a uzavrite zmenu.",
       "hi-IN": "काउंटर खोलें, बिक्री दर्ज करें और शिफ़्ट बंद करें।",
+      "pt-BR": "Abra o caixa, registre as vendas e encerre o turno.",
+      "id-ID": "Buka kasir, catat penjualan, lalu akhiri sif.",
     },
     createActions: ["pos_terminal_create_POST"],
     subcategories: {
@@ -2722,6 +3099,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Pedidos",
           "sk-SK": "Objednávky",
           "hi-IN": "ऑर्डर",
+          "pt-BR": "Pedidos",
+          "id-ID": "Pesanan",
         },
       },
       "POS: Sessions": {
@@ -2738,6 +3117,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Sesiones",
           "sk-SK": "Pokladničné zmeny",
           "hi-IN": "सेशन",
+          "pt-BR": "Sessões",
+          "id-ID": "Sesi",
         },
       },
       "POS: Terminals": {
@@ -2754,6 +3135,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Terminales",
           "sk-SK": "Terminály",
           "hi-IN": "टर्मिनल",
+          "pt-BR": "Terminais",
+          "id-ID": "Terminal",
         },
       },
       "POS: Products": {
@@ -2770,6 +3153,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Productos",
           "sk-SK": "Produkty",
           "hi-IN": "प्रोडक्ट",
+          "pt-BR": "Produtos",
+          "id-ID": "Produk",
         },
       },
     },
@@ -2787,6 +3172,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Inventario",
       "sk-SK": "Zásoby",
       "hi-IN": "इन्वेंटरी",
+      "pt-BR": "Inventário",
+      "id-ID": "Inventaris",
     },
     group: "business",
     icon: "box",
@@ -2814,6 +3201,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Existencias por almacén, con aviso de stock bajo.",
           "sk-SK": "Zásoby v každom sklade s upozornením na nízky stav.",
           "hi-IN": "हर वेयरहाउस का स्टॉक, कम स्टॉक की चेतावनी के साथ।",
+          "pt-BR": "Estoque por depósito, com alertas de nível baixo.",
+          "id-ID": "Stok per gudang, lengkap dengan peringatan stok menipis.",
         },
         "inventory-warehouses": {
           "en-US": "Every warehouse and stock location you run.",
@@ -2825,6 +3214,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Todos sus almacenes y ubicaciones de stock.",
           "sk-SK": "Všetky sklady a skladové miesta.",
           "hi-IN": "आपके सभी वेयरहाउस और स्टॉक लोकेशन।",
+          "pt-BR": "Todos os depósitos e locais de estoque que você opera.",
+          "id-ID": "Semua gudang dan lokasi penyimpanan stok yang Anda kelola.",
         },
         "inventory-transfers": {
           "en-US": "Stock moved between warehouses, open and done.",
@@ -2836,6 +3227,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Traslados entre almacenes, abiertos y completados.",
           "sk-SK": "Presuny medzi skladmi, otvorené aj dokončené.",
           "hi-IN": "वेयरहाउस के बीच भेजा गया स्टॉक, बाकी और पूरा।",
+          "pt-BR":
+            "Transferências de estoque entre depósitos, em andamento e concluídas.",
+          "id-ID":
+            "Perpindahan stok antargudang, baik yang masih berjalan maupun selesai.",
         },
       },
     },
@@ -2851,6 +3246,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Controle las existencias, los movimientos y los traslados entre almacenes.",
       "sk-SK": "Sledujte stav zásob, skladové pohyby a presuny medzi skladmi.",
       "hi-IN": "फ़िज़िकल स्टॉक, वेयरहाउस मूवमेंट और ट्रांसफ़र ट्रैक करें।",
+      "pt-BR":
+        "Acompanhe o estoque físico, movimentações de depósito e transferências.",
+      "id-ID": "Pantau stok fisik, pergerakan gudang, dan pemindahan barang.",
       "en-GLOBAL": "Track physical stock, warehouse movements and transfers.",
     },
     createActions: [
@@ -2872,6 +3270,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Existencias",
           "sk-SK": "Stav zásob",
           "hi-IN": "स्टॉक",
+          "pt-BR": "Estoque",
+          "id-ID": "Stok",
         },
       },
       "Inventory: Transfers": {
@@ -2888,6 +3288,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Transferencias",
           "sk-SK": "Presuny zásob",
           "hi-IN": "ट्रांसफ़र",
+          "pt-BR": "Transferências",
+          "id-ID": "Pemindahan",
         },
       },
       "Inventory: Warehouses": {
@@ -2904,6 +3306,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Almacenes",
           "sk-SK": "Sklady",
           "hi-IN": "वेयरहाउस",
+          "pt-BR": "Depósitos",
+          "id-ID": "Gudang",
         },
       },
     },
@@ -2921,6 +3325,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Compras",
       "sk-SK": "Nákup",
       "hi-IN": "खरीदारी",
+      "pt-BR": "Compras",
+      "id-ID": "Pembelian",
     },
     group: "business",
     icon: "shopping-bag",
@@ -2945,6 +3351,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Pedidos de compra por proveedor y estado.",
           "sk-SK": "Nákupné objednávky podľa dodávateľa a stavu.",
           "hi-IN": "वेंडर और स्टेटस के हिसाब से परचेज़ ऑर्डर।",
+          "pt-BR": "Consulte pedidos de compra por fornecedor e status.",
+          "id-ID": "Lihat pesanan pembelian berdasarkan pemasok dan status.",
         },
         "purchasing-vendors": {
           "en-US": "The suppliers you buy from.",
@@ -2956,6 +3364,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Los proveedores a los que compra.",
           "sk-SK": "Dodávatelia, od ktorých nakupujete.",
           "hi-IN": "वे सप्लायर जिनसे आप खरीदते हैं।",
+          "pt-BR": "Veja de quais fornecedores você compra.",
+          "id-ID": "Daftar pemasok Anda.",
         },
         "payment-bill-list": {
           "en-US": "Bills from your vendors, ready to approve and pay.",
@@ -2968,6 +3378,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Facturas de sus proveedores, listas para aprobar y pagar.",
           "sk-SK": "Faktúry od dodávateľov pripravené na schválenie a úhradu.",
           "hi-IN": "आपके वेंडर के बिल, मंज़ूरी और पेमेंट के लिए तैयार।",
+          "pt-BR":
+            "Faturas de fornecedores prontas para aprovação e pagamento.",
+          "id-ID": "Tagihan pemasok yang siap Anda setujui dan bayar.",
         },
       },
     },
@@ -2980,6 +3393,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Gestione proveedores, pedidos de compra y entregas.",
       "sk-SK": "Spravujte dodávateľov, nákupné objednávky a dodávky.",
       "hi-IN": "सप्लायर, परचेज़ ऑर्डर और डिलीवरी मैनेज करें।",
+      "pt-BR": "Gerencie fornecedores, pedidos de compra e entregas.",
+      "id-ID": "Kelola pemasok, pesanan pembelian, dan pengiriman.",
       "en-GLOBAL": "Manage suppliers, purchase orders and deliveries.",
     },
     createActions: [
@@ -3001,6 +3416,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Pedidos",
           "sk-SK": "Nákupné objednávky",
           "hi-IN": "ऑर्डर",
+          "pt-BR": "Pedidos de compra",
+          "id-ID": "Pesanan pembelian",
         },
       },
       "Purchasing: Vendors": {
@@ -3017,6 +3434,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Proveedores",
           "sk-SK": "Dodávatelia",
           "hi-IN": "वेंडर",
+          "pt-BR": "Fornecedores",
+          "id-ID": "Pemasok",
         },
       },
     },
@@ -3034,6 +3453,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Impuestos",
       "sk-SK": "Dane",
       "hi-IN": "टैक्स",
+      "pt-BR": "Tributos",
+      "id-ID": "Pajak",
     },
     group: "business",
     icon: "file-text",
@@ -3061,6 +3482,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Elija cómo se aplica el IVA a sus documentos.",
           "sk-SK": "Vyberte, ako sa DPH uplatňuje na vaše doklady.",
           "hi-IN": "चुनें कि आपके दस्तावेज़ों पर VAT कैसे लागू हो।",
+          "pt-BR": "Defina como o IVA incide sobre seus documentos.",
+          "id-ID": "Tentukan cara menerapkan PPN pada dokumen Anda.",
         },
         "tax-rate-list": {
           "en-US": "The tax rates your documents can use.",
@@ -3072,6 +3495,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Los tipos impositivos disponibles para sus documentos.",
           "sk-SK": "Sadzby dane, ktoré môžu používať vaše doklady.",
           "hi-IN": "वे टैक्स दरें जो आपके दस्तावेज़ इस्तेमाल कर सकते हैं।",
+          "pt-BR": "Alíquotas que você pode aplicar aos seus documentos.",
+          "id-ID": "Tarif pajak yang bisa Anda gunakan pada dokumen.",
         },
         "coa-tax-report": {
           "en-US": "Booked VAT movements for the dates you pick.",
@@ -3084,6 +3509,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Movimientos de IVA contabilizados en las fechas elegidas.",
           "sk-SK": "Zaúčtované pohyby DPH za zvolené obdobie.",
           "hi-IN": "आपकी चुनी तारीखों के बुक किए VAT मूवमेंट।",
+          "pt-BR": "Lançamentos de IVA nas datas que você escolher.",
+          "id-ID": "Transaksi PPN yang tercatat pada tanggal pilihan Anda.",
         },
         tax_report_GET: {
           "en-US": "Tax on invoices, bills and till sales, by rate.",
@@ -3098,6 +3525,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Impuesto en facturas, compras y ventas en caja, por tipo.",
           "sk-SK": "Daň z faktúr, nákupov a predaja v pokladni podľa sadzby.",
           "hi-IN": "इनवॉइस, बिल और काउंटर बिक्री पर टैक्स, दर के हिसाब से।",
+          "pt-BR":
+            "Tributos sobre faturas, contas a pagar e vendas no caixa, por alíquota.",
+          "id-ID":
+            "Pajak atas faktur, tagihan, dan penjualan di kasir, dirinci per tarif.",
         },
         "tax-compliance": {
           "en-US":
@@ -3118,6 +3549,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Skontrolujte daňové údaje firmy, režim DPH, sadzby a chýbajúce nastavenia pre vašu krajinu.",
           "hi-IN":
             "अपने देश के लिए कंपनी के टैक्स विवरण, VAT नियम, दरें और अधूरी सेटिंग्स जांचें।",
+          "pt-BR":
+            "Confira os dados fiscais da empresa, o regime de IVA, as alíquotas e o que falta configurar para o seu país.",
+          "id-ID":
+            "Periksa data pajak perusahaan, skema PPN, tarif, dan pengaturan yang masih kurang untuk negara Anda.",
         },
         "tax-vat-return": {
           "en-US":
@@ -3138,6 +3573,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Návrh daňového priznania k DPH a export CSV/XML na kontrolu pred podaním cez daňový portál alebo účtovníka.",
           "hi-IN":
             "अपने टैक्स पोर्टल या सलाहकार के ज़रिए जमा करने से पहले समीक्षा के लिए ड्राफ्ट VAT रिटर्न और CSV/XML एक्सपोर्ट।",
+          "pt-BR":
+            "Rascunho da declaração de IVA e exportação em CSV/XML para revisar antes de enviar pelo portal fiscal ou por meio de um consultor tributário.",
+          "id-ID":
+            "Draf laporan PPN dan ekspor CSV/XML untuk Anda tinjau sebelum melapor lewat portal pajak atau melalui konsultan pajak.",
         },
       },
     },
@@ -3152,6 +3591,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Revise su régimen fiscal, tipos impositivos y resumen de IVA.",
       "sk-SK": "Skontrolujte daňový režim firmy, sadzby a prehľad DPH.",
       "hi-IN": "अपना टैक्स सिस्टम, दरें और VAT सारांश देखें।",
+      "pt-BR":
+        "Consulte seu regime tributário, as alíquotas e o resumo do IVA.",
+      "id-ID": "Lihat skema perpajakan Anda, tarif pajak, dan ringkasan PPN.",
       "en-GLOBAL": "Review your tax regime, rates and VAT summary.",
     },
     createActions: ["tax_rate_create_POST"],
@@ -3170,6 +3612,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Tasas impositivas",
           "sk-SK": "Daňové sadzby",
           "hi-IN": "टैक्स दरें",
+          "pt-BR": "Alíquotas",
+          "id-ID": "Tarif pajak",
         },
       },
       "Tax Reports": {
@@ -3186,6 +3630,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Informes",
           "sk-SK": "Daňové výkazy",
           "hi-IN": "रिपोर्ट",
+          "pt-BR": "Relatórios",
+          "id-ID": "Laporan",
         },
       },
     },
@@ -3203,6 +3649,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Notificaciones",
       "sk-SK": "Oznámenia",
       "hi-IN": "नोटिफ़िकेशन",
+      "pt-BR": "Notificações",
+      "id-ID": "Notifikasi",
     },
     group: "business",
     icon: "bell",
@@ -3229,6 +3677,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK":
             "Všetko, čo sa dokončilo počas vašej neprítomnosti, neprečítané navrchu.",
           "hi-IN": "आपकी गैरमौजूदगी में जो भी पूरा हुआ, अनपढ़ा पहले।",
+          "pt-BR":
+            "Tudo o que foi concluído enquanto você esteve fora, não lidas primeiro.",
+          "id-ID":
+            "Semua yang selesai saat Anda tidak aktif, yang belum dibaca paling atas.",
         },
       },
     },
@@ -3244,6 +3696,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Tareas terminadas, alertas y respuestas, primero lo no leído.",
       "sk-SK": "Dokončené úlohy, upozornenia a odpovede, neprečítané navrchu.",
       "hi-IN": "पूरे हुए काम, अलर्ट और जवाब, अनपढ़े पहले।",
+      "pt-BR": "Tarefas concluídas, alertas e respostas, não lidas primeiro.",
+      "id-ID":
+        "Pekerjaan selesai, peringatan, dan balasan, yang belum dibaca paling atas.",
     },
   },
   {
@@ -3259,6 +3714,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Mensajería",
       "sk-SK": "Správy",
       "hi-IN": "मैसेंजर",
+      "pt-BR": "Mensageiro",
+      "id-ID": "Perpesanan",
     },
     group: "comms",
     icon: "mail",
@@ -3293,6 +3750,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Correo recibido en la dirección de la plataforma, lo más reciente primero.",
           "sk-SK": "Pošta na adresu platformy, najnovšia navrchu.",
           "hi-IN": "प्लेटफ़ॉर्म के पते पर भेजे गए मेल, नए पहले।",
+          "pt-BR":
+            "E-mails enviados ao endereço da plataforma, mais recentes primeiro.",
+          "id-ID":
+            "Email yang dikirim ke alamat platform, diurutkan dari yang terbaru.",
         },
         "messenger-inbox": {
           "en-US": "Read mail in your connected mailboxes.",
@@ -3304,6 +3765,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Lea el correo de sus buzones conectados.",
           "sk-SK": "Čítajte poštu v pripojených schránkach.",
           "hi-IN": "अपने कनेक्टेड मेलबॉक्स में मेल पढ़ें।",
+          "pt-BR": "Leia os e-mails das suas caixas conectadas.",
+          "id-ID": "Baca email di kotak surat yang Anda hubungkan.",
         },
         "messenger-messages": {
           "en-US": "Every email the platform sent, searchable and filtered.",
@@ -3316,6 +3779,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Cada correo enviado, con búsqueda y filtros.",
           "sk-SK": "Každý odoslaný e-mail s vyhľadávaním a filtrami.",
           "hi-IN": "प्लेटफ़ॉर्म का भेजा हर ईमेल, सर्च और फ़िल्टर के साथ।",
+          "pt-BR":
+            "Todos os e-mails enviados pela plataforma, com busca e filtros.",
+          "id-ID":
+            "Semua email yang dikirim platform, lengkap dengan pencarian dan filter.",
         },
         "email-stats": {
           "en-US": "Sends, opens, clicks and bounces over time.",
@@ -3327,6 +3794,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Envíos, aperturas, clics y rebotes a lo largo del tiempo.",
           "sk-SK": "Odoslané, otvorené, kliknutia a nedoručené v čase.",
           "hi-IN": "समय के साथ भेजे, खोले, क्लिक और बाउंस हुए ईमेल।",
+          "pt-BR": "Envios, aberturas, cliques e rejeições ao longo do tempo.",
+          "id-ID":
+            "Pengiriman, pembukaan, klik, dan gagal kirim dari waktu ke waktu.",
         },
         "messenger-accounts": {
           "en-US": "The accounts the platform sends from, on every channel.",
@@ -3341,6 +3811,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Las cuentas desde las que envía la plataforma, en todos los canales.",
           "sk-SK": "Účty, z ktorých platforma posiela, na všetkých kanáloch.",
           "hi-IN": "हर चैनल पर वे अकाउंट जिनसे प्लेटफ़ॉर्म भेजता है।",
+          "pt-BR":
+            "Contas usadas pela plataforma para envios em todos os canais.",
+          "id-ID":
+            "Akun yang digunakan platform untuk mengirim pesan di semua saluran.",
         },
       },
     },
@@ -3358,6 +3832,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Gestione los buzones conectados y consulte los mensajes recibidos.",
       "sk-SK": "Spravujte pripojené schránky a čítajte prijaté správy.",
       "hi-IN": "कनेक्टेड मेलबॉक्स मैनेज करें और आने वाले मैसेज पढ़ें।",
+      "pt-BR":
+        "Gerencie caixas de e-mail conectadas e leia mensagens recebidas.",
+      "id-ID": "Kelola kotak surat yang terhubung dan baca pesan masuk.",
     },
     subcategories: {
       Accounts: {
@@ -3374,6 +3851,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Cuentas",
           "sk-SK": "Účty",
           "hi-IN": "अकाउंट",
+          "pt-BR": "Contas",
+          "id-ID": "Akun",
         },
       },
       Inbox: {
@@ -3390,6 +3869,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Bandeja de entrada",
           "sk-SK": "Doručená pošta",
           "hi-IN": "इनबॉक्स",
+          "pt-BR": "Caixa de entrada",
+          "id-ID": "Kotak Masuk",
         },
       },
       Messages: {
@@ -3406,6 +3887,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Mensajes",
           "sk-SK": "Správy",
           "hi-IN": "मैसेज",
+          "pt-BR": "Mensagens",
+          "id-ID": "Pesan",
         },
       },
       Providers: {
@@ -3422,6 +3905,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Proveedores",
           "sk-SK": "Poskytovatelia",
           "hi-IN": "प्रोवाइडर",
+          "pt-BR": "Provedores",
+          "id-ID": "Penyedia",
         },
       },
     },
@@ -3438,6 +3923,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Publicaciones",
       "sk-SK": "Publikovanie",
       "hi-IN": "पब्लिशिंग",
+      "pt-BR": "Publicações",
+      "id-ID": "Publikasi",
       "en-GLOBAL": "Publishing",
     },
     group: "content",
@@ -3459,6 +3946,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Conversaciones públicas compartidas con la comunidad.",
           "sk-SK": "Verejné konverzácie zdieľané s komunitou.",
           "hi-IN": "मेंबर्स के कम्युनिटी के साथ शेयर किए पब्लिक थ्रेड।",
+          "pt-BR":
+            "Discussões públicas que os membros compartilham com a comunidade.",
+          "id-ID": "Utas publik yang dibagikan anggota kepada komunitas.",
         },
         "chat-moderation": {
           "en-US": "Reported and hidden public posts, most urgent first.",
@@ -3475,6 +3965,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK":
             "Nahlásené a skryté verejné príspevky, najnaliehavejšie navrchu.",
           "hi-IN": "रिपोर्ट किए और छिपाए गए पब्लिक पोस्ट, सबसे ज़रूरी पहले।",
+          "pt-BR":
+            "Posts públicos denunciados ou ocultos, com os mais urgentes no topo.",
+          "id-ID":
+            "Unggahan publik yang dilaporkan atau disembunyikan, dengan kasus paling mendesak di urutan teratas.",
         },
       },
     },
@@ -3489,6 +3983,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Gestione los debates del foro y la indexación de las páginas.",
       "sk-SK": "Spravujte diskusie vo fóre a indexovanie stránok.",
       "hi-IN": "फ़ोरम चर्चाएँ और सर्च इंडेक्सिंग मैनेज करें।",
+      "pt-BR": "Gerencie as discussões do fórum e a indexação nos buscadores.",
+      "id-ID": "Kelola diskusi forum dan pengindeksan di mesin pencari.",
       "en-GLOBAL": "Manage forum discussions and search indexing.",
     },
     adminPathPrefixes: ["seo", "vibe/agent/chat/public-feed"],
@@ -3506,6 +4002,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Foro",
           "sk-SK": "Fórum",
           "hi-IN": "फ़ोरम",
+          "pt-BR": "Fórum",
+          "id-ID": "Forum",
           "en-GLOBAL": "Forum",
         },
         adminPathPrefixes: ["vibe/agent/chat/public-feed"],
@@ -3523,6 +4021,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Indexación",
           "sk-SK": "Indexovanie stránok",
           "hi-IN": "सर्च इंडेक्सिंग",
+          "pt-BR": "Indexação nos buscadores",
+          "id-ID": "Pengindeksan di mesin pencari",
           "en-GLOBAL": "Search indexing",
         },
         adminPathPrefixes: ["seo"],
@@ -3541,6 +4041,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Usuarios",
       "sk-SK": "Používatelia",
       "hi-IN": "यूज़र",
+      "pt-BR": "Usuários",
+      "id-ID": "Pengguna",
       "en-GLOBAL": "Users",
     },
     group: "people",
@@ -3569,6 +4071,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK": "Každý účet s platbami, spotrebou a poslednou aktivitou.",
           "hi-IN":
             "हर अकाउंट, उसका पेमेंट, खर्च और आखिरी बार एक्टिव होने का समय।",
+          "pt-BR":
+            "Veja quanto cada conta pagou, quanto gasta e quando esteve ativa pela última vez.",
+          "id-ID":
+            "Lihat pembayaran, pengeluaran, dan waktu terakhir aktif untuk tiap akun.",
         },
         "users-stats": {
           "en-US": "Who signed up, from where, and who stayed and paid.",
@@ -3581,6 +4087,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Quién se registró, desde dónde, y quién se quedó y pagó.",
           "sk-SK": "Kto sa zaregistroval, odkiaľ a kto zostal a zaplatil.",
           "hi-IN": "किसने साइन अप किया, कहाँ से, और कौन रुका और पेमेंट किया।",
+          "pt-BR":
+            "Veja quem se cadastrou e de onde veio. Confira quem continuou usando a plataforma e pagou.",
+          "id-ID":
+            "Lihat siapa yang mendaftar, dari mana asalnya, dan siapa yang tetap aktif dan membayar.",
         },
       },
     },
@@ -3596,6 +4106,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "sk-SK":
         "Vyhľadajte používateľov a spravujte ich účty a prístupové práva.",
       "hi-IN": "लोग खोजें, एक्सेस देखें और यूज़र अकाउंट मैनेज करें।",
+      "pt-BR": "Encontre usuários, confira permissões e gerencie contas.",
+      "id-ID": "Cari pengguna, periksa hak akses, dan kelola akun.",
       "en-GLOBAL": "Find people, review access and manage user accounts.",
     },
     createActions: ["users-create"],
@@ -3614,6 +4126,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Cuenta",
       "sk-SK": "Účet",
       "hi-IN": "अकाउंट",
+      "pt-BR": "Conta",
+      "id-ID": "Akun",
     },
     group: "people",
     icon: "user",
@@ -3634,6 +4148,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "sk-SK":
         "Vyhľadajte používateľov a skontrolujte ich prístupové oprávnenia.",
       "hi-IN": "यूज़र खोजें और उनका अकाउंट एक्सेस देखें।",
+      "pt-BR":
+        "Encontre usuários e confira o acesso de cada um à própria conta.",
+      "id-ID": "Cari pengguna dan periksa akses mereka ke akun masing-masing.",
       "en-GLOBAL": "Find users and review their account access.",
     },
     subcategories: {
@@ -3651,6 +4168,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Acceso y registro",
           "sk-SK": "Prihlásenie a registrácia",
           "hi-IN": "लॉगिन और साइनअप",
+          "pt-BR": "Login e cadastro",
+          "id-ID": "Masuk dan daftar",
         },
       },
       profile: {
@@ -3667,6 +4186,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Perfil",
           "sk-SK": "Profil",
           "hi-IN": "प्रोफ़ाइल",
+          "pt-BR": "Perfil",
+          "id-ID": "Profil",
         },
       },
       sessions: {
@@ -3683,6 +4204,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Sesiones",
           "sk-SK": "Relácie",
           "hi-IN": "सेशन",
+          "pt-BR": "Sessões",
+          "id-ID": "Sesi",
         },
       },
       directory: {
@@ -3699,6 +4222,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Directorio",
           "sk-SK": "Adresár",
           "hi-IN": "डायरेक्टरी",
+          "pt-BR": "Lista de usuários",
+          "id-ID": "Direktori pengguna",
         },
       },
       manageUsers: {
@@ -3715,6 +4240,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Gestión de usuarios",
           "sk-SK": "Správa používateľov",
           "hi-IN": "यूज़र मैनेज करें",
+          "pt-BR": "Gerenciar usuários",
+          "id-ID": "Kelola pengguna",
         },
       },
       userStats: {
@@ -3731,6 +4258,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Registros",
           "sk-SK": "Registrácie",
           "hi-IN": "साइनअप",
+          "pt-BR": "Cadastros",
+          "id-ID": "Pendaftaran",
         },
       },
       remoteInstances: {
@@ -3747,6 +4276,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Instancias remotas",
           "sk-SK": "Vzdialené inštancie",
           "hi-IN": "रिमोट इंस्टेंस",
+          "pt-BR": "Instâncias remotas",
+          "id-ID": "Instans jarak jauh",
         },
       },
       remoteSelf: {
@@ -3763,6 +4294,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Mi cuenta",
           "sk-SK": "Môj účet",
           "hi-IN": "खुद",
+          "pt-BR": "Esta instância",
+          "id-ID": "Instans ini",
         },
       },
     },
@@ -3780,6 +4313,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Prospectos",
       "sk-SK": "Potenciálni zákazníci",
       "hi-IN": "लीड",
+      "pt-BR": "Leads",
+      "id-ID": "Prospek",
     },
     group: "people",
     icon: "target",
@@ -3808,6 +4343,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Todos los leads con origen, estado y etapa de campaña.",
           "sk-SK": "Všetky leady so zdrojom, stavom a fázou kampane.",
           "hi-IN": "हर लीड, सोर्स, स्टेटस और कैंपेन स्टेज के साथ।",
+          "pt-BR": "Todos os leads com origem, status e etapa da campanha.",
+          "id-ID":
+            "Semua prospek lengkap dengan sumber, status, dan tahap kampanye.",
         },
         "acquisition-report": {
           "en-US": "See which sources bring visitors, leads and signups.",
@@ -3822,6 +4360,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK":
             "Pozrite si, ktoré zdroje prinášajú návštevy, leady a registrácie.",
           "hi-IN": "देखें कौन से सोर्स विज़िटर, लीड और साइनअप लाते हैं।",
+          "pt-BR": "Veja quais origens trazem visitantes, leads e cadastros.",
+          "id-ID":
+            "Lihat sumber mana yang mendatangkan pengunjung, prospek, dan pendaftaran.",
         },
         "funnel-report": {
           "en-US": "Find where visitors drop off before they pay.",
@@ -3833,6 +4374,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Detecte dónde abandonan los visitantes antes de pagar.",
           "sk-SK": "Zistite, kde návštevníci odpadávajú pred platbou.",
           "hi-IN": "पता करें कि विज़िटर पेमेंट से पहले कहाँ छोड़ देते हैं।",
+          "pt-BR":
+            "Descubra em que etapa os visitantes desistem antes de pagar.",
+          "id-ID":
+            "Temukan di tahap mana pengunjung berhenti sebelum membayar.",
         },
         "abuse-report": {
           "en-US":
@@ -3853,6 +4398,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Vlny botov a míňanie bezplatných kreditov podľa siete a prehliadača.",
           "hi-IN":
             "बॉट की बाढ़ और फ़्री क्रेडिट उड़ाने वाले, नेटवर्क और यूज़र एजेंट के हिसाब से।",
+          "pt-BR":
+            "Picos de bots e abuso de créditos gratuitos, por rede e user agent.",
+          "id-ID":
+            "Lonjakan bot dan penguras kredit gratis, berdasarkan jaringan dan user agent.",
         },
         "leads-import-status": {
           "en-US": "Progress and errors of every CSV import.",
@@ -3864,6 +4413,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Progreso y errores de cada importación CSV.",
           "sk-SK": "Priebeh a chyby každého importu CSV.",
           "hi-IN": "हर CSV इंपोर्ट की प्रोग्रेस और एरर।",
+          "pt-BR": "Andamento e erros de cada importação de CSV.",
+          "id-ID": "Progres dan kesalahan pada setiap impor CSV.",
         },
       },
     },
@@ -3881,6 +4432,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "sk-SK":
         "Skontrolujte zdroje kontaktov, konverzie a najnovších potenciálnych zákazníkov.",
       "hi-IN": "देखें कि लीड कहाँ से आए, कैसे कन्वर्ट हुए और हाल में कौन आया।",
+      "pt-BR":
+        "Veja de onde vieram seus leads, como converteram e quem chegou por último.",
+      "id-ID":
+        "Tinjau asal prospek, tingkat konversinya, dan siapa yang baru masuk.",
       "en-GLOBAL":
         "Review where leads came from, how they converted and who arrived recently.",
     },
@@ -3900,6 +4455,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Análisis",
           "sk-SK": "Analytika",
           "hi-IN": "एनालिटिक्स",
+          "pt-BR": "Análises",
+          "id-ID": "Analitik",
         },
       },
       Management: {
@@ -3916,6 +4473,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Gestión",
           "sk-SK": "Správa",
           "hi-IN": "मैनेजमेंट",
+          "pt-BR": "Gestão",
+          "id-ID": "Pengelolaan",
         },
       },
       Import: {
@@ -3932,6 +4491,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Importación",
           "sk-SK": "Import",
           "hi-IN": "इंपोर्ट",
+          "pt-BR": "Importação",
+          "id-ID": "Impor",
         },
       },
       Leads: {
@@ -3948,6 +4509,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Prospectos",
           "sk-SK": "Potenciálni zákazníci",
           "hi-IN": "लीड",
+          "pt-BR": "Leads",
+          "id-ID": "Prospek",
         },
       },
       emailCampaignsProcessing: {
@@ -3964,6 +4527,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Campañas",
           "sk-SK": "Kampane",
           "hi-IN": "कैंपेन",
+          "pt-BR": "Campanhas",
+          "id-ID": "Kampanye",
         },
       },
       emailCampaignsJourneys: {
@@ -3980,6 +4545,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Secuencias",
           "sk-SK": "Komunikačné scenáre",
           "hi-IN": "जर्नी",
+          "pt-BR": "Fluxos",
+          "id-ID": "Alur",
         },
       },
       emailCampaignsQueue: {
@@ -3996,6 +4563,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Cola",
           "sk-SK": "Front",
           "hi-IN": "कतार",
+          "pt-BR": "Fila",
+          "id-ID": "Antrean",
         },
       },
       emailCampaignsStats: {
@@ -4012,6 +4581,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Estadísticas de campañas",
           "sk-SK": "Štatistiky kampaní",
           "hi-IN": "कैंपेन आँकड़े",
+          "pt-BR": "Estatísticas de campanhas",
+          "id-ID": "Statistik Kampanye",
         },
       },
       leadMagnetIntegrations: {
@@ -4028,6 +4599,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Integraciones",
           "sk-SK": "Integrácie",
           "hi-IN": "इंटीग्रेशन",
+          "pt-BR": "Integrações",
+          "id-ID": "Integrasi",
         },
       },
       growth: {
@@ -4044,6 +4617,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Crecimiento",
           "sk-SK": "Rast",
           "hi-IN": "ग्रोथ",
+          "pt-BR": "Crescimento",
+          "id-ID": "Pertumbuhan",
         },
       },
       outreach: {
@@ -4060,6 +4635,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Contacto inicial",
           "sk-SK": "Oslovovanie zákazníkov",
           "hi-IN": "आउटरीच",
+          "pt-BR": "Prospecção",
+          "id-ID": "Penjangkauan",
         },
       },
     },
@@ -4077,6 +4654,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Empresas",
       "sk-SK": "Firmy",
       "hi-IN": "कंपनियाँ",
+      "pt-BR": "Empresas",
+      "id-ID": "Perusahaan",
     },
     group: "people",
     icon: "building",
@@ -4103,6 +4682,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Cambie de empresa y edite sus datos.",
           "sk-SK": "Prepínajte medzi spoločnosťami a upravujte ich údaje.",
           "hi-IN": "कंपनियों के बीच स्विच करें और उनकी जानकारी बदलें।",
+          "pt-BR": "Alterne entre empresas e edite os dados de cada uma.",
+          "id-ID": "Beralih antarperusahaan dan edit detailnya.",
         },
       },
     },
@@ -4118,6 +4699,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Gestione las empresas, su configuración y los accesos del equipo.",
       "sk-SK": "Spravujte firmy, ich nastavenia a prístupy členov tímu.",
       "hi-IN": "कानूनी इकाइयाँ, कंपनी सेटिंग्स और टीम एक्सेस मैनेज करें।",
+      "pt-BR":
+        "Gerencie pessoas jurídicas, configurações das empresas e permissões da equipe.",
+      "id-ID": "Kelola badan hukum, pengaturan perusahaan, dan hak akses tim.",
       "en-GLOBAL": "Manage legal entities, company settings and team access.",
     },
     createActions: ["companies_create_POST"],
@@ -4136,6 +4720,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Empresas",
           "sk-SK": "Firmy",
           "hi-IN": "कंपनियाँ",
+          "pt-BR": "Empresas",
+          "id-ID": "Perusahaan",
         },
       },
       "Company Members": {
@@ -4152,6 +4738,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Miembros",
           "sk-SK": "Členovia",
           "hi-IN": "मेंबर",
+          "pt-BR": "Membros",
+          "id-ID": "Anggota",
         },
       },
     },
@@ -4169,6 +4757,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "SSH e infraestructura",
       "sk-SK": "SSH a infraštruktúra",
       "hi-IN": "SSH और इन्फ़्रा",
+      "pt-BR": "SSH e infra",
+      "id-ID": "SSH & Infra",
     },
     group: "platform",
     icon: "terminal",
@@ -4189,6 +4779,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Servidores e instancias en los que abrir una terminal.",
           "sk-SK": "Servery a inštancie, na ktorých otvoríte shell.",
           "hi-IN": "वे सर्वर और इंस्टेंस जिन पर आप शेल खोल सकते हैं।",
+          "pt-BR":
+            "Servidores e instâncias nos quais você pode abrir um terminal.",
+          "id-ID": "Server dan instans tempat Anda dapat membuka shell.",
         },
         ssh_linux_users_list_GET: {
           "en-US": "Login accounts on the host operating system.",
@@ -4200,6 +4793,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Cuentas de acceso del sistema operativo del host.",
           "sk-SK": "Prihlasovacie účty v operačnom systéme hostiteľa.",
           "hi-IN": "होस्ट ऑपरेटिंग सिस्टम के लॉगिन अकाउंट।",
+          "pt-BR": "Contas de acesso no sistema operacional do host.",
+          "id-ID": "Akun login pada sistem operasi host.",
         },
       },
     },
@@ -4218,6 +4813,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "sk-SK":
         "Otvorte shell na svojich serveroch a spravujte prihlasovacie účty.",
       "hi-IN": "अपने सर्वर पर शेल खोलें और उनके लॉगिन अकाउंट मैनेज करें।",
+      "pt-BR":
+        "Abra um terminal nos seus servidores e gerencie as contas de acesso.",
+      "id-ID": "Buka shell di server Anda dan kelola akun loginnya.",
     },
     subcategories: {
       Connections: {
@@ -4234,6 +4832,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Conexiones",
           "sk-SK": "Pripojenia",
           "hi-IN": "कनेक्शन",
+          "pt-BR": "Conexões",
+          "id-ID": "Koneksi",
         },
       },
       Linux: {
@@ -4250,6 +4850,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Usuarios de Linux",
           "sk-SK": "Používatelia Linuxu",
           "hi-IN": "Linux यूज़र",
+          "pt-BR": "Usuários Linux",
+          "id-ID": "Pengguna Linux",
         },
       },
     },
@@ -4266,6 +4868,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Mi cuenta",
       "sk-SK": "Môj účet",
       "hi-IN": "मेरा अकाउंट",
+      "pt-BR": "Minha conta",
+      "id-ID": "Akun saya",
       "en-GLOBAL": "My account",
     },
     group: "platform",
@@ -4292,6 +4896,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Edite su nombre, correo y datos de perfil.",
           "sk-SK": "Upravte meno, e-mail a údaje profilu.",
           "hi-IN": "अपना नाम, ईमेल और प्रोफ़ाइल जानकारी बदलें।",
+          "pt-BR": "Altere seu nome, e-mail e outros dados do perfil.",
+          "id-ID": "Ubah nama, email, dan detail profil Anda.",
         },
         "user-sessions": {
           "en-US":
@@ -4311,6 +4917,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Pozrite si prihlásené zariadenia a odhláste tie, ktorým nedôverujete.",
           "hi-IN":
             "साइन-इन डिवाइस देखें और जिन पर भरोसा नहीं, उन्हें साइन आउट करें।",
+          "pt-BR":
+            "Veja os dispositivos conectados à sua conta e desconecte os que você não considera seguros.",
+          "id-ID":
+            "Lihat perangkat yang masih terhubung ke akun Anda dan akhiri sesi di perangkat yang tidak Anda percayai.",
         },
         subscription_GET: {
           "en-US": "Check your plan, renewal date and credits.",
@@ -4323,6 +4933,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Consulte su plan, la fecha de renovación y sus créditos.",
           "sk-SK": "Skontrolujte plán, dátum obnovenia a kredity.",
           "hi-IN": "अपना प्लान, रिन्यूअल की तारीख और क्रेडिट जाँचें।",
+          "pt-BR": "Confira seu plano, a data de renovação e seus créditos.",
+          "id-ID": "Cek paket, tanggal perpanjangan, dan kredit Anda.",
         },
         payment_GET: {
           "en-US": "Your most recent payments and their status.",
@@ -4334,6 +4946,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Sus pagos más recientes y su estado.",
           "sk-SK": "Vaše posledné platby a ich stav.",
           "hi-IN": "आपके हाल के पेमेंट और उनका स्टेटस।",
+          "pt-BR": "Veja seus últimos pagamentos e a situação de cada um.",
+          "id-ID": "Lihat pembayaran terakhir beserta statusnya.",
         },
         user_private_me_addresses_GET: {
           "en-US": "Set the billing address printed on your invoices.",
@@ -4345,6 +4959,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Defina la dirección de facturación de sus facturas.",
           "sk-SK": "Nastavte fakturačnú adresu na vašich faktúrach.",
           "hi-IN": "इनवॉइस पर छपने वाला बिलिंग पता सेट करें।",
+          "pt-BR":
+            "Defina o endereço de cobrança que aparece nas suas faturas.",
+          "id-ID": "Atur alamat penagihan yang tercantum di faktur Anda.",
         },
         "api-keys": {
           "en-US": "Create and revoke keys for the API.",
@@ -4356,6 +4973,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Cree y revoque claves para la API.",
           "sk-SK": "Vytvárajte a rušte kľúče k API.",
           "hi-IN": "API के लिए कीज़ बनाएँ और रद्द करें।",
+          "pt-BR": "Crie e revogue chaves de API.",
+          "id-ID": "Buat dan cabut kunci API.",
         },
       },
     },
@@ -4372,6 +4991,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Gestione su perfil, el acceso, la facturación y sus claves API.",
       "sk-SK": "Spravujte svoj profil, prihlasovanie, fakturáciu a kľúče API.",
       "hi-IN": "अपनी प्रोफ़ाइल, साइन-इन, बिलिंग और API कीज़ मैनेज करें।",
+      "pt-BR":
+        "Gerencie seu perfil, seu acesso à conta, suas cobranças e as chaves de API.",
+      "id-ID": "Kelola profil, akses akun, tagihan, dan kunci API Anda.",
       "en-GLOBAL": "Manage your profile, sign-in, billing and API keys.",
     },
     adminPathPrefixes: ["user", "api-keys"],
@@ -4389,6 +5011,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Facturación",
           "sk-SK": "Fakturácia",
           "hi-IN": "बिलिंग",
+          "pt-BR": "Cobrança",
+          "id-ID": "Penagihan",
           "en-GLOBAL": "Billing",
         },
         adminPaths: [
@@ -4415,6 +5039,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Estado del sistema",
       "sk-SK": "Stav systému",
       "hi-IN": "सिस्टम हेल्थ",
+      "pt-BR": "Estado do sistema",
+      "id-ID": "Kondisi sistem",
       "en-GLOBAL": "System health",
     },
     group: "system",
@@ -4446,6 +5072,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK":
             "Nevyriešené chyby s počtom, trendom a dotknutými používateľmi.",
           "hi-IN": "अनसुलझे एरर, गिनती, ट्रेंड और प्रभावित यूज़र के साथ।",
+          "pt-BR":
+            "Erros pendentes, número de ocorrências, evolução e usuários afetados.",
+          "id-ID":
+            "Galat yang belum terselesaikan, jumlah kejadian, tren, dan pengguna yang terdampak.",
         },
         "task-health": {
           "en-US": "Running tasks, recent failures and open incidents.",
@@ -4457,6 +5087,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Tareas en curso, fallos recientes e incidentes abiertos.",
           "sk-SK": "Bežiace úlohy, posledné zlyhania a otvorené incidenty.",
           "hi-IN": "चल रहे टास्क, हाल के फ़ेलियर और खुली घटनाएँ।",
+          "pt-BR":
+            "Tarefas em andamento, falhas recentes e incidentes em aberto.",
+          "id-ID":
+            "Tugas yang sedang berjalan, kegagalan terbaru, dan insiden yang masih terbuka.",
         },
         health: {
           "en-US": "Server status and diagnostics right now.",
@@ -4468,6 +5102,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Estado del servidor y diagnóstico en tiempo real.",
           "sk-SK": "Aktuálny stav servera a diagnostika.",
           "hi-IN": "अभी का सर्वर स्टेटस और डायग्नॉस्टिक्स।",
+          "pt-BR": "Status e diagnóstico do servidor neste momento.",
+          "id-ID": "Status dan hasil diagnostik server saat ini.",
         },
         "remote-connections": {
           "en-US": "Linked instances and the health of each connection.",
@@ -4479,6 +5115,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Instancias vinculadas y el estado de cada conexión.",
           "sk-SK": "Prepojené inštancie a stav každého pripojenia.",
           "hi-IN": "जुड़े इंस्टेंस और हर कनेक्शन की हेल्थ।",
+          "pt-BR": "Instâncias vinculadas e status de cada conexão.",
+          "id-ID": "Daftar instans yang terhubung beserta kondisi koneksinya.",
         },
         "task-budget-caps": {
           "en-US": "Credit limits that stop runaway background tasks.",
@@ -4495,6 +5133,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK":
             "Limity kreditov, ktoré zastavia nekontrolované úlohy na pozadí.",
           "hi-IN": "क्रेडिट लिमिट जो बेकाबू बैकग्राउंड टास्क रोकती हैं।",
+          "pt-BR":
+            "Limites de créditos para interromper tarefas em segundo plano que gastam demais.",
+          "id-ID":
+            "Batas kredit untuk menghentikan tugas latar belakang yang menghabiskan terlalu banyak kredit.",
         },
       },
     },
@@ -4515,6 +5157,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Skontrolujte otvorené chyby, neúspešné naplánované úlohy a stav pripojených inštancií.",
       "hi-IN":
         "अनसुलझे एरर, फ़ेल होते शेड्यूल टास्क और कनेक्टेड इंस्टेंस की हेल्थ देखें।",
+      "pt-BR":
+        "Veja os erros pendentes, as falhas em tarefas agendadas e o estado das instâncias conectadas.",
+      "id-ID":
+        "Periksa galat yang belum terselesaikan, kegagalan tugas terjadwal, dan kondisi instans yang terhubung.",
       "en-GLOBAL":
         "Review unresolved errors, failing scheduled tasks and connected instance health.",
     },
@@ -4537,6 +5183,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Tareas programadas",
       "sk-SK": "Naplánované úlohy",
       "hi-IN": "शेड्यूल किया काम",
+      "pt-BR": "Tarefas agendadas",
+      "id-ID": "Tugas terjadwal",
       "en-GLOBAL": "Scheduled work",
     },
     group: "system",
@@ -4558,6 +5206,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Compruebe el estado de las tareas y sus próximas ejecuciones.",
           "sk-SK": "Skontrolujte stav úloh a ich najbližšie spustenia.",
           "hi-IN": "टास्क स्टेटस और आने वाले रन जाँचें।",
+          "pt-BR": "Confira o status das tarefas e quando cada uma vai rodar.",
+          "id-ID": "Periksa status tugas dan jadwal berikutnya.",
         },
         "cron-stats": {
           "en-US": "Failing, stuck and overdue tasks with success rates.",
@@ -4574,6 +5224,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Tareas fallidas, bloqueadas o atrasadas, con tasa de éxito.",
           "sk-SK": "Zlyhané, zaseknuté a oneskorené úlohy s mierou úspešnosti.",
           "hi-IN": "फ़ेल, अटके और लेट टास्क, सफलता दर के साथ।",
+          "pt-BR":
+            "Veja as tarefas que falharam, travaram ou atrasaram e a taxa de sucesso.",
+          "id-ID":
+            "Lihat tugas yang gagal, macet, atau terlambat beserta tingkat keberhasilannya.",
         },
         "cron-queue": {
           "en-US": "What runs next, in order of start time.",
@@ -4585,6 +5239,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Lo que se ejecuta a continuación, por hora de inicio.",
           "sk-SK": "Čo sa spustí ďalej, podľa času spustenia.",
           "hi-IN": "आगे क्या चलेगा, शुरू होने के समय के क्रम में।",
+          "pt-BR": "Veja quais tarefas vão rodar, por ordem de início.",
+          "id-ID": "Lihat antrean tugas sesuai urutan waktu mulai.",
         },
         "cron-history": {
           "en-US": "Past runs with result, duration and errors.",
@@ -4596,6 +5252,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Ejecuciones anteriores con resultado, duración y errores.",
           "sk-SK": "Minulé spustenia s výsledkom, trvaním a chybami.",
           "hi-IN": "पिछले रन, नतीजे, अवधि और एरर के साथ।",
+          "pt-BR": "Histórico de execuções com resultado, duração e erros.",
+          "id-ID": "Riwayat eksekusi beserta hasil, durasi, dan galat.",
         },
       },
     },
@@ -4608,6 +5266,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Revise las tareas programadas, las ejecuciones y los fallos.",
       "sk-SK": "Skontrolujte naplánované úlohy, ich priebeh a zlyhania.",
       "hi-IN": "शेड्यूल किए जॉब, टास्क रन और फ़ेलियर जाँचें।",
+      "pt-BR":
+        "Confira a agenda das tarefas, o histórico de execução e as falhas.",
+      "id-ID": "Periksa jadwal tugas, riwayat eksekusi, dan kegagalan.",
       "en-GLOBAL": "Inspect scheduled jobs, task runs and failures.",
     },
     adminPathPrefixes: ["vibe/tasks"],
@@ -4624,6 +5285,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Instancias conectadas",
       "sk-SK": "Pripojené inštancie",
       "hi-IN": "कनेक्टेड इंस्टेंस",
+      "pt-BR": "Instâncias conectadas",
+      "id-ID": "Instans terhubung",
       "en-GLOBAL": "Connected instances",
     },
     group: "system",
@@ -4649,6 +5312,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Instancias vinculadas y el estado de cada conexión.",
           "sk-SK": "Prepojené inštancie a stav každého pripojenia.",
           "hi-IN": "जुड़े इंस्टेंस और हर कनेक्शन की हेल्थ।",
+          "pt-BR": "Instâncias vinculadas e a integridade de cada conexão.",
+          "id-ID": "Instans yang ditautkan dan kondisi setiap koneksi.",
         },
       },
     },
@@ -4663,6 +5328,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
         "Consulte las instancias vinculadas y el estado de sus conexiones.",
       "sk-SK": "Skontrolujte pripojené inštancie a stav ich spojenia.",
       "hi-IN": "कनेक्टेड इंस्टेंस और उनका कनेक्शन स्टेटस देखें।",
+      "pt-BR": "Confira as instâncias conectadas e o status de cada conexão.",
+      "id-ID": "Tinjau instans yang terhubung beserta status koneksinya.",
     },
     adminPathPrefixes: ["vibe/remote-connection"],
   },
@@ -4679,6 +5346,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Sistema",
       "sk-SK": "Systém",
       "hi-IN": "सिस्टम",
+      "pt-BR": "Sistema",
+      "id-ID": "Sistem",
     },
     group: "system",
     icon: "settings",
@@ -4703,6 +5372,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Configuración del entorno, agrupada por módulo.",
           "sk-SK": "Konfigurácia prostredia zoskupená podľa modulov.",
           "hi-IN": "एनवायरनमेंट कॉन्फ़िगरेशन, मॉड्यूल के हिसाब से ग्रुप किया।",
+          "pt-BR": "Configurações de ambiente por módulo.",
+          "id-ID": "Pengaturan lingkungan per modul.",
         },
         "vibe_env_settings_export-env_GET": {
           "en-US": "Download a production .env with a deploy checklist.",
@@ -4718,6 +5389,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Descargue un .env de producción con su lista de despliegue.",
           "sk-SK": "Stiahnite produkčný .env s kontrolným zoznamom nasadenia.",
           "hi-IN": "डिप्लॉय चेकलिस्ट के साथ प्रोडक्शन .env डाउनलोड करें।",
+          "pt-BR":
+            "Baixe o arquivo .env de produção com a lista de verificação para a implantação.",
+          "id-ID":
+            "Unduh berkas .env produksi beserta daftar periksa untuk penerapan.",
         },
       },
     },
@@ -4731,6 +5406,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Ajustes del entorno y configuración de producción.",
       "sk-SK": "Nastavenia prostredia a produkčná konfigurácia.",
       "hi-IN": "एनवायरनमेंट सेटिंग्स और प्रोडक्शन कॉन्फ़िगरेशन।",
+      "pt-BR": "Configurações de ambiente e de produção.",
+      "id-ID": "Pengaturan lingkungan dan konfigurasi produksi.",
     },
     subcategories: {
       Generators: {
@@ -4747,6 +5424,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Generadores",
           "sk-SK": "Generátory",
           "hi-IN": "जनरेटर",
+          "pt-BR": "Geradores",
+          "id-ID": "Generator",
         },
       },
       Build: {
@@ -4763,6 +5442,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Compilación",
           "sk-SK": "Zostavenie",
           "hi-IN": "बिल्ड",
+          "pt-BR": "Compilação",
+          "id-ID": "Build",
         },
       },
       Check: {
@@ -4779,6 +5460,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Verificación",
           "sk-SK": "Kontrola",
           "hi-IN": "चेक",
+          "pt-BR": "Verificações",
+          "id-ID": "Pemeriksaan",
         },
       },
       serverManagement: {
@@ -4795,6 +5478,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Servidor",
           "sk-SK": "Server",
           "hi-IN": "सर्वर",
+          "pt-BR": "Servidor",
+          "id-ID": "Server",
         },
       },
       serverGuard: {
@@ -4811,6 +5496,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Protección",
           "sk-SK": "Ochrana",
           "hi-IN": "गार्ड",
+          "pt-BR": "Guard",
+          "id-ID": "Guard",
         },
       },
       serverElectron: {
@@ -4827,6 +5514,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Electron",
           "sk-SK": "Electron",
           "hi-IN": "Electron",
+          "pt-BR": "Electron",
+          "id-ID": "Electron",
         },
       },
       settingsEnv: {
@@ -4843,6 +5532,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Configuración",
           "sk-SK": "Nastavenia",
           "hi-IN": "सेटिंग्स",
+          "pt-BR": "Configurações",
+          "id-ID": "Pengaturan",
         },
       },
       settingsKeys: {
@@ -4859,6 +5550,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Claves",
           "sk-SK": "Kľúče",
           "hi-IN": "कीज़",
+          "pt-BR": "Chaves",
+          "id-ID": "Kunci",
         },
       },
       interfacesCli: {
@@ -4875,6 +5568,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "CLI",
           "sk-SK": "CLI",
           "hi-IN": "CLI",
+          "pt-BR": "CLI",
+          "id-ID": "CLI",
         },
       },
       interfacesMcp: {
@@ -4891,6 +5586,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "MCP",
           "sk-SK": "MCP",
           "hi-IN": "MCP",
+          "pt-BR": "MCP",
+          "id-ID": "MCP",
         },
       },
       interfacesFrame: {
@@ -4907,6 +5604,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Frame",
           "sk-SK": "Vkladanie do stránok",
           "hi-IN": "फ़्रेम",
+          "pt-BR": "Frame",
+          "id-ID": "Frame",
         },
       },
       tasksCron: {
@@ -4923,6 +5622,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Tareas cron",
           "sk-SK": "Plánované úlohy",
           "hi-IN": "क्रॉन टास्क",
+          "pt-BR": "Tarefas do cron",
+          "id-ID": "Tugas cron",
         },
       },
       tasksMonitoring: {
@@ -4939,6 +5640,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Monitoreo",
           "sk-SK": "Monitorovanie",
           "hi-IN": "मॉनिटरिंग",
+          "pt-BR": "Monitoramento",
+          "id-ID": "Pemantauan",
         },
       },
       tasksPulse: {
@@ -4955,6 +5658,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Pulse",
           "sk-SK": "Pulse",
           "hi-IN": "पल्स",
+          "pt-BR": "Pulse",
+          "id-ID": "Pulse",
         },
       },
       tasksSync: {
@@ -4971,6 +5676,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Sincronización",
           "sk-SK": "Synchronizácia",
           "hi-IN": "सिंक",
+          "pt-BR": "Sincronização",
+          "id-ID": "Sinkronisasi",
         },
       },
     },
@@ -4988,6 +5695,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Base de datos",
       "sk-SK": "Databáza",
       "hi-IN": "डेटाबेस",
+      "pt-BR": "Banco de dados",
+      "id-ID": "Basis data",
     },
     group: "system",
     icon: "database",
@@ -5008,6 +5717,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Migraciones",
           "sk-SK": "Migrácie",
           "hi-IN": "माइग्रेशन",
+          "pt-BR": "Migrações",
+          "id-ID": "Migrasi",
         },
       },
       Tools: {
@@ -5024,6 +5735,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Herramientas",
           "sk-SK": "Nástroje",
           "hi-IN": "टूल",
+          "pt-BR": "Ferramentas",
+          "id-ID": "Alat",
         },
       },
     },
@@ -5041,6 +5754,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "es-ES": "Finanzas",
       "sk-SK": "Financie",
       "hi-IN": "फ़ाइनेंस",
+      "pt-BR": "Finanças",
+      "id-ID": "Keuangan",
     },
     group: "system",
     icon: "wallet",
@@ -5069,6 +5784,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Ingresos, gastos y resultado neto contabilizados, mes a mes.",
           "sk-SK": "Zaúčtované tržby, náklady a čistý výsledok po mesiacoch.",
           "hi-IN": "हर महीने का बुक किया रेवेन्यू, खर्च और शुद्ध नतीजा।",
+          "pt-BR":
+            "Receitas e despesas contabilizadas e resultado líquido de cada mês.",
+          "id-ID":
+            "Pendapatan dan beban yang sudah dicatat serta hasil bersih per bulan.",
         },
         "finance-status": {
           "en-US": "Provider balances, margin and cost alerts.",
@@ -5080,6 +5799,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Saldos de proveedores, margen y alertas de costes.",
           "sk-SK": "Zostatky u poskytovateľov, marža a upozornenia na náklady.",
           "hi-IN": "प्रोवाइडर बैलेंस, मार्जिन और खर्च अलर्ट।",
+          "pt-BR": "Saldos dos provedores, margem e alertas de custos.",
+          "id-ID": "Saldo di penyedia layanan, margin, dan peringatan biaya.",
         },
         "bank-statement-lines": {
           "en-US": "Imported bank lines waiting for a journal entry.",
@@ -5092,6 +5813,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "sk-SK": "Importované bankové riadky čakajúce na zaúčtovanie.",
           "hi-IN":
             "इंपोर्ट की गई बैंक एंट्री जो जर्नल एंट्री का इंतज़ार कर रही हैं।",
+          "pt-BR":
+            "Movimentações importadas do banco que ainda precisam de lançamento contábil.",
+          "id-ID":
+            "Transaksi bank yang sudah diimpor dan masih perlu dicatat di jurnal.",
         },
         "bank-connections": {
           "en-US": "Import transactions from a connected bank account.",
@@ -5103,6 +5828,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Importe movimientos de una cuenta bancaria conectada.",
           "sk-SK": "Importujte transakcie z pripojeného bankového účtu.",
           "hi-IN": "कनेक्टेड बैंक अकाउंट से ट्रांज़ैक्शन इंपोर्ट करें।",
+          "pt-BR": "Importe movimentações de uma conta bancária conectada.",
+          "id-ID": "Impor transaksi dari rekening bank yang terhubung.",
         },
         "mail-bill-reviews": {
           "en-US":
@@ -5120,6 +5847,9 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
             "Facturas y recibos llegados por correo, listos para contabilizar.",
           "sk-SK": "Faktúry a doklady z e-mailu pripravené na zaúčtovanie.",
           "hi-IN": "ईमेल से आए इनवॉइस और रसीदें, बुक करने के लिए तैयार।",
+          "pt-BR":
+            "Faturas e recibos que chegaram por e-mail, prontos para contabilizar.",
+          "id-ID": "Catat faktur dan kuitansi yang masuk lewat email.",
         },
         "supplier-evidence": {
           "en-US": "Provider balances and supplier documents in one place.",
@@ -5131,6 +5861,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Saldos y documentos de proveedores en un solo lugar.",
           "sk-SK": "Zostatky a doklady dodávateľov na jednom mieste.",
           "hi-IN": "प्रोवाइडर बैलेंस और सप्लायर दस्तावेज़ एक ही जगह।",
+          "pt-BR":
+            "Consulte os saldos dos provedores e os documentos dos fornecedores na mesma tela.",
+          "id-ID":
+            "Lihat saldo di penyedia layanan dan dokumen pemasok di satu tempat.",
         },
       },
     },
@@ -5148,6 +5882,10 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
       "sk-SK":
         "Skontrolujte mesačný výsledok, náklady na poskytovateľov a bankové pohyby.",
       "hi-IN": "मासिक मुनाफ़ा, प्रोवाइडर खर्च और बैंक ट्रांज़ैक्शन देखें।",
+      "pt-BR":
+        "Confira o lucro mensal, os custos dos provedores e as movimentações bancárias.",
+      "id-ID":
+        "Tinjau laba bulanan, biaya penyedia layanan, dan transaksi bank.",
       "en-GLOBAL":
         "Review monthly profit, provider costs and bank transactions.",
     },
@@ -5166,6 +5904,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Monitoreo",
           "sk-SK": "Monitorovanie",
           "hi-IN": "मॉनिटरिंग",
+          "pt-BR": "Monitoramento",
+          "id-ID": "Pemantauan",
         },
       },
       "Bank reconciliation": {
@@ -5182,6 +5922,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Conciliación bancaria",
           "sk-SK": "Párovanie bankových pohybov",
           "hi-IN": "बैंक मिलान",
+          "pt-BR": "Conciliação bancária",
+          "id-ID": "Rekonsiliasi bank",
         },
       },
       "Finance: Suppliers": {
@@ -5198,6 +5940,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Proveedores",
           "sk-SK": "Dodávatelia",
           "hi-IN": "सप्लायर",
+          "pt-BR": "Fornecedores",
+          "id-ID": "Pemasok",
         },
       },
       "Credit liabilities": {
@@ -5214,6 +5958,8 @@ export const CATEGORY_REGISTRY: CategoryDefinitionSerialized[] = [
           "es-ES": "Pasivos por créditos",
           "sk-SK": "Záväzky za kredity",
           "hi-IN": "क्रेडिट देनदारी",
+          "pt-BR": "Passivo de créditos",
+          "id-ID": "Liabilitas kredit",
         },
       },
     },
