@@ -101,36 +101,3 @@ export async function resolveLedgerReportScope(
     filterCurrency: reportCurrency,
   };
 }
-
-/** Infer one historical currency. A mixed scope needs an explicit selection. */
-export async function resolveLedgerReportCurrency(
-  companyCurrency: string | null,
-  conditions: SQL[],
-  requestedCurrency?: string,
-): Promise<string | null> {
-  if (requestedCurrency) {
-    return requestedCurrency;
-  }
-
-  const currencies = await db
-    .selectDistinct({ currency: journalEntryLines.currency })
-    .from(journalEntryLines)
-    .innerJoin(
-      journalEntries,
-      eq(journalEntryLines.journalEntryId, journalEntries.id),
-    )
-    .innerJoin(accountNodes, eq(journalEntryLines.accountId, accountNodes.id))
-    .where(and(...conditions))
-    .limit(2);
-
-  if (currencies.length > 1) {
-    return null;
-  }
-
-  const [historical] = currencies;
-  if (historical) {
-    return historical.currency;
-  }
-
-  return companyCurrency ?? "EUR";
-}

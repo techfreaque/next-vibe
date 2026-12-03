@@ -1,11 +1,18 @@
 import { randomUUID } from "node:crypto";
 
+import { eq, inArray, sql } from "drizzle-orm";
+import { endpointToUrlSegment } from "next-vibe/core/core-utils/path";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { E2E_LOCALE } from "next-vibe/tooling/testing/e2e/config";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
 import { describe, expect } from "vitest";
 import { z } from "zod";
+
+import { companies } from "@/companies/db";
+import { companyTaxRegimes } from "@/tax/regime/db";
+import { CompanyTaxRegime } from "@/tax/regime/enum";
+import vatReturn from "@/tax/vat-return/definition";
 
 import {
   accountingPeriods,
@@ -26,6 +33,9 @@ import {
   postAtlas,
   prepareAtlasCompany,
 } from "../../tests/atlas-workflow-fixture";
+import balance from "../balance-sheet/definition";
+import statutory from "../statutory-statements/definition";
+import taxReport from "../tax-report/definition";
 import trial from "../trial-balance/definition";
 import profit from "./definition";
 
@@ -266,7 +276,7 @@ describe("Ledger profit and loss posting basis", () => {
           amount: number;
         }[],
         reversalOfId?: string,
-      ): Promise<void> => {
+      ): Promise<string> => {
         const id = randomUUID();
         await db.transaction(async (tx) => {
           await tx.insert(journalEntries).values({
@@ -291,8 +301,9 @@ describe("Ledger profit and loss posting basis", () => {
             })),
           );
         });
+        return id;
       };
-      await historical(
+      const historicalClose = await historical(
         "Legacy nested closing counterpart",
         [
           { accountId: sales, type: LineType.DEBIT, amount: 100.0001 },
@@ -308,7 +319,7 @@ describe("Ledger profit and loss posting basis", () => {
         totalExpenses: 0,
         netProfit: -100.0001,
       });
-      await historical("Legacy USD operating sale", [
+      const historicalSale = await historical("Legacy USD operating sale", [
         { accountId: cash, type: LineType.DEBIT, amount: 11.0001 },
         { accountId: sales, type: LineType.CREDIT, amount: 11.0001 },
       ]);
@@ -325,6 +336,147 @@ describe("Ledger profit and loss posting basis", () => {
           netProfit: 11.0001,
         },
       );
+
+      const vat = randomUUID();
+      await db.insert(accountNodes).values({
+        id: vat,
+        companyId,
+        code: "2200",
+        name: "Fixture output VAT",
+        type: AccountType.LIABILITY,
+        subtype: AccountSubtype.VAT_PAYABLE,
+      });
+      const historicalVat = await historical("Foreign VAT posting", [
+        { accountId: cash, type: LineType.DEBIT, amount: 10 },
+        { accountId: vat, type: LineType.CREDIT, amount: 10 },
+      ]);
+      await db
+        .update(journalEntryLines)
+        .set({
+          functionalCurrency: "EUR",
+          functionalAmount: sql`round(${journalEntryLines.amount} * 0.8, 4)`,
+          exchangeRate: 0.8,
+        })
+        .where(
+          inArray(journalEntryLines.journalEntryId, [
+            historicalClose,
+            historicalSale,
+            historicalVat,
+          ]),
+        );
+      await db
+        .update(companies)
+        .set({ country: "DE" })
+        .where(eq(companies.id, companyId));
+      await db.insert(companyTaxRegimes).values({
+        companyId,
+        effectiveFrom: "2026-01-01",
+        regime: CompanyTaxRegime.DE_SMALL_BUSINESS,
+        recordedBy: userId,
+      });
+      const range = { companyId, from: "2026-11-01", to: "2026-11-30" };
+      const get = (path: string, params: Record<string, string>) =>
+        getAtlasFixture(
+          `${fixtures.baseUrl}/api/${E2E_LOCALE}/${path}`,
+          params,
+          headers,
+        );
+      const statutoryResponse = await get(
+        "chart-of-accounts/reports/statutory-statements",
+        range,
+      );
+      const statutoryResult = z
+        .object({
+          success: z.literal(true),
+          data: statutory.GET.responseSchema,
+        })
+        .parse(await statutoryResponse.json()).data;
+      expect(statutoryResult).toMatchObject({
+        reportCurrency: "EUR",
+        isBalanced: true,
+      });
+      expect(statutoryResult.profitLoss).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: "pl_revenue", current: -91.2 }),
+        ]),
+      );
+      const taxResponse = await get(
+        "chart-of-accounts/reports/tax-report",
+        range,
+      );
+      expect(
+        z
+          .object({
+            success: z.literal(true),
+            data: taxReport.GET.responseSchema,
+          })
+          .parse(await taxResponse.json()).data,
+      ).toMatchObject({ reportCurrency: "EUR", vatCollected: 8 });
+      const eurResponse = await get("tax/vat-return", {
+        companyId,
+        period: "2026-11",
+      });
+      const eurResult = z
+        .object({
+          success: z.literal(true),
+          data: vatReturn.GET.responseSchema,
+        })
+        .parse(await eurResponse.json()).data;
+      expect(eurResult).toMatchObject({
+        currency: "EUR",
+        filingFormat: "DE_EUR_SMALL_BUSINESS",
+      });
+      expect(eurResult.lines).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ line: "EÜR-E", amount: -91.2 }),
+        ]),
+      );
+
+      const reportUrl = new URL(
+        `/${E2E_LOCALE}/tools/${endpointToUrlSegment(profit.GET)}`,
+        fixtures.baseUrl,
+      );
+      reportUrl.search = new URLSearchParams({
+        companyId,
+        from: "2026-10-01",
+        to: "2026-10-31",
+      }).toString();
+      await fixtures.page.goto(reportUrl.href, {
+        waitUntil: "domcontentloaded",
+      });
+      await fixtures.page
+        .getByRole("button", { name: /Fixture sales/u })
+        .waitFor({ timeout: 15_000 });
+
+      const balanceParams = { companyId, asOfDate: "2026-10-31" };
+      const balanceResponse = await get(
+        "chart-of-accounts/reports/balance-sheet",
+        balanceParams,
+      );
+      expect(
+        z
+          .object({
+            success: z.literal(true),
+            data: balance.GET.responseSchema,
+          })
+          .parse(await balanceResponse.json()).data,
+      ).toMatchObject({
+        reportCurrency: "EUR",
+        totalAssets: 75.2,
+        totalEquity: 75.2,
+        isBalanced: true,
+      });
+      const balanceUrl = new URL(
+        `/${E2E_LOCALE}/tools/${endpointToUrlSegment(balance.GET)}`,
+        fixtures.baseUrl,
+      );
+      balanceUrl.search = new URLSearchParams(balanceParams).toString();
+      await fixtures.page.goto(balanceUrl.href, {
+        waitUntil: "domcontentloaded",
+      });
+      await fixtures.page
+        .getByRole("button", { name: /Fixture bank/u })
+        .waitFor({ timeout: 15_000 });
     },
   );
 });

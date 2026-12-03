@@ -27,6 +27,8 @@ import {
   ledgerEntryStatuses,
   LineType,
 } from "@/chart-of-accounts/enum";
+import { scopedTranslation as ledgerTranslation } from "@/chart-of-accounts/i18n";
+import { resolveLedgerReportScope } from "@/chart-of-accounts/shared/report-currency";
 import { companies } from "@/companies/db";
 import { CompanyAuthRepository } from "@/companies/repository";
 import { excludePeriodClosing } from "@/finance/supplier-evidence/monthly";
@@ -120,14 +122,33 @@ async function loadEurAccounts(
   currency: string,
   start: Date,
   end: Date,
-): Promise<EurAccountRow[]> {
+): Promise<EurAccountRow[] | null> {
+  const conditions = [
+    eq(journalEntries.companyId, companyId),
+    eq(accountNodes.companyId, companyId),
+    inArray(journalEntries.status, ledgerEntryStatuses),
+    excludePeriodClosing(),
+    gte(journalEntries.date, start),
+    lt(journalEntries.date, end),
+    inArray(accountNodes.type, [AccountType.REVENUE, AccountType.EXPENSE]),
+  ];
+  const scope = await resolveLedgerReportScope(currency, conditions);
+  if (!scope || scope.reportCurrency !== currency) {
+    return null;
+  }
+  if (scope.filterCurrency) {
+    conditions.push(eq(journalEntryLines.currency, scope.filterCurrency));
+  }
+  const amount = scope.useFunctionalAmount
+    ? sql`coalesce(${journalEntryLines.functionalAmount}, ${journalEntryLines.amount})`
+    : journalEntryLines.amount;
   const rows = await db
     .select({
       code: accountNodes.code,
       name: accountNodes.name,
       type: accountNodes.type,
       netDebit:
-        sql<number>`sum(case when ${journalEntryLines.type} = ${LineType.DEBIT} then ${journalEntryLines.amount} else -${journalEntryLines.amount} end)`.mapWith(
+        sql<number>`sum(case when ${journalEntryLines.type} = ${LineType.DEBIT} then ${amount} else -${amount} end)`.mapWith(
           Number,
         ),
     })
@@ -137,18 +158,7 @@ async function loadEurAccounts(
       eq(journalEntryLines.journalEntryId, journalEntries.id),
     )
     .innerJoin(accountNodes, eq(journalEntryLines.accountId, accountNodes.id))
-    .where(
-      and(
-        eq(journalEntries.companyId, companyId),
-        eq(accountNodes.companyId, companyId),
-        inArray(journalEntries.status, ledgerEntryStatuses),
-        excludePeriodClosing(),
-        eq(journalEntryLines.currency, currency),
-        gte(journalEntries.date, start),
-        lt(journalEntries.date, end),
-        inArray(accountNodes.type, [AccountType.REVENUE, AccountType.EXPENSE]),
-      ),
-    )
+    .where(and(...conditions))
     .groupBy(accountNodes.code, accountNodes.name, accountNodes.type)
     .orderBy(accountNodes.code);
 
@@ -156,10 +166,7 @@ async function loadEurAccounts(
     code: row.code,
     name: row.name,
     kind: row.type === AccountType.REVENUE ? "revenue" : "expense",
-    amount:
-      row.type === AccountType.REVENUE
-        ? round2(-row.netDebit)
-        : round2(row.netDebit),
+    amount: row.type === AccountType.REVENUE ? -row.netDebit : row.netDebit,
   }));
 }
 
@@ -223,6 +230,14 @@ export class VatReturnRepository {
           start,
           end,
         );
+        if (!eurAccounts) {
+          return fail({
+            message: ledgerTranslation
+              .scopedT(locale)
+              .t("reports.mixedCurrency"),
+            errorType: ErrorResponseTypes.CONFLICT,
+          });
+        }
         const eur = buildSmallBusinessEurSummary(
           eurAccounts,
           data.period,

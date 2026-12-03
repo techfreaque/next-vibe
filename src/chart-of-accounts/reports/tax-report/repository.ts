@@ -29,7 +29,7 @@ import {
 } from "../../shared/journal-validation";
 import {
   findLedgerReportCompany,
-  resolveLedgerReportCurrency,
+  resolveLedgerReportScope,
 } from "../../shared/report-currency";
 import type {
   TaxReportRequestOutput,
@@ -86,18 +86,24 @@ export class TaxReportRepository {
       ];
 
       // Query VAT_PAYABLE and VAT_RECEIVABLE accounts
-      const reportCurrency = await resolveLedgerReportCurrency(
+      const scope = await resolveLedgerReportScope(
         company.currency,
         entryConditions,
         data.currency,
       );
-      if (!reportCurrency) {
+      if (!scope) {
         return fail({
           message: t("reports.mixedCurrency"),
           errorType: ErrorResponseTypes.CONFLICT,
         });
       }
-      entryConditions.push(eq(journalEntryLines.currency, reportCurrency));
+      const { reportCurrency, filterCurrency, useFunctionalAmount } = scope;
+      if (filterCurrency) {
+        entryConditions.push(eq(journalEntryLines.currency, filterCurrency));
+      }
+      const amount = useFunctionalAmount
+        ? sql`coalesce(${journalEntryLines.functionalAmount}, ${journalEntryLines.amount})`
+        : journalEntryLines.amount;
 
       const rows = await db
         .select({
@@ -107,8 +113,8 @@ export class TaxReportRepository {
           subtype: accountNodes.subtype,
           debitUnits: sql<string>`(
             SUM(CASE
-              WHEN ${journalEntryLines.type} = ${LineType.DEBIT} THEN ${journalEntryLines.amount}
-              WHEN ${journalEntryLines.type} = ${LineType.CREDIT} THEN -${journalEntryLines.amount}
+              WHEN ${journalEntryLines.type} = ${LineType.DEBIT} THEN ${amount}
+              WHEN ${journalEntryLines.type} = ${LineType.CREDIT} THEN -${amount}
               ELSE 0 END) * 10000
           )::bigint::text`,
         })

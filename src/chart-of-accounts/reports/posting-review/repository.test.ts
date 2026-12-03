@@ -34,6 +34,7 @@ type FixtureLine = {
   direction: string;
   amount: string;
   currency?: string;
+  functionalAmount?: string;
 };
 
 async function journal({
@@ -72,14 +73,25 @@ async function journal({
       reversedById,
     ],
   );
-  for (const { account, direction, amount, currency = "EUR" } of lines) {
-    await pg.query("INSERT INTO journal_entry_lines VALUES ($1,$2,$3,$4,$5)", [
-      id,
-      account,
-      direction,
-      amount,
-      currency,
-    ]);
+  for (const {
+    account,
+    direction,
+    amount,
+    currency = "EUR",
+    functionalAmount,
+  } of lines) {
+    await pg.query(
+      "INSERT INTO journal_entry_lines VALUES ($1,$2,$3,$4,$5,$6,$7)",
+      [
+        id,
+        account,
+        direction,
+        amount,
+        currency,
+        functionalAmount ?? null,
+        functionalAmount ? "EUR" : null,
+      ],
+    );
   }
   return id;
 }
@@ -179,7 +191,8 @@ beforeAll(async () => {
       status text, source_type text, source_id uuid, reversal_of_id uuid, reversed_by_id uuid
     );
     CREATE TABLE journal_entry_lines (
-      journal_entry_id uuid, account_id uuid, type text, amount numeric(14,4), currency text
+      journal_entry_id uuid, account_id uuid, type text, amount numeric(14,4), currency text,
+      functional_amount numeric(14,4), functional_currency text
     );
     CREATE TABLE payment_invoices (
       id uuid PRIMARY KEY, company_id uuid, invoice_number text, invoice_sequence_number int,
@@ -233,6 +246,26 @@ beforeAll(async () => {
   await journal({
     label: "BALANCED-IN-EACH-CURRENCY",
     lines: [...pair(), ...pair({ amount: "11", debitCurrency: "USD" })],
+  });
+  await journal({
+    label: "BALANCED-IN-FUNCTIONAL-CURRENCY",
+    lines: [
+      {
+        account: operating,
+        direction: LineType.DEBIT,
+        amount: "10",
+        currency: "USD",
+        functionalAmount: "9",
+      },
+      {
+        account: operating,
+        direction: LineType.CREDIT,
+        amount: "10",
+        currency: "USD",
+        functionalAmount: "8",
+      },
+      { account: operating, direction: LineType.CREDIT, amount: "1" },
+    ],
   });
   await journal({ label: "DRAFT", status: JournalEntryStatus.DRAFT });
   await journal({ label: "OTHER-COMPANY", tenant: outsideCompany });

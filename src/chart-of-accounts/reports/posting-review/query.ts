@@ -2,6 +2,7 @@ import "server-only";
 
 import { type SQL, sql } from "drizzle-orm";
 
+import { companies } from "@/companies/db";
 import { paymentBills, paymentInvoices } from "@/payment/db";
 import { BillStatus, InvoiceStatus } from "@/payment/enum";
 
@@ -47,8 +48,10 @@ export function buildPostingReviewQuery({
 }): SQL {
   return sql`
     with originals as (
-      select j.id, j.entry_number, j.date, j.source_id, j.source_type
+      select j.id, j.entry_number, j.date, j.source_id, j.source_type,
+        coalesce(c.currency, 'EUR') as functional_currency
       from ${journalEntries} as j
+      join ${companies} as c on c.id = j.company_id
       where j.company_id = ${companyId}
         and j.status = ${JournalEntryStatus.POSTED}
         and j.reversal_of_id is null
@@ -70,6 +73,20 @@ export function buildPostingReviewQuery({
           when l.type in (${LineType.CREDIT}, 'CREDIT') then -l.amount
           else 0
         end) as net,
+        sum(case
+          when l.type in (${LineType.DEBIT}, 'DEBIT') then
+            case when l.functional_currency = e.functional_currency and l.functional_amount is not null
+              then l.functional_amount
+              when l.currency = e.functional_currency then l.amount end
+          when l.type in (${LineType.CREDIT}, 'CREDIT') then
+            -case when l.functional_currency = e.functional_currency and l.functional_amount is not null
+              then l.functional_amount
+              when l.currency = e.functional_currency then l.amount end
+        end) as functional_net,
+        count(*) filter (
+          where (l.functional_amount is not null and l.functional_currency = e.functional_currency)
+            or (l.functional_amount is null and l.currency = e.functional_currency)
+        ) as valued_count,
         bool_or(
           a.id is null or l.amount <= 0 or
           l.type not in (${LineType.DEBIT}, ${LineType.CREDIT}, 'DEBIT', 'CREDIT') or
@@ -96,7 +113,11 @@ export function buildPostingReviewQuery({
       select
         e.id, e.entry_number, e.date, e.source_id, e.source_type,
         coalesce(sum(legs.line_count), 0) as line_count,
-        coalesce(bool_or(legs.invalid or legs.net <> 0), false) as invalid,
+        coalesce(bool_or(legs.invalid), false) or
+          case when sum(legs.valued_count) = sum(legs.line_count)
+            then coalesce(sum(legs.functional_net), 0) <> 0
+            else coalesce(bool_or(legs.net <> 0), false)
+          end as invalid,
         min(legs.currency) as first_currency,
         max(legs.currency) as last_currency,
         sum(legs.ar_count) as ar_count,
