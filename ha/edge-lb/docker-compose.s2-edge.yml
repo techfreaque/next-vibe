@@ -79,6 +79,7 @@ services:
       caddy_internal_10.handle_errors.import: "/data/ha-routing/unavailable.caddy"
       caddy_internal_10.handle_errors.log_append: "edge_error_status {err.status_code}"
       caddy_internal_10.0_import: "/data/ha-routing/websocket-access.caddy"
+      caddy_internal_10.1_import: "/data/ha-routing/api-request-access.caddy"
       caddy_internal_10.import: "/data/ha-routing/ingress.caddy unbottled-app:3000 72.61.156.49 s2"
       caddy_internal_14: "http://:19381"
       caddy_internal_14.import: "/data/ha-routing/origin.caddy unbottled-app:3000 unbottled-app:3000 unbottled-app:3099 unbottled-ha-warm"

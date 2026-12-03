@@ -1,0 +1,7 @@
+# Failed requests can lack response headers in the browser. Keep the same
+# UUID in the existing redacted access log, including pre-dispatch failures.
+@browser_api_trace {
+	path /api/*
+	header_regexp browser_api_trace X-Request-Id ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+}
+log_append @browser_api_trace api_request_id {re.browser_api_trace.0}

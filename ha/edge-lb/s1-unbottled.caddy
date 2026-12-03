@@ -96,6 +96,7 @@ unbottled.ai {
 		}
 	}
 	import /data/ha-routing/websocket-access.caddy
+	import /data/ha-routing/api-request-access.caddy
 	import /data/ha-routing/ingress.caddy next-vibe-app:3000 179.198.214.41 s1
 }
 

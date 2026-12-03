@@ -20,3 +20,10 @@ log unbottled_websocket {
 }
 log_name @browser_ws_trace unbottled_websocket
 log_append @browser_ws_trace ws_request_id {re.browser_ws_trace.0}
+log_append @browser_ws_trace ws_http_protocol {http.request.proto}
+# An extended CONNECT can open a WebSocket with HTTP 200.
+@ws_connect {
+	path /ws
+	method CONNECT
+}
+log_append @ws_connect ws_connect true

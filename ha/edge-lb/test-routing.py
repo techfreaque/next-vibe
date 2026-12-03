@@ -140,6 +140,7 @@ http://:{ingress} {{
     bind 127.0.0.1
     log
     import {work}/websocket-access.caddy
+    import {work}/api-request-access.caddy
     log_append upstream {{rp.upstream.host}}
     log_append edge_phase {{http.vars.edge_phase}}
     log_append edge_first_failure_status {{http.vars.edge_first_failure_status}}
@@ -418,6 +419,15 @@ http://:{peer_lane} {{
             response, _ = request("/payment", "POST", "never-dispatched")
             assert response.status == 503 and response.getheader("Retry-After") == "1"
             assert not warm.calls and not own.calls and not peer.calls
+            api_request_id = "00000000-0000-4000-8000-000000000004"
+            headers = {"X-Request-Id": api_request_id}
+            response, _ = request("/api/en-US/trace", "POST", headers=headers)
+            assert response.status == 503
+            response, _ = request("/trace", "POST", headers=headers)
+            assert response.status == 503
+            response, _ = request("/api/en-US/trace", "POST", headers={"X-Request-Id": "invalid-id"})
+            assert response.status == 503
+            assert not warm.calls and not own.calls and not peer.calls
             peer_drain = work / "s1"
             peer_drain.touch()
             relay = {"X-HA-Relay": "1", "Proxy-Authorization": "Bearer fixture"}
@@ -459,6 +469,13 @@ http://:{peer_lane} {{
             for event in websocket_access.values():
                 assert not {"request", "resp_headers", "user_id", "upstream"} & event.keys(), event
                 assert "fixture-only" not in json.dumps(event), event
+                assert event["ws_http_protocol"] == "HTTP/1.1", event
+                assert "ws_connect" not in event, event
+            api_access = [
+                (event["api_request_id"], event["status"], event["level"])
+                for event in access if "api_request_id" in event
+            ]
+            assert api_access == [(api_request_id, 503, "error")], api_access
             evidence = [
                 (event.get("status"), event.get("edge_phase"),
                  event.get("edge_first_failure_status"), event.get("edge_replayed"),
