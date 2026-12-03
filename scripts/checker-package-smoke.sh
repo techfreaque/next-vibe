@@ -7,11 +7,16 @@ cache_dir="$HOME/.cache/checker-smoke"
 mkdir -p "$cache_dir"
 smoke_dir=$(mktemp -d "$cache_dir/next-vibe-checker-smoke.XXXXXXXX")
 
-archive_smoke_dir() {
-  mkdir -p "$repo_dir/.tmp/todelete"
-  mv "$smoke_dir" "$repo_dir/.tmp/todelete/"
+cleanup_smoke_dir() {
+  if [[ -n "${smoke_dir:-}" && -d "$smoke_dir" ]]; then
+    find "$smoke_dir" -type d ! -perm -u+w -exec chmod u+w {} + 2>/dev/null || true
+    find "$smoke_dir" -delete 2>/dev/null || true
+  fi
+  rmdir "$cache_dir" 2>/dev/null || true
 }
-trap archive_smoke_dir EXIT
+trap cleanup_smoke_dir EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 unset NODE_PATH NODE_OPTIONS PROJECT_ROOT
 export PACKAGE_MANAGER=npm
