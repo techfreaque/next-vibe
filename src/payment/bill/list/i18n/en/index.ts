@@ -77,6 +77,7 @@ export const translations = {
     },
   },
   widget: {
+    incomingBills: "Invoices received by email",
     filters: "Filters",
     pageCount: "Total pages",
     back: "Back",

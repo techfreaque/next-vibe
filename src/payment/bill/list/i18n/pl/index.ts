@@ -85,6 +85,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    incomingBills: "Faktury z poczty",
     filters: "Filtry",
     pageCount: "Liczba stron",
     back: "Wróć",

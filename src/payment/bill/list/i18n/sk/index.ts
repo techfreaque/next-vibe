@@ -91,6 +91,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    incomingBills: "Faktúry z e-mailov",
     filters: "Filtre",
     pageCount: "Počet strán",
     back: "Späť",

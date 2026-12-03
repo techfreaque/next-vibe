@@ -79,6 +79,7 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    incomingBills: "ईमेल से आए बिल",
     filters: "फ़िल्टर",
     pageCount: "कुल पेज",
     back: "वापस",

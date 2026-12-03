@@ -1,5 +1,6 @@
 "use client";
 
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
 import { FilePlus } from "next-vibe/ui/components/icons/FilePlus";
@@ -19,6 +20,7 @@ import {
   useWidgetOnSubmit,
   useWidgetResponseOnly,
   useWidgetTranslation,
+  useWidgetUser,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
 import type { JSX } from "react";
@@ -52,6 +54,9 @@ export function BillListWidget(): JSX.Element {
   const t = useWidgetTranslation<typeof definition.GET>();
   const tDocument = useDocumentListCopy();
   const locale = useWidgetLocale();
+  const user = useWidgetUser();
+  const canOpenMailBills =
+    !user.isPublic && user.roles.includes(UserPermissionRole.ADMIN);
   const onPick = usePickerCallback<Row>();
   const responseOnly = useWidgetResponseOnly();
   const isInteractive = useWidgetIsInteractive() && !responseOnly;
@@ -106,6 +111,17 @@ export function BillListWidget(): JSX.Element {
         },
       });
     })();
+  };
+
+  const reviewIncoming = (): void => {
+    rememberFilters(data?.currentPage ?? 1);
+    openRelated(
+      () =>
+        import("@/messenger/system-mailbox/bills/definition").then(
+          (module) => module.default.GET,
+        ),
+      { data: { companyId: data?.selectedCompanyId ?? companyId } },
+    );
   };
 
   const openDocument = (row: Row): void => {
@@ -191,15 +207,27 @@ export function BillListWidget(): JSX.Element {
       }
       create={
         isInteractive && !onPick ? (
-          <Button
-            type="button"
-            size="sm"
-            onClick={createDocument}
-            className="gap-1.5 whitespace-normal"
-          >
-            <FilePlus className="h-4 w-4" />
-            {t("widget.newBill")}
-          </Button>
+          <Div className="flex flex-wrap gap-2">
+            {canOpenMailBills && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={reviewIncoming}
+              >
+                {t("widget.incomingBills")}
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              onClick={createDocument}
+              className="gap-1.5 whitespace-normal"
+            >
+              <FilePlus className="h-4 w-4" />
+              {t("widget.newBill")}
+            </Button>
+          </Div>
         ) : undefined
       }
       columns={[
