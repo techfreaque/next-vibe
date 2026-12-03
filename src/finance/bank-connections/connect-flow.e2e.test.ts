@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import { useE2E } from "next-vibe/tooling/testing/e2e/harness";
+import type { Locator } from "playwright";
 import { describe, expect } from "vitest";
 import { z } from "zod";
 
@@ -22,16 +23,16 @@ import {
   LineType,
 } from "@/chart-of-accounts/enum";
 import { prepareAtlasCompany } from "@/chart-of-accounts/tests/atlas-workflow-fixture";
+import { workspaceCompanyCookieName } from "@/companies/_shared/workspace-company";
 import { companyMembers } from "@/companies/db";
 import { CompanyMemberRole } from "@/companies/enum";
-import { workspaceCompanyCookieName } from "@/companies/_shared/workspace-company";
 import { paymentBills } from "@/payment/db";
 import { BillStatus } from "@/payment/enum";
 import { purchasingVendors } from "@/purchasing/db";
 
 import { bankStatementLines } from "../bank/db";
-import feeds from "./definition";
 import { bankFeedCheckpoints, bankFeedMappings } from "./db";
+import feeds from "./definition";
 import { createEnableBankingAdapter } from "./enable-banking/adapter";
 import { redirectBankConsent } from "./enable-banking/callback/repository";
 import connect from "./enable-banking/connect/definition";
@@ -40,8 +41,8 @@ import type { ConsentTransport } from "./enable-banking/consent/client";
 import { enableBankingAttempts } from "./enable-banking/consent/db";
 import { scopedTranslation } from "./enable-banking/consent/i18n";
 import { enableBankingCallbackPath } from "./enable-banking/consent/repository";
-import { BankPrivacyRepository } from "./privacy/repository";
 import { bankPrivacyReview } from "./privacy/db";
+import { BankPrivacyRepository } from "./privacy/repository";
 import { listBankFeeds, syncBankFeed } from "./repository";
 
 describe("Bank connection wizard", () => {
@@ -55,8 +56,7 @@ describe("Bank connection wizard", () => {
       async (f) => {
         const { page, baseUrl } = f;
         const locale = "en-US";
-        const origin = "http://localhost:3000";
-        expect(new URL(baseUrl).origin).toBe(origin);
+        const origin = new URL(baseUrl).origin;
         const { companyId, userId } = await prepareAtlasCompany(
           f,
           "unbottled.ai (test)",
@@ -152,6 +152,7 @@ describe("Bank connection wizard", () => {
 
         let callback = "",
           expiry = "",
+          authorizationStarts = 0,
           transactionReads = 0;
         const key = generateKeyPairSync("rsa", { modulusLength: 2048 })
           .privateKey.export({ type: "pkcs8", format: "pem" })
@@ -188,13 +189,23 @@ describe("Bank connection wizard", () => {
                 expect(data.redirect_url).toBe(
                   origin + enableBankingCallbackPath,
                 );
+                authorizationStarts++;
+                if (authorizationStarts === 1) {
+                  return Response.json(
+                    {
+                      error: "REDIRECT_URI_NOT_ALLOWED",
+                      message: "Synthetic upstream detail",
+                    },
+                    { status: 422 },
+                  );
+                }
                 const target = new URL(data.redirect_url);
                 target.searchParams.set("state", data.state);
                 target.searchParams.set("code", "authorized-fixture");
                 callback = target.href;
                 expiry = data.access.valid_until;
                 return Response.json({
-                  url: "https://auth.enablebanking.com/ais/test-consent",
+                  url: "https://tilisy.enablebanking.com/ais/test-consent",
                 });
               }
               case "/sessions":
@@ -249,16 +260,14 @@ describe("Bank connection wizard", () => {
         ]);
         await page.emulateMedia({ colorScheme: "dark" });
         await page.setViewportSize({ width, height });
-        await page.addInitScript(() =>
-          localStorage.setItem("theme_v2", "dark"),
-        );
-        await page.route("https://auth.enablebanking.com/**", (route) =>
+        await page.addInitScript(() => {
+          // oxlint-disable-next-line restricted/no-browser-globals -- Playwright runs this before the app loads
+          localStorage.setItem("theme_v2", "dark");
+        });
+        await page.route("https://tilisy.enablebanking.com/**", (route) =>
           route.fulfill({
             contentType: "text/html",
-            body:
-              '<!doctype html><html lang="en" style="color-scheme:dark;font:18px system-ui"><title>Test bank consent</title><main style="max-width:32rem;margin:12vh auto;padding:1.5rem"><p>Enable Banking test fixture</p><h1>Revolut Personal</h1><p>Allow read-only access to the EUR account?</p><a href="' +
-              callback.replaceAll("&", "&amp;") +
-              '">Approve read access</a></main></html>',
+            body: `<!doctype html><html lang="en" style="color-scheme:dark;font:18px system-ui"><title>Test bank consent</title><main style="max-width:32rem;margin:12vh auto;padding:1.5rem"><p>Enable Banking test fixture</p><h1>Revolut Personal</h1><p>Allow read-only access to the EUR account?</p><a href="${callback.replaceAll("&", "&amp;")}">Approve read access</a></main></html>`,
           }),
         );
         await page.route(
@@ -369,7 +378,9 @@ describe("Bank connection wizard", () => {
           },
         );
         const shot = async (name: string): Promise<void> => {
-          if (process.env["ERP_BANK_CONNECT_SHOTS"] !== "1") return;
+          if (process.env["ERP_BANK_CONNECT_SHOTS"] !== "1") {
+            return;
+          }
           const dir = "scratchpad/codex/bank-connect/after";
           await mkdir(dir, { recursive: true });
           if (name === "16-statement") {
@@ -388,7 +399,7 @@ describe("Bank connection wizard", () => {
             path: `${dir}/${name}-${device}.png`,
           });
         };
-        const button = (name: string) =>
+        const button = (name: string): Locator =>
           page
             .getByRole("button", { name, exact: true })
             .filter({ visible: true })
@@ -460,11 +471,18 @@ describe("Bank connection wizard", () => {
         await page.getByRole("option", { name: "1210 · Bank Revolut" }).click();
         await shot("06-ledger");
         await button("Start bank authorization").click();
+        await page
+          .getByText(t("redirectNotRegistered"), { exact: true })
+          .waitFor();
+        await button("Start bank authorization").click();
         const bankLink = page.getByRole("link", {
           name: "Continue to your bank",
           exact: true,
         });
         await bankLink.waitFor();
+        expect(await bankLink.getAttribute("href")).toBe(
+          "https://tilisy.enablebanking.com/ais/test-consent",
+        );
         await shot("07-authorize");
         await bankLink.click();
         const approve = page.getByRole("link", { name: "Approve read access" });
@@ -547,7 +565,7 @@ describe("Bank connection wizard", () => {
           .from(bankFeedMappings)
           .where(eq(bankFeedMappings.companyId, companyId));
         expect(mapping).toBeDefined();
-        if (mapping)
+        if (mapping) {
           expect(
             await db
               .select({
@@ -557,6 +575,7 @@ describe("Bank connection wizard", () => {
               .from(bankPrivacyReview)
               .where(eq(bankPrivacyReview.mappingId, mapping.id)),
           ).toEqual([{ state: "business", evidence: null }]);
+        }
         await page
           .getByRole("heading", { name: "Bank transactions", exact: true })
           .last()

@@ -14,6 +14,7 @@ import {
 } from "next-vibe/unified-ui/_shared/utils-i18n";
 import { z } from "zod";
 
+import { enableBankingAuthorizationUrl } from "../authorization-url";
 import { scopedTranslation } from "../consent/i18n";
 
 const render = lazyWidget(() =>
@@ -91,10 +92,7 @@ const { POST } = createEndpoint({
       url: responseField(scopedTranslation, {
         type: WidgetType.TEXT,
         label: "authorize",
-        schema: z.url({
-          protocol: /^https$/u,
-          hostname: /^auth\.enablebanking\.com$/u,
-        }),
+        schema: enableBankingAuthorizationUrl,
       }),
     },
   }),

@@ -18,7 +18,19 @@ export const translations: typeof enTranslations = {
   starting: "Bankfreigabe wird gestartet…",
   authorize: "Weiter zur Bank",
   unavailable:
-    "Die Bankfreigabe konnte nicht gestartet werden. Prüfen Sie die Bankauswahl und versuchen Sie es erneut.",
+    "Die Bankfreigabe konnte nicht gestartet werden. Versuchen Sie es gleich noch einmal.",
+  bankUnavailable:
+    "Für das gewählte Land oder den gewählten Bankzugang steht diese Bank nicht zur Verfügung. Gehen Sie zurück und prüfen Sie Ihre Auswahl.",
+  invalidAuthorizationResponse:
+    "Enable Banking hat keinen gültigen Freigabelink geliefert. Versuchen Sie es erneut oder wenden Sie sich an Ihre Administration.",
+  redirectNotRegistered:
+    "Die Rücksprungadresse ist bei Enable Banking nicht registriert. Lassen Sie sie im Control Panel hinterlegen.",
+  applicationAccessDenied:
+    "Enable Banking hat der Anwendung den Zugriff verweigert. Lassen Sie den Aktivierungsstatus und die Berechtigungen im Control Panel prüfen.",
+  noLinkedAccounts:
+    "Enable Banking benötigt ein verknüpftes Konto. Verknüpfen Sie Ihr Bankkonto im Control Panel mit der Anwendung und versuchen Sie es erneut.",
+  authorizationRequestRejected:
+    "Enable Banking hat die Freigabeanfrage abgelehnt. Lassen Sie die Anfragedetails im Control Panel prüfen.",
   forbidden: "Sie haben keinen Zugriff auf dieses Unternehmen und Bankkonto.",
   invalidAccount:
     "Die Bankfreigabe ist nicht verfügbar oder bereits abgelaufen.",

@@ -33,6 +33,7 @@ import {
   consentLimit,
   type ConsentTransport,
   exchangeConsent,
+  type ProviderFailure,
   type PsuType,
 } from "./client";
 import {
@@ -152,7 +153,7 @@ export async function startEnableBankingConsent(
   }: ConsentDependencies,
 ): Promise<
   | { status: "started"; url: string; ledgerAccountName: string }
-  | { status: "forbidden" | "unavailable" }
+  | { status: "forbidden" | ProviderFailure["status"] }
 > {
   const { actorId, companyId, ledgerAccountId, bank, origin, psu } = input;
   if (!(await canManageConsent(actorId, companyId, logger, locale))) {
@@ -169,33 +170,41 @@ export async function startEnableBankingConsent(
   let stage = "lookup-consent-limit";
   try {
     const cap = await consentLimit(request, bank, psu);
-    if (!cap) {
-      logger.warn("[EnableBanking] Consent limit unavailable", {
+    if (cap.status !== "ready") {
+      logger.warn("[EnableBanking] Consent directory request failed", {
+        stage,
         bankCountry: bank.country,
         accountType: psu,
+        ...cap,
       });
-      return { status: "unavailable" };
+      return { status: cap.status };
     }
     const current = now();
     const requestedUntil = new Date(
       Math.floor(current.getTime() / 1000) * 1000 +
-        Math.min(maxConsentDays * secondsPerDay, cap) * 1000,
+        Math.min(maxConsentDays * secondsPerDay, cap.seconds) * 1000,
     );
     const { state, digest } = createConsentState(secret);
+    const callbackUrl = origin + enableBankingCallbackPath;
     stage = "authorize-consent";
-    const url = await authorizeConsent(request, {
+    const authorization = await authorizeConsent(request, {
       bank,
       psu,
       state,
-      callbackUrl: origin + enableBankingCallbackPath,
+      callbackUrl,
       requestedUntil,
     });
-    if (!url) {
-      logger.warn("[EnableBanking] Authorization URL unavailable", {
+    if (authorization.status !== "ready") {
+      logger.warn("[EnableBanking] Authorization request failed", {
+        stage,
+        bankName: bank.name,
         bankCountry: bank.country,
         accountType: psu,
+        callbackUrl,
+        requestedUntil: requestedUntil.toISOString(),
+        ...authorization,
       });
-      return { status: "unavailable" };
+      return { status: authorization.status };
     }
 
     stage = "store-attempt";
@@ -214,7 +223,7 @@ export async function startEnableBankingConsent(
     });
     return {
       status: "started",
-      url,
+      url: authorization.url,
       ledgerAccountName: `${account.code} · ${account.name}`,
     };
   } catch (error) {

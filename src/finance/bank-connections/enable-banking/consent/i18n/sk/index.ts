@@ -18,7 +18,19 @@ export const translations: typeof enTranslations = {
   starting: "Spúšťa sa autorizácia…",
   authorize: "Pokračovať do banky",
   unavailable:
-    "Autorizáciu banky sa nepodarilo spustiť. Skontrolujte výber banky a skúste znova.",
+    "Autorizáciu banky sa nepodarilo spustiť. Skúste to znova o chvíľu.",
+  bankUnavailable:
+    "Táto banka nie je dostupná pre zvolenú krajinu alebo typ prihlásenia. Vráťte sa a skontrolujte svoj výber.",
+  invalidAuthorizationResponse:
+    "Enable Banking neposkytol platný odkaz na autorizáciu. Skúste to znova alebo kontaktujte správcu.",
+  redirectNotRegistered:
+    "Adresa na presmerovanie nie je zaregistrovaná v Enable Banking. Požiadajte správcu, aby ju pridal v ovládacom paneli.",
+  applicationAccessDenied:
+    "Enable Banking zamietol aplikácii prístup. Požiadajte správcu, aby v ovládacom paneli skontroloval aktiváciu a oprávnenia aplikácie.",
+  noLinkedAccounts:
+    "Enable Banking vyžaduje prepojený účet. Prepojte svoj bankový účet s aplikáciou v ovládacom paneli a skúste to znova.",
+  authorizationRequestRejected:
+    "Enable Banking zamietol žiadosť o autorizáciu. Požiadajte správcu, aby si v ovládacom paneli pozrel podrobnosti žiadosti.",
   forbidden: "K tejto spoločnosti a bankovému účtu nemáte prístup.",
   invalidAccount: "Súhlas banky nie je dostupný alebo už vypršal.",
   expiryTitle: "Platnosť súhlasu banky čoskoro vyprší",

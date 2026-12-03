@@ -18,7 +18,19 @@ export const translations: typeof enTranslations = {
   starting: "Iniciando la autorización…",
   authorize: "Continuar al banco",
   unavailable:
-    "No se pudo iniciar la autorización. Comprueba el banco seleccionado y vuelve a intentarlo.",
+    "No se pudo iniciar la autorización bancaria. Vuelve a intentarlo en unos instantes.",
+  bankUnavailable:
+    "El banco no está disponible para el país o el tipo de acceso que elegiste. Vuelve atrás y revisa tu selección.",
+  invalidAuthorizationResponse:
+    "Enable Banking no devolvió un enlace de autorización válido. Vuelve a intentarlo o contacta con tu administrador.",
+  redirectNotRegistered:
+    "La URL de retorno no está registrada en Enable Banking. Pídele a tu administrador que la añada en el panel de control.",
+  applicationAccessDenied:
+    "Enable Banking denegó el acceso a la aplicación. Pídele a tu administrador que compruebe su activación y sus permisos en el panel de control.",
+  noLinkedAccounts:
+    "Enable Banking requiere una cuenta vinculada. Vincula tu cuenta bancaria a la aplicación en el panel de control y vuelve a intentarlo.",
+  authorizationRequestRejected:
+    "Enable Banking rechazó la solicitud de autorización. Pídele a tu administrador que revise los detalles de la solicitud en el panel de control.",
   forbidden: "No tienes acceso a esta empresa y cuenta bancaria.",
   invalidAccount:
     "El consentimiento bancario no está disponible o ha caducado.",

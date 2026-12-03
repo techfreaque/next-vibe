@@ -18,7 +18,19 @@ export const translations: typeof enTranslations = {
   starting: "Uruchamianie autoryzacji…",
   authorize: "Przejdź do banku",
   unavailable:
-    "Nie udało się rozpocząć autoryzacji. Sprawdź wybór banku i spróbuj ponownie.",
+    "Nie udało się rozpocząć autoryzacji banku. Spróbuj ponownie za chwilę.",
+  bankUnavailable:
+    "Ten bank jest niedostępny w wybranym kraju lub dla wybranego typu logowania. Wróć i sprawdź swój wybór.",
+  invalidAuthorizationResponse:
+    "Enable Banking nie zwrócił prawidłowego linku do autoryzacji. Spróbuj ponownie lub skontaktuj się z administratorem.",
+  redirectNotRegistered:
+    "Adres powrotu nie jest zarejestrowany w Enable Banking. Poproś administratora o dodanie go w panelu sterowania.",
+  applicationAccessDenied:
+    "Enable Banking odmówił aplikacji dostępu. Poproś administratora o sprawdzenie jej aktywacji i uprawnień w panelu sterowania.",
+  noLinkedAccounts:
+    "Enable Banking wymaga powiązanego konta. Połącz swoje konto bankowe z aplikacją w panelu sterowania i spróbuj ponownie.",
+  authorizationRequestRejected:
+    "Enable Banking odrzucił żądanie autoryzacji. Poproś administratora o sprawdzenie szczegółów żądania w panelu sterowania.",
   forbidden: "Nie masz dostępu do tej firmy i tego konta bankowego.",
   invalidAccount: "Zgoda bankowa jest niedostępna lub wygasła.",
   expiryTitle: "Zgoda bankowa wkrótce wygaśnie",

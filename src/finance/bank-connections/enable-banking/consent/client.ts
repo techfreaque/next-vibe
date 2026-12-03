@@ -2,6 +2,8 @@ import "server-only";
 
 import { z } from "zod";
 
+import { enableBankingAuthorizationUrl } from "../authorization-url";
+
 const providers = z.object({
   aspsps: z
     .array(
@@ -19,7 +21,23 @@ const bank = z.object({
   country: z.string().regex(/^[A-Z]{2}$/u),
 });
 const startResponse = z.object({
-  url: z.url({ protocol: /^https$/u, hostname: /^auth\.enablebanking\.com$/u }),
+  url: enableBankingAuthorizationUrl,
+});
+const providerError = z.object({
+  error: z.enum([
+    "ACCESS_DENIED",
+    "ASPSP_ERROR",
+    "ASPSP_RATE_LIMIT_EXCEEDED",
+    "ASPSP_TIMEOUT",
+    "AUTHORIZATION_NOT_PROVIDED",
+    "INVALID_HOST",
+    "NO_ACCOUNTS_ADDED",
+    "REDIRECT_URI_NOT_ALLOWED",
+    "UNAUTHORIZED_ACCESS",
+    "UNAUTHORIZED_IP",
+    "WRONG_ASPSP_PROVIDED",
+    "WRONG_REQUEST_PARAMETERS",
+  ]),
 });
 export const accountIdentifiers = z.object({
   uid: z.uuid(),
@@ -54,34 +72,109 @@ export type ConsentBank = z.infer<typeof bank>;
 export type BankSession = z.infer<typeof sessionResponse>;
 export type PsuType = "personal" | "business";
 
+export interface ProviderFailure {
+  status:
+    | "bankUnavailable"
+    | "directoryUnavailable"
+    | "unavailable"
+    | "invalidAuthorizationResponse"
+    | "redirectNotRegistered"
+    | "applicationAccessDenied"
+    | "noLinkedAccounts"
+    | "authorizationRequestRejected";
+  upstreamStatus: number;
+  upstreamError?: z.infer<typeof providerError>["error"];
+}
+
+async function providerFailure(
+  response: Response,
+  fallback: "directoryUnavailable" | "unavailable",
+): Promise<ProviderFailure> {
+  // Provider messages and details can contain account data or authorization URLs.
+  const parsed = providerError.safeParse(
+    await response.json().catch(() => null),
+  );
+  const upstreamError = parsed.data?.error;
+  let status: ProviderFailure["status"] = fallback;
+  switch (upstreamError) {
+    case "WRONG_ASPSP_PROVIDED":
+      status = "bankUnavailable";
+      break;
+    case "REDIRECT_URI_NOT_ALLOWED":
+      status = "redirectNotRegistered";
+      break;
+    case "NO_ACCOUNTS_ADDED":
+      status = "noLinkedAccounts";
+      break;
+    case "ACCESS_DENIED":
+    case "AUTHORIZATION_NOT_PROVIDED":
+    case "UNAUTHORIZED_ACCESS":
+    case "UNAUTHORIZED_IP":
+      status = "applicationAccessDenied";
+      break;
+    case "WRONG_REQUEST_PARAMETERS":
+      status = "authorizationRequestRejected";
+      break;
+  }
+  return {
+    status,
+    upstreamStatus: response.status,
+    ...(upstreamError ? { upstreamError } : {}),
+  };
+}
+
+type DirectoryBanks = z.infer<typeof providers>["aspsps"];
+
 export async function listDirectoryBanks(
   request: ConsentTransport,
   country: string,
   psu: PsuType,
-): Promise<z.infer<typeof providers>["aspsps"] | undefined> {
+): Promise<DirectoryBanks | undefined> {
+  const result = await readDirectory(request, country, psu);
+  return result.status === "ready" ? result.banks : undefined;
+}
+
+async function readDirectory(
+  request: ConsentTransport,
+  country: string,
+  psu: PsuType,
+): Promise<
+  | { status: "ready"; banks: DirectoryBanks; upstreamStatus: number }
+  | ProviderFailure
+> {
   const query = new URLSearchParams({ country, psu_type: psu });
   const response = await request(`/aspsps?${query}`, { method: "GET" });
   if (!response.ok) {
-    return undefined;
+    return providerFailure(response, "directoryUnavailable");
   }
-  const parsed = providers.safeParse(await response.json());
-  return parsed.success
-    ? parsed.data.aspsps.filter(
-        (row) =>
-          row.country === country &&
-          (!row.psu_types || row.psu_types.includes(psu)),
-      )
-    : undefined;
+  const parsed = providers.safeParse(await response.json().catch(() => null));
+  if (!parsed.success) {
+    return { status: "directoryUnavailable", upstreamStatus: response.status };
+  }
+  return {
+    status: "ready",
+    upstreamStatus: response.status,
+    banks: parsed.data.aspsps.filter(
+      (row) =>
+        row.country === country &&
+        (!row.psu_types || row.psu_types.includes(psu)),
+    ),
+  };
 }
 
 export async function consentLimit(
   request: ConsentTransport,
   selected: ConsentBank,
   psu: PsuType,
-): Promise<number | undefined> {
-  const banks = await listDirectoryBanks(request, selected.country, psu);
-  return banks?.find((row) => row.name === selected.name)
-    ?.maximum_consent_validity;
+): Promise<{ status: "ready"; seconds: number } | ProviderFailure> {
+  const directory = await readDirectory(request, selected.country, psu);
+  if (directory.status !== "ready") {
+    return directory;
+  }
+  const match = directory.banks.find((row) => row.name === selected.name);
+  return match
+    ? { status: "ready", seconds: match.maximum_consent_validity }
+    : { status: "bankUnavailable", upstreamStatus: directory.upstreamStatus };
 }
 
 function jsonPost(
@@ -103,7 +196,7 @@ export async function authorizeConsent(
     callbackUrl: string;
     requestedUntil: Date;
   },
-): Promise<string | undefined> {
+): Promise<{ status: "ready"; url: string } | ProviderFailure> {
   const response = await request(
     "/auth",
     jsonPost({
@@ -115,21 +208,17 @@ export async function authorizeConsent(
     }),
   );
   if (!response.ok) {
-    return undefined;
+    return providerFailure(response, "unavailable");
   }
-  const parsed = startResponse.safeParse(await response.json());
-  if (!parsed.success) {
-    return undefined;
-  }
-  const url = new URL(parsed.data.url);
-  if (
-    url.origin !== "https://auth.enablebanking.com" ||
-    url.username ||
-    url.password
-  ) {
-    return undefined;
-  }
-  return url.href;
+  const parsed = startResponse.safeParse(
+    await response.json().catch(() => null),
+  );
+  return parsed.success
+    ? { status: "ready", url: parsed.data.url }
+    : {
+        status: "invalidAuthorizationResponse",
+        upstreamStatus: response.status,
+      };
 }
 
 export async function exchangeConsent(

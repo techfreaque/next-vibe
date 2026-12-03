@@ -15,8 +15,19 @@ export const translations = {
     "Review the selected bank and ledger account before continuing.",
   starting: "Starting authorization…",
   authorize: "Continue to your bank",
-  unavailable:
-    "Bank authorization could not start. Check the selected bank and try again.",
+  unavailable: "Bank authorization could not start. Try again in a moment.",
+  bankUnavailable:
+    "This bank is unavailable for the selected country or login type. Go back and check your selection.",
+  invalidAuthorizationResponse:
+    "Enable Banking did not return a usable authorization link. Try again or contact your administrator.",
+  redirectNotRegistered:
+    "The callback URL is not registered in Enable Banking. Ask your administrator to add it in the Control Panel.",
+  applicationAccessDenied:
+    "Enable Banking denied the app access. Ask your administrator to check its activation and permissions in the Control Panel.",
+  noLinkedAccounts:
+    "Enable Banking requires a linked account. Link your bank account to the app in the Control Panel and try again.",
+  authorizationRequestRejected:
+    "Enable Banking rejected the authorization request. Ask your administrator to check the request details in the Control Panel.",
   forbidden: "You do not have access to this company and bank account.",
   invalidAccount: "This bank consent is unavailable or has expired.",
   expiryTitle: "Bank consent expires soon",
