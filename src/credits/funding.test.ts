@@ -369,6 +369,18 @@ describe("deduction walk stamps the funding bucket", () => {
       expect(row.metadata).toMatchObject({
         apiProvider: attribution.apiProvider,
       });
+      if (
+        row.fundingType === CreditFundingType.FREE_ALLOWANCE ||
+        row.fundingType === CreditFundingType.FREE_BONUS
+      ) {
+        expect(row.metadata).toMatchObject({
+          publicCapPoolKey: `user:${userId}`,
+          publicCapUserId: userId,
+        });
+      } else {
+        expect(row.metadata).not.toHaveProperty("publicCapPoolKey");
+        expect(row.metadata).not.toHaveProperty("publicCapUserId");
+      }
       const costShare =
         "upstreamCostUsd" in row.metadata
           ? row.metadata.upstreamCostUsd

@@ -225,6 +225,9 @@ export interface UsageMetadata
    * pool wallet holds them, so walletId alone does not say who used them.
    */
   actorLeadId?: string;
+  /** Pool and account ids at the time this free debit counted toward the public cap. */
+  publicCapPoolKey?: string;
+  publicCapUserId?: string;
   /** Shared allowance keys and the simulated or enforced covered portion of this debit. */
   clusterPrefix?: string | null;
   clusterFingerprint?: string | null;

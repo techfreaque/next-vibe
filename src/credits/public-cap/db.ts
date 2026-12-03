@@ -39,7 +39,7 @@ const numericNumber = customType<{
  *
  * ARCHITECTURE: Single row, always upserted on app start via seed.
  * - spendToday: incremented on every free-tier credit deduction
- * - capAmount: admin-configurable limit; default from PUBLIC_FREE_TIER_DAILY_CAP env var
+ * - capAmount: admin-configurable limit; a new row starts at 500 credits
  * - lastResetAt: timestamp of last midnight reset (done lazily or by cron)
  *
  * "Free-tier user" = pool where ALL wallets have balance === 0 (no paid credits).

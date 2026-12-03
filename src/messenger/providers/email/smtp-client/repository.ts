@@ -67,6 +67,7 @@ export interface SmtpAttachment {
 export interface SmtpSendParams {
   to: string;
   toName?: string;
+  ccEmail?: string;
   subject: string;
   html: string;
   text?: string;
@@ -892,6 +893,7 @@ export class SmtpRepository {
     return {
       from: `${resolvedSenderName} <${account.fromEmail}>`,
       to: params.toName ? `${params.toName} <${params.to}>` : params.to,
+      cc: params.ccEmail,
       replyTo: params.replyTo,
       subject: params.subject,
       html: preparedLogo.html,

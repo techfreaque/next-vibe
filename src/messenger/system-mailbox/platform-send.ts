@@ -1,9 +1,8 @@
 /**
  * Platform mailer send for prod-originated ops mails (alerts, reports).
  *
- * Rule: production sends ONLY from hi@unbottled.ai through the platform SYSTEM
- * messenger account. The THEA_MAIL_* mailbox is the founder-side ops identity
- * (local scripts, inbox reading); it is never an SMTP sender on production.
+ * Automated platform mail uses hi@unbottled.ai through the SYSTEM account.
+ * The admin mailbox endpoints handle correspondence from THEA_MAIL_ADDRESS.
  */
 
 import "server-only";
@@ -16,7 +15,7 @@ import type { EndpointLogger } from "next-vibe/logger/types";
 import { CampaignType } from "../accounts/enum";
 import { EmailSendingRepository } from "../providers/email/smtp-client/email-sending/repository";
 
-/** The only address production mail is sent from. */
+/** Sender for platform-generated alerts and reports. */
 export const PLATFORM_SENDER = "hi@unbottled.ai";
 
 /** True on any production-mode process (Thea and Hermes prod). */
@@ -26,6 +25,7 @@ export function isProductionMailer(): boolean {
 
 export interface PlatformMailInput {
   to: string;
+  ccEmail?: string;
   subject: string;
   text: string;
 }
@@ -50,6 +50,7 @@ export async function sendViaPlatformMailer(
       text: input.text,
       toEmail: input.to,
       toName: "",
+      ccEmail: input.ccEmail,
       locale,
       campaignType: CampaignType.SYSTEM,
       skipRateLimitCheck: true,

@@ -32,6 +32,15 @@ beforeAll(async () => {
     CREATE TABLE public_cap_events (id uuid primary key default gen_random_uuid(), kind text,
       lead_id text, ip_hash text, model text, cost numeric, spend_today numeric, cap_amount numeric,
       hits int default 1, created_at timestamp default now());
+    -- Stream setup reads the default skill's overrides before it reaches intake.
+    CREATE TABLE custom_skills (
+      slug text, compact_trigger integer, denied_tools jsonb, active_tools jsonb,
+      visible_tools jsonb, memory_limit integer, voice_model_selection text,
+      stt_model_selection text, image_vision_model_selection text,
+      video_vision_model_selection text, audio_vision_model_selection text,
+      image_gen_model_selection text, music_gen_model_selection text,
+      video_gen_model_id text, variants jsonb
+    );
   `);
 });
 afterAll(async () => {
@@ -111,6 +120,7 @@ it("releases only the grant issued for refused setup, even across retries and sh
         userId: undefined,
         ipAddress: undefined,
         request: undefined,
+        onCreditRefusal: () => undefined,
         extraInstructions: undefined,
         excludeMemories: undefined,
         headless: undefined,

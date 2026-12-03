@@ -3571,6 +3571,9 @@ export class CreditRepository {
       // and can wrongly block free users. (withTransaction does not retry, so a
       // single-pass accumulator is safe.)
       let freeCreditsDeducted = 0;
+      const publicCapPoolKey =
+        pool.relatedFreePool?.anchor ??
+        `${pool.userWallet ? "user" : "lead"}:${pool.poolId}`;
       const limitedModel = restrictedModel(modelId);
       const paidOnly =
         limitedModel && protectionEnv.FREE_MODEL_MODE === "enforce";
@@ -3806,6 +3809,8 @@ export class CreditRepository {
                   }),
                   freeCreditsUsed: part.amount,
                   packCreditsUsed: 0,
+                  publicCapPoolKey,
+                  publicCapUserId: identifier.userId,
                   ...(currentLeadId ? { actorLeadId: currentLeadId } : {}),
                 },
               });

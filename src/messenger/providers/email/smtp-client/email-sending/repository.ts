@@ -50,6 +50,7 @@ interface SendEmailParams {
   subject: string;
   toEmail: string;
   toName: string;
+  ccEmail?: string;
   locale: CountryLanguage;
   senderName?: string;
   campaignType?: typeof CampaignTypeValue;
@@ -108,7 +109,11 @@ export class EmailSendingRepository {
   ): Promise<ResponseType<SendEmailResult>> {
     const { t } = scopedTranslation.scopedT(locale);
     try {
-      if (!recipientSchema.safeParse(params.toEmail).success) {
+      if (
+        !recipientSchema.safeParse(params.toEmail).success ||
+        (params.ccEmail !== undefined &&
+          !recipientSchema.safeParse(params.ccEmail).success)
+      ) {
         logger.error("[SMTP] Invalid recipient address", {
           campaignType: params.campaignType ?? CampaignType.SYSTEM,
           locale: params.locale,
@@ -154,6 +159,7 @@ export class EmailSendingRepository {
         {
           to: params.toEmail,
           toName: params.toName,
+          ccEmail: params.ccEmail,
           subject: params.subject,
           html: rawHtml,
           text: params.text,

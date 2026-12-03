@@ -77,3 +77,67 @@ it("validates the recipient before transport and records one structured permanen
     transport.close();
   }
 });
+
+it("validates the CC address and submits one email with both recipients", async () => {
+  const logger = createEndpointLogger(false, "en-US");
+  const transport = createTransport({ host: "smtp.fixture.test" });
+  const sendMail = spyOn(transport, "sendMail").mockImplementationOnce(
+    async () => ({
+      messageId: "fixture-message-id",
+      accepted: ["ops@example.test", "bot@example.test"],
+      rejected: [],
+      pending: [],
+      response: "250 OK",
+      envelope: {
+        from: "sender@example.test",
+        to: ["ops@example.test", "bot@example.test"],
+      },
+      envelopeTime: 0,
+      messageTime: 0,
+      messageSize: 0,
+    }),
+  );
+  const data = {
+    toEmail: "ops@example.test",
+    toName: "",
+    subject: "Quota alert fixture",
+    locale: "en-US",
+    jsx: createElement("p", null, "Test email"),
+    accountOverride: {
+      name: "test",
+      fromName: null,
+      fromEmail: "sender@example.test",
+      transport,
+    },
+  } satisfies Parameters<typeof EmailSendingRepository.sendEmail>[0];
+
+  try {
+    expect(
+      await EmailSendingRepository.sendEmail(
+        { ...data, ccEmail: "not-an-address" },
+        logger,
+        "en-US",
+      ),
+    ).toMatchObject({
+      success: false,
+      errorType: ErrorResponseTypes.VALIDATION_ERROR,
+    });
+    expect(sendMail).toHaveBeenCalledTimes(0);
+
+    expect(
+      await EmailSendingRepository.sendEmail(
+        { ...data, ccEmail: "bot@example.test" },
+        logger,
+        "en-US",
+      ),
+    ).toMatchObject({ success: true });
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    expect(sendMail.mock.calls[0]?.[0]).toMatchObject({
+      to: "ops@example.test",
+      cc: "bot@example.test",
+    });
+  } finally {
+    sendMail.mockRestore();
+    transport.close();
+  }
+});
