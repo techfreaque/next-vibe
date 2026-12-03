@@ -17,7 +17,11 @@
 
 import "server-only";
 
-import { OpenAICompatibleChatLanguageModel } from "@ai-sdk/openai-compatible";
+import {
+  OpenAICompatibleChatLanguageModel,
+  type OpenAICompatibleErrorData,
+  type ProviderErrorStructure,
+} from "@ai-sdk/openai-compatible";
 import { safeParseJSON } from "@ai-sdk/provider-utils";
 import type { EndpointLogger } from "next-vibe/logger/types";
 import { z } from "zod";
@@ -36,6 +40,45 @@ import {
 } from "./shared/upstream-error";
 
 const NANO_GPT_BASE_URL = "https://api.nano-gpt.com/api/v1";
+
+const nanoGptErrorStructure = {
+  errorSchema: z.object({
+    error: z.object({
+      message: z.string(),
+      type: z.string().nullish(),
+      param: z.json().nullish(),
+      code: z.union([z.string(), z.number()]).nullish(),
+    }),
+  }),
+  errorToMessage: ({ error }): string => error.message,
+  isRetryable: (response, error): boolean => {
+    if (response.status !== 429) {
+      return (
+        response.status === 408 ||
+        response.status === 409 ||
+        response.status >= 500
+      );
+    }
+
+    // At 60 seconds the SDK switches from Retry-After to its own short backoff.
+    // Return the original 429 to the caller for longer NanoGPT quota windows.
+    // Retry-After alone does not establish a quota shared by fresh requests.
+    if (error?.error.type === "upstream_html_error") {
+      return true;
+    }
+    const retryAfterMs = Number.parseFloat(
+      response.headers.get("retry-after-ms") ?? "",
+    );
+    const retryAfter = response.headers.get("retry-after") ?? "";
+    const seconds = Number.parseFloat(retryAfter);
+    const delayMs = Number.isFinite(retryAfterMs)
+      ? retryAfterMs
+      : Number.isFinite(seconds)
+        ? seconds * 1000
+        : Date.parse(retryAfter) - Date.now();
+    return !Number.isFinite(delayMs) || delayMs < 60_000;
+  },
+} satisfies ProviderErrorStructure<OpenAICompatibleErrorData>;
 
 const nanoGptModelUnavailableSchema = z.object({
   error: z.object({
@@ -185,7 +228,7 @@ async function describeRequestShape(
 }
 
 /**
- * Create a NanoGPT provider compatible with AI SDK V2
+ * Create a NanoGPT provider compatible with the AI SDK.
  */
 export function createNanoGPT(
   logger: EndpointLogger,
@@ -304,11 +347,12 @@ export function createNanoGPT(
           Authorization: `Bearer ${agentEnv.NANO_GPT_API_KEY}`,
         }),
         includeUsage: true,
+        errorStructure: nanoGptErrorStructure,
         // Real per-call cost (x_nanogpt_pricing / usage.cost) -> provider
         // metadata, so the call bills real cost x markup.
         metadataExtractor: nanoGptCostExtractor,
         url: ({ path }) => `${NANO_GPT_BASE_URL}${path}`,
-        fetch: customFetch as typeof fetch,
+        fetch: Object.assign(customFetch, { preconnect: fetchImpl.preconnect }),
       }),
   };
 }
