@@ -7,6 +7,11 @@ export const translations: typeof enTranslations = {
     periodFrom: "Dal",
     periodTo: "Al",
     run: "Mostra il rendiconto",
+    back: "Indietro",
+    openFullPl: "Conto economico completo",
+    loading: "Caricamento del risultato mensile…",
+    selectCompany:
+      "Scegli un’azienda per consultare il risultato mensile.",
     unallocatedRevenue:
       "Ricavi contabilizzati senza attribuzione ai modelli: {{amount}}",
     estimatedCosts: "Costi stimati dei modelli: {{amount}}",
@@ -115,6 +120,9 @@ export const translations: typeof enTranslations = {
     recent: "Giustificativi recenti",
     noBindings: "Nessun prestatore è associato alla società.",
     noEvidence: "Non è stato registrato alcun giustificativo fornitore.",
+    loading: "Caricamento dei giustificativi fornitori…",
+    selectCompany:
+      "Scegli un’azienda per consultare i giustificativi fornitori.",
     run: "Mostra i giustificativi fornitori",
     previewEvidence: "Visualizza anteprima del giustificativo",
     invalid:

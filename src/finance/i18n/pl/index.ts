@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
     periodFrom: "Od",
     periodTo: "Do",
     run: "Pokaż raport",
+    back: "Wstecz",
+    openFullPl: "Pełny wynik finansowy",
+    loading: "Wczytywanie miesięcznego wyniku finansowego…",
+    selectCompany: "Wybierz firmę, aby zobaczyć miesięczny wynik finansowy.",
     unallocatedRevenue:
       "Zaksięgowane przychody bez przypisania do modeli: {{amount}}",
     estimatedCosts: "Szacowane koszty modeli: {{amount}}",
@@ -110,6 +114,8 @@ export const translations: typeof enTranslations = {
     recent: "Ostatnie dokumenty",
     noBindings: "Nie przypisano usługodawców do tej firmy.",
     noEvidence: "Nie zarejestrowano dokumentów dostawców.",
+    loading: "Wczytywanie dokumentów dostawców…",
+    selectCompany: "Wybierz firmę, aby zobaczyć dokumenty dostawców.",
     run: "Pokaż dokumenty dostawców",
     previewEvidence: "Sprawdź dokument",
     invalid:

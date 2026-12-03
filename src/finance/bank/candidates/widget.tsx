@@ -4,6 +4,7 @@ import { Button } from "next-vibe/ui/components/button";
 import { DetailField, DetailGrid } from "next-vibe/ui/components/detail-grid";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { ListItem } from "next-vibe/ui/components/list-item";
 import { RecordTable } from "next-vibe/ui/components/record-table";
 import { ResultBanner } from "next-vibe/ui/components/result-banner";
@@ -15,6 +16,8 @@ import {
   formatMoney,
 } from "next-vibe/unified-ui/_shared/format-money";
 import {
+  useWidgetEndpointMutations,
+  useWidgetForm,
   useWidgetIsInteractive,
   useWidgetLocale,
   useWidgetNavigation,
@@ -22,26 +25,30 @@ import {
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
-import { EntityPickerFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/entity-picker-field/widget";
-import { TextFieldWidget } from "next-vibe/unified-ui/widgets/form-fields/text-field/widget";
 import { FormAlertWidget } from "next-vibe/unified-ui/widgets/interactive/form-alert/widget";
-import { SubmitButtonWidget } from "next-vibe/unified-ui/widgets/interactive/submit-button/widget";
 import type { JSX } from "react";
 
 import { BankPageHeader } from "../page-header";
 import type definition from "./definition";
 
-export function BankCandidatesWidget({
-  field,
-}: {
-  field: (typeof definition.GET)["fields"];
-}): JSX.Element {
+export function BankCandidatesWidget(): JSX.Element {
   const data = useWidgetValue<typeof definition.GET>();
   const t = useWidgetTranslation<typeof definition.GET>();
   const locale = useWidgetLocale();
   const { push } = useWidgetNavigation();
   const responseOnly = useWidgetResponseOnly();
   const interactive = useWidgetIsInteractive() && !responseOnly;
+  const form = useWidgetForm<typeof definition.GET>();
+  const companyId = form.watch("companyId");
+  const lineId = form.watch("lineId");
+  const read = useWidgetEndpointMutations()?.read;
+  const loadingLine = Boolean(lineId && (read?.isLoading || read?.isFetching));
+
+  const openBankLines = (): void => {
+    void import("../list/definition").then(({ default: routes }) =>
+      push(routes.GET, { data: { companyId } }),
+    );
+  };
 
   if (!data) {
     return (
@@ -50,15 +57,21 @@ export function BankCandidatesWidget({
           title={t("candidates.title")}
           subtitle={t("candidates.description")}
         />
-        <EntityPickerFieldWidget
-          fieldName="companyId"
-          field={field.children.companyId}
-        />
-        <TextFieldWidget fieldName="lineId" field={field.children.lineId} />
+        {loadingLine && <LoadingBlock message={t("ui.review")} />}
+        {interactive && !loadingLine && (
+          <EmptyBlock
+            size="compact"
+            className="rounded-lg border border-dashed"
+            title={t("ui.pickLineTitle")}
+            message={t("ui.pickLineHint")}
+            action={{
+              label: t("ui.listAction"),
+              onClick: openBankLines,
+              variant: "outline",
+            }}
+          />
+        )}
         <FormAlertWidget field={{}} />
-        <SubmitButtonWidget<typeof definition.GET>
-          field={{ text: "ui.review" }}
-        />
       </WidgetShell>
     );
   }
@@ -168,10 +181,13 @@ export function BankCandidatesWidget({
       />
       <SectionGroup title={t("fields.line")}>
         <DetailGrid columns={3}>
-          <DetailField
-            label={t("fields.transactionId")}
-            value={statementLine.transactionId}
-          />
+          {statementLine.description &&
+            statementLine.description !== statementLine.counterparty && (
+              <DetailField
+                label={t("fields.description")}
+                value={statementLine.description}
+              />
+            )}
           <DetailField
             label={t("fields.bookedDate")}
             value={formatDocDate(statementLine.bookedDate, locale)}
@@ -294,8 +310,31 @@ export function BankCandidatesWidget({
         </>
       ) : rows.length === 0 && (data.documentCandidates?.length ?? 0) === 0 ? (
         <EmptyBlock
+          size="compact"
+          className="rounded-lg border border-dashed"
           title={t("ui.noCandidates")}
           message={t("ui.noCandidatesHint")}
+          action={
+            interactive && data.canMatch
+              ? {
+                  label: t("split.openAction"),
+                  onClick: openSplit,
+                  variant: "outline",
+                }
+              : undefined
+          }
+          secondaryAction={
+            interactive &&
+            data.canMatch &&
+            !statementLine.supplierBillId &&
+            Number(statementLine.amount) < 0
+              ? {
+                  label: t("adjustment.draft"),
+                  onClick: () => followup("draft"),
+                  variant: "outline",
+                }
+              : undefined
+          }
         />
       ) : (
         <>

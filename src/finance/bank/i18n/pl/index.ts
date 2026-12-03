@@ -137,6 +137,15 @@ export const translations: typeof enTranslations = {
     unsupported:
       "Użyj CSV, CAMT.053 XML lub tekstu MT940. Wcześniej przekształć PDF, arkusze i inne formaty.",
     chooseScope: "Wybierz firmę i aktywne konto bankowe.",
+    chooseScopeHint:
+      "Wybierz firmę i konto bankowe powyżej albo połącz bank, aby zaimportować wyciągi.",
+    allMatchedTitle: "Wszystkie pozycje wyciągu są uzgodnione",
+    allMatchedHint:
+      "Każda zaimportowana pozycja na tym koncie została rozliczona. Przełącz widok na Wszystkie, aby przejrzeć dopasowania.",
+    showAllLines: "Pokaż wszystkie pozycje",
+    pickLineTitle: "Wybierz pozycję bankową do dopasowania",
+    pickLineHint:
+      "Otwórz transakcje bankowe i wybierz pozycję z wyciągu do uzgodnienia.",
     empty: "Brak niedopasowanych pozycji",
     emptyHint: "Zaimportuj wyciąg, aby rozpocząć uzgadnianie.",
     review: "Sprawdź dopasowania",

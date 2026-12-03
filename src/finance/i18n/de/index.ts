@@ -6,6 +6,11 @@ export const translations: typeof enTranslations = {
     periodFrom: "Von",
     periodTo: "Bis",
     run: "Bericht anzeigen",
+    back: "Zurück",
+    openFullPl: "Vollständige GuV",
+    loading: "Monatliche GuV wird geladen…",
+    selectCompany:
+      "Wählen Sie ein Unternehmen für die monatliche GuV-Übersicht.",
     unallocatedRevenue: "Gebuchte Erlöse ohne Modellzuordnung: {{amount}}",
     estimatedCosts: "Geschätzte Modellkosten: {{amount}}",
     usageValue: "Bezahlte Nutzung zu bestätigten Kaufpreisen: {{amount}}",
@@ -112,6 +117,8 @@ export const translations: typeof enTranslations = {
     recent: "Letzte Belege",
     noBindings: "Diesem Unternehmen ist kein Anbieter zugeordnet.",
     noEvidence: "Es wurden noch keine Lieferantenbelege erfasst.",
+    loading: "Lieferantenbelege werden geladen…",
+    selectCompany: "Wählen Sie ein Unternehmen für Lieferantenbelege.",
     run: "Lieferantenbelege anzeigen",
     previewEvidence: "Beleg prüfen",
     invalid:

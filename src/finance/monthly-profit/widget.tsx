@@ -1,7 +1,11 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { MetricCard } from "next-vibe/ui/components/metric-card";
 import { MetricGrid } from "next-vibe/ui/components/metric-grid";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
@@ -19,6 +23,7 @@ import {
   useWidgetLocale,
   useWidgetNavigation,
   useWidgetOnSubmit,
+  useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetValue,
@@ -52,11 +57,32 @@ export function MonthlyProfitWidget({
   const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof definition.GET>();
   const responseOnly = useWidgetResponseOnly();
+  const response = useWidgetResponse();
   const interactive = useWidgetIsInteractive() && !responseOnly;
+  const navigation = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.GET>();
   const onSubmit = useWidgetOnSubmit();
   const toolCompanyId = useToolCompanyId();
+  const companyId = form.watch("companyId") ?? toolCompanyId;
   const report = data?.report;
+
+  const openProfitLoss = (): void => {
+    void import("@/chart-of-accounts/reports/profit-loss/definition").then(
+      ({ default: routes }) =>
+        navigation.push(routes.GET, {
+          data: companyId ? { companyId } : undefined,
+        }),
+    );
+  };
+
+  const openJournal = (): void => {
+    void import("@/chart-of-accounts/journal/list/definition").then(
+      ({ default: routes }) =>
+        navigation.push(routes.GET, {
+          data: companyId ? { companyId } : undefined,
+        }),
+    );
+  };
 
   const monthResult = evidenceMonth.safeParse(form.watch("month"));
   const month = monthResult.success ? monthResult.data : undefined;
@@ -84,6 +110,31 @@ export function MonthlyProfitWidget({
         title={t("profit.title")}
         subtitle={t("profit.description")}
         size="page"
+        backButton={
+          interactive && navigation.canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => navigation.pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("profit.back")}
+            </Button>
+          ) : undefined
+        }
+        actions={
+          interactive ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={openProfitLoss}
+            >
+              {t("profit.openFullPl")}
+            </Button>
+          ) : undefined
+        }
       />
       {interactive && (
         <Div className="flex flex-wrap items-end gap-3">
@@ -119,6 +170,17 @@ export function MonthlyProfitWidget({
         </Div>
       )}
       <FormAlertWidget field={{}} />
+      {!report && response?.success !== false && interactive && (
+        companyId ? (
+          <LoadingBlock message={t("profit.loading")} />
+        ) : (
+          <EmptyBlock
+            size="compact"
+            className="rounded-lg border border-dashed"
+            title={t("profit.selectCompany")}
+          />
+        )
+      )}
       {report && (
         <>
           <Div className="flex flex-wrap justify-between gap-2">
@@ -126,14 +188,29 @@ export function MonthlyProfitWidget({
             <P className="text-sm text-muted-foreground">
               {report.periodFrom && report.periodTo
                 ? `${formatDocDate(report.periodFrom, locale)} – ${formatDocDate(report.periodTo, locale)}`
-                : new Intl.DateTimeFormat(locale.replace(/-GLOBAL$/u, ""), {
+                : new Intl.DateTimeFormat(toIntlLocale(locale), {
                     month: "long",
                     year: "numeric",
                     timeZone: "UTC",
                   }).format(new Date(`${report.month}-01T00:00:00.000Z`))}
             </P>
           </Div>
-          {report.currencies.length === 0 && <P>{t("profit.empty")}</P>}
+          {report.currencies.length === 0 && (
+            <EmptyBlock
+              size="compact"
+              className="rounded-lg border border-dashed"
+              title={t("profit.empty")}
+              action={
+                interactive
+                  ? {
+                      label: t("suppliers.openJournal"),
+                      onClick: openJournal,
+                      variant: "outline",
+                    }
+                  : undefined
+              }
+            />
+          )}
           {report.currencies.map((row) => (
             <SectionGroup key={row.currency} title={row.currency}>
               <MetricGrid columns={3}>

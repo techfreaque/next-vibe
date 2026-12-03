@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
     periodFrom: "Od",
     periodTo: "Do",
     run: "Zobraziť výkaz",
+    back: "Späť",
+    openFullPl: "Celý výkaz ziskov a strát",
+    loading: "Načítava sa mesačný výsledok…",
+    selectCompany: "Vyberte firmu pre zobrazenie mesačného výsledku.",
     unallocatedRevenue:
       "Zaúčtované výnosy bez priradenia k modelom: {{amount}}",
     estimatedCosts: "Odhadované náklady na modely: {{amount}}",
@@ -114,6 +118,8 @@ export const translations: typeof enTranslations = {
     recent: "Posledné doklady",
     noBindings: "Tejto spoločnosti nie je priradený žiadny poskytovateľ.",
     noEvidence: "Zatiaľ ste nezaevidovali žiadny dodávateľský doklad.",
+    loading: "Načítavajú sa doklady od dodávateľov…",
+    selectCompany: "Vyberte firmu pre zobrazenie dokladov od dodávateľov.",
     run: "Zobraziť doklady od dodávateľov",
     previewEvidence: "Zobraziť náhľad dokladu",
     invalid:

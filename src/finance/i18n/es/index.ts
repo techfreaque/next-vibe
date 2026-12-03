@@ -7,6 +7,10 @@ export const translations: typeof enTranslations = {
     periodFrom: "Desde",
     periodTo: "Hasta",
     run: "Mostrar el informe",
+    back: "Volver",
+    openFullPl: "Cuenta de resultados completa",
+    loading: "Cargando resultados mensuales…",
+    selectCompany: "Elige una empresa para ver los resultados mensuales.",
     unallocatedRevenue:
       "Ingresos contabilizados sin asignación a modelos: {{amount}}",
     estimatedCosts: "Costes estimados de modelos: {{amount}}",
@@ -114,6 +118,9 @@ export const translations: typeof enTranslations = {
     recent: "Justificantes recientes",
     noBindings: "Esta empresa no tiene prestadores asignados.",
     noEvidence: "No hay justificantes de proveedores registrados.",
+    loading: "Cargando justificantes de proveedores…",
+    selectCompany:
+      "Elige una empresa para ver los justificantes de proveedores.",
     run: "Mostrar justificantes de proveedores",
     previewEvidence: "Previsualizar el justificante",
     invalid:

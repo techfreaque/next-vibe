@@ -138,6 +138,15 @@ export const translations = {
     unsupported:
       "Use CSV, CAMT.053 XML or MT940 text. Convert PDF, spreadsheets and other formats first.",
     chooseScope: "Choose a company and an active bank account.",
+    chooseScopeHint:
+      "Select a company and bank account above, or connect a bank to import statements.",
+    allMatchedTitle: "All statement lines are matched",
+    allMatchedHint:
+      "Every imported line on this bank account is reconciled. Switch to All to review matched lines.",
+    showAllLines: "Show all lines",
+    pickLineTitle: "Choose a bank line to match",
+    pickLineHint:
+      "Open Bank transactions and choose an unmatched statement line.",
     empty: "No unmatched lines",
     emptyHint: "Import a statement to start matching.",
     review: "Review matches",

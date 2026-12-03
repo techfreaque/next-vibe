@@ -140,6 +140,15 @@ export const translations: typeof enTranslations = {
     unsupported:
       "Použite CSV, CAMT.053 XML alebo text MT940. Súbory PDF, tabuľky a iné formáty najprv skonvertujte.",
     chooseScope: "Vyberte firmu a aktívny bankový účet.",
+    chooseScopeHint:
+      "Vyberte firmu a bankový účet vyššie alebo pripojte banku na import výpisov.",
+    allMatchedTitle: "Všetky položky výpisu sú spárované",
+    allMatchedHint:
+      "Každá importovaná položka na tomto účte je odsúhlasená. Prepnite na Všetky pre zobrazenie spárovaných položiek.",
+    showAllLines: "Zobraziť všetky položky",
+    pickLineTitle: "Vyberte bankovú položku na spárovanie",
+    pickLineHint:
+      "Otvorte bankové pohyby a vyberte položku výpisu na spárovanie.",
     empty: "Žiadne nespárované položky",
     emptyHint: "Importujte bankový výpis a začnite párovať.",
     review: "Skontrolovať párovanie",

@@ -294,6 +294,7 @@ export function BankListWidget(): JSX.Element {
           <MetricCard
             label={t("reconciliation.unmatchedLines")}
             value={recon.unmatchedLines}
+            variant={recon.unmatchedLines > 0 ? "warning" : "success"}
           />
           <MetricCard
             label={t("reconciliation.matchedLines")}
@@ -314,6 +315,7 @@ export function BankListWidget(): JSX.Element {
           <MetricCard
             label={t("reconciliation.difference")}
             value={formatMoney(recon.difference, recon.currency, locale)}
+            variant={Number(recon.difference) === 0 ? "success" : "warning"}
           />
         </Div>
       )}
@@ -359,6 +361,17 @@ export function BankListWidget(): JSX.Element {
                       acct.currency,
                       locale,
                     )}
+                    selected={acct.accountId === accountId}
+                    onClick={
+                      interactive
+                        ? () => {
+                            form.setValue("accountId", acct.accountId, {
+                              shouldDirty: true,
+                            });
+                            submitPage(1);
+                          }
+                        : undefined
+                    }
                   />
                 ))}
               </Div>
@@ -412,11 +425,63 @@ export function BankListWidget(): JSX.Element {
               </Div>
             }
           />
+        ) : activeStatus === "open" && recon && recon.totalLines > 0 ? (
+          <EmptyBlock
+            size="compact"
+            className="rounded-lg border bg-card"
+            title={t("ui.allMatchedTitle")}
+            message={t("ui.allMatchedHint")}
+            action={
+              interactive
+                ? {
+                    label: t("ui.showAllLines"),
+                    onClick: () => submitStatus("all"),
+                    variant: "outline",
+                  }
+                : undefined
+            }
+          />
         ) : (
-          <EmptyBlock title={t("ui.empty")} message={t("ui.emptyHint")} />
+          <EmptyBlock
+            size="compact"
+            className="rounded-lg border bg-card"
+            title={t("ui.empty")}
+            message={t("ui.emptyHint")}
+            action={
+              interactive
+                ? {
+                    label: t("ui.importAction"),
+                    onClick: openImport,
+                  }
+                : undefined
+            }
+            secondaryAction={
+              interactive
+                ? {
+                    label: t("ui.connectionsAction"),
+                    onClick: openConnections,
+                    variant: "outline",
+                  }
+                : undefined
+            }
+          />
         )
       ) : (
-        <EmptyBlock title={t("ui.chooseScope")} />
+        <EmptyBlock
+          size="compact"
+          className="rounded-lg border border-dashed"
+          title={t("ui.chooseScope")}
+          message={t("ui.chooseScopeHint")}
+          action={
+            interactive
+              ? {
+                  label: t("ui.connectionsAction"),
+                  onClick: openConnections,
+                  variant: "outline",
+                }
+              : undefined
+          }
+        />
       )}
       {data && data.pageCount > 1 && (
         <Div className="flex flex-wrap items-center justify-end gap-2">

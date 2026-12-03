@@ -6,6 +6,11 @@ export const translations: typeof enTranslations = {
     periodFrom: "Du",
     periodTo: "Au",
     run: "Afficher le rapport",
+    back: "Retour",
+    openFullPl: "Compte de résultat complet",
+    loading: "Chargement du résultat mensuel…",
+    selectCompany:
+      "Choisissez une entreprise pour consulter le résultat mensuel.",
     unallocatedRevenue:
       "Produits comptabilisés sans affectation par modèle : {{amount}}",
     estimatedCosts: "Coûts estimés des modèles : {{amount}}",
@@ -112,6 +117,9 @@ export const translations: typeof enTranslations = {
     recent: "Justificatifs récents",
     noBindings: "Aucun prestataire n’est associé à cette société.",
     noEvidence: "Aucun justificatif fournisseur enregistré.",
+    loading: "Chargement des justificatifs fournisseurs…",
+    selectCompany:
+      "Choisissez une entreprise pour consulter les justificatifs fournisseurs.",
     run: "Afficher les justificatifs fournisseurs",
     previewEvidence: "Prévisualiser le justificatif",
     invalid:

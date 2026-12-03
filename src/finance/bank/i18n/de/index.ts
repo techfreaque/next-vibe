@@ -141,6 +141,15 @@ export const translations: typeof enTranslations = {
     unsupported:
       "Verwenden Sie CSV, CAMT.053-XML oder MT940-Text. Wandeln Sie PDF, Tabellen und andere Formate vorher um.",
     chooseScope: "Wählen Sie ein Unternehmen und ein aktives Bankkonto.",
+    chooseScopeHint:
+      "Wählen Sie oben ein Unternehmen und ein Bankkonto oder verbinden Sie eine Bank für Kontoauszüge.",
+    allMatchedTitle: "Alle Auszugszeilen sind zugeordnet",
+    allMatchedHint:
+      "Jede importierte Zeile dieses Bankkontos ist abgestimmt. Wechseln Sie auf Alle, um zugeordnete Buchungen zu prüfen.",
+    showAllLines: "Alle Zeilen anzeigen",
+    pickLineTitle: "Bankzeile zur Zuordnung wählen",
+    pickLineHint:
+      "Öffnen Sie die Bankumsätze und wählen Sie einen offenen Umsatz aus.",
     empty: "Keine offenen Bankzeilen",
     emptyHint: "Importieren Sie zum Abgleich einen Kontoauszug.",
     review: "Passende Buchungen prüfen",

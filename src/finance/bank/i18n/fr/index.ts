@@ -141,6 +141,15 @@ export const translations: typeof enTranslations = {
     unsupported:
       "Utilisez CSV, CAMT.053 XML ou le texte MT940. Convertissez les PDF, tableurs et autres formats au préalable.",
     chooseScope: "Sélectionnez une entreprise et un compte bancaire actif.",
+    chooseScopeHint:
+      "Choisissez une entreprise et un compte bancaire ci-dessus, ou connectez une banque pour importer des relevés.",
+    allMatchedTitle: "Toutes les lignes du relevé sont rapprochées",
+    allMatchedHint:
+      "Chaque ligne importée sur ce compte bancaire est lettrée. Affichez toutes les lignes pour consulter les rapprochements.",
+    showAllLines: "Afficher toutes les lignes",
+    pickLineTitle: "Choisir une ligne bancaire à rapprocher",
+    pickLineHint:
+      "Ouvrez les opérations bancaires et choisissez une ligne à rapprocher.",
     empty: "Aucune ligne à rapprocher",
     emptyHint: "Importez un relevé pour commencer le rapprochement.",
     review: "Examiner les correspondances",

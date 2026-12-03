@@ -1,10 +1,14 @@
 "use client";
 
+import { toIntlLocale } from "next-vibe/core/i18n/core/language-utils";
 import type { WidgetData } from "next-vibe/core/utils/json";
 import { Badge } from "next-vibe/ui/components/badge";
 import { Button } from "next-vibe/ui/components/button";
 import { Details } from "next-vibe/ui/components/details";
 import { Div } from "next-vibe/ui/components/div";
+import { EmptyBlock } from "next-vibe/ui/components/empty-block";
+import { ChevronLeft } from "next-vibe/ui/components/icons/ChevronLeft";
+import { LoadingBlock } from "next-vibe/ui/components/loading-block";
 import { SectionGroup } from "next-vibe/ui/components/section-group";
 import { Summary } from "next-vibe/ui/components/summary";
 import { P } from "next-vibe/ui/components/typography";
@@ -21,6 +25,7 @@ import {
   useWidgetLogger,
   useWidgetNavigation,
   useWidgetOnSubmit,
+  useWidgetResponse,
   useWidgetResponseOnly,
   useWidgetTranslation,
   useWidgetUser,
@@ -68,10 +73,20 @@ export function SupplierEvidenceListWidget({
   const onSubmit = useWidgetOnSubmit();
   const toolCompanyId = useToolCompanyId();
   const companyId = form.watch("companyId") ?? toolCompanyId;
-  const { push } = useWidgetNavigation();
+  const { push, pop, canGoBack } = useWidgetNavigation();
+  const response = useWidgetResponse();
   const isInteractive = useWidgetIsInteractive();
   const responseOnly = useWidgetResponseOnly();
   const interactive = isInteractive && !responseOnly;
+
+  const openRecord = (): void => {
+    if (!companyId) {
+      return;
+    }
+    void import("./definition").then(({ default: routes }) => {
+      return push(routes.POST, { data: { companyId } });
+    });
+  };
 
   return (
     <WidgetShell layout="page">
@@ -79,17 +94,23 @@ export function SupplierEvidenceListWidget({
         title={t("suppliers.title")}
         subtitle={data?.companyName ?? t("suppliers.description")}
         size="page"
+        backButton={
+          interactive && canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("profit.back")}
+            </Button>
+          ) : undefined
+        }
         actions={
           interactive &&
           companyId && (
-            <Button
-              type="button"
-              onClick={() => {
-                void import("./definition").then(({ default: routes }) => {
-                  return push(routes.POST, { data: { companyId } });
-                });
-              }}
-            >
+            <Button type="button" onClick={openRecord}>
               {t("suppliers.record")}
             </Button>
           )
@@ -121,6 +142,17 @@ export function SupplierEvidenceListWidget({
         </Div>
       )}
       <FormAlertWidget field={{}} />
+      {!data && response?.success !== false && interactive && (
+        companyId ? (
+          <LoadingBlock message={t("suppliers.loading")} />
+        ) : (
+          <EmptyBlock
+            size="compact"
+            className="rounded-lg border border-dashed"
+            title={t("suppliers.selectCompany")}
+          />
+        )
+      )}
       {data && (
         <>
           <SectionGroup title={t("suppliers.balances")}>
@@ -247,7 +279,7 @@ export function SupplierEvidenceListWidget({
           )}
           <SectionGroup title={t("suppliers.monthly")}>
             <P className="text-sm text-muted-foreground">
-              {new Intl.DateTimeFormat(locale, {
+              {new Intl.DateTimeFormat(toIntlLocale(locale), {
                 month: "long",
                 year: "numeric",
                 timeZone: "UTC",
@@ -296,7 +328,22 @@ export function SupplierEvidenceListWidget({
             </SectionGroup>
           )}
           <SectionGroup title={t("suppliers.recent")}>
-            {data.records.length === 0 && <P>{t("suppliers.noEvidence")}</P>}
+            {data.records.length === 0 && (
+              <EmptyBlock
+                size="compact"
+                className="rounded-lg border border-dashed"
+                title={t("suppliers.noEvidence")}
+                action={
+                  interactive && companyId
+                    ? {
+                        label: t("suppliers.record"),
+                        onClick: openRecord,
+                        variant: "outline",
+                      }
+                    : undefined
+                }
+              />
+            )}
             {data.records.map((row) => (
               <Div
                 key={row.id}
@@ -409,7 +456,7 @@ export function SupplierEvidenceRecordWidget({
 }): JSX.Element {
   const t = useWidgetTranslation<typeof definition.POST>();
   const locale = useWidgetLocale();
-  const { push, current } = useWidgetNavigation();
+  const { push, pop, canGoBack, current } = useWidgetNavigation();
   const form = useWidgetForm<typeof definition.POST>();
   const data = useWidgetValue<typeof definition.POST>();
   const isInteractive = useWidgetIsInteractive();
@@ -526,6 +573,19 @@ export function SupplierEvidenceRecordWidget({
         title={t("suppliers.record")}
         subtitle={t("suppliers.recordDescription")}
         size="page"
+        backButton={
+          interactive && canGoBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => pop()}
+            >
+              <ChevronLeft className="h-4 w-4" />
+              {t("profit.back")}
+            </Button>
+          ) : undefined
+        }
       />
       {interactive && (
         <Div className="flex flex-col gap-4 rounded-lg border bg-card p-4">

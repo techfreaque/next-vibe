@@ -141,6 +141,15 @@ export const translations: typeof enTranslations = {
     unsupported:
       "Usa CSV, CAMT.053 XML o texto MT940. Convierte primero los PDF, hojas de cálculo y otros formatos.",
     chooseScope: "Selecciona una empresa y una cuenta bancaria activa.",
+    chooseScopeHint:
+      "Elige una empresa y una cuenta bancaria arriba, o conecta un banco para importar extractos.",
+    allMatchedTitle: "Todos los movimientos del extracto están conciliados",
+    allMatchedHint:
+      "Cada movimiento importado en esta cuenta ya está conciliado. Cambia a Todos para revisar los movimientos conciliados.",
+    showAllLines: "Ver todos los movimientos",
+    pickLineTitle: "Elige un movimiento bancario para conciliar",
+    pickLineHint:
+      "Abre los movimientos bancarios y elige una línea pendiente de conciliar.",
     empty: "No hay movimientos por conciliar",
     emptyHint: "Importa un extracto para empezar.",
     review: "Revisar coincidencias",

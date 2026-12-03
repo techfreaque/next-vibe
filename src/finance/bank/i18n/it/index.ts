@@ -141,6 +141,15 @@ export const translations: typeof enTranslations = {
     unsupported:
       "Usa CSV, CAMT.053 XML o testo MT940. Converti prima PDF, fogli di calcolo e altri formati.",
     chooseScope: "Scegli un’azienda e un conto bancario attivo.",
+    chooseScopeHint:
+      "Seleziona azienda e conto bancario qui sopra, oppure collega una banca per importare gli estratti conto.",
+    allMatchedTitle: "Tutti i movimenti dell’estratto conto sono riconciliati",
+    allMatchedHint:
+      "Ogni movimento importato su questo conto è già abbinato. Passa a Tutti per rivedere le riconciliazioni.",
+    showAllLines: "Mostra tutti i movimenti",
+    pickLineTitle: "Scegli un movimento bancario da abbinare",
+    pickLineHint:
+      "Apri i movimenti bancari e scegli una riga da riconciliare.",
     empty: "Nessuna riga da riconciliare",
     emptyHint: "Importa un estratto conto per iniziare.",
     review: "Controlla le corrispondenze",
