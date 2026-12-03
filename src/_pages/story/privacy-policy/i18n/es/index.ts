@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "En esta página",
   printButton: "Imprimir",
   title: "Política de privacidad",
-  lastUpdated: "Última actualización: 2 de diciembre de 2026",
+  lastUpdated: "Última actualización: 3 de diciembre de 2026",
   bindingVersionNotice:
     "Esta traducción se facilita a título informativo. La versión en alemán es la jurídicamente vinculante.",
   introduction:
@@ -273,7 +273,7 @@ export const translations: typeof enTranslations = {
         guestMedia:
           "Contenido multimedia creado sin cuenta: se elimina 4 meses después de su creación si nunca creas una cuenta.",
         leads:
-          "Registros de visitantes sin cuenta (identificador del navegador, idioma y datos facilitados si usaste el formulario de contacto): todavía no hay un plazo de supresión automática. Escríbenos por correo electrónico si quieres que los borremos.",
+          "Registros de visitantes sin cuenta (identificador del navegador, datos de medición de visitas, idioma y datos facilitados si usaste el formulario de contacto): todavía no hay un plazo de supresión automática. Escríbenos por correo electrónico si quieres que los borremos.",
         logs: "Registros de errores, que pueden contener el ID de tu cuenta: 180 días. Si eliminas tu cuenta, tu ID en ellos se sustituye por un seudónimo aleatorio.",
         billing:
           "Facturas y registros de pago: los conservan nuestros proveedores de pago y nuestra contabilidad durante el plazo que exige la normativa fiscal y mercantil. Nosotros los conservamos 8 años; tras eliminar la cuenta, sin ningún vínculo con ella.",
@@ -330,7 +330,20 @@ export const translations: typeof enTranslations = {
     cookies: {
       title: "Cookies y códigos de recomendación",
       description:
-        "La cookie de invitado contiene un identificador de navegador generado al azar. Sirve para asociar a tu sesión los créditos de invitado y la confirmación de que tienes al menos 18 años, y para evitar abusos del acceso gratuito. Configuramos la cookie para que dure hasta 10 años. Tu navegador puede borrarla antes. Otras cookies necesarias mantienen tu sesión iniciada, recuerdan tu idioma o protegen las solicitudes contra falsificaciones (art. 25.2.2 de la ley alemana TDDDG). La cookie de invitado no se usa para la publicidad ni para vincular visitas a campañas de marketing. El código de recomendación puede venir en el enlace de registro o puedes introducirlo en el formulario. Guardamos el código al enviar el formulario para atribuir la recomendación y gestionar las recompensas que correspondan.",
+        "La cookie de invitado contiene un identificador de navegador generado al azar. Sirve para asociar a tu sesión los créditos de invitado y la confirmación de que tienes al menos 18 años, y para evitar abusos del acceso gratuito. Configuramos la cookie para que dure hasta 10 años. Tu navegador puede borrarla antes. Otras cookies necesarias mantienen tu sesión iniciada, recuerdan tu idioma o protegen las solicitudes contra falsificaciones (art. 25.2.2 de la ley alemana TDDDG). Para medir las visitas usamos este identificador para vincular las llegadas con el registro de visitante de tu navegador. Al registrarte, usamos el código de tu enlace o formulario para gestionar las recompensas por recomendación.",
+    },
+    visitMeasurement: {
+      title: "Medición de visitas",
+      details:
+        "Si llegas a determinadas páginas públicas sin iniciar sesión, guardamos en nuestros servidores la hora, la ruta de la página de entrada, el nombre de host del sitio de procedencia y, si los hay, determinadas etiquetas de campaña (parámetros UTM) y el código de recomendación. De la dirección de procedencia conservamos solo el nombre de host, por ejemplo, google.com. Asociamos estos datos a tu registro de visitante para vincular un posible registro posterior con la visita.",
+      purpose:
+        "Nuestro interés legítimo es saber qué páginas y socios nos traen visitantes y registros (art. 6.1.f del RGPD). Para ello no usamos cookies adicionales, huellas digitales del navegador ni servicios de análisis de terceros. Tampoco comunicamos estos datos a los sitios de procedencia ni a los socios. Borramos estos datos junto con el registro de visitante. En el apartado sobre conservación y eliminación explicamos cómo solicitarlo.",
+      objection:
+        "Puedes oponerte en cualquier momento a que midamos las visitas desde este navegador (art. 21 del RGPD). Guardamos tu decisión en el registro de visitante y dejamos de anotar nuevas llegadas asociadas a ese registro. Mantienes el acceso y tus créditos de invitado. Si tu navegador borra la cookie de invitado, no podremos reconocer ese registro en una próxima visita.",
+      action: "No medir mis visitas",
+      saved: "La medición de visitas está desactivada para este navegador.",
+      error:
+        "No pudimos guardar tu solicitud. Recarga la página y vuelve a intentarlo.",
     },
     guestMedia: {
       title: "Archivos multimedia creados sin cuenta",

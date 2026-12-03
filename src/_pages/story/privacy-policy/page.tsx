@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { coreClientEnv as envClient } from "next-vibe/core/env-client";
 import type { CountryLanguage } from "next-vibe/core/i18n/core/config";
 import { metadataGenerator } from "next-vibe/core/i18n/core/metadata";
+import { parseError } from "next-vibe/core/utils/parse-error";
+import { createEndpointLogger } from "next-vibe/logger/server";
+import { Button } from "next-vibe/ui/components/button";
 import { Div } from "next-vibe/ui/components/div";
+import { FormElement } from "next-vibe/ui/components/form-element";
 import { Shield } from "next-vibe/ui/components/icons/Shield";
 import { Li } from "next-vibe/ui/components/li";
 import { ExternalLink, Link } from "next-vibe/ui/components/link";
@@ -12,6 +16,7 @@ import { Ul } from "next-vibe/ui/components/ul";
 import type { JSX } from "react";
 
 import { contactClientRepository } from "@/contact/repository-client";
+import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { configScopedTranslation } from "@/env/i18n";
 
 import {
@@ -62,6 +67,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export interface PrivacyPolicyPageData {
   locale: CountryLanguage;
   supportEmail: string;
+  visitMeasurementOff: boolean;
 }
 
 export async function tanstackLoader({
@@ -69,12 +75,29 @@ export async function tanstackLoader({
 }: Props): Promise<PrivacyPolicyPageData> {
   const { locale } = await params;
   const supportEmail = contactClientRepository.getSupportEmail(locale);
-  return { locale, supportEmail };
+  let visitMeasurementOff = false;
+  const { cookies } = await import("next-vibe/ui/lib/headers");
+  const leadId = (await cookies()).get(LEAD_ID_COOKIE_NAME)?.value;
+  if (leadId) {
+    try {
+      const { GrowthJourneyRepository } =
+        await import("@/leads/growth/repository");
+      visitMeasurementOff =
+        await GrowthJourneyRepository.isVisitMeasurementOff(leadId);
+    } catch (error) {
+      createEndpointLogger(false, locale).error(
+        "Could not read the visit measurement preference",
+        parseError(error),
+      );
+    }
+  }
+  return { locale, supportEmail, visitMeasurementOff };
 }
 
 export function TanstackPage({
   locale,
   supportEmail,
+  visitMeasurementOff,
 }: PrivacyPolicyPageData): JSX.Element {
   const { t } = scopedTranslation.scopedT(locale);
   const { t: configT } = configScopedTranslation.scopedT(locale);
@@ -183,7 +206,11 @@ export function TanstackPage({
               <LegalP>{t("sections.thirdParty.description")}</LegalP>
               <LegalP>{t("sections.thirdParty.aiNotice")}</LegalP>
               <LegalP>{t("sections.thirdParty.transfers")}</LegalP>
-              <LegalP>{t("sections.thirdParty.transferClauses", { email: supportEmail })}</LegalP>
+              <LegalP>
+                {t("sections.thirdParty.transferClauses", {
+                  email: supportEmail,
+                })}
+              </LegalP>
               <LegalP>{t("sections.thirdParty.transferExceptions")}</LegalP>
               {PROCESSOR_GROUPS.map((group) => (
                 <Div key={group.id} className="flex flex-col gap-3">
@@ -347,6 +374,29 @@ export function TanstackPage({
           id: "cookies",
           title: t("sections.cookies.title"),
           content: <LegalP>{t("sections.cookies.description")}</LegalP>,
+        },
+        {
+          id: "visit-measurement",
+          title: t("sections.visitMeasurement.title"),
+          content: (
+            <>
+              <LegalP>{t("sections.visitMeasurement.details")}</LegalP>
+              <LegalP>{t("sections.visitMeasurement.purpose")}</LegalP>
+              <LegalP>{t("sections.visitMeasurement.objection")}</LegalP>
+              {visitMeasurementOff ? (
+                <LegalP>{t("sections.visitMeasurement.saved")}</LegalP>
+              ) : (
+                <FormElement
+                  action={`/${locale}/story/privacy-policy?visit-measurement=stop`}
+                  method="post"
+                >
+                  <Button type="submit" variant="outline">
+                    {t("sections.visitMeasurement.action")}
+                  </Button>
+                </FormElement>
+              )}
+            </>
+          ),
         },
         {
           id: "guest-media",

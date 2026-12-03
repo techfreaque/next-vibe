@@ -5,10 +5,9 @@
  * timestamp of each funnel step. Step columns are write-once (COALESCE), so a
  * step can never be counted twice for the same journey.
  *
- * Privacy: no IP, no raw user agent, no query strings, no fragments.
- * Only UTM values, the referrer host and referrer URL (origin + path), the
- * landing PATH, the ref code, the visitor COUNTRY (resolved offline from the
- * IP, the IP itself is not kept) and a coarse device / browser family.
+ * Document measurement writes campaign labels, the referrer host, the
+ * landing path and time. Older journeys can still contain referrer URLs,
+ * country and coarse device information.
  */
 
 import {
@@ -47,6 +46,7 @@ export const growthVisits = pgTable(
     content: text("content"),
     referrerHost: text("referrer_host"),
     refCode: text("ref_code"),
+    landingPath: text("landing_path"),
     /** Visitor country at this arrival (ISO 3166-1 alpha-2, "ZZ" unknown) */
     geoCountry: text("geo_country"),
   },
@@ -135,7 +135,9 @@ export const growthJourneys = pgTable(
     firstRefCode: text("first_ref_code"),
     firstLinkId: uuid("first_link_id").references(
       () => growthCampaignLinks.id,
-      { onDelete: "set null" },
+      {
+        onDelete: "set null",
+      },
     ),
     firstTouchAt: timestamp("first_touch_at").defaultNow().notNull(),
     /** Locale of the first page rendered ("de-DE"), from the landing path */

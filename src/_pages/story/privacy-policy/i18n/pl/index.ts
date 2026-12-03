@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tej stronie",
   printButton: "Drukuj",
   title: "Polityka prywatności",
-  lastUpdated: "Ostatnia aktualizacja: 2 grudnia 2026",
+  lastUpdated: "Ostatnia aktualizacja: 3 grudnia 2026",
   bindingVersionNotice:
     "Tłumaczenie ma charakter wyłącznie informacyjny. Wiążąca prawnie jest niemiecka wersja tego dokumentu.",
   introduction:
@@ -271,7 +271,7 @@ export const translations: typeof enTranslations = {
         guestMedia:
           "Media tworzone bez konta: usuwane 4 miesiące po utworzeniu, jeśli nigdy nie założysz konta.",
         leads:
-          "Dane odwiedzających bez konta (identyfikator przeglądarki, język i dane podane ewentualnie w formularzu kontaktowym): nie ustaliliśmy jeszcze terminu automatycznego usuwania. Napisz do nas, jeśli chcesz je usunąć.",
+          "Dane odwiedzających bez konta (identyfikator przeglądarki, dane o wizytach, język i dane podane ewentualnie w formularzu kontaktowym): nie ustaliliśmy jeszcze terminu automatycznego usuwania. Napisz do nas, jeśli chcesz je usunąć.",
         logs: "Logi błędów, które mogą zawierać ID Twojego konta: 180 dni. Po usunięciu konta Twoje ID zastępujemy w nich losowym pseudonimem.",
         billing:
           "Faktury i dokumenty płatności: przechowywane przez naszych dostawców płatności i w naszej księgowości przez okres wymagany przepisami prawa podatkowego i handlowego. Przechowujemy je przez 8 lat, po usunięciu konta bez żadnego powiązania z Twoim kontem.",
@@ -329,7 +329,20 @@ export const translations: typeof enTranslations = {
     cookies: {
       title: "Pliki cookie i kody polecające",
       description:
-        "Plik cookie dla gości zawiera losowy identyfikator przeglądarki. Pozwala przypisać do sesji kredyty dla gości i potwierdzenie ukończenia 18 lat oraz chronić bezpłatny dostęp przed nadużyciami. Ustawiamy go na maksymalnie 10 lat. Przeglądarka może usunąć go wcześniej. Inne niezbędne pliki cookie podtrzymują logowanie, zapamiętują język lub chronią przed fałszowaniem żądań (§ 25 ust. 2 pkt 2 niemieckiej ustawy TDDDG). Plik cookie dla gości nie służy do reklam ani do przypisywania wizyt do kampanii marketingowych. Kod polecający pobieramy z linku rejestracyjnego albo z formularza. Zapisujemy go przy wysłaniu formularza, aby przypisać polecenie i rozliczyć ewentualne nagrody.",
+        "Plik cookie dla gości zawiera losowy identyfikator przeglądarki. Pozwala przypisać do sesji kredyty dla gości i potwierdzenie ukończenia 18 lat oraz chronić bezpłatny dostęp przed nadużyciami. Ustawiamy go na maksymalnie 10 lat. Przeglądarka może usunąć go wcześniej. Inne niezbędne pliki cookie podtrzymują logowanie, zapamiętują język lub chronią przed fałszowaniem żądań (§ 25 ust. 2 pkt 2 niemieckiej ustawy TDDDG). Przy pomiarze wizyt używamy tego identyfikatora, aby przypisać wejścia do rekordu odwiedzającego w tej przeglądarce. Przy rejestracji używamy kodu z linku lub formularza, aby rozliczyć nagrody za polecenie.",
+    },
+    visitMeasurement: {
+      title: "Pomiar wizyt",
+      details:
+        "Gdy bez logowania trafiasz na wybrane strony publiczne, zapisujemy na naszych serwerach czas wizyty, ścieżkę strony wejścia, nazwę hosta witryny odsyłającej oraz wybrane oznaczenia kampanii (parametry UTM) i kod polecający. Z adresu odsyłającego zachowujemy tylko nazwę hosta, np. google.com. Łączymy te dane z Twoim rekordem odwiedzającego, aby móc przypisać ewentualną rejestrację do tej wizyty.",
+      purpose:
+        "Chcemy wiedzieć, które strony i którzy partnerzy przyciągają odwiedzających i skłaniają ich do rejestracji. To nasz prawnie uzasadniony interes (art. 6 ust. 1 lit. f RODO). Nie używamy w tym celu dodatkowych plików cookie, odcisku palca przeglądarki ani zewnętrznych usług analitycznych. Nie udostępniamy tych danych witrynom odsyłającym ani partnerom. Dane o wejściach usuwamy razem z rekordem odwiedzającego. Sposób złożenia wniosku opisujemy w sekcji o przechowywaniu i usuwaniu danych.",
+      objection:
+        "W każdej chwili możesz wnieść sprzeciw wobec pomiaru wizyt w tej przeglądarce (art. 21 RODO). Zapiszemy sprzeciw w rekordzie odwiedzającego i nie będziemy odnotowywać w nim kolejnych wejść. Nadal możesz korzystać z serwisu i kredytów dla gości. Jeśli przeglądarka usunie plik cookie dla gości, nie rozpoznamy tego rekordu podczas kolejnej wizyty.",
+      action: "Nie mierz moich wizyt",
+      saved: "Pomiar wizyt w tej przeglądarce jest wyłączony.",
+      error:
+        "Nie udało się zapisać sprzeciwu. Odśwież stronę i spróbuj ponownie.",
     },
     guestMedia: {
       title: "Media tworzone bez konta",

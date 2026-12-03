@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "In questa pagina",
   printButton: "Stampa",
   title: "Informativa sulla privacy",
-  lastUpdated: "Ultimo aggiornamento: 2 dicembre 2026",
+  lastUpdated: "Ultimo aggiornamento: 3 dicembre 2026",
   bindingVersionNotice:
     "Questa traduzione è fornita a titolo informativo. Fa fede la versione in lingua tedesca.",
   introduction:
@@ -272,7 +272,7 @@ export const translations: typeof enTranslations = {
         guestMedia:
           "Contenuti multimediali creati senza account: cancellati 4 mesi dopo la creazione se non crei mai un account.",
         leads:
-          "Dati dei visitatori senza account (identificativo del browser, lingua ed eventuali dati inviati con il modulo di contatto): non è ancora previsto un termine di cancellazione automatica. Scrivici via e-mail per chiederne la cancellazione.",
+          "Dati dei visitatori senza account (identificativo del browser, dati sulla misurazione delle visite, lingua ed eventuali dati inviati con il modulo di contatto): non è ancora previsto un termine di cancellazione automatica. Scrivici via e-mail per chiederne la cancellazione.",
         logs: "Log degli errori, che possono contenere l'ID del tuo account: 180 giorni. Se elimini l'account, il tuo ID al loro interno viene sostituito da uno pseudonimo casuale.",
         billing:
           "Fatture e registrazioni dei pagamenti: conservate dai nostri fornitori di pagamento e nella nostra contabilità per il periodo previsto dalla normativa fiscale e commerciale. Noi le conserviamo per 8 anni, dopo l'eliminazione dell'account senza alcun collegamento ad esso.",
@@ -329,7 +329,20 @@ export const translations: typeof enTranslations = {
     cookies: {
       title: "Cookie e codici di invito",
       description:
-        "Il cookie per gli ospiti contiene un identificativo del browser generato a caso. Lo usiamo per associare alla sessione i crediti per gli ospiti e la tua conferma di maggiore età, e per proteggere da abusi l’accesso gratuito. Impostiamo il cookie per un massimo di 10 anni. Il browser può eliminarlo prima. Altri cookie necessari mantengono attivo l’accesso, ricordano la lingua o proteggono le richieste da falsificazioni (§ 25, comma 2, n. 2 della legge tedesca TDDDG). Il cookie per gli ospiti non serve per la pubblicità né per ricondurre le visite a campagne di marketing. Il codice di invito proviene dal link di registrazione oppure lo inserisci tu nel modulo. Lo salviamo quando invii il modulo, per attribuire l’invito e contabilizzare gli eventuali premi.",
+        "Il cookie per gli ospiti contiene un identificativo del browser generato a caso. Lo usiamo per associare alla sessione i crediti per gli ospiti e la tua conferma di maggiore età, e per proteggere da abusi l’accesso gratuito. Impostiamo il cookie per un massimo di 10 anni. Il browser può eliminarlo prima. Altri cookie necessari mantengono attivo l’accesso, ricordano la lingua o proteggono le richieste da falsificazioni (§ 25, comma 2, n. 2 della legge tedesca TDDDG). Per misurare le visite usiamo questo identificativo per collegare gli ingressi alla scheda visitatore del tuo browser. Al momento della registrazione usiamo il codice nel link o nel modulo per contabilizzare i premi per gli inviti.",
+    },
+    visitMeasurement: {
+      title: "Misurazione delle visite",
+      details:
+        "Se arrivi su determinate pagine pubbliche senza aver effettuato l’accesso, registriamo sui nostri server l’ora, il percorso della pagina di ingresso, il nome host del sito di provenienza e alcuni parametri della campagna (UTM) e codici di invito. Dell’indirizzo di provenienza conserviamo solo il nome host, ad esempio google.com. Inseriamo questi dati nella tua scheda visitatore per collegare un’eventuale registrazione successiva a quella visita.",
+      purpose:
+        "Il nostro legittimo interesse è capire quali pagine e partner ci portano visite e registrazioni (art. 6, par. 1, lett. f del GDPR). Per farlo non usiamo cookie aggiuntivi, tecniche di identificazione tramite impronta del browser o servizi di analisi di terzi. Non trasmettiamo queste informazioni ai siti di provenienza né ai partner. Cancelliamo questi dati insieme alla scheda visitatore. La sezione sulla conservazione e sulla cancellazione spiega come richiederlo.",
+      objection:
+        "Puoi opporti in ogni momento alla misurazione delle visite per questo browser (art. 21 del GDPR). Registriamo la tua scelta nella scheda visitatore e smettiamo di annotarvi i nuovi ingressi. I crediti per gli ospiti e l’accesso restano disponibili. Se il browser elimina il cookie per gli ospiti, non potremo più riconoscere quella scheda nelle visite successive.",
+      action: "Non misurare le mie visite",
+      saved: "La misurazione delle visite è disattivata per questo browser.",
+      error:
+        "Non siamo riusciti a registrare la tua scelta. Ricarica la pagina e riprova.",
     },
     guestMedia: {
       title: "Contenuti multimediali creati senza account",

@@ -80,8 +80,16 @@ export class NextResponse extends Response {
     super(body, init);
     const responseHeaders = this.headers;
     this.cookies = {
-      get: (name: string): RequestCookie | undefined =>
-        parseCookieHeader(responseHeaders.get("cookie") ?? "").get(name),
+      get: (name: string): RequestCookie | undefined => {
+        for (const header of responseHeaders.getSetCookie().toReversed()) {
+          const pair = header.split(";", 1)[0] ?? "";
+          const cookie = parseCookieHeader(pair).get(name);
+          if (cookie) {
+            return cookie;
+          }
+        }
+        return undefined;
+      },
       set(
         nameOrOptions:
           | string

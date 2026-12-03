@@ -415,6 +415,7 @@ export async function createLeadId(
       request.headers.get("accept-language"),
     );
     const clientInfo = {
+      browserSession: !request.nextUrl.pathname.startsWith("/api/"),
       userAgent: userAgent || undefined,
         ipAddress,
       acceptLanguage: acceptLang.primary,

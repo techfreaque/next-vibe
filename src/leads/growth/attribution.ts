@@ -2,9 +2,8 @@
  * Growth Attribution - pure touch extraction + first/last-touch rules.
  *
  * No DB, no IO. Used by the request middleware (via the repository) and unit
- * tested directly. Stores only what attribution needs: UTM values, referrer
- * host + referrer origin and path (never its query string), landing path
- * (never the query string), ref code.
+ * tested directly. Document measurement uses UTM values, referrer host,
+ * landing path and referral code.
  */
 
 import {
@@ -171,18 +170,16 @@ function resolveLanding(requestUrl: URL): {
     return { path: requestUrl.pathname, params: outer };
   }
   const merged = new URLSearchParams(destination.searchParams);
+  if (destination.origin !== requestUrl.origin) {
+    return { path: requestUrl.pathname, params: outer };
+  }
   for (const key of ATTRIBUTION_QUERY_PARAMS) {
     const value = outer.get(key);
     if (value !== null) {
       merged.set(key, value);
     }
   }
-  // Off-site destination: keep /track as landing path, never store foreign paths
-  const path =
-    destination.origin === requestUrl.origin
-      ? destination.pathname
-      : requestUrl.pathname;
-  return { path, params: merged };
+  return { path: destination.pathname, params: merged };
 }
 
 /**
@@ -195,6 +192,7 @@ export function extractTouch(
   requestUrl: URL,
   referer: string | null | undefined,
   ownHosts: readonly string[],
+  { includeReferrerUrl = true }: { includeReferrerUrl?: boolean } = {},
 ): Touch {
   const { path, params } = resolveLanding(requestUrl);
   const refererHost = hostOf(referer);
@@ -207,7 +205,8 @@ export function extractTouch(
       : null;
   const rawLinkId = params.get("utm_id");
   return {
-    referrerUrl: referrerHost ? referrerUrlOf(referer) : null,
+    referrerUrl:
+      includeReferrerUrl && referrerHost ? referrerUrlOf(referer) : null,
     source: canonicalSource(cleanLower(params.get("utm_source"))),
     medium: cleanLower(params.get("utm_medium")),
     campaign: sanitizeAttributionValue(params.get("utm_campaign")),

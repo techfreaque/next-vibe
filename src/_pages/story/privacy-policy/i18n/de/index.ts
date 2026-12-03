@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Auf dieser Seite",
   printButton: "Drucken",
   title: "Datenschutzerklärung",
-  lastUpdated: "Zuletzt aktualisiert: 2. Dezember 2026",
+  lastUpdated: "Zuletzt aktualisiert: 3. Dezember 2026",
   bindingVersionNotice:
     "Diese Übersetzung dient nur der Information. Rechtsverbindlich ist die deutsche Fassung dieses Dokuments.",
   introduction:
@@ -272,7 +272,7 @@ export const translations: typeof enTranslations = {
         guestMedia:
           "Ohne Konto erzeugte Medien: werden 4 Monate nach ihrer Erstellung gelöscht, wenn Sie nie ein Konto anlegen.",
         leads:
-          "Datensätze von Besuchern ohne Konto (Browser-ID, Sprache und, falls Sie das Kontaktformular genutzt haben, Ihre Angaben): Eine feste Löschfrist ist dafür noch nicht festgelegt. Sie können die Löschung über das Kontaktformular im betroffenen Browser anfragen oder uns die E-Mail-Adresse nennen, mit der Sie uns zuvor kontaktiert haben.",
+          "Datensätze von Besuchern ohne Konto (Browser-ID, Sprache, Einstiegsdaten aus der Besuchsmessung und, falls Sie das Kontaktformular genutzt haben, Ihre Angaben): Eine feste Löschfrist ist dafür noch nicht festgelegt. Sie können die Löschung über das Kontaktformular im betroffenen Browser anfragen oder uns die E-Mail-Adresse nennen, mit der Sie uns zuvor kontaktiert haben.",
         logs: "Fehlerprotokolle, die Ihre Konto-ID enthalten können: 180 Tage. Löschen Sie Ihr Konto, wird Ihre ID darin durch ein zufälliges Pseudonym ersetzt.",
         billing:
           "Rechnungen und Zahlungsbelege: werden von unseren Zahlungsanbietern und in unserer Buchhaltung für die steuer- und handelsrechtlich vorgeschriebene Dauer aufbewahrt. Wir bewahren sie 8 Jahre auf, nach einer Kontolöschung ohne jede Verknüpfung mit Ihrem Konto.",
@@ -330,7 +330,20 @@ export const translations: typeof enTranslations = {
     cookies: {
       title: "Cookies und Empfehlungscodes",
       description:
-        "Das Gast-Cookie enthält eine zufällig erzeugte Browser-ID. Damit ordnen wir Ihrer Browsersitzung Ihre Gast-Credits und Ihre 18+-Bestätigung zu und schützen den kostenlosen Zugang vor Missbrauch. Wir setzen das Cookie für bis zu 10 Jahre. Ihr Browser kann es vorher löschen. Weitere technisch notwendige Cookies halten Sie angemeldet, speichern Ihre Sprache oder schützen Anfragen vor Fälschung (§ 25 Abs. 2 Nr. 2 TDDDG). Das Gast-Cookie dient weder der Werbung noch der Zuordnung von Besuchen zu Werbekampagnen. Einen Empfehlungscode übernehmen wir aus dem Registrierungslink oder aus Ihrer Eingabe. Wir speichern ihn erst beim Absenden des Formulars, um die Empfehlung zuzuordnen und etwaige Prämien abzurechnen.",
+        "Das Gast-Cookie enthält eine zufällig erzeugte Browser-ID. Damit ordnen wir Ihrer Browsersitzung Ihre Gast-Credits und Ihre 18+-Bestätigung zu und schützen den kostenlosen Zugang vor Missbrauch. Wir setzen das Cookie für bis zu 10 Jahre. Ihr Browser kann es vorher löschen. Weitere technisch notwendige Cookies halten Sie angemeldet, speichern Ihre Sprache oder schützen Anfragen vor Fälschung (§ 25 Abs. 2 Nr. 2 TDDDG). Bei der Besuchsmessung nutzen wir diese Browser-ID, um Einstiege dem Besucherdatensatz Ihres Browsers zuzuordnen. Bei der Registrierung verwenden wir den Empfehlungscode aus Ihrem Link oder Formular, um Prämien abzurechnen.",
+    },
+    visitMeasurement: {
+      title: "Besuchsmessung",
+      details:
+        "Wenn Sie ohne Anmeldung auf bestimmten öffentlichen Seiten einsteigen, erfassen wir den Zeitpunkt und den bereinigten Pfad der Einstiegsseite. Je nach Aufruf kommen der Hostname der verweisenden Website (etwa google.com), festgelegte Kampagnenkennzeichen (UTM-Parameter) und ein Empfehlungscode hinzu. Wir speichern die Angaben auf unseren Servern im Besucherdatensatz Ihres Browsers. So können wir eine spätere Registrierung diesem Einstieg zuordnen.",
+      purpose:
+        "Wir möchten wissen, über welche Seiten und Partner Besucher zu uns kommen und sich registrieren. Darin liegt unser berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO). Wir setzen dafür keine zusätzlichen Cookies, kein Fingerprinting und keine Analysedienste Dritter ein. Wir geben die Angaben nicht an die verweisenden Websites oder Partner weiter. Die Einstiegsdaten werden zusammen mit dem Besucherdatensatz gelöscht. Wie Sie die Löschung anfragen können, steht im Abschnitt Speicherdauer und Löschung.",
+      objection:
+        "Sie können der Besuchsmessung für diesen Browser jederzeit widersprechen (Art. 21 DSGVO). Wir speichern Ihren Widerspruch im Besucherdatensatz und erfassen danach keine weiteren Einstiege für diesen Datensatz. Ihre Gast-Credits und Ihr Zugang bleiben erhalten. Wenn Ihr Browser das Gast-Cookie löscht, können wir diesen Datensatz bei einem späteren Besuch nicht mehr zuordnen.",
+      action: "Meine Besuche nicht messen",
+      saved: "Die Besuchsmessung für diesen Browser ist deaktiviert.",
+      error:
+        "Der Widerspruch konnte nicht gespeichert werden. Laden Sie die Seite neu und versuchen Sie es erneut.",
     },
     guestMedia: {
       title: "Medien ohne Benutzerkonto",

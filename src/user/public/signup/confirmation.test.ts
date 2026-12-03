@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { render } from "@react-email/render";
 import { eq, inArray } from "drizzle-orm";
 import { chatThreads } from "next-vibe/agent/chat/db";
 import { chatFavorites } from "next-vibe/agent/skills/favorites/db";
@@ -27,8 +28,14 @@ import { PublicCapRepository } from "@/credits/public-cap/repository";
 import { CreditRepository } from "@/credits/repository";
 import { LEAD_ID_COOKIE_NAME } from "@/env/constants";
 import { loadConversionContext } from "@/leads/growth/conversion-mail/context";
-import { ConversionKind } from "@/leads/growth/conversion-mail/conversion.email";
+import {
+  composeConversionSubject,
+  ConversionAdminMail,
+  ConversionKind,
+} from "@/leads/growth/conversion-mail/conversion.email";
+import { scopedTranslation as conversionTranslation } from "@/leads/growth/conversion-mail/i18n";
 import { growthJourneys, growthVisits } from "@/leads/growth/db";
+import { createTrackingContext } from "@/messenger/providers/email/smtp-client/components/tracking_context.email";
 import { scopedTranslation as newsletterConfirmTranslation } from "@/newsletter/confirm/i18n";
 import { NewsletterConfirmRepository } from "@/newsletter/confirm/repository";
 import { newsletterSubscriptions } from "@/newsletter/db";
@@ -159,12 +166,13 @@ describe("pending signup", () => {
     const supportedSkillId = randomUUID();
     const landing = new NextRequest(
       new URL(
-        `/${defaultLocale}/story?utm_source=signup-test`,
+        `/${defaultLocale}/story?utm_source=outreach&utm_content=x&secret=drop-me`,
         coreEnv.NEXT_PUBLIC_APP_URL,
       ),
       {
         headers: {
           accept: "text/html",
+          referer: "https://www.google.com/search?q=drop-me",
           "sec-fetch-dest": "document",
           "user-agent": `Mozilla/5.0 (X11; Linux x86_64) Chrome/133.0.0.0 ${randomUUID()}`,
         },
@@ -291,22 +299,47 @@ describe("pending signup", () => {
       logger,
       defaultLocale,
     );
-    expect(conversion?.sourceShort).toBe(`ref:${ref.code}`);
-    expect(conversion?.landingPath).toBe("");
-    expect(conversion?.referrerSource).toBe("");
-    expect(conversion?.timeline).not.toContain("First visit");
+    if (!conversion) {
+      return expect.fail("Expected signup mail context");
+    }
+    expect(conversion.sourceShort).toBe("outreach");
+    expect(conversion.landingPath).toBe(`/${defaultLocale}/story`);
+    expect(conversion.referrerUrl).toBe("https://google.com/");
+    expect(conversion.timeline).toContain("first visit");
+    const { t: mailT } = conversionTranslation.scopedT(defaultLocale);
+    expect(composeConversionSubject(conversion, mailT)).toContain("outreach");
+    const mail = await render(
+      ConversionAdminMail({
+        props: conversion,
+        t: mailT,
+        locale: defaultLocale,
+        recipientEmail: "ops@fixture.invalid",
+        tracking: createTrackingContext(defaultLocale),
+      }),
+    );
+    expect(mail).toContain("google.com");
+    expect(mail).not.toContain("drop-me");
     const [journey] = await db
       .select()
       .from(growthJourneys)
       .where(eq(growthJourneys.userId, account.id));
     expect(journey?.leadId).toBe(leadCookie.value);
-    expect(journey?.firstSource).toBeNull();
-    expect(
-      await db
-        .select({ id: growthVisits.id })
-        .from(growthVisits)
-        .where(eq(growthVisits.leadId, leadCookie.value)),
-    ).toHaveLength(0);
+    expect(journey?.firstSource).toBe("outreach");
+    expect(journey?.firstContent).toBe("x");
+    expect(journey?.firstReferrerHost).toBe("google.com");
+    expect(journey?.firstReferrerUrl).toBeNull();
+    const visits = await db
+      .select()
+      .from(growthVisits)
+      .where(eq(growthVisits.leadId, leadCookie.value));
+    expect(visits).toHaveLength(1);
+    expect(visits[0]).toMatchObject({
+      source: "outreach",
+      content: "x",
+      referrerHost: "google.com",
+      landingPath: `/${defaultLocale}/story`,
+      visitedAt: journey?.firstTouchAt,
+    });
     const favorites = await db
       .select()
       .from(chatFavorites)

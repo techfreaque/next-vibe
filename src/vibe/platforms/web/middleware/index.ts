@@ -66,6 +66,7 @@ import {
   shouldSkipPath,
   V1_API_PATH_REGEX,
 } from "./utils";
+import { isVisitMeasurementPage, landingTouch } from "./visit-measurement";
 
 /**
  * Add CORS headers to API responses so cross-origin clients (e.g. a local
@@ -413,6 +414,86 @@ export async function middleware(
   }
 
   if (
+    request.method === "POST" &&
+    isVisitMeasurementPage(path) &&
+    request.nextUrl.searchParams.get("visit-measurement") === "stop"
+  ) {
+    const origin = request.headers.get("origin");
+    const site = request.headers.get("sec-fetch-site");
+    if (
+      matchesAppOrigin(origin, publicOrigin) !== true ||
+      (site !== null && site !== "same-origin")
+    ) {
+      return new NextResponseClass(null, { status: 403 });
+    }
+    const leadId = getLeadIdFromRequest(request);
+    if (leadIdCheck === LeadIdCheckResult.VALID && leadId) {
+      try {
+        const { GrowthJourneyRepository } =
+          await import("@/leads/growth/repository");
+        if (await GrowthJourneyRepository.stopVisitMeasurement(leadId)) {
+          const response = NextResponseClass.redirect(
+            new URL(`${path}#visit-measurement`, publicOrigin),
+            303,
+          );
+          response.headers.set("Cache-Control", "private, no-store");
+          return response;
+        }
+      } catch (error) {
+        createEndpointLogger(false, locale).error(
+          "Could not save the visit measurement objection",
+          parseError(error),
+        );
+      }
+    }
+    const { scopedTranslation } =
+      await import("@/_pages/story/privacy-policy/i18n");
+    return new NextResponseClass(
+      scopedTranslation.scopedT(locale).t("sections.visitMeasurement.error"),
+      {
+        status: 503,
+        headers: {
+          "Cache-Control": "private, no-store",
+          "Content-Type": "text/plain; charset=utf-8",
+        },
+      },
+    );
+  }
+
+  const recordLanding = async (leadId: string | undefined): Promise<void> => {
+    const touch = leadId ? landingTouch(request, publicOrigin) : null;
+    if (!leadId || !touch || performance.now() >= deadlineMs) {
+      return;
+    }
+    // Let pending writes finish if the identity deadline is reached. The
+    // ordinary document response never waits beyond its guest budget.
+    const work = import("@/leads/growth/repository")
+      .then(({ GrowthJourneyRepository }) =>
+        GrowthJourneyRepository.recordTouch(
+          leadId,
+          touch,
+          createEndpointLogger(false, locale),
+        ),
+      )
+      .catch((error: Error) => {
+        createEndpointLogger(false, locale).error(
+          "Could not load visit measurement",
+          parseError(error),
+        );
+      });
+    const remaining = Promise.withResolvers<void>();
+    const timer = setTimeout(
+      remaining.resolve,
+      Math.max(0, deadlineMs - performance.now()),
+    );
+    try {
+      await Promise.race([work, remaining.promise]);
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  if (
     leadIdCheck === LeadIdCheckResult.INVALID ||
     leadIdCheck === LeadIdCheckResult.MISSING
   ) {
@@ -689,9 +770,12 @@ export async function middleware(
     // Frame routes: redirect is OK here because the iframe will reload with the
     // cookie set - browser follows the redirect transparently.
     const leadIdResp = await createLeadId(request, locale, deadlineMs);
+    await recordLanding(leadIdResp.cookies.get(LEAD_ID_COOKIE_NAME)?.value);
     addCorsHeaders(request, leadIdResp, path);
     return leadIdResp;
   }
+
+  await recordLanding(getLeadIdFromRequest(request));
 
   // Valid leadId - sync lead locale if it changed
   const leadLocale = request.cookies.get("lead_locale")?.value;

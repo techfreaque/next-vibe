@@ -32,6 +32,8 @@ const pendingLeadLookups = new Map<
 >();
 
 interface ClientInfo {
+  /** Browser documents without a cookie need a separate visitor record. */
+  browserSession?: boolean;
   userAgent?: string;
   ipAddress?: string;
   referer?: string;
@@ -151,6 +153,9 @@ async function findReusableGuest(
   clientInfo: ClientInfo,
   logger: EndpointLogger,
 ): Promise<string | undefined> {
+  if (clientInfo.browserSession) {
+    return undefined;
+  }
   const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
 
   const conditions = [
@@ -161,6 +166,7 @@ async function findReusableGuest(
     // Match the guest IP index predicate and leave account-linked leads alone.
     isNull(leads.convertedUserId),
     sql`${leads.createdAt} > ${fiveMinutesAgo}`,
+    sql`${leads.metadata}->>'browserSession' IS DISTINCT FROM 'true'`,
   ];
 
   if (clientInfo.ipAddress) {
@@ -227,6 +233,7 @@ async function provisionAnonymousLead(
       notes: null,
       metadata: {
         anonymous: true,
+        ...(clientInfo.browserSession ? { browserSession: true } : {}),
         createdFromTracking: true,
         userAgent: clientInfo.userAgent ?? null,
         ipAddress: clientInfo.ipAddress ?? null,

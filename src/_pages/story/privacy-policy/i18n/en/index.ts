@@ -18,7 +18,7 @@ export const translations = {
   onThisPage: "On this page",
   printButton: "Print",
   title: "Privacy Policy",
-  lastUpdated: "Last updated: 2 December 2026",
+  lastUpdated: "Last updated: 3 December 2026",
   bindingVersionNotice:
     "Translation provided for convenience. The German version of this document is the legally binding one.",
   introduction:
@@ -270,7 +270,7 @@ export const translations = {
         guestMedia:
           "Media created without an account: deleted 4 months after creation if you never create an account.",
         leads:
-          "Visitor records for people without an account (browser ID, language and, if you used the contact form, the details you sent): these records have no automatic deletion period yet. Email us to request deletion.",
+          "Visitor records for people without an account (browser ID, language, visit measurement data and any details you sent through the contact form): these records have no automatic deletion period yet. Email us to request deletion.",
         logs: "Error logs, which can contain your account ID: 180 days. When you delete your account, your ID in them is replaced by a random pseudonym.",
         billing:
           "Invoices and payment records: kept by our payment providers and in our accounting for the period required by tax and commercial law. We keep them for 8 years, after account deletion without any link to your account.",
@@ -327,7 +327,19 @@ export const translations = {
     cookies: {
       title: "Cookies and referral codes",
       description:
-        "The guest cookie contains a randomly generated browser ID. We use it to link guest credits and your 18+ confirmation to your browser session and protect free access from abuse. We set the cookie for up to 10 years. Your browser may delete it sooner. Other essential cookies keep you signed in, remember your language or protect requests from forgery (Section 25(2)(2) of Germany’s TDDDG). We do not use the guest cookie for advertising or to attribute visits to marketing campaigns. A referral code can come from the signup link or be entered in the form. We store it when you submit the form to credit the referral and account for any rewards.",
+        "The guest cookie contains a randomly generated browser ID. We use it to link guest credits and your 18+ confirmation to your browser session and protect free access from abuse. We set the cookie for up to 10 years. Your browser may delete it sooner. Other essential cookies keep you signed in, remember your language or protect requests from forgery (Section 25(2)(2) of Germany’s TDDDG). For visit measurement, we use this browser ID to link arrivals to your browser’s visitor record. When you sign up, we use the referral code from your link or form to account for referral rewards.",
+    },
+    visitMeasurement: {
+      title: "Visit measurement",
+      details:
+        "When you arrive on certain public pages while signed out, we record the time and the landing page path with the query removed. If present, we also keep the referring hostname (such as google.com), selected campaign tags (UTM parameters) and a referral code. We store these details on our servers in your browser’s visitor record so we can connect a later signup to that visit.",
+      purpose:
+        "Our legitimate interest is understanding which pages and partners bring us visitors and signups (Article 6(1)(f) GDPR). We use no additional cookies, fingerprinting, or third-party analytics services for this. We do not pass these details to the referring sites or partners. We delete these details along with the visitor record. See Retention and deletion to request deletion.",
+      objection:
+        "You can object to visit measurement for this browser at any time (Article 21 GDPR). We save your choice in the visitor record and stop recording new arrivals for that record. Your guest credits and access continue to work. If your browser deletes the guest cookie, we cannot recognise that record on a later visit.",
+      action: "Do not measure my visits",
+      saved: "Visit measurement is off for this browser.",
+      error: "We couldn’t save your objection. Reload the page and try again.",
     },
     guestMedia: {
       title: "Media Created Without an Account",

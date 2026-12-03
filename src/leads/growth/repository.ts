@@ -81,6 +81,27 @@ function inheritedAttribution(
 }
 
 export class GrowthJourneyRepository {
+  private static readonly visitOptOutKey = "visitMeasurementOptOut";
+
+  static async isVisitMeasurementOff(leadId: string): Promise<boolean> {
+    const [lead] = await db
+      .select({ metadata: leads.metadata })
+      .from(leads)
+      .where(eq(leads.id, leadId));
+    return lead?.metadata[GrowthJourneyRepository.visitOptOutKey] === true;
+  }
+
+  static async stopVisitMeasurement(leadId: string): Promise<boolean> {
+    const [updated] = await db
+      .update(leads)
+      .set({
+        metadata: sql`${leads.metadata} || jsonb_build_object(${GrowthJourneyRepository.visitOptOutKey}::text, true)`,
+      })
+      .where(eq(leads.id, leadId))
+      .returning({ id: leads.id });
+    return updated !== undefined;
+  }
+
   /**
    * Same-site page an API call was made from (its Referer), sanitized, no
    * query string. Null for server-side calls, CLI, MCP or foreign origins.
@@ -135,6 +156,19 @@ export class GrowthJourneyRepository {
         lastTouchAt: now,
       };
       await db.transaction(async (tx) => {
+        // Serialize visit writes with an objection on the same visitor record.
+        const [lead] = await tx
+          .select({ metadata: leads.metadata, isBot: leads.isBot })
+          .from(leads)
+          .where(eq(leads.id, leadId))
+          .for("no key update");
+        if (
+          !lead ||
+          lead.isBot ||
+          lead.metadata[GrowthJourneyRepository.visitOptOutKey] === true
+        ) {
+          return;
+        }
         await tx.insert(growthVisits).values({
           leadId,
           visitedAt: now,
@@ -144,6 +178,7 @@ export class GrowthJourneyRepository {
           content: t.content,
           referrerHost: t.referrerHost,
           refCode: t.refCode,
+          landingPath: t.landingPath,
           geoCountry,
         });
         const acceptLanguage = client?.acceptLanguage ?? null;
@@ -155,7 +190,9 @@ export class GrowthJourneyRepository {
             .update(leads)
             .set({
               ...(geoCountry
-                ? { geoCountry: sql`COALESCE(${leads.geoCountry}, ${geoCountry})` }
+                ? {
+                    geoCountry: sql`COALESCE(${leads.geoCountry}, ${geoCountry})`,
+                  }
                 : {}),
               ...(acceptLanguage
                 ? {
@@ -232,6 +269,7 @@ export class GrowthJourneyRepository {
               firstGeoCountry: geoCountry,
               firstDeviceType: client?.deviceType ?? null,
               firstBrowser: client?.browser ?? null,
+              ...last,
               updatedAt: now,
             })
             .where(

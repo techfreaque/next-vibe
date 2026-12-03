@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Sur cette page",
   printButton: "Imprimer",
   title: "Politique de confidentialité",
-  lastUpdated: "Dernière mise à jour : 2 décembre 2026",
+  lastUpdated: "Dernière mise à jour : 3 décembre 2026",
   bindingVersionNotice:
     "Cette traduction est fournie à titre informatif. Seule la version allemande de ce document fait foi.",
   introduction:
@@ -274,7 +274,7 @@ export const translations: typeof enTranslations = {
         guestMedia:
           "Médias créés sans compte : supprimés 4 mois après leur création si vous ne créez jamais de compte.",
         leads:
-          "Dossiers des visiteurs sans compte (identifiant du navigateur, langue et renseignements fournis si vous avez utilisé le formulaire de contact) : aucun délai de suppression automatique n’a encore été fixé. Écrivez-nous par e-mail pour demander leur suppression.",
+          "Dossiers des visiteurs sans compte (identifiant du navigateur, données de mesure des visites, langue et renseignements fournis si vous avez utilisé le formulaire de contact) : aucun délai de suppression automatique n’a encore été fixé. Écrivez-nous par e-mail pour demander leur suppression.",
         logs: "Journaux d'erreurs, qui peuvent contenir l'identifiant de votre compte : 180 jours. Quand vous supprimez votre compte, votre identifiant y est remplacé par un pseudonyme aléatoire.",
         billing:
           "Factures et données de paiement : conservées par nos prestataires de paiement et dans notre comptabilité pendant la durée imposée par le droit fiscal et commercial. Nous les conservons 8 ans, après la suppression du compte sans aucun lien avec celui-ci.",
@@ -332,7 +332,20 @@ export const translations: typeof enTranslations = {
     cookies: {
       title: "Cookies et codes de parrainage",
       description:
-        "Le cookie invité contient un identifiant de navigateur généré au hasard. Il relie vos crédits d’invité et votre confirmation de majorité à votre session de navigation et protège l’accès gratuit contre les abus. Nous le paramétrons pour une durée maximale de 10 ans. Votre navigateur peut le supprimer plus tôt. D’autres cookies nécessaires vous gardent connecté, mémorisent votre langue ou protègent vos requêtes contre la falsification (art. 25, par. 2, point 2 de la loi allemande TDDDG). Le cookie invité ne sert ni à la publicité ni à rattacher vos visites à des campagnes marketing. Le code de parrainage provient du lien d’inscription ou de votre saisie. Nous l’enregistrons à l’envoi du formulaire pour attribuer le parrainage et comptabiliser les éventuelles récompenses.",
+        "Le cookie invité contient un identifiant de navigateur généré au hasard. Il relie vos crédits d’invité et votre confirmation de majorité à votre session de navigation et protège l’accès gratuit contre les abus. Nous le paramétrons pour une durée maximale de 10 ans. Votre navigateur peut le supprimer plus tôt. D’autres cookies nécessaires vous gardent connecté, mémorisent votre langue ou protègent vos requêtes contre la falsification (art. 25, par. 2, point 2 de la loi allemande TDDDG). Pour mesurer les visites, nous utilisons cet identifiant pour rattacher les arrivées à la fiche de visiteur de votre navigateur. À l’inscription, nous utilisons le code figurant dans votre lien ou dans le formulaire pour comptabiliser les récompenses de parrainage.",
+    },
+    visitMeasurement: {
+      title: "Mesure des visites",
+      details:
+        "Lorsque vous arrivez sur certaines pages publiques sans être connecté, nous enregistrons sur nos serveurs l’heure, le chemin de la page d’arrivée, le nom d’hôte du site qui vous a dirigé vers nous, ainsi que certains paramètres de campagne (UTM) et le code de parrainage s’ils sont présents. De l’adresse du site d’origine, nous gardons uniquement le nom d’hôte, par exemple google.com. Ces informations rejoignent votre fiche de visiteur pour que nous puissions rattacher une inscription ultérieure à cette visite.",
+      purpose:
+        "Nous avons un intérêt légitime à comprendre quelles pages et quels partenaires nous apportent des visiteurs et des inscriptions (art. 6, par. 1, point f du RGPD). Cette mesure ne fait appel à aucun cookie supplémentaire, à aucune empreinte numérique du navigateur ni à aucun service de mesure tiers. Nous ne transmettons pas ces informations aux sites d’origine ni aux partenaires. Ces données sont supprimées avec votre fiche de visiteur. La rubrique sur la conservation et la suppression explique comment en faire la demande.",
+      objection:
+        "Vous pouvez à tout moment vous opposer à la mesure des visites pour ce navigateur (art. 21 du RGPD). Nous enregistrons votre choix dans votre fiche de visiteur et cessons d’y noter les nouvelles arrivées. Vous conservez votre accès et vos crédits d’invité. Si votre navigateur supprime le cookie invité, nous ne pourrons plus retrouver cette fiche lors d’une prochaine visite.",
+      action: "Ne pas mesurer mes visites",
+      saved: "La mesure des visites est désactivée pour ce navigateur.",
+      error:
+        "Votre opposition n’a pas pu être enregistrée. Rechargez la page et réessayez.",
     },
     guestMedia: {
       title: "Médias créés sans compte",

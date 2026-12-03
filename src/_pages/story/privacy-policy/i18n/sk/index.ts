@@ -20,7 +20,7 @@ export const translations: typeof enTranslations = {
   onThisPage: "Na tejto stránke",
   printButton: "Vytlačiť",
   title: "Zásady ochrany osobných údajov",
-  lastUpdated: "Posledná aktualizácia: 2. decembra 2026",
+  lastUpdated: "Posledná aktualizácia: 3. decembra 2026",
   bindingVersionNotice:
     "Preklad je určený na uľahčenie porozumenia. Právne záväzné je nemecké znenie tohto dokumentu.",
   introduction:
@@ -271,7 +271,7 @@ export const translations: typeof enTranslations = {
         guestMedia:
           "Médiá vytvorené bez účtu: vymažú sa 4 mesiace po vytvorení, ak si účet nikdy nevytvoríte.",
         leads:
-          "Záznamy o návštevníkoch bez účtu (identifikátor prehliadača, jazyk a údaje z kontaktného formulára, ak ste ho použili): lehota na automatické vymazanie zatiaľ nie je stanovená. Ak ich chcete vymazať, napíšte nám e-mail.",
+          "Záznamy o návštevníkoch bez účtu (identifikátor prehliadača, údaje o meraní návštev, jazyk a údaje z kontaktného formulára, ak ste ho použili): lehota na automatické vymazanie zatiaľ nie je stanovená. Ak ich chcete vymazať, napíšte nám e-mail.",
         logs: "Záznamy o chybách, ktoré môžu obsahovať ID vášho účtu: 180 dní. Keď odstránite účet, vaše ID v nich nahradíme náhodným pseudonymom.",
         billing:
           "Faktúry a záznamy o platbách: uchovávajú ich naši poskytovatelia platobných služieb a naše účtovníctvo počas lehoty, ktorú vyžaduje daňové a obchodné právo. My ich uchovávame 8 rokov, po odstránení účtu bez akéhokoľvek prepojenia s ním.",
@@ -329,7 +329,20 @@ export const translations: typeof enTranslations = {
     cookies: {
       title: "Súbory cookie a odporúčacie kódy",
       description:
-        "Súbor cookie pre hostí obsahuje náhodne vytvorený identifikátor prehliadača. Pomocou neho priraďujeme k relácii prehliadača kredity pre hostí a vaše potvrdenie veku 18+ a chránime bezplatný prístup pred zneužitím. Tento súbor cookie nastavujeme najviac na 10 rokov. Prehliadač ho môže vymazať skôr. Ďalšie nevyhnutné súbory cookie vás udržujú prihlásených, zapamätajú si jazyk alebo chránia pred falšovaním požiadaviek (§ 25 ods. 2 bod 2 nemeckého zákona TDDDG). Súbor cookie pre hostí nepoužívame na reklamu ani na priraďovanie návštev k marketingovým kampaniam. Odporúčací kód preberieme z registračného odkazu alebo z formulára. Uložíme ho pri odoslaní formulára, aby sme priradili odporúčanie a zaúčtovali prípadnú odmenu.",
+        "Súbor cookie pre hostí obsahuje náhodne vytvorený identifikátor prehliadača. Pomocou neho priraďujeme k relácii prehliadača kredity pre hostí a vaše potvrdenie veku 18+ a chránime bezplatný prístup pred zneužitím. Tento súbor cookie nastavujeme najviac na 10 rokov. Prehliadač ho môže vymazať skôr. Ďalšie nevyhnutné súbory cookie vás udržujú prihlásených, zapamätajú si jazyk alebo chránia pred falšovaním požiadaviek (§ 25 ods. 2 bod 2 nemeckého zákona TDDDG). Pri meraní návštev používame tento identifikátor na priradenie vstupov k záznamu návštevníka v tomto prehliadači. Pri registrácii použijeme kód z odkazu alebo formulára na vyúčtovanie prípadnej odmeny za odporúčanie.",
+    },
+    visitMeasurement: {
+      title: "Meranie návštev",
+      details:
+        "Keď bez prihlásenia prídete na niektorú z vybraných verejných stránok, na našich serveroch zaznamenáme čas, cestu vstupnej stránky, názov hostiteľa odkazujúceho webu a vybrané označenia kampane (parametre UTM) a odporúčací kód. Z odkazujúcej adresy uchovávame iba názov hostiteľa, napríklad google.com. Tieto údaje pridáme do vášho záznamu návštevníka, aby sme k návšteve mohli priradiť prípadnú neskoršiu registráciu.",
+      purpose:
+        "Naším oprávneným záujmom je zistiť, ktoré stránky a partneri nám privádzajú návštevníkov a registrácie (čl. 6 ods. 1 písm. f GDPR). Na meranie nepoužívame ďalšie súbory cookie, digitálny odtlačok prehliadača ani analytické služby tretích strán. Tieto údaje neposkytujeme odkazujúcim webom ani partnerom. Údaje o vstupe vymažeme spolu so záznamom návštevníka. Ako požiadať o vymazanie, uvádzame v časti o uchovávaní a vymazávaní údajov.",
+      objection:
+        "Proti meraniu návštev v tomto prehliadači môžete kedykoľvek namietať (čl. 21 GDPR). Vašu námietku uložíme do záznamu návštevníka a ďalšie vstupy doň už nezaznamenáme. Kredity pre hostí aj prístup vám zostanú. Ak prehliadač vymaže súbor cookie pre hostí, pri ďalšej návšteve už tento záznam nerozpoznáme.",
+      action: "Nemerajte moje návštevy",
+      saved: "Meranie návštev je v tomto prehliadači vypnuté.",
+      error:
+        "Námietku sa nepodarilo uložiť. Obnovte stránku a skúste to znova.",
     },
     guestMedia: {
       title: "Médiá vytvorené bez účtu",
