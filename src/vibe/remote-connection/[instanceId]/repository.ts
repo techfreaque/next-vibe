@@ -28,7 +28,11 @@ import {
   isRemoteAdmin,
   recordRemoteAudit,
 } from "../customer-access/access";
-import { remoteConnections } from "../db";
+import {
+  REMOTE_CONNECTION_METADATA_COLUMNS,
+  type RemoteConnectionMetadataRow,
+  remoteConnections,
+} from "../db";
 import { RemoteConnectionRepository } from "../repository";
 import { ExecuteToolRouting } from "../routing";
 import { RemoteTransport } from "../transport";
@@ -50,7 +54,7 @@ export class RemoteConnectionInstanceRepository {
     instanceId: string,
   ): Promise<ResponseType<RemoteConnectionByIdGetResponseOutput>> {
     const [row] = await db
-      .select()
+      .select(REMOTE_CONNECTION_METADATA_COLUMNS)
       .from(remoteConnections)
       .where(
         and(
@@ -107,7 +111,7 @@ export class RemoteConnectionInstanceRepository {
     const { t } = scopedTranslation.scopedT(locale);
 
     const [row] = await db
-      .select()
+      .select(REMOTE_CONNECTION_METADATA_COLUMNS)
       .from(remoteConnections)
       .where(
         and(
@@ -305,7 +309,7 @@ export class RemoteConnectionInstanceRepository {
         // just saved above would wait on the subscription this PATCH opens.
         const connection =
           row.transportMode === "direct-http" && transportMode === "reverse-ws"
-            ? await RemoteConnectionRepository.getConnectionForInstance(
+            ? await RemoteConnectionRepository.getConnectionTransportForInstance(
                 user.id,
                 targetInstanceId,
               )
@@ -573,7 +577,7 @@ export class RemoteConnectionInstanceRepository {
   static async reauthenticate(
     user: JwtPrivatePayloadType,
     logger: EndpointLogger,
-    row: typeof remoteConnections.$inferSelect,
+    row: RemoteConnectionMetadataRow,
     email: string,
     password: string,
     locale: CountryLanguage,
@@ -768,7 +772,7 @@ export class RemoteConnectionInstanceRepository {
   private static async _rename(
     user: JwtPrivatePayloadType,
     logger: EndpointLogger,
-    row: typeof remoteConnections.$inferSelect,
+    row: RemoteConnectionMetadataRow,
     instanceId: string,
     newInstanceId: string,
     locale: CountryLanguage,

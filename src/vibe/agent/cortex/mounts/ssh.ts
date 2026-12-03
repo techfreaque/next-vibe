@@ -20,7 +20,11 @@ import "server-only";
  */
 import { and, asc, count as drizzleCount, desc, eq } from "drizzle-orm";
 import { db } from "next-vibe/database";
-import { remoteConnections } from "next-vibe/remote-connection/db";
+import {
+  REMOTE_CONNECTION_METADATA_COLUMNS,
+  type RemoteConnectionMetadataRow,
+  remoteConnections,
+} from "next-vibe/remote-connection/db";
 import { RemoteConnectionRepository } from "next-vibe/remote-connection/repository";
 
 import type { ClientT } from "@/ssh/client";
@@ -41,7 +45,7 @@ const stubT: ClientT = (key) => key as ReturnType<ClientT>;
 
 type SshRow = typeof sshConnections.$inferSelect;
 
-type RemoteRow = typeof remoteConnections.$inferSelect;
+type RemoteRow = RemoteConnectionMetadataRow;
 
 /** Discriminated union for connection resolution */
 type ResolvedMount =
@@ -348,7 +352,7 @@ async function getConnection(
 
   // Try remote connections by instanceId
   const remoteRows = await db
-    .select()
+    .select(REMOTE_CONNECTION_METADATA_COLUMNS)
     .from(remoteConnections)
     .where(
       and(

@@ -7,7 +7,7 @@
  * - `remote_connection_audit` - append-only lifecycle/denial trail (serving side)
  */
 
-import { relations, sql } from "drizzle-orm";
+import { getTableColumns, relations, sql } from "drizzle-orm";
 import {
   boolean,
   index,
@@ -436,3 +436,21 @@ export const insertRemoteConnectionSchema =
   createInsertSchema(remoteConnections);
 export type RemoteConnection = z.infer<typeof selectRemoteConnectionSchema>;
 export type NewRemoteConnection = z.infer<typeof insertRemoteConnectionSchema>;
+
+/**
+ * Projection of `remote_connections` omitting the multi-megabyte `capabilities`
+ * JSONB manifest (~10+ MB per peer). Metadata/transport/listing queries should
+ * select `REMOTE_CONNECTION_METADATA_COLUMNS` instead of bare `db.select()` so
+ * pg never decodes the full tool snapshot on the event loop unless needed.
+ */
+const {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  capabilities: _remoteConnectionCapabilities,
+  ...REMOTE_CONNECTION_METADATA_COLUMNS_REST
+} = getTableColumns(remoteConnections);
+export const REMOTE_CONNECTION_METADATA_COLUMNS =
+  REMOTE_CONNECTION_METADATA_COLUMNS_REST;
+export type RemoteConnectionMetadataRow = Omit<
+  typeof remoteConnections.$inferSelect,
+  "capabilities"
+>;

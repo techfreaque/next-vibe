@@ -1092,10 +1092,15 @@ export async function loadTools(params: {
         await import("../../remote-connection/repository");
 
       for (const [instanceId, names] of byInstance) {
-        const capabilities = await RemoteConnectionRepository.getCapabilities(
-          params.user.id,
-          instanceId,
+        const toolNameParts = names.map((fullName) =>
+          fullName.slice(instanceId.length + 2),
         );
+        const capabilities =
+          await RemoteConnectionRepository.getCapabilitiesForTools(
+            params.user.id,
+            instanceId,
+            toolNameParts,
+          );
         if (!capabilities) {
           params.logger.debug("[Tools Loader] No capabilities for instance", {
             instanceId,

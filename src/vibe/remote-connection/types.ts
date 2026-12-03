@@ -12,12 +12,15 @@ import type { RemoteConnectionRepository } from "./repository";
 export type RemoteConnectionRow = typeof remoteConnections.$inferSelect;
 
 /**
- * Resolved connection info for a remote instance (never null at the transport
- * phase — capability validation already rejected the null case).
+ * Resolved connection transport info for a remote instance (never null at the
+ * transport phase). Deliberately omits the multi-megabyte `capabilities` JSONB
+ * manifest so tool dispatch never decodes the full snapshot on the event loop.
  */
 export type RemoteConnInfo = NonNullable<
   Awaited<
-    ReturnType<typeof RemoteConnectionRepository.getConnectionForInstance>
+    ReturnType<
+      typeof RemoteConnectionRepository.getConnectionTransportForInstance
+    >
   >
 >;
 

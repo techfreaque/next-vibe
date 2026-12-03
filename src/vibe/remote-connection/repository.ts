@@ -13,7 +13,7 @@ import {
   randomBytes,
 } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 
 import { coreEnv } from "../core/env";
 import { coreClientEnv as envClient } from "../core/env-client";
@@ -429,7 +429,23 @@ export class RemoteConnectionRepository {
     }>
   > {
     const rows = await db
-      .select()
+      .select({
+        id: remoteConnections.id,
+        userId: remoteConnections.userId,
+        remoteUrl: remoteConnections.remoteUrl,
+        token: remoteConnections.token,
+        leadId: remoteConnections.leadId,
+        instanceId: remoteConnections.instanceId,
+        syncCursors: remoteConnections.syncCursors,
+        capabilitiesVersion: remoteConnections.capabilitiesVersion,
+        sentCapabilitiesVersion: remoteConnections.sentCapabilitiesVersion,
+        remoteUserId: remoteConnections.remoteUserId,
+        localUrl: remoteConnections.localUrl,
+        transportMode: remoteConnections.transportMode,
+        remoteTransportMode: remoteConnections.remoteTransportMode,
+        syncScope: remoteConnections.syncScope,
+        isReverseEntry: remoteConnections.isReverseEntry,
+      })
       .from(remoteConnections)
       .where(
         and(
@@ -472,7 +488,13 @@ export class RemoteConnectionRepository {
     }>
   > {
     const rows = await db
-      .select()
+      .select({
+        remoteUrl: remoteConnections.remoteUrl,
+        token: remoteConnections.token,
+        leadId: remoteConnections.leadId,
+        instanceId: remoteConnections.instanceId,
+        syncScope: remoteConnections.syncScope,
+      })
       .from(remoteConnections)
       .where(
         and(
@@ -504,6 +526,184 @@ export class RemoteConnectionRepository {
       instanceId,
     );
     return conn?.capabilities ?? null;
+  }
+
+  /**
+   * Fetch only the requested tool capability entries from a connection's
+   * JSONB snapshot inside PostgreSQL so callers avoid transferring and
+   * decoding the full multi-megabyte manifest on the event loop.
+   */
+  static async getCapabilitiesForTools(
+    userId: string,
+    instanceId: string,
+    toolNames: readonly string[],
+  ): Promise<RemoteToolCapability[] | null> {
+    if (toolNames.length === 0) {
+      return [];
+    }
+    const [row] = await db
+      .select({
+        hasSnapshot: sql<boolean>`/* remote-capabilities-filter */ ${remoteConnections.capabilities} IS NOT NULL`,
+        matched: sql<RemoteToolCapability[]>`COALESCE(
+          (
+            SELECT jsonb_agg(elem)
+            FROM jsonb_array_elements(COALESCE(${remoteConnections.capabilities}, '[]'::jsonb)) AS elem
+            WHERE elem->>'toolName' IN (${sql.join(
+              toolNames.map((name) => sql`${name}`),
+              sql`, `,
+            )})
+          ),
+          '[]'::jsonb
+        )`,
+      })
+      .from(remoteConnections)
+      .where(
+        and(
+          eq(remoteConnections.userId, userId),
+          eq(remoteConnections.isActive, true),
+          eq(remoteConnections.instanceId, instanceId),
+        ),
+      )
+      .limit(1);
+
+    if (!row || !row.hasSnapshot) {
+      return null;
+    }
+    return row.matched;
+  }
+
+  /**
+   * Extract only `toolName` strings from a peer's capability snapshot inside
+   * PostgreSQL (~15 KB instead of ~10+ MB for full schemas).
+   */
+  static async getCapabilityToolNames(
+    userId: string,
+    instanceId: string,
+  ): Promise<string[] | null> {
+    const [row] = await db
+      .select({
+        toolNames: sql<string[] | null>`/* remote-capabilities-names */ CASE
+          WHEN ${remoteConnections.capabilities} IS NULL THEN NULL
+          ELSE COALESCE(
+            (
+              SELECT array_agg(elem->>'toolName')
+              FROM jsonb_array_elements(${remoteConnections.capabilities}) AS elem
+              WHERE elem->>'toolName' IS NOT NULL
+            ),
+            ARRAY[]::text[]
+          )
+        END`,
+      })
+      .from(remoteConnections)
+      .where(
+        and(
+          eq(remoteConnections.userId, userId),
+          eq(remoteConnections.instanceId, instanceId),
+        ),
+      )
+      .limit(1);
+
+    return row?.toolNames ?? null;
+  }
+
+  /**
+   * Check whether a single toolName exists in an active connection's
+   * capability snapshot inside PostgreSQL without transferring the manifest.
+   */
+  static async checkRemoteToolCapability(
+    userId: string,
+    instanceId: string,
+    toolName: string,
+  ): Promise<{
+    known: boolean;
+    knownCount: number;
+    capabilitySnapshot: "missing" | "empty" | "tool-not-listed" | "present";
+  } | null> {
+    const [row] = await db
+      .select({
+        hasSnapshot: sql<boolean>`/* remote-capability-check */ ${remoteConnections.capabilities} IS NOT NULL`,
+        knownCount: sql<number>`COALESCE(jsonb_array_length(${remoteConnections.capabilities}), 0)::int`,
+        known: sql<boolean>`EXISTS (
+          SELECT 1
+          FROM jsonb_array_elements(COALESCE(${remoteConnections.capabilities}, '[]'::jsonb)) AS elem
+          WHERE elem->>'toolName' = ${toolName}
+        )`,
+      })
+      .from(remoteConnections)
+      .where(
+        and(
+          eq(remoteConnections.userId, userId),
+          eq(remoteConnections.isActive, true),
+          eq(remoteConnections.instanceId, instanceId),
+        ),
+      )
+      .limit(1);
+
+    if (!row) {
+      return null;
+    }
+    if (!row.hasSnapshot) {
+      return { known: false, knownCount: 0, capabilitySnapshot: "missing" };
+    }
+    if (row.knownCount === 0) {
+      return { known: false, knownCount: 0, capabilitySnapshot: "empty" };
+    }
+    return {
+      known: row.known,
+      knownCount: row.knownCount,
+      capabilitySnapshot: row.known ? "present" : "tool-not-listed",
+    };
+  }
+
+  /**
+   * Get transport/credential fields for an active connection without loading
+   * the multi-megabyte `capabilities` JSONB snapshot.
+   */
+  static async getConnectionTransportForInstance(
+    userId: string,
+    instanceId: string,
+  ): Promise<{
+    transportMode: "reverse-ws" | "direct-http";
+    remoteTransportMode: "reverse-ws" | "direct-http" | null;
+    remoteUrl: string;
+    localUrl: string | null;
+    token: string | null;
+    leadId: string;
+    isReverseEntry: boolean;
+  } | null> {
+    const [row] = await db
+      .select({
+        transportMode: remoteConnections.transportMode,
+        remoteTransportMode: remoteConnections.remoteTransportMode,
+        remoteUrl: remoteConnections.remoteUrl,
+        localUrl: remoteConnections.localUrl,
+        token: remoteConnections.token,
+        leadId: remoteConnections.leadId,
+        isReverseEntry: remoteConnections.isReverseEntry,
+      })
+      .from(remoteConnections)
+      .where(
+        and(
+          eq(remoteConnections.userId, userId),
+          eq(remoteConnections.isActive, true),
+          eq(remoteConnections.instanceId, instanceId),
+        ),
+      );
+
+    if (!row) {
+      return null;
+    }
+    return {
+      transportMode: row.transportMode,
+      remoteTransportMode: row.remoteTransportMode ?? null,
+      remoteUrl: row.remoteUrl,
+      localUrl: row.localUrl,
+      leadId: row.leadId,
+      isReverseEntry: row.isReverseEntry,
+      token: row.token
+        ? RemoteConnectionRepository.decryptToken(row.token)
+        : null,
+    };
   }
 
   /**

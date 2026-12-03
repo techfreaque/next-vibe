@@ -508,7 +508,7 @@ export class CronTasksListRepository {
           const { RemoteConnectionRepository } =
             await import("../../../remote-connection/repository");
           const conn =
-            await RemoteConnectionRepository.getConnectionForInstance(
+            await RemoteConnectionRepository.getConnectionTransportForInstance(
               userId,
               data.targetInstance,
             );

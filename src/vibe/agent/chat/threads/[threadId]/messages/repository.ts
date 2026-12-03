@@ -283,6 +283,7 @@ export class MessagesRepository {
         .from(chatMessages)
         .where(
           and(
+            sql`/* ai-sibling-tools */ true`,
             eq(chatMessages.threadId, threadId),
             eq(chatMessages.parentId, siblingAssistantParentId),
             eq(chatMessages.role, ChatMessageRole.TOOL),

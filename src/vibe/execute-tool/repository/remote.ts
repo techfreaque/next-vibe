@@ -184,10 +184,11 @@ export class RemoteDispatch {
     if (user.isPublic) {
       return { kind: "fallthrough" };
     }
-    const connInfo = await RemoteConnectionRepository.getConnectionForInstance(
-      user.id,
-      instanceId,
-    );
+    const connInfo =
+      await RemoteConnectionRepository.getConnectionTransportForInstance(
+        user.id,
+        instanceId,
+      );
 
     // A real connection row is required either way — it resolves the wire leg.
     if (connInfo === null) {
@@ -217,21 +218,20 @@ export class RemoteDispatch {
     // framework endpoints and are NOT gated — they must work during connection
     // setup, before any capability sync has completed.
     if (platform === Platform.AI) {
-      const known =
-        connInfo.capabilities?.some((c) => c.toolName === toolName) ?? false;
-      if (!known) {
+      const capCheck =
+        await RemoteConnectionRepository.checkRemoteToolCapability(
+          user.id,
+          instanceId,
+          toolName,
+        );
+      if (!capCheck?.known) {
         logger.warn(
           "[RouteExecute] toolName not in capability snapshot - rejecting",
           {
             toolName,
             instanceId,
-            knownCount: connInfo.capabilities?.length ?? 0,
-            capabilitySnapshot:
-              connInfo.capabilities === null
-                ? "missing"
-                : connInfo.capabilities.length === 0
-                  ? "empty"
-                  : "tool-not-listed",
+            knownCount: capCheck?.knownCount ?? 0,
+            capabilitySnapshot: capCheck?.capabilitySnapshot ?? "missing",
           },
         );
         return {

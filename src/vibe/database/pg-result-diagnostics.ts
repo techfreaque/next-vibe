@@ -12,29 +12,56 @@ const DECODE_LIMIT = 48;
 const MIN_DECODE_MS = 10;
 const LARGE_BATCH_ROWS = 128;
 const QUERY_LABEL_SCAN_LIMIT = 16_384;
+const QUERY_CONTEXTS = [
+  "ai-ancestor-branch",
+  "ai-sibling-tools",
+  "ai-walk-to-leaf",
+  "cortex-upload-listing",
+  "remote-capabilities-filter",
+  "remote-capabilities-names",
+  "remote-capability-check",
+];
 const LOGGABLE_PAYLOAD_COLUMNS = new Set([
+  "capabilities",
+  "config",
   "content",
+  "data",
   "error_message",
   "metadata",
+  "result",
   "search_vector",
+  "task_input",
 ]);
 // Labels may include these application relations. Arbitrary identifiers,
 // comments, literals, and bound parameters stay out of error logs.
 const LOGGABLE_RELATIONS = new Set([
+  "ai_stream_runs",
+  "chat_favorites",
+  "chat_folders",
   "chat_messages",
   "chat_threads",
+  "cortex_nodes",
   "credit_packs",
   "credit_transactions",
   "credit_wallets",
   "cron_task_executions",
   "cron_tasks",
   "error_logs",
+  "finance_provider_snapshots",
+  "geo_ip_databases",
   "growth_visits",
   "lead_lead_links",
   "leads",
+  "notifications",
   "payment_invoices",
+  "pipeline_datapoints",
+  "pipeline_graphs",
+  "pipeline_runs",
+  "pipeline_signals",
   "remote_connections",
   "sessions",
+  "ssh_connections",
+  "studio_generations",
   "subscriptions",
   "user_lead_links",
   "users",
@@ -96,7 +123,6 @@ function queryId(sql: string): string {
 
 /** Label a statement using only its operation and known relations. */
 export function describePgStatement(sql: string): string {
-  const isUploadListing = sql.includes("/* cortex-upload-listing */");
   const statement = sql
     .slice(0, QUERY_LABEL_SCAN_LIMIT)
     .replaceAll(
@@ -121,7 +147,7 @@ export function describePgStatement(sql: string): string {
   return [
     operation,
     ...tables,
-    ...(isUploadListing ? ["cortex-upload-listing"] : []),
+    ...QUERY_CONTEXTS.filter((context) => sql.includes(`/* ${context} */`)),
   ].join(" ");
 }
 

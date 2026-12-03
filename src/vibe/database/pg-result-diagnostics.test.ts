@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 
 import {
+  describePgStatement,
   enablePgResultDiagnostics,
   largePgDispatchesDuring,
   pgDiagnosticQueryLogger,
@@ -98,6 +99,39 @@ it("attributes decoded results and pool checkouts without recording query values
     server.close();
     await pg.close();
   }
+});
+
+it("labels AI history, remote capability, and dataflow queries without leaking arbitrary comments", () => {
+  expect(
+    describePgStatement(
+      `/* ai-ancestor-branch */ WITH RECURSIVE ancestors AS (SELECT id FROM chat_messages /* user comment */) SELECT * FROM ancestors`,
+    ),
+  ).toBe("WITH chat_messages ai-ancestor-branch");
+  expect(
+    describePgStatement(
+      `SELECT /* remote-capability-check */ capabilities IS NOT NULL FROM remote_connections`,
+    ),
+  ).toBe("SELECT remote_connections remote-capability-check");
+  expect(
+    describePgStatement(
+      `SELECT /* remote-capabilities-names */ array_agg(elem->>'toolName') FROM remote_connections`,
+    ),
+  ).toBe("SELECT remote_connections remote-capabilities-names");
+  expect(
+    describePgStatement(
+      `SELECT /* remote-capabilities-filter */ jsonb_agg(elem) FROM remote_connections`,
+    ),
+  ).toBe("SELECT remote_connections remote-capabilities-filter");
+  expect(
+    describePgStatement(
+      `SELECT id FROM pipeline_runs JOIN pipeline_graphs ON pipeline_graphs.id = pipeline_runs.graph_id`,
+    ),
+  ).toBe("SELECT pipeline_runs pipeline_graphs");
+  expect(
+    describePgStatement(
+      `SELECT id FROM geo_ip_databases UNION SELECT id FROM finance_provider_snapshots`,
+    ),
+  ).toBe("SELECT geo_ip_databases finance_provider_snapshots");
 });
 
 it("identifies large statement dispatches inside the timer interval without SQL or values", () => {

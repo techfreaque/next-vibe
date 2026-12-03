@@ -15,7 +15,7 @@ import { UserPermissionRole } from "../../identity/roles/enum";
 import type { EndpointLogger } from "../../logger/types";
 import { cronTasks } from "../../tasks/cron/db";
 import { REMOTE_CUSTOMER_LIMITS } from "../customer-access/access";
-import { remoteConnections } from "../db";
+import { REMOTE_CONNECTION_METADATA_COLUMNS, remoteConnections } from "../db";
 import { assessStoredConnection } from "../health-summary";
 import { RemoteConnectionRepository } from "../repository";
 import type {
@@ -37,7 +37,7 @@ export class RemoteConnectionListRepository {
     const [rows, syncRow, selfInstanceId, inferenceRows, paid, fleet] =
       await Promise.all([
         db
-          .select()
+          .select(REMOTE_CONNECTION_METADATA_COLUMNS)
           .from(remoteConnections)
           .where(
             activeOnly

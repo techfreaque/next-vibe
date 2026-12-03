@@ -39,6 +39,7 @@ import type { JwtPrivatePayloadType } from "../../identity/auth/types";
 import type { EndpointLogger } from "../../logger/types";
 import registerEndpoints from "../connect-reverse/definition";
 import {
+  REMOTE_CONNECTION_METADATA_COLUMNS,
   remoteConnections,
   type SyncScope,
   SyncScopeSchema,
@@ -248,7 +249,7 @@ export class RemoteConnectionConnectRepository {
     }
 
     const pendingReauth = await db
-      .select()
+      .select(REMOTE_CONNECTION_METADATA_COLUMNS)
       .from(remoteConnections)
       .where(
         and(

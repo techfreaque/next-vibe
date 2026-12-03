@@ -56,6 +56,15 @@ export async function findLatestThreadMessage(
 }
 
 /**
+ * Maximum hops walked by `walkToLeafMessage` and `fetchAncestorBranch`.
+ * PostgreSQL has no built-in recursive CTE depth limit, so every tree walk
+ * enforces an explicit hop cap + cycle guard to keep query decode bounded even
+ * on uncompacted long threads or corrupted parent cycles.
+ */
+export const MAX_LEAF_WALK_DEPTH = 500;
+export const MAX_ANCESTOR_BRANCH_DEPTH = 500;
+
+/**
  * Walk forward from `startId` through the latest child chain until we
  * reach a leaf (no children). Returns the leaf message ID.
  *
@@ -65,21 +74,24 @@ export async function findLatestThreadMessage(
  * Uses a single recursive CTE instead of N individual DB round-trips.
  * At each level, the latest child (by created_at DESC) is chosen via
  * a LATERAL subquery so branched threads follow the most-recent path.
- * Depth is capped at 500 hops by PostgreSQL's max_recursion_depth default.
+ * Bounded by `maxDepth` hops and cycle-guarded via `visited`.
  */
 export async function walkToLeafMessage(
   threadId: string,
   startId: string | null | undefined,
   fallback: string,
+  maxDepth = MAX_LEAF_WALK_DEPTH,
 ): Promise<string> {
   if (!startId) {
     return fallback;
   }
+  const boundedMaxDepth = Math.max(1, Math.floor(maxDepth));
 
   const result = await db.execute<{ id: string }>(sql`
+    /* ai-walk-to-leaf */
     WITH RECURSIVE chain AS (
       -- Base case: the starting message
-      SELECT id, created_at
+      SELECT id, created_at, 1 AS depth, ARRAY[id] AS visited
       FROM ${chatMessages}
       WHERE id = ${startId}
         AND thread_id = ${threadId}
@@ -87,19 +99,25 @@ export async function walkToLeafMessage(
       UNION ALL
 
       -- Recursive case: follow the single latest child at each level
-      SELECT next_child.id, next_child.created_at
+      SELECT
+        next_child.id,
+        next_child.created_at,
+        chain.depth + 1 AS depth,
+        chain.visited || next_child.id AS visited
       FROM chain
       CROSS JOIN LATERAL (
         SELECT id, created_at
         FROM ${chatMessages}
         WHERE parent_id = chain.id
           AND thread_id = ${threadId}
+          AND NOT (id = ANY(chain.visited))
         ORDER BY created_at DESC
         LIMIT 1
       ) AS next_child
+      WHERE chain.depth < ${boundedMaxDepth}
     )
     SELECT id FROM chain
-    ORDER BY created_at DESC
+    ORDER BY depth DESC, created_at DESC
     LIMIT 1
   `);
 
@@ -109,10 +127,12 @@ export async function walkToLeafMessage(
 
 /**
  * Walk backward from `startId` through parent_id pointers, collecting the
- * full ancestor chain in chronological order (oldest first).
+ * ancestor chain in chronological order (oldest first).
  *
  * Stops at a successful compacting boundary (isCompacting=true,
- * compactingFailed != true) so pre-summary history is not included.
+ * compactingFailed != true) so pre-summary history is not included, and caps
+ * recursion at `maxDepth` hops with a cycle guard so uncompacted threads or
+ * corrupt cycles can never stall PostgreSQL row decoding unboundedly.
  *
  * Returns an empty array when `startId` is null/undefined (new thread).
  * Uses a single recursive CTE — no N round-trips.
@@ -121,14 +141,17 @@ export async function fetchAncestorBranch(
   threadId: string,
   startId: string | null | undefined,
   logger: EndpointLogger,
+  maxDepth = MAX_ANCESTOR_BRANCH_DEPTH,
 ): Promise<ChatMessage[]> {
   if (!startId) {
     return [];
   }
+  const boundedMaxDepth = Math.max(1, Math.floor(maxDepth));
 
   let result;
   try {
     result = await db.execute<ChatMessage>(sql`
+    /* ai-ancestor-branch */
     WITH RECURSIVE ancestors AS (
       SELECT
         id,
@@ -148,9 +171,10 @@ export async function fetchAncestorBranch(
         error_type       AS "errorType",
         error_message    AS "errorMessage",
         error_code       AS "errorCode",
-        search_vector    AS "searchVector",
         created_at       AS "createdAt",
-        updated_at       AS "updatedAt"
+        updated_at       AS "updatedAt",
+        1                AS depth,
+        ARRAY[id]        AS visited
       FROM ${chatMessages}
       WHERE id = ${startId}
         AND thread_id = ${threadId}
@@ -175,18 +199,41 @@ export async function fetchAncestorBranch(
         m.error_type     AS "errorType",
         m.error_message  AS "errorMessage",
         m.error_code     AS "errorCode",
-        m.search_vector  AS "searchVector",
         m.created_at     AS "createdAt",
-        m.updated_at     AS "updatedAt"
+        m.updated_at     AS "updatedAt",
+        a.depth + 1      AS depth,
+        a.visited || m.id AS visited
       FROM ${chatMessages} m
       INNER JOIN ancestors a ON m.id = a."parentId"
         AND m.thread_id = ${threadId}
-      WHERE NOT (
-        ${jsonbBool(sql.raw("a.metadata"), "isCompacting")} IS TRUE AND ${jsonbBool(sql.raw("a.metadata"), "compactingFailed")} IS NOT TRUE
-      )
+      WHERE a.depth < ${boundedMaxDepth}
+        AND NOT (m.id = ANY(a.visited))
+        AND NOT (
+          ${jsonbBool(sql.raw("a.metadata"), "isCompacting")} IS TRUE AND ${jsonbBool(sql.raw("a.metadata"), "compactingFailed")} IS NOT TRUE
+        )
     )
-    SELECT * FROM ancestors
-    ORDER BY "createdAt" ASC
+    SELECT
+      id,
+      "threadId",
+      "parentId",
+      "sequenceId",
+      role,
+      content,
+      metadata,
+      model,
+      "skill",
+      upvotes,
+      downvotes,
+      "authorId",
+      "authorName",
+      "isAI",
+      "errorType",
+      "errorMessage",
+      "errorCode",
+      "createdAt",
+      "updatedAt"
+    FROM ancestors
+    ORDER BY depth DESC, "createdAt" ASC
   `);
   } catch (error) {
     // Surface threadId/startId so this is diagnosable instead of landing as
@@ -230,9 +277,26 @@ export async function fetchAncestorBranch(
     return parsed;
   };
 
-  return result.rows.map((row) => ({
+  const rows = result.rows.map((row) => ({
     ...row,
     createdAt: parseRowDate(row.createdAt, "createdAt", row.id),
     updatedAt: parseRowDate(row.updatedAt, "updatedAt", row.id),
   }));
+
+  const oldest = rows[0];
+  if (
+    rows.length >= boundedMaxDepth &&
+    oldest?.parentId &&
+    !(oldest.metadata?.isCompacting && !oldest.metadata?.compactingFailed)
+  ) {
+    logger.warn("[TreeWalk] fetchAncestorBranch hit maxDepth cap", {
+      threadId,
+      startId,
+      maxDepth: boundedMaxDepth,
+      rowCount: rows.length,
+      truncatedAtMessageId: oldest.id,
+    });
+  }
+
+  return rows;
 }

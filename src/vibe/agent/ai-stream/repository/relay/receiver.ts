@@ -294,19 +294,18 @@ export async function runWsProviderStream(params: {
     ) {
       // Capability gate: validate specs against caller's declared capability snapshot
       // using the CALLER's userId (not the admin's) — that's who owns the connection.
+      // Extract only toolName strings inside PostgreSQL to avoid decoding the
+      // full multi-megabyte JSONB schema snapshot on the event loop.
+      const { RemoteConnectionRepository } =
+        await import("next-vibe/remote-connection/repository");
       let allowedToolNames: Set<string> | null = null;
-      const [connRow] = await db
-        .select({ capabilities: remoteConnections.capabilities })
-        .from(remoteConnections)
-        .where(
-          and(
-            eq(remoteConnections.userId, loopUser.id),
-            eq(remoteConnections.instanceId, callerInstanceId),
-          ),
-        )
-        .limit(1);
-      if (connRow?.capabilities && connRow.capabilities.length > 0) {
-        allowedToolNames = new Set(connRow.capabilities.map((c) => c.toolName));
+      const capabilityToolNames =
+        await RemoteConnectionRepository.getCapabilityToolNames(
+          loopUser.id,
+          callerInstanceId,
+        );
+      if (capabilityToolNames && capabilityToolNames.length > 0) {
+        allowedToolNames = new Set(capabilityToolNames);
       }
 
       const catalogLines: string[] = [
@@ -356,8 +355,6 @@ export async function runWsProviderStream(params: {
       //    caller is also owned by loopUser, so capability/connection lookups resolve.
       //  - inference-provider: callerUser, so capability checks and connection lookups
       //    use the original requesting user's identity (incognito, no local persist).
-      const { RemoteConnectionRepository } =
-        await import("next-vibe/remote-connection/repository");
       const providerSelfInstanceId =
         await RemoteConnectionRepository.getLocalInstanceId(loopUser.id);
       const loaded = await loadTools({

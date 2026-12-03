@@ -35,6 +35,7 @@ import { createEndpointLogger } from "../../logger/server";
 import type { EndpointLogger } from "../../logger/types";
 import { mintRequestId } from "../../logger/with-log-context";
 import {
+  REMOTE_CONNECTION_METADATA_COLUMNS,
   remoteConnections,
   StandardSyncCursorSchema,
   type SyncCursor,
@@ -1003,7 +1004,7 @@ async function loadRowByInstanceId(
   userId?: string,
 ): Promise<ConnectionConfig | "undialable" | null> {
   const [row] = await db
-    .select()
+    .select(REMOTE_CONNECTION_METADATA_COLUMNS)
     .from(remoteConnections)
     .where(
       and(
