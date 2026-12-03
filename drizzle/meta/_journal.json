@@ -1682,6 +1682,13 @@
       "when": 1796324116621,
       "tag": "20261203185516_manual_referral_payout",
       "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1796337215455,
+      "tag": "20261203223335_flawless_chamber",
+      "breakpoints": true
     }
   ]
 }
