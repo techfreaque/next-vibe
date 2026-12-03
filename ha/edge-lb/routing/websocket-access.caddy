@@ -1,6 +1,7 @@
 # Import at the public site's top level. Ordinary access logging only keeps
 # 5xx. Keep completed upgrades and rejected or abandoned handshakes with the
-# same browser ID, without the request URL.
+# same browser ID. The routing phase carries the decision without logging
+# the request URL or upstream address.
 log unbottled_websocket {
 	no_hostname
 	format filter {
@@ -9,6 +10,7 @@ log unbottled_websocket {
 			request delete
 			resp_headers delete
 			user_id delete
+			upstream delete
 		}
 	}
 }

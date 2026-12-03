@@ -140,6 +140,7 @@ http://:{ingress} {{
     bind 127.0.0.1
     log
     import {work}/websocket-access.caddy
+    log_append upstream {{rp.upstream.host}}
     log_append edge_phase {{http.vars.edge_phase}}
     log_append edge_first_failure_status {{http.vars.edge_first_failure_status}}
     log_append edge_replayed {{http.vars.edge_replayed}}
@@ -456,7 +457,7 @@ http://:{peer_lane} {{
                 drained_ws: (503, "error", "drained-peer-admission"),
             }, websocket_access
             for event in websocket_access.values():
-                assert "request" not in event and "resp_headers" not in event, event
+                assert not {"request", "resp_headers", "user_id", "upstream"} & event.keys(), event
                 assert "fixture-only" not in json.dumps(event), event
             evidence = [
                 (event.get("status"), event.get("edge_phase"),
@@ -502,7 +503,7 @@ http://:{peer_lane} {{
             print("PASS: a stream admitted before the drain finishes while new requests use the peer.")
             print("PASS: identical asset URLs resolve by release; cache misses fetch from the authenticated peer and an unknown release ends with a 404.")
             print("PASS: only a tagged admission GET from the authenticated peer is marked as a scheduled health check.")
-            print("PASS: completed and rejected WebSocket upgrades log a validated ID without request or response headers.")
+            print("PASS: completed and rejected WebSocket upgrades log a validated ID with request, response and upstream addresses redacted.")
         finally:
             gate.terminate()
             gate.wait(timeout=3)

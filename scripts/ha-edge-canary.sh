@@ -19,10 +19,61 @@ esac
 name=unbottled.ai
 expected="$app:3000"
 edge_pid=$(docker inspect -f '{{.State.Pid}}' "$caddy")
-app_pid=$(docker inspect -f '{{.State.Pid}}' "$app")
 edge=(nsenter -t "$edge_pid" -n)
-origin=(nsenter -t "$app_pid" -n)
 http=(curl --noproxy '*' -fsS --connect-timeout 2 --max-time 4)
+if [[ ${1:-} == --websocket-config ]]; then
+  # The admin payload can contain relay credentials. Emit only the check result.
+  "${edge[@]}" "${http[@]}" http://127.0.0.1:2019/config/ 2>/dev/null |
+    python3 -c '
+import json, sys
+
+def websocket_config_ready(config):
+    name = "unbottled_websocket"
+    log = config.get("logging", {}).get("logs", {}).get(name, {})
+    encoder = log.get("encoder", {})
+    fields = encoder.get("fields", {})
+    if (log.get("level", "INFO") != "INFO"
+        or log.get("include") != ["http.log.access." + name]
+        or encoder.get("format") != "filter"
+        or encoder.get("wrap", {}).get("format") != "json"
+        or any(fields.get(key, {}).get("filter") != "delete"
+               for key in ("request", "resp_headers", "user_id", "upstream"))):
+        return False
+    pattern = "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    matcher = {"path": ["/ws"], "vars_regexp": {
+        "{http.request.uri.query.requestId}": {"name": "browser_ws_trace", "pattern": pattern},
+    }}
+    for server in config.get("apps", {}).get("http", {}).get("servers", {}).values():
+        if not any(addr.rsplit(":", 1)[-1] == "443" for addr in server.get("listen", [])):
+            continue
+        if server.get("logs", {}).get("logger_names", {}).get("unbottled.ai") != ["unbottled_failures"]:
+            continue
+        for site in server.get("routes", []):
+            if site.get("match") != [{"host": ["unbottled.ai"]}]:
+                continue
+            for subroute in site.get("handle", []):
+                handlers = [handler for route in subroute.get("routes", [])
+                            if route.get("match") == [matcher]
+                            for handler in route.get("handle", [])]
+                if ({"handler": "vars", "access_logger_names": [name]} in handlers
+                    and {"handler": "log_append", "key": "ws_request_id",
+                         "value": "{http.regexp.browser_ws_trace.0}"} in handlers):
+                    return True
+    return False
+
+try:
+    config = json.load(sys.stdin)
+except ValueError:
+    sys.exit("WebSocket config check failed: Caddy admin readback unavailable")
+if not websocket_config_ready(config):
+    sys.exit("WebSocket config check failed: activate the redacted WebSocket logger on the public apex")
+'
+  echo "$HA_NODE redacted WebSocket access config is active"
+  exit 0
+fi
+
+app_pid=$(docker inspect -f '{{.State.Pid}}' "$app")
+origin=(nsenter -t "$app_pid" -n)
 # An unavailable admin API must fail the check. The active config can contain
 # credentials. Only the listener classification leaves the parser.
 mode=$("${edge[@]}" "${http[@]}" http://127.0.0.1:2019/config/apps/http/servers/ |
