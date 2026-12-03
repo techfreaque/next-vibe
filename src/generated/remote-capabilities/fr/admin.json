@@ -707060,6 +707060,20 @@
                                           "type": "number",
                                           "isFinite": true
                                         },
+                                        "requestedCredits": {
+                                          "def": {
+                                            "type": "optional",
+                                            "innerType": {
+                                              "def": {
+                                                "type": "number",
+                                                "checks": []
+                                              },
+                                              "type": "number",
+                                              "isFinite": true
+                                            }
+                                          },
+                                          "type": "optional"
+                                        },
                                         "resetsAt": {
                                           "def": {
                                             "type": "string"
@@ -707373,6 +707387,20 @@
                                         },
                                         "type": "number",
                                         "isFinite": true
+                                      },
+                                      "requestedCredits": {
+                                        "def": {
+                                          "type": "optional",
+                                          "innerType": {
+                                            "def": {
+                                              "type": "number",
+                                              "checks": []
+                                            },
+                                            "type": "number",
+                                            "isFinite": true
+                                          }
+                                        },
+                                        "type": "optional"
                                       },
                                       "resetsAt": {
                                         "def": {
