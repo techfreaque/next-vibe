@@ -12,10 +12,10 @@ export const translations: typeof enTranslations = {
     analytics: "analytique",
   },
   get: {
-    title: "Acquisition",
-    titleShort: "Acquisition",
+    title: "D’où viennent vos clients",
+    titleShort: "Origine des clients",
     description:
-      "D'où viennent les visiteurs et les leads : canal, source, référent, campagne, page d'arrivée, pays, appareil, humains ou bots. Chaque chiffre ouvre les leads correspondants.",
+      "Voyez comment les visiteurs vous ont trouvé et quelles sources ont amené de nouveaux clients payants.",
     response: {
       window: "Période",
       kpis: "Chiffres clés",
@@ -35,8 +35,8 @@ export const translations: typeof enTranslations = {
         description: "Vérifiez la période et les valeurs des filtres.",
       },
       server: {
-        title: "Échec du rapport",
-        description: "Impossible de calculer le rapport d'acquisition.",
+        title: "Impossible de charger le rapport",
+        description: "Rechargez le rapport sur l’origine des clients.",
       },
       unknown: {
         title: "Erreur inconnue",
@@ -66,6 +66,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    firstPayments: "Premiers paiements",
+    retry: "Réessayer",
+    noActivity: "Aucune activité sur cette période",
+    clearFilters: "Effacer les filtres",
+    showLast90Days: "Voir les 90 derniers jours",
+
     revenue: "Revenus",
     humanVisits: "Visites humaines",
     botVisits: "Visites de bots",
@@ -76,7 +82,7 @@ export const translations: typeof enTranslations = {
       "Robots, aperçus de liens et scripts. Cliquez sur une barre pour voir ses leads.",
     loading: "Chargement du rapport d'acquisition...",
     pageSubtitle:
-      "D'où viennent les leads et comment ils convertissent. Cliquez sur un chiffre pour voir ses leads.",
+      "Le tableau indique d’où viennent les clients qui ont payé pour la première fois aux dates choisies.",
     coverage:
       "Les visites sont suivies depuis le {{date}}. Les leads plus anciens comptent, mais sans visites.",
     botShareHint: "{{percent}} des nouveaux leads",
@@ -87,8 +93,8 @@ export const translations: typeof enTranslations = {
     visitsSubtitle: "Arrivées suivies. Humains vs leads classés comme bots.",
     conversionsTitle: "Inscriptions et payants",
     conversionsSubtitle: "Selon le jour où chaque étape a eu lieu.",
-    breakdownTitle: "D'où viennent les leads",
-    breakdownSubtitle: "Premier contact. Cliquez sur une ligne pour ses leads.",
+    breakdownTitle: "Origine des clients et premiers paiements",
+    breakdownSubtitle: "Les sources sont classées par nombre de prospects. Les premiers paiements comptent les clients qui ont payé pour la première fois sur la période.",
     agentsTitle: "Qui se présente",
     agentsSubtitle: "Famille d'agent déduite du user agent.",
     browserLanguagesTitle: "Langues du navigateur (30 derniers jours)",
@@ -98,6 +104,6 @@ export const translations: typeof enTranslations = {
     filtersSubtitle: "Affine chaque chiffre de cette page.",
     apply: "Appliquer",
     empty: "Aucun lead sur cette période.",
-    emptyHint: "Choisissez une période plus longue ou effacez les filtres.",
+    emptyHint: "Choisissez une autre période ou retirez un filtre.",
   },
 };

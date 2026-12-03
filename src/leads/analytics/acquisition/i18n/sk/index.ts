@@ -12,10 +12,10 @@ export const translations: typeof enTranslations = {
     analytics: "analytika",
   },
   get: {
-    title: "Akvizícia",
-    titleShort: "Akvizícia",
+    title: "Odkiaľ prichádzajú zákazníci",
+    titleShort: "Zdroje zákazníkov",
     description:
-      "Odkiaľ prichádzajú návštevníci a kontakty: kanál, zdroj, odkazujúca stránka, kampaň, vstupná stránka, krajina, zariadenie a rozdelenie na ľudí a roboty. Kliknutím na hodnotu zobrazíte príslušné kontakty.",
+      "Zistite, ako vás návštevníci našli a ktoré zdroje priviedli nových platiacich zákazníkov.",
     response: {
       window: "Obdobie",
       kpis: "Hlavné ukazovatele",
@@ -35,8 +35,8 @@ export const translations: typeof enTranslations = {
         description: "Skontrolujte obdobie a hodnoty filtrov.",
       },
       server: {
-        title: "Prehľad sa nepodarilo vytvoriť",
-        description: "Prehľad akvizície sa nepodarilo vypočítať.",
+        title: "Prehľad sa nepodarilo načítať",
+        description: "Načítajte prehľad zdrojov zákazníkov znova.",
       },
       unknown: { title: "Neznáma chyba", description: "Niečo sa pokazilo." },
       network: {
@@ -66,6 +66,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    firstPayments: "Prvé platby",
+    retry: "Skúsiť znova",
+    noActivity: "V tomto období nebola žiadna aktivita",
+    clearFilters: "Zrušiť filtre",
+    showLast90Days: "Zobraziť posledných 90 dní",
+
     revenue: "Tržby",
     humanVisits: "Návštevy ľudí",
     botVisits: "Návštevy robotov",
@@ -77,7 +83,7 @@ export const translations: typeof enTranslations = {
       "Indexovacie roboty, náhľady a skripty. Kliknutím na stĺpec zobrazíte príslušné kontakty.",
     loading: "Načítava sa prehľad akvizície…",
     pageSubtitle:
-      "Odkiaľ leady prichádzajú a ako konvertujú. Kliknite na číslo a uvidíte jeho leady.",
+      "V tabuľke uvidíte, odkiaľ prišli zákazníci, ktorí vo vybranom období zaplatili prvýkrát.",
     coverage:
       "Návštevy sledujeme od {{date}}. Staršie kontakty započítavame, ich návštevy však nemáme zaznamenané.",
     botShareHint: "{{percent}} nových kontaktov",
@@ -89,9 +95,9 @@ export const translations: typeof enTranslations = {
       "Zaznamenané príchody ľudí a kontaktov označených ako roboty.",
     conversionsTitle: "Registrácie a platiaci",
     conversionsSubtitle: "Podľa dňa, v ktorom nastal daný krok.",
-    breakdownTitle: "Odkiaľ kontakty prichádzajú",
+    breakdownTitle: "Zdroje zákazníkov a prvé platby",
     breakdownSubtitle:
-      "Podľa zdroja prvého kontaktu. Kliknutím na riadok zobrazíte príslušné kontakty.",
+      "Zdroje sú zoradené podľa počtu záujemcov. Prvé platby počítajú zákazníkov, ktorí v tomto období zaplatili prvýkrát.",
     agentsTitle: "Kto prichádza",
     agentsSubtitle: "Skupina podľa identifikátora klienta.",
     browserLanguagesTitle: "Jazyky prehliadača (posledných 30 dní)",
@@ -101,6 +107,6 @@ export const translations: typeof enTranslations = {
     filtersSubtitle: "Filter zúži všetky ukazovatele na tejto stránke.",
     apply: "Použiť",
     empty: "V tomto období nie sú žiadne kontakty.",
-    emptyHint: "Vyberte dlhšie obdobie alebo zrušte filtre.",
+    emptyHint: "Vyberte iné obdobie alebo zrušte filter.",
   },
 };

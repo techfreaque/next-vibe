@@ -12,10 +12,10 @@ export const translations: typeof enTranslations = {
     analytics: "एनालिटिक्स",
   },
   get: {
-    title: "अधिग्रहण",
-    titleShort: "अधिग्रहण",
+    title: "ग्राहक कहाँ से आते हैं",
+    titleShort: "ग्राहकों के स्रोत",
     description:
-      "विज़िटर और लीड कहाँ से आते हैं: चैनल, स्रोत, रेफ़रर, कैंपेन, लैंडिंग पेज, देश, डिवाइस, इंसान बनाम बॉट। हर आँकड़ा संबंधित लीड खोलता है।",
+      "देखें कि लोगों ने आपको कैसे ढूँढा और किन स्रोतों से नए भुगतान करने वाले ग्राहक आए।",
     response: {
       window: "अवधि",
       kpis: "मुख्य आँकड़े",
@@ -35,8 +35,8 @@ export const translations: typeof enTranslations = {
         description: "अवधि और फ़िल्टर के मान जाँचें।",
       },
       server: {
-        title: "रिपोर्ट फ़ेल हुई",
-        description: "अधिग्रहण रिपोर्ट की गणना नहीं हो सकी।",
+        title: "रिपोर्ट लोड नहीं हो सकी",
+        description: "ग्राहकों के स्रोतों की रिपोर्ट दोबारा लोड करें।",
       },
       unknown: {
         title: "अज्ञात एरर",
@@ -69,6 +69,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    firstPayments: "पहले भुगतान",
+    retry: "फिर कोशिश करें",
+    noActivity: "इन तारीखों में कोई गतिविधि नहीं",
+    clearFilters: "फ़िल्टर हटाएँ",
+    showLast90Days: "पिछले 90 दिन दिखाएँ",
+
     revenue: "राजस्व",
     humanVisits: "इंसानी विज़िट",
     botVisits: "बॉट विज़िट",
@@ -78,7 +84,7 @@ export const translations: typeof enTranslations = {
     botsSubtitle: "क्रॉलर, प्रिव्यू और स्क्रिप्ट। लीड देखने के लिए बार पर क्लिक करें।",
     loading: "अधिग्रहण रिपोर्ट लोड हो रही है...",
     pageSubtitle:
-      "लीड कहाँ से आते हैं और कैसे कन्वर्ट होते हैं। लीड खोलने के लिए कोई भी आँकड़ा क्लिक करें।",
+      "तालिका बताती है कि चुनी हुई तारीखों में पहली बार भुगतान करने वाले ग्राहक कहाँ से आए।",
     coverage:
       "विज़िट {{date}} से ट्रैक होती हैं। पुराने लीड गिने जाते हैं, पर बिना विज़िट के।",
     botShareHint: "नए लीड का {{percent}}",
@@ -88,8 +94,8 @@ export const translations: typeof enTranslations = {
     visitsSubtitle: "ट्रैक की गई आमद। इंसान बनाम बॉट के रूप में वर्गीकृत लीड।",
     conversionsTitle: "साइन अप और भुगतान करने वाले",
     conversionsSubtitle: "हर स्टेप के होने के दिन के हिसाब से।",
-    breakdownTitle: "लीड कहाँ से आते हैं",
-    breakdownSubtitle: "पहला संपर्क। लीड देखने के लिए पंक्ति पर क्लिक करें।",
+    breakdownTitle: "ग्राहकों के स्रोत और पहले भुगतान",
+    breakdownSubtitle: "स्रोत संभावित ग्राहकों की संख्या के क्रम में हैं। पहले भुगतान में वे ग्राहक गिने जाते हैं जिन्होंने इस अवधि में पहली बार भुगतान किया।",
     agentsTitle: "कौन आता है",
     agentsSubtitle: "user agent से एजेंट परिवार।",
     browserLanguagesTitle: "ब्राउज़र भाषाएँ (पिछले 30 दिन)",
@@ -98,6 +104,6 @@ export const translations: typeof enTranslations = {
     filtersSubtitle: "इस पेज का हर आँकड़ा सीमित करें।",
     apply: "लागू करें",
     empty: "इस अवधि में कोई लीड नहीं।",
-    emptyHint: "लंबी अवधि चुनें या फ़िल्टर साफ़ करें।",
+    emptyHint: "दूसरी तारीखें चुनें या कोई फ़िल्टर हटाएँ।",
   },
 };

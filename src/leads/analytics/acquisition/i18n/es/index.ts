@@ -12,10 +12,10 @@ export const translations: typeof enTranslations = {
     analytics: "analítica",
   },
   get: {
-    title: "Adquisición",
-    titleShort: "Adquisición",
+    title: "De dónde vienen tus clientes",
+    titleShort: "Origen de clientes",
     description:
-      "De dónde vienen los visitantes y los prospectos: canal, fuente, referente, campaña, página de entrada, país, dispositivo, personas o bots. Cada número abre los prospectos correspondientes.",
+      "Consulta cómo te encontraron las visitas y qué fuentes trajeron nuevos clientes de pago.",
     response: {
       window: "Periodo",
       kpis: "Cifras clave",
@@ -35,8 +35,8 @@ export const translations: typeof enTranslations = {
         description: "Revisa el periodo y los valores de los filtros.",
       },
       server: {
-        title: "Falló el informe",
-        description: "No se pudo calcular el informe de adquisición.",
+        title: "No se pudo cargar el informe",
+        description: "Vuelve a cargar el informe de origen de clientes.",
       },
       unknown: {
         title: "Error desconocido",
@@ -66,6 +66,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    firstPayments: "Primeros pagos",
+    retry: "Volver a intentar",
+    noActivity: "Sin actividad en estas fechas",
+    clearFilters: "Quitar filtros",
+    showLast90Days: "Ver los últimos 90 días",
+
     revenue: "Ingresos",
     humanVisits: "Visitas humanas",
     botVisits: "Visitas de bots",
@@ -76,7 +82,7 @@ export const translations: typeof enTranslations = {
       "Rastreadores, vistas previas y scripts. Haz clic en una barra para ver sus prospectos.",
     loading: "Cargando informe de adquisición...",
     pageSubtitle:
-      "De dónde vienen los leads y cómo convierten. Haz clic en un número para ver sus leads.",
+      "La tabla muestra de dónde vienen los clientes que pagaron por primera vez en las fechas elegidas.",
     coverage:
       "Las visitas se registran desde el {{date}}. Los prospectos anteriores cuentan, pero sin visitas.",
     botShareHint: "{{percent}} de los prospectos nuevos",
@@ -88,9 +94,9 @@ export const translations: typeof enTranslations = {
       "Llegadas registradas. Humanos vs prospectos clasificados como bots.",
     conversionsTitle: "Registros y pagadores",
     conversionsSubtitle: "Según el día en que ocurrió cada paso.",
-    breakdownTitle: "De dónde vienen los prospectos",
+    breakdownTitle: "Origen de clientes y primeros pagos",
     breakdownSubtitle:
-      "Primer contacto. Haz clic en una fila para ver sus prospectos.",
+      "Las fuentes se ordenan por clientes potenciales. Los primeros pagos cuentan a los clientes que pagaron por primera vez en el período.",
     agentsTitle: "Quién aparece",
     agentsSubtitle: "Familia de agente según el user agent.",
     browserLanguagesTitle: "Idiomas del navegador (últimos 30 días)",
@@ -100,6 +106,6 @@ export const translations: typeof enTranslations = {
     filtersSubtitle: "Acota cada número de esta página.",
     apply: "Aplicar",
     empty: "No hay prospectos en este periodo.",
-    emptyHint: "Elige un periodo más largo o borra los filtros.",
+    emptyHint: "Elige otras fechas o quita un filtro.",
   },
 };

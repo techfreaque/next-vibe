@@ -12,10 +12,10 @@ export const translations: typeof enTranslations = {
     analytics: "analisi",
   },
   get: {
-    title: "Acquisizione",
-    titleShort: "Acquisizione",
+    title: "Da dove arrivano i clienti",
+    titleShort: "Provenienza dei clienti",
     description:
-      "Da dove arrivano visitatori e lead: canale, sorgente, referrer, campagna, pagina di atterraggio, paese, dispositivo, persone o bot. Ogni numero apre i lead corrispondenti.",
+      "Scopri come ti hanno trovato i visitatori e quali fonti hanno portato nuovi clienti paganti.",
     response: {
       window: "Periodo",
       kpis: "Numeri chiave",
@@ -35,8 +35,8 @@ export const translations: typeof enTranslations = {
         description: "Controlla il periodo e i valori dei filtri.",
       },
       server: {
-        title: "Report non riuscito",
-        description: "Impossibile calcolare il report di acquisizione.",
+        title: "Impossibile caricare il report",
+        description: "Ricarica il report sulla provenienza dei clienti.",
       },
       unknown: {
         title: "Errore sconosciuto",
@@ -66,6 +66,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    firstPayments: "Primi pagamenti",
+    retry: "Riprova",
+    noActivity: "Nessuna attività nel periodo",
+    clearFilters: "Rimuovi i filtri",
+    showLast90Days: "Mostra gli ultimi 90 giorni",
+
     revenue: "Ricavi",
     humanVisits: "Visite umane",
     botVisits: "Visite bot",
@@ -76,7 +82,7 @@ export const translations: typeof enTranslations = {
       "Crawler, anteprime link e script. Clicca una barra per i suoi lead.",
     loading: "Caricamento del report di acquisizione...",
     pageSubtitle:
-      "Da dove arrivano i lead e come convertono. Clicca un numero per vedere i suoi lead.",
+      "La tabella mostra da dove arrivano i clienti che hanno pagato per la prima volta nelle date scelte.",
     coverage:
       "Le visite sono tracciate dal {{date}}. I lead precedenti contano, ma senza visite.",
     botShareHint: "{{percent}} dei nuovi lead",
@@ -86,8 +92,8 @@ export const translations: typeof enTranslations = {
     visitsSubtitle: "Arrivi tracciati. Umani vs lead classificati come bot.",
     conversionsTitle: "Iscrizioni e paganti",
     conversionsSubtitle: "In base al giorno in cui è avvenuta ogni fase.",
-    breakdownTitle: "Da dove arrivano i lead",
-    breakdownSubtitle: "Primo contatto. Clicca una riga per i suoi lead.",
+    breakdownTitle: "Provenienza e primi pagamenti",
+    breakdownSubtitle: "Le fonti sono ordinate per numero di potenziali clienti. I primi pagamenti contano i clienti che hanno pagato per la prima volta nel periodo.",
     agentsTitle: "Chi si presenta",
     agentsSubtitle: "Famiglia di agente ricavata dallo user agent.",
     browserLanguagesTitle: "Lingue del browser (ultimi 30 giorni)",
@@ -97,6 +103,6 @@ export const translations: typeof enTranslations = {
     filtersSubtitle: "Restringe ogni numero di questa pagina.",
     apply: "Applica",
     empty: "Nessun lead in questo periodo.",
-    emptyHint: "Scegli un periodo più lungo o cancella i filtri.",
+    emptyHint: "Scegli un altro periodo o rimuovi un filtro.",
   },
 };

@@ -14,7 +14,7 @@ describe("Lead acquisition reports", () => {
         page.waitForResponse((result) =>
           new URL(result.url()).pathname.endsWith("/leads/list"),
         ),
-        page.getByRole("button", { name: /^All Leads/ }).click(),
+        page.getByRole("button", { name: /^All leads/ }).click(),
       ]);
       expect(initialList.ok()).toBe(true);
       await page
@@ -25,8 +25,12 @@ describe("Lead acquisition reports", () => {
       const referrerInput = page.getByLabel("Referrer", { exact: true });
       const apply = page.getByRole("button", { name: "Apply", exact: true });
       expect(await referrerInput.isVisible()).toBe(false);
-      await page.getByRole("button", { name: /^More filters/ }).click();
-
+      const filters = page.getByRole("button", { name: "Filters", exact: true });
+      const moreFilters = page.getByRole("button", { name: /^More filters/ });
+      const clearFilters = page.getByRole("button", {
+        name: "Clear report filters",
+        exact: true,
+      });
       for (const { referrer, submit } of [
         { referrer: "no-results.example.invalid", submit: () => apply.click() },
         {
@@ -34,6 +38,12 @@ describe("Lead acquisition reports", () => {
           submit: () => referrerInput.press("Enter"),
         },
       ]) {
+        if (!(await moreFilters.isVisible())) {
+          await filters.click();
+        }
+        if (!(await referrerInput.isVisible())) {
+          await moreFilters.click();
+        }
         const matchesReferrer = (requestUrl: string): boolean => {
           const url = new URL(requestUrl);
           return (
@@ -63,24 +73,26 @@ describe("Lead acquisition reports", () => {
         await page
           .getByText("No leads match your filters", { exact: true })
           .waitFor();
+        await clearFilters.click();
       }
 
-      await goto("/tools/leads-dashboard");
       const [report] = await Promise.all([
         page.waitForResponse((result) =>
           new URL(result.url()).pathname.endsWith(
             "/leads/analytics/acquisition",
           ),
         ),
-        page.getByRole("button", { name: /^Acquisition\b/ }).click(),
+        goto("/tools/acquisition-report"),
       ]);
       expect(report.ok()).toBe(true);
       await page.waitForURL("**/tools/acquisition-report");
       await page
-        .getByText("Acquisition", { exact: true })
+        .getByText("Where customers come from", { exact: true })
         .filter({ visible: true })
         .waitFor();
-      await page.getByRole("button", { name: /^Chatted\b/ }).waitFor();
+      await page
+        .getByRole("columnheader", { name: "First payments", exact: true })
+        .waitFor();
       await page
         .getByRole("columnheader", { name: "Revenue", exact: true })
         .waitFor();

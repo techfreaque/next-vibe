@@ -12,10 +12,10 @@ export const translations: typeof enTranslations = {
     analytics: "Analytics",
   },
   get: {
-    title: "Akquise",
-    titleShort: "Akquise",
+    title: "Woher Ihre Kunden kommen",
+    titleShort: "Kundenquellen",
     description:
-      "Woher Besucher und Leads kommen: Kanal, Quelle, Referrer, Kampagne, Landingpage, Land, Gerät, Menschen oder Bots. Jede Zahl öffnet die passenden Leads.",
+      "Sehen Sie, wie Besucher Sie gefunden haben und aus welchen Quellen neue zahlende Kunden kamen.",
     response: {
       window: "Zeitraum",
       kpis: "Kennzahlen",
@@ -35,8 +35,8 @@ export const translations: typeof enTranslations = {
         description: "Zeitraum und Filterwerte prüfen.",
       },
       server: {
-        title: "Bericht fehlgeschlagen",
-        description: "Der Akquise-Bericht konnte nicht berechnet werden.",
+        title: "Der Bericht konnte nicht geladen werden",
+        description: "Laden Sie den Bericht zu Kundenquellen erneut.",
       },
       unknown: {
         title: "Unbekannter Fehler",
@@ -66,6 +66,12 @@ export const translations: typeof enTranslations = {
     },
   },
   widget: {
+    firstPayments: "Erste Zahlungen",
+    retry: "Erneut versuchen",
+    noActivity: "Keine Aktivität im gewählten Zeitraum",
+    clearFilters: "Filter zurücksetzen",
+    showLast90Days: "Letzte 90 Tage anzeigen",
+
     revenue: "Umsatz",
     humanVisits: "Menschliche Besuche",
     botVisits: "Bot-Besuche",
@@ -76,7 +82,7 @@ export const translations: typeof enTranslations = {
       "Crawler, Link-Vorschauen und Skripte. Klick auf einen Balken zeigt die Leads.",
     loading: "Akquise-Bericht wird geladen...",
     pageSubtitle:
-      "Woher Leads kommen und wie sie konvertieren. Jede Zahl öffnet die passenden Leads.",
+      "Die Tabelle zeigt, aus welchen Quellen Kunden kamen, die im gewählten Zeitraum zum ersten Mal bezahlt haben.",
     coverage:
       "Besuche werden seit {{date}} erfasst. Ältere Leads zählen, nur ohne Besuche.",
     botShareHint: "{{percent}} der neuen Leads",
@@ -87,8 +93,8 @@ export const translations: typeof enTranslations = {
     visitsSubtitle: "Erfasste Besuche. Menschen vs als Bot erkannte Leads.",
     conversionsTitle: "Registrierungen und Zahler",
     conversionsSubtitle: "Nach dem Tag, an dem der Schritt passierte.",
-    breakdownTitle: "Woher die Leads kommen",
-    breakdownSubtitle: "Erster Kontakt. Zeile anklicken für die Leads.",
+    breakdownTitle: "Kundenquellen und erste Zahlungen",
+    breakdownSubtitle: "Die Quellen stehen nach Anzahl der Interessenten. Erste Zahlungen zählen Kunden, die in diesem Zeitraum erstmals bezahlt haben.",
     agentsTitle: "Wer auftaucht",
     agentsSubtitle: "Agent-Familie laut User Agent.",
     browserLanguagesTitle: "Browsersprachen (letzte 30 Tage)",
@@ -98,6 +104,6 @@ export const translations: typeof enTranslations = {
     filtersSubtitle: "Grenzt jede Zahl auf dieser Seite ein.",
     apply: "Anwenden",
     empty: "Keine Leads in diesem Zeitraum.",
-    emptyHint: "Längeren Zeitraum wählen oder Filter zurücksetzen.",
+    emptyHint: "Wählen Sie einen anderen Zeitraum oder entfernen Sie einen Filter.",
   },
 };

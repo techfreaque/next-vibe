@@ -12,6 +12,7 @@ import {
   KpiTile,
   TimeSeriesChart,
 } from "next-vibe/ui/components/analytics";
+import { formatDate } from "next-vibe/core/i18n/core/localization-utils";
 import { Div } from "next-vibe/ui/components/div";
 import { EmptyBlock } from "next-vibe/ui/components/empty-block";
 import { LoadingBlock } from "next-vibe/ui/components/loading-block";
@@ -24,9 +25,11 @@ import {
   useWidgetForm,
   useWidgetLocale,
   useWidgetOnSubmit,
+  useWidgetResponse,
   useWidgetTranslation,
   useWidgetValue,
 } from "next-vibe/unified-ui/_shared/use-widget-context";
+import { AnalyticsRange } from "next-vibe/unified-ui/analytics/enum";
 import { formatAnalyticsValue } from "next-vibe/unified-ui/analytics/format";
 import { toDayKey } from "next-vibe/unified-ui/analytics/window";
 import type { JSX } from "react";
@@ -54,6 +57,7 @@ import type definition from "./definition";
 
 export function AcquisitionReportWidget(): JSX.Element {
   const value = useWidgetValue<typeof definition.GET>();
+  const response = useWidgetResponse();
   const form = useWidgetForm<typeof definition.GET>();
   const locale = useWidgetLocale();
   const t = useWidgetTranslation<typeof definition.GET>();
@@ -110,6 +114,7 @@ export function AcquisitionReportWidget(): JSX.Element {
       ? { reached, reachedFrom: period.from, reachedTo: period.to }
       : { reached };
 
+  const chips = segmentChips(filters, st, removeFilter);
   const toolbar = (
     <AnalyticsToolbar
       locale={locale}
@@ -139,7 +144,7 @@ export function AcquisitionReportWidget(): JSX.Element {
         }
         submit();
       }}
-      filters={segmentChips(filters, st, removeFilter)}
+      filters={chips}
       onClearFilters={clearFilters}
     />
   );
@@ -153,7 +158,20 @@ export function AcquisitionReportWidget(): JSX.Element {
           subtitle={t("widget.pageSubtitle")}
         />
         {toolbar}
-        <LoadingBlock message={t("widget.loading")} />
+        {response?.success === false ? (
+          <EmptyBlock
+            title={t("get.errors.server.title")}
+            message={t("get.errors.server.description")}
+            action={{
+              label: t("widget.retry"),
+              onClick: (): void => {
+                void endpointMutations?.read?.refetch();
+              },
+            }}
+          />
+        ) : (
+          <LoadingBlock message={t("widget.loading")} />
+        )}
       </WidgetShell>
     );
   }
@@ -174,9 +192,10 @@ export function AcquisitionReportWidget(): JSX.Element {
     botShare: st("leadAnalytics.metrics.botShare"),
     signups: st("leadAnalytics.metrics.signups"),
     firstChats: st("leadAnalytics.metrics.firstChats"),
-    payers: st("leadAnalytics.metrics.payers"),
+    payers: t("widget.firstPayments"),
   };
   const breakdownColumns = [
+    { key: "payers", label: metricLabel.payers },
     { key: "leads", label: metricLabel.leads },
     {
       key: "botShare",
@@ -190,7 +209,6 @@ export function AcquisitionReportWidget(): JSX.Element {
       secondary: true,
     },
     { key: "signups", label: metricLabel.signups },
-    { key: "payers", label: metricLabel.payers },
     {
       key: "revenueUsd",
       label: t("widget.revenue"),
@@ -219,11 +237,11 @@ export function AcquisitionReportWidget(): JSX.Element {
       {coverage.visitsSince ? (
         <Span className="text-xs text-muted-foreground">
           {t("widget.coverage", {
-            date: new Date(coverage.visitsSince).toLocaleDateString(locale, {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            }),
+            date: formatDate(
+              new Date(coverage.visitsSince + "T12:00:00"),
+              locale,
+              "PP",
+            ),
           })}
         </Span>
       ) : null}
@@ -315,6 +333,64 @@ export function AcquisitionReportWidget(): JSX.Element {
           }
         />
       </KpiGrid>
+
+      {leadsTotal === 0 &&
+        kpis.visits.value === 0 &&
+        kpis.signups.value === 0 &&
+        kpis.firstChats.value === 0 &&
+        kpis.payers.value === 0 && (
+          <EmptyBlock
+            title={t("widget.noActivity")}
+            message={t("widget.emptyHint")}
+            action={
+              chips.length
+                ? { label: t("widget.clearFilters"), onClick: clearFilters }
+                : form.watch("range") !== AnalyticsRange.LAST_90_DAYS
+                  ? {
+                      label: t("widget.showLast90Days"),
+                      onClick: (): void => {
+                        form.setValue("range", AnalyticsRange.LAST_90_DAYS, {
+                          shouldDirty: true,
+                        });
+                        submit();
+                      },
+                    }
+                  : undefined
+            }
+          />
+        )}
+
+      <Div className="flex min-w-0 flex-col gap-2">
+        <DimensionTabs
+          value={dimension}
+          t={st}
+          ariaLabel={st("leadAnalytics.dimension.label")}
+          onChange={(next) => {
+            form.setValue("dimension", next, { shouldDirty: true });
+            submit();
+          }}
+        />
+        <BreakdownTable
+          title={t("widget.breakdownTitle")}
+          subtitle={t("widget.breakdownSubtitle")}
+          dimensionLabel={st(DIMENSION_LABEL[value.dimensionUsed])}
+          columns={breakdownColumns}
+          locale={locale}
+          emptyLabel={t("widget.empty")}
+          rows={value.breakdown.map((row) => ({
+            id: row.key ?? "(none)",
+            label: dimensionValueLabel(row.key, st),
+            sublabel: noneRowHint(row.key, st),
+            values: row.metrics,
+            onClick: () =>
+              drill({
+                ...filters,
+                ...dimensionFilter(value.dimensionUsed, row.key),
+                ...inWindow,
+              }),
+          }))}
+        />
+      </Div>
 
       <Div className="grid min-w-0 grid-cols-1 gap-4 @3xl:grid-cols-2">
         <TimeSeriesChart
@@ -435,93 +511,56 @@ export function AcquisitionReportWidget(): JSX.Element {
         />
       </Div>
 
-      <Div className="grid min-w-0 grid-cols-1 gap-4 ">
-        <Div className="flex min-w-0 flex-col gap-2">
-          <DimensionTabs
-            value={dimension}
-            t={st}
-            ariaLabel={st("leadAnalytics.dimension.label")}
-            onChange={(next) => {
-              form.setValue("dimension", next, { shouldDirty: true });
-              submit();
-            }}
-          />
-          <BreakdownTable
-            title={t("widget.breakdownTitle")}
-            subtitle={t("widget.breakdownSubtitle")}
-            dimensionLabel={st(DIMENSION_LABEL[value.dimensionUsed])}
-            columns={breakdownColumns}
-            locale={locale}
-            emptyLabel={t("widget.empty")}
-            rows={value.breakdown.map((row) => ({
-              id: row.key ?? "(none)",
-              label: dimensionValueLabel(row.key, st),
-              sublabel: noneRowHint(row.key, st),
-              values: row.metrics,
-              onClick: () =>
-                drill({
-                  ...filters,
-                  ...dimensionFilter(value.dimensionUsed, row.key),
-                  ...inWindow,
-                }),
-            }))}
-          />
-        </Div>
-        <Div className="grid min-w-0 grid-cols-1 gap-4 @3xl:grid-cols-2">
-          <BreakdownTable
-            title={t("widget.agentsTitle")}
-            subtitle={t("widget.agentsSubtitle")}
-            dimensionLabel={st("leadAnalytics.dimension.botFamily")}
-            columns={[
-              { key: "leads", label: metricLabel.leads },
-              { key: "signups", label: metricLabel.signups },
-            ]}
-            locale={locale}
-            emptyLabel={t("widget.empty")}
-            rows={value.agents.map((row) => ({
-              id: row.key ?? "(none)",
-              label: dimensionValueLabel(row.key, st),
-              sublabel: noneRowHint(row.key, st),
-              values: row.metrics,
-              onClick: () =>
-                drill({
-                  ...filters,
-                  ...dimensionFilter(LeadDimension.BOT_FAMILY, row.key),
-                  ...inWindow,
-                }),
-            }))}
-          />
-          <BreakdownTable
-            title={t("widget.browserLanguagesTitle")}
-            subtitle={t("widget.browserLanguagesSubtitle")}
-            dimensionLabel={st("leadAnalytics.dimension.browserLanguage")}
-            columns={[{ key: "leads", label: metricLabel.leads }]}
-            locale={locale}
-            emptyLabel={t("widget.empty")}
-            rows={value.browserLanguagesLast30Days.map((row) => ({
-              id: row.language,
-              label: row.language,
-              values: { leads: row.count },
-              onClick: () => {
-                const today = new Date();
-                const from = new Date(
-                  today.getTime() - 30 * 24 * 60 * 60 * 1000,
-                );
-                drill({
-                  traffic: TrafficFilter.NOT_BOTS,
-                  browserLanguage: row.language,
-                  createdFrom: toDayKey(from),
-                  createdTo: toDayKey(today),
-                });
-              },
-            }))}
-          />
-        </Div>
+      <Div className="grid min-w-0 grid-cols-1 gap-4 @3xl:grid-cols-2">
+        <BreakdownTable
+          title={t("widget.agentsTitle")}
+          subtitle={t("widget.agentsSubtitle")}
+          dimensionLabel={st("leadAnalytics.dimension.botFamily")}
+          columns={[
+            { key: "leads", label: metricLabel.leads },
+            { key: "signups", label: metricLabel.signups },
+          ]}
+          locale={locale}
+          emptyLabel={t("widget.empty")}
+          rows={value.agents.map((row) => ({
+            id: row.key ?? "(none)",
+            label: dimensionValueLabel(row.key, st),
+            sublabel: noneRowHint(row.key, st),
+            values: row.metrics,
+            onClick: () =>
+              drill({
+                ...filters,
+                ...dimensionFilter(LeadDimension.BOT_FAMILY, row.key),
+                ...inWindow,
+              }),
+          }))}
+        />
+        <BreakdownTable
+          title={t("widget.browserLanguagesTitle")}
+          subtitle={t("widget.browserLanguagesSubtitle")}
+          dimensionLabel={st("leadAnalytics.dimension.browserLanguage")}
+          columns={[{ key: "leads", label: metricLabel.leads }]}
+          locale={locale}
+          emptyLabel={t("widget.empty")}
+          rows={value.browserLanguagesLast30Days.map((row) => ({
+            id: row.language,
+            label: row.language,
+            values: { leads: row.count },
+            onClick: () => {
+              const today = new Date();
+              const from = new Date(
+                today.getTime() - 30 * 24 * 60 * 60 * 1000,
+              );
+              drill({
+                traffic: TrafficFilter.NOT_BOTS,
+                browserLanguage: row.language,
+                createdFrom: toDayKey(from),
+                createdTo: toDayKey(today),
+              });
+            },
+          }))}
+        />
       </Div>
-
-      {leadsTotal === 0 && kpis.visits.value === 0 ? (
-        <EmptyBlock title={t("widget.empty")} message={t("widget.emptyHint")} />
-      ) : null}
     </WidgetShell>
   );
 }
