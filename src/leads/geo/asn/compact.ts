@@ -301,3 +301,35 @@ export function lookupHostingAsn(table: AsnTable, ip: string): number | null {
   const asn = index < 0 ? 0 : (table.v6Asns[index] ?? 0);
   return asn > 0 ? asn : null;
 }
+
+/** Fill IPv4 /24 gaps when the offline table identifies one hosting ASN in it. */
+export function lookupHostingSubnetAsn(
+  table: AsnTable,
+  ip: string,
+): number | null {
+  const parsed = parseIp(ip);
+  if (parsed?.v !== 4) {
+    return null;
+  }
+  const key = v4Number(parsed.octets);
+  const start = key - (key % 256);
+  const first = floorIndex(
+    table.v4Starts.length,
+    (i) => (table.v4Starts[i] ?? 0) > start,
+  );
+  let asn = 0;
+  for (let i = Math.max(0, first); i < table.v4Starts.length; i++) {
+    if ((table.v4Starts[i] ?? 0) >= start + 256) {
+      break;
+    }
+    const candidate = table.v4Asns[i] ?? 0;
+    if (candidate === 0) {
+      continue;
+    }
+    if (asn !== 0 && candidate !== asn) {
+      return null;
+    }
+    asn = candidate;
+  }
+  return asn || null;
+}

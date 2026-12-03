@@ -37,7 +37,7 @@ import {
  * `userId` is a uuid string or a db-function placeholder.
  */
 export function userPoolLeadIdsSql(
-  userId: string | ReturnType<typeof sql.placeholder>,
+  userId: string | SQL | ReturnType<typeof sql.placeholder>,
 ): SQL {
   const canShare = sql`(
     pl.lead_id IN (SELECT lead_id FROM seed_leads)
@@ -99,7 +99,7 @@ export function userPoolLeadIdsSql(
  * never entering a lead that belongs to an account.
  */
 export function guestPoolLeadIdsSql(
-  leadId: string | ReturnType<typeof sql.placeholder>,
+  leadId: string | SQL | ReturnType<typeof sql.placeholder>,
 ): SQL {
   const isGuest = sql`(
     NOT EXISTS (

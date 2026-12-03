@@ -19,7 +19,12 @@ import { ipSubnetKey } from "next-vibe/identity/lead/ip-key";
 import type { EndpointLogger } from "next-vibe/logger/types";
 
 import { geoIpDatabases } from "../db";
-import { type AsnTable, decodeAsnTable, lookupHostingAsn } from "./compact";
+import {
+  type AsnTable,
+  decodeAsnTable,
+  lookupHostingAsn,
+  lookupHostingSubnetAsn,
+} from "./compact";
 
 export const ASN_SOURCE_ID = "dbip-asn-lite";
 
@@ -145,7 +150,7 @@ export async function hostingIdentityLookup(
       case "95.85.94.0/24":
         return 199524;
       default:
-        return null;
+        return table ? lookupHostingSubnetAsn(table, ip) : null;
     }
   };
 }

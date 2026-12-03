@@ -44,6 +44,7 @@ import { Platform } from "next-vibe/platforms/platforms";
 import type { NextRequest } from "next-vibe/ui/lib/request";
 
 import { recordCrawlerLeadSignal } from "@/credits/anti-farming/crawler";
+import { linkHostingGuestPool } from "@/credits/anti-farming/related-pool";
 import { geoCountryForIp } from "@/leads/geo/lookup";
 import { emails } from "@/messenger/messages/db";
 import { authPageHref } from "@/user/public/login/callback-url";
@@ -485,6 +486,7 @@ export class LeadTrackingRepository {
         });
       }
 
+      void linkHostingGuestPool(createdLead.id, createdLead.ipAddress, logger);
       logger.debug(`Created anonymous lead ${createdLead.id}`);
 
       return success({

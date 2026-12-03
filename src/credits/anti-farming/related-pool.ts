@@ -2,15 +2,17 @@ import "server-only";
 
 import {
   and,
+  between,
   eq,
+  exists,
   gt,
-  gte,
   inArray,
-  lte,
   ne,
   notInArray,
+  type SQL,
   sql,
 } from "drizzle-orm";
+import { parseError } from "next-vibe/core/utils/parse-error";
 import { isPrivateAddress } from "next-vibe/core/utils/ssrf-guard";
 import { db } from "next-vibe/database";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
@@ -24,6 +26,7 @@ import { hostingIdentityLookup } from "@/leads/geo/asn/lookup";
 import { creditHolds, creditTransactions, creditWallets } from "../db";
 import { CreditTransactionType } from "../enum";
 import { guestPoolLeadIdsSql, userPoolLeadIdsSql } from "../pool-members";
+import { notSignupCarryover } from "../usage-filter";
 import { IP_LINK_WINDOW_DAYS } from "./config";
 import { freePoolClaims } from "./db";
 import { protectionEnv } from "./env";
@@ -46,7 +49,6 @@ export interface RelatedFreePool {
   anchor: string;
   member: string;
   period: string;
-  account: boolean;
 }
 
 type Reader = Pick<typeof db, "select" | "selectDistinctOn" | "execute">;
@@ -66,7 +68,7 @@ function publicIp(ip: string | null): ip is string {
 export function relatedPoolMatch(
   current: PoolIdentity,
   prior: PoolIdentity,
-  options: { exact: "off" | "ip" | "ip_ua"; short: boolean; sameAsn: boolean },
+  options: { exact: "off" | "ip" | "ip_ua"; short: boolean },
 ): boolean {
   if (!publicIp(current.ip) || !publicIp(prior.ip) || current.id === prior.id) {
     return false;
@@ -89,7 +91,7 @@ export function relatedPoolMatch(
     return false;
   }
   const sameSubnet = ipSubnetKey(current.ip) === ipSubnetKey(prior.ip);
-  if ((options.short && sameSubnet) || options.sameAsn) {
+  if (options.short && sameSubnet) {
     return sameBrowser || age <= RAPID_WINDOW_MS;
   }
   return (
@@ -99,11 +101,7 @@ export function relatedPoolMatch(
   );
 }
 
-async function accounts(
-  reader: Reader,
-  from: Date,
-  until: Date,
-): Promise<PoolIdentity[]> {
+async function accounts(reader: Reader, filter: SQL): Promise<PoolIdentity[]> {
   return await reader
     .selectDistinctOn([users.id], {
       id: users.id,
@@ -116,12 +114,7 @@ async function accounts(
     .innerJoin(userLeadLinks, eq(userLeadLinks.userId, users.id))
     .innerJoin(leads, eq(leads.id, userLeadLinks.leadId))
     .where(
-      and(
-        gte(users.createdAt, from),
-        lte(users.createdAt, until),
-        eq(users.emailVerified, true),
-        eq(users.isBanned, false),
-      ),
+      and(filter, eq(users.emailVerified, true), eq(users.isBanned, false)),
     )
     .orderBy(
       users.id,
@@ -130,11 +123,7 @@ async function accounts(
     );
 }
 
-async function guests(
-  reader: Reader,
-  from: Date,
-  until: Date,
-): Promise<PoolIdentity[]> {
+async function guests(reader: Reader, filter: SQL): Promise<PoolIdentity[]> {
   return await reader
     .select({
       id: leads.id,
@@ -146,8 +135,7 @@ async function guests(
     .from(leads)
     .where(
       and(
-        gte(leads.createdAt, from),
-        lte(leads.createdAt, until),
+        filter,
         eq(leads.isBot, false),
         sql`${leads.convertedUserId} IS NULL AND NOT EXISTS (
         SELECT 1 FROM ${userLeadLinks} WHERE ${userLeadLinks.leadId} = ${leads.id}
@@ -185,7 +173,172 @@ export async function lockRelatedFreePool(
   );
 }
 
-/** Resolve once per month. A later account joins the older match's group. */
+function monthPeriod(now: Date): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+}
+
+export function isHostingFreePool(anchor: string | undefined): boolean {
+  return anchor?.startsWith("asn:") === true;
+}
+
+/** A hosting pool uses the ASN as its anchor for both leads and accounts. */
+async function joinHostingPool(
+  pool: RelatedFreePool,
+  ip: string,
+  lookup: Awaited<ReturnType<typeof hostingIdentityLookup>>,
+  logger: EndpointLogger,
+): Promise<RelatedFreePool> {
+  const { anchor, member, period } = pool;
+  const result = await db.transaction(async (tx) => {
+    await lockRelatedFreePool(tx, anchor, period);
+    const assigned = await findLink(tx, period, member);
+    if (assigned && isHostingFreePool(assigned)) {
+      return { anchor: assigned, joined: false };
+    }
+    const [existing] = await tx
+      .select({ key: freePoolClaims.poolKey })
+      .from(freePoolClaims)
+      .where(
+        and(
+          eq(freePoolClaims.kind, "related"),
+          eq(freePoolClaims.period, period),
+          eq(freePoolClaims.subnet, anchor),
+        ),
+      )
+      .limit(1);
+    const members = new Set([member]);
+    // Adopt earlier free debits on first use this period. A new wallet with
+    // no usage joins on its own and records its own burst signal.
+    if (!existing) {
+      const activeWallet = (
+        leadId: typeof leads.id | typeof userLeadLinks.leadId,
+      ): SQL =>
+        exists(
+          tx
+            .select({ id: creditWallets.id })
+            .from(creditWallets)
+            .where(
+              and(
+                eq(creditWallets.leadId, leadId),
+                exists(
+                  tx
+                    .select({ id: creditTransactions.id })
+                    .from(creditTransactions)
+                    .where(
+                      and(
+                        eq(creditTransactions.walletId, creditWallets.id),
+                        eq(creditTransactions.freePeriodId, period),
+                        eq(
+                          creditTransactions.type,
+                          CreditTransactionType.USAGE,
+                        ),
+                        notSignupCarryover,
+                        sql`(${creditTransactions.metadata}->>'freeCreditsUsed')::numeric > 0`,
+                      ),
+                    ),
+                ),
+              ),
+            ),
+        );
+      const activeAccount = exists(
+        tx
+          .select({ leadId: userLeadLinks.leadId })
+          .from(userLeadLinks)
+          .where(
+            and(
+              eq(userLeadLinks.userId, users.id),
+              activeWallet(userLeadLinks.leadId),
+            ),
+          ),
+      );
+      const active = [
+        ...(await accounts(tx, activeAccount)).map((identity) => ({
+          ...identity,
+          prefix: "user",
+        })),
+        ...(await guests(tx, activeWallet(leads.id))).map((identity) => ({
+          ...identity,
+          prefix: "lead",
+        })),
+      ];
+      for (const identity of active) {
+        if (
+          publicIp(identity.ip) &&
+          `asn:${String(lookup(identity.ip))}` === anchor
+        ) {
+          members.add(`${identity.prefix}:${identity.id}`);
+        }
+      }
+    }
+    await tx
+      .insert(freePoolClaims)
+      .values(
+        [...members].map<typeof freePoolClaims.$inferInsert>((poolKey) => ({
+          kind: "related",
+          subnet: anchor,
+          period,
+          poolKey,
+          granted: true,
+        })),
+      )
+      .onConflictDoUpdate({
+        target: [
+          freePoolClaims.kind,
+          freePoolClaims.period,
+          freePoolClaims.poolKey,
+        ],
+        set: { subnet: anchor },
+        setWhere: sql`${freePoolClaims.subnet} NOT LIKE 'asn:%'`,
+      });
+    return {
+      anchor: (await findLink(tx, period, member)) ?? anchor,
+      joined: Boolean(existing) || members.size > 1,
+    };
+  });
+  if (result.joined && result.anchor === anchor) {
+    await recordAntiFarmingEvent(
+      { kind: "related_pool_link", subnet: ipSubnetKey(ip) },
+      logger,
+    );
+  }
+  return { ...pool, anchor: result.anchor };
+}
+
+/** Record hosting visitors even when they only load a document. Credit reads
+ * independently resolve the same membership before using the free allowance. */
+export async function linkHostingGuestPool(
+  leadId: string,
+  ip: string | null | undefined,
+  logger: EndpointLogger,
+): Promise<void> {
+  if (
+    protectionEnv.FREE_ASN_BUDGET_MODE !== "enforce" ||
+    !ip ||
+    !publicIp(ip)
+  ) {
+    return;
+  }
+  try {
+    const lookup = await hostingIdentityLookup(logger, false);
+    const asn = lookup(ip);
+    if (asn !== null) {
+      await joinHostingPool(
+        {
+          anchor: `asn:${String(asn)}`,
+          member: `lead:${leadId}`,
+          period: monthPeriod(new Date()),
+        },
+        ip,
+        lookup,
+        logger,
+      );
+    }
+  } catch (error) {
+    logger.warn("Could not link hosting guest free credits", parseError(error));
+  }
+}
+
+/** Resolve the network for this period or join a recent related identity. */
 export async function resolveRelatedFreePool(
   member: string,
   logger: EndpointLogger,
@@ -203,10 +356,10 @@ export async function resolveRelatedFreePool(
     return null;
   }
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const period = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const period = monthPeriod(now);
   const known = await findLink(db, period, member);
-  if (known) {
-    return { anchor: known, member, period, account };
+  if (known && (!asnEnabled || isHostingFreePool(known))) {
+    return { anchor: known, member, period };
   }
   const [identity] = account
     ? await db
@@ -245,13 +398,27 @@ export async function resolveRelatedFreePool(
         .from(leads)
         .where(and(eq(leads.id, id), eq(leads.isBot, false)))
         .limit(1);
-  if (!identity || identity.createdAt < monthStart || !publicIp(identity.ip)) {
+  if (!identity || !publicIp(identity.ip)) {
     return null;
   }
   const lookup = asnEnabled
     ? await hostingIdentityLookup(logger, false)
     : undefined;
   const asn = lookup?.(identity.ip) ?? null;
+  if (lookup && asn !== null) {
+    return await joinHostingPool(
+      { anchor: `asn:${String(asn)}`, member, period },
+      identity.ip,
+      lookup,
+      logger,
+    );
+  }
+  if (known) {
+    return { anchor: known, member, period };
+  }
+  if (identity.createdAt < monthStart || (exact === "off" && !short)) {
+    return null;
+  }
   const from = new Date(
     Math.max(
       monthStart.getTime(),
@@ -268,15 +435,13 @@ export async function resolveRelatedFreePool(
       return { anchor: assigned, joined: false };
     }
     const candidates = account
-      ? await accounts(tx, from, identity.createdAt)
-      : await guests(tx, from, identity.createdAt);
+      ? await accounts(tx, between(users.createdAt, from, identity.createdAt))
+      : await guests(tx, between(leads.createdAt, from, identity.createdAt));
     const match = candidates
-      .filter((prior) =>
-        relatedPoolMatch(identity, prior, {
-          exact,
-          short,
-          sameAsn: asn !== null && lookup?.(prior.ip) === asn,
-        }),
+      .filter(
+        (prior) =>
+          (lookup?.(prior.ip) ?? null) === null &&
+          relatedPoolMatch(identity, prior, { exact, short }),
       )
       .toSorted(
         (a, b) =>
@@ -310,7 +475,7 @@ export async function resolveRelatedFreePool(
       logger,
     );
   }
-  return { anchor: result.anchor, member, period, account };
+  return { anchor: result.anchor, member, period };
 }
 
 /** Only shared free use and live holds cross the boundary. Paid packs, wallet
@@ -320,57 +485,88 @@ export async function readRelatedFreeUsage(
   walletIds: string[],
   reader: Reader = db,
   includeHolds = false,
-): Promise<{ spent: number; held: number; shared: boolean }> {
-  const peers = await reader
+): Promise<{
+  spent: number;
+  held: number;
+  carryover: number;
+  shared: boolean;
+}> {
+  const hosting = isHostingFreePool(pool.anchor);
+  const memberFilter = and(
+    eq(freePoolClaims.kind, "related"),
+    eq(freePoolClaims.period, pool.period),
+    eq(freePoolClaims.subnet, pool.anchor),
+    ne(freePoolClaims.poolKey, pool.member),
+  );
+  const [peer] = await reader
     .select({ key: freePoolClaims.poolKey })
     .from(freePoolClaims)
-    .where(
-      and(
-        eq(freePoolClaims.kind, "related"),
-        eq(freePoolClaims.period, pool.period),
-        eq(freePoolClaims.subnet, pool.anchor),
-        ne(freePoolClaims.poolKey, pool.member),
-      ),
-    );
-  if (peers.length === 0) {
-    return { spent: 0, held: 0, shared: false };
+    .where(memberFilter)
+    .limit(1);
+  if (!hosting && !peer) {
+    return { spent: 0, held: 0, carryover: 0, shared: false };
   }
-  const leadSelects = peers.map(({ key }) => {
-    const id = key.slice(5);
-    return sql`SELECT lead_id FROM (${pool.account ? userPoolLeadIdsSql(id) : guestPoolLeadIdsSql(id)}) peer`;
-  });
-  const query = await reader.execute<{ spent: number }>(sql`
-    WITH peer_leads AS (${sql.join(leadSelects, sql` UNION `)})
-    SELECT coalesce(sum((${creditTransactions.metadata}->>'freeCreditsUsed')::numeric), 0)::float8 AS spent
+  // The local balance routines still subtract old carryover rows. Return their
+  // amount so callers can offset those rows against this network's real usage.
+  const carryover =
+    hosting && walletIds.length > 0
+      ? sql`(SELECT coalesce(sum((${creditTransactions.metadata}->>'freeCreditsUsed')::numeric), 0)
+        FROM ${creditTransactions}
+        WHERE ${creditTransactions.freePeriodId} = ${pool.period}
+          AND ${creditTransactions.type} = ${CreditTransactionType.USAGE}
+          AND ${inArray(creditTransactions.walletId, walletIds)}
+          AND NOT (${notSignupCarryover}))::float8`
+      : sql`0::float8`;
+  const query = await reader.execute<{ spent: number; carryover: number }>(sql`
+    WITH members AS MATERIALIZED (
+      SELECT left(pool_key, 4) AS prefix, substring(pool_key FROM 6)::uuid AS id
+      FROM ${freePoolClaims}
+      WHERE ${memberFilter}
+    ), peer_leads AS (
+      SELECT related.lead_id FROM members
+      CROSS JOIN LATERAL (${userPoolLeadIdsSql(sql`members.id`)}) related
+      WHERE members.prefix = 'user'
+      UNION ALL
+      SELECT related.lead_id FROM members
+      CROSS JOIN LATERAL (${guestPoolLeadIdsSql(sql`members.id`)}) related
+      WHERE members.prefix = 'lead'
+    )
+    SELECT coalesce(sum((${creditTransactions.metadata}->>'freeCreditsUsed')::numeric), 0)::float8 AS spent,
+      ${carryover} AS carryover
     FROM ${creditTransactions}
     JOIN ${creditWallets} ON ${creditWallets.id} = ${creditTransactions.walletId}
     WHERE ${creditTransactions.freePeriodId} = ${pool.period}
       AND ${creditTransactions.type} = ${CreditTransactionType.USAGE}
+      AND ${hosting ? notSignupCarryover : sql`true`}
       AND ${walletIds.length ? notInArray(creditWallets.id, walletIds) : sql`true`}
       AND ${creditWallets.leadId} IN (SELECT lead_id FROM peer_leads)
   `);
-  const [holds] = includeHolds
-    ? await reader
-        .select({
-          total: sql<number>`coalesce(sum(${creditHolds.amount}), 0)::float8`,
-        })
-        .from(creditHolds)
-        .where(
-          and(
-            inArray(
-              creditHolds.poolKey,
-              peers.map(
-                ({ key }) =>
-                  `${pool.account ? "USER_POOL" : "LEAD_POOL"}:${key.slice(5)}`,
+  const [holds] =
+    includeHolds && peer
+      ? await reader
+          .select({
+            total: sql<number>`coalesce(sum(${creditHolds.amount}), 0)::float8`,
+          })
+          .from(creditHolds)
+          .where(
+            and(
+              inArray(
+                creditHolds.poolKey,
+                reader
+                  .select({
+                    key: sql<string>`CASE WHEN left(pool_key, 4) = 'user' THEN 'USER_POOL:' ELSE 'LEAD_POOL:' END || substring(pool_key FROM 6)`,
+                  })
+                  .from(freePoolClaims)
+                  .where(memberFilter),
               ),
+              gt(creditHolds.expiresAt, new Date()),
             ),
-            gt(creditHolds.expiresAt, new Date()),
-          ),
-        )
-    : [];
+          )
+      : [];
   return {
     spent: Number(query.rows[0]?.spent ?? 0),
     held: Number(holds?.total ?? 0),
-    shared: true,
+    carryover: Number(query.rows[0]?.carryover ?? 0),
+    shared: Boolean(peer),
   };
 }

@@ -117,6 +117,7 @@ import {
 } from "./anti-farming/quota";
 import { creditPolicyReason } from "./anti-farming/reason";
 import {
+  isHostingFreePool,
   lockRelatedFreePool,
   readRelatedFreeUsage,
   type RelatedFreePool,
@@ -1675,7 +1676,16 @@ export class CreditRepository {
   ): Promise<{ cap: number; access: FreeCreditsAccess }> {
     const { allowance, legacyAllowance, tier, access } =
       await CreditRepository.resolvePoolFreeAllowance(pool, logger);
-    await CreditRepository.applySignupGuestCarryover(pool, allowance, logger);
+    if (access === "active" && allowance > 0) {
+      pool.relatedFreePool =
+        (await resolveRelatedFreePool(
+          CreditRepository.poolGrantKey(pool),
+          logger,
+        )) ?? undefined;
+    }
+    if (!isHostingFreePool(pool.relatedFreePool?.anchor)) {
+      await CreditRepository.applySignupGuestCarryover(pool, allowance, logger);
+    }
     await CreditRepository.resetMonthlyFreeCreditsIfNeeded(
       pool,
       allowance,
@@ -1700,13 +1710,6 @@ export class CreditRepository {
       });
     }
     await CreditRepository.topUpFreeAllowanceForPool(pool, cap, tier, logger);
-    if (access === "active" && cap > 0) {
-      pool.relatedFreePool =
-        (await resolveRelatedFreePool(
-          CreditRepository.poolGrantKey(pool),
-          logger,
-        )) ?? undefined;
-    }
     return { cap, access };
   }
 
@@ -1719,13 +1722,13 @@ export class CreditRepository {
     if (!pool.relatedFreePool) {
       return { cap: allowance, shared: false };
     }
-    const { spent, held, shared } = await readRelatedFreeUsage(
+    const { spent, held, carryover, shared } = await readRelatedFreeUsage(
       pool.relatedFreePool,
       pool.leadWallets.map((wallet) => wallet.id),
       tx,
       tx !== undefined,
     );
-    return { cap: Math.max(0, allowance - spent - held), shared };
+    return { cap: Math.max(0, allowance - spent - held) + carryover, shared };
   }
 
   /**
@@ -1807,7 +1810,14 @@ export class CreditRepository {
       let alreadyRecorded = false;
       for (const row of periodTxs) {
         const meta = row.metadata;
-        if (row.type === CreditTransactionType.USAGE) {
+        if (
+          row.type === CreditTransactionType.USAGE &&
+          !(
+            isHostingFreePool(pool.relatedFreePool?.anchor) &&
+            "signupCarryover" in meta &&
+            meta.signupCarryover
+          )
+        ) {
           spentThisPeriod +=
             "freeCreditsUsed" in meta ? (meta.freeCreditsUsed ?? 0) : 0;
         } else if ("reason" in meta && meta.reason !== "admin_grant") {

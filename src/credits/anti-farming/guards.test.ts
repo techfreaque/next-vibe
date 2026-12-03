@@ -3,10 +3,16 @@
 import { gzipSync } from "node:zlib";
 
 import { and, eq, inArray, like } from "drizzle-orm";
+import { ChatModelId } from "next-vibe/agent/ai-stream/models";
 import { defaultLocale } from "next-vibe/core/i18n/core/config";
 import { db } from "next-vibe/database";
-import type { JwtPrivatePayloadType } from "next-vibe/identity/auth/types";
+import type {
+  JwtPayloadType,
+  JwtPrivatePayloadType,
+} from "next-vibe/identity/auth/types";
 import { leads, userLeadLinks } from "next-vibe/identity/lead/db";
+import { createAnonymousLead } from "next-vibe/identity/lead/middleware-ops";
+import { UserPermissionRole } from "next-vibe/identity/roles/enum";
 import { users } from "next-vibe/identity/user/db";
 import { createEndpointLogger } from "next-vibe/logger/server";
 import {
@@ -20,9 +26,14 @@ import {
   decodeAsnTable,
   encodeAsnTable,
   lookupHostingAsn,
+  lookupHostingSubnetAsn,
 } from "@/leads/geo/asn/compact";
 import { isHostingAsn } from "@/leads/geo/asn/hosting-asns";
-import { ASN_SOURCE_ID, hostingAsnForIp } from "@/leads/geo/asn/lookup";
+import {
+  ASN_SOURCE_ID,
+  hostingAsnForIp,
+  hostingIdentityLookup,
+} from "@/leads/geo/asn/lookup";
 import { geoIpDatabases } from "@/leads/geo/db";
 import { storeAsnRelease } from "@/leads/geo/update/repository";
 import { NewsletterCreditOffer } from "@/newsletter/credit-bonus/enum";
@@ -32,8 +43,8 @@ import { newsletterSubscriptions } from "@/newsletter/db";
 import { NewsletterSubscriptionStatus } from "@/newsletter/enum";
 import { FREE_CREDIT_ALLOWANCE } from "@/products/constants";
 
-import { creditPacks, creditWallets } from "../db";
-import { CreditPackType } from "../enum";
+import { creditPacks, creditTransactions, creditWallets } from "../db";
+import { CreditPackType, CreditTransactionType } from "../enum";
 import { scopedTranslation } from "../i18n";
 import { CreditRepository } from "../repository";
 import { shouldSendBurstAlert } from "./alerts";
@@ -75,6 +86,7 @@ const ASN_FIXTURE_CSV = [
 ].join("\n");
 
 const createdUserIds: string[] = [];
+const createdLeadIds: string[] = [];
 const createdEmails: string[] = [];
 const subnets: string[] = [];
 let savedAsnRow: typeof geoIpDatabases.$inferSelect | undefined;
@@ -138,10 +150,32 @@ async function account(
   return user;
 }
 
-async function freeBalance(user: JwtPrivatePayloadType): Promise<number> {
+async function freeBalance(user: JwtPayloadType): Promise<number> {
   const res = await CreditRepository.getBalance(user, logger, t, defaultLocale);
   expect(res.success, JSON.stringify(res)).toBe(true);
   return res.success ? res.data.free : -1;
+}
+
+async function visit(ip: string): Promise<JwtPayloadType> {
+  const leadId = await createAnonymousLead(
+    { ipAddress: ip, userAgent: crypto.randomUUID() },
+    defaultLocale,
+    logger,
+  );
+  createdLeadIds.push(leadId);
+  return { isPublic: true, leadId, roles: [UserPermissionRole.PUBLIC] };
+}
+
+async function debit(user: JwtPayloadType, amount: number): Promise<boolean> {
+  const result = await CreditRepository.deductCreditsForFeature(
+    user,
+    amount,
+    "related-hosting-test",
+    logger,
+    t,
+    defaultLocale,
+  );
+  return result.success;
 }
 
 async function buyPack(user: JwtPrivatePayloadType): Promise<void> {
@@ -219,6 +253,15 @@ afterAll(async () => {
       .where(eq(freePoolClaims.poolKey, `user:${id}`));
     await deleteTestUser(id);
   }
+  if (createdLeadIds.length > 0) {
+    await db.delete(leads).where(inArray(leads.id, createdLeadIds));
+    await db.delete(freePoolClaims).where(
+      inArray(
+        freePoolClaims.poolKey,
+        createdLeadIds.map((id) => `lead:${id}`),
+      ),
+    );
+  }
   for (const subnet of subnets) {
     await db.delete(freePoolClaims).where(eq(freePoolClaims.subnet, subnet));
     await db
@@ -248,6 +291,22 @@ afterAll(async () => {
 }, TIMEOUT_MS);
 
 describe("hosting ASN table", () => {
+  it("maps both probe subnets to one ASN with the offline fallback", async () => {
+    const lookup = await hostingIdentityLookup(logger, false);
+    expect(lookup("92.223.71.118")).toBe(199524);
+    expect(lookup("95.85.94.31")).toBe(199524);
+    expect(lookup("92.223.71.200")).toBe(199524);
+  });
+
+  it("resolves a /24 gap to the one hosting ASN in the prefix", async () => {
+    const table = await buildAsnTable(
+      '198.18.25.32,198.18.25.63,4200000123,"Test Hosting"',
+    );
+    expect(lookupHostingAsn(table, "198.18.25.80")).toBeNull();
+    expect(lookupHostingSubnetAsn(table, "198.18.25.80")).toBe(TEST_ASN);
+    expect(lookupHostingSubnetAsn(table, "198.18.26.80")).toBeNull();
+  });
+
   it("keeps only hosting ranges and round-trips", async () => {
     const table = await buildAsnTable(ASN_FIXTURE_CSV);
     const decoded = decodeAsnTable(encodeAsnTable(table));
@@ -389,17 +448,21 @@ describe("related accounts", () => {
   );
 
   it(
-    "shares related signups across hosting subnets and leaves unrelated residential signups independent",
+    "shares unrelated browsers and older signups across hosting subnets after refill",
     async () => {
       const first = await account(
         "asn-first",
         `${hostingNet()}.10`,
-        "same-vpn-browser",
+        "first-vpn-browser",
       );
+      await db
+        .update(users)
+        .set({ createdAt: new Date(Date.now() - 24 * 3_600_000) })
+        .where(eq(users.id, first.id));
       const second = await account(
         "asn-second",
         `${hostingNet()}.20`,
-        "same-vpn-browser",
+        "second-vpn-browser",
       );
       const unrelated = await account(
         "residential",
@@ -409,9 +472,131 @@ describe("related accounts", () => {
       const a = await resolveRelatedFreePool(`user:${first.id}`, logger);
       const b = await resolveRelatedFreePool(`user:${second.id}`, logger);
       const c = await resolveRelatedFreePool(`user:${unrelated.id}`, logger);
-      expect(a?.anchor).toBe(`user:${first.id}`);
+      expect(a?.anchor).toBe(ASN_KEY);
       expect(b?.anchor).toBe(a?.anchor);
       expect(c?.anchor).toBe(`user:${unrelated.id}`);
+      const now = new Date();
+      const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 15);
+      for (const user of [first, second]) {
+        expect(
+          (await resolveRelatedFreePool(`user:${user.id}`, logger, nextMonth))
+            ?.anchor,
+        ).toBe(ASN_KEY);
+      }
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    "pools provisioned visitors and verified signups, including prior debits, without affecting paid credits",
+    async () => {
+      await clearAsnClaims();
+      const net = hostingNet();
+      const oldGuest = await visit(`${homeNet()}.50`);
+      expect(await debit(oldGuest, 4)).toBe(true);
+      // Simulate wallet usage from before its network was classified.
+      await db
+        .update(leads)
+        .set({ ipAddress: `${net}.50` })
+        .where(eq(leads.id, oldGuest.leadId));
+
+      const visitors = await Promise.all(
+        Array.from({ length: 5 }, (_, i) => visit(`${net}.${String(i + 60)}`)),
+      );
+      // The provisioning path records a signal before any of these visitors
+      // opens the credit balance. Poll only the asynchronous DB side effect.
+      let signals = 0;
+      for (let i = 0; i < 80 && signals < visitors.length; i++) {
+        signals = await eventCount("related_pool_link", `${net}.0/24`);
+        if (signals < visitors.length) {
+          await Bun.sleep(25);
+        }
+      }
+      expect(signals).toBe(visitors.length);
+      const [first, second] = visitors;
+      expect(first).toBeDefined();
+      expect(second).toBeDefined();
+      if (!first || !second) {
+        return;
+      }
+      expect(await freeBalance(first)).toBe(16);
+      expect(await freeBalance(second)).toBe(16);
+
+      const signup = await account(
+        "mixed-hosting",
+        `${hostingNet()}.80`,
+        "signup-browser",
+      );
+      expect(await freeBalance(signup)).toBe(accountBase - 4);
+      const [leadWallet] = await db
+        .select()
+        .from(creditWallets)
+        .where(eq(creditWallets.leadId, signup.leadId))
+        .limit(1);
+      expect(leadWallet).toBeDefined();
+      if (!leadWallet) {
+        return;
+      }
+      await db.insert(creditTransactions).values({
+        walletId: leadWallet.id,
+        amount: -4,
+        type: CreditTransactionType.USAGE,
+        balanceAfter: accountBase - 4,
+        freePeriodId: leadWallet.freePeriodId,
+        metadata: {
+          cost: 4,
+          freeCreditsUsed: 4,
+          packCreditsUsed: 0,
+          signupCarryover: true,
+        },
+      });
+      expect(await freeBalance(signup)).toBe(accountBase - 4);
+      expect(
+        (await Promise.all([debit(first, 10), debit(second, 10)])).filter(
+          Boolean,
+        ),
+      ).toHaveLength(1);
+      expect(await freeBalance(signup)).toBe(accountBase - 14);
+      expect(await freeBalance(first)).toBe(6);
+
+      const hold = await CreditRepository.reserveModelRequest(
+        {
+          user: signup,
+          model: ChatModelId.GLM_5_3_FLASH,
+          desired: 6,
+          minimum: 6,
+        },
+        logger,
+        t,
+        defaultLocale,
+      );
+      expect(hold.success && hold.data.granted).toBe(6);
+      try {
+        expect(await debit(second, 1)).toBe(false);
+      } finally {
+        if (hold.success && hold.data.holdId) {
+          await CreditRepository.releaseCreditHolds([hold.data.holdId], logger);
+        }
+      }
+      expect(await debit(signup, accountBase - 14)).toBe(true);
+      expect(await freeBalance(second)).toBe(0);
+      expect(await freeBalance(signup)).toBe(0);
+      await buyPack(signup);
+      expect(await debit(signup, 3)).toBe(true);
+      const paid = await CreditRepository.getBalance(
+        signup,
+        logger,
+        t,
+        defaultLocale,
+      );
+      const peer = await CreditRepository.getBalance(
+        second,
+        logger,
+        t,
+        defaultLocale,
+      );
+      expect(paid.success && paid.data.permanent).toBe(97);
+      expect(peer.success && peer.data.total).toBe(0);
     },
     TIMEOUT_MS,
   );

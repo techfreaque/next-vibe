@@ -1,5 +1,7 @@
 import { and, eq, isNull, ne, or, sql } from "drizzle-orm";
 
+import { linkHostingGuestPool } from "@/credits/anti-farming/related-pool";
+
 import { coreEnv } from "../../core/env";
 import type { CountryLanguage } from "../../core/i18n/core/config";
 import { getLanguageAndCountryFromLocale } from "../../core/i18n/core/language-utils";
@@ -122,30 +124,39 @@ export async function createAnonymousLead(
   logger: EndpointLogger,
   deadlineMs?: number,
 ): Promise<string> {
-  const findReusable = (
+  const findReusable = async (
     connection: Pick<typeof db, "select">,
-  ): Promise<string | undefined> =>
-    findReusableGuest(connection, clientInfo, logger);
-  if (deadlineMs === undefined) {
-    return (
-      (await findReusable(db)) ??
-      provisionAnonymousLead(db, clientInfo, locale, logger, false)
-    );
+  ): Promise<{ id: string; created: boolean } | undefined> => {
+    const id = await findReusableGuest(connection, clientInfo, logger);
+    return id ? { id, created: false } : undefined;
+  };
+  const provision = async (
+    connection: typeof db,
+    setStep?: (step: LeadProvisionStep) => void,
+  ): Promise<{ id: string; created: boolean }> => ({
+    id: await provisionAnonymousLead(
+      connection,
+      clientInfo,
+      locale,
+      logger,
+      deadlineMs !== undefined,
+      setStep,
+    ),
+    created: true,
+  });
+  const lead =
+    deadlineMs === undefined
+      ? ((await findReusable(db)) ?? (await provision(db)))
+      : await withLeadDatabaseDeadline(
+          getGuestLeadPool(),
+          deadlineMs,
+          provision,
+          findReusable,
+        );
+  if (lead.created) {
+    void linkHostingGuestPool(lead.id, clientInfo.ipAddress, logger);
   }
-  return withLeadDatabaseDeadline(
-    getGuestLeadPool(),
-    deadlineMs,
-    (connection, setStep) =>
-      provisionAnonymousLead(
-        connection,
-        clientInfo,
-        locale,
-        logger,
-        true,
-        setStep,
-      ),
-    findReusable,
-  );
+  return lead.id;
 }
 
 async function findReusableGuest(

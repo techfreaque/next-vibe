@@ -40,6 +40,10 @@ mock.module("next-vibe/database", () => ({
   closeDatabase: async (): Promise<void> => undefined,
   reopenDatabase: (): undefined => undefined,
 }));
+mock.module("@/leads/geo/asn/lookup", () => ({
+  hostingAsnForIp: async (): Promise<null> => null,
+  hostingIdentityLookup: async (): Promise<() => null> => () => null,
+}));
 mock.module("@/leads/geo/lookup", () => ({
   geoCountryForIp: async (): Promise<string | null> => "IN",
 }));
